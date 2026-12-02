@@ -65,12 +65,155 @@ export interface InstalledPluginDto {
   icon?: string | null;
   /** `marketplace`: installed at runtime; `code`: added in the host's code. */
   source?: 'marketplace' | 'code';
-  /** `needs-configuration`: added but waiting for required settings (it registered nothing). */
-  status?: 'needs-configuration';
+  /**
+   * `needs-configuration`: added but waiting for required settings (it registered nothing); `needs-dependencies`: a
+   * plugin it requires is missing, out of range or did not load (it registered nothing).
+   */
+  status?: 'needs-configuration' | 'needs-dependencies';
   /** Those settings (`<section>.<key>`) or the reason. */
   missing?: string[];
   /** The id of the plugin's settings provider on the Config page. */
   settings?: string;
+  /** The marketplace id (`users`, `data-explorer-postgres`) other plugins require it by. */
+  pluginId?: string;
+  /** What it declares (`requires` values are ranges, `before:<range>` for a plugin it loads before). */
+  requires?: Record<string, string>;
+  optional?: Record<string, string>;
+  requiresCapability?: string[];
+  provides?: string[];
+  /** How each declared dependency is met on this server. */
+  dependencies?: PluginDependencyState[];
+  /** The ids of the plugins that hard-require it. */
+  dependents?: string[];
+}
+
+/** The four dependency declarations of a server plugin (marketplace versions, installed plugins). */
+export interface PluginDeclarations {
+  /** Hard: plugin id → range (`before:<range>`: it loads before that plugin and extends it). */
+  requires?: Record<string, string>;
+  /** Soft: loaded first when present, never blocks. */
+  optional?: Record<string, string>;
+  /** Hard: any loaded plugin that provides it. */
+  requiresCapability?: string[];
+  /** Capabilities it provides (its own id implicitly too). */
+  provides?: string[];
+}
+
+export type PluginDependencyKind = 'requires' | 'optional' | 'capability';
+
+/**
+ * `ok`: met; `missing`: nobody has the id or provides the capability; `incompatible`: present outside the range;
+ * `not-loaded`: present but failed or waiting itself; `cycle`: part of a require cycle; `invalid`: an unreadable
+ * declaration.
+ */
+export type PluginDependencyStatus = 'ok' | 'missing' | 'incompatible' | 'not-loaded' | 'cycle' | 'invalid';
+
+/** One declared dependency and how this server meets it (`CliPluginDependencyState`). */
+export interface PluginDependencyState {
+  kind: PluginDependencyKind;
+  /** The plugin id, or the capability. */
+  id: string;
+  /** Without the `before:` prefix. */
+  range?: string;
+  order?: 'before';
+  status: PluginDependencyStatus;
+  /** The version found. */
+  version?: string;
+  /** A capability's providers. */
+  providedBy?: string[];
+  message?: string;
+}
+
+// GET /server/marketplace/plan?action=install|update|remove&name=&version=
+export type ServerPluginPlanAction = 'install' | 'update' | 'remove';
+
+export interface ServerPluginPlanItem {
+  name: string;
+  package?: string;
+  version?: string;
+  /** Update: the installed version. */
+  from?: string;
+  range?: string;
+  requiredBy?: string[];
+}
+
+export interface ServerPluginPlanSatisfied {
+  name: string;
+  version?: string;
+  range?: string;
+  /** `code`, `host`, `marketplace`. */
+  source?: string;
+}
+
+export interface ServerPluginPlanOptional {
+  name: string;
+  range?: string;
+  installed: boolean;
+}
+
+export interface ServerPluginPlanCapability {
+  capability: string;
+  providedBy: string[];
+}
+
+/** `missing`, `incompatible`, `needs-setup`, `capability`, `breaks-dependent`, or a server's own. */
+export interface ServerPluginPlanConflict {
+  id: string;
+  kind?: string;
+  reason: string;
+  range?: string;
+  found?: string;
+  message?: string;
+}
+
+export interface ServerPluginPlanDependent {
+  name: string;
+  version?: string;
+  range?: string;
+}
+
+/** What an install, update or remove brings with it, and what stops it (`ok: false` when there are conflicts). */
+export interface ServerPluginPlan {
+  action: ServerPluginPlanAction;
+  ok: boolean;
+  plugin: { name: string; version?: string };
+  install: ServerPluginPlanItem[];
+  update: ServerPluginPlanItem[];
+  satisfied: ServerPluginPlanSatisfied[];
+  optional: ServerPluginPlanOptional[];
+  capabilities: ServerPluginPlanCapability[];
+  conflicts: ServerPluginPlanConflict[];
+  dependents: ServerPluginPlanDependent[];
+}
+
+// GET /api/v1/qcli/plugins/dependencies
+export interface PluginGraphNode {
+  id: string;
+  package?: string;
+  version?: string;
+  /** A plugin's load status (`loaded`, `needs-dependencies`, …) or `missing` for a dependency nobody has. */
+  status: string;
+  /** `code`, `marketplace`, `host`. */
+  source?: string;
+  provides?: string[];
+}
+
+export interface PluginGraphEdge {
+  /** The plugin that requires … */
+  from: string;
+  /** … this one (or a capability's provider, or a `missing` node). */
+  to: string;
+  kind: PluginDependencyKind;
+  range?: string;
+  /** A capability edge's capability. */
+  capability?: string;
+  order?: 'before';
+  status: PluginDependencyStatus;
+}
+
+export interface PluginDependencyGraph {
+  nodes: PluginGraphNode[];
+  edges: PluginGraphEdge[];
 }
 
 /** A host's own values on an audit entry or a job execution (`properties`). */
@@ -781,6 +924,11 @@ export interface ServerPluginVersion {
   /** This server's versions only: whether it may be installed. */
   allowed?: boolean;
   blockedReason?: string;
+  /** What the version declares; absent from marketplaces without dependencies. */
+  requires?: Record<string, string>;
+  optional?: Record<string, string>;
+  requiresCapability?: string[];
+  provides?: string[];
 }
 
 // GET /server/marketplace/plugins/{name}
@@ -803,9 +951,10 @@ export interface ServerPluginPage {
 /**
  * `loaded`: runs this version; `pending`: installed or updated, runs after a restart; `failed`: the last start could
  * not load it; `skipped`: the host installed the same package; `removed`: removed, running until a restart;
- * `needs-configuration`: installed without its required settings, not loaded until they are set (and a restart).
+ * `needs-configuration`: installed without its required settings, not loaded until they are set (and a restart);
+ * `needs-dependencies`: a plugin it requires is missing, out of range or did not load.
  */
-export type InstalledServerPluginStatus = 'loaded' | 'pending' | 'failed' | 'skipped' | 'removed' | 'needs-configuration';
+export type InstalledServerPluginStatus = 'loaded' | 'pending' | 'failed' | 'skipped' | 'removed' | 'needs-configuration' | 'needs-dependencies';
 
 // GET /server/marketplace/installed
 export interface InstalledServerPlugin {
@@ -827,6 +976,16 @@ export interface InstalledServerPlugin {
   missing?: string[];
   /** The id of its settings provider on the Config page. */
   settings?: string;
+  requires?: Record<string, string>;
+  optional?: Record<string, string>;
+  requiresCapability?: string[];
+  provides?: string[];
+  /** needs-dependencies: how each declared dependency is met. */
+  dependencies?: PluginDependencyState[];
+  /** The ids of the plugins that hard-require it. */
+  dependents?: string[];
+  /** Installed as another plugin's dependency. */
+  auto?: boolean;
 }
 
 // POST /server/marketplace/installed, PUT and DELETE /server/marketplace/installed/{name}: 202
@@ -835,6 +994,8 @@ export interface ServerPluginChangeResult extends Partial<InstalledServerPlugin>
   /** Update: false (200) when it already was that version. */
   changed?: boolean;
   previousVersion?: string;
+  /** Install with dependencies: everything installed, dependencies first. */
+  installedPlugins?: Array<{ name: string; version: string }>;
 }
 
 // GET /api/v1/qcli/notifications (docs/notifications-spec.md of the servers)

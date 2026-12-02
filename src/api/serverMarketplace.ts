@@ -1,6 +1,7 @@
 import { errorText } from '@qodalis/cli-server-dashboard-kit';
 import { apiFetch, ApiError } from './client';
 import { readInstalled as readInstallState, readPluginConfig } from './marketplace';
+import { readDeclarations, readDependencyFields } from './pluginDependencies';
 import type {
   InstalledServerPlugin,
   InstalledServerPluginStatus,
@@ -12,6 +13,8 @@ import type {
   ServerPluginOwnPlatform,
   ServerPluginPackage,
   ServerPluginPage,
+  ServerPluginPlan,
+  ServerPluginPlanAction,
   ServerPluginVersion,
 } from '../types';
 
@@ -117,6 +120,7 @@ function readVersion(value: Json): ServerPluginVersion {
     ...(optionalText(value.serverRange) ? { serverRange: value.serverRange as string } : {}),
     ...(typeof value.allowed === 'boolean' ? { allowed: value.allowed } : {}),
     ...(optionalText(value.blockedReason) ? { blockedReason: value.blockedReason as string } : {}),
+    ...readDeclarations(value),
   };
 }
 
@@ -194,7 +198,7 @@ export async function getServerPlugin(name: string): Promise<ServerPluginDetails
   return readDetails(await apiFetch<Json>(`${SERVER_MARKETPLACE_API}/plugins/${encodeURIComponent(name)}`));
 }
 
-const STATUSES: readonly string[] = ['loaded', 'pending', 'failed', 'skipped', 'removed', 'needs-configuration'];
+const STATUSES: readonly string[] = ['loaded', 'pending', 'failed', 'skipped', 'removed', 'needs-configuration', 'needs-dependencies'];
 
 function readInstalled(p: Json): InstalledServerPlugin {
   const name = p.name as string;
@@ -213,6 +217,9 @@ function readInstalled(p: Json): InstalledServerPlugin {
     ...(p.updateAvailable === true ? { updateAvailable: true } : {}),
     ...(Array.isArray(p.missing) ? { missing: p.missing.filter((m): m is string => typeof m === 'string') } : {}),
     ...(optionalText(p.settings) ? { settings: p.settings as string } : {}),
+    ...readDeclarations(p),
+    ...readDependencyFields(p),
+    ...(p.auto === true ? { auto: true } : {}),
   };
 }
 
@@ -241,41 +248,168 @@ function readChange(value: unknown): ServerPluginChangeResult {
     restartRequired: value.restartRequired !== false,
     ...(typeof value.changed === 'boolean' ? { changed: value.changed } : {}),
     ...(optionalText(value.previousVersion) ? { previousVersion: value.previousVersion as string } : {}),
+    ...(Array.isArray(value.installed)
+      ? { installedPlugins: value.installed.filter(isObject).filter(p => typeof p.name === 'string').map(p => ({ name: p.name as string, version: text(p.version) })) }
+      : {}),
   };
 }
 
-/** Installs this server's package of `name` (the newest compatible version unless `version`); it runs after a restart. */
-export async function installServerPlugin(name: string, version?: string): Promise<ServerPluginChangeResult> {
+const list = <T>(value: unknown, read: (item: Json) => T | null): T[] =>
+  Array.isArray(value) ? value.filter(isObject).map(read).filter((item): item is T => item !== null) : [];
+const named = (item: Json) => (typeof item.name === 'string' && item.name ? item.name : null);
+
+/** A plan as the server sent it, every list present (empty when left out). */
+export function readPlan(value: unknown, action: ServerPluginPlanAction, name: string): ServerPluginPlan | null {
+  if (!isObject(value)) return null;
+  const plugin = isObject(value.plugin) ? value.plugin : {};
+  const conflicts = list(value.conflicts, c => (typeof c.id === 'string' && c.id ? {
+    id: c.id,
+    ...(optionalText(c.kind) ? { kind: c.kind as string } : {}),
+    reason: text(c.reason) || 'missing',
+    ...(optionalText(c.range) ? { range: c.range as string } : {}),
+    ...(optionalText(c.found) ? { found: c.found as string } : {}),
+    ...(optionalText(c.message) ? { message: c.message as string } : {}),
+  } : null));
+  const item = (i: Json) => {
+    const n = named(i);
+    return n ? {
+      name: n,
+      ...(optionalText(i.package) ? { package: i.package as string } : {}),
+      ...(optionalText(i.version) ? { version: i.version as string } : {}),
+      ...(optionalText(i.from) ? { from: i.from as string } : {}),
+      ...(optionalText(i.range) ? { range: i.range as string } : {}),
+      ...(Array.isArray(i.requiredBy) ? { requiredBy: i.requiredBy.filter((r): r is string => typeof r === 'string') } : {}),
+    } : null;
+  };
+  return {
+    action: value.action === 'update' || value.action === 'remove' || value.action === 'install' ? value.action : action,
+    ok: value.ok !== false && conflicts.length === 0,
+    plugin: { name: text(plugin.name) || name, ...(optionalText(plugin.version) ? { version: plugin.version as string } : {}) },
+    install: list(value.install, item),
+    update: list(value.update, item),
+    satisfied: list(value.satisfied, s => {
+      const n = named(s);
+      return n ? {
+        name: n,
+        ...(optionalText(s.version) ? { version: s.version as string } : {}),
+        ...(optionalText(s.range) ? { range: s.range as string } : {}),
+        ...(optionalText(s.source) ? { source: s.source as string } : {}),
+      } : null;
+    }),
+    optional: list(value.optional, o => {
+      const n = named(o);
+      return n ? { name: n, ...(optionalText(o.range) ? { range: o.range as string } : {}), installed: o.installed === true } : null;
+    }),
+    capabilities: list(value.capabilities, c => (typeof c.capability === 'string' && c.capability ? {
+      capability: c.capability,
+      providedBy: Array.isArray(c.providedBy) ? c.providedBy.filter((p): p is string => typeof p === 'string') : [],
+    } : null)),
+    conflicts,
+    dependents: list(value.dependents, d => {
+      const n = named(d);
+      return n ? {
+        name: n,
+        ...(optionalText(d.version) ? { version: d.version as string } : {}),
+        ...(optionalText(d.range) ? { range: d.range as string } : {}),
+      } : null;
+    }),
+  };
+}
+
+/**
+ * What installing, updating or removing `name` brings with it and what stops it; null on servers without
+ * dependencies (404/405: they install, update and remove as before).
+ */
+export async function getServerPluginPlan(action: ServerPluginPlanAction, name: string, version?: string | null): Promise<ServerPluginPlan | null> {
+  const params = new URLSearchParams({ action, name });
+  if (version) params.set('version', version);
+  try {
+    return readPlan(await apiFetch<unknown>(`${SERVER_MARKETPLACE_API}/plan?${params}`), action, name);
+  } catch (err) {
+    if (err instanceof ApiError && (err.status === 404 || err.status === 405)) return null;
+    throw err;
+  }
+}
+
+/**
+ * Installs this server's package of `name` (the newest compatible version unless `version`); it runs after a restart.
+ * `dependencies`: true installs the plugins it requires first, false installs it alone; left out on servers without
+ * dependencies.
+ */
+export async function installServerPlugin(name: string, version?: string, options: { dependencies?: boolean } = {}): Promise<ServerPluginChangeResult> {
   return readChange(await apiFetch<unknown>(`${SERVER_MARKETPLACE_API}/installed`, {
     method: 'POST',
-    body: JSON.stringify({ name, ...(version ? { version } : {}) }),
+    body: JSON.stringify({
+      name,
+      ...(version ? { version } : {}),
+      ...(options.dependencies !== undefined ? { dependencies: options.dependencies } : {}),
+    }),
   }));
 }
 
-/** Updates `name` to `version`, or the newest compatible one; `changed: false` when it already was. */
-export async function updateServerPlugin(name: string, version?: string): Promise<ServerPluginChangeResult> {
+/**
+ * Updates `name` to `version`, or the newest compatible one; `changed: false` when it already was. `force` updates
+ * although plugins that require it do not accept the new version.
+ */
+export async function updateServerPlugin(name: string, version?: string, options: { force?: boolean } = {}): Promise<ServerPluginChangeResult> {
   return readChange(await apiFetch<unknown>(`${SERVER_MARKETPLACE_API}/installed/${encodeURIComponent(name)}`, {
     method: 'PUT',
-    body: JSON.stringify(version ? { version } : {}),
+    body: JSON.stringify({ ...(version ? { version } : {}), ...(options.force ? { force: true } : {}) }),
   }));
 }
 
-/** Uninstalls `name`; it keeps running until the restart. */
-export async function removeServerPlugin(name: string): Promise<ServerPluginChangeResult> {
-  return readChange(await apiFetch<unknown>(`${SERVER_MARKETPLACE_API}/installed/${encodeURIComponent(name)}`, { method: 'DELETE' }));
+/** Uninstalls `name`; it keeps running until the restart. `force` removes it although other plugins require it. */
+export async function removeServerPlugin(name: string, options: { force?: boolean } = {}): Promise<ServerPluginChangeResult> {
+  const query = options.force ? '?force=true' : '';
+  return readChange(await apiFetch<unknown>(`${SERVER_MARKETPLACE_API}/installed/${encodeURIComponent(name)}${query}`, { method: 'DELETE' }));
 }
 
 /** What went wrong with a server plugin request, for the message the dashboard shows. */
-export type ServerPluginErrorKind = 'unreachable' | 'integrity' | 'unverified' | 'forbidden' | 'incompatible' | 'setup' | 'unavailable' | 'clash' | 'other';
+export type ServerPluginErrorKind = 'unreachable' | 'integrity' | 'unverified' | 'forbidden' | 'incompatible' | 'setup' | 'unavailable' | 'clash'
+  | 'dependency-conflict' | 'has-dependents' | 'breaks-dependents' | 'other';
+
+const DEPENDENCY_CODES: readonly string[] = ['dependency-conflict', 'has-dependents', 'breaks-dependents'];
+
+/** The `code` of a JSON error body (`{ error, code }`), when the server sent one. */
+export function serverErrorCode(err: unknown): string | null {
+  if (!(err instanceof ApiError)) return null;
+  try {
+    const body: unknown = JSON.parse(err.body);
+    return isObject(body) && typeof body.code === 'string' ? body.code : null;
+  } catch {
+    return null;
+  }
+}
+
+/** The plan (`dependency-conflict`, `breaks-dependents`) or the dependents (`has-dependents`) a 409 carries. */
+export function serverErrorPlan(err: unknown, action: ServerPluginPlanAction, name: string): ServerPluginPlan | null {
+  if (!(err instanceof ApiError)) return null;
+  try {
+    const body: unknown = JSON.parse(err.body);
+    if (!isObject(body)) return null;
+    if (isObject(body.plan)) return readPlan(body.plan, action, name);
+    if (Array.isArray(body.dependents)) {
+      // `has-dependents` lists them as names or as `{ name, version, range }`
+      const dependents = body.dependents.map(d => (typeof d === 'string' ? { name: d } : d));
+      return readPlan({ action, ok: false, dependents }, action, name);
+    }
+    return null;
+  } catch {
+    return null;
+  }
+}
 
 /**
  * The kind of a failed server plugin request: 502 the marketplace or registry could not be reached (or the package's
  * sha512 did not match: `integrity`), 403 an unverified publisher (or a missing permission), 400 incompatible, needs
- * setup in code or not available for this platform, 409 a package the host installed in code.
+ * setup in code or not available for this platform, 409 a package the host installed in code (or, with a `code`, the
+ * dependencies: `dependency-conflict`, `has-dependents`, `breaks-dependents`).
  */
 export function serverPluginErrorKind(err: unknown): ServerPluginErrorKind {
   const message = errorText(err).toLowerCase();
   const status = err instanceof ApiError ? err.status : 0;
+  const code = serverErrorCode(err);
+  if (status === 409 && code && DEPENDENCY_CODES.includes(code)) return code as ServerPluginErrorKind;
   if (/integrity|sha512|checksum/.test(message)) return 'integrity';
   if (status === 502 || status === 503 || status === 504 || /unreachable/.test(message)) return 'unreachable';
   if (status === 403) return /verified/.test(message) ? 'unverified' : 'forbidden';
