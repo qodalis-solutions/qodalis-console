@@ -42,7 +42,7 @@ beforeEach(() => {
     const url = String(input);
     requests.push(url);
     if (url.endsWith('/plugins/dependencies')) return graph();
-    if (/\/(dashboard|server)\/marketplace/.test(url)) return json({ error: 'Not found' }, 404);
+    if (/\/(console|dashboard|server)\/marketplace/.test(url)) return json({ error: 'Not found' }, 404);
     if (url.endsWith('/plugins/installed')) return json(PACKAGES);
     if (url.endsWith('/plugins')) return json([]);
     return json({ error: 'not found' }, 404);

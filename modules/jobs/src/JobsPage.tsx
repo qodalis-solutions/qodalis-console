@@ -21,7 +21,7 @@ import { tagStyle } from '@qodalis/cli-server-dashboard-kit';
 import { findPruneJob } from './retention';
 import { JOBS_TABS, activeFilterCount, parseJobsTab, runsPageQuery, wideScreen } from './jobsView';
 import { useRunsPage } from './useRunsPage';
-import { EmptyState, ErrorState, errorText, Skeleton, SkeletonGroup, SkeletonChartCard, SkeletonStatCards, SkeletonTable, usePaging, MultiSelect, Select, DeleteIcon, DetailsIcon, RunAgainIcon, useConfirm, clampPage, JOB_STATE_RELOAD_DELAY, useLiveReload, useAsync, useDashboard, PageHeader, Badge, DataTable, StatCard, ButtonGroup, Pagination } from '@qodalis/cli-server-dashboard-kit';
+import { EmptyState, ErrorState, errorText, Skeleton, SkeletonGroup, SkeletonChartCard, SkeletonStatCards, SkeletonTable, usePaging, MultiSelect, Select, DeleteIcon, DetailsIcon, RunAgainIcon, useConfirm, clampPage, JOB_STATE_RELOAD_DELAY, useLiveReload, useAsync, useConsole, PageHeader, Badge, DataTable, StatCard, ButtonGroup, Pagination } from '@qodalis/cli-server-dashboard-kit';
 import { useStoredState } from '@qodalis/cli-server-dashboard-kit';
 import type { RunSummary } from './runDetails';
 import { ColumnChart, type Column, ChartCard, ChartLegend, spreadTicks } from '@qodalis/cli-server-dashboard-kit';
@@ -75,7 +75,7 @@ export default function JobsPage() {
   const [detailsRun, setDetailsRun] = useState<RunSummary | null>(null);
   /** The job action waiting for the server: its segment spins and the job's other actions wait. */
   const [pendingAction, setPendingAction] = useState<{ jobId: string; action: JobAction } | null>(null);
-  const { onServerEvent: subscribe } = useDashboard();
+  const { onServerEvent: subscribe } = useConsole();
 
   // Filters live in the URL, so a filtered view can be reloaded, shared and navigated back to
   const [params, setParams] = useSearchParams();

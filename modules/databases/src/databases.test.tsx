@@ -1,7 +1,7 @@
 // @vitest-environment jsdom
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { act, fireEvent, screen, waitFor, within } from '@testing-library/react';
-import { LOCALES, type DashboardExtension, type DashboardExtensionContext } from '@qodalis/cli-server-dashboard-kit';
+import { LOCALES, type ConsoleExtension, type ConsoleExtensionContext } from '@qodalis/cli-server-dashboard-kit';
 import extension from './index';
 import { databasesTotals, type DatabaseSummary } from './api';
 import { messages } from './messages';
@@ -58,7 +58,7 @@ let override: ((path: string) => Promise<Response> | Response | undefined) | nul
 /** The page's server event listeners, to send it events. */
 let serverListeners: Array<(event: Record<string, unknown>) => void>;
 
-function context(): DashboardExtensionContext {
+function context(): ConsoleExtensionContext {
   return {
     extension: { id: 'databases', title: 'Databases', entry: '/x.js' },
     apiBase: '',
@@ -96,6 +96,7 @@ function context(): DashboardExtensionContext {
     },
     notify,
     confirm: async () => true,
+    consoleVersion: 'test',
     dashboardVersion: 'test',
     apiVersion: 1,
   };
@@ -103,7 +104,7 @@ function context(): DashboardExtensionContext {
 
 async function mount() {
   await act(async () => {
-    unmount = await (extension as DashboardExtension).mount(host, context());
+    unmount = await (extension as ConsoleExtension).mount(host, context());
   });
 }
 
@@ -208,7 +209,7 @@ describe('databases page', () => {
 
 describe('databases on the Overview', () => {
   it('shows a stat card with the count, pending and problems', async () => {
-    const card = (extension as DashboardExtension).overview!.cards![0];
+    const card = (extension as ConsoleExtension).overview!.cards![0];
     expect(card).toMatchObject({ id: 'databases', size: 'stat' });
     await act(async () => {
       unmount = await card.mount(host, context());
@@ -218,7 +219,7 @@ describe('databases on the Overview', () => {
   });
 
   it('reports databases that are down or have pending migrations as attention items', async () => {
-    const items = await (extension as DashboardExtension).overview!.attention!(context());
+    const items = await (extension as ConsoleExtension).overview!.attention!(context());
     expect(items).toEqual([
       { id: 'main', level: 'warning', title: 'main', detail: '1 pending migration', path: '/db/main/migrations' },
       { id: 'files', level: 'error', title: 'files', detail: 'Unavailable: unable to open database file', path: '/db/files' },

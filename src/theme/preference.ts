@@ -1,5 +1,5 @@
 import { useSyncExternalStore } from 'react';
-import { DEFAULT_THEME, type DashboardTheme, type ThemeMode } from './tokens';
+import { DEFAULT_THEME, type ConsoleTheme, type ThemeMode } from './tokens';
 import { applyTheme } from './theme';
 
 /**
@@ -16,7 +16,7 @@ const isChoice = (value: unknown): value is ThemeChoice => THEME_CHOICES.include
 /** Set when storage refused a choice, so it still holds for this page; `undefined`: read storage. */
 let unsaved: ThemeChoice | null | undefined;
 /** The server's theme (theme.json), kept so a choice re-applies its colors. */
-let serverTheme: DashboardTheme = DEFAULT_THEME;
+let serverTheme: ConsoleTheme = DEFAULT_THEME;
 const listeners = new Set<() => void>();
 
 /** The choice saved in this browser, or null (use the server's mode). Storage may be blocked. */
@@ -51,7 +51,7 @@ export function resolveThemeMode(server: ThemeMode, choice: ThemeChoice | null):
  * defaults first thing in main.tsx, before theme.json answers and before React renders, so a saved choice shows
  * from the first paint; then with the server's theme.
  */
-export function applyDashboardTheme(theme: DashboardTheme, choice: ThemeChoice | null = readThemeChoice()): void {
+export function applyConsoleTheme(theme: ConsoleTheme, choice: ThemeChoice | null = readThemeChoice()): void {
   serverTheme = theme;
   let mode = resolveThemeMode(theme.mode, choice);
   // Without matchMedia (old browsers, tests) the OS preference cannot be read: the dark default
@@ -68,7 +68,7 @@ export function currentThemeChoice(): ThemeChoice {
 /** Saves the viewer's choice and switches to it live (no reload). */
 export function setThemeChoice(choice: ThemeChoice): void {
   saveThemeChoice(choice);
-  applyDashboardTheme(serverTheme, choice);
+  applyConsoleTheme(serverTheme, choice);
 }
 
 function subscribe(notify: () => void): () => void {

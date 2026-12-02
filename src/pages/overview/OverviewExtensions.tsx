@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
-import { EXTENSION_SCOPE, SkeletonChartCard, SkeletonStatCard, type AttentionItem, type DashboardExtensionInfo, type DashboardOverview, type OverviewCard } from '@qodalis/cli-server-dashboard-kit';
+import { EXTENSION_SCOPE, SkeletonChartCard, SkeletonStatCard, type AttentionItem, type ConsoleExtensionInfo, type ConsoleOverview, type OverviewCard } from '@qodalis/cli-server-dashboard-kit';
 import ErrorBoundary from '../../components/ErrorBoundary';
 import { extensionTitle } from '../../components/navItems';
 import { useI18n } from '../../i18n';
@@ -11,13 +11,13 @@ export const ATTENTION_INTERVAL = 60_000;
 
 /** A module that fills the Overview, once loaded. */
 export interface OverviewModule {
-  extension: DashboardExtensionInfo;
-  overview: DashboardOverview;
+  extension: ConsoleExtensionInfo;
+  overview: ConsoleOverview;
 }
 
 /** An attention item with the module it came from. */
 export interface ModuleAttentionItem extends AttentionItem {
-  extension: DashboardExtensionInfo;
+  extension: ConsoleExtensionInfo;
 }
 
 /** The modules registered with `widgets: ["overview"]`, once loaded. */

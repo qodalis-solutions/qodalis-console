@@ -1,8 +1,8 @@
 import {
   createTranslations,
-  useDashboard,
+  useConsole,
   type AttentionItem,
-  type DashboardExtensionContext,
+  type ConsoleExtensionContext,
   type PaletteEntry,
 } from '@qodalis/cli-server-dashboard-kit';
 import { ApiError, bindFetch } from './client';
@@ -26,7 +26,7 @@ export const jobPath = (id: string) => `/${encodeURIComponent(id)}`;
 
 /** Binds the module's requests to the dashboard's `fetch` of the context it renders in. */
 export function useBoundFetch(): void {
-  bindFetch(useDashboard().fetch);
+  bindFetch(useConsole().fetch);
 }
 
 /** The last 24 hours' statistics: the server's own, or counted from its runs (servers before 1.0.0-beta.19). */
@@ -42,7 +42,7 @@ async function insights24h(now = Date.now()): Promise<JobInsights> {
 }
 
 /** "Needs attention": jobs whose runs failed in the last 24 hours, the worst first. */
-export async function failingJobs(context: DashboardExtensionContext): Promise<AttentionItem[]> {
+export async function failingJobs(context: ConsoleExtensionContext): Promise<AttentionItem[]> {
   bindFetch(context.fetch);
   const { t, formatNumber } = createTranslations(messages, context.language);
   const [insights, jobs] = await Promise.all([insights24h(), getJobs().catch(() => [])]);
@@ -62,7 +62,7 @@ export async function failingJobs(context: DashboardExtensionContext): Promise<A
 }
 
 /** The command palette: every job, to jump to it. */
-export async function jobEntries(context: DashboardExtensionContext): Promise<PaletteEntry[]> {
+export async function jobEntries(context: ConsoleExtensionContext): Promise<PaletteEntry[]> {
   bindFetch(context.fetch);
   const jobs = await getJobs();
   return jobs.map(job => ({

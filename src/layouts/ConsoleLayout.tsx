@@ -21,7 +21,7 @@ import { useI18n } from '../i18n';
  * The layout with the server's restarts (the banner, the confirmation and the overlay while it restarts) and its
  * notifications (the bell).
  */
-export default function DashboardLayout() {
+export default function ConsoleLayout() {
   return (
     <RestartProvider>
       <NotificationsProvider>

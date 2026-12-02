@@ -28,7 +28,7 @@ npm install -D vite @vitejs/plugin-react tailwindcss@3 postcss autoprefixer
 ```tsx
 // src/index.tsx
 import './styles.css';
-import { PageHeader, defineExtension, defineMessages, useApi, useDashboard, useTranslations } from '@qodalis/cli-server-dashboard-kit';
+import { PageHeader, defineExtension, defineMessages, useApi, useConsole, useTranslations } from '@qodalis/cli-server-dashboard-kit';
 
 // The page's own texts: each plugin ships its messages, in as many of the dashboard's languages as it likes
 const messages = {
@@ -40,7 +40,7 @@ const messages = {
 };
 
 function Billing() {
-    const { user } = useDashboard();
+    const { user } = useConsole();
     const api = useApi(); // JSON over the dashboard's session: api.get('/api/v1/qcli/...')
     const { t, formatDate } = useTranslations(messages); // the dashboard's language, plural rules, dates
     // ...
@@ -53,7 +53,7 @@ export default defineExtension(Billing);
 `defineExtension` mounts a React root with the dashboard's context and re-renders on theme, language, path and
 settings changes. Without React, export `{ mount(element, context) { ...; return cleanup; } }` yourself.
 
-The context (`useDashboard()`):
+The context (`useConsole()`):
 
 | Member | |
 |---|---|
@@ -98,7 +98,7 @@ With `search: "/?q="` in the registration, the palette offers "Search Billing fo
 ## Settings of a marketplace plugin
 
 A dashboard plugin installed from the marketplace can declare settings with defaults in its package.json, with the
-server config providers' entry model (`DashboardPluginConfigEntry`):
+server config providers' entry model (`ConsolePluginConfigEntry`):
 
 ```json
 {
@@ -157,15 +157,15 @@ on dashboards before settings, so call it as `context.onConfigChange?.(...)`).
 (needs `@testing-library/react`):
 
 ```tsx
-import { fakeDashboard, json, mountExtension } from '@qodalis/cli-server-dashboard-kit/testing';
+import { fakeConsole, json, mountExtension } from '@qodalis/cli-server-dashboard-kit/testing';
 import billing from '../src/index';
 
-const dashboard = fakeDashboard('billing', { server: path => json([]), permissions: ['billing:read'] });
+const dashboard = fakeConsole('billing', { server: path => json([]), permissions: ['billing:read'] });
 const unmount = await mountExtension(billing, dashboard.context);
 // dashboard.state.requests: what the page asked the server
 ```
 
-`fakeDashboard(id, { server, config: { refreshSeconds: 60 } })` makes it a marketplace plugin with these settings;
+`fakeConsole(id, { server, config: { refreshSeconds: 60 } })` makes it a marketplace plugin with these settings;
 `dashboard.setConfig(values)` changes them as a save on the Config page would.
 
 ## Styles

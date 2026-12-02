@@ -11,7 +11,7 @@ import { useAuth } from '../../context/AuthContext';
 import { embeddedUsersModule, hasUsersSession } from './terminalUsers';
 import { getBranding } from '../../branding';
 import { languagePacks } from './languagePacks';
-import { Skeleton, SkeletonGroup, type DashboardTheme } from '@qodalis/cli-server-dashboard-kit';
+import { Skeleton, SkeletonGroup, type ConsoleTheme } from '@qodalis/cli-server-dashboard-kit';
 import { useDocumentTheme } from '../extension/useDocumentTheme';
 import { terminalTheme } from './terminalTheme';
 
@@ -25,7 +25,7 @@ const SERVER_NAME = 'current';
  * Passed as a service (not a module) so it is registered before the engine
  * connects to the server.
  */
-const dashboardAuthProvider = {
+const consoleAuthProvider = {
   getHeaders: (name: string): Record<string, string> => {
     const token = getToken();
     return name === SERVER_NAME && token ? { Authorization: `Bearer ${token}` } : {};
@@ -45,7 +45,7 @@ const dashboardAuthProvider = {
   },
 };
 
-const services = { [ICliServerAuthTokenProvider_TOKEN]: dashboardAuthProvider };
+const services = { [ICliServerAuthTokenProvider_TOKEN]: consoleAuthProvider };
 
 /**
  * The terminal's options: the dashboard's server, the wasm accelerator, the
@@ -53,7 +53,7 @@ const services = { [ICliServerAuthTokenProvider_TOKEN]: dashboardAuthProvider };
  * and the dashboard's scheme (later switches go through `engine.setTheme`).
  * Built when the page opens, after the branding was loaded.
  */
-function terminalOptions(scheme: DashboardTheme): CliOptions & { wasmUrl?: string } {
+function terminalOptions(scheme: ConsoleTheme): CliOptions & { wasmUrl?: string } {
   const cli = getBranding().cli;
   return {
     servers: [{ name: SERVER_NAME, url: window.location.origin }],

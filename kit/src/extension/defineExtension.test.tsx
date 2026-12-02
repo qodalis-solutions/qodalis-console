@@ -1,9 +1,9 @@
 // @vitest-environment jsdom
 import { afterEach, describe, expect, it } from 'vitest';
 import { cleanup, screen } from '@testing-library/react';
-import { defineExtension, useDashboard, useExtensionConfig } from './defineExtension';
-import { fakeDashboard, json, mountExtension } from '../testing';
-import type { DashboardExtensionConfig, DashboardExtensionContext } from './types';
+import { defineExtension, useConsole, useExtensionConfig } from './defineExtension';
+import { fakeConsole, json, mountExtension } from '../testing';
+import type { ConsoleExtensionConfig, ConsoleExtensionContext } from './types';
 
 afterEach(() => {
     cleanup();
@@ -19,13 +19,13 @@ function Settings() {
 }
 
 function FromContext() {
-    const { config } = useDashboard();
+    const { config } = useConsole();
     return <p>{`context: ${JSON.stringify(config ?? null)}`}</p>;
 }
 
 describe('defineExtension: a marketplace plugin’s settings', () => {
     it('passes ctx.config on mount, and useExtensionConfig() reads it', async () => {
-        const { context } = fakeDashboard('kanban', { server, config: { refreshSeconds: 60, mode: 'full' } });
+        const { context } = fakeConsole('kanban', { server, config: { refreshSeconds: 60, mode: 'full' } });
         expect(context.config).toEqual({ refreshSeconds: 60, mode: 'full' });
         expect(context.extension.source).toBe('marketplace');
         const unmount = await mountExtension(defineExtension(Settings), context);
@@ -34,7 +34,7 @@ describe('defineExtension: a marketplace plugin’s settings', () => {
     });
 
     it('renders again with new values on onConfigChange (live), through the hook and the context', async () => {
-        const { context, setConfig } = fakeDashboard('kanban', { server, config: { refreshSeconds: 60 } });
+        const { context, setConfig } = fakeConsole('kanban', { server, config: { refreshSeconds: 60 } });
         const unmount = await mountExtension(defineExtension(() => (<><Settings /><FromContext /></>)), context);
         expect(screen.getByText('every 60s, compact')).toBeTruthy();
         setConfig({ refreshSeconds: 5, mode: 'full' });
@@ -44,10 +44,10 @@ describe('defineExtension: a marketplace plugin’s settings', () => {
     });
 
     it('stops listening when unmounted', async () => {
-        const { context } = fakeDashboard('kanban', { server, config: {} });
-        const listeners: Array<(config: DashboardExtensionConfig) => void> = [];
+        const { context } = fakeConsole('kanban', { server, config: {} });
+        const listeners: Array<(config: ConsoleExtensionConfig) => void> = [];
         let removed = 0;
-        const counting: DashboardExtensionContext = {
+        const counting: ConsoleExtensionContext = {
             ...context,
             onConfigChange: (fn) => {
                 listeners.push(fn);
@@ -61,7 +61,7 @@ describe('defineExtension: a marketplace plugin’s settings', () => {
     });
 
     it('gives built-in extensions undefined', async () => {
-        const { context } = fakeDashboard('jobs', { server });
+        const { context } = fakeConsole('jobs', { server });
         expect(context.config).toBeUndefined();
         expect(context.extension.source).toBeUndefined();
         const unmount = await mountExtension(defineExtension(Settings), context);
@@ -70,11 +70,11 @@ describe('defineExtension: a marketplace plugin’s settings', () => {
     });
 
     it('mounts on a dashboard without settings (no config, no onConfigChange)', async () => {
-        const { context } = fakeDashboard('jobs', { server });
-        const older = { ...context } as Partial<DashboardExtensionContext>;
+        const { context } = fakeConsole('jobs', { server });
+        const older = { ...context } as Partial<ConsoleExtensionContext>;
         delete older.onConfigChange;
         delete older.config;
-        const unmount = await mountExtension(defineExtension(Settings), older as DashboardExtensionContext);
+        const unmount = await mountExtension(defineExtension(Settings), older as ConsoleExtensionContext);
         expect(screen.getByText('built-in')).toBeTruthy();
         unmount();
     });

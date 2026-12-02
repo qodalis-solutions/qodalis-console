@@ -2,7 +2,7 @@
 /** Loading placeholders, failures and Retry of the jobs pages and Overview cards. */
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 import { act, cleanup, fireEvent, screen, waitFor, within } from '@testing-library/react';
-import type { DashboardExtension } from '@qodalis/cli-server-dashboard-kit';
+import type { ConsoleExtension } from '@qodalis/cli-server-dashboard-kit';
 import extension from './index';
 import { createHarness, json } from './testHarness';
 
@@ -156,7 +156,7 @@ describe('job page', () => {
 });
 
 describe('Overview cards', () => {
-  const module = extension as DashboardExtension;
+  const module = extension as ConsoleExtension;
   const mounted: Array<() => void> = [];
   afterEach(() => {
     act(() => mounted.splice(0).forEach(fn => fn()));

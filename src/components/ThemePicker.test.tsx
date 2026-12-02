@@ -3,7 +3,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { act, cleanup, fireEvent, render, screen } from '@testing-library/react';
 import ThemePicker from './ThemePicker';
 import { I18nProvider } from '../i18n';
-import { DEFAULT_THEME, THEME_CHOICE_KEY, applyDashboardTheme, resetThemeChoiceForTests, setThemeChoice } from '../theme';
+import { DEFAULT_THEME, THEME_CHOICE_KEY, applyConsoleTheme, resetThemeChoiceForTests, setThemeChoice } from '../theme';
 
 const root = () => document.documentElement.dataset.qcliTheme;
 const radio = (name: string) => screen.getByRole('radio', { name });
@@ -18,7 +18,7 @@ beforeEach(() => {
   localStorage.clear();
   resetThemeChoiceForTests();
   vi.stubGlobal('matchMedia', vi.fn(() => ({ matches: false, addEventListener: () => {}, removeEventListener: () => {} })));
-  applyDashboardTheme(DEFAULT_THEME);
+  applyConsoleTheme(DEFAULT_THEME);
 });
 afterEach(() => {
   cleanup();
@@ -27,7 +27,7 @@ afterEach(() => {
 
 describe('ThemePicker', () => {
   it('renders Device, Light and Dark as a radio group showing the server\'s mode without a choice', () => {
-    act(() => applyDashboardTheme({ ...DEFAULT_THEME, mode: 'light' }));
+    act(() => applyConsoleTheme({ ...DEFAULT_THEME, mode: 'light' }));
     renderPicker();
     expect(screen.getByRole('radiogroup', { name: 'Theme' })).toBeTruthy();
     expect(screen.getAllByRole('radio').map(r => r.getAttribute('aria-label'))).toEqual(['Device', 'Light', 'Dark']);

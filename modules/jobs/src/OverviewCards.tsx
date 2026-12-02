@@ -7,7 +7,7 @@ import {
   StatCard,
   spreadTicks,
   useAsync,
-  useDashboard,
+  useConsole,
   useLiveReload,
 } from '@qodalis/cli-server-dashboard-kit';
 import { getJobs } from './api';
@@ -35,7 +35,7 @@ export function ActiveJobsCard() {
 /** Overview: the runs of the last 24 hours by hour and result; a column opens the jobs at that hour. */
 export function RunsChartCard() {
   useBoundFetch();
-  const { navigate } = useDashboard();
+  const { navigate } = useConsole();
   const { t, formatDate, formatNumber } = useI18n();
   const { insights, reloading, loading } = useJobInsights('24h', true);
   // Its place (title, legend, 140px chart) is held while the numbers load

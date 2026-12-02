@@ -1,5 +1,5 @@
 /** An extension as the server lists it (`GET /api/v1/qcli/dashboard/extensions`, see docs/extensions.md). */
-export interface DashboardExtensionInfo {
+export interface ConsoleExtensionInfo {
     id: string;
     title: string;
     titles?: Record<string, string>;
@@ -31,23 +31,23 @@ export interface DashboardExtensionInfo {
 }
 
 /** The types a marketplace plugin's setting may have (no `secret`: a plugin running in the browser cannot keep one). */
-export type DashboardPluginConfigType = 'string' | 'number' | 'boolean' | 'string[]' | 'enum' | 'json' | 'duration' | 'url';
+export type ConsolePluginConfigType = 'string' | 'number' | 'boolean' | 'string[]' | 'enum' | 'json' | 'duration' | 'url';
 
 /** A setting's value as JSON gives it. */
-export type DashboardPluginConfigValue = string | number | boolean | string[] | null | unknown[] | { [key: string]: unknown };
+export type ConsolePluginConfigValue = string | number | boolean | string[] | null | unknown[] | { [key: string]: unknown };
 
 /**
  * A setting a marketplace plugin declares in its package.json (`qodalis.config.entries`), with the config providers'
  * entry model: the server makes it an entry of the `dashboard-plugins` provider's section for the plugin.
  */
-export interface DashboardPluginConfigEntry {
+export interface ConsolePluginConfigEntry {
     /** `^[a-zA-Z][a-zA-Z0-9_.-]{0,63}$`. */
     key: string;
     label?: string;
     description?: string;
-    type: DashboardPluginConfigType;
+    type: ConsolePluginConfigType;
     /** Must satisfy its own validation. */
-    default: DashboardPluginConfigValue;
+    default: ConsolePluginConfigValue;
     validation?: {
         /** Numbers: the smallest value; strings: the shortest length; lists: the fewest items; durations: milliseconds. */
         min?: number;
@@ -60,19 +60,19 @@ export interface DashboardPluginConfigEntry {
 }
 
 /** `qodalis.config` of a dashboard plugin's package.json: at most 50 entries, 32 KB of JSON. */
-export interface DashboardPluginConfig {
-    entries: DashboardPluginConfigEntry[];
+export interface ConsolePluginConfig {
+    entries: ConsolePluginConfigEntry[];
 }
 
 /** A marketplace plugin's settings as it reads them: its stored values over the defaults, by key. */
-export type DashboardExtensionConfig = Record<string, DashboardPluginConfigValue>;
+export type ConsoleExtensionConfig = Record<string, ConsolePluginConfigValue>;
 
-export type DashboardTheme = 'light' | 'dark';
+export type ConsoleTheme = 'light' | 'dark';
 
 /** What the dashboard gives an extension when it mounts it (context API version 1). */
-export interface DashboardExtensionContext {
+export interface ConsoleExtensionContext {
     /** The extension's own registration. */
-    extension: DashboardExtensionInfo;
+    extension: ConsoleExtensionInfo;
     /** The server's API base, e.g. `https://host` or `https://host/prefix` (no trailing slash). */
     apiBase: string;
     /**
@@ -85,8 +85,8 @@ export interface DashboardExtensionContext {
     permissions: string[];
     /** Wildcard-aware, the same matcher the dashboard uses. */
     hasPermission(permission: string): boolean;
-    theme: DashboardTheme;
-    onThemeChange(listener: (theme: DashboardTheme) => void): () => void;
+    theme: ConsoleTheme;
+    onThemeChange(listener: (theme: ConsoleTheme) => void): () => void;
     language: string;
     onLanguageChange(listener: (language: string) => void): () => void;
     /** The extension's own routing below `/x/<id>`: e.g. `/` or `/plugins/abc?tab=log`. */
@@ -103,23 +103,26 @@ export interface DashboardExtensionContext {
      * read before the plugin mounts. `undefined` for built-in extensions, and on dashboards before settings. When the
      * dashboard could not read them, `{}`: use your own defaults (`config.refreshSeconds ?? 30`).
      */
-    config?: DashboardExtensionConfig;
+    config?: ConsoleExtensionConfig;
     /**
      * Calls `listener` with the new settings each time someone changes them (Config page, `config set`), live. Returns
      * the unsubscribe function. Absent on dashboards before settings; never called for built-in extensions.
      */
-    onConfigChange?(listener: (config: DashboardExtensionConfig) => void): () => void;
+    onConfigChange?(listener: (config: ConsoleExtensionConfig) => void): () => void;
     onServerEvent(pattern: string, listener: (event: Record<string, unknown>) => void): () => void;
     notify(message: string, kind?: 'success' | 'error' | 'info'): void;
     confirm(options: { title: string; message?: string; confirmText?: string; danger?: boolean }): Promise<boolean>;
+    /** The Console's version (e.g. `1.0.0-beta.33`). */
+    consoleVersion: string;
+    /** @deprecated Use `consoleVersion` (same value; kept because bundles built against the old kit read it). */
     dashboardVersion: string;
     apiVersion: 1;
 }
 
 /** Renders into `element` with the dashboard's context; returns a cleanup function, or nothing. */
-export type DashboardMount = (
+export type ConsoleMount = (
     element: HTMLElement,
-    context: DashboardExtensionContext,
+    context: ConsoleExtensionContext,
 ) => void | (() => void) | Promise<void | (() => void)>;
 
 /**
@@ -133,7 +136,7 @@ export interface OverviewCard {
     /** Unique within the module. */
     id: string;
     size: OverviewCardSize;
-    mount: DashboardMount;
+    mount: ConsoleMount;
 }
 
 /** Something on the Overview's "Needs attention" list (a failing job, a database with problems). */
@@ -150,10 +153,10 @@ export interface AttentionItem {
 }
 
 /** What a module shows on the Overview (registered with `widgets: ["overview"]`). */
-export interface DashboardOverview {
+export interface ConsoleOverview {
     cards?: OverviewCard[];
     /** The module's items for "Needs attention"; asked when the Overview opens and again every minute. */
-    attention?(context: DashboardExtensionContext): Promise<AttentionItem[]>;
+    attention?(context: ConsoleExtensionContext): Promise<AttentionItem[]>;
 }
 
 /** An entry a module adds to the command palette (Ctrl+K), listed under its title. */
@@ -207,20 +210,45 @@ export interface ConfigEditorHandle {
 export type ConfigEditorMount = (
     element: HTMLElement,
     props: ConfigEditorProps,
-    context: DashboardExtensionContext,
+    context: ConsoleExtensionContext,
 ) => ConfigEditorHandle | void;
 
 /** The module an extension's entry exports (default export, or a named `extension`). */
-export interface DashboardExtension {
+export interface ConsoleExtension {
     /** Renders the page into `element`; returns a cleanup function, or nothing. */
-    mount: DashboardMount;
+    mount: ConsoleMount;
     /** Cards and attention items for the dashboard's Overview (registered with `widgets: ["overview"]`). */
-    overview?: DashboardOverview;
+    overview?: ConsoleOverview;
     /** Entries for the command palette, asked each time it opens (registered with `widgets: ["palette"]`). */
-    palette?(context: DashboardExtensionContext): Promise<PaletteEntry[]>;
+    palette?(context: ConsoleExtensionContext): Promise<PaletteEntry[]>;
     /**
      * Inputs for the Config page by `editor` hint (`{ cron: mountCronEditor }`), used for every entry with that hint
      * (registered with `widgets: ["config"]`).
      */
     configEditors?: Record<string, ConfigEditorMount>;
 }
+
+// Names from before the rename to Qodalis Console (`@qodalis/cli-server-dashboard-kit`), kept for extensions written
+// against them.
+/** @deprecated Use {@link ConsoleExtensionInfo}. */
+export type DashboardExtensionInfo = ConsoleExtensionInfo;
+/** @deprecated Use {@link ConsolePluginConfigType}. */
+export type DashboardPluginConfigType = ConsolePluginConfigType;
+/** @deprecated Use {@link ConsolePluginConfigValue}. */
+export type DashboardPluginConfigValue = ConsolePluginConfigValue;
+/** @deprecated Use {@link ConsolePluginConfigEntry}. */
+export type DashboardPluginConfigEntry = ConsolePluginConfigEntry;
+/** @deprecated Use {@link ConsolePluginConfig}. */
+export type DashboardPluginConfig = ConsolePluginConfig;
+/** @deprecated Use {@link ConsoleExtensionConfig}. */
+export type DashboardExtensionConfig = ConsoleExtensionConfig;
+/** @deprecated Use {@link ConsoleTheme}. */
+export type DashboardTheme = ConsoleTheme;
+/** @deprecated Use {@link ConsoleExtensionContext}. */
+export type DashboardExtensionContext = ConsoleExtensionContext;
+/** @deprecated Use {@link ConsoleMount}. */
+export type DashboardMount = ConsoleMount;
+/** @deprecated Use {@link ConsoleOverview}. */
+export type DashboardOverview = ConsoleOverview;
+/** @deprecated Use {@link ConsoleExtension}. */
+export type DashboardExtension = ConsoleExtension;

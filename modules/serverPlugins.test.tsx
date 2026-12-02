@@ -1,11 +1,11 @@
 // @vitest-environment jsdom
 import { afterEach, describe, expect, it } from 'vitest';
 import { cleanup, screen } from '@testing-library/react';
-import { fakeDashboard, json, mountExtension } from '@qodalis/cli-server-dashboard-kit/testing';
-import type { DashboardExtension, ServerPluginRequirement } from '@qodalis/cli-server-dashboard-kit';
+import { fakeConsole, json, mountExtension } from '@qodalis/cli-server-dashboard-kit/testing';
+import type { ConsoleExtension, ServerPluginRequirement } from '@qodalis/cli-server-dashboard-kit';
 
 /** Every official module: its extension, the server plugin it declares and its package.json (read by the marketplace). */
-const MODULES = import.meta.glob<{ default: DashboardExtension }>('./*/src/index.tsx', { eager: true });
+const MODULES = import.meta.glob<{ default: ConsoleExtension }>('./*/src/index.tsx', { eager: true });
 const REQUIREMENTS = import.meta.glob<{ SERVER_PLUGIN: ServerPluginRequirement }>('./*/src/serverPlugin.ts', { eager: true });
 const PACKAGES = import.meta.glob<{ qodalis?: { serverPackages?: Record<string, string> } }>('./*/package.json', { eager: true, import: 'default' });
 
@@ -34,7 +34,7 @@ describe('official modules: their server plugin', () => {
 
   it.each(names)('%s: says the server plugin is missing when its API is (no raw 404 page)', async name => {
     const requirement = REQUIREMENTS[`./${name}/src/serverPlugin.ts`].SERVER_PLUGIN;
-    const { context } = fakeDashboard(name, {
+    const { context } = fakeConsole(name, {
       server: path => (path.split('?')[0] === requirement.api ? EXPRESS_404(path) : json({ error: 'not found' }, 404)),
     });
     unmount = await mountExtension(MODULES[`./${name}/src/index.tsx`].default, context);

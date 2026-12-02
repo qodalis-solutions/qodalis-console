@@ -1,11 +1,11 @@
 // @vitest-environment jsdom
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { act, cleanup, fireEvent, screen, waitFor, within } from '@testing-library/react';
-import { LOCALES, createApi, type DashboardExtension } from '@qodalis/cli-server-dashboard-kit';
+import { LOCALES, createApi, type ConsoleExtension } from '@qodalis/cli-server-dashboard-kit';
 import extension from './index';
 import { formatProperties, getAudit } from './api';
 import { messages } from './messages';
-import { fakeDashboard, json, mountExtension, type FakeServer } from '@qodalis/cli-server-dashboard-kit/testing';
+import { fakeConsole, json, mountExtension, type FakeServer } from '@qodalis/cli-server-dashboard-kit/testing';
 
 const NOW = Date.now();
 const ENTRIES = [
@@ -16,11 +16,11 @@ const ENTRIES = [
 ];
 
 let unmount: (() => void) | undefined;
-let dashboard: ReturnType<typeof fakeDashboard>;
+let dashboard: ReturnType<typeof fakeConsole>;
 
 async function renderPage(server: FakeServer, path = '/') {
-  dashboard = fakeDashboard('audit', { server, path });
-  unmount = await mountExtension(extension as DashboardExtension, dashboard.context);
+  dashboard = fakeConsole('audit', { server, path });
+  unmount = await mountExtension(extension as ConsoleExtension, dashboard.context);
 }
 
 afterEach(() => {
@@ -106,8 +106,8 @@ describe('audit page', () => {
   });
 
   it('speaks the dashboard’s language', async () => {
-    dashboard = fakeDashboard('audit', { server: () => json(ENTRIES), language: 'ro' });
-    unmount = await mountExtension(extension as DashboardExtension, dashboard.context);
+    dashboard = fakeConsole('audit', { server: () => json(ENTRIES), language: 'ro' });
+    unmount = await mountExtension(extension as ConsoleExtension, dashboard.context);
     expect(await screen.findByText('Activitate')).toBeTruthy();
   });
 });
@@ -327,14 +327,14 @@ describe('audit statistics', () => {
     let entries = STATS_ENTRIES;
     let held: ((r: Response) => void) | null = null;
     const listeners: Array<(event: Record<string, unknown>) => void> = [];
-    dashboard = fakeDashboard('audit', {
+    dashboard = fakeConsole('audit', {
       server: () => (entries === STATS_ENTRIES ? json(entries) : new Promise<Response>(r => { held = r; })),
     });
     dashboard.context.onServerEvent = (pattern, listener) => {
       if (pattern === 'audit:recorded') listeners.push(listener);
       return () => {};
     };
-    unmount = await mountExtension(extension as DashboardExtension, dashboard.context);
+    unmount = await mountExtension(extension as ConsoleExtension, dashboard.context);
     expect((await cards())[2]).toEqual(['Sign-ins', '1', '2 failed']);
 
     const recorded = { id: 's9', timestamp: Date.now(), event: 'login_failed', username: 'eve', actor: 'eve' };
@@ -361,8 +361,8 @@ describe('audit statistics', () => {
   });
 
   it('is translated', async () => {
-    dashboard = fakeDashboard('audit', { server: () => json(STATS_ENTRIES), language: 'ro' });
-    unmount = await mountExtension(extension as DashboardExtension, dashboard.context);
+    dashboard = fakeConsole('audit', { server: () => json(STATS_ENTRIES), language: 'ro' });
+    unmount = await mountExtension(extension as ConsoleExtension, dashboard.context);
     const section = await screen.findByRole('region', { name: 'Statistici' });
     expect(within(section).getByText('Autentificări')).toBeTruthy();
     expect(within(section).getByText('2 eșuate')).toBeTruthy();

@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useState } from 'react';
 import {
-  Badge, ButtonGroup, ChipList, ConfirmDialog, DataTable, EmptyState, ErrorState, PageHeader, RevokeIcon, SkeletonTable, Tooltip, useApi, useAsync, useDashboard, useQueryParams,
+  Badge, ButtonGroup, ChipList, ConfirmDialog, DataTable, EmptyState, ErrorState, PageHeader, RevokeIcon, SkeletonTable, Tooltip, useApi, useAsync, useConsole, useQueryParams,
 } from '@qodalis/cli-server-dashboard-kit';
 import NewTokenModal from './NewTokenModal';
 import { getApiTokens, getPermissions, revokeApiToken, type ApiTokenView, type CliPermission } from './api';
@@ -14,7 +14,7 @@ const PRIMARY_BUTTON = 'px-3 py-1.5 text-xs font-medium bg-primary hover:bg-prim
 export default function TokensPage() {
   const { t, formatDate, formatRelative, formatNumber } = useI18n();
   const api = useApi();
-  const { hasPermission } = useDashboard();
+  const { hasPermission } = useConsole();
   // Every user sees their own tokens; everyone's needs tokens:read
   const canReadAll = hasPermission('tokens:read');
   const [params, setParams] = useQueryParams();

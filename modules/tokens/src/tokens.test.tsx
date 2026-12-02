@@ -1,10 +1,10 @@
 // @vitest-environment jsdom
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { cleanup, fireEvent, screen, waitFor, within } from '@testing-library/react';
-import { LOCALES, type DashboardExtension } from '@qodalis/cli-server-dashboard-kit';
+import { LOCALES, type ConsoleExtension } from '@qodalis/cli-server-dashboard-kit';
 import extension from './index';
 import { messages } from './messages';
-import { fakeDashboard, json, mountExtension, type FakeServer } from '@qodalis/cli-server-dashboard-kit/testing';
+import { fakeConsole, json, mountExtension, type FakeServer } from '@qodalis/cli-server-dashboard-kit/testing';
 
 const DAY = 86_400_000;
 const NOW = Date.now();
@@ -16,11 +16,11 @@ const TOKENS = [
 const PERMISSIONS = '/api/v1/qcli/permissions';
 
 let unmount: (() => void) | undefined;
-let dashboard: ReturnType<typeof fakeDashboard>;
+let dashboard: ReturnType<typeof fakeConsole>;
 
 async function renderPage(server: FakeServer, options: { permissions?: string[]; language?: string } = {}) {
-  dashboard = fakeDashboard('tokens', { server, ...options });
-  unmount = await mountExtension(extension as DashboardExtension, dashboard.context);
+  dashboard = fakeConsole('tokens', { server, ...options });
+  unmount = await mountExtension(extension as ConsoleExtension, dashboard.context);
 }
 
 afterEach(() => {

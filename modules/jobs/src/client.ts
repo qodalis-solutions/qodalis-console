@@ -1,6 +1,6 @@
-import { ApiError, responseErrorText, type DashboardExtensionContext } from '@qodalis/cli-server-dashboard-kit';
+import { ApiError, responseErrorText, type ConsoleExtensionContext } from '@qodalis/cli-server-dashboard-kit';
 
-type Fetch = DashboardExtensionContext['fetch'];
+type Fetch = ConsoleExtensionContext['fetch'];
 
 /** Plain fetch with JSON bodies, until the dashboard's is bound (tests stub the global fetch). */
 const plainFetch: Fetch = (path, init = {}) => {

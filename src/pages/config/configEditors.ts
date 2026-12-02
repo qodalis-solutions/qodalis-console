@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useState, type ComponentType } from 'react';
-import type { ConfigEditorMount, ConfigEditorProps, DashboardExtensionInfo } from '@qodalis/cli-server-dashboard-kit';
+import type { ConfigEditorMount, ConfigEditorProps, ConsoleExtensionInfo } from '@qodalis/cli-server-dashboard-kit';
 import { useExtensionModules } from '../extension/useExtensionModules';
 
 export type { ConfigEditorProps } from '@qodalis/cli-server-dashboard-kit';
@@ -10,7 +10,7 @@ export type { ConfigEditorProps } from '@qodalis/cli-server-dashboard-kit';
  */
 export type ConfigEditor =
   | { kind: 'component'; Component: ComponentType<ConfigEditorProps> }
-  | { kind: 'module'; extension: DashboardExtensionInfo; mount: ConfigEditorMount };
+  | { kind: 'module'; extension: ConsoleExtensionInfo; mount: ConfigEditorMount };
 
 /**
  * Custom inputs of the Config page by `editor` hint. Two ways in, as for the Overview and the palette:

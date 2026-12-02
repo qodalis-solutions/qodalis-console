@@ -1,10 +1,10 @@
 import { useEffect, useRef, useState } from 'react';
-import { EXTENSION_SCOPE, type ConfigEditorHandle, type ConfigEditorMount, type ConfigEditorProps, type DashboardExtensionInfo } from '@qodalis/cli-server-dashboard-kit';
+import { EXTENSION_SCOPE, type ConfigEditorHandle, type ConfigEditorMount, type ConfigEditorProps, type ConsoleExtensionInfo } from '@qodalis/cli-server-dashboard-kit';
 import { useExtensionHost } from '../extension/useExtensionHost';
 import type { ConfigEditor } from './configEditors';
 
 /** A plugin module's editor in its own element, with the module's context; follows the page's props through `update`. */
-function ModuleEditor({ extension, mount, props }: { extension: DashboardExtensionInfo; mount: ConfigEditorMount; props: ConfigEditorProps }) {
+function ModuleEditor({ extension, mount, props }: { extension: ConsoleExtensionInfo; mount: ConfigEditorMount; props: ConfigEditorProps }) {
   const { context } = useExtensionHost(extension, '/');
   const element = useRef<HTMLDivElement>(null);
   const handle = useRef<ConfigEditorHandle | void>(undefined);

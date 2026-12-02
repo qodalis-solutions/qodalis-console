@@ -1,7 +1,7 @@
 // @vitest-environment jsdom
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { act, fireEvent, screen, waitFor, within } from '@testing-library/react';
-import { LOCALES, type DashboardExtension, type DashboardExtensionContext } from '@qodalis/cli-server-dashboard-kit';
+import { LOCALES, type ConsoleExtension, type ConsoleExtensionContext } from '@qodalis/cli-server-dashboard-kit';
 import extension, { folderOf } from './index';
 import { pathIn, uploadFile } from './api';
 import { messages } from './messages';
@@ -41,7 +41,7 @@ function fetcher(p: string, init?: RequestInit): Promise<Response> {
   return Promise.resolve(json({ error: 'not found' }, 404));
 }
 
-function context(): DashboardExtensionContext {
+function context(): ConsoleExtensionContext {
   return {
     extension: { id: 'filesystem', title: 'Filesystem', entry: '/x.js' },
     apiBase: '',
@@ -70,6 +70,7 @@ function context(): DashboardExtensionContext {
     },
     notify: () => {},
     confirm: async () => true,
+    consoleVersion: 'test',
     dashboardVersion: 'test',
     apiVersion: 1,
   };
@@ -77,7 +78,7 @@ function context(): DashboardExtensionContext {
 
 async function mount() {
   await act(async () => {
-    unmount = await (extension as DashboardExtension).mount(host, context());
+    unmount = await (extension as ConsoleExtension).mount(host, context());
   });
 }
 

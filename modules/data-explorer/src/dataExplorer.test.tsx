@@ -1,7 +1,7 @@
 // @vitest-environment jsdom
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { act, fireEvent, screen, waitFor, within } from '@testing-library/react';
-import { LOCALES, type DashboardExtension, type DashboardExtensionContext } from '@qodalis/cli-server-dashboard-kit';
+import { LOCALES, type ConsoleExtension, type ConsoleExtensionContext } from '@qodalis/cli-server-dashboard-kit';
 import extension, { sourceOf } from './index';
 import { messages } from './messages';
 import type { SqlEditorProps } from './SqlEditor';
@@ -59,7 +59,7 @@ function server(execute: (body: { source: string; query: string }) => Response |
   return fetchMock;
 }
 
-function context(): DashboardExtensionContext {
+function context(): ConsoleExtensionContext {
   return {
     extension: { id: 'data-explorer', title: 'Data explorer', entry: '/x.js' },
     apiBase: '',
@@ -83,6 +83,7 @@ function context(): DashboardExtensionContext {
     onServerEvent: () => () => {},
     notify: () => {},
     confirm: async () => true,
+    consoleVersion: 'test',
     dashboardVersion: 'test',
     apiVersion: 1,
   };
@@ -90,7 +91,7 @@ function context(): DashboardExtensionContext {
 
 async function renderPage() {
   await act(async () => {
-    unmount = await (extension as DashboardExtension).mount(host, context());
+    unmount = await (extension as ConsoleExtension).mount(host, context());
   });
 }
 

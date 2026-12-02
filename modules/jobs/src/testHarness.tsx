@@ -1,6 +1,6 @@
 import { act } from '@testing-library/react';
 import { vi } from 'vitest';
-import type { DashboardExtension, DashboardExtensionContext } from '@qodalis/cli-server-dashboard-kit';
+import type { ConsoleExtension, ConsoleExtensionContext } from '@qodalis/cli-server-dashboard-kit';
 import extension from './index';
 
 export const json = (body: unknown, status = 200) =>
@@ -26,7 +26,7 @@ export function createHarness(routes: Record<string, unknown> = {}) {
   let host: HTMLDivElement | null = null;
   let unmount: (() => void) | void;
 
-  const context = (): DashboardExtensionContext => ({
+  const context = (): ConsoleExtensionContext => ({
     extension: { id: 'jobs', title: 'Jobs', entry: '/x.js' },
     apiBase: '',
     fetch: (p, init) => fetch(p, init),
@@ -55,6 +55,7 @@ export function createHarness(routes: Record<string, unknown> = {}) {
     },
     notify: () => {},
     confirm: async () => true,
+    consoleVersion: 'test',
     dashboardVersion: 'test',
     apiVersion: 1,
   });
@@ -71,7 +72,7 @@ export function createHarness(routes: Record<string, unknown> = {}) {
       document.body.appendChild(host);
       const target = host;
       await act(async () => {
-        unmount = await (extension as DashboardExtension).mount(target, context());
+        unmount = await (extension as ConsoleExtension).mount(target, context());
       });
     },
     close() {

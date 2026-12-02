@@ -2,10 +2,10 @@
 import { afterEach, describe, expect, it } from 'vitest';
 import { act, cleanup, screen, waitFor } from '@testing-library/react';
 import { useEffect, useState } from 'react';
-import { createApi, defineExtension, useDashboard } from './defineExtension';
+import { createApi, defineExtension, useConsole } from './defineExtension';
 import { isMissingApi, serverPluginMarketplaceHref, watchMissingApi, type ServerPluginRequirement } from './serverPluginApi';
 import { errorText } from '../components/errorText';
-import { fakeDashboard, mountExtension, json } from '../testing';
+import { fakeConsole, mountExtension, json } from '../testing';
 
 const EXPRESS_404 = '<!DOCTYPE html><html lang="en"><head><meta charset="utf-8"><title>Error</title></head><body><pre>Cannot GET /api/acme/items</pre></body></html>';
 const html = (body: string, status: number) => new Response(body, { status, headers: { 'Content-Type': 'text/html' } });
@@ -19,7 +19,7 @@ const ACME: ServerPluginRequirement = {
 
 /** A page loading its items, showing the failure's text or their count. */
 function Items() {
-  const { fetch } = useDashboard();
+  const { fetch } = useConsole();
   const [text, setText] = useState('loading');
   useEffect(() => {
     createApi(fetch).get<unknown[]>('/api/acme/items?page=1').then(items => setText(`${items.length} items`), err => setText(`failed: ${errorText(err)}`));
@@ -35,7 +35,7 @@ afterEach(() => {
 });
 
 async function mount(answer: () => Response, requirement: ServerPluginRequirement = ACME) {
-  const { context } = fakeDashboard('acme', { server: path => (path.startsWith('/api/acme/items') ? answer() : json({ error: 'not found' }, 404)) });
+  const { context } = fakeConsole('acme', { server: path => (path.startsWith('/api/acme/items') ? answer() : json({ error: 'not found' }, 404)) });
   unmount = await mountExtension(defineExtension(Items, { serverPlugin: requirement }), context);
 }
 

@@ -5,7 +5,7 @@ import { ExtensionsProvider } from './context/ExtensionsContext';
 import { WebSocketProvider } from './context/WebSocketContext';
 import LoginPage from './pages/login/LoginPage';
 import LinkPage from './pages/link/LinkPage';
-import DashboardLayout from './layouts/DashboardLayout';
+import ConsoleLayout from './layouts/ConsoleLayout';
 import OverviewPage from './pages/overview/OverviewPage';
 import ExtensionPage from './pages/extension/ExtensionPage';
 import PageSkeleton, { AppSkeleton } from './components/PageSkeleton';
@@ -57,7 +57,7 @@ function AppRoutes() {
           element={
             <RequireAuth>
               <ExtensionsProvider>
-                <DashboardLayout />
+                <ConsoleLayout />
               </ExtensionsProvider>
             </RequireAuth>
           }

@@ -1,6 +1,6 @@
 import { useState } from 'react';
 import {
-  Badge, ButtonGroup, ConfirmDialog, DataTable, RevokeIcon, useApi, useAsync, useDashboard, useLiveReload, ErrorState, SkeletonTable,
+  Badge, ButtonGroup, ConfirmDialog, DataTable, RevokeIcon, useApi, useAsync, useConsole, useLiveReload, ErrorState, SkeletonTable,
 } from '@qodalis/cli-server-dashboard-kit';
 import { errorMessage, getSessions, revokeSession, type Session } from './api';
 import { useI18n } from './i18n';
@@ -28,7 +28,7 @@ export function clientName(userAgent: string | undefined): string {
 export default function SessionsTab() {
   const { t, formatDate, formatRelative } = useI18n();
   const api = useApi();
-  const { hasPermission, user: me } = useDashboard();
+  const { hasPermission, user: me } = useConsole();
   const { data, loading, error, refetch, refresh } = useAsync(() => getSessions(api), [api]);
   useLiveReload(['session:*'], refresh);
   const [revoking, setRevoking] = useState<Session | null>(null);

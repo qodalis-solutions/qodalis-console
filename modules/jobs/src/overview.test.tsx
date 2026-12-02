@@ -1,12 +1,12 @@
 // @vitest-environment jsdom
 import { afterEach, describe, expect, it } from 'vitest';
 import { act, cleanup, fireEvent, screen, within } from '@testing-library/react';
-import { LOCALES, type DashboardExtension } from '@qodalis/cli-server-dashboard-kit';
+import { LOCALES, type ConsoleExtension } from '@qodalis/cli-server-dashboard-kit';
 import extension from './index';
 import { messages } from './messages';
 import { createHarness } from './testHarness';
 
-const module = extension as DashboardExtension;
+const module = extension as ConsoleExtension;
 
 const job = (id: string, name: string, group = 'rates') => ({
   id, name, description: '', group, status: 'active', schedule: null, interval: 60_000, enabled: true, lastRunAt: null,

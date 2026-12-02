@@ -8,7 +8,7 @@ export { isMissingApi, serverPluginMarketplaceHref, watchMissingApi } from './ex
 export type { ServerPluginPackages, ServerPluginRequirement } from './extension/serverPluginApi';
 export { formatBytes, shortDuration } from './format';
 export { tagStyle, tagColorDeclarations } from './theme/tagColors';
-export { defineExtension, mountConfigEditor, useDashboard, useApi, useServerEvents, useLiveReload, useExtensionConfig, createApi, ApiError } from './extension/defineExtension';
+export { defineExtension, mountConfigEditor, useConsole, useDashboard, useApi, useServerEvents, useLiveReload, useExtensionConfig, createApi, ApiError } from './extension/defineExtension';
 export type { ApiCallOptions, ExtensionApi, ExtensionOptions, OverviewCardComponent } from './extension/defineExtension';
 export type {
   AttentionItem,
@@ -16,6 +16,21 @@ export type {
   ConfigEditorHandle,
   ConfigEditorMount,
   ConfigEditorProps,
+  ConsoleExtension,
+  ConsoleExtensionConfig,
+  ConsoleExtensionContext,
+  ConsoleExtensionInfo,
+  ConsoleMount,
+  ConsoleOverview,
+  ConsolePluginConfig,
+  ConsolePluginConfigEntry,
+  ConsolePluginConfigType,
+  ConsolePluginConfigValue,
+  ConsoleTheme,
+  OverviewCard,
+  OverviewCardSize,
+  PaletteEntry,
+  // Deprecated names from before the rename to Qodalis Console
   DashboardExtension,
   DashboardExtensionConfig,
   DashboardExtensionContext,
@@ -27,9 +42,6 @@ export type {
   DashboardPluginConfigType,
   DashboardPluginConfigValue,
   DashboardTheme,
-  OverviewCard,
-  OverviewCardSize,
-  PaletteEntry,
 } from './extension/types';
 
 // Language of the components

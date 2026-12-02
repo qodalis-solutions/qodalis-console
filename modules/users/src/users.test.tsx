@@ -1,8 +1,8 @@
 // @vitest-environment jsdom
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { act, cleanup, fireEvent, screen, waitFor, within } from '@testing-library/react';
-import { LOCALES, type DashboardExtension } from '@qodalis/cli-server-dashboard-kit';
-import { fakeDashboard, json, mountExtension, type FakeServer } from '@qodalis/cli-server-dashboard-kit/testing';
+import { LOCALES, type ConsoleExtension } from '@qodalis/cli-server-dashboard-kit';
+import { fakeConsole, json, mountExtension, type FakeServer } from '@qodalis/cli-server-dashboard-kit/testing';
 import extension from './index';
 import { messages } from './messages';
 import { matchesUser } from './UsersTab';
@@ -91,11 +91,11 @@ function usersServer(calls: string[], options: ServerOptions = {}): FakeServer {
 }
 
 let unmount: (() => void) | undefined;
-let dashboard: ReturnType<typeof fakeDashboard>;
+let dashboard: ReturnType<typeof fakeConsole>;
 
 async function renderPage(id: 'users' | 'account', server: FakeServer, options: { permissions?: string[]; path?: string; language?: string } = {}) {
-  dashboard = fakeDashboard(id, { server, ...options });
-  unmount = await mountExtension(extension as DashboardExtension, dashboard.context);
+  dashboard = fakeConsole(id, { server, ...options });
+  unmount = await mountExtension(extension as ConsoleExtension, dashboard.context);
 }
 
 afterEach(() => {
@@ -112,7 +112,7 @@ describe('Users page', () => {
     expect(await screen.findByText('alice')).toBeTruthy();
     expect(screen.getByText('Must change password')).toBeTruthy();
     expect(screen.getByText('Disabled')).toBeTruthy();
-    // fakeDashboard signs in as user 1 (root)
+    // fakeConsole signs in as user 1 (root)
     expect(screen.getByText('You')).toBeTruthy();
     expect(screen.getByText('3 users')).toBeTruthy();
     // Nobody deletes themselves
@@ -509,9 +509,9 @@ describe('users statistics', () => {
 
   it('updates the numbers live on user, group and session events, keeping the cards while they reload', async () => {
     const lists: { users: unknown[]; groups: unknown[]; sessions: unknown[] } = { users: [...USERS], groups: [...GROUPS], sessions: [...SESSIONS] };
-    dashboard = fakeDashboard('users', { server: statsServer(lists) });
+    dashboard = fakeConsole('users', { server: statsServer(lists) });
     const emit = withEvents();
-    unmount = await mountExtension(extension as DashboardExtension, dashboard.context);
+    unmount = await mountExtension(extension as ConsoleExtension, dashboard.context);
     expect((await cards())[0]).toEqual(['Users', '3', '1 disabled']);
 
     vi.useFakeTimers({ shouldAdvanceTime: true });
