@@ -13,6 +13,7 @@ vi.mock('../../context/ExtensionsContext', () => ({
       { id: 'jobs', title: 'Jobs', entry: '/jobs.js' },
     ],
     loading: false,
+    hasPermission: () => true,
   }),
 }));
 
@@ -327,5 +328,98 @@ describe('PluginDetailsPage: the settings of a plugin added in code', () => {
     const link = await screen.findByRole('link', { name: /Helpdesk/ });
     expect(link.getAttribute('href')).toBe('/config?provider=helpdesk');
     expect(screen.queryByTestId('no-settings')).toBeNull();
+  });
+});
+
+describe('PluginDetailsPage dependencies', () => {
+  const STORE = {
+    id: '@acme/cli-server-plugin-store', name: 'Store', version: '1.2.0', source: 'marketplace', pluginId: 'store',
+    status: 'needs-dependencies',
+    requires: { contacts: '>=1.2', users: 'before:*' }, optional: { search: '*' }, requiresCapability: ['messaging.email'],
+    dependencies: [
+      { kind: 'requires', id: 'contacts', range: '>=1.2', status: 'missing', message: 'contacts is not installed' },
+      { kind: 'requires', id: 'users', range: '*', order: 'before', status: 'ok', version: '1.0.0-beta.35' },
+      { kind: 'optional', id: 'search', range: '*', status: 'missing' },
+      { kind: 'capability', id: 'messaging.email', status: 'ok', providedBy: ['users'] },
+    ],
+    dependents: ['site'],
+  };
+  const SITE = { id: '@acme/cli-server-plugin-site', name: 'Site', version: '1.0.0', pluginId: 'site', requires: { store: '>=1.0' }, dependents: [] };
+  const CONTACTS = {
+    name: 'contacts', title: 'Contacts', description: '', publisher: { name: 'acme', verified: true }, platforms: {},
+    platform: { package: '@acme/cli-server-plugin-contacts', latest: '1.3.0', installed: null, compatible: true },
+    autoInstall: true, allowed: true, updateAvailable: false,
+  };
+
+  function stubStore(extra?: Handler) {
+    return stubServer((url, init) => {
+      const answer = extra?.(url, init);
+      if (answer) return answer;
+      if (url.endsWith('/plugins/installed')) return json([...PACKAGES, STORE, SITE]);
+      if (url.endsWith('/server/marketplace/plugins/contacts')) return json(CONTACTS);
+      return undefined;
+    });
+  }
+
+  it('lists requires, optional and capabilities with their status, linked to the plugins', async () => {
+    stubStore();
+    renderAt(`/plugins/${encodeURIComponent(STORE.id)}`);
+    const deps = await screen.findByTestId('dependencies-section');
+    const rows = within(deps).getAllByTestId('dependency-row');
+    expect(rows.map(r => r.getAttribute('data-status'))).toEqual(['missing', 'ok', 'missing', 'ok']);
+    expect(within(rows[0]).getByText('Missing')).toBeTruthy();
+    expect(within(rows[0]).getByText('contacts is not installed')).toBeTruthy();
+    // Not installed: the marketplace searching it; installed: its page
+    expect(within(rows[0]).getByRole('link', { name: 'contacts' }).getAttribute('href')).toBe('/plugins?tab=marketplace&kind=server&q=contacts');
+    expect(within(rows[1]).getByRole('link', { name: 'users' }).getAttribute('href')).toBe(`/plugins/${encodeURIComponent('@qodalis/cli-server-plugin-users')}`);
+    expect(within(rows[1]).getByText('loads before it')).toBeTruthy();
+    expect(within(rows[1]).getByText('Found 1.0.0-beta.35')).toBeTruthy();
+    expect(within(rows[2]).getByText('Optional')).toBeTruthy();
+    expect(within(rows[3]).getByText('messaging.email')).toBeTruthy();
+    expect(within(rows[3]).getByText('Capability')).toBeTruthy();
+
+    const requiredBy = screen.getByTestId('required-by-section');
+    fireEvent.click(within(requiredBy).getByRole('link', { name: 'site' }));
+    expect(location()).toBe(`/plugins/${encodeURIComponent(SITE.id)}`);
+  });
+
+  it('shows Needs other plugins with the problems and Install missing', async () => {
+    const calls = stubStore();
+    renderAt(`/plugins/${encodeURIComponent(STORE.id)}`);
+    const heading = await screen.findByRole('heading', { name: 'Store', level: 2 });
+    expect(within(heading.closest('div.rounded-xl') as HTMLElement).getByText('Needs other plugins')).toBeTruthy();
+    const notice = screen.getByTestId('needs-dependencies');
+    expect(within(notice).getByText('contacts >=1.2 (missing)')).toBeTruthy();
+    // The optional one does not hold it back
+    expect(within(notice).queryByText(/search/)).toBeNull();
+    fireEvent.click(await within(notice).findByRole('button', { name: 'Install the plugins Store needs' }));
+    const dialog = await screen.findByRole('dialog');
+    expect(within(dialog).getByText('Install Contacts on the server?')).toBeTruthy();
+    expect(within(dialog).getByText('@acme/cli-server-plugin-contacts@1.3.0')).toBeTruthy();
+    fireEvent.click(within(dialog).getByRole('button', { name: 'Cancel' }));
+    expect(calls.some(c => c.startsWith('POST'))).toBe(false);
+  });
+
+  it('offers no Install missing when the marketplace does not have them', async () => {
+    stubStore(url => (url.includes('/server/marketplace/plugins/') ? json({ error: 'not found' }, 404) : undefined));
+    renderAt(`/plugins/${encodeURIComponent(STORE.id)}`);
+    const notice = await screen.findByTestId('needs-dependencies');
+    await waitFor(() => expect(within(notice).queryByText('Looking for them in the marketplace…')).toBeNull());
+    expect(within(notice).queryByRole('button', { name: /Install/ })).toBeNull();
+  });
+
+  it('says a plugin needs nothing and nobody requires it on a server with dependencies', async () => {
+    stubServer(url => (url.endsWith('/plugins/installed') ? json([{ ...PACKAGES[2], dependencies: [], dependents: [] }]) : undefined));
+    renderAt(`/plugins/${encodeURIComponent(PACKAGES[2].id)}`);
+    expect((await screen.findByTestId('dependencies-section')).textContent).toContain('It needs no other plugins.');
+    expect(screen.getByTestId('required-by-section').textContent).toContain('No plugin requires it.');
+    expect(screen.queryByTestId('needs-dependencies')).toBeNull();
+  });
+
+  it('shows no dependency sections for servers without them', async () => {
+    renderAt(`/plugins/${encodeURIComponent(PACKAGES[1].id)}`);
+    await screen.findByRole('heading', { name: 'Weather', level: 2 });
+    expect(screen.queryByTestId('dependencies-section')).toBeNull();
+    expect(screen.queryByTestId('required-by-section')).toBeNull();
   });
 });

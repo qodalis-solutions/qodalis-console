@@ -18,6 +18,8 @@ import { useI18n } from '../../i18n';
 import ModuleIconView from './ModuleIconView';
 import PluginToggle from './PluginToggle';
 import { pluginPath } from './pluginPath';
+import { hasDeclarations } from '../../api/pluginDependencies';
+import { DependenciesSection, NeedsDependencies, RequiredBySection } from './DependencyParts';
 import {
   commandPermissions, moduleCommands, packagePluginKey, pluginKey, providedModules, providingPackage,
 } from './pluginMatch';
@@ -328,7 +330,14 @@ export default function PluginDetailsPage() {
               version={pkg.version}
               byline={<span className="font-mono">{pkg.id}</span>}
               description={pkg.description}
+              status={pkg.status === 'needs-dependencies'
+                ? <Badge variant="warning" dot>{t('dependencies.statusNeedsDependencies')}</Badge>
+                : undefined}
             />
+          )}
+          {pkg?.status === 'needs-dependencies' && (
+            <NeedsDependencies title={title} dependencies={pkg.dependencies} onChanged={plugins.refresh} badge={false}
+              className="rounded-xl border border-warning/30 bg-warning/[0.06] px-4 py-3" />
           )}
           {toggleError && <ErrorState error={toggleError} title={t('plugins.manager')} compact />}
         </div>
@@ -360,6 +369,10 @@ export default function PluginDetailsPage() {
             </Section>
           );
         })()}
+
+        {/* Servers with dependencies send the fields (empty when it declares none); older ones send none of them */}
+        {pkg && (pkg.dependencies !== undefined || hasDeclarations(pkg)) && <DependenciesSection plugin={pkg} packages={plugins.data?.packages} />}
+        {pkg?.dependents !== undefined && <RequiredBySection dependents={pkg.dependents} packages={plugins.data?.packages} />}
 
         {pages.length > 0 && <PagesList pages={pages} />}
 
