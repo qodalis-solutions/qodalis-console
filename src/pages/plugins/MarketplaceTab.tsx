@@ -114,7 +114,7 @@ function MarketplaceCard({ plugin, canInstall, busy, working, onAction, onDetail
   );
 }
 
-/** The marketplace's dashboard plugins: search, a page of cards, paging; install, update and remove with the permission. */
+/** The marketplace's Console plugins: search, a page of cards, paging; install, update and remove with the permission. */
 function MarketplaceList({ info }: { info: MarketplaceInfo }) {
   const { t } = useI18n();
   const { hasPermission } = useExtensions();
@@ -206,7 +206,7 @@ function MarketplaceList({ info }: { info: MarketplaceInfo }) {
   );
 }
 
-/** The dashboard plugins of the Marketplace tab; a note on servers that have no marketplace. */
+/** The Console plugins of the Marketplace tab; a note on servers that have no marketplace. */
 function ConsolePluginsMarketplace({ info }: { info: AsyncResult<MarketplaceInfo | null> }) {
   const { t } = useI18n();
   const reason = useMarketplaceErrorText();
@@ -231,8 +231,8 @@ const KINDS: ReadonlyArray<{ id: MarketplaceKind; label: 'serverMarketplace.kind
 ];
 
 /**
- * The Plugins page's Marketplace tab: a switch between dashboard plugins and server plugins, kept in the URL
- * (`?tab=marketplace&kind=server`; dashboard plugins without `kind`).
+ * The Plugins page's Marketplace tab: a switch between Console plugins and server plugins, kept in the URL
+ * (`?tab=marketplace&kind=server`; Console plugins without `kind`).
  */
 export default function MarketplaceTab() {
   const { t } = useI18n();

@@ -1,6 +1,6 @@
 import { defineMessages } from '@qodalis/console-kit';
 
-/** The filesystem page's texts in the dashboard's 11 languages. */
+/** The filesystem page's texts in the Console's 11 languages. */
 const filesystem = defineMessages({
   en: {
     title: 'Filesystem',

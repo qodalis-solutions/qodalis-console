@@ -1,10 +1,10 @@
 import type { Plugin } from 'vite';
 
 /**
- * The dashboard's Content-Security-Policy, as directive -> sources.
+ * The Console's Content-Security-Policy, as directive -> sources.
  *
- * Plugins' pages (extensions, `/qcli/modules/...`) run inside the dashboard with the signed-in admin's token, so the
- * policy keeps every request on the dashboard's own origin or a few read-only package hosts: a plugin cannot send the
+ * Plugins' pages (extensions, `/qcli/modules/...`) run inside the Console with the signed-in admin's token, so the
+ * policy keeps every request on the Console's own origin or a few read-only package hosts: a plugin cannot send the
  * token or any data anywhere it could be read back (fetch, WebSocket, images, forms, frames). WebSockets to the same host are covered by `'self'` (CSP Level 3).
  *
  * - `'wasm-unsafe-eval'`: the terminal's WebAssembly module (`@qodalis/cli/wasm`); no `'unsafe-eval'`.

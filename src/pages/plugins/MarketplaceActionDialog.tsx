@@ -44,7 +44,7 @@ export interface MarketplaceActionDialogProps {
 }
 
 /**
- * Install and update confirmation: the plugin runs inside the dashboard with your permissions (and its publisher),
+ * Install and update confirmation: the plugin runs inside the Console with your permissions (and its publisher),
  * and the settings the version declares, editable with the Config page's inputs and checked with its validators while
  * typing: Install (Update) stays disabled while any is invalid. Install starts from the plugin's defaults, Update from
  * the current values (a value the new version no longer accepts from its new default). Only changed settings are sent;

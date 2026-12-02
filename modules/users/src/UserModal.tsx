@@ -8,7 +8,7 @@ interface Props {
   /** The user to edit, or `new` to create one (the page mounts the dialog while open, keyed by it). */
   target: User | 'new';
   groups: Group[];
-  /** Passwords are set here (the dashboard's own sign-in); otherwise the host application owns them. */
+  /** Passwords are set here (the Console's own sign-in); otherwise the host application owns them. */
   passwords: boolean;
   onClose: () => void;
   onSaved: () => void;

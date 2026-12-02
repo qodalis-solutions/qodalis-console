@@ -1,11 +1,11 @@
-// Screenshots of the dashboard for the README, written to docs/screenshots/ as WebP.
+// Screenshots of the Console for the README, written to docs/screenshots/ as WebP.
 //
 //   npm run build            # the server serves this checkout's dist (sibling copy), so build first
 //   npm run screenshots
 //
 // Environment:
 //   QCLI_URL        the server (default http://localhost:8046, the .NET demo)
-//   QCLI_ADMIN_URL  the dashboard (default <QCLI_URL>/qcli/admin/; e.g. http://localhost:5173/qcli/admin/ for `npm run dev`)
+//   QCLI_ADMIN_URL  the Console (default <QCLI_URL>/qcli/admin/; e.g. http://localhost:5173/qcli/admin/ for `npm run dev`)
 //   QCLI_USER / QCLI_PASSWORD   sign-in (default root / root)
 //   ONLY            comma-separated shot names to take (default: all)
 //

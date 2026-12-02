@@ -14,9 +14,9 @@ export default defineConfig({
   plugins: [react()],
   resolve: {
     alias: [
-      // The dashboard's theme and self-contained components, shared so the two apps look like one family
+      // The Console's theme and self-contained components, shared so the two apps look like one family
       { find: '@console', replacement: resolve(__dirname, '../src') },
-      // The kit from its sources, as in the dashboard (it is not built yet when the portal is tested)
+      // The kit from its sources, as in the Console (it is not built yet when the portal is tested)
       { find: /^@qodalis\/console-kit$/, replacement: resolve(__dirname, '../kit/src/index.ts') },
     ],
   },

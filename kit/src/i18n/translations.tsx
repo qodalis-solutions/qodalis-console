@@ -10,10 +10,10 @@ export type TranslationKey<N extends Record<string, NamespaceMessages>> = {
 export type TranslationParams = Record<string, string | number>;
 
 export interface Translations<K extends string> {
-  /** The dashboard's language (`en`, `de`, …). */
+  /** The Console's language (`en`, `de`, …). */
   locale: string;
   /**
-   * `namespace.key` in the dashboard's language, else English, else the key. `{name}` placeholders come from
+   * `namespace.key` in the Console's language, else English, else the key. `{name}` placeholders come from
    * `params`; with a numeric `count`, `key_one` / `key_few` / `key_many` / `key_other` follow the language's
    * plural rules.
    */
@@ -29,8 +29,8 @@ const RELATIVE_UNITS: Array<[Intl.RelativeTimeFormatUnit, number]> = [
 ];
 
 /**
- * A plugin's own texts, in the dashboard's language: each plugin ships its messages (one `defineMessages` per
- * namespace) and translates them with this, like the dashboard does its own.
+ * A plugin's own texts, in the Console's language: each plugin ships its messages (one `defineMessages` per
+ * namespace) and translates them with this, like the Console does its own.
  *
  * ```ts
  * const messages = { billing: defineMessages({ en: { title: 'Billing' }, de: { title: 'Abrechnung' } }) };

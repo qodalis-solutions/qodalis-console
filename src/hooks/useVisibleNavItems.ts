@@ -4,7 +4,7 @@ import { useI18n } from '../i18n';
 import { navItems, permittedNavItems, withExtensions, type NavItem } from '../components/navItems';
 
 /**
- * The dashboard's own pages the user may open (their `permission`, when set, is held; on a server without sessions
+ * The Console's own pages the user may open (their `permission`, when set, is held; on a server without sessions
  * every one) with the extensions the user may open (plugins' pages, e.g. jobs, audit).
  */
 export function useVisibleNavItems(): NavItem[] {

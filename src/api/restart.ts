@@ -7,7 +7,7 @@ const BASE = '/api/v1/qcli/server/restart';
 export const RESTART_REQUIRED_EVENT = 'server:restart-required';
 /** The server is shutting down to restart (another admin, the CLI command or this page). */
 export const RESTARTING_EVENT = 'server:restarting';
-/** The permission to restart the server from the dashboard. */
+/** The permission to restart the server from the Console. */
 export const RESTART_PERMISSION = 'server:restart';
 /** WebSocket close code of a server going down to restart ("service restart"). */
 export const SERVICE_RESTART_CLOSE_CODE = 1012;

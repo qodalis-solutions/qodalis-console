@@ -1655,7 +1655,7 @@ const jobs = defineMessages({
   },
 });
 
-/** Texts the page shares with the dashboard (buttons, the page title, the Overview's cards). */
+/** Texts the page shares with the Console (buttons, the page title, the Overview's cards). */
 const common = defineMessages({
   en: {
     cancel: "Cancel",
@@ -1910,5 +1910,5 @@ const overview = defineMessages({
   },
 });
 
-/** The module's texts in the dashboard's 11 languages (`jobs.*`, plus the shared `common.*`, `components.*`, `nav.*`, `overview.*`). */
+/** The module's texts in the Console's 11 languages (`jobs.*`, plus the shared `common.*`, `components.*`, `nav.*`, `overview.*`). */
 export const messages = { jobs, common, components, nav, overview };

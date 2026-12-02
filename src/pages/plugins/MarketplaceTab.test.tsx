@@ -201,17 +201,17 @@ describe('Marketplace tab: loading, empty and unavailable', () => {
     expect(screen.queryAllByRole('status').filter(s => s.textContent === 'Loading the marketplace…')).toHaveLength(0);
   });
 
-  it('says so when the marketplace has no dashboard plugins', async () => {
+  it('says so when the marketplace has no Console plugins', async () => {
     server.items = [];
     renderPage();
-    expect(await screen.findByText('The marketplace has no dashboard plugins yet.')).toBeTruthy();
+    expect(await screen.findByText('The marketplace has no Console plugins yet.')).toBeTruthy();
   });
 
   it('says so on a server without the marketplace, without asking for plugins', async () => {
     server.info = () => json({ error: 'Not found' }, 404);
     renderPage();
     expect(await screen.findByText('This server does not offer the marketplace.')).toBeTruthy();
-    expect(screen.getByText('Dashboard plugins are installed through the admin plugin of a newer server.')).toBeTruthy();
+    expect(screen.getByText('Console plugins are installed through the admin plugin of a newer server.')).toBeTruthy();
     expect(requests('GET', `${API}/plugins`)).toHaveLength(0);
   });
 
@@ -368,10 +368,10 @@ describe('Marketplace tab: search and paging', () => {
     renderPage();
     await screen.findByRole('article', { name: 'Jobs board' });
     server.items = [];
-    fireEvent.change(screen.getByRole('searchbox', { name: 'Search dashboard plugins' }), { target: { value: 'kan' } });
-    fireEvent.change(screen.getByRole('searchbox', { name: 'Search dashboard plugins' }), { target: { value: 'kanban' } });
+    fireEvent.change(screen.getByRole('searchbox', { name: 'Search Console plugins' }), { target: { value: 'kan' } });
+    fireEvent.change(screen.getByRole('searchbox', { name: 'Search Console plugins' }), { target: { value: 'kanban' } });
 
-    expect(await screen.findByText('No dashboard plugins match “kanban”.')).toBeTruthy();
+    expect(await screen.findByText('No Console plugins match “kanban”.')).toBeTruthy();
     const searches = requests('GET', `${API}/plugins?`).map(r => r.url);
     expect(searches).toEqual([`${API}/plugins?page=1&pageSize=20`, `${API}/plugins?page=1&pageSize=20&query=kanban`]);
   });
@@ -440,14 +440,14 @@ describe('Marketplace tab: permission', () => {
     expect(requests('POST', `${API}/installed`)).toHaveLength(0);
   });
 
-  it('translates a blocked dashboard API and keeps unknown reasons as written', async () => {
+  it.each([['needs dashboard API 2'], ['needs Console API 2']])('translates a blocked Console API (%s, old and new servers) and keeps unknown reasons as written', async reason => {
     server.items = [
-      { ...JOBS, allowed: false, blockedReason: 'needs dashboard API 2' },
+      { ...JOBS, allowed: false, blockedReason: reason },
       { ...KANBAN, allowed: false, blockedReason: 'maintenance window' },
     ];
     renderPage();
     fireEvent.focus(await (await findCard('Jobs board')).findByRole('button', { name: 'Install' }));
-    expect((await screen.findByRole('tooltip')).textContent).toBe('Needs dashboard API 2');
+    expect((await screen.findByRole('tooltip')).textContent).toBe('Needs Console API 2');
     fireEvent.blur(card('Jobs board').getByRole('button', { name: 'Install' }));
     fireEvent.focus(card('Kanban').getByRole('button', { name: 'Install' }));
     await waitFor(() => expect(screen.getByRole('tooltip').textContent).toBe('maintenance window'));
@@ -464,7 +464,7 @@ describe('Marketplace tab: install, update, remove', () => {
   it('asks first, naming the publisher and that the plugin runs with your permissions', async () => {
     const dialog = await clickInstall();
     expect(within(dialog).getByText('Install Jobs board?')).toBeTruthy();
-    expect(dialog.textContent).toContain('Jobs board runs inside your dashboard with your permissions');
+    expect(dialog.textContent).toContain('Jobs board runs inside your Console with your permissions');
     expect(dialog.textContent).toContain('Its publisher is Qodalis.');
   });
 
@@ -507,8 +507,8 @@ describe('Marketplace tab: install, update, remove', () => {
     ['an integrity mismatch (502)', () => json({ error: 'integrity mismatch: dist/extension.js' }, 502),
       'A downloaded file does not match its checksum in the marketplace: nothing was installed.'],
     ['an id clash (409)', () => json({ error: 'extension id jobs already registered' }, 409),
-      'Another dashboard page already uses this plugin’s id.'],
-    ['a missing permission (403)', () => json({ error: 'Forbidden' }, 403), 'You are not allowed to install dashboard plugins.'],
+      'Another Console page already uses this plugin’s id.'],
+    ['a missing permission (403)', () => json({ error: 'Forbidden' }, 403), 'You are not allowed to install Console plugins.'],
     ['another failure', () => json({ error: 'disk full' }, 500), 'disk full'],
   ])('reports %s', async (_, answer, message) => {
     server.action = answer;
@@ -544,7 +544,7 @@ describe('Marketplace tab: install, update, remove', () => {
     fireEvent.click(await (await findCard('Reports')).findByRole('button', { name: 'Update' }));
     const dialog = await findDialog();
     expect(within(dialog).getByText('Update Reports?')).toBeTruthy();
-    expect(dialog.textContent).toContain('The new version runs inside your dashboard with your permissions. Its publisher is Qodalis.');
+    expect(dialog.textContent).toContain('The new version runs inside your Console with your permissions. Its publisher is Qodalis.');
     fireEvent.click(within(dialog).getByRole('button', { name: 'Update' }));
     expect(await screen.findByText('Reports updated.')).toBeTruthy();
     expect(requests('PUT', `${API}/installed/`).map(r => r.url)).toEqual([`${API}/installed/%40qodalis%2Fconsole-module-reports`]);
@@ -556,7 +556,7 @@ describe('Marketplace tab: install, update, remove', () => {
     fireEvent.click(await (await findCard('Reports')).findByRole('button', { name: 'Remove' }));
     const dialog = await findDialog();
     expect(within(dialog).getByText('Remove Reports?')).toBeTruthy();
-    expect(dialog.textContent).toContain('Its page leaves the dashboard for every user.');
+    expect(dialog.textContent).toContain('Its page leaves the Console for every user.');
     expect(within(dialog).getByRole('button', { name: 'Remove' }).className).toContain('error');
     fireEvent.click(within(dialog).getByRole('button', { name: 'Remove' }));
     expect(await screen.findByText('Reports removed.')).toBeTruthy();
@@ -673,7 +673,7 @@ describe('Installed tab: marketplace plugins', () => {
   it('lists them with a Marketplace badge, a link to their page, Update and Remove', async () => {
     server.installed = INSTALLED;
     renderPage('/plugins');
-    expect(await screen.findByText('Dashboard plugins')).toBeTruthy();
+    expect(await screen.findByText('Console plugins')).toBeTruthy();
     const kanban = card('Kanban');
     expect(kanban.getByText('Marketplace')).toBeTruthy();
     expect(kanban.getByText('Update available')).toBeTruthy();
@@ -691,7 +691,7 @@ describe('Installed tab: marketplace plugins', () => {
     server.installed = INSTALLED;
     server.permissions = ['admin:access'];
     renderPage('/plugins');
-    await screen.findByText('Dashboard plugins');
+    await screen.findByText('Console plugins');
     await sessionLoaded();
     expect(card('Kanban').queryByRole('button')).toBeNull();
     expect(card('Reports').queryByRole('button')).toBeNull();
@@ -700,7 +700,7 @@ describe('Installed tab: marketplace plugins', () => {
   it('shows no section when nothing came from the marketplace', async () => {
     renderPage('/plugins');
     await waitFor(() => expect(requests('GET', `${API}/installed`)).toHaveLength(1));
-    expect(screen.queryByText('Dashboard plugins')).toBeNull();
+    expect(screen.queryByText('Console plugins')).toBeNull();
   });
 
   it('updates with a confirmation that does not need the publisher', async () => {
@@ -708,7 +708,7 @@ describe('Installed tab: marketplace plugins', () => {
     renderPage('/plugins');
     fireEvent.click(await (await findCard('Kanban')).findByRole('button', { name: 'Update' }));
     const dialog = await findDialog();
-    expect(dialog.textContent).toContain('The new version runs inside your dashboard with your permissions.');
+    expect(dialog.textContent).toContain('The new version runs inside your Console with your permissions.');
     expect(dialog.textContent).not.toContain('publisher');
     server.installed = [{ ...INSTALLED[0], updateAvailable: false, version: '0.4.0' }, INSTALLED[1]];
     fireEvent.click(within(dialog).getByRole('button', { name: 'Update' }));
@@ -743,9 +743,9 @@ describe('Installed tab: marketplace plugins', () => {
 describe('Plugins page: a removed page', () => {
   it('says which page was removed, until dismissed', async () => {
     renderPage('/plugins', { removedPage: 'Kanban' });
-    const notice = await screen.findByText('The page Kanban was removed from the dashboard.');
+    const notice = await screen.findByText('The page Kanban was removed from the Console.');
     fireEvent.click(within(notice.closest('[role="status"]') as HTMLElement).getByRole('button', { name: 'Dismiss' }));
-    expect(screen.queryByText('The page Kanban was removed from the dashboard.')).toBeNull();
+    expect(screen.queryByText('The page Kanban was removed from the Console.')).toBeNull();
   });
 });
 
@@ -807,7 +807,7 @@ describe('Marketplace plugin settings', () => {
   it('shows every setting with its default, editable, with the confirmation', async () => {
     const dialog = await openInstall();
     expect(within(dialog).getByText('Install Jobs board?')).toBeTruthy();
-    expect(dialog.textContent).toContain('runs inside your dashboard with your permissions');
+    expect(dialog.textContent).toContain('runs inside your Console with your permissions');
     expect(within(dialog).getByText('Defaults of the plugin: change them now or later on the Config page.')).toBeTruthy();
     const d = within(dialog);
     expect((d.getByLabelText('Refresh every') as HTMLInputElement).value).toBe('30');

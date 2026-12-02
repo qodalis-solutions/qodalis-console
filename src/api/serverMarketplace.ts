@@ -365,7 +365,7 @@ export async function removeServerPlugin(name: string, options: { force?: boolea
   return readChange(await apiFetch<unknown>(`${SERVER_MARKETPLACE_API}/installed/${encodeURIComponent(name)}${query}`, { method: 'DELETE' }));
 }
 
-/** What went wrong with a server plugin request, for the message the dashboard shows. */
+/** What went wrong with a server plugin request, for the message the Console shows. */
 export type ServerPluginErrorKind = 'unreachable' | 'integrity' | 'unverified' | 'forbidden' | 'incompatible' | 'setup' | 'unavailable' | 'clash'
   | 'dependency-conflict' | 'has-dependents' | 'breaks-dependents' | 'dependency-failed' | 'other';
 

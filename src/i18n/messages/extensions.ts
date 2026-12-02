@@ -1,6 +1,6 @@
 import { defineMessages } from '../locales';
 
-/** Pages plugins add to the dashboard (extensions). */
+/** Pages plugins add to the Console (extensions). */
 export default defineMessages({
   en: {
     loading: 'Loading {title}…',

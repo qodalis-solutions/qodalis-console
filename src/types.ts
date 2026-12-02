@@ -611,7 +611,7 @@ export interface RunTotals extends RunCounts {
 }
 
 // GET /api/v1/qcli/jobs/stats
-/** One of a job's last runs in the statistics; `id` only on servers that send it (the dashboard looks it up otherwise). */
+/** One of a job's last runs in the statistics; `id` only on servers that send it (the Console looks it up otherwise). */
 export interface RecentRunDto {
   id?: string | null;
   status: string;
@@ -677,7 +677,7 @@ export interface CommandStatsResponse {
   commands: CommandUsage[];
 }
 
-// Dashboard plugins from the marketplace (`/api/v1/qcli/dashboard/marketplace`, admin plugin)
+// Console plugins from the marketplace (`/api/v1/qcli/dashboard/marketplace`, admin plugin)
 /** Who may install: listed versions of verified publishers, any listed version, or nobody (browse only). */
 export type MarketplaceInstallPolicy = 'verified' | 'listed' | 'off';
 
@@ -694,7 +694,7 @@ export interface MarketplacePublisher {
   verified: boolean;
 }
 
-/** The server plugin a dashboard plugin needs, and whether this server has it. */
+/** The server plugin a Console plugin needs, and whether this server has it. */
 export interface MarketplaceRequirement {
   serverPackage: string;
   installed: boolean;
@@ -706,7 +706,7 @@ export interface MarketplaceServerPackage {
   name: string;
 }
 
-/** A file of a dashboard plugin's version (`dist/extension.js`), checked against its sha384 on install. */
+/** A file of a Console plugin's version (`dist/extension.js`), checked against its sha384 on install. */
 export interface MarketplaceFile {
   path: string;
   integrity?: string;
@@ -715,7 +715,7 @@ export interface MarketplaceFile {
 }
 
 /**
- * A setting a dashboard plugin declares (`qodalis.config.entries` of its package.json, the config providers' entry
+ * A setting a Console plugin declares (`qodalis.config.entries` of its package.json, the config providers' entry
  * model without `secret`); installed, it is an entry of the `dashboard-plugins` provider's section for the plugin.
  */
 export type MarketplaceConfigEntry = ConsolePluginConfigEntry;
@@ -740,7 +740,7 @@ export interface MarketplaceInstalled {
   source: 'code' | 'marketplace';
 }
 
-/** A dashboard plugin of the marketplace, as this server sees it (installed, allowed, its requirement). */
+/** A Console plugin of the marketplace, as this server sees it (installed, allowed, its requirement). */
 export interface MarketplacePluginItem {
   /** Package name, e.g. `@qodalis/console-module-jobs`. */
   name: string;
@@ -755,7 +755,7 @@ export interface MarketplacePluginItem {
   updateAvailable: boolean;
   /** This server's policy lets it be installed. */
   allowed: boolean;
-  /** Why not: `unverified publisher`, `install disabled`, `needs dashboard API 2`. */
+  /** Why not: `unverified publisher`, `install disabled`, `needs Console API 2`. */
   blockedReason?: string;
   requires: MarketplaceRequirement | null;
 }
@@ -788,7 +788,7 @@ export interface MarketplaceInstalledPlugin {
   version: string;
   title: string;
   icon?: string;
-  /** The id of its dashboard page (`/x/<id>`). */
+  /** The id of its Console page (`/x/<id>`). */
   id: string;
   installedAt?: string;
   installedBy?: string;
@@ -1019,7 +1019,7 @@ export interface NotificationItem {
   severity: NotificationSeverity;
   title: string;
   message: string;
-  /** A dashboard path (`/plugins?tab=updates`) or an absolute http(s) URL. */
+  /** A Console path (`/plugins?tab=updates`) or an absolute http(s) URL. */
   link?: string;
   createdAt: string;
   updatedAt: string;

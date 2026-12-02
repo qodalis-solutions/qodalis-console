@@ -2,7 +2,7 @@ import { apiFetch, ApiError, type ApiFetchOptions } from './client';
 
 /**
  * Compatibility with servers from before the rename to Qodalis Console (and with newer ones): the names the servers
- * used for the dashboard's routes, permission, events, config provider, plugin kind and official packages, and the
+ * used for the Console's routes, permission, events, config provider, plugin kind and official packages, and the
  * Console's names for them. The Console uses the new names and accepts both.
  */
 

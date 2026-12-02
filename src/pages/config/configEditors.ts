@@ -5,7 +5,7 @@ import { useExtensionModules } from '../extension/useExtensionModules';
 export type { ConfigEditorProps } from '@qodalis/console-kit';
 
 /**
- * A custom input of the Config page for one `editor` hint: a component built into the dashboard, or a plugin module's
+ * A custom input of the Config page for one `editor` hint: a component built into the Console, or a plugin module's
  * mount function (rendered into its own element with the module's context).
  */
 export type ConfigEditor =
@@ -14,9 +14,9 @@ export type ConfigEditor =
 
 /**
  * Custom inputs of the Config page by `editor` hint. Two ways in, as for the Overview and the palette:
- * - a plugin's dashboard module registered with `widgets: ["config"]` exports `configEditors` (`defineExtension(App,
+ * - a plugin's Console module registered with `widgets: ["config"]` exports `configEditors` (`defineExtension(App,
  *   { configEditors: { cron: CronEditor } })`);
- * - code built into the dashboard calls {@link registerConfigEditor}.
+ * - code built into the Console calls {@link registerConfigEditor}.
  * A hint nobody registered falls back to the input of the entry's type.
  */
 const registry = new Map<string, ComponentType<ConfigEditorProps>>();
@@ -32,7 +32,7 @@ export function registerConfigEditor(hint: string, Editor: ComponentType<ConfigE
   };
 }
 
-/** The editors by hint: the dashboard's own, then the modules' (a module's wins). */
+/** The editors by hint: the Console's own, then the modules' (a module's wins). */
 export function useConfigEditors(): ReadonlyMap<string, ConfigEditor> {
   const modules = useExtensionModules('config');
   const [version, setVersion] = useState(0);

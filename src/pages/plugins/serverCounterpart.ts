@@ -2,7 +2,7 @@ import { getServerMarketplaceInfo, searchServerPlugins } from '../../api/serverM
 import type { MarketplaceServerPackage, ServerPluginItem } from '../../types';
 
 /**
- * The server plugin a dashboard plugin needs (its marketplace `requires.serverPackage`, this server's package) when it
+ * The server plugin a Console plugin needs (its marketplace `requires.serverPackage`, this server's package) when it
  * is not installed: one this server can install from the marketplace, or the packages to add in the server's code.
  */
 export type ServerCounterpart =
@@ -20,7 +20,7 @@ export function serverPluginQuery(serverPackage: string): string {
 
 /**
  * Where the server plugin comes from: installable here when the server marketplace is on, lists it for this platform,
- * allows it, and the user may install server plugins; else the packages to add in code (the dashboard plugin's
+ * allows it, and the user may install server plugins; else the packages to add in code (the Console plugin's
  * `serverPackages`, or the one package it requires).
  */
 export async function findServerCounterpart(

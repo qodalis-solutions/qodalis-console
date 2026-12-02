@@ -1,5 +1,5 @@
 // @vitest-environment jsdom
-/** The jobs page as the dashboard shows it (ported from the dashboard's App tests). */
+/** The jobs page as the Console shows it (ported from the Console's App tests). */
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { cleanup, fireEvent, screen, waitFor, within } from '@testing-library/react';
 import { clearRunCache } from './runPreview';

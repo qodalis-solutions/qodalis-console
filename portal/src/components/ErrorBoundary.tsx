@@ -10,7 +10,7 @@ interface State {
 
 /**
  * Keeps a page that fails to render from taking the navigation down with it. The portal's own (English) version of
- * the dashboard's ErrorBoundary, which reads its texts from the dashboard's translations.
+ * the Console's ErrorBoundary, which reads its texts from the Console's translations.
  */
 export default class ErrorBoundary extends Component<Props, State> {
   state: State = { error: null };

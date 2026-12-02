@@ -1,6 +1,6 @@
 import { defineMessages } from '@qodalis/console-kit';
 
-/** The users and account pages' texts in the dashboard's 11 languages. */
+/** The users and account pages' texts in the Console's 11 languages. */
 const users = defineMessages({
   en: {
     groupsOf: 'Groups of {name}',

@@ -19,7 +19,7 @@ export interface ConfigSectionCardProps {
   section: ConfigSection;
   /** The section a link pointed at (`?section=`): scrolled into view once and outlined. */
   highlighted?: boolean;
-  /** Free keys added in the dashboard and not saved yet. */
+  /** Free keys added in the Console and not saved yet. */
   added: ConfigEntry[];
   edits: Record<string, Edit>;
   /** The server's messages per key from the last save. */

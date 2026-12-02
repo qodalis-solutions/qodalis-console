@@ -34,7 +34,7 @@ export default class ErrorBoundary extends Component<Props, State> {
   }
 
   componentDidCatch(error: Error, info: ErrorInfo): void {
-    console.error(`[dashboard] ${this.props.label ?? 'section'} failed to render`, error, info.componentStack);
+    console.error(`[console] ${this.props.label ?? 'section'} failed to render`, error, info.componentStack);
   }
 
   componentDidUpdate(prevProps: Props, prevState: State): void {

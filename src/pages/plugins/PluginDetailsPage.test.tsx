@@ -162,7 +162,7 @@ describe('PluginDetailsPage of a command module', () => {
     await screen.findByRole('heading', { name: 'core', level: 2 });
     await screen.findByText('This module registers no commands.');
     expect(screen.queryByRole('heading', { name: 'Package' })).toBeNull();
-    expect(screen.queryByRole('heading', { name: 'Dashboard pages' })).toBeNull();
+    expect(screen.queryByRole('heading', { name: 'Console pages' })).toBeNull();
     // Settings could be read, none are this module's: said quietly
     const settings = await screen.findByRole('heading', { name: 'Configuration' });
     expect(settings.closest('section')?.textContent).toContain('No settings.');

@@ -77,7 +77,7 @@ export interface FakeServer {
   requests: string[];
 }
 
-/** A fetch stub answering the dashboard's API calls. */
+/** A fetch stub answering the Console's API calls. */
 export function installFakeServer(overrides: Partial<FakeServer> = {}): FakeServer {
   const server: FakeServer = {
     mode: json({ mode: 'password', signInUrl: null }),

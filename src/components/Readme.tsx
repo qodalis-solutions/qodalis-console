@@ -3,7 +3,7 @@ import remarkGfm from 'remark-gfm';
 
 const REMARK = [remarkGfm];
 
-/** http(s) only: relative links point into the package on its registry, which the dashboard cannot show. */
+/** http(s) only: relative links point into the package on its registry, which the Console cannot show. */
 function isHttpUrl(href: unknown): href is string {
   return typeof href === 'string' && /^https?:\/\//i.test(href);
 }
@@ -15,7 +15,7 @@ const COMPONENTS: Components = {
     ) : (
       <span>{children}</span>
     ),
-  // The dashboard's CSP loads no images from other hosts (and the admin should not call them): badges and
+  // The Console's CSP loads no images from other hosts (and the admin should not call them): badges and
   // screenshots become links with their alt text
   img: ({ src, alt }) =>
     isHttpUrl(src) ? (

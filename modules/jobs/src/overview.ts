@@ -24,7 +24,7 @@ const MAX_FAILING = 5;
 /** The page's path of a job. */
 export const jobPath = (id: string) => `/${encodeURIComponent(id)}`;
 
-/** Binds the module's requests to the dashboard's `fetch` of the context it renders in. */
+/** Binds the module's requests to the Console's `fetch` of the context it renders in. */
 export function useBoundFetch(): void {
   bindFetch(useConsole().fetch);
 }

@@ -167,7 +167,7 @@ function readDetails(value: Json): MarketplacePluginDetails {
 }
 
 /**
- * The server's marketplace settings, or null when it has none (no admin plugin marketplace: 404/405): the dashboard
+ * The server's marketplace settings, or null when it has none (no admin plugin marketplace: 404/405): the Console
  * then shows no Marketplace tab content but a note.
  */
 export async function getMarketplaceInfo(): Promise<MarketplaceInfo | null> {
@@ -186,7 +186,7 @@ export async function getMarketplaceInfo(): Promise<MarketplaceInfo | null> {
   }
 }
 
-/** One page (1-based) of the marketplace's dashboard plugins matching `query`. */
+/** One page (1-based) of the marketplace's Console plugins matching `query`. */
 export async function searchMarketplace({ query = '', page = 1, pageSize = 20 }: { query?: string; page?: number; pageSize?: number } = {}): Promise<MarketplacePage> {
   const params = new URLSearchParams({ page: String(page), pageSize: String(pageSize) });
   if (query.trim()) params.set('query', query.trim());
@@ -205,7 +205,7 @@ export async function getMarketplacePlugin(name: string): Promise<MarketplacePlu
   return readDetails(await consoleFetch<Json>(`${MARKETPLACE_PATH}/plugins/${encodeURIComponent(name)}`));
 }
 
-/** The dashboard plugins installed from the marketplace; none on servers without the marketplace (404/405). */
+/** The Console plugins installed from the marketplace; none on servers without the marketplace (404/405). */
 export async function getMarketplaceInstalled(): Promise<MarketplaceInstalledPlugin[]> {
   let res: unknown;
   try {
@@ -288,7 +288,7 @@ export function removeMarketplacePlugin(name: string): Promise<void> {
   return consoleFetch(`${MARKETPLACE_PATH}/installed/${encodeURIComponent(name)}`, { method: 'DELETE' });
 }
 
-/** What went wrong with a marketplace request, for the message the dashboard shows. */
+/** What went wrong with a marketplace request, for the message the Console shows. */
 export type MarketplaceErrorKind = 'unreachable' | 'unverified' | 'integrity' | 'clash' | 'forbidden' | 'other';
 
 /**

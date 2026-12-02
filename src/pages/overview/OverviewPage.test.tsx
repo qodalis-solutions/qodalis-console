@@ -283,7 +283,7 @@ describe('Overview versions', () => {
   it("shows the dashboard's own version next to the server's", async () => {
     renderOverview();
     const row = (await screen.findByTestId('console-version')).closest('div')!;
-    expect(row.textContent).toContain('Dashboard');
+    expect(row.textContent).toContain('Console');
     expect(row.textContent).toContain(__CONSOLE_VERSION__);
     expect(__CONSOLE_VERSION__).toMatch(/^\d+\.\d+\.\d+/);
   });

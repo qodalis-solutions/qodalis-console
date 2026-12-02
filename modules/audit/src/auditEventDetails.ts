@@ -23,7 +23,7 @@ const count = (value: unknown): number | undefined =>
   typeof value === 'number' && Number.isFinite(value) ? value : undefined;
 
 /**
- * Details of the events the dashboard knows: data explorer queries (`data_query`: source, query, success, rowCount,
+ * Details of the events the Console knows: data explorer queries (`data_query`: source, query, success, rowCount,
  * durationMs, error) and terminal links (`link_approved`: client, origin, tokenId; `link_denied`: client, origin).
  * `rows(n)` and `ms(n)` format the numbers in the reader's language.
  */

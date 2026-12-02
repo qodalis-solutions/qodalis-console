@@ -1,12 +1,12 @@
 import { clearToken, getToken, navigation } from '../../api/client';
 
-/** The server's API base as extensions see it: the dashboard's own origin (its API URLs are root-relative). */
+/** The server's API base as extensions see it: the Console's own origin (its API URLs are root-relative). */
 export const apiBase = (): string => window.location.origin;
 
 /**
- * An extension's `fetch`: a path is resolved against the API base and sent with the dashboard's token and JSON
+ * An extension's `fetch`: a path is resolved against the API base and sent with the Console's token and JSON
  * headers; absolute URLs elsewhere get no token. A 401 on a request that carried the token signs the user out, as
- * the dashboard's own requests do, unless the request is `quiet` (an optional one the user may not be allowed); the
+ * the Console's own requests do, unless the request is `quiet` (an optional one the user may not be allowed); the
  * response is returned either way.
  */
 export async function extensionFetch(path: string, { quiet = false, ...init }: RequestInit & { quiet?: boolean } = {}): Promise<Response> {

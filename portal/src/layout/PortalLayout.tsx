@@ -189,7 +189,7 @@ interface DrawerProps {
 }
 
 /**
- * The navigation of small screens: an off-canvas dialog, as the dashboard's. While open the page behind it does not
+ * The navigation of small screens: an off-canvas dialog, as the Console's. While open the page behind it does not
  * scroll and focus stays inside; Escape, the backdrop or a swipe left closes it.
  */
 function Drawer({ open, onClose, returnFocusTo, title, children }: DrawerProps) {

@@ -1,6 +1,6 @@
-/** The server plugin a dashboard page needs: its declaration, and how its absence is told from an answer. */
+/** The server plugin a Console page needs: its declaration, and how its absence is told from an answer. */
 
-/** The server plugins a platform installs a dashboard page's API with. */
+/** The server plugins a platform installs a Console page's API with. */
 export interface ServerPluginPackages {
     node?: string;
     python?: string;
@@ -8,9 +8,9 @@ export interface ServerPluginPackages {
 }
 
 /**
- * The server plugin a dashboard page needs: the one serving its API. Official modules declare it in
+ * The server plugin a Console page needs: the one serving its API. Official modules declare it in
  * `defineExtension(App, { serverPlugin })` and their package.json (`qodalis.serverPackages`, read by the marketplace);
- * the marketplace's `requires.serverPackage` of the dashboard plugin is the same relation.
+ * the marketplace's `requires.serverPackage` of the Console plugin is the same relation.
  */
 export interface ServerPluginRequirement {
     /** Its id in the marketplace (`data-explorer`): the server plugins tab opens on it. */
@@ -69,7 +69,7 @@ export function watchMissingApi(fetcher: Fetcher, api: string, onMissing: () => 
     };
 }
 
-/** The dashboard's Plugins → Marketplace → Server plugins tab searching `id`, below the dashboard's base path. */
+/** The Console's Plugins → Marketplace → Server plugins tab searching `id`, below the Console's base path. */
 export function serverPluginMarketplaceHref(id: string, here = typeof window === 'undefined' ? '' : window.location.pathname): string {
     const at = here.indexOf('/x/');
     const base = at === -1 ? '' : here.slice(0, at);

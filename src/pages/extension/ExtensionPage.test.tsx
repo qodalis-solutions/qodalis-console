@@ -210,7 +210,7 @@ describe('ExtensionPage', () => {
     renderPage('/x/marketplace');
     expect(await screen.findByText(/mounted marketplace/)).toBeTruthy();
     expect(calls.contexts[0].permissions).toEqual(['*']);
-    // The dashboard account's name (read live: here the sign-in check finishes after the mount)
+    // The Console account's name (read live: here the sign-in check finishes after the mount)
     await waitFor(() => expect(calls.contexts[0].user).toEqual({ id: 'root', name: 'root' }));
   });
 

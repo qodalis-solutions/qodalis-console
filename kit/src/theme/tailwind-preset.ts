@@ -1,9 +1,9 @@
 import { THEME_TOKENS, cssVarName } from './tokens';
 
 /**
- * Tailwind preset of the dashboard and its extensions: every color is a theme token
+ * Tailwind preset of the Console and its extensions: every color is a theme token
  * (`tokens.ts`), read from its CSS custom property, so a page built with it follows the
- * dashboard's theme (light, dark, the host's colors) with no code. color-mix keeps opacity
+ * Console's theme (light, dark, the host's colors) with no code. color-mix keeps opacity
  * modifiers working for any CSS color format: `bg-error/10` is the error color at 10%.
  *
  * ```js

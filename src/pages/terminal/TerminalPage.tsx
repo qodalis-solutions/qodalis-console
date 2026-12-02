@@ -18,7 +18,7 @@ import { terminalTheme } from './terminalTheme';
 const SERVER_NAME = 'current';
 
 /**
- * Lets the embedded CLI use the dashboard's sign-in: the admin token as bearer
+ * Lets the embedded CLI use the Console's sign-in: the admin token as bearer
  * header for HTTP, and a single-use ticket for WebSockets (protected servers
  * reject tokens in URLs; CLI versions without ticket support ignore it).
  *
@@ -48,9 +48,9 @@ const consoleAuthProvider = {
 const services = { [ICliServerAuthTokenProvider_TOKEN]: consoleAuthProvider };
 
 /**
- * The terminal's options: the dashboard's server, the wasm accelerator, the
+ * The terminal's options: the Console's server, the wasm accelerator, the
  * server's name for the terminal (admin plugin branding; "Web CLI" without it)
- * and the dashboard's scheme (later switches go through `engine.setTheme`).
+ * and the Console's scheme (later switches go through `engine.setTheme`).
  * Built when the page opens, after the branding was loaded.
  */
 function terminalOptions(scheme: ConsoleTheme): CliOptions & { wasmUrl?: string } {
@@ -66,7 +66,7 @@ function terminalOptions(scheme: ConsoleTheme): CliOptions & { wasmUrl?: string 
 }
 
 
-/** The CLI's own translation service (same locale codes as the dashboard). */
+/** The CLI's own translation service (same locale codes as the Console). */
 function setCliLocale(engine: CliEngine | null, locale: string): void {
   const translator = engine?.getContext()?.services?.get<{ setLocale(l: string): void }>('cli-translation-service');
   translator?.setLocale(locale);
@@ -77,7 +77,7 @@ export default function TerminalPage() {
   const { logout } = useAuth();
   const scheme = useDocumentTheme();
   const [options] = useState(() => terminalOptions(scheme));
-  // With the users plugin the terminal's user is the dashboard's (false: no users plugin,
+  // With the users plugin the terminal's user is the Console's (false: no users plugin,
   // undefined: still checking; the CLI takes its modules once, so it waits for the answer)
   const [usersSession, setUsersSession] = useState<boolean | undefined>(undefined);
   useEffect(() => {
@@ -104,13 +104,13 @@ export default function TerminalPage() {
   const localeRef = useRef(locale);
   const schemeRef = useRef(scheme);
 
-  // Keep the embedded CLI in the dashboard's language (on every change once ready)
+  // Keep the embedded CLI in the Console's language (on every change once ready)
   useEffect(() => {
     localeRef.current = locale;
     setCliLocale(engineRef.current, locale);
   }, [locale]);
 
-  // Follow the dashboard's light/dark switch live (the viewer's theme control, Device following the OS)
+  // Follow the Console's light/dark switch live (the viewer's theme control, Device following the OS)
   useEffect(() => {
     if (schemeRef.current === scheme) return;
     schemeRef.current = scheme;

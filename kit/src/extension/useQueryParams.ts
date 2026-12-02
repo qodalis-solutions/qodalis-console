@@ -3,7 +3,7 @@ import { useConsole } from './defineExtension';
 
 /**
  * The query of the page's own path (`/?event=login&range=24h`) and a setter that replaces it, like react-router's
- * `useSearchParams` but on the dashboard's context: the URL keeps the filters, so a link or a reload shows the same list.
+ * `useSearchParams` but on the Console's context: the URL keeps the filters, so a link or a reload shows the same list.
  */
 export function useQueryParams(): [URLSearchParams, (update: (prev: URLSearchParams) => URLSearchParams) => void] {
   const { path, navigate } = useConsole();

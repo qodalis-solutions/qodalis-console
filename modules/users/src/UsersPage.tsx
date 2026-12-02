@@ -7,7 +7,7 @@ import GroupsTab from './GroupsTab';
 import SessionsTab from './SessionsTab';
 import UsersStats, { type UsersData } from './UsersStats';
 
-/** What the server lets this dashboard change: users and groups may be the host application's, passwords too. */
+/** What the server lets this Console change: users and groups may be the host application's, passwords too. */
 export interface ServerState {
   usersReadOnly: boolean;
   groupsReadOnly: boolean;

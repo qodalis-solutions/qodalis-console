@@ -32,12 +32,12 @@ export function readNotification(value: unknown): NotificationItem | null {
   };
 }
 
-/** A dashboard path (`/plugins`) or an http(s) URL; anything else (`javascript:`, `//host`) is dropped. */
+/** A Console path (`/plugins`) or an http(s) URL; anything else (`javascript:`, `//host`) is dropped. */
 export function isSafeLink(link: string): boolean {
   return /^\/(?!\/)/.test(link) || /^https?:\/\//i.test(link);
 }
 
-/** True for a link that leaves the dashboard (opened in a new tab). */
+/** True for a link that leaves the Console (opened in a new tab). */
 export function isExternalLink(link: string): boolean {
   return /^https?:\/\//i.test(link);
 }

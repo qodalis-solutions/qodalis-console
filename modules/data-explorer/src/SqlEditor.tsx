@@ -1,6 +1,6 @@
 /**
  * The SQL editor of the data explorer (CodeMirror 6). Loaded on demand (`React.lazy`) so CodeMirror stays out of the
- * main bundle; colors come from the dashboard's theme variables, so it follows the light/dark scheme by itself.
+ * main bundle; colors come from the Console's theme variables, so it follows the light/dark scheme by itself.
  */
 import { useEffect, useLayoutEffect, useRef } from 'react';
 import { Compartment, EditorState, Prec } from '@codemirror/state';

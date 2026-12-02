@@ -8,7 +8,7 @@ export type KitTextParams = Record<string, string | number>;
 const KitLocaleContext = createContext<Locale>('en');
 
 /**
- * The language of the kit's components (their built-in texts and number formats). The dashboard
+ * The language of the kit's components (their built-in texts and number formats). The Console
  * passes its own; an extension gets it from its context (`defineExtension` does this). Without a
  * provider the components speak English. An unknown language falls back to English.
  */

@@ -1,5 +1,5 @@
 /**
- * Test helpers for dashboard extensions (`@qodalis/console-kit/testing`): a fake dashboard context and
+ * Test helpers for Console extensions (`@qodalis/console-kit/testing`): a fake Console context and
  * mounting into the document, for tests with @testing-library/react and a DOM (jsdom).
  */
 import { act } from '@testing-library/react';
@@ -12,7 +12,7 @@ export const json = (body: unknown, status = 200) =>
   new Response(JSON.stringify(body), { status, headers: { 'Content-Type': 'application/json' } });
 
 /**
- * A dashboard for tests: its path (with the query), the requests the extension made, and its context. `config` makes it
+ * A Console for tests: its path (with the query), the requests the extension made, and its context. `config` makes it
  * a marketplace plugin with these settings; `setConfig` changes them as the Config page would (live).
  */
 export function fakeConsole(id: string, options: {

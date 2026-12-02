@@ -67,7 +67,7 @@ export function deleteEntry(api: ExtensionApi, path: string): Promise<void> {
   return api.del<void>(`${FS_API}/rm?path=${encodeURIComponent(path)}`);
 }
 
-/** The file's bytes, for a download (with the dashboard's credentials). */
+/** The file's bytes, for a download (with the Console's credentials). */
 export async function downloadFile(fetch: Fetch, path: string): Promise<Blob> {
   const res = await fetch(`${FS_API}/download?path=${encodeURIComponent(path)}`, { headers: { Accept: '*/*' } });
   if (!res.ok) throw await failure(res);

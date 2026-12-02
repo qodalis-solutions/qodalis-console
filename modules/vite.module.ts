@@ -5,8 +5,8 @@ import react from '@vitejs/plugin-react';
 import { fileURLToPath } from 'node:url';
 
 /**
- * The build of a dashboard module (modules/<name>): one ES module, `dist/extension.js` (React, the kit and every lazy
- * import bundled in), and its stylesheet `dist/extension.css`, served by a server plugin and loaded by the dashboard as
+ * The build of a Console module (modules/<name>): one ES module, `dist/extension.js` (React, the kit and every lazy
+ * import bundled in), and its stylesheet `dist/extension.css`, served by a server plugin and loaded by the Console as
  * an extension. Exactly these two files: the marketplace records and the servers install only them, so a lazy chunk
  * next to them would be missing on a server that installed the module from the marketplace. In this repo the kit
  * comes from its sources.

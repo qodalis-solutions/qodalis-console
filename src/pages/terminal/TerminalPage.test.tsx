@@ -49,7 +49,7 @@ describe('TerminalPage theme', () => {
   });
 
   it('uses the CLI\'s light and dark terminal colors', () => {
-    // The CLI's own palettes (no colors written here: the dashboard's sources use theme tokens only)
+    // The CLI's own palettes (no colors written here: the Console's sources use theme tokens only)
     expect(terminalTheme('light')).toEqual(resolvePanelTheme('light', false).terminal);
     expect(terminalTheme('dark')).toEqual(resolvePanelTheme('dark', true).terminal);
     expect(terminalTheme('light').background).not.toEqual(terminalTheme('dark').background);

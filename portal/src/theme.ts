@@ -27,7 +27,7 @@ export function saveScheme(scheme: Scheme): void {
 }
 
 /**
- * Applies portal.json's `theme` over the dashboard's defaults (the dashboard's `resolveTheme`: unknown tokens and
+ * Applies portal.json's `theme` over the Console's defaults (the Console's `resolveTheme`: unknown tokens and
  * invalid colours are dropped), in the reader's scheme when they picked one, else in the portal's mode (`system`
  * follows the OS).
  */

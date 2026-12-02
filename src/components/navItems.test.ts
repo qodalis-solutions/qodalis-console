@@ -4,7 +4,7 @@ import { NAV_GROUPS, extensionTitle, groupNavItems, isImageIcon, navItemFor, nav
 describe('groupNavItems', () => {
   it('puts every item in a section, in section order, keeping the item order within one', () => {
     const sections = groupNavItems(navItems);
-    // The dashboard's own pages have no data section: that is plugins' (files, data explorer, databases)
+    // The Console's own pages have no data section: that is plugins' (files, data explorer, databases)
     expect(sections.map(s => s.group)).toEqual(NAV_GROUPS.filter(g => g !== 'data'));
     expect(sections.flatMap(s => s.items)).toHaveLength(navItems.length);
     expect(sections[0].items.map(i => i.path)).toEqual(['/', '/commands', '/plugins', '/terminal']);

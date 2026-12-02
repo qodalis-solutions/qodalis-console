@@ -97,7 +97,7 @@ function ExtensionHost({ extension }: { extension: ConsoleExtensionInfo }) {
       try {
         cleanup?.();
       } catch {
-        // a failing cleanup must not keep the dashboard from leaving the page
+        // a failing cleanup must not keep the Console from leaving the page
       }
       target.remove();
     };

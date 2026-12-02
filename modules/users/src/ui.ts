@@ -1,4 +1,4 @@
-/** The dashboard's button, field and card classes, as its own pages use them. */
+/** The Console's button, field and card classes, as its own pages use them. */
 export const BUTTON = 'px-3 py-1.5 text-xs bg-control hover:bg-control-hover text-text rounded-lg transition-colors disabled:opacity-40';
 export const PRIMARY_BUTTON =
   'px-3 py-1.5 text-xs font-medium bg-primary hover:bg-primary-hover text-on-primary rounded-lg transition-colors disabled:opacity-40';

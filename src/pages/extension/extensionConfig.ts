@@ -1,7 +1,7 @@
 import type { ConsoleExtensionConfig, ConsoleExtensionInfo } from '@qodalis/console-kit';
 import { getInstalledPluginConfig } from '../../api/marketplace';
 
-/** A marketplace extension's settings as the dashboard hands them to it (`ctx.config`, `onConfigChange`). */
+/** A marketplace extension's settings as the Console hands them to it (`ctx.config`, `onConfigChange`). */
 export interface ExtensionConfigSource {
   /** The last values read; undefined for built-in extensions, and until the first read. */
   readonly values: ConsoleExtensionConfig | undefined;

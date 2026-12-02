@@ -1,7 +1,7 @@
 import { setToken } from './client';
 
 /**
- * How the server signs dashboard users in: `password` (this dashboard's own form) or
+ * How the server signs Console users in: `password` (this Console's own form) or
  * `external` (the host application signs users in and hands its token over in the URL
  * fragment, see {@link consumeFragmentToken}).
  */
@@ -59,7 +59,7 @@ export async function fetchAuthMode(): Promise<AuthMode> {
 
 /**
  * Host handoff: the host application opens `/qcli/admin/#token=<bearer token>`. A fragment never
- * reaches servers or their logs. Stores the token as the dashboard's admin token and removes it
+ * reaches servers or their logs. Stores the token as the Console's admin token and removes it
  * from the address bar (and history) so it can't be copied or bookmarked. Other fragment
  * parameters are kept. Returns true when a token was taken.
  */
@@ -91,7 +91,7 @@ const RETURN_TO_PLACEHOLDER = /\{returnTo\}|%7BreturnTo%7D/gi;
 
 /**
  * The host's sign-in link for this page: `{returnTo}` in the server's `signInUrl` becomes the URL-encoded current
- * dashboard URL, or `returnTo=<encoded>` is added to its query when it has no placeholder. The host signs the user in
+ * Console URL, or `returnTo=<encoded>` is added to its query when it has no placeholder. The host signs the user in
  * and returns to that URL with `#token=<session token>` (see {@link consumeFragmentToken}).
  */
 export function signInHref(signInUrl: string, returnTo: string = currentConsoleUrl()): string {
