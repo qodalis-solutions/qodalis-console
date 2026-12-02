@@ -30,7 +30,7 @@ import UpdatesTab from './UpdatesTab';
 import { getUpdates } from '../../api/updates';
 import { NOTIFICATION_CHANGED_EVENT } from '../../api/notifications';
 import { useOptionalWebSocket } from '../../context/WebSocketContext';
-import { NeedsDependencies } from './DependencyParts';
+import { DependencySummary, NeedsDependencies } from './DependencyParts';
 import { useDependencyNotifications } from './dependencyText';
 import DependencyGraphTab from './DependencyGraphTab';
 
@@ -283,7 +283,7 @@ function ServerPluginInstalledCard({ plugin, canInstall, busy, working, onAction
         <ModuleIconView icon={plugin.icon} names={[plugin.package, plugin.name]} />
         <div className="flex-1 min-w-0">
           <div className={TITLE_ROW}>
-            {plugin.status === 'loaded'
+            {plugin.status === 'loaded' || plugin.status === 'needs-dependencies'
               ? <Link to={pluginPath(plugin.package)} className="font-semibold text-heading text-sm truncate min-w-0 hover:underline">{title}</Link>
               : <span className="font-semibold text-heading text-sm truncate min-w-0">{title}</span>}
             {plugin.version && (
@@ -295,6 +295,7 @@ function ServerPluginInstalledCard({ plugin, canInstall, busy, working, onAction
             <div className="text-[11px] text-subtle mt-0.5">{t('serverMarketplace.runningVersion', { version: plugin.loadedVersion })}</div>
           )}
           {plugin.installedBy && <div className="text-[11px] text-subtle mt-0.5">{t('marketplace.installedBy', { user: plugin.installedBy })}</div>}
+          <DependencySummary plugin={plugin} />
         </div>
       </div>
       <div className={BADGE_ROW}>

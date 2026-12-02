@@ -236,6 +236,11 @@ export default function PluginDetailsPage() {
 
   const module = plugins.data?.modules.find(m => m.id === id);
   const pkg = module ? undefined : plugins.data?.packages?.find(p => p.id === id);
+  // Whose dependencies the page shows: the package, or, opened by module id, the package that declares it (its
+  // `pluginId`, else the one providing the module)
+  const deps = pkg ?? (module
+    ? plugins.data?.packages?.find(p => p.pluginId === module.id) ?? providingPackage(plugins.data?.packages, module.id)
+    : undefined);
   // The words a page or a config provider of this plugin is named with: the module's id, or the package's plugin
   const key = module ? pluginKey(module.id) : pkg ? packagePluginKey(pkg.id) : null;
   const pages = key ? extensions.filter(e => pluginKey(e.id) === key) : [];
@@ -371,8 +376,8 @@ export default function PluginDetailsPage() {
         })()}
 
         {/* Servers with dependencies send the fields (empty when it declares none); older ones send none of them */}
-        {pkg && (pkg.dependencies !== undefined || hasDeclarations(pkg)) && <DependenciesSection plugin={pkg} packages={plugins.data?.packages} />}
-        {pkg?.dependents !== undefined && <RequiredBySection dependents={pkg.dependents} packages={plugins.data?.packages} />}
+        {deps && (deps.dependencies !== undefined || hasDeclarations(deps)) && <DependenciesSection plugin={deps} packages={plugins.data?.packages} />}
+        {deps?.dependents !== undefined && <RequiredBySection dependents={deps.dependents} packages={plugins.data?.packages} />}
 
         {pages.length > 0 && <PagesList pages={pages} />}
 
