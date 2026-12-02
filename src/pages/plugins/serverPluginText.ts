@@ -29,6 +29,9 @@ export function useServerPluginErrorText(platform?: ServerPlatform | null): (err
         return t('serverMarketplace.errUnavailable', { platform: platformLabel(named ?? platform) || detail });
       }
       case 'clash': return t('serverMarketplace.errClash');
+      case 'dependency-conflict': return t('dependencies.errDependencyConflict');
+      case 'has-dependents': return t('dependencies.errHasDependents');
+      case 'breaks-dependents': return t('dependencies.errBreaksDependents');
       default: return failureText(err);
     }
   }, [t, platform, failureText]);

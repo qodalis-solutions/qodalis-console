@@ -1,10 +1,13 @@
 import { useCallback, useState, type ReactNode } from 'react';
 import { Spinner } from '@qodalis/cli-server-dashboard-kit';
 import { useNavigate } from 'react-router';
-import { installServerPlugin, removeServerPlugin, serverPluginSettingsPath, updateServerPlugin } from '../../api/serverMarketplace';
-import { useConfirm } from '../../components/useConfirm';
+import { errorText } from '@qodalis/cli-server-dashboard-kit';
+import {
+  getServerPluginPlan, installServerPlugin, removeServerPlugin, serverPluginSettingsPath, updateServerPlugin,
+} from '../../api/serverMarketplace';
 import { useI18n, type MessageKey } from '../../i18n';
-import type { ServerPlatform } from '../../types';
+import type { ServerPlatform, ServerPluginPlan } from '../../types';
+import ServerPluginConfirm, { type ServerActionChoice } from './ServerPluginConfirm';
 import FailureNotice from './FailureNotice';
 import Notice from './Notice';
 import RestartNotice from './RestartNotice';
@@ -33,20 +36,20 @@ const BUSY: Record<ServerPluginAction, MessageKey> = {
   update: 'serverMarketplace.updating',
   remove: 'serverMarketplace.removing',
 };
-const CONFIRM: Record<ServerPluginAction, MessageKey> = {
-  install: 'serverMarketplace.confirmInstall',
-  update: 'serverMarketplace.confirmUpdate',
-  remove: 'serverMarketplace.confirmRemove',
-};
-const LABEL: Record<ServerPluginAction, MessageKey> = {
-  install: 'marketplace.install',
-  update: 'marketplace.update',
-  remove: 'marketplace.remove',
-};
+
+interface ConfirmRequest {
+  action: ServerPluginAction;
+  target: ServerActionTarget;
+  plan: ServerPluginPlan | null;
+  planError: string | null;
+  resolve: (choice: ServerActionChoice | null) => void;
+}
 
 /**
- * Install, update and remove of server plugins. Each asks first: the plugin runs code inside the server process with
- * its full rights, its publisher and package, and that the change applies after a restart. Then the request with a
+ * Install, update and remove of server plugins. Each reads the server's plan first ("Checking …": what comes with it,
+ * what stops it; servers without plans skip it) and asks: the plugin runs code inside the server process with its full
+ * rights, its publisher and package, the plan, and that the change applies after a restart. Conflicts block the
+ * action; dependents of a remove (or of an update their ranges refuse) leave only "… anyway", sent as `force`. Then the request with a
  * spinner, then "Restart the server to apply" with Restart server (the restart banner follows the server's
  * `server:restart-required` event); a plugin installed without its required settings (`needs-configuration`) opens its
  * settings on the Config page. Or the failure with its reason (502 unreachable, integrity mismatch, 403
@@ -54,27 +57,32 @@ const LABEL: Record<ServerPluginAction, MessageKey> = {
  */
 export function useServerPluginActions(onChanged: () => void) {
   const { t } = useI18n();
-  const { confirm, dialog } = useConfirm();
+  const [request, setRequest] = useState<ConfirmRequest | null>(null);
+  const [checking, setChecking] = useState<string | null>(null);
   const navigate = useNavigate();
   const reason = useServerPluginErrorText();
   const [busy, setBusy] = useState<{ name: string; action: ServerPluginAction; title: string } | null>(null);
   const [failure, setFailure] = useState<{ title: string; message: string } | null>(null);
   const [notice, setNotice] = useState<{ message: string; restart: boolean } | null>(null);
 
-  const execute = useCallback(async (action: ServerPluginAction, target: ServerActionTarget) => {
+  const execute = useCallback(async (action: ServerPluginAction, target: ServerActionTarget, choice: ServerActionChoice) => {
     const title = target.title || target.name;
     setFailure(null);
     setNotice(null);
     setBusy({ name: target.name, action, title });
     try {
-      const result = action === 'install' ? await installServerPlugin(target.name)
-        : action === 'update' ? await updateServerPlugin(target.name)
-          : await removeServerPlugin(target.name);
+      const result = action === 'install' ? await installServerPlugin(target.name, undefined, { dependencies: choice.dependencies })
+        : action === 'update' ? await updateServerPlugin(target.name, undefined, { force: choice.force })
+          : await removeServerPlugin(target.name, { force: choice.force });
       const version = result.version ?? target.version ?? '';
       if (action === 'update' && result.changed === false) {
         setNotice({ message: t('serverMarketplace.alreadyVersion', { title, version }), restart: false });
       } else {
-        const message = action === 'install' ? t('serverMarketplace.didInstall', { title, version })
+        // Installed with its dependencies: they are named (the plugin itself is the last one installed)
+        const others = (result.installedPlugins ?? []).filter(p => p.name !== target.name && p.name !== result.name);
+        const message = action === 'install' && others.length > 0
+          ? t('dependencies.didInstallWith', { title, version, plugins: others.map(p => (p.version ? `${p.name} ${p.version}` : p.name)).join(', ') })
+          : action === 'install' ? t('serverMarketplace.didInstall', { title, version })
           : action === 'update' ? t('serverMarketplace.didUpdate', { title, version })
             : t('serverMarketplace.didRemove', { title });
         setNotice({ message, restart: result.restartRequired });
@@ -91,43 +99,45 @@ export function useServerPluginActions(onChanged: () => void) {
     }
   }, [t, reason, onChanged, navigate]);
 
-  const run = useCallback(async (action: ServerPluginAction, target: ServerActionTarget) => {
-    const title = target.title || target.name;
-    const publisher = target.publisher?.name || '—';
-    const ok = await confirm({
-      title: t(CONFIRM[action], { title }),
-      message: (
-        <div className="space-y-2" data-testid="server-plugin-confirm">
-          {action === 'remove' ? (
-            <p>{t('serverMarketplace.confirmRemoveMessage', { package: target.package })}</p>
-          ) : (
-            <>
-              <p className="text-warning">{t('serverMarketplace.confirmRisk')}</p>
-              <dl className="grid grid-cols-[auto_1fr] gap-x-3 gap-y-1 text-xs">
-                <dt className="text-subtle">{t('serverMarketplace.publisher')}</dt>
-                <dd className="text-text">
-                  {publisher}
-                  {target.publisher && !target.publisher.verified && ` (${t('marketplace.unverified')})`}
-                </dd>
-                <dt className="text-subtle">{t('serverMarketplace.package')}</dt>
-                <dd className="font-mono text-text break-all">
-                  {target.package}{target.version ? `@${target.version}` : ''}
-                </dd>
-              </dl>
-            </>
-          )}
-          <p className="text-xs text-muted">{t('serverMarketplace.confirmRestart')}</p>
-        </div>
-      ),
-      confirmLabel: t(LABEL[action]),
-      tone: 'danger',
-    });
-    if (ok) await execute(action, target);
-  }, [confirm, t, execute]);
+  /** Asks (with the plan) and runs the action; true when it was confirmed. */
+  const run = useCallback(async (action: ServerPluginAction, target: ServerActionTarget): Promise<boolean> => {
+    setFailure(null);
+    setChecking(target.title || target.name);
+    let plan: ServerPluginPlan | null = null;
+    let planError: string | null = null;
+    try {
+      plan = await getServerPluginPlan(action, target.name, action === 'remove' ? null : target.version);
+    } catch (err) {
+      // The server checks again when the action is sent
+      planError = errorText(err);
+    } finally {
+      setChecking(null);
+    }
+    const choice = await new Promise<ServerActionChoice | null>(resolve => setRequest({ action, target, plan, planError, resolve }));
+    setRequest(null);
+    if (!choice) return false;
+    await execute(action, target, choice);
+    return true;
+  }, [execute]);
 
   const status: ReactNode = (
     <>
-      {dialog}
+      {request && (
+        <ServerPluginConfirm
+          action={request.action}
+          target={request.target}
+          plan={request.plan}
+          planError={request.planError}
+          onConfirm={choice => request.resolve(choice)}
+          onCancel={() => request.resolve(null)}
+        />
+      )}
+      {checking && (
+        <div role="status" data-testid="plan-checking" className="flex items-center gap-2 text-xs text-muted">
+          <Spinner />
+          {t('dependencies.checking', { title: checking })}
+        </div>
+      )}
       {busy && (
         <div role="status" className="flex items-center gap-2 text-xs text-muted">
           <Spinner />
