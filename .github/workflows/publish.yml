@@ -17,8 +17,8 @@ jobs:
       - run: npm run build
       - run: npm run build -w portal
       - run: npm run build -w kit && npm run build -w modules
-      # @qodalis/cli-server-dashboard (the root), @qodalis/cli-server-portal (portal/), @qodalis/cli-server-dashboard-kit (kit/),
-      # the dashboard modules the servers' plugins embed (modules/*: @qodalis/cli-dashboard-module-<name>)
+      # @qodalis/console (the root), @qodalis/cli-server-portal (portal/), @qodalis/console-kit (kit/),
+      # the Console modules the servers' plugins embed (modules/*: @qodalis/console-module-<name>)
       - name: Publish (skip versions already published)
         run: |
           for dir in . portal kit modules/*/; do
@@ -30,5 +30,12 @@ jobs:
               (cd "${dir}" && npm publish --access public)
             fi
           done
+        env:
+          NODE_AUTH_TOKEN: ${{ secrets.NPM_TOKEN }}
+      # The same releases under the names from before the rename to Qodalis Console (@qodalis/cli-server-dashboard,
+      # @qodalis/cli-server-dashboard-kit, @qodalis/cli-dashboard-module-<name>) for hosts that still install them;
+      # versions already published are skipped. The script prints the npm deprecate commands for later.
+      - name: Publish under the old names (skip versions already published)
+        run: node scripts/publish-legacy.mjs --publish
         env:
           NODE_AUTH_TOKEN: ${{ secrets.NPM_TOKEN }}
