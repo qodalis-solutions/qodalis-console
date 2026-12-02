@@ -1,5 +1,6 @@
 import { errorText } from '@qodalis/cli-server-dashboard-kit';
-import { apiFetch, ApiError } from './client';
+import { ApiError } from './client';
+import { CONSOLE_PLUGINS_PROVIDER, consoleFetch } from './consoleCompat';
 import { configValidationError } from './config';
 import type {
   ConfigValue,
@@ -18,21 +19,22 @@ import type {
   MarketplaceVersionInfo,
 } from '../types';
 
-/** The admin plugin's marketplace endpoints (dashboard plugins installed at runtime). */
-export const MARKETPLACE_API = '/api/v1/qcli/dashboard/marketplace';
+/**
+ * The admin plugin's marketplace endpoints (Console plugins installed at runtime), below the Console's API base
+ * (`/api/v1/qcli/console`, `/api/v1/qcli/dashboard` on older servers: see {@link consoleFetch}).
+ */
+export const MARKETPLACE_PATH = '/marketplace';
 
-/** The permission installing, updating and removing dashboard plugins needs. */
-export const INSTALL_PERMISSION = 'dashboard:install';
+export {
+  CONSOLE_INSTALL_PERMISSION as INSTALL_PERMISSION,
+  CONSOLE_PLUGINS_PROVIDER,
+  EXTENSIONS_CHANGED_EVENT,
+  canInstallConsolePlugins,
+} from './consoleCompat';
 
-/** The server event sent when a dashboard plugin is installed, updated or removed. */
-export const EXTENSIONS_CHANGED_EVENT = 'dashboard:extensions-changed';
-
-/** The config provider holding one section per installed dashboard plugin (section id = the plugin's page id). */
-export const DASHBOARD_PLUGINS_PROVIDER = 'dashboard-plugins';
-
-/** The Config page at an installed dashboard plugin's settings. */
+/** The Config page at an installed Console plugin's settings. */
 export function pluginSettingsPath(id: string): string {
-  return `/config?${new URLSearchParams({ provider: DASHBOARD_PLUGINS_PROVIDER, section: id })}`;
+  return `/config?${new URLSearchParams({ provider: CONSOLE_PLUGINS_PROVIDER, section: id })}`;
 }
 
 type Json = Record<string, unknown>;
@@ -99,12 +101,18 @@ export function readPluginConfig(value: unknown): { entries: MarketplaceConfigEn
   return entries.length > 0 ? { entries } : undefined;
 }
 
+/** The Console API version of a record: `consoleApi`, or `dashboardApi` as servers and marketplaces before the rename send it. */
+function consoleApiOf(value: Json): number | undefined {
+  if (typeof value.consoleApi === 'number') return value.consoleApi;
+  return typeof value.dashboardApi === 'number' ? value.dashboardApi : undefined;
+}
+
 function readVersion(value: Json): MarketplaceVersionInfo {
   const config = readPluginConfig(value.config);
   return {
     version: text(value.version),
     ...(typeof value.publishedAt === 'string' ? { publishedAt: value.publishedAt } : {}),
-    ...(typeof value.dashboardApi === 'number' ? { dashboardApi: value.dashboardApi } : {}),
+    ...(consoleApiOf(value) !== undefined ? { consoleApi: consoleApiOf(value) } : {}),
     files: readFiles(value.files),
     ...(typeof value.deprecated === 'string' && value.deprecated ? { deprecated: value.deprecated } : {}),
     ...(config ? { config } : {}),
@@ -164,13 +172,13 @@ function readDetails(value: Json): MarketplacePluginDetails {
  */
 export async function getMarketplaceInfo(): Promise<MarketplaceInfo | null> {
   try {
-    const info = await apiFetch<Json>(MARKETPLACE_API);
+    const info = await consoleFetch<Json>(MARKETPLACE_PATH);
     if (!isObject(info)) return null;
     const install = info.install === 'listed' || info.install === 'off' ? info.install : 'verified';
     return {
       marketplaceUrl: text(info.marketplaceUrl),
       install,
-      dashboardApi: typeof info.dashboardApi === 'number' ? info.dashboardApi : 1,
+      consoleApi: consoleApiOf(info) ?? 1,
     };
   } catch (err) {
     if (err instanceof ApiError && (err.status === 404 || err.status === 405)) return null;
@@ -182,7 +190,7 @@ export async function getMarketplaceInfo(): Promise<MarketplaceInfo | null> {
 export async function searchMarketplace({ query = '', page = 1, pageSize = 20 }: { query?: string; page?: number; pageSize?: number } = {}): Promise<MarketplacePage> {
   const params = new URLSearchParams({ page: String(page), pageSize: String(pageSize) });
   if (query.trim()) params.set('query', query.trim());
-  const res = await apiFetch<Json>(`${MARKETPLACE_API}/plugins?${params}`);
+  const res = await consoleFetch<Json>(`${MARKETPLACE_PATH}/plugins?${params}`);
   const items = Array.isArray(res?.items) ? res.items.filter(isObject).map(readPluginItem) : [];
   return {
     items,
@@ -194,14 +202,14 @@ export async function searchMarketplace({ query = '', page = 1, pageSize = 20 }:
 
 /** A plugin's details: readme, versions with their files, server packages. */
 export async function getMarketplacePlugin(name: string): Promise<MarketplacePluginDetails> {
-  return readDetails(await apiFetch<Json>(`${MARKETPLACE_API}/plugins/${encodeURIComponent(name)}`));
+  return readDetails(await consoleFetch<Json>(`${MARKETPLACE_PATH}/plugins/${encodeURIComponent(name)}`));
 }
 
 /** The dashboard plugins installed from the marketplace; none on servers without the marketplace (404/405). */
 export async function getMarketplaceInstalled(): Promise<MarketplaceInstalledPlugin[]> {
   let res: unknown;
   try {
-    res = await apiFetch<unknown>(`${MARKETPLACE_API}/installed`);
+    res = await consoleFetch<unknown>(`${MARKETPLACE_PATH}/installed`);
   } catch (err) {
     if (err instanceof ApiError && (err.status === 404 || err.status === 405)) return [];
     throw err;
@@ -243,7 +251,7 @@ function readInstallResult(value: unknown): MarketplaceInstallResult {
  */
 async function sendInstall(path: string, method: 'POST' | 'PUT', body: Json): Promise<MarketplaceInstallResult> {
   try {
-    return readInstallResult(await apiFetch<unknown>(path, { method, body: JSON.stringify(body) }));
+    return readInstallResult(await consoleFetch<unknown>(path, { method, body: JSON.stringify(body) }));
   } catch (err) {
     throw configValidationError(err) ?? err;
   }
@@ -256,7 +264,7 @@ const installBody = ({ version, config }: MarketplaceInstallOptions): Json => ({
 
 /** Installs `name`: the latest fitting version unless `version`, with `config` applied (only the settings given). */
 export function installMarketplacePlugin(name: string, options: MarketplaceInstallOptions = {}): Promise<MarketplaceInstallResult> {
-  return sendInstall(`${MARKETPLACE_API}/installed`, 'POST', { name, ...installBody(options) });
+  return sendInstall(`${MARKETPLACE_PATH}/installed`, 'POST', { name, ...installBody(options) });
 }
 
 /**
@@ -264,12 +272,12 @@ export function installMarketplacePlugin(name: string, options: MarketplaceInsta
  * (the others are reset and listed in `configDropped`).
  */
 export function updateMarketplacePlugin(name: string, options: MarketplaceInstallOptions = {}): Promise<MarketplaceInstallResult> {
-  return sendInstall(`${MARKETPLACE_API}/installed/${encodeURIComponent(name)}`, 'PUT', installBody(options));
+  return sendInstall(`${MARKETPLACE_PATH}/installed/${encodeURIComponent(name)}`, 'PUT', installBody(options));
 }
 
 /** An installed plugin's settings: its stored values over the defaults (`{}` for a plugin without settings). */
 export async function getInstalledPluginConfig(name: string): Promise<MarketplacePluginConfigValues> {
-  const res = await apiFetch<unknown>(`${MARKETPLACE_API}/installed/${encodeURIComponent(name)}/config`);
+  const res = await consoleFetch<unknown>(`${MARKETPLACE_PATH}/installed/${encodeURIComponent(name)}/config`);
   return {
     values: isObject(res) && isObject(res.values) ? (res.values as Record<string, ConfigValue>) : {},
     version: isObject(res) && typeof res.version === 'string' ? res.version : null,
@@ -277,7 +285,7 @@ export async function getInstalledPluginConfig(name: string): Promise<Marketplac
 }
 
 export function removeMarketplacePlugin(name: string): Promise<void> {
-  return apiFetch(`${MARKETPLACE_API}/installed/${encodeURIComponent(name)}`, { method: 'DELETE' });
+  return consoleFetch(`${MARKETPLACE_PATH}/installed/${encodeURIComponent(name)}`, { method: 'DELETE' });
 }
 
 /** What went wrong with a marketplace request, for the message the dashboard shows. */

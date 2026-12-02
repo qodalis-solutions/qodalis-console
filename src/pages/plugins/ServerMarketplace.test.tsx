@@ -16,7 +16,7 @@ import { FakeWebSocket } from '../../test/fakes';
 
 const json = (body: unknown, status = 200) => new Response(JSON.stringify(body), { status, headers: { 'Content-Type': 'application/json' } });
 const API = '/api/v1/qcli/server/marketplace';
-const DASH = '/api/v1/qcli/dashboard/marketplace';
+const DASH = '/api/v1/qcli/console/marketplace';
 
 const QODALIS = { id: '@qodalis', name: 'qodalis', verified: true };
 const platforms = (name: string, latest = '1.1.0') => ({
@@ -110,7 +110,7 @@ beforeEach(() => {
     if (path.endsWith('/auth/me')) return json({ username: 'root', authenticatedAt: '' });
     if (path.endsWith('/sessions/ws-ticket')) return new Response('', { status: 404 });
     if (path.endsWith('/sessions/current')) return json({ user: { id: 'u1', name: 'root' }, permissions: server.permissions });
-    if (path.endsWith('/dashboard/extensions')) return json({ extensions: [] });
+    if (path.endsWith('/console/extensions')) return json({ extensions: [] });
     if (path === '/api/v1/qcli/server/restart') return server.restart();
     if (path.startsWith(DASH)) {
       if (path === DASH) return json({ marketplaceUrl: 'https://plugins.qodalis.com', install: 'verified', dashboardApi: 1 });

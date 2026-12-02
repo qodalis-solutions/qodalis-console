@@ -56,7 +56,7 @@ beforeEach(() => {
     switch (path) {
       case '/api/v1/qcli/auth/mode': return json({ mode: 'password' });
       case '/api/v1/qcli/auth/me': return json({ username: 'root', authenticatedAt: '' });
-      case '/api/v1/qcli/dashboard/extensions': return json({ extensions: [] });
+      case '/api/v1/qcli/console/extensions': return json({ extensions: [] });
       case '/api/v1/qcli/sessions/current': return json({ user: { id: 'u1', name: 'root' }, permissions: server.permissions });
       case '/api/v1/qcli/server/restart':
         if (method === 'POST') return server.post === 202 ? json({ restarting: true }, 202) : json({ error: 'restart not supported: no supervisor detected; set restart.mode' }, server.post);
@@ -284,7 +284,7 @@ describe('Restarting the server', () => {
   it('polls every second until the server is back as a new process, then reconnects, reloads and says so', async () => {
     await renderHarness();
     expect(mounts).toBe(1);
-    const extensionLoads = count('GET', '/api/v1/qcli/dashboard/extensions');
+    const extensionLoads = count('GET', '/api/v1/qcli/console/extensions');
     fireEvent.click(within(openConfirm()).getByRole('button', { name: 'Restart' }));
     await settle();
     expect(overlay()).toBeTruthy();
@@ -314,7 +314,7 @@ describe('Restarting the server', () => {
     expect(banner()).toBeNull();
     // The page mounted again, the extensions were reloaded and the socket reconnected at once
     expect(mounts).toBe(2);
-    expect(count('GET', '/api/v1/qcli/dashboard/extensions')).toBeGreaterThan(extensionLoads);
+    expect(count('GET', '/api/v1/qcli/console/extensions')).toBeGreaterThan(extensionLoads);
     expect(FakeWebSocket.instances.length).toBeGreaterThan(sockets);
 
     // Polling stopped, the toast goes away

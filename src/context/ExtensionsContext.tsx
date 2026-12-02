@@ -1,14 +1,14 @@
 import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import { cliHasPermission } from '@qodalis/cli-core';
-import type { DashboardExtensionInfo } from '@qodalis/cli-server-dashboard-kit';
-import { getCurrentSession, getDashboardExtensions, type ExtensionUser } from '../api/extensions';
+import type { ConsoleExtensionInfo } from '@qodalis/cli-server-dashboard-kit';
+import { getCurrentSession, getConsoleExtensions, type ExtensionUser } from '../api/extensions';
 import { useAuth } from './AuthContext';
 import { useOptionalWebSocket } from './WebSocketContext';
-import { EXTENSIONS_CHANGED_EVENT } from '../api/marketplace';
+import { subscribeExtensionsChanged } from '../api/consoleCompat';
 
 interface ExtensionsState {
   /** The extensions the signed-in user may open (their `permission`, when set, is held). */
-  extensions: DashboardExtensionInfo[];
+  extensions: ConsoleExtensionInfo[];
   loading: boolean;
   /** The signed-in user; on servers without sessions, the dashboard account's name. */
   user: ExtensionUser;
@@ -35,7 +35,7 @@ const EMPTY: ExtensionsState = {
 const ExtensionsContext = createContext<ExtensionsState | null>(null);
 
 /** The extensions a user may open, in the server's order. */
-export function visibleExtensions(extensions: readonly DashboardExtensionInfo[], permissions: readonly string[]): DashboardExtensionInfo[] {
+export function visibleExtensions(extensions: readonly ConsoleExtensionInfo[], permissions: readonly string[]): ConsoleExtensionInfo[] {
   return extensions.filter(e => !e.permission || cliHasPermission(permissions, e.permission));
 }
 
@@ -48,7 +48,7 @@ export function visibleExtensions(extensions: readonly DashboardExtensionInfo[],
  */
 export function ExtensionsProvider({ children }: { children: ReactNode }) {
   const username = useAuth().user?.username ?? '';
-  const [all, setAll] = useState<DashboardExtensionInfo[]>([]);
+  const [all, setAll] = useState<ConsoleExtensionInfo[]>([]);
   // undefined: the session could not be read; null: the server has no sessions
   const [session, setSession] = useState<{ user: ExtensionUser; permissions: string[] } | null | undefined>(null);
   const [loading, setLoading] = useState(true);
@@ -57,19 +57,19 @@ export function ExtensionsProvider({ children }: { children: ReactNode }) {
 
   const reload = useCallback(() => {
     const request = ++reloads.current;
-    getDashboardExtensions().then(
+    getConsoleExtensions().then(
       list => { if (request === reloads.current) setAll(list); },
       () => { /* the pages stay as they are until the next change */ },
     );
   }, []);
 
   const subscribe = useOptionalWebSocket()?.subscribe;
-  useEffect(() => subscribe?.(EXTENSIONS_CHANGED_EVENT, reload), [subscribe, reload]);
+  useEffect(() => (subscribe ? subscribeExtensionsChanged(subscribe, reload) : undefined), [subscribe, reload]);
 
   useEffect(() => {
     let cancelled = false;
     const request = ++reloads.current;
-    Promise.allSettled([getDashboardExtensions(), getCurrentSession()]).then(([extensions, current]) => {
+    Promise.allSettled([getConsoleExtensions(), getCurrentSession()]).then(([extensions, current]) => {
       if (cancelled) return;
       // A live reload that started meanwhile has the newer list
       if (request === reloads.current) setAll(extensions.status === 'fulfilled' ? extensions.value : []);

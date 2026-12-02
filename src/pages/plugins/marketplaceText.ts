@@ -1,6 +1,7 @@
 import { useCallback, useEffect } from 'react';
 import { errorText } from '@qodalis/cli-server-dashboard-kit';
-import { EXTENSIONS_CHANGED_EVENT, marketplaceErrorKind, type MarketplaceErrorKind } from '../../api/marketplace';
+import { marketplaceErrorKind, type MarketplaceErrorKind } from '../../api/marketplace';
+import { subscribeExtensionsChanged } from '../../api/consoleCompat';
 import { ApiError } from '../../api/client';
 import { useOptionalWebSocket } from '../../context/WebSocketContext';
 import { useI18n, type MessageKey } from '../../i18n';
@@ -61,7 +62,7 @@ export function useMarketplaceErrorText(): (err: unknown) => string {
 export function useBlockedText(): (reason: string) => string {
   const { t } = useI18n();
   return useCallback((reason: string) => {
-    const api = /dashboard api (\d+)/i.exec(reason);
+    const api = /(?:console|dashboard) api (\d+)/i.exec(reason);
     if (api) return t('marketplace.blockedApi', { version: api[1] });
     if (/verified/i.test(reason)) return t('marketplace.blockedUnverified');
     if (/disabled|\boff\b/i.test(reason)) return t('marketplace.blockedOff');
@@ -72,5 +73,5 @@ export function useBlockedText(): (reason: string) => string {
 /** Calls `refresh` when a dashboard plugin is installed, updated or removed anywhere (outside the events socket: never). */
 export function useExtensionsChanged(refresh: () => void) {
   const subscribe = useOptionalWebSocket()?.subscribe;
-  useEffect(() => subscribe?.(EXTENSIONS_CHANGED_EVENT, () => refresh()), [subscribe, refresh]);
+  useEffect(() => (subscribe ? subscribeExtensionsChanged(subscribe, () => refresh()) : undefined), [subscribe, refresh]);
 }

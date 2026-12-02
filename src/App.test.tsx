@@ -8,7 +8,7 @@ import { I18nProvider } from './i18n';
 import { getToken, navigation, setToken } from './api/client';
 import { consumeFragmentToken } from './api/signIn';
 import { FakeWebSocket, installFakeServer, json, stubScreenWidth } from './test/fakes';
-import { DEFAULT_THEME, applyDashboardTheme, resetThemeChoiceForTests } from './theme';
+import { DEFAULT_THEME, applyConsoleTheme, resetThemeChoiceForTests } from './theme';
 
 // The embedded CLI (xterm.js) needs a real browser; the gate in front of it is what's tested here.
 vi.mock('./pages/terminal/TerminalPage', () => ({ default: () => <div>embedded terminal</div> }));
@@ -327,7 +327,7 @@ describe('a password that must be changed first', () => {
 describe('theme', () => {
   beforeEach(() => {
     resetThemeChoiceForTests();
-    applyDashboardTheme(DEFAULT_THEME);
+    applyConsoleTheme(DEFAULT_THEME);
   });
 
   it('offers Device, Light and Dark next to the language in the sidebar', async () => {
@@ -362,12 +362,12 @@ describe('account menu', () => {
   const ACCOUNT = { id: 'account', title: 'Account', icon: '👤', group: 'account', order: 0, entry: '/qcli/modules/account/extension.js' };
 
   it("lists the plugins' account pages above Sign out, not in the sidebar", async () => {
-    installFakeServer({ routes: { '/api/v1/qcli/dashboard/extensions': { extensions: [ACCOUNT] } } });
+    installFakeServer({ routes: { '/api/v1/qcli/console/extensions': { extensions: [ACCOUNT] } } });
     setToken('good-token');
     renderApp('/');
     const nav = within(await screen.findByRole('navigation'));
     await nav.findByRole('link', { name: /Overview/ });
-    await waitFor(() => expect(vi.mocked(fetch).mock.calls.some(([u]) => String(u).endsWith('/dashboard/extensions'))).toBe(true));
+    await waitFor(() => expect(vi.mocked(fetch).mock.calls.some(([u]) => String(u).endsWith('/console/extensions'))).toBe(true));
     expect(nav.queryByRole('link', { name: /Account/ })).toBeNull();
 
     fireEvent.click(screen.getAllByRole('button', { name: 'Account menu' })[0]);
@@ -384,7 +384,7 @@ describe("plugins' pages", () => {
   const FILES = { id: 'filesystem', title: 'Filesystem', icon: '📁', group: 'data', order: 10, entry: '/qcli/modules/filesystem/extension.js' };
 
   it('shows only the pages the server registers, in their sections, and always the Terminal', async () => {
-    installFakeServer({ routes: { '/api/v1/qcli/dashboard/extensions': { extensions: [AUDIT, JOBS, FILES] } } });
+    installFakeServer({ routes: { '/api/v1/qcli/console/extensions': { extensions: [AUDIT, JOBS, FILES] } } });
     setToken('good-token');
     renderApp('/');
     const nav = within(await screen.findByRole('navigation'));
@@ -399,7 +399,7 @@ describe("plugins' pages", () => {
     renderApp('/');
     const nav = within(await screen.findByRole('navigation'));
     await nav.findByRole('link', { name: /Overview/ });
-    await waitFor(() => expect(vi.mocked(fetch).mock.calls.some(([u]) => String(u).endsWith('/dashboard/extensions'))).toBe(true));
+    await waitFor(() => expect(vi.mocked(fetch).mock.calls.some(([u]) => String(u).endsWith('/console/extensions'))).toBe(true));
     for (const name of ['Jobs', 'Audit', 'Filesystem', 'Data explorer', 'API tokens']) {
       expect(nav.queryByRole('link', { name: new RegExp(name) })).toBeNull();
     }

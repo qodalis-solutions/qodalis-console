@@ -106,7 +106,11 @@ describe('updates API', () => {
     expect(result.count).toBe(4);
     expect(result.error).toBe('server package: npm registry unreachable');
     expect(result.server).toMatchObject({ kind: 'core', install: { node: 'npm install x' }, canUpdate: false });
-    expect(result.dashboardPlugins.map(i => i.name)).toEqual(['@acme/tickets']);
+    // Servers send `dashboardPlugins` and kind `dashboard`: read as Console plugins
+    expect(result.consolePlugins.map(i => i.name)).toEqual(['@acme/tickets']);
+    expect(result.consolePlugins[0].kind).toBe('console');
+    const newer = readUpdates({ checkedAt: null, consolePlugins: [update({ kind: 'console', name: '@acme/new' })], dashboardPlugins: [update({ kind: 'dashboard', name: '@acme/new' })] })!;
+    expect(newer.consolePlugins.map(i => [i.name, i.kind])).toEqual([['@acme/new', 'console']]);
     expect(result.codePlugins[0]).toMatchObject({ source: 'code', reason: 'update in code', install: { node: 'npm install y', python: 'pip install y' } });
     expect(readUpdates({ checkedAt: null, dashboardPlugins: [], serverPlugins: [], codePlugins: [], server: null, count: 0 })).toMatchObject({ checkedAt: null, count: 0 });
     expect(readUpdates([])).toBeNull();

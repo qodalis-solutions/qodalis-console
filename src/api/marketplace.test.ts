@@ -36,15 +36,17 @@ beforeEach(() => {
 afterEach(() => vi.unstubAllGlobals());
 
 describe('marketplace settings', () => {
-  it('reads the install policy and the dashboard API', async () => {
+  it('reads the install policy and the Console API (consoleApi from newer servers, dashboardApi from older ones)', async () => {
+    answer = () => json({ marketplaceUrl: 'https://plugins.qodalis.com', install: 'off', consoleApi: 3, dashboardApi: 3 });
+    expect(await getMarketplaceInfo()).toEqual({ marketplaceUrl: 'https://plugins.qodalis.com', install: 'off', consoleApi: 3 });
+    expect(calls[0].url).toBe('/api/v1/qcli/console/marketplace');
     answer = () => json({ marketplaceUrl: 'https://plugins.qodalis.com', install: 'off', dashboardApi: 2 });
-    expect(await getMarketplaceInfo()).toEqual({ marketplaceUrl: 'https://plugins.qodalis.com', install: 'off', dashboardApi: 2 });
-    expect(calls[0].url).toBe('/api/v1/qcli/dashboard/marketplace');
+    expect(await getMarketplaceInfo()).toEqual({ marketplaceUrl: 'https://plugins.qodalis.com', install: 'off', consoleApi: 2 });
   });
 
   it("defaults to verified publishers and API 1 when the server leaves them out", async () => {
     answer = () => json({ marketplaceUrl: 'x', install: 'whatever' });
-    expect(await getMarketplaceInfo()).toEqual({ marketplaceUrl: 'x', install: 'verified', dashboardApi: 1 });
+    expect(await getMarketplaceInfo()).toEqual({ marketplaceUrl: 'x', install: 'verified', consoleApi: 1 });
   });
 
   it('is null on servers without the marketplace', async () => {
@@ -72,7 +74,7 @@ describe('searching the marketplace', () => {
       total: 41, page: 2, pageSize: 20,
     });
     const page = await searchMarketplace({ query: ' jobs ', page: 2, pageSize: 20 });
-    expect(calls[0].url).toBe('/api/v1/qcli/dashboard/marketplace/plugins?page=2&pageSize=20&query=jobs');
+    expect(calls[0].url).toBe('/api/v1/qcli/console/marketplace/plugins?page=2&pageSize=20&query=jobs');
     expect(page.total).toBe(41);
     expect(page.items[0]).toEqual({
       name: '@qodalis/cli-dashboard-module-jobs', title: 'Jobs', description: 'Background jobs', icon: '⏱',
@@ -84,7 +86,7 @@ describe('searching the marketplace', () => {
   it('leaves the query out when empty', async () => {
     answer = () => json({ items: [], total: 0, page: 1, pageSize: 20 });
     await searchMarketplace();
-    expect(calls[0].url).toBe('/api/v1/qcli/dashboard/marketplace/plugins?page=1&pageSize=20');
+    expect(calls[0].url).toBe('/api/v1/qcli/console/marketplace/plugins?page=1&pageSize=20');
   });
 
   it('reads missing fields safely: not installed, not allowed, the short name as title', () => {
@@ -116,16 +118,18 @@ describe('plugin details', () => {
       versions: [
         { version: '2.0.0', dashboardApi: 1, files: [{ path: 'dist/extension.js', integrity: 'sha384-a', size: 2048 }, { path: 'dist/extension.css' }] },
         { version: '1.0.0', files: [], deprecated: 'old' },
+        { version: '3.0.0', consoleApi: 2, dashboardApi: 2, files: [] },
         { nope: true },
       ],
       serverPackages: { node: '@acme/server-x', dotnet: 'Acme.X', python: '' },
       license: 'MIT',
     });
     const details = await getMarketplacePlugin('@acme/x');
-    expect(calls[0].url).toBe('/api/v1/qcli/dashboard/marketplace/plugins/%40acme%2Fx');
+    expect(calls[0].url).toBe('/api/v1/qcli/console/marketplace/plugins/%40acme%2Fx');
     expect(details.versions).toEqual([
-      { version: '2.0.0', dashboardApi: 1, files: [{ path: 'dist/extension.js', integrity: 'sha384-a', size: 2048 }, { path: 'dist/extension.css' }] },
+      { version: '2.0.0', consoleApi: 1, files: [{ path: 'dist/extension.js', integrity: 'sha384-a', size: 2048 }, { path: 'dist/extension.css' }] },
       { version: '1.0.0', files: [], deprecated: 'old' },
+      { version: '3.0.0', consoleApi: 2, files: [] },
     ]);
     expect(details.serverPackages).toEqual([{ platform: 'node', name: '@acme/server-x' }, { platform: 'dotnet', name: 'Acme.X' }]);
     expect(details.readme).toBe('# X');
@@ -162,10 +166,10 @@ describe('installed marketplace plugins', () => {
     answer = () => new Response(null, { status: 204 });
     await removeMarketplacePlugin('@acme/x');
     expect(calls).toEqual([
-      { url: '/api/v1/qcli/dashboard/marketplace/installed', method: 'POST', body: '{"name":"@acme/x"}' },
-      { url: '/api/v1/qcli/dashboard/marketplace/installed', method: 'POST', body: '{"name":"@acme/x","version":"0.9.0"}' },
-      { url: '/api/v1/qcli/dashboard/marketplace/installed/%40acme%2Fx', method: 'PUT', body: '{}' },
-      { url: '/api/v1/qcli/dashboard/marketplace/installed/%40acme%2Fx', method: 'DELETE', body: undefined },
+      { url: '/api/v1/qcli/console/marketplace/installed', method: 'POST', body: '{"name":"@acme/x"}' },
+      { url: '/api/v1/qcli/console/marketplace/installed', method: 'POST', body: '{"name":"@acme/x","version":"0.9.0"}' },
+      { url: '/api/v1/qcli/console/marketplace/installed/%40acme%2Fx', method: 'PUT', body: '{}' },
+      { url: '/api/v1/qcli/console/marketplace/installed/%40acme%2Fx', method: 'DELETE', body: undefined },
     ]);
   });
 });
@@ -235,13 +239,13 @@ describe('marketplace plugin settings', () => {
   it("reads an installed plugin's values", async () => {
     answer = () => json({ values: { refreshSeconds: 60 }, version: 'v3' });
     expect(await getInstalledPluginConfig('@acme/x')).toEqual({ values: { refreshSeconds: 60 }, version: 'v3' });
-    expect(calls[0].url).toBe('/api/v1/qcli/dashboard/marketplace/installed/%40acme%2Fx/config');
+    expect(calls[0].url).toBe('/api/v1/qcli/console/marketplace/installed/%40acme%2Fx/config');
     answer = () => json({});
     expect(await getInstalledPluginConfig('@acme/x')).toEqual({ values: {}, version: null });
   });
 
   it('links to the settings on the Config page', () => {
-    expect(pluginSettingsPath('kanban')).toBe('/config?provider=dashboard-plugins&section=kanban');
+    expect(pluginSettingsPath('kanban')).toBe('/config?provider=console-plugins&section=kanban');
   });
 });
 

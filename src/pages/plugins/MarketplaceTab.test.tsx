@@ -13,7 +13,7 @@ import marketplaceMessages from '../../i18n/messages/marketplace';
 import { FakeWebSocket } from '../../test/fakes';
 
 const json = (body: unknown, status = 200) => new Response(JSON.stringify(body), { status, headers: { 'Content-Type': 'application/json' } });
-const API = '/api/v1/qcli/dashboard/marketplace';
+const API = '/api/v1/qcli/console/marketplace';
 
 const JOBS = {
   name: '@qodalis/cli-dashboard-module-jobs', title: 'Jobs board', description: 'Background jobs at a glance', icon: '⏱',
@@ -79,7 +79,7 @@ beforeEach(() => {
     if (path.endsWith('/auth/me')) return json({ username: 'root', authenticatedAt: '' });
     if (path.endsWith('/sessions/ws-ticket')) return new Response('', { status: 404 });
     if (path.endsWith('/sessions/current')) return json({ user: { id: 'u1', name: 'root' }, permissions: server.permissions });
-    if (path.endsWith('/dashboard/extensions')) return json({ extensions: server.extensions });
+    if (path.endsWith('/console/extensions')) return json({ extensions: server.extensions });
     if (path.startsWith('/api/v1/qcli/server/marketplace')) return server.serverMarket ? server.serverMarket(method, path) : json({ error: 'not found' }, 404);
     if (method !== 'GET' && path.startsWith(`${API}/installed`)) return server.action(method, url);
     if (path.startsWith(`${API}/installed/`) && path.endsWith('/config')) {
@@ -264,7 +264,8 @@ describe('Marketplace tab: link to the marketplace site', () => {
 
   it('builds the link from the server\'s marketplace URL, none without an http(s) one', () => {
     expect(marketplaceSite('https://plugins.qodalis.com', 'server')).toEqual({ href: 'https://plugins.qodalis.com/?kind=server', host: 'plugins.qodalis.com' });
-    expect(marketplaceSite('http://localhost:8120/', 'dashboard')).toEqual({ href: 'http://localhost:8120/?kind=dashboard', host: 'localhost:8120' });
+    // Console plugins keep the marketplace's wire value `dashboard` (every marketplace version understands it)
+    expect(marketplaceSite('http://localhost:8120/', 'console')).toEqual({ href: 'http://localhost:8120/?kind=dashboard', host: 'localhost:8120' });
     expect(marketplaceSite('x', 'server')).toBeNull();
     expect(marketplaceSite('javascript:alert(1)', 'server')).toBeNull();
     expect(marketplaceSite(undefined, 'server')).toBeNull();
@@ -402,6 +403,14 @@ describe('Marketplace tab: permission', () => {
     expect(card('Reports').getByRole('button', { name: 'Remove' })).toBeTruthy();
   });
 
+  it.each([['console:install'], ['console:*']])('shows them with %s (servers after the rename)', async permission => {
+    server.permissions = ['admin:access', permission];
+    renderPage();
+    await sessionLoaded();
+    expect(await (await findCard('Jobs board')).findByRole('button', { name: 'Install' })).toBeTruthy();
+    expect(card('Reports').getByRole('button', { name: 'Remove' })).toBeTruthy();
+  });
+
   it('shows them through a wildcard permission', async () => {
     server.permissions = ['dashboard:*'];
     renderPage();
@@ -470,7 +479,7 @@ describe('Marketplace tab: install, update, remove', () => {
     let finish: () => void = () => {};
     server.action = () => new Promise(resolve => { finish = () => resolve(json({ name: JOBS.name, version: '1.2.0' }, 201)); });
     const dialog = await clickInstall();
-    const loadsBefore = requests('GET', '/dashboard/extensions').length;
+    const loadsBefore = requests('GET', '/console/extensions').length;
     fireEvent.click(within(dialog).getByRole('button', { name: 'Install' }));
 
     const busy = await screen.findByText('Installing Jobs board…');
@@ -484,7 +493,7 @@ describe('Marketplace tab: install, update, remove', () => {
     act(() => finish());
     expect(await screen.findByText('Jobs board installed: its page is in the navigation.')).toBeTruthy();
     expect(screen.queryByText('Installing Jobs board…')).toBeNull();
-    await waitFor(() => expect(requests('GET', '/dashboard/extensions').length).toBe(loadsBefore + 1));
+    await waitFor(() => expect(requests('GET', '/console/extensions').length).toBe(loadsBefore + 1));
     expect(await (await findCard('Jobs board')).findByText('Installed: v1.2.0')).toBeTruthy();
 
     fireEvent.click(screen.getByRole('button', { name: 'Dismiss' }));
@@ -1031,12 +1040,12 @@ describe('Marketplace plugin settings', () => {
       server.configOverview = overview(['kanban']);
       renderPage('/plugins');
       const link = await (await findCard('Kanban')).findByRole('link', { name: 'Configure Kanban' });
-      expect(link.getAttribute('href')).toBe('/config?provider=dashboard-plugins&section=kanban');
+      expect(link.getAttribute('href')).toBe('/config?provider=console-plugins&section=kanban');
       expect(link.textContent).toBe('Configure');
       expect(card('Reports').queryByRole('link', { name: 'Configure Reports' })).toBeNull();
       expect(card('Reports').getByText('No settings.')).toBeTruthy();
       fireEvent.click(link);
-      expect(location()).toBe('/config?provider=dashboard-plugins&section=kanban');
+      expect(location()).toBe('/config?provider=console-plugins&section=kanban');
     });
 
     it('is there without dashboard:install too', async () => {
@@ -1165,9 +1174,9 @@ describe('Installed tab: settings of the plugins', () => {
     server.configOverview = overview([]);
     renderPage('/plugins');
     const link = await (await findCard('Kanban')).findByRole('link', { name: 'Configure Kanban' });
-    expect(link.getAttribute('href')).toBe('/config?provider=dashboard-plugins&section=kanban');
+    expect(link.getAttribute('href')).toBe('/config?provider=console-plugins&section=kanban');
     fireEvent.click(link);
-    expect(location()).toBe('/config?provider=dashboard-plugins&section=kanban');
+    expect(location()).toBe('/config?provider=console-plugins&section=kanban');
   });
 
   it('a quiet "No settings." for a plugin without any (the data explorer), also when the settings cannot be read', async () => {

@@ -18,12 +18,18 @@ export interface PluginsPageState {
 }
 
 /** The Marketplace tab's kinds of plugins, kept in the URL (`?tab=marketplace&kind=server`). */
-export type MarketplaceKind = 'dashboard' | 'server';
+export type MarketplaceKind = 'console' | 'server';
 
-/** The Marketplace tab's kind from the URL's `kind` (Dashboard plugins unless `server`). */
+/** The Marketplace tab's kind from the URL's `kind` (Console plugins unless `server`; `console` and `dashboard` both mean them). */
 export function marketplaceKind(params: URLSearchParams): MarketplaceKind {
-  return params.get('kind') === 'server' ? 'server' : 'dashboard';
+  return params.get('kind') === 'server' ? 'server' : 'console';
 }
+
+/**
+ * The marketplace's wire value of a kind: Console plugins stay `dashboard` there (every marketplace version
+ * understands it; newer ones also take `console`).
+ */
+const MARKETPLACE_SITE_KIND: Record<MarketplaceKind, string> = { console: 'dashboard', server: 'server' };
 
 /** The Server plugins' platform filter (`&platform=`): this server's (default), all, or one platform. */
 export type PlatformFilter = 'this' | 'all' | 'node' | 'python' | 'dotnet';
@@ -50,7 +56,7 @@ export function marketplaceSite(url: string | undefined, kind: MarketplaceKind):
     const site = new URL(url);
     site.search = '';
     site.hash = '';
-    site.searchParams.set('kind', kind);
+    site.searchParams.set('kind', MARKETPLACE_SITE_KIND[kind]);
     return { href: site.toString(), host: site.host };
   } catch {
     return null;

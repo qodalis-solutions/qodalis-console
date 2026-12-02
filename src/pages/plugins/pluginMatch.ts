@@ -1,5 +1,6 @@
 import type { CommandDescriptor, InstalledPluginDto, PluginInfo } from '../../types';
 import { commandModule } from '../commands/commandInfo';
+import { officialModuleId } from '../../api/consoleCompat';
 
 /** The lower-case words of a name: `Qodalis.Cli.Plugin.PublicApi` → qodalis, cli, plugin, public, api. */
 function words(name: string): string[] {
@@ -21,6 +22,9 @@ export function pluginKey(name: string): string {
  * (the core package, a host's own).
  */
 export function packagePluginKey(packageId: string): string | null {
+  // An official Console module, under its new or old name (`@qodalis/console-module-jobs`, `@qodalis/cli-dashboard-module-jobs`)
+  const module = officialModuleId(packageId);
+  if (module) return pluginKey(module);
   const w = words(packageId);
   const at = w.lastIndexOf('plugin');
   return at >= 0 && at < w.length - 1 ? w.slice(at + 1).join('-') : null;

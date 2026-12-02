@@ -6,7 +6,7 @@ import { useI18n } from '../../i18n';
 import { useExtensions } from '../../context/ExtensionsContext';
 import type { AsyncResult } from '../../hooks/useApi';
 import { checkUpdates, UPDATES_PERMISSION } from '../../api/updates';
-import { INSTALL_PERMISSION, updateMarketplacePlugin } from '../../api/marketplace';
+import { canInstallConsolePlugins, updateMarketplacePlugin } from '../../api/marketplace';
 import { PLUGINS_INSTALL_PERMISSION, updateServerPlugin } from '../../api/serverMarketplace';
 import { serverMessage } from '../../api/auth';
 import type { UpdateItem, UpdatesResult } from '../../types';
@@ -28,7 +28,7 @@ const ACTION_SECONDARY = `${ACTION} bg-control hover:bg-control-hover text-text`
 
 /** The updates that can be applied from the dashboard (marketplace installs the policy allows). */
 function updatableItems(result: UpdatesResult | null): UpdateItem[] {
-  return result ? [...result.dashboardPlugins, ...result.serverPlugins].filter(i => i.canUpdate) : [];
+  return result ? [...result.consolePlugins, ...result.serverPlugins].filter(i => i.canUpdate) : [];
 }
 
 function SectionTitle({ title, hint, actions }: { title: string; hint?: string; actions?: ReactNode }) {
@@ -93,7 +93,7 @@ function UpdateCard({ item, children }: { item: UpdateItem; children?: ReactNode
         </div>
       </div>
       <div className={BADGE_ROW}>
-        <Badge variant="neutral">{item.kind === 'dashboard' ? t('updates.kindDashboard') : t('updates.kindServer')}</Badge>
+        <Badge variant="neutral">{item.kind === 'console' ? t('updates.kindConsole') : t('updates.kindServer')}</Badge>
         <Badge variant="warning">{t('updates.updateAvailable')}</Badge>
       </div>
       {children}
@@ -134,7 +134,7 @@ export default function UpdatesTab({ updates }: { updates: AsyncResult<UpdatesRe
   const { t, formatRelative, formatDate } = useI18n();
   const { hasPermission, reload } = useExtensions();
   const { confirm, dialog } = useConfirm();
-  const dashboardActions = useMarketplaceActions(updates.refresh);
+  const consoleActions = useMarketplaceActions(updates.refresh);
   const serverActions = useServerPluginActions(updates.refresh);
   useExtensionsChanged(updates.refresh);
   useServerPluginsChanged(updates.refresh);
@@ -144,12 +144,12 @@ export default function UpdatesTab({ updates }: { updates: AsyncResult<UpdatesRe
   const [bulk, setBulk] = useState<{ done: number; total: number } | null>(null);
   const [bulkResult, setBulkResult] = useState<{ updated: number; restart: boolean; failures: string[] } | null>(null);
 
-  const canDashboard = hasPermission(INSTALL_PERMISSION);
+  const canConsole = canInstallConsolePlugins(hasPermission);
   const canServer = hasPermission(PLUGINS_INSTALL_PERMISSION);
   const canCheck = hasPermission(UPDATES_PERMISSION) || canServer;
   // The answer of Check now until the next load
   const result = updates.data && checked && (checked.checkedAt ?? '') >= (updates.data.checkedAt ?? '') ? checked : updates.data;
-  const canUpdate = (item: UpdateItem) => item.canUpdate && (item.kind === 'dashboard' ? canDashboard : canServer);
+  const canUpdate = (item: UpdateItem) => item.canUpdate && (item.kind === 'console' ? canConsole : canServer);
   const updatable = updatableItems(result).filter(canUpdate);
 
   async function checkNow() {
@@ -187,7 +187,7 @@ export default function UpdatesTab({ updates }: { updates: AsyncResult<UpdatesRe
     for (const [index, item] of updatable.entries()) {
       setBulk({ done: index + 1, total: updatable.length });
       try {
-        if (item.kind === 'dashboard') {
+        if (item.kind === 'console') {
           await updateMarketplacePlugin(item.name);
         } else {
           const change = await updateServerPlugin(item.name);
@@ -208,7 +208,7 @@ export default function UpdatesTab({ updates }: { updates: AsyncResult<UpdatesRe
   if (updates.error && !updates.data) return <ErrorState title={t('updates.loadFailed')} error={updates.error} onRetry={updates.refetch} />;
   if (!result) return <EmptyState className="bg-surface border border-border rounded-xl" message={t('updates.unavailable')} />;
 
-  const marketplace = [...result.dashboardPlugins, ...result.serverPlugins];
+  const marketplace = [...result.consolePlugins, ...result.serverPlugins];
   const busy = checking || result.checking;
 
   return (
@@ -251,7 +251,7 @@ export default function UpdatesTab({ updates }: { updates: AsyncResult<UpdatesRe
             ) : undefined}
           />
           <div className="space-y-3 mb-3">
-            {dashboardActions.status}
+            {consoleActions.status}
             {serverActions.status}
             {bulk && (
               <div role="status" className="flex items-center gap-2 text-xs text-muted"><Spinner />{t('updates.updatingAll', { done: bulk.done, total: bulk.total })}</div>
@@ -263,7 +263,7 @@ export default function UpdatesTab({ updates }: { updates: AsyncResult<UpdatesRe
           </div>
           <div className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-4">
             {marketplace.map(item => {
-              const actions = item.kind === 'dashboard' ? dashboardActions : serverActions;
+              const actions = item.kind === 'console' ? consoleActions : serverActions;
               const working = actions.busy !== null || bulk !== null;
               return (
                 <UpdateCard key={`${item.kind}:${item.name}`} item={item}>
@@ -275,8 +275,8 @@ export default function UpdatesTab({ updates }: { updates: AsyncResult<UpdatesRe
                         className={ACTION_PRIMARY}
                         busy={actions.busy?.name === item.name}
                         disabled={working}
-                        onClick={() => void (item.kind === 'dashboard'
-                          ? dashboardActions.run('update', { name: item.name, title: item.title })
+                        onClick={() => void (item.kind === 'console'
+                          ? consoleActions.run('update', { name: item.name, title: item.title })
                           : serverActions.run('update', { name: item.name, title: item.title, package: item.package, version: item.latest }))}
                       />
                     </div>

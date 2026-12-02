@@ -3,7 +3,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { useEffect } from 'react';
 import { act, cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react';
 import { MemoryRouter, useLocation } from 'react-router';
-import type { DashboardExtension } from '@qodalis/cli-server-dashboard-kit';
+import type { ConsoleExtension } from '@qodalis/cli-server-dashboard-kit';
 import { cardsOf, ExtensionCard, useModuleAttention, useOverviewModules } from './OverviewExtensions';
 import CommandPalette from '../../components/CommandPalette';
 import { loadExtension } from '../extension/loadExtension';
@@ -24,7 +24,7 @@ const PLAIN = { id: 'plain', title: 'Plain', entry: '/plain.js' };
 const json = (body: unknown, status = 200) => new Response(JSON.stringify(body), { status, headers: { 'Content-Type': 'application/json' } });
 
 /** A module with a stat card, a full card, two attention items and palette entries. */
-const jobsModule: DashboardExtension = {
+const jobsModule: ConsoleExtension = {
   mount: () => {},
   overview: {
     cards: [
@@ -61,7 +61,7 @@ beforeEach(() => {
     const url = String(input);
     if (url.endsWith('/auth/mode')) return json({ mode: 'password' });
     if (url.endsWith('/auth/me')) return json({ username: 'root', authenticatedAt: '' });
-    if (url.endsWith('/dashboard/extensions')) return json({ extensions: [JOBS, AUDIT, PLAIN] });
+    if (url.endsWith('/console/extensions')) return json({ extensions: [JOBS, AUDIT, PLAIN] });
     if (url.endsWith('/sessions/current')) return json({ user: { id: 'u1', name: 'root' }, permissions });
     return json({ error: 'not found' }, 404);
   }));

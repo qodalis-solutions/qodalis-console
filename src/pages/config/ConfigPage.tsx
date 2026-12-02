@@ -13,6 +13,7 @@ import ConfigSectionCard from './ConfigSectionCard';
 import { ConfigStoreBanner, ProviderStorage, ProviderStore, ProviderStoreBadge } from './ConfigStorage';
 import { distinctStores, effectiveStore } from './configStore';
 import { useConfigEditors } from './configEditors';
+import { isConsolePluginsProvider } from '../../api/consoleCompat';
 import { displayValue, editChange, entryMatches, isChange, toDraft, type Edit } from './configValue';
 
 /** A section's place: `provider/section`. */
@@ -83,7 +84,10 @@ export default function ConfigPage() {
 
   const providers = useMemo(() => [...(data?.providers ?? [])].sort((a, b) => a.order - b.order || a.title.localeCompare(b.title)), [data]);
   const selectedId = params.get('provider');
-  const selected = providers.find(p => p.id === selectedId) ?? providers[0];
+  // `console-plugins` and `dashboard-plugins` (its id on servers before the rename) open the same provider
+  const selected = providers.find(p => p.id === selectedId)
+    ?? (isConsolePluginsProvider(selectedId) ? providers.find(p => isConsolePluginsProvider(p.id)) : undefined)
+    ?? providers[0];
   // `?provider=x&section=y` (a link to one section, e.g. a dashboard plugin's settings): scrolled to and highlighted
   const sectionParam = params.get('section');
   const defaultStore = data?.defaultStore ?? null;
