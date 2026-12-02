@@ -1,15 +1,15 @@
-# Dashboard extensions
+# Console extensions
 
-Status: contract, 2026-11-23. Lets a server plugin add its own pages to the admin dashboard without
-the dashboard knowing about it: the plugin registers an **extension**, serves its UI bundle, and the
-dashboard loads that bundle at runtime and mounts it as a page. First user: the plugin marketplace's
+Status: contract, 2026-11-23. Lets a server plugin add its own pages to the admin Console without
+the Console knowing about it: the plugin registers an **extension**, serves its UI bundle, and the
+Console loads that bundle at runtime and mounts it as a page. First user: the plugin marketplace's
 moderation page (private `cli-marketplace` repo), which therefore is not part of this repository.
 
 ## Pieces
 
 | Piece | Where | What |
 |---|---|---|
-| Registry + endpoint | each server (Node, .NET, Python) | `addDashboardExtension(...)` on the core builder; the admin plugin serves `GET /api/v1/qcli/dashboard/extensions` |
+| Registry + endpoint | each server (Node, .NET, Python) | `addConsoleExtension(...)` on the core builder; the admin plugin serves `GET /api/v1/qcli/console/extensions` |
 | Extension host | this repo, `src/` | reads the list, adds nav items and routes, loads and mounts bundles |
 | Kit | this repo, `kit/` workspace, npm `@qodalis/console-kit` | shared components, theme tokens, Tailwind preset, `defineExtension`, types |
 | An extension | the plugin's own repo | an ESM bundle built with the kit, served by the plugin |
@@ -17,12 +17,14 @@ moderation page (private `cli-marketplace` repo), which therefore is not part of
 ## 1. Server contract (all three servers)
 
 A plugin (or the host) registers extensions on the server builder; registration order is the order in
-the list. Names: Node `builder.addDashboardExtension(ext)`, .NET `builder.AddDashboardExtension(ext)`
-(`CliDashboardExtension`), Python `builder.add_dashboard_extension(ext)` (`CliDashboardExtension`). An
-id registered twice throws (`dashboard extension already registered: <id>`); an invalid one throws
-(`invalid dashboard extension: <reason>`).
+the list. Names: Node `builder.addConsoleExtension(ext)`, .NET `builder.AddConsoleExtension(ext)`
+(`CliConsoleExtension`), Python `builder.add_console_extension(ext)` (`CliConsoleExtension`); the names from before
+the rename to Qodalis Console (`addDashboardExtension`, `AddDashboardExtension`, `add_dashboard_extension`,
+`CliDashboardExtension`) stay as deprecated aliases. An id registered twice throws; an invalid one throws with the
+reason.
 
-`GET /api/v1/qcli/dashboard/extensions` (admin plugin, behind the dashboard's sign-in and `admin:access`, like
+`GET /api/v1/qcli/console/extensions` (also served at `/api/v1/qcli/dashboard/extensions`, its path before the
+rename; admin plugin, behind the Console's sign-in and `admin:access`, like
 `/api/v1/qcli/plugins`), JSON, `Cache-Control: no-cache`:
 
 ```json
@@ -49,29 +51,29 @@ id registered twice throws (`dashboard extension already registered: <id>`); an 
 | `id` | required, `^[a-z0-9][a-z0-9-]{0,39}$`, unique; also the page's path segment |
 | `title` | required, 1-40 characters |
 | `titles` | optional, language code (`de`, `pt-BR`) → title |
-| `icon` | optional: one emoji, or an `http(s)` / root-relative image URL; dashboard shows a generic icon otherwise |
+| `icon` | optional: one emoji, or an `http(s)` / root-relative image URL; Console shows a generic icon otherwise |
 | `group` | optional nav group: `overview`, `operations`, `data`, `access`, `system` (default `system`); unknown → `system`. `account`: listed in the account menu (the signed-in user's menu, with Sign out) and the command palette instead of the sidebar, e.g. the users plugin's Account page |
 | `order` | optional integer, within the group (default 100) |
 | `permission` | optional; the page shows only for users holding it (wildcards match, as everywhere) |
-| `entry` | required: a root-relative path (`/...`, not `//`) or an `http(s)` URL; the dashboard loads only same-origin entries |
+| `entry` | required: a root-relative path (`/...`, not `//`) or an `http(s)` URL; the Console loads only same-origin entries |
 | `styles` | optional, same rules as `entry`, at most 5 |
 | `version` | optional, shown in the page's error panel |
 | `widgets` | optional slots the module fills besides its page: `overview` (cards and "Needs attention" items on the Overview), `palette` (command palette entries), `config` (inputs of the Config page by `editor` hint); unknown slots are ignored |
 | `search` | optional path below the page ending where search text goes (`/?q=`): the command palette offers "Search <title> for …" and opens `/x/<id><search><text>` |
-| `source` | `marketplace` for a dashboard plugin installed from the marketplace (admin plugin); absent for built-in extensions |
-| `package` | optional, a marketplace extension's npm package; the dashboard otherwise finds it by `id` in `GET /api/v1/qcli/dashboard/marketplace/installed` |
+| `source` | `marketplace` for a Console plugin installed from the marketplace (admin plugin); absent for built-in extensions |
+| `package` | optional, a marketplace extension's npm package; the Console otherwise finds it by `id` in `GET /api/v1/qcli/console/marketplace/installed` |
 
 Every extension is returned regardless of the caller's permissions (the list holds no secrets and the
-plugin's own API enforces access); the dashboard filters what it shows. Paths are returned as
-registered; the dashboard resolves root-relative ones against the server's origin and its path prefix
+plugin's own API enforces access); the Console filters what it shows. Paths are returned as
+registered; the Console resolves root-relative ones against the server's origin and its path prefix
 (the same way it resolves its other API URLs). The endpoint is listed nowhere else; a server without it
 (404) simply has no extensions.
 
 The plugin serves `entry` and `styles` itself (static files, `Cache-Control` as it likes; a content
 hash in the file name or a `?v=` query is recommended). On a protected server those paths must be
-public (the bundle is not secret) or behind the same sign-in the dashboard uses.
+public (the bundle is not secret) or behind the same sign-in the Console uses.
 
-## 2. Runtime contract (dashboard ↔ extension)
+## 2. Runtime contract (Console ↔ extension)
 
 The entry is an ES module. Its default export (or a named export `extension`) is:
 
@@ -82,7 +84,7 @@ export interface ConsoleExtension {
 }
 ```
 
-The dashboard: on the first visit to `/x/<id>`, injects the `styles` (`<link rel="stylesheet">`, once),
+The Console: on the first visit to `/x/<id>`, injects the `styles` (`<link rel="stylesheet">`, once),
 `import()`s the entry, calls `mount` with a fresh element inside the page (below nothing: the extension
 draws its own page header with the kit), calls the cleanup when the page is left, and shows an error
 panel (title, the error, version, "Retry") when loading or mounting fails, inside an error boundary.
@@ -95,13 +97,13 @@ export interface ConsoleExtensionContext {
     apiBase: string;
     /**
      * fetch against the server: a path (`/api/v1/qcli/...`) is resolved against `apiBase`, with the
-     * dashboard's credentials (bearer token or cookie) and JSON headers; a 401 signs the user out as
-     * the dashboard's own requests do.
+     * Console's credentials (bearer token or cookie) and JSON headers; a 401 signs the user out as
+     * the Console's own requests do.
      */
     fetch(path: string, init?: RequestInit): Promise<Response>;
     user: { id: string; name: string; email?: string };
     permissions: string[];
-    /** Wildcard-aware, the same matcher the dashboard uses. */
+    /** Wildcard-aware, the same matcher the Console uses. */
     hasPermission(permission: string): boolean;
     /** Current theme and language, with change subscriptions (each returns an unsubscribe). */
     theme: 'light' | 'dark';
@@ -113,7 +115,7 @@ export interface ConsoleExtensionContext {
     navigate(path: string, options?: { replace?: boolean }): void;
     onPathChange(listener: (path: string) => void): () => void;
     /**
-     * Server events on the dashboard's own socket (`/ws/v1/qcli/events`): `pattern` is a type (`databases:migration-run`),
+     * Server events on the Console's own socket (`/ws/v1/qcli/events`): `pattern` is a type (`databases:migration-run`),
      * a prefix (`job:*`) or `*`; the event is the server's message (`{ type, ... }`). Returns an unsubscribe.
      */
     onServerEvent(pattern: string, listener: (event: Record<string, unknown>) => void): () => void;
@@ -124,10 +126,12 @@ export interface ConsoleExtensionContext {
     config?: Record<string, unknown>;
     /** The new settings after each change (`config:changed` of its section), live. Returns an unsubscribe. */
     onConfigChange?(listener: (config: Record<string, unknown>) => void): () => void;
-    /** The dashboard's toasts and confirmation dialog. */
+    /** The Console's toasts and confirmation dialog. */
     notify(message: string, kind?: 'success' | 'error' | 'info'): void;
     confirm(options: { title: string; message?: string; confirmText?: string; danger?: boolean }): Promise<boolean>;
-    /** The dashboard's version, for compatibility checks. */
+    /** The Console's version, for compatibility checks. */
+    consoleVersion: string;
+    /** @deprecated The same value as `consoleVersion`, for extensions built before the rename. */
     dashboardVersion: string;
     /** The context API version (1); bumped only on breaking changes. */
     apiVersion: 1;
@@ -136,9 +140,9 @@ export interface ConsoleExtensionContext {
 
 ### Settings of marketplace plugins
 
-A dashboard plugin from the marketplace declares its settings in its package.json (`qodalis.config.entries`, the
+A Console plugin from the marketplace declares its settings in its package.json (`qodalis.config.entries`, the
 config providers' entry model without `secret`; example and rules in [kit/README.md](../kit/README.md#settings-of-a-marketplace-plugin)).
-The admin plugin makes them the config provider `dashboard-plugins`, one section per installed plugin (section id =
+The admin plugin makes them the config provider `console-plugins` (`dashboard-plugins` on servers before the rename), one section per installed plugin (section id =
 the extension id, entries with the version's defaults), validated as every config provider is (400
 `{ error: 'validation failed', errors: { key: message } }`, 409 versions, audit, `config:changed`).
 
@@ -151,19 +155,19 @@ the extension id, entries with the version's defaults), validated as every confi
   stays open; after an update the notice names the settings the server reset (`configDropped`). When the settings
   cannot be read the dialog says so and installs with the defaults (an update then shows no fields).
 - **Details**: a Settings table of the latest version (key, type, default, rule).
-- **Installed**: each marketplace plugin with a section links to it, `/config?provider=dashboard-plugins&section=<id>`;
+- **Installed**: each marketplace plugin with a section links to it, `/config?provider=console-plugins&section=<id>` (the Config page opens the provider under either id);
   the Config page scrolls to the section given by `section=` and outlines it, or notes that there is none.
-- **Runtime**: before mounting a page or Overview card with `source: "marketplace"`, the dashboard reads
-  `GET /api/v1/qcli/dashboard/marketplace/installed/{name}/config` (`{ values, version }`; `{name}` is the `package`
+- **Runtime**: before mounting a page or Overview card with `source: "marketplace"`, the Console reads
+  `GET /api/v1/qcli/console/marketplace/installed/{name}/config` (`{ values, version }`; `{name}` is the `package`
   the extension list sends with it, no other lookup) and passes `values` as
-  `context.config`; on `config:changed` with provider `dashboard-plugins` and the extension's id as section it reads
+  `context.config`; on `config:changed` with provider `console-plugins` or `dashboard-plugins` and the extension's id as section it reads
   them again and calls the `onConfigChange` listeners when they changed. A failed first read mounts the plugin with
   `config: {}` and an error notice (the plugin applies its own defaults); a failed later read keeps the last values,
   also with a notice. Built-in extensions get `config: undefined` and no request.
 
 ### Server plugins from the marketplace
 
-The Plugins page's Marketplace tab switches between **Dashboard plugins** and **Server plugins**, kept in the URL
+The Plugins page's Marketplace tab switches between **Console plugins** and **Server plugins**, kept in the URL
 (`/plugins?tab=marketplace&kind=server`). Server plugins come from the admin plugin's
 `/api/v1/qcli/server/marketplace` (`GET /` with this server's `platform`, `GET /plugins`, `GET /plugins/{name}`,
 `GET /installed`, `POST /installed`, `PUT`/`DELETE /installed/{name}`, 202 with `restartRequired`):
@@ -172,7 +176,7 @@ The Plugins page's Marketplace tab switches between **Dashboard plugins** and **
   whose package is the plugin's own), the installed version and an available update, "Not available for <platform>"
   without a package for this server, "Incompatible" with the marketplace's reason, "Needs setup in code"
   (`autoInstall: false`) with its reason and a link to the homepage, repository or marketplace page.
-- **Install, Update, Remove** need `plugins:install` (not `dashboard:install`). The confirmation says the plugin runs
+- **Install, Update, Remove** need `plugins:install` (not `console:install`). The confirmation says the plugin runs
   code in the server process with full rights, names the publisher and the package, and that a restart applies it.
   Afterwards "Restart the server to apply" with Restart server (`server:restart` on a server that can restart itself);
   the restart banner follows `server:restart-required`. Errors: 502 unreachable or integrity mismatch, 403 unverified
@@ -224,7 +228,7 @@ The Config page picks each entry's input from its `type` (`string`, `number`, `b
 gets `{ entry, value, onChange, disabled, error? }` and returns `{ update(props), unmount() }`; the page calls
 `update` on every change. The value it reports goes through the entry's validation and the diff before saving, like
 any other input. A hint no module fills falls back to the type's input; secrets always use the secret input.
-Inside the dashboard, `registerConfigEditor(hint, Component)` (`src/pages/config/configEditors.ts`) does the same.
+Inside the Console, `registerConfigEditor(hint, Component)` (`src/pages/config/configEditors.ts`) does the same.
 
 ```tsx
 export default defineExtension(SchedulerPage, {
@@ -232,19 +236,19 @@ export default defineExtension(SchedulerPage, {
 });
 ```
 
-Styling: the dashboard keeps its theme as CSS custom properties on `:root` (the same tokens
+Styling: the Console keeps its theme as CSS custom properties on `:root` (the same tokens
 `src/theme/tokens.ts` defines). Extensions style with those variables only (through the kit's Tailwind
 preset and components), so they follow light/dark and the host's colours with no code. Their utility classes are
 scoped: the extension's Tailwind config sets `important: '.qcli-extension'` (the kit's `EXTENSION_SCOPE`), the
-dashboard puts that class on every element it mounts an extension or an Overview card into, and the kit's overlays
+Console puts that class on every element it mounts an extension or an Overview card into, and the kit's overlays
 render into a body-level element with the class (`defineExtension` turns this on). Unscoped classes in an extension's
-stylesheet would override the dashboard's own layout (its responsive grids) on every page once the stylesheet is
+stylesheet would override the Console's own layout (its responsive grids) on every page once the stylesheet is
 loaded.
 
 ## 3. The kit (`@qodalis/console-kit`)
 
-A workspace of this repo (`kit/`), versioned with the dashboard, published with it. Extensions bundle
-it (and their own React; `react`/`react-dom` are peer dependencies). The dashboard imports the same
+A workspace of this repo (`kit/`), versioned with the Console, published with it. Extensions bundle
+it (and their own React; `react`/`react-dom` are peer dependencies). The Console imports the same
 components from it, so built-in pages and extensions look the same.
 
 - `defineExtension(App)`: the `ConsoleExtension` for a React component; mounts a React root with
@@ -266,31 +270,52 @@ components from it, so built-in pages and extensions look the same.
   `accessDenied(error)` recognises a refusal (a 403 status, `forbidden: missing permission …`, `permission denied: …`)
   and the permission it names; `ErrorState` then shows `NoAccessState` ("You don't have access to this page", the
   missing permission) instead of a failure, and a `compact` one "Missing permission: …" as its reason.
-- Components: the dashboard's shared building blocks (page header, buttons and button groups,
+- Components: the Console's shared building blocks (page header, buttons and button groups,
   badge, card/stat card, data table with sorting and pagination, modal, confirm dialog, dropdown menu,
   select, tabs, input/textarea, empty and error states, spinner, mono panel, ...), moved from
   `src/components` into the kit with the same props.
 - Theme: `tokens` (the CSS variable names), `kit/tailwind-preset` (colours, radii, fonts mapped to the
   variables), `kit/styles.css` (base classes the components need).
-- Hooks shared with the dashboard: `useAsync(fetcher, deps)` (data, loading, error, refetch, quiet
-  refresh), `useLiveReload(patterns, reload, { filter, paused, delay })` on the dashboard's events,
+- Hooks shared with the Console: `useAsync(fetcher, deps)` (data, loading, error, refetch, quiet
+  refresh), `useLiveReload(patterns, reload, { filter, paused, delay })` on the Console's events,
   `usePaging`, `useStoredState`; charts: `LineChart`, `ColumnChart`, `ChartCard`, `ChartLegend`.
 - Types: `ConsoleExtension`, `ConsoleExtensionContext`, `ConsoleExtensionInfo`, `OverviewCard`,
   `AttentionItem`, `PaletteEntry`, `ConsolePluginConfig`, `ConsolePluginConfigEntry`, `ConsoleExtensionConfig`.
 - Texts: `useTranslations(messages)` / `createTranslations(messages, language)` with `defineMessages` per
   namespace: each extension ships its own messages (plural rules, dates, numbers, relative times, English
-  fallback); the dashboard's own texts stay in the dashboard and are never shared with plugins.
+  fallback); the Console's own texts stay in the Console and are never shared with plugins.
+
+## Names before the rename to Qodalis Console
+
+The admin UI was called the dashboard before the rename. The Console uses the new names and accepts the old ones
+from servers and marketplaces before the rename; newer servers serve both:
+
+| Now | Before | The Console |
+|---|---|---|
+| `/api/v1/qcli/console/extensions`, `/api/v1/qcli/console/marketplace/...` | `/api/v1/qcli/dashboard/...` | asks the new path, and on a 404 the old one; the path that answered is used for the rest of the session |
+| permission `console:install` | `dashboard:install` | either one (or `console:*`, `dashboard:*`) allows Install, Update and Remove |
+| event `console:extensions-changed` | `dashboard:extensions-changed` | listens to both; a server sending both for one change reloads once |
+| config provider `console-plugins` | `dashboard-plugins` | matches both (`config:changed`, the Config page's `?provider=`) |
+| kind `console` | `dashboard` (still the marketplace's wire value) | both mean Console plugins (updates, `?kind=` of the Marketplace tab) |
+| `consoleApi`, `consolePlugins` | `dashboardApi`, `dashboardPlugins` | reads the new field, else the old one |
+| `@qodalis/console-module-<id>` | `@qodalis/cli-dashboard-module-<id>` | the same module (`<id>`) under either name |
+| context `consoleVersion` | `dashboardVersion` | sets both to the same value |
+
+Extensions built with `@qodalis/cli-server-dashboard-kit` keep working: the kit's old names (`useDashboard`,
+`fakeDashboard`, `DashboardExtension`, `DashboardExtensionContext`, `DashboardExtensionInfo`, `DashboardExtensionConfig`,
+`DashboardMount`, `DashboardOverview`, `DashboardPluginConfig*`, `DashboardTheme`) are deprecated aliases of the new
+ones in `@qodalis/console-kit`.
 
 ## Security
 
-Extensions run as code in the dashboard's page with the signed-in user's rights, like the dashboard
+Extensions run as code in the Console's page with the signed-in user's rights, like the Console
 itself: only same-origin entries are loaded, and only what the server's plugins register (the host
 decides which plugins it mounts). The context's `fetch` never sends credentials to another origin.
 
 ## Plugin-shipped modules
 
-The pages of server plugins are not part of the dashboard: each is a module (`modules/<name>`, npm
-`@qodalis/console-module-<name>`, versioned with the dashboard) built with the kit, embedded by the
+The pages of server plugins are not part of the Console: each is a module (`modules/<name>`, npm
+`@qodalis/console-module-<name>`, versioned with the Console) built with the kit, embedded by the
 plugin that serves its API in each server (Node, .NET, Python) and registered when the plugin is mounted, so a
 server shows a page only when it has the plugin. The pages are served at `/qcli/modules/<id>` (databases at
 `/qcli/databases`).
@@ -305,7 +330,7 @@ server shows a page only when it has the plugin. The pages are served at `/qcli/
 | `users` | users | `/x/users` (users, groups, sessions); registered again as `account` (group `account`): `/x/account` in the account menu | search |
 | `databases` | databases | `/x/databases` | databases stat; unreadable databases, problems and pending migrations as attention items |
 
-The dashboard itself keeps what every server has: sign-in, layout and navigation, the Overview (server
+The Console itself keeps what every server has: sign-in, layout and navigation, the Overview (server
 figures, resources, log errors, live events, and the modules' cards), terminal, commands, plugins,
 configuration, events, logs and the extension host. Its old routes (`/jobs`, `/jobs/<id>`, `/audit`,
 `/filesystem`, `/data-explorer`, `/tokens`) redirect to the modules' pages.
