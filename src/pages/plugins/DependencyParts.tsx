@@ -7,9 +7,9 @@ import { useExtensions } from '../../context/ExtensionsContext';
 import { useApi } from '../../hooks/useApi';
 import { useI18n } from '../../i18n';
 import type {
-  InstalledPluginDto, PluginDeclarations, PluginDependencyState, PluginDependencyStatus, ServerPluginItem,
+  InstalledPluginDto, PluginDeclarations, PluginDependencyKind, PluginDependencyState, PluginDependencyStatus, ServerPluginItem,
 } from '../../types';
-import { DEPENDENCY_KIND, DEPENDENCY_STATUS, dependencyPath, useRangeText } from './dependencyText';
+import { DEPENDENCY_KIND, DEPENDENCY_STATUS, dependencyLook, dependencyPath, useRangeText } from './dependencyText';
 import { useServerPluginActions, type ServerActionTarget } from './useServerPluginActions';
 
 const LINK = 'font-mono text-sm text-accent hover:underline break-all rounded focus:outline-none focus-visible:ring-2 focus-visible:ring-primary/60';
@@ -18,10 +18,10 @@ const ACTION_PRIMARY = 'px-3 py-1.5 text-xs rounded-lg transition-colors inline-
 const KIND_CHIP = 'shrink-0 text-[10px] uppercase tracking-wide text-subtle bg-control border border-border/75 px-1.5 py-0.5 rounded';
 
 /** A dependency's status (met, missing, incompatible, …); "Declared" while the server does not report it. */
-export function DependencyStatusBadge({ status }: { status?: PluginDependencyStatus }) {
+export function DependencyStatusBadge({ status, kind }: { status?: PluginDependencyStatus; kind?: PluginDependencyKind }) {
   const { t } = useI18n();
   if (!status) return <Badge variant="neutral">{t('dependencies.statusDeclared')}</Badge>;
-  const look = DEPENDENCY_STATUS[status];
+  const look = dependencyLook(kind, status);
   return <Badge variant={look.variant} dot>{t(look.key)}</Badge>;
 }
 
@@ -64,7 +64,9 @@ export function DependenciesSection({ plugin, packages }: {
       ) : (
         <ul className="bg-surface border border-border rounded-xl divide-y divide-border">
           {rows.map(row => (
-            <li key={`${row.kind}:${row.id}`} data-testid="dependency-row" data-status={row.status ?? 'declared'} className="px-3 sm:px-4 py-2.5 space-y-1">
+            <li key={`${row.kind}:${row.id}`} data-testid="dependency-row" data-status={row.status ?? 'declared'}
+              className="px-3 sm:px-4 py-2.5 flex items-start gap-3">
+              <div className="flex-1 min-w-0 space-y-1">
               <div className="flex flex-wrap items-center gap-x-2 gap-y-1 min-w-0">
                 {row.kind === 'capability'
                   ? <span className="font-mono text-sm text-text break-all">{row.id}</span>
@@ -72,7 +74,6 @@ export function DependenciesSection({ plugin, packages }: {
                 <span className={KIND_CHIP}>{t(DEPENDENCY_KIND[row.kind])}</span>
                 {row.kind !== 'capability' && <span className="text-xs text-muted font-mono">{rangeText(row.range)}</span>}
                 {row.order === 'before' && <span className="text-[11px] text-subtle">{t('dependencies.loadsBefore')}</span>}
-                <span className="ml-auto"><DependencyStatusBadge status={row.status} /></span>
               </div>
               {(row.version || (row.providedBy && row.providedBy.length > 0) || row.message) && (
                 <div className="flex flex-wrap items-center gap-x-2 gap-y-1 text-[11px] text-subtle">
@@ -86,6 +87,9 @@ export function DependenciesSection({ plugin, packages }: {
                   {row.message && <span className="text-muted">{row.message}</span>}
                 </div>
               )}
+              </div>
+              {/* Its own column: on the first line whatever wraps beside it */}
+              <span data-testid="dependency-status" className="shrink-0"><DependencyStatusBadge status={row.status} kind={row.kind} /></span>
             </li>
           ))}
         </ul>
@@ -248,6 +252,43 @@ export function VersionDependencies({ version }: { version: PluginDeclarations &
         <DeclaredGroup title={t('dependencies.providesTitle')} testId="version-provides">
           {provides.map(id => <DeclaredItem key={id} id={id} />)}
         </DeclaredGroup>
+      )}
+    </div>
+  );
+}
+
+/**
+ * A card's compact dependency lines: "Requires users, contacts" (the unmet ones marked) and "Required by site";
+ * nothing when it has neither.
+ */
+export function DependencySummary({ plugin }: { plugin: PluginDeclarations & { dependencies?: PluginDependencyState[]; dependents?: string[] } }) {
+  const { t } = useI18n();
+  const hard = dependencyRows(plugin).filter(d => d.kind !== 'optional');
+  const dependents = plugin.dependents ?? [];
+  if (hard.length === 0 && dependents.length === 0) return null;
+  return (
+    <div data-testid="dependency-summary" className="mt-0.5 space-y-0.5 text-[11px] text-subtle">
+      {hard.length > 0 && (
+        <div data-testid="summary-requires" className="break-words">
+          {t('dependencies.requiresLine')}{' '}
+          {hard.map((d, i) => {
+            const name = d.kind === 'capability' ? t('dependencies.capabilityName', { id: d.id }) : d.id;
+            const unmet = d.status !== undefined && d.status !== 'ok';
+            return (
+              <span key={`${d.kind}:${d.id}`}>
+                {i > 0 && ', '}
+                <span className={`font-mono ${unmet ? 'text-warning' : 'text-muted'}`} title={d.status ? t(DEPENDENCY_STATUS[d.status].key) : undefined}>
+                  {name}{unmet && ` (${t(DEPENDENCY_STATUS[d.status!].key).toLowerCase()})`}
+                </span>
+              </span>
+            );
+          })}
+        </div>
+      )}
+      {dependents.length > 0 && (
+        <div data-testid="summary-required-by" className="break-words">
+          {t('dependencies.requiredByLine')} <span className="font-mono text-muted">{dependents.join(', ')}</span>
+        </div>
       )}
     </div>
   );

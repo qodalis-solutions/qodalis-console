@@ -375,6 +375,11 @@ describe('PluginDetailsPage dependencies', () => {
     expect(within(rows[1]).getByText('loads before it')).toBeTruthy();
     expect(within(rows[1]).getByText('Found 1.0.0-beta.35')).toBeTruthy();
     expect(within(rows[2]).getByText('Optional')).toBeTruthy();
+    // Optional and absent: neutral, not a problem
+    expect(within(rows[2]).getByTestId('dependency-status').textContent).toBe('Not installed');
+    expect(within(rows[2]).queryByText('Missing')).toBeNull();
+    // The status stays beside the first line, also with a message line under it
+    expect(rows[0].lastElementChild).toBe(within(rows[0]).getByTestId('dependency-status'));
     expect(within(rows[3]).getByText('messaging.email')).toBeTruthy();
     expect(within(rows[3]).getByText('Capability')).toBeTruthy();
 
@@ -414,6 +419,18 @@ describe('PluginDetailsPage dependencies', () => {
     expect((await screen.findByTestId('dependencies-section')).textContent).toContain('It needs no other plugins.');
     expect(screen.getByTestId('required-by-section').textContent).toContain('No plugin requires it.');
     expect(screen.queryByTestId('needs-dependencies')).toBeNull();
+  });
+
+  it('shows them on the page reached by the module id too (the package by its pluginId)', async () => {
+    stubServer(url => {
+      if (url.endsWith('/plugins/installed')) return json([...PACKAGES, STORE, SITE]);
+      if (url.endsWith('/plugins')) return json([...MODULES, { id: 'store', name: 'Store', version: '1.2.0', description: '', enabled: true, processorCount: 0, processors: [] }]);
+      return undefined;
+    });
+    renderAt('/plugins/store');
+    const deps = await screen.findByTestId('dependencies-section');
+    expect(within(deps).getAllByTestId('dependency-row')).toHaveLength(4);
+    expect(within(screen.getByTestId('required-by-section')).getByRole('link', { name: 'site' })).toBeTruthy();
   });
 
   it('shows no dependency sections for servers without them', async () => {

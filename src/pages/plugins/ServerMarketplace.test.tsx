@@ -999,6 +999,21 @@ describe('Server plugins: dependencies', () => {
     await waitFor(() => expect(requests('GET', `${API}/plugins`).length).toBeGreaterThan(1));
   });
 
+  it('says what an installed plugin requires and what requires it, and links a waiting one to its page', async () => {
+    server.installed = [
+      { name: 'reports', package: '@qodalis/cli-server-plugin-reports', version: '1.0.0', title: 'Reports', status: 'needs-dependencies', loadedVersion: null,
+        dependencies: [{ kind: 'requires', id: 'jobs', status: 'ok' }, { kind: 'requires', id: 'geo', status: 'missing' }, { kind: 'optional', id: 'search', status: 'missing' }] },
+      { name: 'jobs', package: '@qodalis/cli-server-plugin-jobs', version: '1.0.0', title: 'Jobs', status: 'loaded', loadedVersion: '1.0.0', dependencies: [], dependents: ['reports'], provides: ['jobs'] },
+    ];
+    renderPage('/plugins');
+    const reports = await findCard('Reports');
+    expect(reports.getByTestId('summary-requires').textContent).toBe('Requires jobs, geo (missing)');
+    expect(reports.getByRole('link', { name: 'Reports' }).getAttribute('href')).toBe(`/plugins/${encodeURIComponent('@qodalis/cli-server-plugin-reports')}`);
+    const jobs = card('Jobs');
+    expect(jobs.getByTestId('summary-required-by').textContent).toBe('Required by reports');
+    expect(jobs.queryByTestId('summary-requires')).toBeNull();
+  });
+
   it('reloads the installed plugins when a needs-dependencies notification changes', async () => {
     server.installed = [{ name: 'reports', package: '@qodalis/cli-server-plugin-reports', version: '1.0.0', title: 'Reports', status: 'needs-dependencies', loadedVersion: null }];
     renderPage('/plugins');

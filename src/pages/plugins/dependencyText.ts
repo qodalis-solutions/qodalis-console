@@ -20,6 +20,18 @@ export const DEPENDENCY_STATUS: Record<PluginDependencyStatus, { key: MessageKey
   invalid: { key: 'dependencies.statusInvalid', variant: 'error' },
 };
 
+/**
+ * An optional dependency that is not there is not a problem: "Not installed", neutral. Every other status as it is
+ * (red stays for the hard dependencies).
+ */
+export function dependencyLook(kind: PluginDependencyKind | undefined, status: PluginDependencyStatus): { key: MessageKey; variant: BadgeVariant } {
+  if (kind === 'optional' && (status === 'missing' || status === 'not-loaded')) return { key: 'dependencies.statusNotInstalled', variant: 'neutral' };
+  return DEPENDENCY_STATUS[status];
+}
+
+/** Whether a dependency holds its plugin back (a hard one that is not met). */
+export const isProblem = (kind: PluginDependencyKind, status: PluginDependencyStatus) => status !== 'ok' && kind !== 'optional';
+
 export const DEPENDENCY_KIND: Record<PluginDependencyKind, MessageKey> = {
   requires: 'dependencies.kindRequires',
   optional: 'dependencies.kindOptional',
@@ -27,10 +39,11 @@ export const DEPENDENCY_KIND: Record<PluginDependencyKind, MessageKey> = {
 };
 
 /** A plugin's load status in the graph: loaded, waiting (needs something, pending), broken (failed, missing), other. */
-export function nodeTone(status: string): 'ok' | 'waiting' | 'broken' | 'other' {
+export function nodeTone(status: string): 'ok' | 'waiting' | 'broken' | 'absent' | 'other' {
   if (status === 'loaded') return 'ok';
   if (status === 'needs-dependencies' || status === 'needs-configuration' || status === 'pending') return 'waiting';
   if (status === 'failed' || status === 'missing') return 'broken';
+  if (status === 'absent') return 'absent';
   return 'other';
 }
 
@@ -43,6 +56,7 @@ const NODE_STATUS: Record<string, MessageKey> = {
   'needs-configuration': 'serverMarketplace.statusNeedsConfiguration',
   'needs-dependencies': 'dependencies.statusNeedsDependencies',
   missing: 'dependencies.statusMissing',
+  absent: 'dependencies.statusNotInstalled',
 };
 
 /** A plugin's load status in the reader's language (unknown ones as the server wrote them). */

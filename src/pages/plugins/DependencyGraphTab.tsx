@@ -1,4 +1,4 @@
-import { useMemo, type KeyboardEvent } from 'react';
+import { useCallback, useEffect, useMemo, useState, type KeyboardEvent } from 'react';
 import { Link, useNavigate } from 'react-router';
 import { EmptyState, ErrorState, Skeleton, SkeletonGroup } from '@qodalis/cli-server-dashboard-kit';
 import { getPluginDependencyGraph } from '../../api/pluginDependencies';
@@ -6,7 +6,7 @@ import { useApi } from '../../hooks/useApi';
 import { useI18n } from '../../i18n';
 import type { InstalledPluginDto, PluginGraphEdge, PluginGraphNode } from '../../types';
 import { DependencyStatusBadge } from './DependencyParts';
-import { DEPENDENCY_KIND, dependencyPath, useDependencyNotifications, marketplaceSearchPath, nodeTone, useNodeStatusText, useRangeText } from './dependencyText';
+import { DEPENDENCY_KIND, dependencyPath, isProblem, useDependencyNotifications, marketplaceSearchPath, nodeTone, useNodeStatusText, useRangeText } from './dependencyText';
 import { layoutGraph, NODE_HEIGHT, NODE_WIDTH } from './dependencyGraphLayout';
 import { pluginPath } from './pluginPath';
 import { useServerPluginsChanged } from './serverPluginText';
@@ -16,6 +16,7 @@ const TONE: Record<ReturnType<typeof nodeTone>, { box: string; dot: string }> = 
   ok: { box: 'fill-success/10 stroke-success/60', dot: 'fill-success' },
   waiting: { box: 'fill-warning/10 stroke-warning/70', dot: 'fill-warning' },
   broken: { box: 'fill-error/10 stroke-error/70', dot: 'fill-error' },
+  absent: { box: 'fill-surface stroke-subtle [stroke-dasharray:4_3]', dot: 'fill-subtle' },
   other: { box: 'fill-surface stroke-border', dot: 'fill-subtle' },
 };
 
@@ -37,6 +38,7 @@ function Legend() {
     ['ok', t('dependencies.legendLoaded')],
     ['waiting', t('dependencies.legendWaiting')],
     ['broken', t('dependencies.legendBroken')],
+    ['absent', t('dependencies.legendAbsent')],
     ['other', t('dependencies.legendOther')],
   ];
   const lines: Array<[PluginGraphEdge['kind'], string]> = [
@@ -72,6 +74,10 @@ function Graph({ nodes, edges, packages }: {
   const navigate = useNavigate();
   const statusText = useNodeStatusText();
   const layout = useMemo(() => layoutGraph({ nodes, edges }), [nodes, edges]);
+  // A missing plugin only optional dependencies point at is not a problem: drawn "Not installed", neutral
+  const absent = useMemo(() => new Set(nodes.filter(n => n.status === 'missing'
+    && edges.some(e => e.to === n.id) && edges.filter(e => e.to === n.id).every(e => e.kind === 'optional')).map(n => n.id)), [nodes, edges]);
+  const { setElement: setScroller, update: onScroll, overflowing, moreLeft, moreRight } = useScrollHint();
 
   function open(node: PluginGraphNode) {
     navigate(nodePath(node, packages));
@@ -83,8 +89,14 @@ function Graph({ nodes, edges, packages }: {
   }
 
   return (
-    // The drawing keeps its size and scrolls sideways inside its card on narrow screens (the page never does)
-    <div className="overflow-x-auto overscroll-x-contain">
+    // The drawing keeps its size and scrolls sideways inside its card on narrow screens (the page never does): a hint
+    // and a fade on the edge with more to see say so
+    <div className="relative">
+    {overflowing && (
+      <p data-testid="graph-scroll-hint" className="mb-1.5 text-[11px] text-subtle">↔ {t('dependencies.scrollHint')}</p>
+    )}
+    <div ref={setScroller} onScroll={onScroll} data-testid="graph-scroller" className="overflow-x-auto overscroll-x-contain">
+      <div className="w-max pr-4">
       <svg
         role="group"
         aria-label={t('dependencies.graphLabel')}
@@ -103,7 +115,7 @@ function Graph({ nodes, edges, packages }: {
         </defs>
         <g aria-hidden>
           {layout.edges.map(({ edge, path }) => {
-            const bad = edge.status !== 'ok';
+            const bad = isProblem(edge.kind, edge.status);
             return (
               <path
                 key={`${edge.from}>${edge.to}:${edge.kind}:${edge.capability ?? ''}`}
@@ -120,9 +132,12 @@ function Graph({ nodes, edges, packages }: {
           })}
         </g>
         {layout.nodes.map(({ node, x, y }) => {
-          const tone = TONE[nodeTone(node.status)];
-          const status = statusText(node.status);
-          const label = node.status === 'missing'
+          const shown = absent.has(node.id) ? 'absent' : node.status;
+          const tone = TONE[nodeTone(shown)];
+          const status = statusText(shown);
+          const label = shown === 'absent'
+            ? t('dependencies.nodeAbsent', { id: node.id })
+            : node.status === 'missing'
             ? t('dependencies.nodeMissing', { id: node.id })
             : t('dependencies.nodeLabel', { id: node.id, status, version: node.version ? ` ${node.version}` : '' });
           return (
@@ -133,7 +148,7 @@ function Graph({ nodes, edges, packages }: {
               aria-label={label}
               data-testid="graph-node"
               data-node={node.id}
-              data-status={node.status}
+              data-status={shown}
               onClick={() => open(node)}
               onKeyDown={e => onKey(e, node)}
               transform={`translate(${x} ${y})`}
@@ -152,8 +167,42 @@ function Graph({ nodes, edges, packages }: {
           );
         })}
       </svg>
+      </div>
+    </div>
+    {moreRight && (
+      <div aria-hidden data-testid="graph-fade-right" className="pointer-events-none absolute inset-y-0 right-0 w-10 bg-gradient-to-l from-surface to-transparent" />
+    )}
+    {moreLeft && (
+      <div aria-hidden data-testid="graph-fade-left" className="pointer-events-none absolute inset-y-0 left-0 w-10 bg-gradient-to-r from-surface to-transparent" />
+    )}
     </div>
   );
+}
+
+/** Whether a scroll box is wider than its view, and which sides have more to see (on scroll and resize). */
+function useScrollHint() {
+  const [element, setElement] = useState<HTMLDivElement | null>(null);
+  const [state, setState] = useState({ overflowing: false, moreLeft: false, moreRight: false });
+  const update = useCallback(() => {
+    if (!element) return;
+    const overflowing = element.scrollWidth > element.clientWidth + 1;
+    const next = {
+      overflowing,
+      moreLeft: overflowing && element.scrollLeft > 1,
+      moreRight: overflowing && element.scrollLeft + element.clientWidth < element.scrollWidth - 1,
+    };
+    setState(prev => (prev.overflowing === next.overflowing && prev.moreLeft === next.moreLeft && prev.moreRight === next.moreRight ? prev : next));
+  }, [element]);
+  useEffect(() => {
+    // Measured once laid out, then on every resize
+    const frame = requestAnimationFrame(update);
+    window.addEventListener('resize', update);
+    return () => {
+      cancelAnimationFrame(frame);
+      window.removeEventListener('resize', update);
+    };
+  }, [update]);
+  return { setElement, update, ...state };
 }
 
 /** Every dependency as a line, for reading on any screen and with a screen reader. */
@@ -170,7 +219,9 @@ function EdgeList({ edges, packages }: { edges: PluginGraphEdge[]; packages: rea
       <h3 className="text-sm font-semibold text-heading mb-2">{t('dependencies.listTitle')}</h3>
       <ul className="bg-surface border border-border rounded-xl divide-y divide-border text-xs" data-testid="edge-list">
         {sorted.map(edge => (
-          <li key={`${edge.from}>${edge.to}:${edge.kind}:${edge.capability ?? ''}`} className="px-3 sm:px-4 py-2 flex flex-wrap items-center gap-x-2 gap-y-1">
+          <li key={`${edge.from}>${edge.to}:${edge.kind}:${edge.capability ?? ''}`} data-status={edge.status} className="px-3 sm:px-4 py-2 flex items-start gap-3">
+            <div className="flex-1 min-w-0 space-y-0.5">
+            <div className="flex flex-wrap items-center gap-x-2 gap-y-1">
             {link(edge.from)}
             <span className="text-subtle">{t(DEPENDENCY_KIND[edge.kind]).toLowerCase()}</span>
             {edge.kind === 'capability' && edge.capability && <span className="font-mono text-text">{edge.capability}</span>}
@@ -179,8 +230,11 @@ function EdgeList({ edges, packages }: { edges: PluginGraphEdge[]; packages: rea
             {edge.kind !== 'capability' && <span className="font-mono text-muted">{rangeText(edge.range)}</span>}
             {edge.order === 'before' && <span className="text-subtle">{t('dependencies.loadsBefore')}</span>}
             {edge.version && <span className="text-subtle">{t('dependencies.found', { version: edge.version })}</span>}
-            {edge.message && <span className="basis-full text-[11px] text-muted">{edge.message}</span>}
-            <span className="ml-auto"><DependencyStatusBadge status={edge.status} /></span>
+            </div>
+            {edge.message && <p className="text-[11px] text-muted">{edge.message}</p>}
+            </div>
+            {/* Its own column: on the first line whatever wraps beside it */}
+            <span data-testid="edge-status" className="shrink-0"><DependencyStatusBadge status={edge.status} kind={edge.kind} /></span>
           </li>
         ))}
       </ul>
