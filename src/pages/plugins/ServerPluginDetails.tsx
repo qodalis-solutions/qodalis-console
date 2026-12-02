@@ -11,6 +11,9 @@ import { addedInCode } from './installSource';
 import { Readme } from '../../components/Readme';
 import { platformLabel, useServerPluginErrorText } from './serverPluginText';
 import { SetupNote } from './ServerPluginParts';
+import { hasDeclarations } from '../../api/pluginDependencies';
+import { VersionDependencies } from './DependencyParts';
+import type { ServerPluginVersion } from '../../types';
 
 const CHIP = 'font-mono text-[11px] text-muted bg-control border border-border/75 px-1.5 py-0.5 rounded';
 
@@ -89,6 +92,36 @@ function PlatformSwitch({ selected, available, platform, onSelect }: {
         );
       })}
     </div>
+  );
+}
+
+/**
+ * "Dependencies": Requires, Optional and Provides of one version of the platform, the newest unless another is chosen;
+ * nothing from marketplaces that do not record them.
+ */
+function DependenciesOfVersion({ versions }: { versions: ServerPluginVersion[] }) {
+  const { t } = useI18n();
+  const [chosen, setChosen] = useState<string | null>(null);
+  if (!versions.some(hasDeclarations)) return null;
+  const version = versions.find(v => v.version === chosen) ?? versions[0];
+  return (
+    <Section title={t('dependencies.sectionTitle')}>
+      <div className="space-y-2">
+        {versions.length > 1 && (
+          <label className="flex items-center gap-2 text-xs text-subtle">
+            {t('dependencies.ofVersion')}
+            <select
+              value={version.version}
+              onChange={e => setChosen(e.target.value)}
+              className="px-2 py-1 text-xs bg-control border border-border rounded-md text-text font-mono focus:outline-none focus-visible:ring-2 focus-visible:ring-primary/60"
+            >
+              {versions.map(v => <option key={v.version} value={v.version}>v{v.version}</option>)}
+            </select>
+          </label>
+        )}
+        <VersionDependencies version={version} />
+      </div>
+    </Section>
   );
 }
 
@@ -176,6 +209,7 @@ export default function ServerPluginDetails({ plugin, platform, initialPlatform,
                         empty={t('marketplace.none')}
                       />
                     </Section>
+                    <DependenciesOfVersion key={selected} versions={selectedVersions} />
                     <Section title={t('serverMarketplace.installCommand')}>
                       <ul className="space-y-1.5">
                         <CopyCommand
