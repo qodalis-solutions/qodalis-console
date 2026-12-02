@@ -3,7 +3,7 @@ import { Spinner } from '@qodalis/cli-server-dashboard-kit';
 import { useNavigate } from 'react-router';
 import { errorText } from '@qodalis/cli-server-dashboard-kit';
 import {
-  getServerPluginPlan, installServerPlugin, removeServerPlugin, serverPluginSettingsPath, updateServerPlugin,
+  getServerPluginPlan, installServerPlugin, removeServerPlugin, serverErrorDependencyFailure, serverPluginSettingsPath, updateServerPlugin,
 } from '../../api/serverMarketplace';
 import { useI18n, type MessageKey } from '../../i18n';
 import type { ServerPlatform, ServerPluginPlan } from '../../types';
@@ -94,6 +94,8 @@ export function useServerPluginActions(onChanged: () => void) {
       }
     } catch (err) {
       setFailure({ title: t(FAILED[action], { title }), message: reason(err) });
+      // Stopped part-way: the dependencies installed before the failure are on the server now
+      if (serverErrorDependencyFailure(err)?.installed.length) onChanged();
     } finally {
       setBusy(null);
     }

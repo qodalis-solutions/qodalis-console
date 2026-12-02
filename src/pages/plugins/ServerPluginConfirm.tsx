@@ -52,7 +52,7 @@ export function PlanDetails({ action, plan }: { action: ServerPluginAction; plan
           tone={block === 'force' ? 'warning' : 'error'}>
           {plan.conflicts.map(c => (
             <li key={`${c.id}:${c.reason}`}>
-              <span className="text-text">{conflictText(c)}</span>
+              <span className="text-text">{conflictText(c)}</span>{required(c.requiredBy)}
               {c.message && <span className="block text-[11px] text-muted">{c.message}</span>}
             </li>
           ))}

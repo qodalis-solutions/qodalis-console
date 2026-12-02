@@ -16,13 +16,13 @@ const GRAPH = {
   nodes: [
     { id: 'store', package: '@acme/cli-server-plugin-store', version: '1.2.0', status: 'needs-dependencies', source: 'marketplace' },
     { id: 'users', package: '@qodalis/cli-server-plugin-users', version: '1.0.0-beta.35', status: 'loaded', source: 'code' },
-    { id: 'contacts', status: 'missing' },
+    { id: 'contacts', status: 'missing', provides: [] },
     { id: 'mailer', status: 'loaded', source: 'marketplace', provides: ['messaging.email'] },
     { id: 'weather', status: 'loaded' },
   ],
   edges: [
     { from: 'store', to: 'users', kind: 'requires', range: 'before:*', order: 'before', status: 'ok' },
-    { from: 'store', to: 'contacts', kind: 'requires', range: '>=1.2', status: 'missing' },
+    { from: 'store', to: 'contacts', kind: 'requires', range: '>=1.2', status: 'missing', message: 'contacts is not installed' },
     { from: 'store', to: 'mailer', kind: 'capability', capability: 'messaging.email', status: 'ok' },
     { from: 'store', to: 'weather', kind: 'optional', range: '*', status: 'ok' },
   ],
@@ -117,6 +117,7 @@ describe('Plugins → Dependencies', () => {
     expect(contacts.textContent).toContain('requires');
     expect(contacts.textContent).toContain('>=1.2');
     expect(within(contacts).getByText('Missing')).toBeTruthy();
+    expect(within(contacts).getByText('contacts is not installed')).toBeTruthy();
     const mail = items.find(i => i.textContent?.includes('messaging.email'))!;
     expect(mail.textContent).toContain('capabilitymessaging.emailprovided bymailer');
   });

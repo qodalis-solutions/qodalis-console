@@ -156,13 +156,18 @@ export interface ServerPluginPlanCapability {
   providedBy: string[];
 }
 
-/** `missing`, `incompatible`, `needs-setup`, `capability`, `breaks-dependent`, or a server's own. */
+/**
+ * `reason`: `missing`, `incompatible`, `needs-setup`, `capability`, `breaks-dependent`, `invalid` (an unreadable
+ * declaration or range), `blocked` (the install policy refuses the dependency), `cycle`, or a server's own.
+ */
 export interface ServerPluginPlanConflict {
   id: string;
+  /** `requires`, `capability`, `dependent`. */
   kind?: string;
   reason: string;
   range?: string;
   found?: string;
+  requiredBy?: string[];
   message?: string;
 }
 
@@ -209,6 +214,9 @@ export interface PluginGraphEdge {
   capability?: string;
   order?: 'before';
   status: PluginDependencyStatus;
+  /** The version found. */
+  version?: string;
+  message?: string;
 }
 
 export interface PluginDependencyGraph {

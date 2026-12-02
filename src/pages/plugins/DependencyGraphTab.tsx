@@ -6,7 +6,7 @@ import { useApi } from '../../hooks/useApi';
 import { useI18n } from '../../i18n';
 import type { InstalledPluginDto, PluginGraphEdge, PluginGraphNode } from '../../types';
 import { DependencyStatusBadge } from './DependencyParts';
-import { DEPENDENCY_KIND, dependencyPath, marketplaceSearchPath, nodeTone, useNodeStatusText, useRangeText } from './dependencyText';
+import { DEPENDENCY_KIND, dependencyPath, useDependencyNotifications, marketplaceSearchPath, nodeTone, useNodeStatusText, useRangeText } from './dependencyText';
 import { layoutGraph, NODE_HEIGHT, NODE_WIDTH } from './dependencyGraphLayout';
 import { pluginPath } from './pluginPath';
 import { useServerPluginsChanged } from './serverPluginText';
@@ -178,6 +178,8 @@ function EdgeList({ edges, packages }: { edges: PluginGraphEdge[]; packages: rea
             {link(edge.to)}
             {edge.kind !== 'capability' && <span className="font-mono text-muted">{rangeText(edge.range)}</span>}
             {edge.order === 'before' && <span className="text-subtle">{t('dependencies.loadsBefore')}</span>}
+            {edge.version && <span className="text-subtle">{t('dependencies.found', { version: edge.version })}</span>}
+            {edge.message && <span className="basis-full text-[11px] text-muted">{edge.message}</span>}
             <span className="ml-auto"><DependencyStatusBadge status={edge.status} /></span>
           </li>
         ))}
@@ -195,6 +197,7 @@ export default function DependencyGraphTab({ round, packages }: { round: number;
   const { t } = useI18n();
   const graph = useApi(getPluginDependencyGraph, [round]);
   useServerPluginsChanged(graph.refresh);
+  useDependencyNotifications(graph.refresh);
 
   if (graph.loading && !graph.data) {
     return (

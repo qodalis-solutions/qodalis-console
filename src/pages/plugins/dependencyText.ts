@@ -1,4 +1,6 @@
-import { useCallback } from 'react';
+import { useCallback, useEffect } from 'react';
+import { NOTIFICATION_CHANGED_EVENT } from '../../api/notifications';
+import { useOptionalWebSocket } from '../../context/WebSocketContext';
 import { useI18n, type MessageKey } from '../../i18n';
 import type {
   InstalledPluginDto, PluginDependencyKind, PluginDependencyStatus, ServerPluginPlan, ServerPluginPlanAction, ServerPluginPlanConflict,
@@ -70,6 +72,8 @@ export function useConflictText(): (conflict: ServerPluginPlanConflict) => strin
       case 'capability': return t('dependencies.conflictCapability', { id: c.id });
       case 'breaks-dependent': return t('dependencies.conflictBreaksDependent', { id: c.id, range });
       case 'cycle': return t('dependencies.conflictCycle', { id: c.id });
+      case 'invalid': return t('dependencies.conflictInvalid', { id: c.id });
+      case 'blocked': return t('dependencies.conflictBlocked', { id: c.id });
       default: return c.message ? `${c.id}: ${c.message}` : `${c.id}: ${c.reason}`;
     }
   }, [t, rangeText]);
@@ -107,4 +111,15 @@ export function planBlock(action: ServerPluginPlanAction, plan: ServerPluginPlan
   if (plan.conflicts.length === 0) return plan.ok ? 'none' : 'blocked';
   if (action === 'update' && plan.conflicts.every(c => c.reason === 'breaks-dependent')) return 'force';
   return 'blocked';
+}
+
+/** The key prefix of the servers' notification for a plugin waiting for its dependencies (kind `plugin`). */
+export const DEPENDENCY_NOTIFICATION_PREFIX = 'plugin.needs-dependencies:';
+
+/** Calls `refresh` when a plugin starts or stops waiting for its dependencies (its notification changes). */
+export function useDependencyNotifications(refresh: () => void) {
+  const subscribe = useOptionalWebSocket()?.subscribe;
+  useEffect(() => subscribe?.(NOTIFICATION_CHANGED_EVENT, event => {
+    if (typeof event.key === 'string' && event.key.startsWith(DEPENDENCY_NOTIFICATION_PREFIX)) refresh();
+  }), [subscribe, refresh]);
 }

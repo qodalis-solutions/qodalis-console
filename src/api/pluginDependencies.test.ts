@@ -197,3 +197,31 @@ describe('the new fields on existing lists', () => {
     }]);
   });
 });
+
+describe('Node server final shapes', () => {
+  it('reads requiredBy on plan conflicts', async () => {
+    answer = () => json({ ok: false, conflicts: [{ id: 'geo', kind: 'requires', reason: 'blocked', requiredBy: ['weather', 3], message: 'unverified publisher' }] });
+    const plan = await getServerPluginPlan('install', 'weather');
+    expect(plan?.conflicts).toEqual([{ id: 'geo', kind: 'requires', reason: 'blocked', requiredBy: ['weather'], message: 'unverified publisher' }]);
+  });
+
+  it('reads dependency-failed with any status, and what failed and was installed', async () => {
+    const { serverErrorDependencyFailure } = await import('./serverMarketplace');
+    const err = new ApiError('{}', 502, 'Bad Gateway', JSON.stringify({
+      error: 'registry unreachable', code: 'dependency-failed', failed: { name: 'geo', version: '2.0.0' }, installed: [{ name: 'maps', version: '1.1.0' }, 'users'],
+    }));
+    expect(serverPluginErrorKind(err)).toBe('dependency-failed');
+    expect(serverErrorDependencyFailure(err)).toEqual({ failed: 'geo', installed: ['maps 1.1.0', 'users'], error: 'registry unreachable' });
+    expect(serverErrorDependencyFailure(new ApiError('x', 500))).toBeNull();
+  });
+
+  it('reads version and message on graph edges and missing nodes with empty provides', async () => {
+    answer = () => json({
+      nodes: [{ id: 'store', status: 'loaded' }, { id: 'contacts', status: 'missing', provides: [] }],
+      edges: [{ from: 'store', to: 'contacts', kind: 'requires', range: '>=1.2', status: 'incompatible', version: '1.1.0', message: 'needs >=1.2, found 1.1.0' }],
+    });
+    const graph = await getPluginDependencyGraph();
+    expect(graph?.nodes[1]).toEqual({ id: 'contacts', status: 'missing', provides: [] });
+    expect(graph?.edges[0]).toMatchObject({ version: '1.1.0', message: 'needs >=1.2, found 1.1.0' });
+  });
+});

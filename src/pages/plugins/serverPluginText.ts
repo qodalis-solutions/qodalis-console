@@ -1,6 +1,8 @@
 import { useCallback, useEffect } from 'react';
 import { errorText } from '@qodalis/cli-server-dashboard-kit';
-import { PLATFORM_LABELS, SERVER_PLUGINS_CHANGED_EVENT, serverErrorDetail, serverPluginErrorKind } from '../../api/serverMarketplace';
+import {
+  PLATFORM_LABELS, SERVER_PLUGINS_CHANGED_EVENT, serverErrorDependencyFailure, serverErrorDetail, serverPluginErrorKind,
+} from '../../api/serverMarketplace';
 import { useOptionalWebSocket } from '../../context/WebSocketContext';
 import { useI18n } from '../../i18n';
 import { useFailureText } from './marketplaceText';
@@ -32,6 +34,13 @@ export function useServerPluginErrorText(platform?: ServerPlatform | null): (err
       case 'dependency-conflict': return t('dependencies.errDependencyConflict');
       case 'has-dependents': return t('dependencies.errHasDependents');
       case 'breaks-dependents': return t('dependencies.errBreaksDependents');
+      case 'dependency-failed': {
+        const failure = serverErrorDependencyFailure(err);
+        const failed = t('dependencies.errDependencyFailed', { plugin: failure?.failed || '?', reason: failure?.error || errorText(err) });
+        return `${failed} ${failure?.installed.length
+          ? t('dependencies.errDependencyFailedInstalled', { plugins: failure.installed.join(', ') })
+          : t('dependencies.errDependencyFailedNone')}`;
+      }
       default: return failureText(err);
     }
   }, [t, platform, failureText]);

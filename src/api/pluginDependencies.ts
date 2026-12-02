@@ -127,6 +127,8 @@ function readEdge(value: unknown): PluginGraphEdge | null {
     ...(optionalText(value.capability) ? { capability: value.capability as string } : {}),
     ...(value.order === 'before' ? { order: 'before' as const } : {}),
     status: STATUSES.includes(value.status as PluginDependencyStatus) ? (value.status as PluginDependencyStatus) : 'ok',
+    ...(optionalText(value.version) ? { version: value.version as string } : {}),
+    ...(optionalText(value.message) ? { message: value.message as string } : {}),
   };
 }
 
