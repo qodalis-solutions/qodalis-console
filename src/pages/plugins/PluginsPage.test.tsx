@@ -230,3 +230,20 @@ describe('PluginsPage cards open the details page', () => {
     expect(location()).toBe('/plugins/weather');
   });
 });
+
+describe('PluginsPage installed package that needs other plugins', () => {
+  it('shows Needs other plugins with what is missing under the card', async () => {
+    stubFetch(vi.fn(async (input: RequestInfo | URL) => (String(input).endsWith('/installed') ? json([{
+      id: '@acme/cli-server-plugin-store', name: 'Store', status: 'needs-dependencies', source: 'code',
+      dependencies: [{ kind: 'requires', id: 'contacts', range: '>=1.2', status: 'missing' }, { kind: 'requires', id: 'users', status: 'not-loaded' }],
+    }]) : json([]))));
+    renderPage();
+    const card = await screen.findByRole('article', { name: 'Store' });
+    const notice = card.querySelector('[data-testid="needs-dependencies"]') as HTMLElement;
+    expect(notice.textContent).toContain('Needs other plugins');
+    expect(notice.textContent).toContain('contacts >=1.2 (missing)');
+    expect(notice.textContent).toContain('users (not loaded)');
+    // No marketplace on this server: nothing to install from here
+    expect(notice.querySelector('button')).toBeNull();
+  });
+});

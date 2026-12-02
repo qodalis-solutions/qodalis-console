@@ -30,6 +30,8 @@ import UpdatesTab from './UpdatesTab';
 import { getUpdates } from '../../api/updates';
 import { NOTIFICATION_CHANGED_EVENT } from '../../api/notifications';
 import { useOptionalWebSocket } from '../../context/WebSocketContext';
+import { NeedsDependencies } from './DependencyParts';
+import DependencyGraphTab from './DependencyGraphTab';
 
 /** The card's link and its look: the whole card opens the details page, with a hover and a keyboard focus ring. */
 const CARD_LINK = 'block h-full bg-surface border rounded-xl transition-colors hover:border-primary/50 hover:bg-control/40 '
@@ -72,13 +74,14 @@ function PluginCard({ plugin, onToggle }: { plugin: PluginInfo; onToggle: (id: s
   );
 }
 
-function InstalledPluginCard({ plugin }: { plugin: InstalledPluginDto }) {
+function InstalledPluginCard({ plugin, onChanged }: { plugin: InstalledPluginDto; onChanged: () => void }) {
   const { t } = useI18n();
   const needsConfiguration = plugin.status === 'needs-configuration';
+  const needsDependencies = plugin.status === 'needs-dependencies';
   const title = plugin.name || plugin.id;
   return (
     <article aria-label={title} className="flex flex-col h-full">
-      <Link to={pluginPath(plugin.id)} className={`${CARD_LINK} border-border p-4 flex items-start gap-3 ${needsConfiguration || plugin.settings ? 'rounded-b-none' : ''}`}>
+      <Link to={pluginPath(plugin.id)} className={`${CARD_LINK} border-border p-4 flex items-start gap-3 ${needsConfiguration || needsDependencies || plugin.settings ? 'rounded-b-none' : ''}`}>
         <ModuleIconView icon={plugin.icon} names={[plugin.id, plugin.name]} />
         <div className="flex-1 min-w-0">
           <div className={TITLE_ROW}>
@@ -96,7 +99,12 @@ function InstalledPluginCard({ plugin }: { plugin: InstalledPluginDto }) {
         <NeedsConfiguration title={title} missing={plugin.missing} settingsPath={serverPluginSettingsPath({ name: plugin.id, settings: plugin.settings })}
           className="border border-t-0 border-border rounded-b-xl bg-surface px-4 pb-3 pt-2" />
       )}
-      {!needsConfiguration && plugin.settings && (
+      {needsDependencies && (
+        // Outside the card's link: Install missing installs, it does not open the details page
+        <NeedsDependencies title={title} dependencies={plugin.dependencies} onChanged={onChanged}
+          className="border border-t-0 border-border rounded-b-xl bg-surface px-4 pb-3 pt-2" />
+      )}
+      {!needsConfiguration && !needsDependencies && plugin.settings && (
         // A plugin added in code with settings: configured from here like one from the marketplace
         <div className="border border-t-0 border-border rounded-b-xl bg-surface px-4 pb-3 pt-2">
           <Link to={serverPluginSettingsPath({ name: plugin.id, settings: plugin.settings })} className={ACTION_SECONDARY}
@@ -249,14 +257,16 @@ const STATUS: Record<InstalledServerPluginStatus, { key: MessageKey; variant: 's
   skipped: { key: 'serverMarketplace.statusSkipped', variant: 'neutral' },
   removed: { key: 'serverMarketplace.statusRemoved', variant: 'neutral' },
   'needs-configuration': { key: 'serverMarketplace.statusNeedsConfiguration', variant: 'warning' },
+  'needs-dependencies': { key: 'dependencies.statusNeedsDependencies', variant: 'warning' },
 };
 
 /**
  * A server plugin installed from the marketplace: a Marketplace badge, how it runs (loaded, pending a restart, failed
  * with the error of its last start, skipped, removed, needs configuration with Configure), Update and Remove.
  */
-function ServerPluginInstalledCard({ plugin, canInstall, busy, working, onAction }: {
+function ServerPluginInstalledCard({ plugin, canInstall, busy, working, onAction, onChanged }: {
   plugin: InstalledServerPlugin;
+  onChanged: () => void;
   canInstall: boolean;
   busy: 'install' | 'update' | 'remove' | null;
   working: boolean;
@@ -305,6 +315,9 @@ function ServerPluginInstalledCard({ plugin, canInstall, busy, working, onAction
           )}
         </>
       )}
+      {plugin.status === 'needs-dependencies' && (
+        <NeedsDependencies title={title} dependencies={plugin.dependencies} onChanged={onChanged} badge={false} />
+      )}
       <div className="flex flex-wrap items-center gap-2">
         {plugin.status === 'needs-configuration' && (
           <Link to={serverPluginSettingsPath(plugin)} className={ACTION_PRIMARY} aria-label={t('serverMarketplace.configureOf', { title })}>
@@ -344,6 +357,7 @@ function ServerPluginsInstalledSection({ installed }: { installed: AsyncResult<I
             busy={busy?.name === plugin.name ? busy.action : null}
             working={busy !== null}
             onAction={action => void run(action, { name: plugin.name, title: plugin.title, package: plugin.package, version: plugin.version })}
+            onChanged={installed.refresh}
           />
         ))}
       </div>
@@ -398,7 +412,7 @@ function InstalledTab({ modules, installed, round }: {
         <section>
           <SectionTitle title={t('plugins.serverPlugins')} hint={t('plugins.serverPluginsHint')} />
           <div className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-4">
-            {hostPackages.map(plugin => <InstalledPluginCard key={plugin.id} plugin={plugin} />)}
+            {hostPackages.map(plugin => <InstalledPluginCard key={plugin.id} plugin={plugin} onChanged={installed.refresh} />)}
           </div>
         </section>
       )}
@@ -429,13 +443,17 @@ function InstalledTab({ modules, installed, round }: {
   );
 }
 
-const TABS: ReadonlyArray<{ id: PluginsTab; label: 'marketplace.tabInstalled' | 'marketplace.tabMarketplace' | 'updates.tab' }> = [
+const TABS: ReadonlyArray<{ id: PluginsTab; label: MessageKey }> = [
   { id: 'installed', label: 'marketplace.tabInstalled' },
   { id: 'marketplace', label: 'marketplace.tabMarketplace' },
   { id: 'updates', label: 'updates.tab' },
+  { id: 'dependencies', label: 'dependencies.tab' },
 ];
 
-/** Plugins: the Installed, Marketplace and Updates tabs, the tab kept in the URL (`?tab=marketplace`, `?tab=updates`). */
+/**
+ * Plugins: the Installed, Marketplace, Updates and Dependencies tabs, the tab kept in the URL (`?tab=marketplace`,
+ * `?tab=updates`, `?tab=dependencies`).
+ */
 export default function PluginsPage() {
   const { t } = useI18n();
   // Refresh reloads the open tab
@@ -464,7 +482,7 @@ export default function PluginsPage() {
       query.delete('kind');
     } else {
       query.set('tab', next);
-      if (next === 'updates') query.delete('kind');
+      if (next !== 'marketplace') query.delete('kind');
     }
     return query;
   }, { replace: true }), [setParams]);
@@ -530,6 +548,7 @@ export default function PluginsPage() {
           {tab === 'installed' && <InstalledTab modules={modules} installed={installed} round={round} />}
           {tab === 'marketplace' && <MarketplaceTab key={round} />}
           {tab === 'updates' && <UpdatesTab updates={updates} />}
+          {tab === 'dependencies' && <DependencyGraphTab round={round} packages={installed.data} />}
         </div>
       </div>
     </div>
