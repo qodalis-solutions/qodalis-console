@@ -2,7 +2,7 @@
 
 Notable changes to `@qodalis/console` (before the rename `@qodalis/cli-server-dashboard`), Qodalis Console, the admin UI of the Qodalis CLI servers.
 
-## Unreleased
+## 1.0.0-beta.33
 
 - **Renamed to Qodalis Console** (cli-server-dashboard#81). The servers' admin UI is "Qodalis Console" ("the Console"); "Qodalis CLI" stays the web terminal. Nothing that works today breaks: old servers, old extensions, stored grants and installed plugins keep working with the new Console, and the old Console keeps working with new servers.
   - **What you see**: the page title, the sign-in screen and the header say Qodalis Console (a server's branding still replaces it); every message that named the product says the Console, in the 11 languages ("Console plugins", "Console pages", the Console's version on the Overview).
