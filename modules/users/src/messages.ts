@@ -1,4 +1,4 @@
-import { defineMessages } from '@qodalis/cli-server-dashboard-kit';
+import { defineMessages } from '@qodalis/console-kit';
 
 /** The users and account pages' texts in the dashboard's 11 languages. */
 const users = defineMessages({

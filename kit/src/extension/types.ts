@@ -228,7 +228,7 @@ export interface ConsoleExtension {
     configEditors?: Record<string, ConfigEditorMount>;
 }
 
-// Names from before the rename to Qodalis Console (`@qodalis/cli-server-dashboard-kit`), kept for extensions written
+// Names from before the rename to Qodalis Console (`@qodalis/console-kit`), kept for extensions written
 // against them.
 /** @deprecated Use {@link ConsoleExtensionInfo}. */
 export type DashboardExtensionInfo = ConsoleExtensionInfo;

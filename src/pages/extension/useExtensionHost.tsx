@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import { useNavigate } from 'react-router';
-import type { ConsoleExtensionContext, ConsoleExtensionInfo, ConsoleTheme } from '@qodalis/cli-server-dashboard-kit';
+import type { ConsoleExtensionContext, ConsoleExtensionInfo, ConsoleTheme } from '@qodalis/console-kit';
 import { useConfirm } from '../../components/useConfirm';
 import { extensionPath } from '../../components/navItems';
 import { useExtensions } from '../../context/ExtensionsContext';

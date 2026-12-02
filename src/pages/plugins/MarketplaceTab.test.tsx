@@ -16,7 +16,7 @@ const json = (body: unknown, status = 200) => new Response(JSON.stringify(body),
 const API = '/api/v1/qcli/console/marketplace';
 
 const JOBS = {
-  name: '@qodalis/cli-dashboard-module-jobs', title: 'Jobs board', description: 'Background jobs at a glance', icon: '⏱',
+  name: '@qodalis/console-module-jobs', title: 'Jobs board', description: 'Background jobs at a glance', icon: '⏱',
   publisher: { id: 'qodalis', name: 'Qodalis', verified: true }, latest: '1.2.0', installed: null, updateAvailable: false,
   allowed: true, requires: { serverPackage: '@qodalis/cli-server-plugin-jobs', installed: true },
 };
@@ -26,7 +26,7 @@ const KANBAN = {
   allowed: false, blockedReason: 'unverified publisher', requires: { serverPackage: '@acme/cli-server-plugin-kanban', installed: false },
 };
 const REPORTS = {
-  name: '@qodalis/cli-dashboard-module-reports', title: 'Reports', description: 'Charts', publisher: { name: 'Qodalis', verified: true },
+  name: '@qodalis/console-module-reports', title: 'Reports', description: 'Charts', publisher: { name: 'Qodalis', verified: true },
   latest: '2.0.0', installed: { version: '1.0.0' }, updateAvailable: true, allowed: true, requires: null,
 };
 
@@ -304,11 +304,11 @@ describe('Marketplace tab: cards', () => {
 
 describe('Marketplace tab: added in code', () => {
   const AUDIT = {
-    name: '@qodalis/cli-dashboard-module-audit', title: 'Audit log', description: 'Audit page', publisher: { name: 'qodalis', verified: true },
+    name: '@qodalis/console-module-audit', title: 'Audit log', description: 'Audit page', publisher: { name: 'qodalis', verified: true },
     latest: '1.0.0-beta.29', installed: { version: '1.0.0-beta.28', source: 'code' }, updateAvailable: true, allowed: true, requires: null,
   };
   const USERS = {
-    name: '@qodalis/cli-dashboard-module-users', title: 'Users', description: 'Users page', publisher: { name: 'qodalis', verified: true },
+    name: '@qodalis/console-module-users', title: 'Users', description: 'Users page', publisher: { name: 'qodalis', verified: true },
     latest: '1.0.0', installed: { version: null, source: 'code' }, updateAvailable: false, allowed: true, requires: null,
   };
   const INSTALLED = { ...REPORTS, installed: { version: '1.0.0', source: 'marketplace' } };
@@ -547,7 +547,7 @@ describe('Marketplace tab: install, update, remove', () => {
     expect(dialog.textContent).toContain('The new version runs inside your dashboard with your permissions. Its publisher is Qodalis.');
     fireEvent.click(within(dialog).getByRole('button', { name: 'Update' }));
     expect(await screen.findByText('Reports updated.')).toBeTruthy();
-    expect(requests('PUT', `${API}/installed/`).map(r => r.url)).toEqual([`${API}/installed/%40qodalis%2Fcli-dashboard-module-reports`]);
+    expect(requests('PUT', `${API}/installed/`).map(r => r.url)).toEqual([`${API}/installed/%40qodalis%2Fconsole-module-reports`]);
   });
 
   it('removes after a danger confirmation, with DELETE', async () => {
@@ -667,7 +667,7 @@ describe('Marketplace tab: details', () => {
 describe('Installed tab: marketplace plugins', () => {
   const INSTALLED = [
     { name: '@acme/dashboard-kanban', version: '0.3.0', title: 'Kanban', icon: '🗂️', id: 'kanban', installedBy: 'root', updateAvailable: true },
-    { name: '@qodalis/cli-dashboard-module-reports', version: '2.0.0', title: 'Reports', id: 'reports' },
+    { name: '@qodalis/console-module-reports', version: '2.0.0', title: 'Reports', id: 'reports' },
   ];
 
   it('lists them with a Marketplace badge, a link to their page, Update and Remove', async () => {
@@ -821,7 +821,7 @@ describe('Marketplace plugin settings', () => {
     expect((d.getByLabelText('Window') as HTMLInputElement).value).toBe('15m');
     expect((d.getByLabelText('Filters') as HTMLTextAreaElement).value).toBe('{\n  "failed": true\n}');
     expect(d.getByRole('switch', { name: 'Compact cards' }).getAttribute('aria-checked')).toBe('false');
-    expect(requests('GET', `${API}/plugins/%40qodalis%2Fcli-dashboard-module-jobs`)).toHaveLength(1);
+    expect(requests('GET', `${API}/plugins/%40qodalis%2Fconsole-module-jobs`)).toHaveLength(1);
   });
 
   it('sends no config when nothing changed: the plugin keeps following its defaults', async () => {
@@ -952,7 +952,7 @@ describe('Marketplace plugin settings', () => {
       expect((d.getByLabelText('Heading') as HTMLInputElement).value).toBe('Ops');
       expect(d.getByRole('combobox', { name: 'Mode' }).textContent).toContain('compact');
       expect((d.getByLabelText('Window') as HTMLInputElement).value).toBe('15m');
-      expect(requests('GET', `${API}/installed/%40qodalis%2Fcli-dashboard-module-reports/config`)).toHaveLength(1);
+      expect(requests('GET', `${API}/installed/%40qodalis%2Fconsole-module-reports/config`)).toHaveLength(1);
     });
 
     it('sends only what changed from the current values, and names the settings it reset', async () => {
@@ -1028,7 +1028,7 @@ describe('Marketplace plugin settings', () => {
   describe('the link to the settings of an installed plugin', () => {
     const INSTALLED = [
       { name: '@acme/dashboard-kanban', version: '0.3.0', title: 'Kanban', id: 'kanban' },
-      { name: '@qodalis/cli-dashboard-module-reports', version: '2.0.0', title: 'Reports', id: 'reports' },
+      { name: '@qodalis/console-module-reports', version: '2.0.0', title: 'Reports', id: 'reports' },
     ];
     const overview = (sections: string[]) => () => json({
       providers: [{ id: 'dashboard-plugins', title: 'Dashboard plugins', description: '', order: 3, writable: true,
@@ -1180,7 +1180,7 @@ describe('Installed tab: settings of the plugins', () => {
   });
 
   it('a quiet "No settings." for a plugin without any (the data explorer), also when the settings cannot be read', async () => {
-    server.installed = [{ name: '@qodalis/cli-dashboard-module-data-explorer', version: '1.0.0', title: 'Data explorer', id: 'data-explorer', hasConfig: false }];
+    server.installed = [{ name: '@qodalis/console-module-data-explorer', version: '1.0.0', title: 'Data explorer', id: 'data-explorer', hasConfig: false }];
     renderPage('/plugins');
     const explorer = await findCard('Data explorer');
     expect(await explorer.findByText('No settings.')).toBeTruthy();
@@ -1201,7 +1201,7 @@ describe('Installed tab: settings of the plugins', () => {
 
 describe('Installing a dashboard plugin whose server plugin is missing', () => {
   const EXPLORER = {
-    name: '@qodalis/cli-dashboard-module-data-explorer', title: 'Data explorer', description: 'SQL', icon: '🔎',
+    name: '@qodalis/console-module-data-explorer', title: 'Data explorer', description: 'SQL', icon: '🔎',
     publisher: { id: 'qodalis', name: 'Qodalis', verified: true }, latest: '1.0.0', installed: null, updateAvailable: false,
     allowed: true, requires: { serverPackage: '@qodalis/cli-server-plugin-data-explorer', installed: false },
   };

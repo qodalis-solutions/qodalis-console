@@ -1,6 +1,6 @@
 import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import { cliHasPermission } from '@qodalis/cli-core';
-import type { ConsoleExtensionInfo } from '@qodalis/cli-server-dashboard-kit';
+import type { ConsoleExtensionInfo } from '@qodalis/console-kit';
 import { getCurrentSession, getConsoleExtensions, type ExtensionUser } from '../api/extensions';
 import { useAuth } from './AuthContext';
 import { useOptionalWebSocket } from './WebSocketContext';

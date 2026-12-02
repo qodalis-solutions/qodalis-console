@@ -1,4 +1,4 @@
-# @qodalis/cli-dashboard-module-users
+# @qodalis/console-module-users
 
 The users pages of the Qodalis CLI server dashboard, a [dashboard extension](../../docs/extensions.md) built with
 the kit. The servers' users plugins (Node `@qodalis/cli-server-plugin-users`, .NET and Python alike) embed its build

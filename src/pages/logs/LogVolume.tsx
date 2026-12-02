@@ -4,7 +4,7 @@ import { getLogHistogram } from '../../api/logs';
 import type { LogHistogramResponse } from '../../types';
 import { useI18n } from '../../i18n';
 import { ALL_LEVELS, histogramWindow, levelParam, type Level, type LogFilters } from './logFilters';
-import { ColumnChart, ChartCard, ChartLegend, SkeletonChartCard, spreadTicks } from '@qodalis/cli-server-dashboard-kit';
+import { ColumnChart, ChartCard, ChartLegend, SkeletonChartCard, spreadTicks } from '@qodalis/console-kit';
 
 /** Level colors: errors and warnings in the status colors, info and debug recessive. */
 const LEVEL_FILL: Record<Level, string> = {

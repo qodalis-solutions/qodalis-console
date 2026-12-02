@@ -19,7 +19,7 @@ export function moduleConfig(extra: UserConfig = {}) {
     plugins: [react(), moduleBanner()],
     define: { 'process.env.NODE_ENV': JSON.stringify('production') },
     resolve: {
-      alias: { '@qodalis/cli-server-dashboard-kit': fileURLToPath(new URL('../kit/src/index.ts', import.meta.url)) },
+      alias: { '@qodalis/console-kit': fileURLToPath(new URL('../kit/src/index.ts', import.meta.url)) },
     },
     build: {
       outDir: 'dist',

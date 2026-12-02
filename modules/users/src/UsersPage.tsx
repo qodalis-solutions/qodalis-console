@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react';
-import { PageHeader, useApi, useAsync, useConsole, useLiveReload, useQueryParams } from '@qodalis/cli-server-dashboard-kit';
+import { PageHeader, useApi, useAsync, useConsole, useLiveReload, useQueryParams } from '@qodalis/console-kit';
 import { getAuthMode, getCurrentSession, getGroups, getSessions, getUsers } from './api';
 import { useI18n } from './i18n';
 import UsersTab from './UsersTab';

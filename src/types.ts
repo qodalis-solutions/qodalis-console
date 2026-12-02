@@ -1,4 +1,4 @@
-import type { ConsolePluginConfigEntry } from '@qodalis/cli-server-dashboard-kit';
+import type { ConsolePluginConfigEntry } from '@qodalis/console-kit';
 
 // POST /api/v1/qcli/auth/login
 export interface AuthLoginRequest {
@@ -742,7 +742,7 @@ export interface MarketplaceInstalled {
 
 /** A dashboard plugin of the marketplace, as this server sees it (installed, allowed, its requirement). */
 export interface MarketplacePluginItem {
-  /** Package name, e.g. `@qodalis/cli-dashboard-module-jobs`. */
+  /** Package name, e.g. `@qodalis/console-module-jobs`. */
   name: string;
   title: string;
   description: string;

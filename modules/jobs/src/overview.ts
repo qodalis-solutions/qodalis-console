@@ -4,7 +4,7 @@ import {
   type AttentionItem,
   type ConsoleExtensionContext,
   type PaletteEntry,
-} from '@qodalis/cli-server-dashboard-kit';
+} from '@qodalis/console-kit';
 import { ApiError, bindFetch } from './client';
 import { getJobs, getJobStats, getRecentRuns } from './api';
 import { messages } from './messages';

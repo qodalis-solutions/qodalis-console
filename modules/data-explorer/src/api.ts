@@ -1,4 +1,4 @@
-import { ApiError, errorText, responseErrorText } from '@qodalis/cli-server-dashboard-kit';
+import { ApiError, errorText, responseErrorText } from '@qodalis/console-kit';
 /**
  * The data explorer of the server (`/api/qcli/data-explorer`, the data explorer plugin): its sources, their schema
  * and queries. Servers with data explorer hardening refuse queries a source does not allow (`errorCode`).

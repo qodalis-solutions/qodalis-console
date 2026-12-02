@@ -13,7 +13,7 @@ import type { WsClientInfo } from '../../types';
 import { useI18n } from '../../i18n';
 import { useLiveReload } from '../../hooks/useLiveReload';
 import { eventText, eventVariant } from './eventSummary';
-import { EmptyState, ErrorState, SkeletonTable } from '@qodalis/cli-server-dashboard-kit';
+import { EmptyState, ErrorState, SkeletonTable } from '@qodalis/console-kit';
 
 interface LiveEvent {
   id: number;

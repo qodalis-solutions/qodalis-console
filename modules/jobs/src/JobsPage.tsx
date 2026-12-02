@@ -17,14 +17,14 @@ import PruneStatus from './PruneStatus';
 import RunStrip from './RunStrip';
 import JobActionGroup from './JobActionGroup';
 import type { JobAction } from './jobActions';
-import { tagStyle } from '@qodalis/cli-server-dashboard-kit';
+import { tagStyle } from '@qodalis/console-kit';
 import { findPruneJob } from './retention';
 import { JOBS_TABS, activeFilterCount, parseJobsTab, runsPageQuery, wideScreen } from './jobsView';
 import { useRunsPage } from './useRunsPage';
-import { EmptyState, ErrorState, errorText, Skeleton, SkeletonGroup, SkeletonChartCard, SkeletonStatCards, SkeletonTable, usePaging, MultiSelect, Select, DeleteIcon, DetailsIcon, RunAgainIcon, useConfirm, clampPage, JOB_STATE_RELOAD_DELAY, useLiveReload, useAsync, useConsole, PageHeader, Badge, DataTable, StatCard, ButtonGroup, Pagination } from '@qodalis/cli-server-dashboard-kit';
-import { useStoredState } from '@qodalis/cli-server-dashboard-kit';
+import { EmptyState, ErrorState, errorText, Skeleton, SkeletonGroup, SkeletonChartCard, SkeletonStatCards, SkeletonTable, usePaging, MultiSelect, Select, DeleteIcon, DetailsIcon, RunAgainIcon, useConfirm, clampPage, JOB_STATE_RELOAD_DELAY, useLiveReload, useAsync, useConsole, PageHeader, Badge, DataTable, StatCard, ButtonGroup, Pagination } from '@qodalis/console-kit';
+import { useStoredState } from '@qodalis/console-kit';
 import type { RunSummary } from './runDetails';
-import { ColumnChart, type Column, ChartCard, ChartLegend, spreadTicks } from '@qodalis/cli-server-dashboard-kit';
+import { ColumnChart, type Column, ChartCard, ChartLegend, spreadTicks } from '@qodalis/console-kit';
 
 type KnownJobStatus = (typeof JOB_STATUSES)[number];
 const isKnownStatus = (status: string): status is KnownJobStatus => (JOB_STATUSES as readonly string[]).includes(status);

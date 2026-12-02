@@ -1,6 +1,6 @@
 import { useCallback, useState } from 'react';
 import { Link, useSearchParams } from 'react-router';
-import { ButtonGroup, EmptyState, ErrorState, SkeletonList } from '@qodalis/cli-server-dashboard-kit';
+import { ButtonGroup, EmptyState, ErrorState, SkeletonList } from '@qodalis/console-kit';
 import PageHeader from '../../components/PageHeader';
 import Badge from '../../components/Badge';
 import { useConfirm } from '../../components/useConfirm';

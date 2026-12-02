@@ -18,7 +18,7 @@ import {
   useConsole,
   useLiveReload,
   useTranslations,
-} from '@qodalis/cli-server-dashboard-kit';
+} from '@qodalis/console-kit';
 import { createDir, deleteEntry, downloadFile, listDir, pathIn, readFile, uploadFile, type FsEntry } from './api';
 import Breadcrumb from './Breadcrumb';
 import { fsChangeAffects } from './fsChanges';

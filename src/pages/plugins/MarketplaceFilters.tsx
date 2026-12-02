@@ -1,5 +1,5 @@
 import { useSearchParams } from 'react-router';
-import { ButtonGroup } from '@qodalis/cli-server-dashboard-kit';
+import { ButtonGroup } from '@qodalis/console-kit';
 import { useI18n } from '../../i18n';
 import type { ServerPlatform } from '../../types';
 import { installedFilter, platformFilter, type InstalledFilter, type PlatformFilter } from './pluginPath';

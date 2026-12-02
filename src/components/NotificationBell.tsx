@@ -1,7 +1,7 @@
 import { useEffect, useId, useRef, useState, type KeyboardEvent } from 'react';
 import { createPortal } from 'react-dom';
 import { Link, useNavigate } from 'react-router';
-import { overlayRoot, SkeletonList } from '@qodalis/cli-server-dashboard-kit';
+import { overlayRoot, SkeletonList } from '@qodalis/console-kit';
 import { useNotifications } from '../context/NotificationsContext';
 import { badgeText, isExternalLink } from '../api/notifications';
 import { useI18n } from '../i18n';

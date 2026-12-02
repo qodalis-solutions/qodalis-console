@@ -1,5 +1,5 @@
 import { useCallback } from 'react';
-import { Badge, ChipList, ErrorState, Modal, Spinner, formatBytes } from '@qodalis/cli-server-dashboard-kit';
+import { Badge, ChipList, ErrorState, Modal, Spinner, formatBytes } from '@qodalis/console-kit';
 import { getMarketplacePlugin, versionConfig } from '../../api/marketplace';
 import { useApi } from '../../hooks/useApi';
 import { useI18n } from '../../i18n';

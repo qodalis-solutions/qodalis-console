@@ -1,4 +1,4 @@
-import { ChipList } from '@qodalis/cli-server-dashboard-kit';
+import { ChipList } from '@qodalis/console-kit';
 import type { CommandDescriptor, ParameterDescriptor } from '../../types';
 import { useI18n } from '../../i18n';
 import { documentationParagraphs, formatDefaultValue } from './commandInfo';

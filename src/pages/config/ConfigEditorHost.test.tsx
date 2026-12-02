@@ -2,7 +2,7 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { act, cleanup, render, renderHook, screen, waitFor } from '@testing-library/react';
 import { MemoryRouter } from 'react-router';
-import { defineExtension, useConsole, type ConfigEditorMount, type ConfigEditorProps, type ConsoleExtensionInfo } from '@qodalis/cli-server-dashboard-kit';
+import { defineExtension, useConsole, type ConfigEditorMount, type ConfigEditorProps, type ConsoleExtensionInfo } from '@qodalis/console-kit';
 import ConfigEditorHost from './ConfigEditorHost';
 import { registerConfigEditor, useConfigEditors } from './configEditors';
 import { I18nProvider } from '../../i18n';

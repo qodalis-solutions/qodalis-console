@@ -1,6 +1,6 @@
 import { act } from '@testing-library/react';
 import { vi } from 'vitest';
-import type { ConsoleExtension, ConsoleExtensionContext } from '@qodalis/cli-server-dashboard-kit';
+import type { ConsoleExtension, ConsoleExtensionContext } from '@qodalis/console-kit';
 import extension from './index';
 
 export const json = (body: unknown, status = 200) =>

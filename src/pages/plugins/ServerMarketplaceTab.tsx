@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useState } from 'react';
 import { useSearchParams } from 'react-router';
-import { Badge, DEFAULT_PAGE_SIZE, EmptyState, ErrorState, Pagination } from '@qodalis/cli-server-dashboard-kit';
+import { Badge, DEFAULT_PAGE_SIZE, EmptyState, ErrorState, Pagination } from '@qodalis/console-kit';
 import { PLUGINS_INSTALL_PERMISSION, getServerMarketplaceInfo, ownPlatform, searchServerPlugins } from '../../api/serverMarketplace';
 import { useExtensions } from '../../context/ExtensionsContext';
 import { useApi } from '../../hooks/useApi';

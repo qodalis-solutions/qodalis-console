@@ -1,7 +1,7 @@
 import type { JobDto } from './types';
 import { useI18n } from './i18n';
 import { jobActions, type JobAction } from './jobActions';
-import { ButtonGroup, type ButtonGroupLabels, type ButtonGroupTone } from '@qodalis/cli-server-dashboard-kit';
+import { ButtonGroup, type ButtonGroupLabels, type ButtonGroupTone } from '@qodalis/console-kit';
 
 const TONE: Record<JobAction, ButtonGroupTone> = {
   cancel: 'danger',

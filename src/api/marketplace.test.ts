@@ -66,7 +66,7 @@ describe('searching the marketplace', () => {
   it('asks for a page with the query and reads the annotated items', async () => {
     answer = () => json({
       items: [{
-        name: '@qodalis/cli-dashboard-module-jobs', title: 'Jobs', description: 'Background jobs', icon: '⏱',
+        name: '@qodalis/console-module-jobs', title: 'Jobs', description: 'Background jobs', icon: '⏱',
         publisher: { id: 'qodalis', name: 'Qodalis', verified: true }, latest: '1.2.0',
         installed: { version: '1.1.0' }, updateAvailable: true, allowed: true,
         requires: { serverPackage: '@qodalis/cli-server-plugin-jobs', installed: false },
@@ -77,7 +77,7 @@ describe('searching the marketplace', () => {
     expect(calls[0].url).toBe('/api/v1/qcli/console/marketplace/plugins?page=2&pageSize=20&query=jobs');
     expect(page.total).toBe(41);
     expect(page.items[0]).toEqual({
-      name: '@qodalis/cli-dashboard-module-jobs', title: 'Jobs', description: 'Background jobs', icon: '⏱',
+      name: '@qodalis/console-module-jobs', title: 'Jobs', description: 'Background jobs', icon: '⏱',
       publisher: { name: 'Qodalis', verified: true }, latest: '1.2.0', installed: { version: '1.1.0', source: 'marketplace' },
       updateAvailable: true, allowed: true, requires: { serverPackage: '@qodalis/cli-server-plugin-jobs', installed: false },
     });

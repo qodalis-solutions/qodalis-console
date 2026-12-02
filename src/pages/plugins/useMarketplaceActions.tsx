@@ -1,5 +1,5 @@
 import { useCallback, useState, type ReactNode } from 'react';
-import { Spinner } from '@qodalis/cli-server-dashboard-kit';
+import { Spinner } from '@qodalis/console-kit';
 import { installMarketplacePlugin, removeMarketplacePlugin, updateMarketplacePlugin } from '../../api/marketplace';
 import { ConfigValidationError } from '../../api/config';
 import { useConfirm } from '../../components/useConfirm';

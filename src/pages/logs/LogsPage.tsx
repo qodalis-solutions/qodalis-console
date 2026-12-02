@@ -3,7 +3,7 @@ import Select from '../../components/Select';
 import { useSearchParams } from 'react-router';
 import PageHeader from '../../components/PageHeader';
 import LogVolume from './LogVolume';
-import { ErrorState, Skeleton, SkeletonGroup, Spinner } from '@qodalis/cli-server-dashboard-kit';
+import { ErrorState, Skeleton, SkeletonGroup, Spinner } from '@qodalis/console-kit';
 import { useWebSocket } from '../../context/WebSocketContext';
 import { getLogs } from '../../api/logs';
 import { useI18n, type MessageKey } from '../../i18n';

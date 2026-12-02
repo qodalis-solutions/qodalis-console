@@ -1,4 +1,4 @@
-import { SkeletonPage } from '@qodalis/cli-server-dashboard-kit';
+import { SkeletonPage } from '@qodalis/console-kit';
 
 /** Placeholder of a page while its code or its first data loads: a header and a table. */
 export default function PageSkeleton({ columns, rows, label }: { columns?: number; rows?: number; label?: string }) {

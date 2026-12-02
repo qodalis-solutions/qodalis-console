@@ -1,8 +1,8 @@
 // @vitest-environment jsdom
 import { afterEach, describe, expect, it } from 'vitest';
 import { cleanup, screen } from '@testing-library/react';
-import { fakeConsole, json, mountExtension } from '@qodalis/cli-server-dashboard-kit/testing';
-import type { ConsoleExtension, ServerPluginRequirement } from '@qodalis/cli-server-dashboard-kit';
+import { fakeConsole, json, mountExtension } from '@qodalis/console-kit/testing';
+import type { ConsoleExtension, ServerPluginRequirement } from '@qodalis/console-kit';
 
 /** Every official module: its extension, the server plugin it declares and its package.json (read by the marketplace). */
 const MODULES = import.meta.glob<{ default: ConsoleExtension }>('./*/src/index.tsx', { eager: true });

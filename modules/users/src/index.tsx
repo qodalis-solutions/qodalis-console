@@ -1,5 +1,5 @@
 import './styles.css';
-import { defineExtension, useConsole } from '@qodalis/cli-server-dashboard-kit';
+import { defineExtension, useConsole } from '@qodalis/console-kit';
 import UsersPage from './UsersPage';
 import AccountPage from './AccountPage';
 import { SERVER_PLUGIN } from './serverPlugin';

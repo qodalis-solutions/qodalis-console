@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useMemo, useState, type KeyboardEvent } from 'react';
 import { Link, useNavigate } from 'react-router';
-import { EmptyState, ErrorState, Skeleton, SkeletonGroup } from '@qodalis/cli-server-dashboard-kit';
+import { EmptyState, ErrorState, Skeleton, SkeletonGroup } from '@qodalis/console-kit';
 import { getPluginDependencyGraph } from '../../api/pluginDependencies';
 import { useApi } from '../../hooks/useApi';
 import { useI18n } from '../../i18n';

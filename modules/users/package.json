@@ -1,19 +1,20 @@
 {
-  "name": "@qodalis/cli-dashboard-module-users",
+  "name": "@qodalis/console-module-users",
   "version": "1.0.0-beta.32",
-  "description": "Users, groups and sessions pages of the Qodalis CLI server dashboard, and the signed-in user's Account page (profile, password change). A dashboard extension the servers' users plugins embed",
+  "description": "Users, groups and sessions pages of Qodalis Console, the Qodalis CLI servers' admin UI, and the signed-in user's Account page (profile, password change). A Console extension the servers' users plugins embed",
   "license": "MIT",
   "private": false,
   "type": "module",
   "repository": {
     "type": "git",
-    "url": "git+https://github.com/qodalis-solutions/cli-server-dashboard.git",
+    "url": "git+https://github.com/qodalis-solutions/qodalis-console.git",
     "directory": "modules/users"
   },
   "keywords": [
     "qodalis",
     "qodalis-cli",
-    "dashboard",
+    "qodalis-console",
+    "console",
     "users",
     "groups",
     "sessions",
@@ -31,7 +32,7 @@
     "build": "vite build"
   },
   "devDependencies": {
-    "@qodalis/cli-server-dashboard-kit": "1.0.0-beta.32"
+    "@qodalis/console-kit": "1.0.0-beta.32"
   },
   "qodalis": {
     "serverPackages": {

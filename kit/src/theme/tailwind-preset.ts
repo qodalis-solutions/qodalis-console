@@ -8,7 +8,7 @@ import { THEME_TOKENS, cssVarName } from './tokens';
  *
  * ```js
  * // tailwind.config.js of an extension
- * import kit from '@qodalis/cli-server-dashboard-kit/tailwind-preset';
+ * import kit from '@qodalis/console-kit/tailwind-preset';
  * export default { presets: [kit], content: ['./src/**\/*.{ts,tsx}'] };
  * ```
  */

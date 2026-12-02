@@ -1,4 +1,4 @@
-// @qodalis/cli-server-dashboard-kit: the dashboard's shared components, theme and extension API.
+// @qodalis/console-kit: the dashboard's shared components, theme and extension API.
 
 // Extensions
 export { useQueryParams } from './extension/useQueryParams';

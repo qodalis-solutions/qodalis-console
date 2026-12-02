@@ -1,7 +1,7 @@
 import { useState } from 'react';
 import {
   Badge, ButtonGroup, ChipList, ConfirmDialog, DataTable, DeleteIcon, useApi, useConsole, useQueryParams, ErrorState, SkeletonTable, type AsyncResult,
-} from '@qodalis/cli-server-dashboard-kit';
+} from '@qodalis/console-kit';
 import { deleteUser, errorMessage, type User } from './api';
 import { useI18n } from './i18n';
 import { canChangePassword } from './permissions';

@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useState } from 'react';
-import type { ConsoleExtension, ConsoleExtensionInfo } from '@qodalis/cli-server-dashboard-kit';
+import type { ConsoleExtension, ConsoleExtensionInfo } from '@qodalis/console-kit';
 import { useExtensions } from '../../context/ExtensionsContext';
 import { injectStyles, loadExtension } from './loadExtension';
 

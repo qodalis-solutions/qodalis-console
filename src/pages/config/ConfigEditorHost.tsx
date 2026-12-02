@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from 'react';
-import { EXTENSION_SCOPE, type ConfigEditorHandle, type ConfigEditorMount, type ConfigEditorProps, type ConsoleExtensionInfo } from '@qodalis/cli-server-dashboard-kit';
+import { EXTENSION_SCOPE, type ConfigEditorHandle, type ConfigEditorMount, type ConfigEditorProps, type ConsoleExtensionInfo } from '@qodalis/console-kit';
 import { useExtensionHost } from '../extension/useExtensionHost';
 import type { ConfigEditor } from './configEditors';
 

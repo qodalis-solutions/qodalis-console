@@ -1,19 +1,20 @@
 {
-  "name": "@qodalis/cli-dashboard-module-databases",
+  "name": "@qodalis/console-module-databases",
   "version": "1.0.0-beta.32",
-  "description": "Databases page of the Qodalis CLI server dashboard: each database's size, load and largest tables, its migrations and runs; applies and rolls back with a SQL preview. A dashboard extension the servers' databases plugins embed",
+  "description": "Databases page of Qodalis Console, the Qodalis CLI servers' admin UI: each database's size, load and largest tables, its migrations and runs; applies and rolls back with a SQL preview. A Console extension the servers' databases plugins embed",
   "license": "MIT",
   "private": false,
   "type": "module",
   "repository": {
     "type": "git",
-    "url": "git+https://github.com/qodalis-solutions/cli-server-dashboard.git",
+    "url": "git+https://github.com/qodalis-solutions/qodalis-console.git",
     "directory": "modules/databases"
   },
   "keywords": [
     "qodalis",
     "qodalis-cli",
-    "dashboard",
+    "qodalis-console",
+    "console",
     "databases",
     "migrations"
   ],
@@ -29,7 +30,7 @@
     "build": "vite build"
   },
   "devDependencies": {
-    "@qodalis/cli-server-dashboard-kit": "1.0.0-beta.32"
+    "@qodalis/console-kit": "1.0.0-beta.32"
   },
   "qodalis": {
     "serverPackages": {

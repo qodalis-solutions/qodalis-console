@@ -1,4 +1,4 @@
-import { applyTheme, resolveTheme } from '@dashboard/theme/theme';
+import { applyTheme, resolveTheme } from '@console/theme/theme';
 import type { PortalConfig } from './config';
 
 /** The reader's own choice of scheme, kept in this browser only. */

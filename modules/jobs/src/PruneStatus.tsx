@@ -4,7 +4,7 @@ import type { JobDto } from './types';
 import { useI18n } from './i18n';
 import { outcomeOf, type Outcome } from './jobInsights';
 import { deletedCount } from './retention';
-import { JOB_STATE_RELOAD_DELAY, useLiveReload, useAsync, Badge } from '@qodalis/cli-server-dashboard-kit';
+import { JOB_STATE_RELOAD_DELAY, useLiveReload, useAsync, Badge } from '@qodalis/console-kit';
 
 const OUTCOME_VARIANT: Record<Outcome, 'success' | 'error' | 'neutral' | 'info'> = {
   succeeded: 'success',

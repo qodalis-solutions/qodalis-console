@@ -1,4 +1,4 @@
-# @qodalis/cli-dashboard-module-filesystem
+# @qodalis/console-module-filesystem
 
 The filesystem page of the Qodalis CLI server dashboard, a [dashboard extension](../../docs/extensions.md) built with
 the kit. The servers' filesystem plugins embed its build and register it (id `filesystem`, group Data, permission

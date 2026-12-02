@@ -2,7 +2,7 @@ import { useEffect, useMemo, useState } from 'react';
 import {
   Badge, ChartCard, ChipList, ChartLegend, ColumnChart, DataTable, ErrorState, PageHeader, Pagination, Select, SkeletonChartCard, SkeletonList,
   SkeletonStatCards, SkeletonTable, StatCard, spreadTicks, useApi, useAsync, useLiveReload, usePaging, useQueryParams,
-} from '@qodalis/cli-server-dashboard-kit';
+} from '@qodalis/console-kit';
 import { auditToCsv, formatProperties, getAudit } from './api';
 import type { AuditEntryDto } from './types';
 import { useI18n, type MessageKey } from './i18n';

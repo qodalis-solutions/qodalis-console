@@ -1,4 +1,4 @@
-import type { ConsoleExtensionInfo } from '@qodalis/cli-server-dashboard-kit';
+import type { ConsoleExtensionInfo } from '@qodalis/console-kit';
 import { apiFetch, ApiError } from './client';
 import { consoleFetch } from './consoleCompat';
 

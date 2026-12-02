@@ -1,7 +1,7 @@
 // @vitest-environment jsdom
 import { afterEach, describe, expect, it } from 'vitest';
 import { act, cleanup, fireEvent, screen, within } from '@testing-library/react';
-import { LOCALES, type ConsoleExtension } from '@qodalis/cli-server-dashboard-kit';
+import { LOCALES, type ConsoleExtension } from '@qodalis/console-kit';
 import extension from './index';
 import { messages } from './messages';
 import { createHarness } from './testHarness';

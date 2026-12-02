@@ -1,5 +1,5 @@
 import './styles.css';
-import { defineExtension, useConsole } from '@qodalis/cli-server-dashboard-kit';
+import { defineExtension, useConsole } from '@qodalis/console-kit';
 import JobsPage from './JobsPage';
 import JobDetail from './JobDetail';
 import { jobIdOf } from './router';

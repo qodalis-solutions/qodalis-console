@@ -1,4 +1,4 @@
-# @qodalis/cli-server-dashboard-kit
+# @qodalis/console-kit
 
 Build pages that a plugin adds to the admin dashboard of the Qodalis CLI servers (Node, .NET, Python). The kit
 holds the dashboard's own components, its theme (CSS variables and a Tailwind preset), the texts of its components
@@ -6,7 +6,7 @@ in eleven languages, and the extension API. A page built with it looks and behav
 the light and dark themes and in the reader's language.
 
 The contract between server, dashboard and extension is in
-[docs/extensions.md](https://github.com/qodalis-solutions/cli-server-dashboard/blob/main/docs/extensions.md).
+[docs/extensions.md](https://github.com/qodalis-solutions/qodalis-console/blob/main/docs/extensions.md).
 
 ## How an extension works
 
@@ -19,7 +19,7 @@ The contract between server, dashboard and extension is in
 ## Install
 
 ```bash
-npm install @qodalis/cli-server-dashboard-kit react react-dom
+npm install @qodalis/console-kit react react-dom
 npm install -D vite @vitejs/plugin-react tailwindcss@3 postcss autoprefixer
 ```
 
@@ -28,7 +28,7 @@ npm install -D vite @vitejs/plugin-react tailwindcss@3 postcss autoprefixer
 ```tsx
 // src/index.tsx
 import './styles.css';
-import { PageHeader, defineExtension, defineMessages, useApi, useConsole, useTranslations } from '@qodalis/cli-server-dashboard-kit';
+import { PageHeader, defineExtension, defineMessages, useApi, useConsole, useTranslations } from '@qodalis/console-kit';
 
 // The page's own texts: each plugin ships its messages, in as many of the dashboard's languages as it likes
 const messages = {
@@ -131,7 +131,7 @@ The plugin reads the stored values over the defaults, by key. The dashboard read
 its Overview cards), and again on each change, live:
 
 ```tsx
-import { defineExtension, useExtensionConfig } from '@qodalis/cli-server-dashboard-kit';
+import { defineExtension, useExtensionConfig } from '@qodalis/console-kit';
 
 interface KanbanSettings { refreshSeconds: number; columns: string[]; mode: 'compact' | 'full' }
 
@@ -153,11 +153,11 @@ on dashboards before settings, so call it as `context.onConfigChange?.(...)`).
 
 ## Tests
 
-`@qodalis/cli-server-dashboard-kit/testing` mounts a page with a fake context whose `fetch` answers from a function
+`@qodalis/console-kit/testing` mounts a page with a fake context whose `fetch` answers from a function
 (needs `@testing-library/react`):
 
 ```tsx
-import { fakeConsole, json, mountExtension } from '@qodalis/cli-server-dashboard-kit/testing';
+import { fakeConsole, json, mountExtension } from '@qodalis/console-kit/testing';
 import billing from '../src/index';
 
 const dashboard = fakeConsole('billing', { server: path => json([]), permissions: ['billing:read'] });
@@ -178,11 +178,11 @@ const unmount = await mountExtension(billing, dashboard.context);
 
 ```js
 // tailwind.config.js
-import kit from '@qodalis/cli-server-dashboard-kit/tailwind-preset';
+import kit from '@qodalis/console-kit/tailwind-preset';
 
 export default {
     presets: [kit],
-    content: ['./src/**/*.{ts,tsx}', './node_modules/@qodalis/cli-server-dashboard-kit/dist/**/*.js'],
+    content: ['./src/**/*.{ts,tsx}', './node_modules/@qodalis/console-kit/dist/**/*.js'],
     corePlugins: { preflight: false }, // the dashboard has its base styles
     important: '.qcli-extension', // the page's classes apply only inside it (EXTENSION_SCOPE)
 };
@@ -194,7 +194,7 @@ dashboard puts `qcli-extension` on the element it mounts the page (and each Over
 renders the kit's modals, menus, selects and tooltips into a body-level element with the same class.
 
 The preset maps every color to the dashboard's theme variables (`bg-surface`, `text-muted`, `border-border`,
-`text-error`, ...), so the page follows the server's color scheme. `@qodalis/cli-server-dashboard-kit/styles.css`
+`text-error`, ...), so the page follows the server's color scheme. `@qodalis/console-kit/styles.css`
 holds the classes the kit's components use, for pages that do not run Tailwind.
 
 ## Build

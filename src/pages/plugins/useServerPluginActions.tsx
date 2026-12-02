@@ -1,7 +1,7 @@
 import { useCallback, useState, type ReactNode } from 'react';
-import { Spinner } from '@qodalis/cli-server-dashboard-kit';
+import { Spinner } from '@qodalis/console-kit';
 import { useNavigate } from 'react-router';
-import { errorText } from '@qodalis/cli-server-dashboard-kit';
+import { errorText } from '@qodalis/console-kit';
 import {
   getServerPluginPlan, installServerPlugin, removeServerPlugin, serverErrorDependencyFailure, serverPluginSettingsPath, updateServerPlugin,
 } from '../../api/serverMarketplace';

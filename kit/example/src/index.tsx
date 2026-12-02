@@ -10,7 +10,7 @@ import {
   useApi,
   useConsole,
   useTranslations,
-} from '@qodalis/cli-server-dashboard-kit';
+} from '@qodalis/console-kit';
 
 const messages = {
   hello: defineMessages({

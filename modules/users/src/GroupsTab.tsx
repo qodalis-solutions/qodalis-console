@@ -1,7 +1,7 @@
 import { useEffect, useMemo, useState } from 'react';
 import {
   Badge, ButtonGroup, ChipList, ConfirmDialog, DataTable, DeleteIcon, useApi, useAsync, useConsole, useLiveReload, ErrorState, SkeletonTable,
-} from '@qodalis/cli-server-dashboard-kit';
+} from '@qodalis/console-kit';
 import { deleteGroup, errorMessage, getGroups, getPermissionCatalog, getUsers, type CliPermission, type Group } from './api';
 import { useI18n } from './i18n';
 import GroupModal from './GroupModal';

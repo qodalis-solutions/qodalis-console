@@ -1,4 +1,4 @@
-import type { ExtensionApi } from '@qodalis/cli-server-dashboard-kit';
+import type { ExtensionApi } from '@qodalis/console-kit';
 
 /** An API token (`qcli_pat_…`) as `GET /api/v1/qcli/tokens` lists it (users plugin): never the token itself. */
 export interface ApiTokenView {

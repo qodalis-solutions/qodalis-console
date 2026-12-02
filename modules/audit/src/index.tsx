@@ -1,5 +1,5 @@
 import './styles.css';
-import { defineExtension } from '@qodalis/cli-server-dashboard-kit';
+import { defineExtension } from '@qodalis/console-kit';
 import AuditPage from './AuditPage';
 import { SERVER_PLUGIN } from './serverPlugin';
 

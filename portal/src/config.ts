@@ -1,4 +1,4 @@
-import type { ThemeMode } from '@dashboard/theme/tokens';
+import type { ThemeMode } from '@console/theme/tokens';
 
 /**
  * `portal.json`, served by the server's portal plugin next to the site (contract C8): the host's name, logo, colours

@@ -1,4 +1,4 @@
-import { ApiError, type ExtensionApi, errorText } from '@qodalis/cli-server-dashboard-kit';
+import { ApiError, type ExtensionApi, errorText } from '@qodalis/console-kit';
 
 /** A user as the users plugin returns it (`/api/v1/qcli/users`). */
 export interface User {

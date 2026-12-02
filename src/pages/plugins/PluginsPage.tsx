@@ -26,7 +26,7 @@ import { getInstalledServerPlugins, PLUGINS_INSTALL_PERMISSION, serverPluginSett
 import { useServerPluginsChanged } from './serverPluginText';
 import { useServerPluginActions } from './useServerPluginActions';
 import { hasPluginSettings } from './pluginSettings';
-import { EmptyState, ErrorState } from '@qodalis/cli-server-dashboard-kit';
+import { EmptyState, ErrorState } from '@qodalis/console-kit';
 import UpdatesTab from './UpdatesTab';
 import { getUpdates } from '../../api/updates';
 import { NOTIFICATION_CHANGED_EVENT } from '../../api/notifications';

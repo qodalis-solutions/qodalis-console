@@ -1,4 +1,4 @@
-import { useTranslations } from '@qodalis/cli-server-dashboard-kit';
+import { useTranslations } from '@qodalis/console-kit';
 import { messages } from './messages';
 
 interface Props {

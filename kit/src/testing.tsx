@@ -1,5 +1,5 @@
 /**
- * Test helpers for dashboard extensions (`@qodalis/cli-server-dashboard-kit/testing`): a fake dashboard context and
+ * Test helpers for dashboard extensions (`@qodalis/console-kit/testing`): a fake dashboard context and
  * mounting into the document, for tests with @testing-library/react and a DOM (jsdom).
  */
 import { act } from '@testing-library/react';

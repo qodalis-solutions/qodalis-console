@@ -1,4 +1,4 @@
-# @qodalis/cli-dashboard-module-databases
+# @qodalis/console-module-databases
 
 The databases page of the Qodalis CLI server dashboard, a [dashboard extension](../../docs/extensions.md) built with
 the kit. The servers' databases plugins (Node `@qodalis/cli-server-plugin-databases`, .NET

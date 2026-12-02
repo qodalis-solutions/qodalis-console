@@ -1,19 +1,20 @@
 {
-  "name": "@qodalis/cli-server-dashboard-kit",
+  "name": "@qodalis/console-kit",
   "version": "1.0.0-beta.32",
-  "description": "Components, theme and extension API of the Qodalis CLI server dashboard: build pages that plugins add to the dashboard",
+  "description": "Components, theme and extension API of Qodalis Console, the Qodalis CLI servers' admin UI: build pages that plugins add to the Console",
   "license": "MIT",
   "private": false,
   "type": "module",
   "repository": {
     "type": "git",
-    "url": "git+https://github.com/qodalis-solutions/cli-server-dashboard.git",
+    "url": "git+https://github.com/qodalis-solutions/qodalis-console.git",
     "directory": "kit"
   },
   "keywords": [
     "qodalis",
     "qodalis-cli",
-    "dashboard",
+    "qodalis-console",
+    "console",
     "react",
     "tailwind"
   ],

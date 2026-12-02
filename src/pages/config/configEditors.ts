@@ -1,8 +1,8 @@
 import { useEffect, useMemo, useState, type ComponentType } from 'react';
-import type { ConfigEditorMount, ConfigEditorProps, ConsoleExtensionInfo } from '@qodalis/cli-server-dashboard-kit';
+import type { ConfigEditorMount, ConfigEditorProps, ConsoleExtensionInfo } from '@qodalis/console-kit';
 import { useExtensionModules } from '../extension/useExtensionModules';
 
-export type { ConfigEditorProps } from '@qodalis/cli-server-dashboard-kit';
+export type { ConfigEditorProps } from '@qodalis/console-kit';
 
 /**
  * A custom input of the Config page for one `editor` hint: a component built into the dashboard, or a plugin module's

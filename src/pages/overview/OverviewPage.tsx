@@ -23,7 +23,7 @@ import { cardsOf, ExtensionCard, PendingModuleCards, useModuleAttention, useOver
 /** Minutes of resource history the page can show. */
 const HISTORY_RANGES = [60, 360, 1440] as const;
 import { useI18n, type MessageKey, type MessageParams } from '../../i18n';
-import { ErrorState, LineChart, Skeleton, SkeletonGroup, SkeletonList, SkeletonStatCards } from '@qodalis/cli-server-dashboard-kit';
+import { ErrorState, LineChart, Skeleton, SkeletonGroup, SkeletonList, SkeletonStatCards } from '@qodalis/console-kit';
 
 type Translate = (key: MessageKey, params?: MessageParams) => string;
 
