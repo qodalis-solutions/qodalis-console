@@ -1,6 +1,6 @@
-# Qodalis CLI Server Dashboard
+# Qodalis Console
 
-**The admin console of every Qodalis CLI server.** You can watch your background jobs and look into each run, follow
+**The admin UI of every Qodalis CLI server.** You can watch your background jobs and look into each run, follow
 the logs and events live, browse files, query data sources, manage API tokens and open a terminal on the server. The
 same React app runs on the Node.js, .NET and Python servers at `/qcli/admin`.
 
@@ -9,7 +9,7 @@ same React app runs on the Node.js, .NET and Python servers at `/qcli/admin`.
 
 <picture>
   <source media="(prefers-color-scheme: light)" srcset="docs/screenshots/overview-light.webp">
-  <img alt="The dashboard overview: server health, resources over time and the jobs that need attention" src="docs/screenshots/overview-dark.webp">
+  <img alt="The Console overview: server health, resources over time and the jobs that need attention" src="docs/screenshots/overview-dark.webp">
 </picture>
 
 ## Highlights
@@ -69,15 +69,15 @@ The screenshots come from the .NET demo server (60 rate-fetch jobs with history 
 
 ## How it fits
 
-You do not run the dashboard on its own. It ships as the npm package `@qodalis/console` (static files in
+You do not run the Console on its own. It ships as the npm package `@qodalis/console` (static files in
 `dist/`), and the admin plugin of each Qodalis CLI server copies those files and serves them next to its API, at
-`/qcli/admin` (see [How the servers pick up the dashboard](#how-the-servers-pick-up-the-dashboard)).
+`/qcli/admin` (see [How the servers pick up the Console](#how-the-servers-pick-up-the-console)).
 
 | Repository | Role |
 | --- | --- |
-| [web-cli](https://github.com/qodalis-solutions/web-cli) | The browser terminal engine with Angular, React and Vue wrappers and plugins. The dashboard's Terminal page uses `@qodalis/react-cli`. |
-| [cli-server-node](https://github.com/qodalis-solutions/cli-server-node), [cli-server-dotnet](https://github.com/qodalis-solutions/cli-server-dotnet), [cli-server-python](https://github.com/qodalis-solutions/cli-server-python) | The servers. Their admin plugins serve this dashboard and its API. |
-| **cli-server-dashboard** | This repository. |
+| [web-cli](https://github.com/qodalis-solutions/web-cli) | The browser terminal engine with Angular, React and Vue wrappers and plugins. The Console's Terminal page uses `@qodalis/react-cli`. |
+| [cli-server-node](https://github.com/qodalis-solutions/cli-server-node), [cli-server-dotnet](https://github.com/qodalis-solutions/cli-server-dotnet), [cli-server-python](https://github.com/qodalis-solutions/cli-server-python) | The servers. Their admin plugins serve this Console and its API. |
+| **qodalis-console** (formerly cli-server-dashboard) | This repository. |
 | [mcp-cli](https://github.com/qodalis-solutions/mcp-cli) | Local MCP server that connects Claude Code to a CLI server. |
 | [pwa-cli](https://github.com/qodalis-solutions/pwa-cli) | The CLI as an installable PWA and Android app. |
 
@@ -88,16 +88,16 @@ Terminal, Jobs, Filesystem and Audit appear only when the server provides them: 
 on servers whose status has no `enabledFeatures`, from the plugin list (`/plugins`). They are left out of the
 sidebar, and a direct link to one of them shows "Not enabled on this server" instead of a page that would fail.
 
-The dashboard keeps **one** events WebSocket for the whole session (not one per page). When it drops, it reconnects
+The Console keeps **one** events WebSocket for the whole session (not one per page). When it drops, it reconnects
 after 1 s, 2 s, 4 s … up to 30 s; the delay starts over once a connection has stayed up for 10 seconds.
 
-A failing page or panel shows its error in place, with **Retry**, instead of taking down the whole dashboard.
+A failing page or panel shows its error in place, with **Retry**, instead of taking down the whole Console.
 
 The charts use the servers' statistics endpoints (`/jobs/stats`, `/logs/histogram`, `/status/history`,
-`/commands/stats`, servers since 1.0.0-beta.19); with older servers the dashboard counts what it loads, samples the
+`/commands/stats`, servers since 1.0.0-beta.19); with older servers the Console counts what it loads, samples the
 status itself, or leaves the chart out.
 
-The dashboard keeps **one** events WebSocket for the whole session (not one per page). When it drops, it reconnects
+The Console keeps **one** events WebSocket for the whole session (not one per page). When it drops, it reconnects
 after 1 s, 2 s, 4 s … up to 30 s; the delay starts over once a connection has stayed up for 10 seconds.
 
 ### Live updates
@@ -120,12 +120,12 @@ The events come from servers 1.0.0-beta.23; with older servers only the jobs eve
 
 ### Server compatibility
 
-The dashboard works with older servers and leaves out what they do not send:
+The Console works with older servers and leaves out what they do not send:
 
 | Feature | Needs servers |
 | --- | --- |
 | Job history retention (`historyRetention` on each job) and the history pruning job | 1.0.0-beta.28 |
-| Run ids in the last runs of `GET /jobs/stats` (older servers: the dashboard finds the run by its start time among the job's last 50) | 1.0.0-beta.28 |
+| Run ids in the last runs of `GET /jobs/stats` (older servers: the Console finds the run by its start time among the job's last 50) | 1.0.0-beta.28 |
 | Job tags | 1.0.0-beta.25 |
 | Live events for every page (logs, filesystem, audit, sessions); running runs and max concurrent runs | 1.0.0-beta.23 |
 | Deleting runs | 1.0.0-beta.21 |
@@ -134,7 +134,7 @@ The dashboard works with older servers and leaves out what they do not send:
 
 ## Enabling it on a server
 
-Each admin plugin mounts the API under `/api/v1/qcli` and the dashboard under `/qcli/admin`.
+Each admin plugin mounts the API under `/api/v1/qcli` and the Console under `/qcli/admin`.
 
 **Node.js** (`@qodalis/cli-server-plugin-admin`)
 
@@ -194,18 +194,18 @@ Then open `http://<server>/qcli/admin`. See each server's admin plugin README fo
 | --- | --- | --- |
 | `QCLI_ADMIN_USERNAME` | `admin` | Admin user name |
 | `QCLI_ADMIN_PASSWORD` | `admin` | Admin password |
-| `QCLI_ADMIN_JWT_SECRET` | random per start | Secret that signs dashboard tokens |
+| `QCLI_ADMIN_JWT_SECRET` | random per start | Secret that signs Console tokens |
 
 The servers log a warning at startup while the default credentials are in use. Change them for anything that is not a
 local test.
 
-On startup the dashboard asks `GET /api/v1/qcli/auth/mode` which sign-in to show. Servers without that endpoint
+On startup the Console asks `GET /api/v1/qcli/auth/mode` which sign-in to show. Servers without that endpoint
 (404) or that can't be reached are treated as `password`.
 
 ### Sign in with the host app's session
 
 When the server's users plugin delegates authentication to your application, `/auth/mode` answers
-`{ "mode": "external", "signInUrl": "…" }` and the dashboard:
+`{ "mode": "external", "signInUrl": "…" }` and the Console:
 
 - shows **Sign in at `<signInUrl>`** with a **Retry** button instead of the username/password form (or, without a
   `signInUrl`, tells users to sign in through the host application);
@@ -213,31 +213,31 @@ When the server's users plugin delegates authentication to your application, `/a
 - never sends or advertises the static `QCLI_ADMIN_USERNAME`/`QCLI_ADMIN_PASSWORD`: the server answers its login
   endpoint with 501 in this mode.
 
-**Handoff.** The host opens the dashboard with its bearer token in the URL fragment:
+**Handoff.** The host opens the Console with its bearer token in the URL fragment:
 
 ```ts
 // In the host app, for a signed-in admin
 window.location.href = `/qcli/admin/#token=${encodeURIComponent(accessToken)}`;
 ```
 
-A fragment is never sent to servers or written to their logs. On startup the dashboard reads `#token=`, stores it as
+A fragment is never sent to servers or written to their logs. On startup the Console reads `#token=`, stores it as
 its admin token (`localStorage['qcli_admin_token']`), removes it from the address bar with `history.replaceState`
 (other fragment parameters are kept) and sends it as `Authorization: Bearer …` on every API call. The server's
 external auth adapter validates it like any other request from the host. If the host's adapter authenticates with
-its own cookie instead, the dashboard needs no handoff: **Retry** checks the session again.
+its own cookie instead, the Console needs no handoff: **Retry** checks the session again.
 
 Server side, set the sign-in page with the admin plugin's `SignInUrl` option (.NET:
 `AddAdmin(o => o.SignInUrl = "https://app.example.com/sign-in")`): an absolute http(s) URL or a root-relative path.
 
 ### Security
 
-- On protected servers the dashboard token is a server session: **Sign out** ends it
+- On protected servers the Console token is a server session: **Sign out** ends it
   (`DELETE /api/v1/qcli/sessions/current`), and revoking the session elsewhere (`session-kick`, disabling the user)
-  signs the dashboard out on its next request.
+  signs the Console out on its next request.
 - WebSocket connections (events, terminal) on protected servers never put the token in the URL. Each connection
   first gets a single-use ticket from `POST /api/v1/qcli/sessions/ws-ticket`. Servers without the users plugin still
   accept `?token=`.
-- The dashboard is served from the server's own origin, so no CORS configuration is needed.
+- The Console is served from the server's own origin, so no CORS configuration is needed.
 - `ssh` from the embedded terminal follows the server's remote shell policy; see the server READMEs.
 - **Content-Security-Policy.** The built `index.html` carries a strict policy as a `<meta http-equiv>` tag
   (`csp.ts`, added by `vite build` only, so `npm run dev` and HMR are unaffected):
@@ -249,20 +249,20 @@ Server side, set the sign-in page with the admin plugin's `SignInUrl` option (.N
   worker-src 'self'; frame-src 'none'; object-src 'none'; base-uri 'self'; form-action 'self'
   ```
 
-  Plugins' pages run inside the dashboard with the signed-in admin's token, so every request stays on the server's
+  Plugins' pages run inside the Console with the signed-in admin's token, so every request stays on the server's
   origin, apart from the read-only package hosts the embedded terminal's `pkg add` uses (the marketplace, the npm
   registry, unpkg and jsDelivr): `fetch`, WebSockets (same-host `ws:`/`wss:` are covered by `'self'`), images,
   beacons, forms, frames and scripts to or from any other origin are blocked. `'wasm-unsafe-eval'` lets the terminal run the CLI's WebAssembly;
   `'unsafe-eval'` is not allowed. Consequence: images (branding icon) must be served by the server itself, be
   `data:` URLs or come from jsDelivr (others fall back to the default icon). `frame-ancestors` has no effect in a meta tag: a server that wants to forbid framing
   sends it as a response header.
-- **Installing a dashboard plugin (`dashboard:install`) amounts to full admin**: its code runs in the dashboard page
+- **Installing a Console plugin (`console:install`, or `dashboard:install` as servers before the rename call it) amounts to full admin**: its code runs in the Console page
   with the signed-in admin's session, and can call every API that admin may. The policy above stops it from sending
   data elsewhere, not from using the session. Install only from publishers you trust.
 
 ## Color scheme
 
-Every color in the dashboard is a token, so you can match the dashboard to your own design. Set the scheme in the
+Every color in the Console is a token, so you can match the Console to your own design. Set the scheme in the
 admin plugin's options on the server; the same option shape works on all three servers.
 
 ```jsonc
@@ -321,9 +321,9 @@ arguments (`rgb()`, `rgba()`, `hsl()`, `hsla()`, `hwb()`, `lab()`, `lch()`, `okl
 `;` and the like), so a theme cannot inject CSS. Translucent values work: the default dark surfaces are white at a few
 percent opacity over the background.
 
-How it reaches the dashboard: the server publishes the validated scheme at `GET /qcli/admin/theme.json` (public, like
-the dashboard files, because the sign-in page uses it too), for example
-`{"mode":"light","dark":{},"light":{"primary":"#2a6bba"}}`. The dashboard loads it before its first render and
+How it reaches the Console: the server publishes the validated scheme at `GET /qcli/admin/theme.json` (public, like
+the Console files, because the sign-in page uses it too), for example
+`{"mode":"light","dark":{},"light":{"primary":"#2a6bba"}}`. The Console loads it before its first render and
 writes the tokens as CSS custom properties on `:root`. Tokens you leave out, a missing file or an invalid value keep the
 defaults below. The page shows the dark or light set according to `mode`; with `system` it follows the browser's
 `prefers-color-scheme` and switches live.
@@ -358,7 +358,7 @@ The embedded terminal keeps the CLI's own terminal theme (change it there with t
 
 ## Name and icon
 
-By default the dashboard is "Qodalis Cli Admin" with the Qodalis Solutions logo (`public/qodalis-icon.svg`). An
+By default the Console is "Qodalis Console" with the Qodalis Solutions logo (`public/qodalis-icon.svg`). An
 application that ships it under its own name sets the admin plugin's branding: the name and icon of the browser tab,
 the sidebar and the sign-in page, and the name its terminal shows in the welcome banner.
 
@@ -374,15 +374,15 @@ new CliAdminBuilder().setBranding({ name: 'RateBell', iconUrl: '/favicon.svg', c
 CliAdminBuilder().set_branding({"name": "RateBell", "icon_url": "/favicon.svg", "cli_name": "RateBell CLI"})
 ```
 
-The icon is an absolute http(s) URL, a root-relative path or a base64 `data:image` URL (the dashboard's
+The icon is an absolute http(s) URL, a root-relative path or a base64 `data:image` URL (the Console's
 Content-Security-Policy shows only images of the server's own origin, jsDelivr and `data:` URLs, see [Security](#security));
 the servers validate the
-values at startup. They reach the dashboard as `branding` in `theme.json`
+values at startup. They reach the Console as `branding` in `theme.json`
 (`{ "name": "RateBell", "icon": "/favicon.svg", "cli": { "name": "RateBell CLI" } }`), read before the first render;
-the dashboard drops anything malformed and falls back to the Qodalis logo when a custom icon fails to load. The
+the Console drops anything malformed and falls back to the Qodalis logo when a custom icon fails to load. The
 terminal's copyright line, docs link and `version` stay Qodalis CLI's (`version` adds the name).
 
-### Using the tokens in the dashboard code
+### Using the tokens in the Console code
 
 The tokens live in `src/theme/tokens.ts` and Tailwind exposes each one as a color (`bg-primary`, `text-muted`,
 `border-border`, `bg-error/10`); opacity modifiers work with any color format. The stock Tailwind palette is turned
@@ -411,7 +411,7 @@ The other pages use the standard server API (`/api/v1/qcli/commands`, `/api/v1/q
 
 ## Languages
 
-English, Español, Français, Deutsch, Português, Italiano, 日本語, 한국어, 中文 and Русский. The dashboard starts in the
+English, Español, Français, Deutsch, Português, Italiano, 日本語, 한국어, 中文 and Русский. The Console starts in the
 browser's language (English otherwise); the language picker at the bottom of the sidebar (or the navigation drawer on phones) changes it and the choice is remembered per
 browser. Dates, numbers and relative times follow the language, and the embedded terminal switches too through the CLI
 language packs (`@qodalis/cli-lang-*`).
@@ -446,7 +446,7 @@ Any other target works with `VITE_PROXY_TARGET=http://host:port npm run dev`. Th
 
 **Screenshots.** `npm run screenshots` (Playwright) signs in to a running server and saves every screenshot of this
 README as WebP: desktop at 1440×900, phone at 390×844, both at 2x, and the overview in both color schemes, cut above its "Needs attention" list. Build first
-(`npm run build`), because the server serves the dashboard from the sibling `dist`. Set `QCLI_URL` for the server
+(`npm run build`), because the server serves the Console from the sibling `dist`. Set `QCLI_URL` for the server
 (default `http://localhost:8046`, the .NET demo), `QCLI_ADMIN_URL` to shoot another build (for example the dev server
 at `http://localhost:5173/qcli/admin/`), `QCLI_USER` and `QCLI_PASSWORD` (default `root`/`root`), and `ONLY` for some
 shots (`ONLY=jobs,logs`). An empty filesystem gets a few sample files first. Two API tokens are created for the tokens
@@ -455,39 +455,51 @@ shot and revoked right after it. The first run on a machine needs `npx playwrigh
 `dev` and `build` first copy the CLI's optional WebAssembly module from `node_modules/@qodalis/cli` into
 `public/assets/wasm/` (`scripts/copy-wasm.mjs`, git-ignored). Without it the terminal falls back to JavaScript.
 
-### How the servers pick up the dashboard
+### How the servers pick up the Console
 
-Each admin plugin copies the dashboard at build time. It prefers a sibling checkout of this repository
-(`../cli-server-dashboard/dist`, so run `npm run build` here first) and otherwise uses the published npm package.
+Each admin plugin copies the Console at build time. It prefers a sibling checkout of this repository
+(`../qodalis-console/dist`, then `../cli-server-dashboard/dist`, the folder's name before the rename; run
+`npm run build` here first) and otherwise uses the published npm package: `@qodalis/console`, then
+`@qodalis/cli-server-dashboard`. Module builds are found the same way (`…/modules/<name>/dist`,
+`@qodalis/console-module-<name>`, then `@qodalis/cli-dashboard-module-<name>`).
 
 | Server | Copied by | Served from |
 | --- | --- | --- |
-| Node.js | `npm run build` in `plugins/admin` (`prebuild` runs `scripts/copy-dashboard.js`) | `plugins/admin/dashboard/` |
-| Python | `python scripts/copy_dashboard.py` in `plugins/admin`; also resolved at runtime from `node_modules` or the sibling checkout | `plugins/admin/qodalis_cli_admin/dashboard/` |
+| Node.js | `npm run build` in `plugins/admin` (`prebuild` runs `scripts/copy-console.js`) | `plugins/admin/console/` |
+| Python | `python scripts/copy_console.py` in `plugins/admin`; also resolved at runtime from `node_modules` or the sibling checkout | `plugins/admin/qodalis_cli_admin/console/` |
 | .NET | `dotnet build` of `Qodalis.Cli.Plugin.Admin` (runs `npm install` itself when neither source exists) | Embedded in the plugin assembly (staged in `wwwroot/admin/`) |
 
+Servers released before the rename use the old script and folder names (`copy-dashboard`, `dashboard/`).
+
 The servers' Docker images install the npm package, so they ship the published version. After publishing a new
-dashboard, refresh the admin plugins' lockfiles.
+Console, refresh the admin plugins' lockfiles.
 
 ## Developer portal (`portal/`)
 
 The repository also holds `@qodalis/cli-server-portal`, the developer portal the servers' portal plugin serves
-(guides and an API reference). It is an npm workspace that reuses the dashboard's theme and components:
+(guides and an API reference). It is an npm workspace that reuses the Console's theme and components:
 `npm test -w portal`, `npm run build -w portal` (into `portal/dist/`). See [portal/README.md](portal/README.md).
 
 ## Extensions and the kit (`kit/`)
 
-Plugins add their own pages to the dashboard: the server lists them (`GET /api/v1/qcli/dashboard/extensions`), the
-dashboard puts them in its navigation and mounts each one's ES module at `/x/<id>`. Pages are built with
-`@qodalis/console-kit`, the workspace in `kit/` that also holds the components the dashboard itself
+Plugins add their own pages to the Console: the server lists them (`GET /api/v1/qcli/console/extensions`), the
+Console puts them in its navigation and mounts each one's ES module at `/x/<id>`. Pages are built with
+`@qodalis/console-kit`, the workspace in `kit/` that also holds the components the Console itself
 uses, so they share its look, theme and languages. Contract: [docs/extensions.md](docs/extensions.md); how to write
 one: [kit/README.md](kit/README.md); an example: `kit/example/` (`npm run build:example -w kit`).
 
 ## Releases
 
 Pull requests go into `develop`; CI (`build.yml`) runs `npm ci`, `npm run lint`, then the tests and the build of the
-dashboard, the portal and the kit (with its example extension). A push to `main` publishes the three packages'
-versions to npm (`publish.yml`), skipping versions that already exist.
+Console, the portal and the kit (with its example extension). A push to `main` publishes the packages' versions to npm
+(`publish.yml`: `@qodalis/console`, `@qodalis/cli-server-portal`, `@qodalis/console-kit` and every
+`@qodalis/console-module-<name>`), skipping versions that already exist.
+
+**Old package names.** Until the rename to Qodalis Console the packages were `@qodalis/cli-server-dashboard`,
+`@qodalis/cli-server-dashboard-kit` and `@qodalis/cli-dashboard-module-<name>`. `publish.yml` publishes each release
+under those names too (`node scripts/publish-legacy.mjs --publish`: the same contents with the old name and a README
+note; a dry run without `--publish`, which `build.yml` runs), so hosts that still install them get it. Once the
+servers install the new names, deprecate the old ones with the `npm deprecate` commands the script prints.
 
 ## Tech stack
 

@@ -41,8 +41,8 @@ The site fetches `portal.json` next to its `index.html`:
 
 - `name` is shown in the header and the page titles; `logo` (an http(s) URL, a root-relative path or a
   `data:image/…;base64` URL, else the default icon) beside it.
-- `theme` has the shape of the dashboard's `theme.json` without `branding`: `mode` `dark`, `light` or `system` (the
-  default), and `dark`/`light` maps of the dashboard's 21 colour tokens holding only the values set. Readers can switch
+- `theme` has the shape of the Console's `theme.json` without `branding`: `mode` `dark`, `light` or `system` (the
+  default), and `dark`/`light` maps of the Console's 21 colour tokens holding only the values set. Readers can switch
   the scheme with the header's toggle (remembered in this browser under `qcli_portal_theme`).
 - `docs` and `api` are null when that plugin was not given to the portal: with only the guides there is no API
   entry; with only the API the home page opens the reference; with neither the site shows "Nothing published yet".
@@ -53,7 +53,7 @@ The site fetches `portal.json` next to its `index.html`:
 
 ## How a server embeds it
 
-The servers serve `dist/` from a sibling checkout of this repository (`../cli-server-dashboard/portal/dist`, so run
+The servers serve `dist/` from a sibling checkout of this repository (`../qodalis-console/portal/dist`, or `../cli-server-dashboard/portal/dist` before the folder is renamed; so run
 `npm run build -w portal` first) and otherwise from this npm package (`node_modules/@qodalis/cli-server-portal/dist`).
 They answer only the site's own paths below the mount, GET and HEAD:
 
@@ -70,15 +70,15 @@ same build works at any path.
 
 ## Development
 
-From the repository root (an npm workspace; the dashboard stays at the root):
+From the repository root (an npm workspace; the Console stays at the root):
 
 | Command | What it does |
 | --- | --- |
 | `npm install` | Install both apps' dependencies |
 | `npm test -w portal` | Tests (Vitest, Testing Library, jsdom) |
 | `npm run build -w portal` | Type-check and build into `portal/dist/` |
-| `npm run lint` | ESLint for the dashboard and the portal |
+| `npm run lint` | ESLint for the Console and the portal |
 
-The portal imports the dashboard's theme (`../src/theme`) and self-contained components (`Badge`, drawer helpers,
-`useMediaQuery`) through the `@dashboard` alias, and uses the same Tailwind colour tokens, so the two look like one
+The portal imports the Console's theme (`../src/theme`) and self-contained components (`Badge`, drawer helpers,
+`useMediaQuery`) through the `@console` alias, and uses the same Tailwind colour tokens, so the two look like one
 family. Its own texts are English.

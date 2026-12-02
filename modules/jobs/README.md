@@ -1,6 +1,6 @@
 # @qodalis/console-module-jobs
 
-The jobs page of the Qodalis CLI server dashboard, a [dashboard extension](../../docs/extensions.md) built with the
+The jobs page of Qodalis Console (the Qodalis CLI servers' admin UI), a [Console extension](../../docs/extensions.md) built with the
 kit. The servers' jobs plugins (Node `@qodalis/cli-server-plugin-jobs`, .NET and Python alike) embed its build and
 register it (id `jobs`, group Operations, permission `jobs:read`, `widgets: ["overview", "palette"]`, `search: "/?q="`);
 hosts install nothing else.
@@ -12,11 +12,11 @@ hosts install nothing else.
 - **Overview**: an *Active jobs* figure, the last 24 hours' runs as a chart (a column opens the jobs at that hour),
   and failing jobs in *Needs attention*.
 - **Command palette**: every job, to jump to it; "Search Jobs for …" opens the list filtered.
-- Live on the `job:*` server events. Texts in the dashboard's 11 languages.
+- Live on the `job:*` server events. Texts in the Console's 11 languages.
 
 ```bash
 npm run build -w modules/jobs   # dist/extension.js, dist/extension.css
 ```
 
 The servers' packages copy `dist/` at build time from the npm package or, in a workspace checkout, from a sibling
-`../cli-server-dashboard/modules/jobs/dist`.
+`../qodalis-console/modules/jobs/dist` (`../cli-server-dashboard/modules/jobs/dist` before the folder is renamed).

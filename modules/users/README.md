@@ -1,6 +1,6 @@
 # @qodalis/console-module-users
 
-The users pages of the Qodalis CLI server dashboard, a [dashboard extension](../../docs/extensions.md) built with
+The users pages of Qodalis Console (the Qodalis CLI servers' admin UI), a [Console extension](../../docs/extensions.md) built with
 the kit. The servers' users plugins (Node `@qodalis/cli-server-plugin-users`, .NET and Python alike) embed its build
 and register it twice; hosts install nothing else:
 
@@ -16,11 +16,11 @@ and register it twice; hosts install nothing else:
 
 Where the host application signs users in (external auth adapter) or manages users and groups (read-only stores),
 the pages show them without forms to change them. Live on the `user:*`, `group:*` and `session:*` server events.
-Texts in the dashboard's 11 languages.
+Texts in the Console's 11 languages.
 
 ```bash
 npm run build -w modules/users   # dist/extension.js, dist/extension.css
 ```
 
 The servers' packages copy `dist/` at build time from the npm package or, in a workspace checkout, from a sibling
-`../cli-server-dashboard/modules/users/dist`.
+`../qodalis-console/modules/users/dist` (`../cli-server-dashboard/modules/users/dist` before the folder is renamed).
