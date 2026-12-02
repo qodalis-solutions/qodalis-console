@@ -17,8 +17,9 @@ import restart from './restart';
 import serverMarketplace from './serverMarketplace';
 import notifications from './notifications';
 import updates from './updates';
+import dependencies from './dependencies';
 
 /** Every message namespace; keys are used as `namespace.key`. */
 export const messages = {
-  common, nav, login, overview, commands, plugins, events, config, logs, terminal, components, serverEvents, link, extensions, marketplace, restart, serverMarketplace, notifications, updates,
+  common, nav, login, overview, commands, plugins, events, config, logs, terminal, components, serverEvents, link, extensions, marketplace, restart, serverMarketplace, notifications, updates, dependencies,
 };
