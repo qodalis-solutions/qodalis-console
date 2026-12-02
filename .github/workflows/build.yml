@@ -16,16 +16,19 @@ jobs:
           node-version: 22
           cache: npm
       - run: npm ci
-      # Lints the dashboard and the portal (one ESLint config at the root)
+      # Lints the Console and the portal (one ESLint config at the root)
       - run: npm run lint
-      - name: Test (dashboard)
+      - name: Test (Console)
         run: npm test
       - name: Test (portal)
         run: npm test -w portal
-      - name: Build (dashboard)
+      - name: Build (Console)
         run: npm run build
       - name: Build (portal)
         run: npm run build -w portal
-      # The kit's own tests run with the dashboard's (kit/src); here its package and the example extension
+      # The kit's own tests run with the Console's (kit/src); here its package and the example extension
       - name: Build (kit)
         run: npm run build -w kit && npm run build:example -w kit && npm run build -w modules
+      # The packages under their names from before the rename (what publish.yml publishes with --publish)
+      - name: Old-name packages (dry run)
+        run: node scripts/publish-legacy.mjs
