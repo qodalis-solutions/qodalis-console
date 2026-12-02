@@ -4,12 +4,12 @@ export function pluginPath(id: string): string {
 }
 
 /** The Plugins page's tabs, kept in the URL (`/plugins?tab=marketplace`). */
-export type PluginsTab = 'installed' | 'marketplace' | 'updates';
+export type PluginsTab = 'installed' | 'marketplace' | 'updates' | 'dependencies';
 
-/** The Plugins page's tab from the URL's `tab` (Installed unless `marketplace` or `updates`). */
+/** The Plugins page's tab from the URL's `tab` (Installed unless `marketplace`, `updates` or `dependencies`). */
 export function pluginsTab(params: URLSearchParams): PluginsTab {
   const tab = params.get('tab');
-  return tab === 'marketplace' || tab === 'updates' ? tab : 'installed';
+  return tab === 'marketplace' || tab === 'updates' || tab === 'dependencies' ? tab : 'installed';
 }
 
 /** Navigation state the Plugins page reads: the title of a page that was removed while it was open. */

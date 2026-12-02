@@ -75,6 +75,10 @@ interface Server {
   permissions: string[];
   restart: () => Response;
   action: (method: string, url: string, body?: string) => Response | Promise<Response>;
+  /** Answers GET /plan (404 without: a server without dependencies). */
+  plan?: (url: string) => Response;
+  /** Answers GET /api/v1/qcli/plugins/dependencies (404 without). */
+  graph?: () => Response;
   requests: Array<{ method: string; url: string; body?: string }>;
 }
 
@@ -114,6 +118,8 @@ beforeEach(() => {
       return json([]);
     }
     if (method !== 'GET' && path.startsWith(`${API}/installed`)) return server.action(method, url, init?.body as string | undefined);
+    if (path === `${API}/plan`) return server.plan ? server.plan(url) : json({ error: 'not found' }, 404);
+    if (path === '/api/v1/qcli/plugins/dependencies') return server.graph ? server.graph() : json({ error: 'Plugin not found' }, 404);
     if (path === API) return server.info();
     if (path === `${API}/plugins`) return server.list ? server.list() : json({ items: server.items, total: server.items.length, page: 1, pageSize: 20 });
     if (path.startsWith(`${API}/plugins/`)) return server.details(decodeURIComponent(path.slice(`${API}/plugins/`.length)));
@@ -838,5 +844,185 @@ describe('Server plugins: opened on one plugin', () => {
     renderPage('/plugins?tab=marketplace&kind=server&q=jobs');
     expect((await screen.findByRole('searchbox', { name: 'Search server plugins' }) as HTMLInputElement).value).toBe('jobs');
     await waitFor(() => expect(requests('GET', '/server/marketplace/plugins?').some(r => new URL(r.url, 'http://x').searchParams.get('query') === 'jobs')).toBe(true));
+  });
+});
+
+describe('Server plugins: dependencies', () => {
+  const PLAN = {
+    action: 'install', ok: true, plugin: { name: 'weather', version: '1.1.0' },
+    install: [{ name: 'geo', package: '@qodalis/cli-server-plugin-geo', version: '2.0.0', range: '>=2', requiredBy: ['weather'] }],
+    update: [{ name: 'maps', package: '@qodalis/cli-server-plugin-maps', from: '1.0.0', version: '1.1.0', range: '>=1.1', requiredBy: ['weather'] }],
+    satisfied: [{ name: 'users', version: '1.0.0-beta.35', range: '*', source: 'code' }],
+    optional: [{ name: 'search', range: '*', installed: false }],
+    capabilities: [{ capability: 'messaging.email', providedBy: ['mailer'] }],
+    conflicts: [], dependents: [],
+  };
+
+  it('lists what an install brings with it and sends dependencies: true', async () => {
+    server.plan = () => json(PLAN);
+    server.action = () => json({ name: 'weather', version: '1.1.0', status: 'pending', restartRequired: true, installed: [{ name: 'geo', version: '2.0.0' }, { name: 'weather', version: '1.1.0' }] }, 202);
+    renderPage();
+    await sessionLoaded();
+    fireEvent.click((await findCard('Weather')).getByRole('button', { name: 'Install' }));
+    const dialog = await screen.findByRole('dialog');
+    expect(requests('GET', `${API}/plan?action=install&name=weather&version=1.1.0`)).toHaveLength(1);
+    expect(within(within(dialog).getByTestId('plan-install')).getByText('geo')).toBeTruthy();
+    expect(within(dialog).getByTestId('plan-install').textContent).toContain('required by weather');
+    expect(within(dialog).getByTestId('plan-update').textContent).toContain('v1.0.0 → v1.1.0');
+    expect(within(dialog).getByTestId('plan-satisfied').textContent).toContain('needs any version');
+    expect(within(dialog).getByTestId('plan-capabilities').textContent).toContain('provided by mailer');
+    expect(within(dialog).getByTestId('plan-optional').textContent).toContain('not installed');
+
+    fireEvent.click(within(dialog).getByRole('button', { name: 'Install' }));
+    expect(await screen.findByText('Weather 1.1.0 installed, with geo 2.0.0.')).toBeTruthy();
+    expect(JSON.parse(requests('POST', `${API}/installed`)[0].body!)).toEqual({ name: 'weather', dependencies: true });
+  });
+
+  it('explains conflicts and disables Install', async () => {
+    server.plan = () => json({
+      ...PLAN, ok: false, install: [], update: [],
+      conflicts: [
+        { id: 'geo', kind: 'requires', reason: 'incompatible', range: '>=2', found: '1.0.0', message: 'geo 1.0.0 is added in code' },
+        { id: 'contacts', kind: 'requires', reason: 'missing' },
+      ],
+    });
+    renderPage();
+    await sessionLoaded();
+    fireEvent.click((await findCard('Weather')).getByRole('button', { name: 'Install' }));
+    const dialog = await screen.findByRole('dialog');
+    const conflicts = within(dialog).getByTestId('plan-conflicts');
+    expect(within(conflicts).getByText('geo 1.0.0 is here, >=2 is needed')).toBeTruthy();
+    expect(within(conflicts).getByText('geo 1.0.0 is added in code')).toBeTruthy();
+    expect(within(conflicts).getByText('contacts is not in the marketplace')).toBeTruthy();
+    expect(within(dialog).getByRole('alert').textContent).toBe('Weather cannot be installed until these are resolved.');
+    const install = within(dialog).getByRole('button', { name: 'Install' }) as HTMLButtonElement;
+    expect(install.disabled).toBe(true);
+    fireEvent.click(install);
+    expect(requests('POST', `${API}/installed`)).toHaveLength(0);
+  });
+
+  it('lists the dependents of a remove and removes only with Remove anyway (force)', async () => {
+    server.items = [JOBS];
+    server.plan = url => json({ action: new URL(url, 'http://x').searchParams.get('action'), ok: false, plugin: { name: 'jobs' }, dependents: [{ name: 'reports', version: '1.0.0', range: '>=1.0' }] });
+    server.action = () => json({ ...INSTALLED[0], status: 'removed', restartRequired: true }, 202);
+    renderPage();
+    await sessionLoaded();
+    fireEvent.click((await findCard('Jobs')).getByRole('button', { name: 'Remove' }));
+    const dialog = await screen.findByRole('dialog');
+    expect(requests('GET', `${API}/plan?action=remove&name=jobs`)).toHaveLength(1);
+    const dependents = within(dialog).getByTestId('plan-dependents');
+    expect(within(dependents).getByText('These plugins require it')).toBeTruthy();
+    expect(dependents.textContent).toContain('reports v1.0.0 · needs >=1.0');
+    expect(within(dialog).queryByRole('button', { name: 'Remove' })).toBeNull();
+    fireEvent.click(within(dialog).getByRole('button', { name: 'Remove anyway' }));
+    expect(await screen.findByText('Jobs removed.')).toBeTruthy();
+    expect(requests('DELETE', `${API}/installed/jobs?force=true`)).toHaveLength(1);
+  });
+
+  it('updates past dependents the new version breaks only with Update anyway (force)', async () => {
+    server.items = [JOBS];
+    server.plan = () => json({
+      action: 'update', ok: false, plugin: { name: 'jobs', version: '1.1.0' },
+      conflicts: [{ id: 'reports', kind: 'requires', reason: 'breaks-dependent', range: '<1.1' }],
+      dependents: [{ name: 'reports', range: '<1.1' }],
+    });
+    server.action = () => json({ ...INSTALLED[0], version: '1.1.0', status: 'pending', restartRequired: true, changed: true }, 202);
+    renderPage();
+    await sessionLoaded();
+    fireEvent.click((await findCard('Jobs')).getByRole('button', { name: 'Update' }));
+    const dialog = await screen.findByRole('dialog');
+    expect(within(dialog).getByText('Plugins that need the current version')).toBeTruthy();
+    expect(within(dialog).getByText('reports needs <1.1')).toBeTruthy();
+    expect(within(dialog).queryByRole('button', { name: 'Update' })).toBeNull();
+    fireEvent.click(within(dialog).getByRole('button', { name: 'Update anyway' }));
+    expect(await screen.findByText('Jobs updated to 1.1.0.')).toBeTruthy();
+    expect(JSON.parse(requests('PUT', `${API}/installed/jobs`)[0].body!)).toEqual({ force: true });
+  });
+
+  it('blocks an update whose new requirements conflict', async () => {
+    server.items = [JOBS];
+    server.plan = () => json({ action: 'update', ok: false, plugin: { name: 'jobs' }, conflicts: [{ id: 'queue', reason: 'capability' }] });
+    renderPage();
+    await sessionLoaded();
+    fireEvent.click((await findCard('Jobs')).getByRole('button', { name: 'Update' }));
+    const dialog = await screen.findByRole('dialog');
+    expect(within(dialog).getByText('No plugin here provides queue')).toBeTruthy();
+    expect((within(dialog).getByRole('button', { name: 'Update' }) as HTMLButtonElement).disabled).toBe(true);
+    expect(within(dialog).queryByRole('button', { name: 'Update anyway' })).toBeNull();
+  });
+
+  it('still asks when the plan fails, and the server checks again', async () => {
+    server.plan = () => json({ error: 'marketplace unreachable' }, 500);
+    renderPage();
+    await sessionLoaded();
+    fireEvent.click((await findCard('Weather')).getByRole('button', { name: 'Install' }));
+    const dialog = await screen.findByRole('dialog');
+    expect(within(dialog).getByTestId('plan-error').textContent).toContain('marketplace unreachable');
+    expect((within(dialog).getByRole('button', { name: 'Install' }) as HTMLButtonElement).disabled).toBe(false);
+  });
+
+  it('says what a 409 with a dependency code means', async () => {
+    server.items = [JOBS];
+    server.action = () => json({ error: 'jobs is required by reports', code: 'has-dependents', dependents: ['reports'] }, 409);
+    renderPage();
+    await confirmAction('Jobs', 'Remove');
+    const failure = await screen.findByTestId('action-failure');
+    expect(within(failure).getByText('Other plugins require it. Remove them first, or remove it anyway.')).toBeTruthy();
+  });
+
+  it('shows Requires, Optional and Provides of the chosen version in the details', async () => {
+    server.details = () => json({
+      ...WEATHER, readme: '',
+      versions: [
+        { version: '1.1.0', platform: 'node', requires: { geo: '>=2', users: 'before:*' }, requiresCapability: ['messaging.email'], optional: { search: '*' }, provides: ['weather', 'forecast'] },
+        { version: '1.0.0', platform: 'node', requires: {}, provides: [] },
+      ],
+    });
+    renderPage();
+    fireEvent.click((await findCard('Weather')).getByRole('button', { name: 'Details of Weather' }));
+    const dialog = await screen.findByRole('dialog');
+    const requires = await within(dialog).findByTestId('version-requires');
+    expect(requires.textContent).toContain('geo>=2');
+    expect(requires.textContent).toContain('usersany version· loads before it');
+    expect(requires.textContent).toContain('capability messaging.email');
+    expect(within(dialog).getByTestId('version-optional').textContent).toContain('searchany version');
+    expect(within(dialog).getByTestId('version-provides').textContent).toBe('Providesweatherforecast');
+
+    fireEvent.change(within(dialog).getByRole('combobox', { name: 'Of version' }), { target: { value: '1.0.0' } });
+    expect(within(dialog).getByTestId('version-no-dependencies').textContent).toBe('This version needs no other plugins.');
+  });
+
+  it('shows no dependencies from a marketplace that does not record them', async () => {
+    server.details = () => json({ ...WEATHER, readme: '', versions: [{ version: '1.1.0', platform: 'node' }] });
+    renderPage();
+    fireEvent.click((await findCard('Weather')).getByRole('button', { name: 'Details of Weather' }));
+    const dialog = await screen.findByRole('dialog');
+    await within(dialog).findByTestId('platform-package');
+    expect(within(dialog).queryByText('Dependencies')).toBeNull();
+  });
+
+  it('shows Needs other plugins on an installed card, with Install missing from the marketplace', async () => {
+    server.installed = [{
+      name: 'reports', package: '@qodalis/cli-server-plugin-reports', version: '1.0.0', title: 'Reports', status: 'needs-dependencies', loadedVersion: null,
+      dependencies: [
+        { kind: 'requires', id: 'weather', range: '>=1', status: 'missing' },
+        { kind: 'requires', id: 'jobs', range: '>=2', status: 'incompatible', version: '1.0.0' },
+      ],
+    }];
+    server.details = name => (name === 'weather' ? json({ ...WEATHER, readme: '', versions: [] }) : json({ error: 'not found' }, 404));
+    server.action = () => json({ name: 'weather', version: '1.1.0', status: 'pending', restartRequired: true }, 202);
+    renderPage('/plugins');
+    await sessionLoaded();
+    const reports = await findCard('Reports');
+    expect(reports.getByTestId('load-status').textContent).toBe('Needs other plugins');
+    const notice = reports.getByTestId('needs-dependencies');
+    expect(within(notice).getByText('weather >=1 (missing)')).toBeTruthy();
+    expect(within(notice).getByText('jobs >=2 (found 1.0.0, needs >=2)')).toBeTruthy();
+    fireEvent.click(await within(notice).findByRole('button', { name: 'Install the plugins Reports needs' }));
+    const dialog = await screen.findByRole('dialog');
+    expect(within(dialog).getByText('Install Weather on the server?')).toBeTruthy();
+    fireEvent.click(within(dialog).getByRole('button', { name: 'Install' }));
+    await waitFor(() => expect(requests('POST', `${API}/installed`)).toHaveLength(1));
+    expect(JSON.parse(requests('POST', `${API}/installed`)[0].body!)).toEqual({ name: 'weather' });
   });
 });
