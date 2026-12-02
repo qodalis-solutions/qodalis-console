@@ -1,19 +1,19 @@
 import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import { useNavigate } from 'react-router';
-import type { DashboardExtensionContext, DashboardExtensionInfo, DashboardTheme } from '@qodalis/cli-server-dashboard-kit';
+import type { ConsoleExtensionContext, ConsoleExtensionInfo, ConsoleTheme } from '@qodalis/cli-server-dashboard-kit';
 import { useConfirm } from '../../components/useConfirm';
 import { extensionPath } from '../../components/navItems';
 import { useExtensions } from '../../context/ExtensionsContext';
 import { useOptionalWebSocket } from '../../context/WebSocketContext';
 import { useI18n } from '../../i18n';
-import { DASHBOARD_PLUGINS_PROVIDER } from '../../api/marketplace';
+import { isConsolePluginsProvider } from '../../api/consoleCompat';
 import { extensionTitle } from '../../components/navItems';
 import { apiBase, extensionFetch } from './extensionFetch';
 import { createExtensionConfig, isMarketplaceExtension } from './extensionConfig';
 import { useDocumentTheme } from './useDocumentTheme';
 
 interface Listeners {
-  theme: Set<(theme: DashboardTheme) => void>;
+  theme: Set<(theme: ConsoleTheme) => void>;
   language: Set<(language: string) => void>;
   path: Set<(path: string) => void>;
 }
@@ -37,8 +37,8 @@ const NO_EVENTS = () => () => {};
  * `{}` and a notice), which then follow `config:changed` of its section live (`onConfigChange`). Built-in extensions
  * get `config: undefined` at once.
  */
-export function useExtensionHost(extension: DashboardExtensionInfo, path: string): {
-  context: DashboardExtensionContext;
+export function useExtensionHost(extension: ConsoleExtensionInfo, path: string): {
+  context: ConsoleExtensionContext;
   overlays: ReactNode;
   ready: () => Promise<void>;
 } {
@@ -82,11 +82,11 @@ export function useExtensionHost(extension: DashboardExtensionInfo, path: string
   useEffect(() => {
     if (!isMarketplaceExtension(extension)) return;
     return subscribeEvents('config:changed', event => {
-      if (event.provider === DASHBOARD_PLUGINS_PROVIDER && event.section === extension.id) void config.reload();
+      if (isConsolePluginsProvider(event.provider) && event.section === extension.id) void config.reload();
     });
   }, [extension, config, subscribeEvents]);
 
-  const context = useMemo((): DashboardExtensionContext => {
+  const context = useMemo((): ConsoleExtensionContext => {
     const subscribe = <K extends keyof Listeners>(kind: K) =>
       (listener: Listener<K>) => {
         const set = listeners[kind] as Set<Listener<K>>;
@@ -119,7 +119,9 @@ export function useExtensionHost(extension: DashboardExtensionInfo, path: string
           confirmLabel: options.confirmText,
           tone: options.danger ? 'danger' : 'default',
         }),
-      dashboardVersion: __DASHBOARD_VERSION__,
+      consoleVersion: __CONSOLE_VERSION__,
+      // Read by extensions built against the old kit (before the rename to Qodalis Console)
+      dashboardVersion: __CONSOLE_VERSION__,
       apiVersion: 1,
     };
   }, [extension, listeners, config]);

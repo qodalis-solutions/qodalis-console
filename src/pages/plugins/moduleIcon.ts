@@ -45,7 +45,15 @@ const KNOWN_ICONS: Record<string, string> = {
 };
 
 /** The package prefixes of the three servers, dropped before the lookup. */
-const PREFIXES = [/^@[^/]+\//, /^qodalis\.cli\.plugin\./, /^qodalis-cli-server-plugin-/, /^cli-server-plugin-/];
+const PREFIXES = [
+  /^@[^/]+\//,
+  /^qodalis\.cli\.plugin\./,
+  /^qodalis-cli-server-plugin-/,
+  /^cli-server-plugin-/,
+  // The official Console modules, new and old names
+  /^console-module-/,
+  /^cli-dashboard-module-/,
+];
 
 /**
  * A package or module name reduced to its lookup key: lower case, without the package prefix and separators

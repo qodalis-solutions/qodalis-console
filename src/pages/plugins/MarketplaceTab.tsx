@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useState } from 'react';
 import { useSearchParams } from 'react-router';
 import { Badge, ButtonGroup, DEFAULT_PAGE_SIZE, EmptyState, ErrorState, Pagination, Spinner, Tooltip } from '@qodalis/cli-server-dashboard-kit';
-import { INSTALL_PERMISSION, getMarketplaceInfo, searchMarketplace } from '../../api/marketplace';
+import { canInstallConsolePlugins, getMarketplaceInfo, searchMarketplace } from '../../api/marketplace';
 import { useExtensions } from '../../context/ExtensionsContext';
 import { useApi, type AsyncResult } from '../../hooks/useApi';
 import { useI18n } from '../../i18n';
@@ -119,7 +119,7 @@ function MarketplaceList({ info }: { info: MarketplaceInfo }) {
   const { t } = useI18n();
   const { hasPermission } = useExtensions();
   const reason = useMarketplaceErrorText();
-  const canInstall = hasPermission(INSTALL_PERMISSION);
+  const canInstall = canInstallConsolePlugins(hasPermission);
   const [search, setSearch] = useState('');
   const [query, setQuery] = useState('');
   const [page, setPage] = useState(0);
@@ -207,7 +207,7 @@ function MarketplaceList({ info }: { info: MarketplaceInfo }) {
 }
 
 /** The dashboard plugins of the Marketplace tab; a note on servers that have no marketplace. */
-function DashboardMarketplace({ info }: { info: AsyncResult<MarketplaceInfo | null> }) {
+function ConsolePluginsMarketplace({ info }: { info: AsyncResult<MarketplaceInfo | null> }) {
   const { t } = useI18n();
   const reason = useMarketplaceErrorText();
 
@@ -225,8 +225,8 @@ function DashboardMarketplace({ info }: { info: AsyncResult<MarketplaceInfo | nu
   return <MarketplaceList info={info.data} />;
 }
 
-const KINDS: ReadonlyArray<{ id: MarketplaceKind; label: 'serverMarketplace.kindDashboard' | 'serverMarketplace.kindServer' }> = [
-  { id: 'dashboard', label: 'serverMarketplace.kindDashboard' },
+const KINDS: ReadonlyArray<{ id: MarketplaceKind; label: 'serverMarketplace.kindConsole' | 'serverMarketplace.kindServer' }> = [
+  { id: 'console', label: 'serverMarketplace.kindConsole' },
   { id: 'server', label: 'serverMarketplace.kindServer' },
 ];
 
@@ -242,7 +242,7 @@ export default function MarketplaceTab() {
   const site = marketplaceSite(info.data?.marketplaceUrl, kind);
   const select = (next: MarketplaceKind) => setParams(prev => {
     const query = new URLSearchParams(prev);
-    if (next === 'dashboard') query.delete('kind');
+    if (next === 'console') query.delete('kind');
     else query.set('kind', next);
     return query;
   }, { replace: true });
@@ -266,7 +266,7 @@ export default function MarketplaceTab() {
           </a>
         )}
       </div>
-      {kind === 'server' ? <ServerMarketplaceTab /> : <DashboardMarketplace info={info} />}
+      {kind === 'server' ? <ServerMarketplaceTab /> : <ConsolePluginsMarketplace info={info} />}
     </div>
   );
 }

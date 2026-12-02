@@ -55,7 +55,7 @@ beforeEach(() => {
     switch (path) {
       case '/api/v1/qcli/auth/mode': return json({ mode: 'password' });
       case '/api/v1/qcli/auth/me': return json({ username: 'root', authenticatedAt: '' });
-      case '/api/v1/qcli/dashboard/extensions': return json({ extensions: [] });
+      case '/api/v1/qcli/console/extensions': return json({ extensions: [] });
       case '/api/v1/qcli/sessions/current': return json({ user: { id: 'u1', name: 'root' }, permissions });
       case '/api/v1/qcli/plugins': return json([]);
       case '/api/v1/qcli/plugins/installed': return json([]);
@@ -63,7 +63,7 @@ beforeEach(() => {
       case '/api/v1/qcli/updates/check': return json(checked);
       case '/api/v1/qcli/server/marketplace/installed/weather':
         return json({ name: 'weather', package: '@qodalis/cli-server-plugin-weather', version: '1.2.0', status: 'pending', restartRequired: true, changed: true }, 202);
-      case '/api/v1/qcli/dashboard/marketplace/installed/%40acme%2Fcli-dashboard-tickets':
+      case '/api/v1/qcli/console/marketplace/installed/%40acme%2Fcli-dashboard-tickets':
         return json({ plugin: { name: '@acme/cli-dashboard-tickets', version: '1.1.0', title: 'Tickets', id: 'tickets' }, changed: true, previousVersion: '1.0.0', configDropped: [] });
       default: return json({ error: 'not found' }, 404);
     }
@@ -163,9 +163,30 @@ describe('Plugins → Updates', () => {
     fireEvent.click(within(confirm).getByRole('button', { name: 'Update all' }));
     await waitFor(() => expect(screen.getByTestId('restart-notice').textContent).toContain('Updated 2 plugins.'));
     expect(requests.filter(r => r.method === 'PUT').map(r => r.url)).toEqual([
-      '/api/v1/qcli/dashboard/marketplace/installed/%40acme%2Fcli-dashboard-tickets',
+      '/api/v1/qcli/console/marketplace/installed/%40acme%2Fcli-dashboard-tickets',
       '/api/v1/qcli/server/marketplace/installed/weather',
     ]);
+  });
+
+  it.each([
+    ['an old server: dashboardPlugins, kind dashboard, dashboard:install', 'old', ['admin:access', 'updates:read', 'dashboard:install']],
+    ['a new server: consolePlugins (and dashboardPlugins), kind console, console:install', 'new', ['admin:access', 'updates:read', 'console:install']],
+  ])('updates a Console plugin from %s', async (_, shape, held) => {
+    permissions = held as string[];
+    const tickets = (kind: string) => item({ kind, name: '@acme/cli-dashboard-tickets', package: '@acme/cli-dashboard-tickets', title: 'Tickets', current: '1.0.0', latest: '1.1.0' });
+    updates = shape === 'old'
+      ? { ...full(), serverPlugins: [], codePlugins: [], count: 1 }
+      : { ...full(), consolePlugins: [tickets('console')], dashboardPlugins: [tickets('dashboard')], serverPlugins: [], codePlugins: [], count: 1 };
+    renderPage();
+    await screen.findByTestId('updates-tab');
+    const cards = screen.getAllByTestId('update-card');
+    expect(cards.map(c => c.getAttribute('aria-label'))).toEqual(['Tickets']);
+    fireEvent.click(await within(cards[0]).findByRole('button', { name: 'Update' }));
+    const confirm = await screen.findByRole('dialog');
+    fireEvent.click(within(confirm).getByRole('button', { name: 'Update' }));
+    await waitFor(() => expect(requests.filter(r => r.method === 'PUT').map(r => r.url)).toEqual([
+      '/api/v1/qcli/console/marketplace/installed/%40acme%2Fcli-dashboard-tickets',
+    ]));
   });
 
   it('without the install permissions: no Update buttons, still the commands', async () => {

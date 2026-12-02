@@ -2,7 +2,7 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { act, cleanup, fireEvent, render, screen, waitFor, within } from '@testing-library/react';
 import { MemoryRouter } from 'react-router';
-import type { DashboardExtension } from '@qodalis/cli-server-dashboard-kit';
+import type { ConsoleExtension } from '@qodalis/cli-server-dashboard-kit';
 import OverviewPage from './OverviewPage';
 import { loadExtension } from '../extension/loadExtension';
 import { AuthProvider } from '../../context/AuthContext';
@@ -50,7 +50,7 @@ beforeEach(() => {
   answers = {
     '/api/v1/qcli/auth/mode': () => json({ mode: 'password' }),
     '/api/v1/qcli/auth/me': () => json({ username: 'root', authenticatedAt: '' }),
-    '/api/v1/qcli/dashboard/extensions': () => json({ extensions: [] }),
+    '/api/v1/qcli/console/extensions': () => json({ extensions: [] }),
     '/api/v1/qcli/sessions/current': () => json({ user: { id: 'u1', name: 'root' }, permissions: ['*'] }),
     '/api/v1/qcli/sessions/ws-ticket': () => json({ error: 'not found' }, 404),
     '/api/v1/qcli/status': () => json(STATUS),
@@ -147,11 +147,11 @@ describe('Overview loading', () => {
 
   it('shows "All clear" only once every module has answered its attention check', async () => {
     let answerAttention!: (items: []) => void;
-    const module: DashboardExtension = {
+    const module: ConsoleExtension = {
       mount: () => {},
       overview: { attention: () => new Promise(resolve => { answerAttention = resolve; }) },
     };
-    answers['/api/v1/qcli/dashboard/extensions'] = () => json({ extensions: [JOBS] });
+    answers['/api/v1/qcli/console/extensions'] = () => json({ extensions: [JOBS] });
     vi.mocked(loadExtension).mockResolvedValue(module);
     renderOverview();
 
@@ -165,7 +165,7 @@ describe('Overview loading', () => {
 
   it("holds a module card's place until the module has mounted it", async () => {
     let finishMount!: () => void;
-    const module: DashboardExtension = {
+    const module: ConsoleExtension = {
       mount: () => {},
       overview: {
         cards: [{
@@ -174,7 +174,7 @@ describe('Overview loading', () => {
         }],
       },
     };
-    answers['/api/v1/qcli/dashboard/extensions'] = () => json({ extensions: [JOBS] });
+    answers['/api/v1/qcli/console/extensions'] = () => json({ extensions: [JOBS] });
     vi.mocked(loadExtension).mockResolvedValue(module);
     renderOverview();
 
@@ -282,9 +282,9 @@ describe('Overview server information: Restart server', () => {
 describe('Overview versions', () => {
   it("shows the dashboard's own version next to the server's", async () => {
     renderOverview();
-    const row = (await screen.findByTestId('dashboard-version')).closest('div')!;
+    const row = (await screen.findByTestId('console-version')).closest('div')!;
     expect(row.textContent).toContain('Dashboard');
-    expect(row.textContent).toContain(__DASHBOARD_VERSION__);
-    expect(__DASHBOARD_VERSION__).toMatch(/^\d+\.\d+\.\d+/);
+    expect(row.textContent).toContain(__CONSOLE_VERSION__);
+    expect(__CONSOLE_VERSION__).toMatch(/^\d+\.\d+\.\d+/);
   });
 });

@@ -1,4 +1,4 @@
-import type { DashboardPluginConfigEntry } from '@qodalis/cli-server-dashboard-kit';
+import type { ConsolePluginConfigEntry } from '@qodalis/cli-server-dashboard-kit';
 
 // POST /api/v1/qcli/auth/login
 export interface AuthLoginRequest {
@@ -685,8 +685,8 @@ export type MarketplaceInstallPolicy = 'verified' | 'listed' | 'off';
 export interface MarketplaceInfo {
   marketplaceUrl: string;
   install: MarketplaceInstallPolicy;
-  /** The dashboard extension API the server offers plugins. */
-  dashboardApi: number;
+  /** The Console extension API the server offers plugins (`consoleApi`, or `dashboardApi` from older servers). */
+  consoleApi: number;
 }
 
 export interface MarketplacePublisher {
@@ -718,12 +718,13 @@ export interface MarketplaceFile {
  * A setting a dashboard plugin declares (`qodalis.config.entries` of its package.json, the config providers' entry
  * model without `secret`); installed, it is an entry of the `dashboard-plugins` provider's section for the plugin.
  */
-export type MarketplaceConfigEntry = DashboardPluginConfigEntry;
+export type MarketplaceConfigEntry = ConsolePluginConfigEntry;
 
 export interface MarketplaceVersionInfo {
   version: string;
   publishedAt?: string;
-  dashboardApi?: number;
+  /** `consoleApi`, or `dashboardApi` from older servers and marketplaces. */
+  consoleApi?: number;
   files: MarketplaceFile[];
   deprecated?: string;
   /** The version's settings; none when it declares no `qodalis.config`. */
@@ -1034,7 +1035,8 @@ export interface NotificationList {
 
 // GET /api/v1/qcli/updates
 export interface UpdateItem {
-  kind: 'dashboard' | 'server' | 'core';
+  /** `console`: a Console plugin (servers send `dashboard`, read as `console`). */
+  kind: 'console' | 'server' | 'core';
   /** The marketplace name (the update routes' key). */
   name: string;
   /** This server's package. */
@@ -1059,7 +1061,8 @@ export interface UpdatesResult {
   /** What did not answer in the last check. */
   error?: string;
   server: UpdateItem | null;
-  dashboardPlugins: UpdateItem[];
+  /** `consolePlugins`, or `dashboardPlugins` from servers before the rename. */
+  consolePlugins: UpdateItem[];
   serverPlugins: UpdateItem[];
   codePlugins: UpdateItem[];
   count: number;

@@ -3,7 +3,9 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { useEffect } from 'react';
 import { act, cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react';
 import { MemoryRouter, Route, Routes, useLocation } from 'react-router';
-import type { DashboardExtension, DashboardExtensionContext } from '@qodalis/cli-server-dashboard-kit';
+import type { ConsoleExtension, ConsoleExtensionContext } from '@qodalis/cli-server-dashboard-kit';
+// An extension written against the kit before the rename to Qodalis Console (the deprecated names)
+import { defineExtension, useDashboard, type DashboardExtension, type DashboardExtensionContext } from '@qodalis/cli-server-dashboard-kit';
 import ExtensionPage from './ExtensionPage';
 import { loadExtension } from './loadExtension';
 import { AuthProvider } from '../../context/AuthContext';
@@ -46,7 +48,7 @@ beforeEach(() => {
     requests.push({ url, init });
     if (url.endsWith('/auth/mode')) return json({ mode: 'password' });
     if (url.endsWith('/auth/me')) return json({ username: 'root', authenticatedAt: '' });
-    if (url.endsWith('/dashboard/extensions')) return json(extensions);
+    if (url.endsWith('/console/extensions')) return json(extensions);
     if (url.endsWith('/sessions/current')) return typeof session === 'function' ? session() : session;
     if (url.endsWith('/api/v1/qcli/marketplace/stats')) return json({ plugins: 42 });
     if (url.endsWith('/expired')) return json({ error: 'Unauthorized' }, 401);
@@ -90,8 +92,8 @@ function renderPage(path: string) {
 
 /** An extension recording its mount, context and cleanup. */
 function fakeExtension() {
-  const calls = { contexts: [] as DashboardExtensionContext[], cleanups: 0, paths: [] as string[], themes: [] as string[] };
-  const extension: DashboardExtension = {
+  const calls = { contexts: [] as ConsoleExtensionContext[], cleanups: 0, paths: [] as string[], themes: [] as string[] };
+  const extension: ConsoleExtension = {
     mount(element, context) {
       calls.contexts.push(context);
       element.innerHTML = `<p>mounted ${context.extension.id} for ${context.user.name}</p>`;
@@ -128,7 +130,9 @@ describe('ExtensionPage', () => {
     expect(context.language).toBe('en');
     expect(context.apiBase).toBe(window.location.origin);
     expect(context.apiVersion).toBe(1);
-    expect(typeof context.dashboardVersion).toBe('string');
+    expect(context.consoleVersion).toMatch(/^\d+\.\d+\.\d+/);
+    // Kept for extensions built against the old kit
+    expect(context.dashboardVersion).toBe(context.consoleVersion);
 
     // Its own routing below /x/<id>
     act(() => context.navigate('/log'));
@@ -239,10 +243,10 @@ describe('ExtensionPage', () => {
 describe('extension page loading', () => {
   it('shows one page skeleton while the extensions load, then while the module loads, then the page', async () => {
     let answerExtensions!: () => void;
-    let answerModule!: (module: DashboardExtension) => void;
+    let answerModule!: (module: ConsoleExtension) => void;
     const base = vi.mocked(fetch).getMockImplementation()!;
     vi.stubGlobal('fetch', vi.fn((input: RequestInfo | URL, init?: RequestInit) =>
-      String(input).endsWith('/dashboard/extensions')
+      String(input).endsWith('/console/extensions')
         ? new Promise<Response>(resolve => { answerExtensions = () => resolve(json(extensions)); })
         : base(input, init)));
     vi.mocked(loadExtension).mockImplementation(() => new Promise(resolve => { answerModule = resolve; }));
@@ -262,5 +266,30 @@ describe('extension page loading', () => {
     await act(async () => answerModule({ mount: el => { el.textContent = 'Hello page'; } }));
     expect(await screen.findByText('Hello page')).toBeTruthy();
     expect(screen.queryByRole('status')).toBeNull();
+  });
+});
+
+describe('extensions built against the kit before the rename to Qodalis Console', () => {
+  it('mounts a plain module reading context.dashboardVersion', async () => {
+    const seen: DashboardExtensionContext[] = [];
+    const legacy: DashboardExtension = {
+      mount(element, context) {
+        seen.push(context);
+        element.innerHTML = `<p>old page on ${context.dashboardVersion}</p>`;
+      },
+    };
+    vi.mocked(loadExtension).mockResolvedValue(legacy);
+    renderPage('/x/hello');
+    expect(await screen.findByText(/^old page on \d+\.\d+\.\d+/)).toBeTruthy();
+    expect(seen[0].dashboardVersion).toBe(seen[0].consoleVersion);
+  });
+
+  it('mounts a defineExtension page using useDashboard()', async () => {
+    vi.mocked(loadExtension).mockResolvedValue(defineExtension(() => {
+      const { user, dashboardVersion, extension } = useDashboard();
+      return <p>{`${extension.id} for ${user.name} on ${dashboardVersion ? 'a version' : 'nothing'}`}</p>;
+    }));
+    renderPage('/x/hello');
+    expect(await screen.findByText('hello for root on a version')).toBeTruthy();
   });
 });

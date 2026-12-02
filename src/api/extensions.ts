@@ -1,16 +1,17 @@
-import type { DashboardExtensionInfo } from '@qodalis/cli-server-dashboard-kit';
+import type { ConsoleExtensionInfo } from '@qodalis/cli-server-dashboard-kit';
 import { apiFetch, ApiError } from './client';
+import { consoleFetch } from './consoleCompat';
 
 /**
- * The pages plugins add to the dashboard (`GET /api/v1/qcli/dashboard/extensions`, docs/extensions.md).
- * Servers before the endpoint answer 404: no extensions. Entries without an id, a title or an entry are dropped.
+ * The pages plugins add to the Console (`GET /api/v1/qcli/console/extensions`, `/api/v1/qcli/dashboard/extensions` on
+ * servers before the rename; docs/extensions.md). Servers before the endpoint answer 404: no extensions. Entries without an id, a title or an entry are dropped.
  */
-export async function getDashboardExtensions(): Promise<DashboardExtensionInfo[]> {
+export async function getConsoleExtensions(): Promise<ConsoleExtensionInfo[]> {
   try {
-    const res = await apiFetch<{ extensions?: unknown }>('/api/v1/qcli/dashboard/extensions', { quiet: true });
+    const res = await consoleFetch<{ extensions?: unknown }>('/extensions', { quiet: true });
     const list = Array.isArray(res?.extensions) ? res.extensions : [];
     return list.filter(
-      (e): e is DashboardExtensionInfo =>
+      (e): e is ConsoleExtensionInfo =>
         !!e && typeof e.id === 'string' && typeof e.title === 'string' && typeof e.entry === 'string',
     );
   } catch (err) {

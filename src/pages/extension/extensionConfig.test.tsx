@@ -5,9 +5,9 @@ import { MemoryRouter, Route, Routes } from 'react-router';
 import {
   defineExtension,
   useExtensionConfig,
-  type DashboardExtension,
-  type DashboardExtensionConfig,
-  type DashboardExtensionContext,
+  type ConsoleExtension,
+  type ConsoleExtensionConfig,
+  type ConsoleExtensionContext,
 } from '@qodalis/cli-server-dashboard-kit';
 import ExtensionPage from './ExtensionPage';
 import { loadExtension } from './loadExtension';
@@ -23,7 +23,7 @@ vi.mock('./loadExtension', async original => ({
   loadExtension: vi.fn(),
 }));
 
-const API = '/api/v1/qcli/dashboard/marketplace';
+const API = '/api/v1/qcli/console/marketplace';
 const KANBAN = { id: 'kanban', title: 'Kanban', entry: '/qcli/modules/kanban/extension.js', source: 'marketplace', package: '@acme/dashboard-kanban' };
 const JOBS = { id: 'jobs', title: 'Jobs', entry: '/qcli/modules/jobs/extension.js' };
 
@@ -46,7 +46,7 @@ beforeEach(() => {
     if (url.endsWith('/auth/me')) return json({ username: 'root', authenticatedAt: '' });
     if (url.endsWith('/sessions/ws-ticket')) return new Response('', { status: 404 });
     if (url.endsWith('/sessions/current')) return json({ user: { id: 'u1', name: 'root' }, permissions: ['*'] });
-    if (url.endsWith('/dashboard/extensions')) return json({ extensions });
+    if (url.endsWith('/console/extensions')) return json({ extensions });
     if (url.endsWith('/config') && url.startsWith(`${API}/installed/`)) return config();
     if (url === `${API}/installed`) return json([]);
     return json({ error: 'not found' }, 404);
@@ -80,8 +80,8 @@ function renderPage(path: string) {
 
 /** An extension recording the config it mounted with and every onConfigChange. */
 function recordingExtension() {
-  const seen = { mounted: [] as Array<DashboardExtensionConfig | undefined>, changes: [] as DashboardExtensionConfig[], context: null as DashboardExtensionContext | null };
-  const extension: DashboardExtension = {
+  const seen = { mounted: [] as Array<ConsoleExtensionConfig | undefined>, changes: [] as ConsoleExtensionConfig[], context: null as ConsoleExtensionContext | null };
+  const extension: ConsoleExtension = {
     mount(element, context) {
       seen.context = context;
       seen.mounted.push(context.config);
@@ -151,6 +151,14 @@ describe('a marketplace extension’s settings', () => {
     act(() => socket.emit({ type: 'config:changed', provider: 'dashboard-plugins', section: 'kanban', keys: ['mode'], version: 'v3' }));
     await waitFor(() => expect(configRequests()).toHaveLength(3));
     expect(seen.changes).toHaveLength(1);
+
+    // Servers after the rename name the provider console-plugins (older ones dashboard-plugins, above)
+    act(() => socket.emit({ type: 'config:changed', provider: 'console-plugins', section: 'jobs', keys: ['x'], version: 'v4' }));
+    expect(configRequests()).toHaveLength(3);
+    config = () => json({ values: { refreshSeconds: 9, mode: 'full' }, version: 'v4' });
+    act(() => socket.emit({ type: 'config:changed', provider: 'console-plugins', section: 'kanban', keys: ['refreshSeconds'], version: 'v4' }));
+    await waitFor(() => expect(seen.changes).toEqual([{ refreshSeconds: 5, mode: 'full' }, { refreshSeconds: 9, mode: 'full' }]));
+    expect(configRequests()).toHaveLength(4);
   });
 
   it('render again through useExtensionConfig() of a defineExtension page', async () => {

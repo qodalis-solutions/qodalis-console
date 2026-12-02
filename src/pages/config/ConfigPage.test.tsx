@@ -891,6 +891,19 @@ describe('ConfigPage: a link to one section (?section=)', () => {
     expect(screen.getByRole('button', { name: /Dashboard plugins/ }).getAttribute('aria-current')).toBe('page');
   });
 
+  it.each([
+    ['an old server (dashboard-plugins) opened as console-plugins', 'dashboard-plugins', 'console-plugins'],
+    ['a new server (console-plugins) opened as dashboard-plugins', 'console-plugins', 'dashboard-plugins'],
+  ])('opens the Console plugins provider under either id: %s', async (_, serverId, linked) => {
+    config = () => json({ providers: withPlugins().map(p => (p.id === 'dashboard-plugins' ? { ...p, id: serverId, title: 'Console plugins' } : p)) });
+    Element.prototype.scrollIntoView = vi.fn();
+    await mount(`/config?provider=${linked}&section=kanban`, 'Kanban');
+    const kanban = screen.getByRole('region', { name: 'Kanban' });
+    expect(kanban.getAttribute('data-highlighted')).toBe('true');
+    expect(kanban.id).toBe(`cfg-section-${serverId}-kanban`);
+    expect(screen.getByRole('button', { name: /Console plugins/ }).getAttribute('aria-current')).toBe('page');
+  });
+
   it('says so when the provider has no such section', async () => {
     config = () => json({ providers: withPlugins() });
     Element.prototype.scrollIntoView = vi.fn();

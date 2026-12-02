@@ -14,7 +14,7 @@ vi.mock('../pages/extension/loadExtension', async original => ({
   loadExtension: vi.fn(),
 }));
 
-const EXTENSIONS = '/api/v1/qcli/dashboard/extensions';
+const EXTENSIONS = '/api/v1/qcli/console/extensions';
 const JOBS = { id: 'jobs', title: 'Jobs', icon: '⏱', group: 'operations', order: 10, entry: '/qcli/modules/jobs/extension.js' };
 const KANBAN = {
   id: 'kanban', title: 'Kanban', icon: '🗂️', group: 'operations', order: 20, entry: '/qcli/modules/kanban/extension.js', source: 'marketplace',
@@ -148,5 +148,54 @@ describe('live refresh of the extensions (dashboard:extensions-changed)', () => 
     await new Promise(r => setTimeout(r, 20));
     expect(extensionLoads()).toBe(1);
     expect(nav.queryByRole('link', { name: /Kanban/ })).toBeNull();
+  });
+});
+
+describe('servers from before and after the rename to Qodalis Console', () => {
+  const OLD_EXTENSIONS = '/api/v1/qcli/dashboard/extensions';
+  const notFound = () => new Response(JSON.stringify({ error: 'Not found' }), { status: 404, headers: { 'Content-Type': 'application/json' } });
+
+  it('an old server: the pages from the old route, refreshed on dashboard:extensions-changed at the old route only', async () => {
+    server.routes[EXTENSIONS] = notFound();
+    server.routes[OLD_EXTENSIONS] = { extensions: [JOBS] };
+    renderApp('/');
+    const nav = within(await screen.findByRole('navigation'));
+    await nav.findByRole('link', { name: /Jobs/ });
+    const socket = await openSocket();
+
+    server.routes[OLD_EXTENSIONS] = { extensions: [JOBS, KANBAN] };
+    act(() => socket.emit({ type: 'dashboard:extensions-changed' }));
+    await nav.findByRole('link', { name: /Kanban/ });
+    // The new route was asked once; afterwards the old one is remembered
+    expect(server.requests.filter(p => p === EXTENSIONS)).toHaveLength(1);
+    expect(server.requests.filter(p => p === OLD_EXTENSIONS)).toHaveLength(2);
+  });
+
+  it('a new server sending console:extensions-changed and dashboard:extensions-changed for one change: one reload', async () => {
+    renderApp('/');
+    const nav = within(await screen.findByRole('navigation'));
+    await nav.findByRole('link', { name: /Jobs/ });
+    const socket = await openSocket();
+
+    server.routes[EXTENSIONS] = { extensions: [JOBS, KANBAN] };
+    act(() => {
+      socket.emit({ type: 'console:extensions-changed' });
+      socket.emit({ type: 'dashboard:extensions-changed' });
+    });
+    await nav.findByRole('link', { name: /Kanban/ });
+    await new Promise(r => setTimeout(r, 20));
+    expect(extensionLoads()).toBe(2);
+  });
+
+  it('a new server sending only console:extensions-changed', async () => {
+    renderApp('/');
+    const nav = within(await screen.findByRole('navigation'));
+    await nav.findByRole('link', { name: /Jobs/ });
+    const socket = await openSocket();
+
+    server.routes[EXTENSIONS] = { extensions: [JOBS, KANBAN] };
+    act(() => socket.emit({ type: 'console:extensions-changed' }));
+    await nav.findByRole('link', { name: /Kanban/ });
+    expect(extensionLoads()).toBe(2);
   });
 });

@@ -16,7 +16,8 @@ import MarketplaceTab, { ActionButton } from './MarketplaceTab';
 import Notice from './Notice';
 import { useMarketplaceActions } from './useMarketplaceActions';
 import { useExtensionsChanged } from './marketplaceText';
-import { DASHBOARD_PLUGINS_PROVIDER, getMarketplaceInstalled, INSTALL_PERMISSION, pluginSettingsPath } from '../../api/marketplace';
+import { canInstallConsolePlugins, getMarketplaceInstalled, pluginSettingsPath } from '../../api/marketplace';
+import { isConsolePluginsProvider } from '../../api/consoleCompat';
 import { getConfig } from '../../api/config';
 import { extensionPath } from '../../components/navItems';
 import { useExtensions } from '../../context/ExtensionsContext';
@@ -209,7 +210,7 @@ const ACTION_SECONDARY = `${ACTION} bg-control hover:bg-control-hover text-text`
  */
 async function pluginSettingSections(): Promise<ReadonlySet<string> | null> {
   try {
-    const provider = (await getConfig()).find(p => p.id === DASHBOARD_PLUGINS_PROVIDER);
+    const provider = (await getConfig()).find(p => isConsolePluginsProvider(p.id));
     return new Set(provider?.sections.map(s => s.id) ?? []);
   } catch {
     return null;
@@ -219,7 +220,7 @@ async function pluginSettingSections(): Promise<ReadonlySet<string> | null> {
 /** The marketplace's plugins installed on this server, above the server's own plugins; nothing when there are none. */
 function MarketplaceInstalledSection({ installed }: { installed: AsyncResult<MarketplaceInstalledPlugin[]> }) {
   const { t } = useI18n();
-  const canInstall = useExtensions().hasPermission(INSTALL_PERMISSION);
+  const canInstall = canInstallConsolePlugins(useExtensions().hasPermission);
   const { run, busy, status } = useMarketplaceActions(installed.refresh);
   const hasPlugins = !!installed.data?.length;
   const sectionsFetcher = useCallback(

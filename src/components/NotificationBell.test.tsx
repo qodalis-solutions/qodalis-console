@@ -58,7 +58,7 @@ beforeEach(() => {
     switch (path) {
       case '/api/v1/qcli/auth/mode': return json({ mode: 'password' });
       case '/api/v1/qcli/auth/me': return json({ username: 'root', authenticatedAt: '' });
-      case '/api/v1/qcli/dashboard/extensions': return json({ extensions: [] });
+      case '/api/v1/qcli/console/extensions': return json({ extensions: [] });
       case '/api/v1/qcli/sessions/current': return json({ user: { id: 'u1', name: 'root' }, permissions });
       case '/api/v1/qcli/notifications': {
         if (!available) return json({ error: 'not found' }, 404);
