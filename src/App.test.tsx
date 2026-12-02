@@ -93,7 +93,7 @@ describe('sign-in mode', () => {
 
     server.hostSession = true;
     fireEvent.click(screen.getByRole('button', { name: 'Retry' }));
-    expect(await screen.findByText('alice')).toBeTruthy(); // dashboard sidebar
+    expect(await screen.findByText('alice')).toBeTruthy(); // Console sidebar
   });
 
   it('a 501 EXTERNAL_AUTH login answer switches to the host sign-in screen', async () => {
@@ -288,7 +288,7 @@ describe('a password that must be changed first', () => {
     signIn();
 
     expect(await screen.findByText('Set a new password')).toBeTruthy();
-    // Not signed in yet: the dashboard stays closed
+    // Not signed in yet: the Console stays closed
     expect(screen.queryByRole('navigation')).toBeNull();
     fireEvent.change(screen.getByLabelText('New password'), { target: { value: 'temp-pass-1' } });
     fireEvent.change(screen.getByLabelText('Confirm the new password'), { target: { value: 'temp-pass-1' } });

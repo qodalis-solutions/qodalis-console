@@ -36,11 +36,11 @@ interface Command {
   description?: string;
 }
 
-/** A page listing the server's commands, styled and translated like the dashboard's own pages. */
+/** A page listing the server's commands, styled and translated like the Console's own pages. */
 function Hello() {
   const { user, hasPermission } = useConsole();
   const api = useApi();
-  // The page's own texts, in the dashboard's language
+  // The page's own texts, in the Console's language
   const { t } = useTranslations(messages);
   const [commands, setCommands] = useState<Command[]>([]);
 
@@ -51,7 +51,7 @@ function Hello() {
   return (
     <>
       <PageHeader title={t('hello.title')} subtitle={t('hello.subtitle', { name: user.name })} />
-      {/* The dashboard's page padding */}
+      {/* The Console's page padding */}
       <div className="p-4 sm:p-6 space-y-4">
         <div className="grid gap-4 sm:grid-cols-2">
           <StatCard label={t('hello.commands')} value={commands.length} />

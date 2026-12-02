@@ -16,6 +16,6 @@ export function parsePermissions(text: string): string[] {
   return [...new Set(text.split(/[\s,]+/).map(p => p.trim().toLowerCase()).filter(Boolean))];
 }
 
-/** A user may change their own password here: the dashboard signs them in with one, and the server stores it. */
+/** A user may change their own password here: the Console signs them in with one, and the server stores it. */
 export const canChangePassword = (authMode: 'password' | 'external' | undefined, usersReadOnly: boolean) =>
   authMode === 'password' && !usersReadOnly;

@@ -109,7 +109,7 @@ function ServerPluginList({ info }: { info: ServerMarketplaceInfo }) {
   const reason = useServerPluginErrorText(info.platform);
   const canInstall = hasPermission(PLUGINS_INSTALL_PERMISSION);
   const [params] = useSearchParams();
-  // `&q=`: opened on one plugin (a dashboard page whose server plugin is missing links here)
+  // `&q=`: opened on one plugin (a Console page whose server plugin is missing links here)
   const [search, setSearch] = useState(() => params.get('q') ?? '');
   const [query, setQuery] = useState(() => params.get('q') ?? '');
   const [page, setPage] = useState(0);

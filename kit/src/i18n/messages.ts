@@ -1,6 +1,6 @@
 import { defineMessages } from './locales';
 
-/** Built-in texts of the kit's components (and the dashboard's `components.*` namespace), in the 10 dashboard languages. */
+/** Built-in texts of the kit's components (and the Console's `components.*` namespace), in the 10 Console languages. */
 export default defineMessages({
   en: {
     serverPluginMissing: 'This page needs the server plugin {title}',

@@ -2,7 +2,7 @@ import type { AnchorHTMLAttributes, MouseEvent } from 'react';
 import { useConsole } from './defineExtension';
 
 /**
- * The dashboard URL of a path below the extension's page, for an `href` (open in a new tab, copy the link): the
+ * The Console URL of a path below the extension's page, for an `href` (open in a new tab, copy the link): the
  * current page's URL up to `/x/<id>`, then the path.
  */
 export function useExtensionHref(to: string): string {

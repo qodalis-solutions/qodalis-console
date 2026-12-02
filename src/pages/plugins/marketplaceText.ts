@@ -70,7 +70,7 @@ export function useBlockedText(): (reason: string) => string {
   }, [t]);
 }
 
-/** Calls `refresh` when a dashboard plugin is installed, updated or removed anywhere (outside the events socket: never). */
+/** Calls `refresh` when a Console plugin is installed, updated or removed anywhere (outside the events socket: never). */
 export function useExtensionsChanged(refresh: () => void) {
   const subscribe = useOptionalWebSocket()?.subscribe;
   useEffect(() => (subscribe ? subscribeExtensionsChanged(subscribe, () => refresh()) : undefined), [subscribe, refresh]);

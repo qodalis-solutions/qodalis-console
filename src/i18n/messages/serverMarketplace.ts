@@ -4,7 +4,7 @@ import { defineMessages } from '../locales';
 export default defineMessages({
   en: {
     kindSwitch: 'Kind of plugins',
-    kindConsole: 'Dashboard plugins',
+    kindConsole: 'Console plugins',
     kindServer: 'Server plugins',
     browseSite: 'Browse {host}',
     search: 'Search server plugins',
@@ -92,7 +92,7 @@ export default defineMessages({
   },
   es: {
     kindSwitch: 'Tipo de plugins',
-    kindConsole: 'Plugins del panel',
+    kindConsole: 'Plugins de la Console',
     kindServer: 'Plugins del servidor',
     browseSite: 'Explorar {host}',
     search: 'Buscar plugins del servidor',
@@ -180,7 +180,7 @@ export default defineMessages({
   },
   fr: {
     kindSwitch: 'Type de plugins',
-    kindConsole: 'Plugins du tableau de bord',
+    kindConsole: 'Plugins de la Console',
     kindServer: 'Plugins serveur',
     browseSite: 'Parcourir {host}',
     search: 'Rechercher des plugins serveur',
@@ -268,7 +268,7 @@ export default defineMessages({
   },
   de: {
     kindSwitch: 'Art der Plugins',
-    kindConsole: 'Dashboard-Plugins',
+    kindConsole: 'Console-Plugins',
     kindServer: 'Server-Plugins',
     browseSite: '{host} durchsuchen',
     search: 'Server-Plugins durchsuchen',
@@ -356,7 +356,7 @@ export default defineMessages({
   },
   pt: {
     kindSwitch: 'Tipo de plugins',
-    kindConsole: 'Plugins do painel',
+    kindConsole: 'Plugins da Console',
     kindServer: 'Plugins do servidor',
     browseSite: 'Explorar {host}',
     search: 'Pesquisar plugins do servidor',
@@ -444,7 +444,7 @@ export default defineMessages({
   },
   it: {
     kindSwitch: 'Tipo di plugin',
-    kindConsole: 'Plugin della dashboard',
+    kindConsole: 'Plugin della Console',
     kindServer: 'Plugin del server',
     browseSite: 'Sfoglia {host}',
     search: 'Cerca plugin del server',
@@ -532,7 +532,7 @@ export default defineMessages({
   },
   ja: {
     kindSwitch: 'プラグインの種類',
-    kindConsole: 'ダッシュボードプラグイン',
+    kindConsole: 'Console プラグイン',
     kindServer: 'サーバープラグイン',
     browseSite: '{host} を見る',
     search: 'サーバープラグインを検索',
@@ -620,7 +620,7 @@ export default defineMessages({
   },
   ko: {
     kindSwitch: '플러그인 종류',
-    kindConsole: '대시보드 플러그인',
+    kindConsole: 'Console 플러그인',
     kindServer: '서버 플러그인',
     browseSite: '{host} 둘러보기',
     search: '서버 플러그인 검색',
@@ -708,7 +708,7 @@ export default defineMessages({
   },
   zh: {
     kindSwitch: '插件类型',
-    kindConsole: '仪表板插件',
+    kindConsole: 'Console 插件',
     kindServer: '服务器插件',
     browseSite: '浏览 {host}',
     search: '搜索服务器插件',
@@ -796,7 +796,7 @@ export default defineMessages({
   },
   ru: {
     kindSwitch: 'Тип плагинов',
-    kindConsole: 'Плагины панели',
+    kindConsole: 'Плагины Console',
     kindServer: 'Серверные плагины',
     browseSite: 'Открыть {host}',
     search: 'Поиск серверных плагинов',
@@ -884,7 +884,7 @@ export default defineMessages({
   },
   ro: {
     kindSwitch: 'Tipul pluginurilor',
-    kindConsole: 'Pluginuri de panou',
+    kindConsole: 'Pluginuri Console',
     kindServer: 'Pluginuri de server',
     browseSite: 'Răsfoiește {host}',
     search: 'Caută pluginuri de server',

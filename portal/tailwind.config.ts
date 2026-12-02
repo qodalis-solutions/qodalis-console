@@ -2,8 +2,8 @@ import type { Config } from 'tailwindcss';
 import { THEME_TOKENS, cssVarName } from '../src/theme/tokens';
 
 /**
- * The dashboard's palette (see ../tailwind.config.ts): every color is a theme token read from its CSS custom property,
- * so the portal follows the same theme.json colors (portal.json `theme`) as the dashboard.
+ * The Console's palette (see ../tailwind.config.ts): every color is a theme token read from its CSS custom property,
+ * so the portal follows the same theme.json colors (portal.json `theme`) as the Console.
  */
 const kebab = (token: string) => token.replace(/[A-Z]/g, c => `-${c.toLowerCase()}`);
 const colors = Object.fromEntries(

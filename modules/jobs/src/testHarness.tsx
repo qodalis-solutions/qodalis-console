@@ -6,12 +6,12 @@ import extension from './index';
 export const json = (body: unknown, status = 200) =>
   new Response(JSON.stringify(body), { status, headers: { 'Content-Type': 'application/json' } });
 
-/** Where the dashboard shows the module: links inside it start here. */
+/** Where the Console shows the module: links inside it start here. */
 export const PAGE_URL = '/qcli/admin/x/jobs';
 
 /**
- * The module mounted as the dashboard mounts it, on a fake server: `routes` answer by path (query left out), anything
- * else answers `[]` as the dashboard's fake server does. `requests` lists the paths asked for, `fetch` is the mock.
+ * The module mounted as the Console mounts it, on a fake server: `routes` answer by path (query left out), anything
+ * else answers `[]` as the Console's fake server does. `requests` lists the paths asked for, `fetch` is the mock.
  */
 export function createHarness(routes: Record<string, unknown> = {}) {
   const requests: string[] = [];

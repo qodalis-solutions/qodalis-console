@@ -30,7 +30,7 @@ const NOTICE_STYLES: Record<Notice['kind'], string> = {
 const NO_EVENTS = () => () => {};
 
 /**
- * The context the dashboard gives an extension (docs/extensions.md), for its page or one of its Overview cards:
+ * The context the Console gives an extension (docs/extensions.md), for its page or one of its Overview cards:
  * `path` is the extension's own path (always `/` for a card), `navigate` opens a path below its page. Returns the
  * context, built once per extension, what has to be rendered with it (the confirm dialog, the notices), and `ready`:
  * awaited before mounting, it reads a marketplace extension's settings (`ctx.config`; a failed read mounts it with

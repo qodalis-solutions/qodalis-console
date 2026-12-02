@@ -2,7 +2,7 @@ import { ApiError, responseErrorText, type ConsoleExtensionContext } from '@qoda
 
 type Fetch = ConsoleExtensionContext['fetch'];
 
-/** Plain fetch with JSON bodies, until the dashboard's is bound (tests stub the global fetch). */
+/** Plain fetch with JSON bodies, until the Console's is bound (tests stub the global fetch). */
 const plainFetch: Fetch = (path, init = {}) => {
   const headers = new Headers(init.headers);
   if (typeof init.body === 'string' && !headers.has('Content-Type')) headers.set('Content-Type', 'application/json');
@@ -12,7 +12,7 @@ const plainFetch: Fetch = (path, init = {}) => {
 let fetcher: Fetch = plainFetch;
 
 /**
- * Sends the module's requests through the dashboard's `fetch` (its token, its sign-out on 401). Bound by the page,
+ * Sends the module's requests through the Console's `fetch` (its token, its sign-out on 401). Bound by the page,
  * the Overview cards and the palette with the context they get.
  */
 export function bindFetch(next: Fetch): void {

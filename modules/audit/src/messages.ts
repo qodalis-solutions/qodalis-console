@@ -1,6 +1,6 @@
 import { defineMessages } from '@qodalis/console-kit';
 
-/** The audit page's texts in the dashboard's 11 languages. */
+/** The audit page's texts in the Console's 11 languages. */
 const audit = defineMessages({
   en: {
     detailsOf: 'Details of {event}',

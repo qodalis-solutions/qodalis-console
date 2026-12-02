@@ -24,7 +24,7 @@ const hue = (name: string, s300: string, s700: string, s800: string, s100: strin
 });
 
 /**
- * Tag colors: ten distinct hues, each readable (WCAG AA) on the dashboard's dark and light backgrounds. A tag's hue
+ * Tag colors: ten distinct hues, each readable (WCAG AA) on the Console's dark and light backgrounds. A tag's hue
  * comes from its name, so it is the same everywhere (list, filters, job page) and on every visit.
  */
 export const TAG_PALETTE: readonly TagHue[] = [

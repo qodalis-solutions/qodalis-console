@@ -1,7 +1,7 @@
 import { isSafeSignInUrl } from './api/signIn';
 
 /**
- * How the dashboard names itself: the `branding` of `theme.json` (admin plugin `Branding` option).
+ * How the Console names itself: the `branding` of `theme.json` (admin plugin `Branding` option).
  * Unset values keep the Qodalis defaults (the `nav.appName` text, the Qodalis Solutions logo).
  */
 export interface ConsoleBranding {
@@ -11,7 +11,7 @@ export interface ConsoleBranding {
   cli?: { name: string };
 }
 
-/** The Qodalis Solutions logo, shipped with the dashboard. */
+/** The Qodalis Solutions logo, shipped with the Console. */
 export const DEFAULT_ICON = `${import.meta.env.BASE_URL}qodalis-icon.svg`;
 
 const MAX_NAME = 80;
@@ -48,7 +48,7 @@ export function resolveBranding(input: unknown): ConsoleBranding {
 
 let current: ConsoleBranding = {};
 
-/** The branding the dashboard was started with (see {@link applyBranding}). */
+/** The branding the Console was started with (see {@link applyBranding}). */
 export function getBranding(): ConsoleBranding {
   return current;
 }

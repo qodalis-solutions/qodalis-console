@@ -26,7 +26,7 @@ const ACTION = 'px-3 py-1.5 text-xs rounded-lg transition-colors inline-flex ite
 const ACTION_PRIMARY = `${ACTION} bg-primary text-on-primary hover:bg-primary-hover`;
 const ACTION_SECONDARY = `${ACTION} bg-control hover:bg-control-hover text-text`;
 
-/** The updates that can be applied from the dashboard (marketplace installs the policy allows). */
+/** The updates that can be applied from the Console (marketplace installs the policy allows). */
 function updatableItems(result: UpdatesResult | null): UpdateItem[] {
   return result ? [...result.consolePlugins, ...result.serverPlugins].filter(i => i.canUpdate) : [];
 }

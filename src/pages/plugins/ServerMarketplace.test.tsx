@@ -186,9 +186,9 @@ async function confirmAction(title: string, button: string) {
 }
 
 describe('Marketplace kind switch', () => {
-  it('shows dashboard plugins by default and switches to server plugins in the URL', async () => {
+  it('shows Console plugins by default and switches to server plugins in the URL', async () => {
     renderPage('/plugins?tab=marketplace');
-    const dashboard = screen.getByRole('button', { name: 'Dashboard plugins' });
+    const dashboard = screen.getByRole('button', { name: 'Console plugins' });
     expect(dashboard.getAttribute('aria-pressed')).toBe('true');
     expect(await screen.findByRole('article', { name: 'Jobs board' })).toBeTruthy();
     expect(requests('GET', `${API}/plugins`)).toHaveLength(0);
@@ -199,7 +199,7 @@ describe('Marketplace kind switch', () => {
     expect(screen.queryByRole('article', { name: 'Jobs board' })).toBeNull();
     expect(screen.getByRole('button', { name: 'Server plugins' }).getAttribute('aria-pressed')).toBe('true');
 
-    fireEvent.click(screen.getByRole('button', { name: 'Dashboard plugins' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Console plugins' }));
     expect(location()).toBe('/plugins?tab=marketplace');
   });
 
@@ -210,9 +210,9 @@ describe('Marketplace kind switch', () => {
     expect(location()).toBe('/plugins');
   });
 
-  it('reads an unknown kind as dashboard plugins', async () => {
+  it('reads an unknown kind as Console plugins', async () => {
     renderPage('/plugins?tab=marketplace&kind=nope');
-    expect(screen.getByRole('button', { name: 'Dashboard plugins' }).getAttribute('aria-pressed')).toBe('true');
+    expect(screen.getByRole('button', { name: 'Console plugins' }).getAttribute('aria-pressed')).toBe('true');
   });
 
   it('notes a server without the server marketplace', async () => {

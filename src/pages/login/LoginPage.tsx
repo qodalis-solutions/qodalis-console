@@ -165,7 +165,7 @@ function PasswordSignIn() {
 
 /**
  * The password an administrator set (or the default one) must be changed before anything else: the new password,
- * twice, then the dashboard. The server checks its rules (length) and answers with the reason.
+ * twice, then the Console. The server checks its rules (length) and answers with the reason.
  */
 function NewPasswordStep({ username, currentPassword }: { username: string; currentPassword: string }) {
   const { retry } = useAuth();

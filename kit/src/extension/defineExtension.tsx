@@ -20,7 +20,7 @@ import type {
 const ExtensionContext = createContext<ConsoleExtensionContext | null>(null);
 
 /**
- * Mounts a React root holding `App` with the dashboard's context and the kit's language; re-renders on theme, language,
+ * Mounts a React root holding `App` with the Console's context and the kit's language; re-renders on theme, language,
  * path and settings changes.
  */
 function mountReact(App: ComponentType): ConsoleMount {
@@ -43,7 +43,7 @@ function mountReact(App: ComponentType): ConsoleMount {
             context.onThemeChange((theme) => update({ theme })),
             context.onLanguageChange((language) => update({ language })),
             context.onPathChange((path) => update({ path })),
-            // Older dashboards have no settings
+            // Older Consoles have no settings
             context.onConfigChange?.((config) => update({ config })) ?? (() => {}),
         ];
         render();
@@ -62,7 +62,7 @@ export interface OverviewCardComponent {
 }
 
 export interface ExtensionOptions {
-    /** Cards and attention items for the dashboard's Overview (register the module with `widgets: ["overview"]`). */
+    /** Cards and attention items for the Console's Overview (register the module with `widgets: ["overview"]`). */
     overview?: {
         cards?: OverviewCardComponent[];
         attention?: ConsoleOverview['attention'];
@@ -70,7 +70,7 @@ export interface ExtensionOptions {
     /** Entries for the command palette (register the module with `widgets: ["palette"]`). */
     palette?: ConsoleExtension['palette'];
     /**
-     * Inputs for the dashboard's Config page by `editor` hint, as React components (register the module with
+     * Inputs for the Console's Config page by `editor` hint, as React components (register the module with
      * `widgets: ["config"]`). They render with `useConsole()` available and again on every change of their props.
      */
     configEditors?: Record<string, ComponentType<ConfigEditorProps>>;
@@ -100,9 +100,9 @@ export function mountConfigEditor(Editor: ComponentType<ConfigEditorProps>): Con
 }
 
 /**
- * The extension for a React component: mounts a React root holding `App` with the dashboard's
+ * The extension for a React component: mounts a React root holding `App` with the Console's
  * context (`useConsole()`) and the kit's language, and renders again when the theme, the
- * language or the extension's path changes. `options.overview` adds cards to the dashboard's Overview.
+ * language or the extension's path changes. `options.overview` adds cards to the Console's Overview.
  *
  * @example
  * ```tsx
@@ -152,7 +152,7 @@ export function defineExtension(App: ComponentType, options: ExtensionOptions = 
     };
 }
 
-/** The dashboard's context inside an extension made with {@link defineExtension}. */
+/** The Console's context inside an extension made with {@link defineExtension}. */
 export function useConsole(): ConsoleExtensionContext {
     const context = useContext(ExtensionContext);
     if (!context) throw new Error('useConsole() is only available inside defineExtension');
@@ -165,7 +165,7 @@ export const useDashboard = useConsole;
 /**
  * A marketplace plugin's settings (`qodalis.config` of its package.json): the stored values over the defaults, the
  * component rendering again when they change (Config page, `config set`). `undefined` for built-in extensions; `{}`
- * when the dashboard could not read them, so fall back to your defaults:
+ * when the Console could not read them, so fall back to your defaults:
  *
  * ```tsx
  * const config = useExtensionConfig<{ refreshSeconds?: number }>();
@@ -233,14 +233,14 @@ export function createApi(fetcher: ConsoleExtensionContext['fetch']): ExtensionA
     };
 }
 
-/** {@link createApi} for the dashboard's `fetch`, inside an extension. */
+/** {@link createApi} for the Console's `fetch`, inside an extension. */
 export function useApi(): ExtensionApi {
     const { fetch } = useConsole();
     return useMemo(() => createApi(fetch), [fetch]);
 }
 
 /**
- * Calls `reload` shortly after the dashboard's server events of the given types (`job:*`, `fs:changed`, …): a burst
+ * Calls `reload` shortly after the Console's server events of the given types (`job:*`, `fs:changed`, …): a burst
  * of events causes one reload, `delay` ms after the last; `paused` keeps them for later, `filter` picks events.
  */
 export function useLiveReload(patterns: string | readonly string[], reload: () => void, options: LiveReloadOptions = {}): void {

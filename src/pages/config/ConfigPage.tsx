@@ -88,7 +88,7 @@ export default function ConfigPage() {
   const selected = providers.find(p => p.id === selectedId)
     ?? (isConsolePluginsProvider(selectedId) ? providers.find(p => isConsolePluginsProvider(p.id)) : undefined)
     ?? providers[0];
-  // `?provider=x&section=y` (a link to one section, e.g. a dashboard plugin's settings): scrolled to and highlighted
+  // `?provider=x&section=y` (a link to one section, e.g. a Console plugin's settings): scrolled to and highlighted
   const sectionParam = params.get('section');
   const defaultStore = data?.defaultStore ?? null;
   const storeOf = (p: ConfigProvider) => effectiveStore(p, defaultStore);

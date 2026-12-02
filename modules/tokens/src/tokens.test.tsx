@@ -177,7 +177,7 @@ describe('TokensPage', () => {
     await screen.findByText('commands:execute');
     await waitFor(() => expect(calls).toContain(PERMISSIONS));
     expect(screen.getByText('commands:execute').getAttribute('title')).toBeNull();
-    // Asked quietly: the dashboard does not sign out over it
+    // Asked quietly: the Console does not sign out over it
     expect(dashboard.state.requests.find(r => r.path === PERMISSIONS)).toMatchObject({ quiet: true });
   });
 

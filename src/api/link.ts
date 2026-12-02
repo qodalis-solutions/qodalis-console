@@ -1,7 +1,7 @@
 /**
  * Link requests: a terminal (`server add` in the web CLI) asks to be linked and the user approves it
- * here. These calls never redirect to the dashboard's sign-in: any user of the server may approve,
- * not only dashboard admins.
+ * here. These calls never redirect to the Console's sign-in: any user of the server may approve,
+ * not only Console admins.
  */
 
 /** A pending link request, as the approval page shows it. */
@@ -61,7 +61,7 @@ export async function decideLink(code: string, decision: 'approve' | 'deny', tok
   return res.ok ? null : { status: res.status, error: await errorText(res) };
 }
 
-/** Signs in with the users plugin (any user, not only dashboard admins); the session token, or null. */
+/** Signs in with the users plugin (any user, not only Console admins); the session token, or null. */
 export async function signInForLink(username: string, password: string): Promise<string | null> {
   const res = await fetch('/api/v1/qcli/sessions', {
     method: 'POST',

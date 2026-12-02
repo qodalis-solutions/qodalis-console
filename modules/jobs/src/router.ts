@@ -3,7 +3,7 @@ import { useConsole } from '@qodalis/console-kit';
 
 /**
  * The page's routing on the extension's own path (`useConsole().path`, below `/x/jobs`): `/` the jobs, `/<id>` a
- * job; query parameters (`?q=`, `?at=`, `?run=`) as the dashboard's URL carries them.
+ * job; query parameters (`?q=`, `?at=`, `?run=`) as the Console's URL carries them.
  */
 
 function split(path: string): { pathname: string; search: string } {

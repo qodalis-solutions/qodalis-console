@@ -36,7 +36,7 @@ export interface Session {
   lastActivity: number;
   expiresAt: number;
   metadata: { remoteAddress?: string; userAgent?: string };
-  /** The session of this dashboard. */
+  /** The session of this Console. */
   current?: boolean;
 }
 
@@ -116,7 +116,7 @@ export const getCurrentSession = (api: ExtensionApi) => api.get<CurrentSession>(
 export const getPermissionCatalog = (api: ExtensionApi, all = false) =>
   api.get<CliPermission[]>(all ? '/api/v1/qcli/permissions?all=true' : '/api/v1/qcli/permissions', { quiet: true });
 
-/** `password`: the dashboard's own sign-in; `external`: the host application signs users in (no passwords here). */
+/** `password`: the Console's own sign-in; `external`: the host application signs users in (no passwords here). */
 export const getAuthMode = (api: ExtensionApi) =>
   api.get<{ mode: 'password' | 'external' }>('/api/v1/qcli/auth/mode', { quiet: true });
 

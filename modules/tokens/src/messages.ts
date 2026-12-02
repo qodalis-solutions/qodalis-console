@@ -1,6 +1,6 @@
 import { defineMessages } from '@qodalis/console-kit';
 
-/** The API tokens page's texts in the dashboard's 11 languages. */
+/** The API tokens page's texts in the Console's 11 languages. */
 const tokens = defineMessages({
   en: {
     permissionsOf: 'Permissions of token {name}',

@@ -36,7 +36,7 @@ describe('isSafeIconUrl', () => {
 describe('applyBranding', () => {
   it("sets the tab's title and icon, and keeps the branding for the pages", () => {
     document.head.innerHTML = '<link rel="icon" type="image/svg+xml" href="/qodalis-icon.svg" />';
-    document.title = 'Qodalis Cli Admin';
+    document.title = 'Qodalis Console';
 
     applyBranding({ name: 'RateBell', icon: '/favicon.svg' });
 
@@ -47,11 +47,11 @@ describe('applyBranding', () => {
 
   it('keeps the Qodalis Solutions logo without a custom icon', () => {
     document.head.innerHTML = '<link rel="icon" href="x" />';
-    document.title = 'Qodalis Cli Admin';
+    document.title = 'Qodalis Console';
 
     applyBranding({});
 
-    expect(document.title).toBe('Qodalis Cli Admin');
+    expect(document.title).toBe('Qodalis Console');
     expect(document.querySelector<HTMLLinkElement>('link[rel="icon"]')!.getAttribute('href')).toBe(DEFAULT_ICON);
   });
 });

@@ -89,7 +89,7 @@ describe('LinkPage', () => {
     expect(await screen.findByText('Terminal linked')).toBeTruthy();
     expect(screen.getByText('You can go back to your terminal.')).toBeTruthy();
     expect(decisions).toEqual(['approve Bearer session-1']);
-    // The session made on this page is not kept as the dashboard's token
+    // The session made on this page is not kept as the Console's token
     expect(localStorage.getItem('qcli_admin_token')).toBeNull();
   });
 

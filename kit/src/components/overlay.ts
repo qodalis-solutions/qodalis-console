@@ -2,7 +2,7 @@ import { useCallback, useEffect, useLayoutEffect, useRef, useState, type RefObje
 
 /**
  * The class that scopes an extension's styles: its Tailwind config sets `important: '.qcli-extension'`, so its utility
- * classes apply only inside elements carrying this class and never restyle the dashboard's own pages. The dashboard puts
+ * classes apply only inside elements carrying this class and never restyle the Console's own pages. The Console puts
  * it on every element it mounts an extension (or an Overview card) into.
  */
 export const EXTENSION_SCOPE = 'qcli-extension';

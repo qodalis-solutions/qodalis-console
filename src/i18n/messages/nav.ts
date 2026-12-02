@@ -3,7 +3,7 @@ import { defineMessages } from '../locales';
 /** Sidebar, connection status and sign-out. */
 export default defineMessages({
   en: {
-    appName: 'Qodalis Cli Admin',
+    appName: 'Qodalis Console',
     overview: 'Overview', commands: 'Commands', plugins: 'Plugins',
     events: 'Events', config: 'Config', logs: 'Logs', terminal: 'Terminal',
     signOut: 'Sign out', accountMenu: 'Account menu',

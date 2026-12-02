@@ -222,7 +222,7 @@ function EnabledBadge({ enabled }: { enabled: boolean }) {
 }
 
 /**
- * One plugin: a command module (`GET /api/v1/qcli/plugins`) with its commands, dashboard pages, configuration and
+ * One plugin: a command module (`GET /api/v1/qcli/plugins`) with its commands, Console pages, configuration and
  * the package that provides it, or an installed package (`/plugins/installed`) with the modules it provides.
  */
 export default function PluginDetailsPage() {

@@ -39,7 +39,7 @@ export function formatDuration(ms: number): string {
   return `${whole}ms`;
 }
 
-/** The input's starting content for a value. Secrets start empty: their value is never sent to the dashboard. */
+/** The input's starting content for a value. Secrets start empty: their value is never sent to the Console. */
 export function toDraft(type: ConfigEntryType, value: ConfigValue): Draft {
   switch (type) {
     case 'boolean':
@@ -204,7 +204,7 @@ export const FREE_KEY_TYPES: readonly ConfigEntryType[] = ['string', 'number', '
 /** Keys the server accepts (`CLI_CONFIG_KEY`). */
 export const CONFIG_KEY = /^[A-Za-z0-9_][A-Za-z0-9_.-]{0,127}$/;
 
-/** A free key added in the dashboard, as an entry of its section until it is saved. */
+/** A free key added in the Console, as an entry of its section until it is saved. */
 export function freeEntry(key: string, type: ConfigEntryType): ConfigEntry {
   return {
     key,

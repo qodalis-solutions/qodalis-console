@@ -5,7 +5,7 @@ import { ApiError, errorText, responseErrorText } from '@qodalis/console-kit';
  */
 export const BASE = '/api/qcli/data-explorer';
 
-/** The dashboard's `fetch` (the extension context's). */
+/** The Console's `fetch` (the extension context's). */
 export type Fetch = (path: string, init?: RequestInit) => Promise<Response>;
 
 export interface DataExplorerTemplate {

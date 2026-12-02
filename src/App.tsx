@@ -34,7 +34,7 @@ function RequireAuth({ children }: { children: ReactNode }) {
   return <>{children}</>;
 }
 
-/** The dashboard's old routes of pages that plugins' modules now serve (docs/extensions.md). */
+/** The Console's old routes of pages that plugins' modules now serve (docs/extensions.md). */
 const MOVED_PAGES = ['jobs', 'audit', 'filesystem', 'data-explorer', 'tokens'] as const;
 
 /** Sends an old route (`/jobs/<id>?q=…`) to the module's page (`/x/jobs/<id>?q=…`). */
@@ -51,7 +51,7 @@ function AppRoutes() {
     <WebSocketProvider enabled={user !== null}>
       <Routes>
         <Route path="/login" element={<LoginPage />} />
-        {/* Any user of the server approves a terminal's link here, not only dashboard admins */}
+        {/* Any user of the server approves a terminal's link here, not only Console admins */}
         <Route path="/link" element={<LinkPage />} />
         <Route
           element={

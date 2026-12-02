@@ -12,7 +12,7 @@ export interface ConsoleExtensionInfo {
     styles?: string[];
     version?: string;
     /**
-     * Slots the module fills besides its page: `overview` (cards and attention items on the dashboard's Overview),
+     * Slots the module fills besides its page: `overview` (cards and attention items on the Console's Overview),
      * `palette` (entries in the command palette).
      */
     widgets?: string[];
@@ -59,7 +59,7 @@ export interface ConsolePluginConfigEntry {
     };
 }
 
-/** `qodalis.config` of a dashboard plugin's package.json: at most 50 entries, 32 KB of JSON. */
+/** `qodalis.config` of a Console plugin's package.json: at most 50 entries, 32 KB of JSON. */
 export interface ConsolePluginConfig {
     entries: ConsolePluginConfigEntry[];
 }
@@ -69,7 +69,7 @@ export type ConsoleExtensionConfig = Record<string, ConsolePluginConfigValue>;
 
 export type ConsoleTheme = 'light' | 'dark';
 
-/** What the dashboard gives an extension when it mounts it (context API version 1). */
+/** What the Console gives an extension when it mounts it (context API version 1). */
 export interface ConsoleExtensionContext {
     /** The extension's own registration. */
     extension: ConsoleExtensionInfo;
@@ -77,13 +77,13 @@ export interface ConsoleExtensionContext {
     apiBase: string;
     /**
      * fetch against the server: a path (`/api/v1/qcli/...`) is resolved against `apiBase`, with the
-     * dashboard's credentials and JSON headers; a 401 signs the user out as the dashboard's own requests do, unless
+     * Console's credentials and JSON headers; a 401 signs the user out as the Console's own requests do, unless
      * `quiet` (an optional request the user may not be allowed: its 401 is just an answer).
      */
     fetch(path: string, init?: RequestInit & { quiet?: boolean }): Promise<Response>;
     user: { id: string; name: string; email?: string };
     permissions: string[];
-    /** Wildcard-aware, the same matcher the dashboard uses. */
+    /** Wildcard-aware, the same matcher the Console uses. */
     hasPermission(permission: string): boolean;
     theme: ConsoleTheme;
     onThemeChange(listener: (theme: ConsoleTheme) => void): () => void;
@@ -94,19 +94,19 @@ export interface ConsoleExtensionContext {
     navigate(path: string, options?: { replace?: boolean }): void;
     onPathChange(listener: (path: string) => void): () => void;
     /**
-     * Server events (`/ws/v1/qcli/events`, the dashboard's own socket): `pattern` is a type (`databases:migration-run`), a
+     * Server events (`/ws/v1/qcli/events`, the Console's own socket): `pattern` is a type (`databases:migration-run`), a
      * prefix (`job:*`) or `*`. The event is the message as the server sent it (`{ type, ... }`). Returns the
      * unsubscribe function.
      */
     /**
      * A marketplace plugin's settings (`qodalis.config` of its package.json): the stored values over the defaults,
-     * read before the plugin mounts. `undefined` for built-in extensions, and on dashboards before settings. When the
-     * dashboard could not read them, `{}`: use your own defaults (`config.refreshSeconds ?? 30`).
+     * read before the plugin mounts. `undefined` for built-in extensions, and on Consoles before settings. When the
+     * Console could not read them, `{}`: use your own defaults (`config.refreshSeconds ?? 30`).
      */
     config?: ConsoleExtensionConfig;
     /**
      * Calls `listener` with the new settings each time someone changes them (Config page, `config set`), live. Returns
-     * the unsubscribe function. Absent on dashboards before settings; never called for built-in extensions.
+     * the unsubscribe function. Absent on Consoles before settings; never called for built-in extensions.
      */
     onConfigChange?(listener: (config: ConsoleExtensionConfig) => void): () => void;
     onServerEvent(pattern: string, listener: (event: Record<string, unknown>) => void): () => void;
@@ -119,7 +119,7 @@ export interface ConsoleExtensionContext {
     apiVersion: 1;
 }
 
-/** Renders into `element` with the dashboard's context; returns a cleanup function, or nothing. */
+/** Renders into `element` with the Console's context; returns a cleanup function, or nothing. */
 export type ConsoleMount = (
     element: HTMLElement,
     context: ConsoleExtensionContext,
@@ -131,7 +131,7 @@ export type ConsoleMount = (
  */
 export type OverviewCardSize = 'stat' | 'half' | 'full';
 
-/** A card a module adds to the dashboard's Overview. Its context's `navigate` opens the module's page. */
+/** A card a module adds to the Console's Overview. Its context's `navigate` opens the module's page. */
 export interface OverviewCard {
     /** Unique within the module. */
     id: string;
@@ -171,7 +171,7 @@ export interface PaletteEntry {
     path: string;
 }
 
-/** An entry of the dashboard's Config page, as a config editor sees it (the server's config provider entry). */
+/** An entry of the Console's Config page, as a config editor sees it (the server's config provider entry). */
 export interface ConfigEditorEntry {
     key: string;
     label: string;
@@ -217,7 +217,7 @@ export type ConfigEditorMount = (
 export interface ConsoleExtension {
     /** Renders the page into `element`; returns a cleanup function, or nothing. */
     mount: ConsoleMount;
-    /** Cards and attention items for the dashboard's Overview (registered with `widgets: ["overview"]`). */
+    /** Cards and attention items for the Console's Overview (registered with `widgets: ["overview"]`). */
     overview?: ConsoleOverview;
     /** Entries for the command palette, asked each time it opens (registered with `widgets: ["palette"]`). */
     palette?(context: ConsoleExtensionContext): Promise<PaletteEntry[]>;

@@ -106,7 +106,7 @@ describe('live refresh of the extensions (dashboard:extensions-changed)', () => 
     act(() => socket.emit({ type: 'dashboard:extensions-changed' }));
 
     await waitFor(() => expect(screen.getByTestId('location').textContent).toBe('/plugins'));
-    expect(await screen.findByText('The page Kanban was removed from the dashboard.')).toBeTruthy();
+    expect(await screen.findByText('The page Kanban was removed from the Console.')).toBeTruthy();
     expect(screen.queryByText('This page is not available')).toBeNull();
   });
 

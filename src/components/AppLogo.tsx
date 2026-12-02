@@ -2,7 +2,7 @@ import { useState } from 'react';
 import { DEFAULT_ICON, getBranding } from '../branding';
 
 /**
- * The dashboard's icon: the server's branding, or the Qodalis Solutions logo
+ * The Console's icon: the server's branding, or the Qodalis Solutions logo
  * (also when a custom icon fails to load).
  */
 export default function AppLogo({ size }: { size: number }) {

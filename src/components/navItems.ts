@@ -18,7 +18,7 @@ export const NAV_GROUP_LABELS: Record<NavGroup, MessageKey> = {
 
 export interface NavItem {
   path: string;
-  /** The dashboard's own pages: a message key. */
+  /** The Console's own pages: a message key. */
   label?: MessageKey;
   /** Extensions: their title in the reader's language. */
   title?: string;
@@ -28,7 +28,7 @@ export interface NavItem {
   /** Place within its section (default 100), shared with the extensions' `order`. */
   order?: number;
   /**
-   * The permission the page's API needs on a protected server (beyond `admin:access`, which every dashboard user
+   * The permission the page's API needs on a protected server (beyond `admin:access`, which every Console user
    * holds): the item is hidden from users without it. Extensions are filtered by their own `permission` instead.
    */
   permission?: string;
@@ -76,8 +76,8 @@ export function accountExtensions(extensions: readonly ConsoleExtensionInfo[]): 
 }
 
 /**
- * The dashboard's items and the extensions, by section (`NAV_GROUPS`), then `order` (default 100), then the
- * dashboard's own pages before extensions, in their listed and the server's order. Account-menu extensions are not
+ * The Console's items and the extensions, by section (`NAV_GROUPS`), then `order` (default 100), then the
+ * Console's own pages before extensions, in their listed and the server's order. Account-menu extensions are not
  * among them.
  */
 export function withExtensions(items: readonly NavItem[], extensions: readonly ConsoleExtensionInfo[], locale: string): NavItem[] {
@@ -101,7 +101,7 @@ export function withExtensions(items: readonly NavItem[], extensions: readonly C
 export const isImageIcon = (icon: string) => icon.startsWith('/') || /^https?:\/\//i.test(icon);
 
 /**
- * The dashboard's own pages. `permission` is what the servers require for the page's data beyond `admin:access`
+ * The Console's own pages. `permission` is what the servers require for the page's data beyond `admin:access`
  * (cli-server-node `auth/cli-server-auth-gate.ts` and the admin plugin's `routePermissions`, .NET `CliRoutePolicy`):
  * the terminal runs commands (`POST /execute`), the logs page follows `log:entry` events and the logs socket, and the
  * config API answers `GET /config` only with `config:read`. Commands, plugins and events need only `admin:access`.

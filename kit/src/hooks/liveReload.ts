@@ -46,7 +46,7 @@ export type ServerEventSubscribe = (pattern: string, listener: (event: ServerEve
 /**
  * Calls `reload` shortly after server events of the given types (`job:*`, `fs:changed`, …) from `subscribe`: a burst
  * of events causes one reload, `delay` ms after the last of them. `reload` and `filter` may change on every render.
- * Inside an extension, `useLiveReload` does this with the dashboard's events.
+ * Inside an extension, `useLiveReload` does this with the Console's events.
  */
 export function useLiveReloadFrom(
   subscribe: ServerEventSubscribe,

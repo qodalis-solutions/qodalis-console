@@ -10,7 +10,7 @@ interface ExtensionsState {
   /** The extensions the signed-in user may open (their `permission`, when set, is held). */
   extensions: ConsoleExtensionInfo[];
   loading: boolean;
-  /** The signed-in user; on servers without sessions, the dashboard account's name. */
+  /** The signed-in user; on servers without sessions, the Console account's name. */
   user: ExtensionUser;
   /**
    * The signed-in user's permissions; `['*']` on servers without sessions (one admin account), none when the session
@@ -40,7 +40,7 @@ export function visibleExtensions(extensions: readonly ConsoleExtensionInfo[], p
 }
 
 /**
- * Loads the server's dashboard extensions and the user's session once per sign-in, and the extensions again on
+ * Loads the server's Console extensions and the user's session once per sign-in, and the extensions again on
  * `dashboard:extensions-changed` (a marketplace plugin installed, updated or removed): its page appears in or leaves
  * the navigation without a page reload. Failing extensions leave none; a server without sessions is the admin
  * account of a server without the users plugin, which holds every permission; a session that could not be read

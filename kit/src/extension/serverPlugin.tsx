@@ -9,7 +9,7 @@ const PLATFORMS: ReadonlyArray<[keyof ServerPluginPackages, string, (pkg: string
 ];
 
 /**
- * The page of a dashboard plugin whose server plugin is not installed: which one, a button opening it in the
+ * The page of a Console plugin whose server plugin is not installed: which one, a button opening it in the
  * marketplace's server plugins (unless it is added in code only), and the packages to add in code.
  */
 export function MissingServerPlugin({ requirement }: { requirement: ServerPluginRequirement }) {

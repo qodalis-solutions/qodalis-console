@@ -201,8 +201,8 @@ describe('databases page', () => {
     path = '/db/main/runs';
     await mount();
     const table = await screen.findByRole('table');
-    expect(within(table).getByText('Dashboard / API')).toBeTruthy();
-    await act(async () => fireEvent.click(within(table).getByText('Dashboard / API')));
+    expect(within(table).getByText('Console / API')).toBeTruthy();
+    await act(async () => fireEvent.click(within(table).getByText('Console / API')));
     expect(await screen.findByText(/ef:20260102000000_CreateTags/)).toBeTruthy();
   });
 });

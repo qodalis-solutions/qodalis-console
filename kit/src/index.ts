@@ -1,4 +1,4 @@
-// @qodalis/console-kit: the dashboard's shared components, theme and extension API.
+// @qodalis/console-kit: the Console's shared components, theme and extension API.
 
 // Extensions
 export { useQueryParams } from './extension/useQueryParams';
@@ -123,7 +123,7 @@ export { ChartCard, ChartLegend, ChartTooltip } from './components/charts/chartP
 export type { LegendItem, TooltipRow } from './components/charts/chartParts';
 export { niceScale, spreadTicks, useElementWidth } from './components/charts/chartUtils';
 
-// Hooks shared by the dashboard and extensions
+// Hooks shared by the Console and extensions
 export { useStoredState, readStored, writeStored } from './hooks/useStoredState';
 export { usePaging } from './hooks/usePaging';
 export { useAsync } from './hooks/useAsync';

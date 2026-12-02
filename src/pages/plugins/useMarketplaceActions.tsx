@@ -47,7 +47,7 @@ const DONE: Record<MarketplaceAction, MessageKey> = {
 
 /**
  * Install, update and remove of marketplace plugins. Install and update open a dialog saying the plugin runs inside
- * the dashboard with the user's permissions (naming its publisher) with the settings the version declares (defaults on
+ * the Console with the user's permissions (naming its publisher) with the settings the version declares (defaults on
  * install, current values on update; see {@link MarketplaceActionDialog}); remove asks a danger confirmation. Then the
  * request with a spinner, then a notice (an update names the settings it reset: `configDropped`), or the failure with
  * its reason (502 unreachable, 403 unverified, integrity mismatch, 409 id clash, else the server's message, or "The
@@ -55,7 +55,7 @@ const DONE: Record<MarketplaceAction, MessageKey> = {
  * into view, for remove. Settings the server refuses (400 per
  * key) keep the dialog open with the messages under their fields. The extensions are reloaded after every change, so
  * the plugin's page appears in or leaves the navigation at once (the server's `dashboard:extensions-changed` event does
- * the same for every other open dashboard).
+ * the same for every other open Console).
  */
 export function useMarketplaceActions(onChanged: () => void) {
   const { t } = useI18n();
