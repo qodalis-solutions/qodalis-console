@@ -970,6 +970,51 @@ describe('Server plugins: dependencies', () => {
     expect(within(failure).getByText('Other plugins require it. Remove them first, or remove it anyway.')).toBeTruthy();
   });
 
+  it('explains invalid and blocked dependencies and blocks the install', async () => {
+    server.plan = () => json({
+      ...PLAN, ok: false, install: [], update: [],
+      conflicts: [
+        { id: 'geo', kind: 'requires', reason: 'blocked', requiredBy: ['weather'], message: 'unverified publisher' },
+        { id: 'maps', kind: 'requires', reason: 'invalid', range: '>>1' },
+      ],
+    });
+    renderPage();
+    await sessionLoaded();
+    fireEvent.click((await findCard('Weather')).getByRole('button', { name: 'Install' }));
+    const dialog = await screen.findByRole('dialog');
+    const conflicts = within(dialog).getByTestId('plan-conflicts');
+    expect(conflicts.textContent).toContain('geo cannot be installed from here (unverified publisher, installs turned off, or no package for this platform) · required by weather');
+    expect(within(conflicts).getByText('unverified publisher')).toBeTruthy();
+    expect(within(conflicts).getByText('maps: its declaration or version range cannot be read')).toBeTruthy();
+    expect((within(dialog).getByRole('button', { name: 'Install' }) as HTMLButtonElement).disabled).toBe(true);
+  });
+
+  it('names the dependency that failed part-way and what was installed, and reloads the list', async () => {
+    server.plan = () => json(PLAN);
+    server.action = () => json({ error: 'registry unreachable', code: 'dependency-failed', failed: { name: 'maps' }, installed: [{ name: 'geo', version: '2.0.0' }] }, 502);
+    renderPage();
+    await confirmAction('Weather', 'Install');
+    const failure = await screen.findByTestId('action-failure');
+    expect(failure.textContent).toContain('Installing the dependency maps failed: registry unreachable Already installed: geo 2.0.0.');
+    await waitFor(() => expect(requests('GET', `${API}/plugins`).length).toBeGreaterThan(1));
+  });
+
+  it('reloads the installed plugins when a needs-dependencies notification changes', async () => {
+    server.installed = [{ name: 'reports', package: '@qodalis/cli-server-plugin-reports', version: '1.0.0', title: 'Reports', status: 'needs-dependencies', loadedVersion: null }];
+    renderPage('/plugins');
+    await findCard('Reports');
+    const socket = await openSocket();
+    const before = requests('GET', `${API}/installed`).length;
+    server.installed = [{ ...server.installed[0] as object, status: 'loaded', loadedVersion: '1.0.0' }];
+    act(() => socket.emit({ type: 'notification:changed', key: 'plugin.needs-dependencies:reports', kind: 'plugin' }));
+    await waitFor(() => expect(requests('GET', `${API}/installed`).length).toBeGreaterThan(before));
+    await waitFor(() => expect(card('Reports').getByTestId('load-status').textContent).toBe('Loaded'));
+    // Other notifications leave the list alone
+    const after = requests('GET', `${API}/installed`).length;
+    act(() => socket.emit({ type: 'notification:changed', key: 'plugin-config:mailer', kind: 'plugin' }));
+    expect(requests('GET', `${API}/installed`).length).toBe(after);
+  });
+
   it('shows Requires, Optional and Provides of the chosen version in the details', async () => {
     server.details = () => json({
       ...WEATHER, readme: '',

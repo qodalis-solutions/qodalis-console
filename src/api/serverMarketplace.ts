@@ -268,6 +268,7 @@ export function readPlan(value: unknown, action: ServerPluginPlanAction, name: s
     reason: text(c.reason) || 'missing',
     ...(optionalText(c.range) ? { range: c.range as string } : {}),
     ...(optionalText(c.found) ? { found: c.found as string } : {}),
+    ...(Array.isArray(c.requiredBy) ? { requiredBy: c.requiredBy.filter((r): r is string => typeof r === 'string') } : {}),
     ...(optionalText(c.message) ? { message: c.message as string } : {}),
   } : null));
   const item = (i: Json) => {
@@ -366,9 +367,28 @@ export async function removeServerPlugin(name: string, options: { force?: boolea
 
 /** What went wrong with a server plugin request, for the message the dashboard shows. */
 export type ServerPluginErrorKind = 'unreachable' | 'integrity' | 'unverified' | 'forbidden' | 'incompatible' | 'setup' | 'unavailable' | 'clash'
-  | 'dependency-conflict' | 'has-dependents' | 'breaks-dependents' | 'other';
+  | 'dependency-conflict' | 'has-dependents' | 'breaks-dependents' | 'dependency-failed' | 'other';
 
 const DEPENDENCY_CODES: readonly string[] = ['dependency-conflict', 'has-dependents', 'breaks-dependents'];
+
+/**
+ * An install with dependencies that stopped part-way (`code: "dependency-failed"`, with the failing dependency's own
+ * status): the plugin that failed, what was installed before it, and the server's message.
+ */
+export function serverErrorDependencyFailure(err: unknown): { failed: string; installed: string[]; error: string } | null {
+  if (!(err instanceof ApiError)) return null;
+  try {
+    const body: unknown = JSON.parse(err.body);
+    if (!isObject(body) || body.code !== 'dependency-failed') return null;
+    const name = (v: unknown) => (typeof v === 'string' ? v : isObject(v) && typeof v.name === 'string' ? v.name : '');
+    const version = (v: unknown) => (isObject(v) && typeof v.version === 'string' && v.version ? ` ${v.version}` : '');
+    const failed = Array.isArray(body.failed) ? body.failed.map(name).filter(Boolean).join(', ') : name(body.failed);
+    const installed = Array.isArray(body.installed) ? body.installed.filter(v => name(v)).map(v => `${name(v)}${version(v)}`) : [];
+    return { failed, installed, error: text(body.error) };
+  } catch {
+    return null;
+  }
+}
 
 /** The `code` of a JSON error body (`{ error, code }`), when the server sent one. */
 export function serverErrorCode(err: unknown): string | null {
@@ -410,6 +430,8 @@ export function serverPluginErrorKind(err: unknown): ServerPluginErrorKind {
   const status = err instanceof ApiError ? err.status : 0;
   const code = serverErrorCode(err);
   if (status === 409 && code && DEPENDENCY_CODES.includes(code)) return code as ServerPluginErrorKind;
+  // Any status: the failing dependency's own (502 unreachable, 400 incompatible, ...)
+  if (code === 'dependency-failed') return 'dependency-failed';
   if (/integrity|sha512|checksum/.test(message)) return 'integrity';
   if (status === 502 || status === 503 || status === 504 || /unreachable/.test(message)) return 'unreachable';
   if (status === 403) return /verified/.test(message) ? 'unverified' : 'forbidden';

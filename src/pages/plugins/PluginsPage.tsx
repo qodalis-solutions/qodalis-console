@@ -31,6 +31,7 @@ import { getUpdates } from '../../api/updates';
 import { NOTIFICATION_CHANGED_EVENT } from '../../api/notifications';
 import { useOptionalWebSocket } from '../../context/WebSocketContext';
 import { NeedsDependencies } from './DependencyParts';
+import { useDependencyNotifications } from './dependencyText';
 import DependencyGraphTab from './DependencyGraphTab';
 
 /** The card's link and its look: the whole card opens the details page, with a hover and a keyboard focus ring. */
@@ -385,6 +386,9 @@ function InstalledTab({ modules, installed, round }: {
   useExtensionsChanged(marketplace.refresh);
   const serverPlugins = useApi(getInstalledServerPlugins, [round]);
   useServerPluginsChanged(serverPlugins.refresh);
+  // A plugin that starts or stops waiting for its dependencies (after a restart): its card's state changes
+  useDependencyNotifications(serverPlugins.refresh);
+  useDependencyNotifications(installed.refresh);
   // A marketplace server plugin is listed once, in its own section with how it runs
   const fromMarketplace = new Set((serverPlugins.data ?? []).map(p => p.package));
   const hostPackages = installed.data?.filter(p => p.source !== 'marketplace' && !fromMarketplace.has(p.id)) ?? null;
