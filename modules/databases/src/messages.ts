@@ -1,4 +1,4 @@
-import { defineMessages } from '@qodalis/cli-server-dashboard-kit';
+import { defineMessages } from '@qodalis/console-kit';
 
 /** The page's texts in the dashboard's 11 languages. */
 const databases = defineMessages({

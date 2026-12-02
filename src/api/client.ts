@@ -1,4 +1,4 @@
-import { isHtml, responseErrorText } from '@qodalis/cli-server-dashboard-kit';
+import { isHtml, responseErrorText } from '@qodalis/console-kit';
 
 const TOKEN_KEY = 'qcli_admin_token';
 

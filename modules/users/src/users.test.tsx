@@ -1,8 +1,8 @@
 // @vitest-environment jsdom
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { act, cleanup, fireEvent, screen, waitFor, within } from '@testing-library/react';
-import { LOCALES, type ConsoleExtension } from '@qodalis/cli-server-dashboard-kit';
-import { fakeConsole, json, mountExtension, type FakeServer } from '@qodalis/cli-server-dashboard-kit/testing';
+import { LOCALES, type ConsoleExtension } from '@qodalis/console-kit';
+import { fakeConsole, json, mountExtension, type FakeServer } from '@qodalis/console-kit/testing';
 import extension from './index';
 import { messages } from './messages';
 import { matchesUser } from './UsersTab';

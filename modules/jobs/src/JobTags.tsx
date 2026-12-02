@@ -1,4 +1,4 @@
-import { ChipList, tagStyle } from '@qodalis/cli-server-dashboard-kit';
+import { ChipList, tagStyle } from '@qodalis/console-kit';
 
 const TAG = 'px-2 py-0.5 text-[11px] leading-4 font-mono rounded-full border';
 

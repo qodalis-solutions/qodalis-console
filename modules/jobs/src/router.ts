@@ -1,5 +1,5 @@
 import { useMemo } from 'react';
-import { useConsole } from '@qodalis/cli-server-dashboard-kit';
+import { useConsole } from '@qodalis/console-kit';
 
 /**
  * The page's routing on the extension's own path (`useConsole().path`, below `/x/jobs`): `/` the jobs, `/<id>` a

@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { useNavigate } from 'react-router';
-import type { PaletteEntry } from '@qodalis/cli-server-dashboard-kit';
+import type { PaletteEntry } from '@qodalis/console-kit';
 import { getCommands } from '../api/commands';
 import { useExtensions } from '../context/ExtensionsContext';
 import { useI18n, type MessageKey } from '../i18n';

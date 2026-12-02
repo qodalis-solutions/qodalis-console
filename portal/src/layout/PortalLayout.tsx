@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState, useSyncExternalStore, type ReactNode, type RefObject } from 'react';
 import { Link, Outlet, useLocation } from 'react-router';
-import { DESKTOP_NAV_QUERY, useMediaQuery } from '@dashboard/hooks/useMediaQuery';
-import { focusableIn, isSwipeLeft, trapFocusTarget } from '@dashboard/components/drawerGestures';
+import { DESKTOP_NAV_QUERY, useMediaQuery } from '@console/hooks/useMediaQuery';
+import { focusableIn, isSwipeLeft, trapFocusTarget } from '@console/components/drawerGestures';
 import { usePortal } from '../PortalContext';
 import { applyPortalTheme, currentScheme, saveScheme } from '../theme';
 import ErrorBoundary from '../components/ErrorBoundary';

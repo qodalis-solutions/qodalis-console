@@ -2,7 +2,7 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { act, cleanup, fireEvent, render, screen, waitFor, within } from '@testing-library/react';
 import { MemoryRouter } from 'react-router';
-import type { ConsoleExtension } from '@qodalis/cli-server-dashboard-kit';
+import type { ConsoleExtension } from '@qodalis/console-kit';
 import OverviewPage from './OverviewPage';
 import { loadExtension } from '../extension/loadExtension';
 import { AuthProvider } from '../../context/AuthContext';

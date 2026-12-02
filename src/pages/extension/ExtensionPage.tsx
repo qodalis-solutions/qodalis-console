@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from 'react';
 import { useLocation, useNavigate, useParams } from 'react-router';
-import { EXTENSION_SCOPE, type ConsoleExtensionInfo } from '@qodalis/cli-server-dashboard-kit';
+import { EXTENSION_SCOPE, type ConsoleExtensionInfo } from '@qodalis/console-kit';
 import ErrorBoundary from '../../components/ErrorBoundary';
 import PageSkeleton from '../../components/PageSkeleton';
 import { extensionPath, extensionTitle } from '../../components/navItems';

@@ -1,7 +1,7 @@
 import { useState } from 'react';
 import {
   Badge, ButtonGroup, ConfirmDialog, DataTable, RevokeIcon, useApi, useAsync, useConsole, useLiveReload, ErrorState, SkeletonTable,
-} from '@qodalis/cli-server-dashboard-kit';
+} from '@qodalis/console-kit';
 import { errorMessage, getSessions, revokeSession, type Session } from './api';
 import { useI18n } from './i18n';
 import { BUTTON, NOTICE } from './ui';

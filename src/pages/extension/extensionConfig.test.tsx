@@ -8,7 +8,7 @@ import {
   type ConsoleExtension,
   type ConsoleExtensionConfig,
   type ConsoleExtensionContext,
-} from '@qodalis/cli-server-dashboard-kit';
+} from '@qodalis/console-kit';
 import ExtensionPage from './ExtensionPage';
 import { loadExtension } from './loadExtension';
 import { AuthProvider } from '../../context/AuthContext';

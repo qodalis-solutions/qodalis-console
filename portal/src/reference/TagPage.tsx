@@ -1,6 +1,6 @@
 import { useEffect } from 'react';
 import { Link, useLocation, useParams } from 'react-router';
-import Badge from '@dashboard/components/Badge';
+import Badge from '@console/components/Badge';
 import Markdown from '../markdown/Markdown';
 import { usePortal, type Reference } from '../PortalContext';
 import { ErrorBox, Loading } from '../components/States';

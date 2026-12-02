@@ -7,7 +7,7 @@
   "type": "module",
   "repository": {
     "type": "git",
-    "url": "git+https://github.com/qodalis-solutions/cli-server-dashboard.git",
+    "url": "git+https://github.com/qodalis-solutions/qodalis-console.git",
     "directory": "portal"
   },
   "scripts": {

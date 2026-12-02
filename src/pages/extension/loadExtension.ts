@@ -1,4 +1,4 @@
-import type { ConsoleExtension } from '@qodalis/cli-server-dashboard-kit';
+import type { ConsoleExtension } from '@qodalis/console-kit';
 
 /**
  * Imports an extension's entry and returns its `ConsoleExtension` (the default export, or a named `extension`).

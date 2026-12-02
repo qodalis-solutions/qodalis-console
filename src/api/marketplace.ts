@@ -1,4 +1,4 @@
-import { errorText } from '@qodalis/cli-server-dashboard-kit';
+import { errorText } from '@qodalis/console-kit';
 import { ApiError } from './client';
 import { CONSOLE_PLUGINS_PROVIDER, consoleFetch } from './consoleCompat';
 import { configValidationError } from './config';

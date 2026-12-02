@@ -1,4 +1,4 @@
-import { ApiError, responseErrorText, type ExtensionApi } from '@qodalis/cli-server-dashboard-kit';
+import { ApiError, responseErrorText, type ExtensionApi } from '@qodalis/console-kit';
 
 /** The filesystem API of the server (`/api/qcli/fs`), the same on the three servers. */
 export const FS_API = '/api/qcli/fs';

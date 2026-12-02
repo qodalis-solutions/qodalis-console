@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useState } from 'react';
-import { ChipList, ErrorState, Modal, Spinner } from '@qodalis/cli-server-dashboard-kit';
+import { ChipList, ErrorState, Modal, Spinner } from '@qodalis/console-kit';
 import { SERVER_PLATFORMS, getServerPlugin, installCommand } from '../../api/serverMarketplace';
 import { useApi } from '../../hooks/useApi';
 import { useI18n } from '../../i18n';

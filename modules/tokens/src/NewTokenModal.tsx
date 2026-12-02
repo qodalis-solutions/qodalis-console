@@ -1,5 +1,5 @@
 import { useState, type FormEvent } from 'react';
-import { ApiError, Modal, SkeletonList, useApi } from '@qodalis/cli-server-dashboard-kit';
+import { ApiError, Modal, SkeletonList, useApi } from '@qodalis/console-kit';
 import { createApiToken, getPermissions, type ApiTokenView, type CliPermission } from './api';
 import { useI18n } from './i18n';
 import PermissionPicker from './PermissionPicker';

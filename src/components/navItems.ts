@@ -1,5 +1,5 @@
 import { cliHasPermission } from '@qodalis/cli-core';
-import type { ConsoleExtensionInfo } from '@qodalis/cli-server-dashboard-kit';
+import type { ConsoleExtensionInfo } from '@qodalis/console-kit';
 import type { MessageKey } from '../i18n';
 
 /** Id of the navigation drawer (the menu button's `aria-controls`). */

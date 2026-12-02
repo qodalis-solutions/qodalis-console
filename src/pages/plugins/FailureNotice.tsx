@@ -1,5 +1,5 @@
 import { useEffect, useRef } from 'react';
-import { ErrorState } from '@qodalis/cli-server-dashboard-kit';
+import { ErrorState } from '@qodalis/console-kit';
 
 /**
  * A failed install, update or remove: the title and the server's message, brought into view when it appears (the

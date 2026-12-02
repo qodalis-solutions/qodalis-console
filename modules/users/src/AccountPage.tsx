@@ -1,5 +1,5 @@
 import { useEffect, useState, type FormEvent } from 'react';
-import { ChipList, ErrorState, PageHeader, SkeletonGroup, Skeleton, useApi, useAsync, useConsole } from '@qodalis/cli-server-dashboard-kit';
+import { ChipList, ErrorState, PageHeader, SkeletonGroup, Skeleton, useApi, useAsync, useConsole } from '@qodalis/console-kit';
 import {
   changeOwnPassword, errorMessage, getAuthMode, getCurrentSession, getPermissionCatalog, updateUser, type CliPermission, type CurrentSession,
 } from './api';

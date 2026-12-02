@@ -2,7 +2,7 @@ import { useCallback, useEffect, useRef, useState } from 'react';
 import { ApiError } from './client';
 import { getJobStats } from './api';
 import { RANGE_SPEC, insightsFromRuns, insightsFromStats, rangeSince, rangeUntil, type JobInsights, type RunRange } from './jobInsights';
-import { useLiveReload } from '@qodalis/cli-server-dashboard-kit';
+import { useLiveReload } from '@qodalis/console-kit';
 
 export type JobStatsState =
   | { state: 'loading' }

@@ -1,6 +1,6 @@
 import { useCallback, type ReactNode } from 'react';
 import { Link } from 'react-router';
-import { Badge, Spinner } from '@qodalis/cli-server-dashboard-kit';
+import { Badge, Spinner } from '@qodalis/console-kit';
 import { getServerPlugin, PLUGINS_INSTALL_PERMISSION } from '../../api/serverMarketplace';
 import { dependencyRows, splitRange, unmetDependencies } from '../../api/pluginDependencies';
 import { useExtensions } from '../../context/ExtensionsContext';

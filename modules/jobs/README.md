@@ -1,4 +1,4 @@
-# @qodalis/cli-dashboard-module-jobs
+# @qodalis/console-module-jobs
 
 The jobs page of the Qodalis CLI server dashboard, a [dashboard extension](../../docs/extensions.md) built with the
 kit. The servers' jobs plugins (Node `@qodalis/cli-server-plugin-jobs`, .NET and Python alike) embed its build and

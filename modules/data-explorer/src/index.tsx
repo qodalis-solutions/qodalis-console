@@ -3,7 +3,7 @@ import { Suspense, lazy, useEffect, useMemo, useState, type KeyboardEvent } from
 import {
   Badge, ErrorBoundary, ErrorState, PageHeader, Select, Skeleton, SkeletonGroup, SkeletonList, Spinner, defineExtension, useAsync, useConsole,
   serverPluginMarketplaceHref, useTranslations,
-} from '@qodalis/cli-server-dashboard-kit';
+} from '@qodalis/console-kit';
 import {
   executeDataExplorerQuery, getDataExplorerSchema, getDataExplorerSources,
   type DataExplorerSchema, type DataExplorerSource, type QueryOutcome,

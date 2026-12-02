@@ -9,7 +9,7 @@ import {
   useAsync,
   useConsole,
   useLiveReload,
-} from '@qodalis/cli-server-dashboard-kit';
+} from '@qodalis/console-kit';
 import { getJobs } from './api';
 import { useI18n } from './i18n';
 import { OUTCOMES, OUTCOME_COLORS } from './jobInsights';

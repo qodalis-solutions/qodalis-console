@@ -1,5 +1,5 @@
 import { useState, type ReactNode } from 'react';
-import { EmptyState, ErrorState, SkeletonList, Spinner } from '@qodalis/cli-server-dashboard-kit';
+import { EmptyState, ErrorState, SkeletonList, Spinner } from '@qodalis/console-kit';
 import Badge from '../../components/Badge';
 import { useConfirm } from '../../components/useConfirm';
 import { useI18n } from '../../i18n';

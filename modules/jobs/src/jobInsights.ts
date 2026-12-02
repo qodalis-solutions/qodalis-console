@@ -210,7 +210,7 @@ function rangeEnd(now: number, size: number): number {
 }
 
 // The kit's, shared with the dashboard's commands and events pages
-export { shortDuration } from '@qodalis/cli-server-dashboard-kit';
+export { shortDuration } from '@qodalis/console-kit';
 
 /** End (exclusive) of the range's last column, as an ISO string, for the server's `until`. */
 export function rangeUntil(range: RunRange, now: number): string {

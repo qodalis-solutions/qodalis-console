@@ -1,11 +1,11 @@
 // @vitest-environment jsdom
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { act, cleanup, fireEvent, screen, waitFor, within } from '@testing-library/react';
-import { LOCALES, createApi, type ConsoleExtension } from '@qodalis/cli-server-dashboard-kit';
+import { LOCALES, createApi, type ConsoleExtension } from '@qodalis/console-kit';
 import extension from './index';
 import { formatProperties, getAudit } from './api';
 import { messages } from './messages';
-import { fakeConsole, json, mountExtension, type FakeServer } from '@qodalis/cli-server-dashboard-kit/testing';
+import { fakeConsole, json, mountExtension, type FakeServer } from '@qodalis/console-kit/testing';
 
 const NOW = Date.now();
 const ENTRIES = [

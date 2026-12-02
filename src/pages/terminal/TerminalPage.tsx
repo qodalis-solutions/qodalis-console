@@ -11,7 +11,7 @@ import { useAuth } from '../../context/AuthContext';
 import { embeddedUsersModule, hasUsersSession } from './terminalUsers';
 import { getBranding } from '../../branding';
 import { languagePacks } from './languagePacks';
-import { Skeleton, SkeletonGroup, type ConsoleTheme } from '@qodalis/cli-server-dashboard-kit';
+import { Skeleton, SkeletonGroup, type ConsoleTheme } from '@qodalis/console-kit';
 import { useDocumentTheme } from '../extension/useDocumentTheme';
 import { terminalTheme } from './terminalTheme';
 

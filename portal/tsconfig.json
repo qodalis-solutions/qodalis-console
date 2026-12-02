@@ -15,9 +15,9 @@
     "noUnusedParameters": true,
     "noFallthroughCasesInSwitch": true,
     "paths": {
-      "@dashboard/*": ["../src/*"],
-      "@qodalis/cli-server-dashboard-kit": ["../kit/src/index.ts"],
-      "@qodalis/cli-server-dashboard-kit/testing": ["../kit/src/testing.tsx"]
+      "@console/*": ["../src/*"],
+      "@qodalis/console-kit": ["../kit/src/index.ts"],
+      "@qodalis/console-kit/testing": ["../kit/src/testing.tsx"]
     }
   },
   "include": ["src", "../src/theme", "../src/components", "../src/vite-env.d.ts"],

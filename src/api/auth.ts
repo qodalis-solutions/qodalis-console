@@ -1,4 +1,4 @@
-import { errorText } from '@qodalis/cli-server-dashboard-kit';
+import { errorText } from '@qodalis/console-kit';
 import { apiFetch, setToken, clearToken, getToken, LOGIN_URL } from './client';
 
 export interface LoginResponse {

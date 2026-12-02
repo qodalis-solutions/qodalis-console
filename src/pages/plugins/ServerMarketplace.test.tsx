@@ -114,7 +114,7 @@ beforeEach(() => {
     if (path === '/api/v1/qcli/server/restart') return server.restart();
     if (path.startsWith(DASH)) {
       if (path === DASH) return json({ marketplaceUrl: 'https://plugins.qodalis.com', install: 'verified', dashboardApi: 1 });
-      if (path === `${DASH}/plugins`) return json({ items: [{ name: '@qodalis/cli-dashboard-module-jobs', title: 'Jobs board', publisher: QODALIS, latest: '1.0.0', allowed: true }], total: 1 });
+      if (path === `${DASH}/plugins`) return json({ items: [{ name: '@qodalis/console-module-jobs', title: 'Jobs board', publisher: QODALIS, latest: '1.0.0', allowed: true }], total: 1 });
       return json([]);
     }
     if (method !== 'GET' && path.startsWith(`${API}/installed`)) return server.action(method, url, init?.body as string | undefined);

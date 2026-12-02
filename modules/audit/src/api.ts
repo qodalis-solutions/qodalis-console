@@ -1,4 +1,4 @@
-import type { ExtensionApi } from '@qodalis/cli-server-dashboard-kit';
+import type { ExtensionApi } from '@qodalis/console-kit';
 import type { AuditEntryDto } from './types';
 
 /** The audit log's API, the same on the three servers. */

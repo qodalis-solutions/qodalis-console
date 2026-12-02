@@ -4,7 +4,7 @@ import type { JobDto } from './types';
 import { useI18n } from './i18n';
 import { JOB_OVERLAP_POLICIES } from './messages';
 import { jobUpdateFrom, type JobForm } from './jobForm';
-import { Modal, Select } from '@qodalis/cli-server-dashboard-kit';
+import { Modal, Select } from '@qodalis/console-kit';
 
 const INPUT = 'w-full px-2.5 py-1.5 text-xs bg-control border border-border rounded-lg text-text placeholder:text-subtle focus:outline-none focus:border-primary';
 

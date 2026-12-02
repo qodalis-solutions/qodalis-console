@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
-import { EXTENSION_SCOPE, SkeletonChartCard, SkeletonStatCard, type AttentionItem, type ConsoleExtensionInfo, type ConsoleOverview, type OverviewCard } from '@qodalis/cli-server-dashboard-kit';
+import { EXTENSION_SCOPE, SkeletonChartCard, SkeletonStatCard, type AttentionItem, type ConsoleExtensionInfo, type ConsoleOverview, type OverviewCard } from '@qodalis/console-kit';
 import ErrorBoundary from '../../components/ErrorBoundary';
 import { extensionTitle } from '../../components/navItems';
 import { useI18n } from '../../i18n';

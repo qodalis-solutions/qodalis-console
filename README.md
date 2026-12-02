@@ -4,8 +4,8 @@
 the logs and events live, browse files, query data sources, manage API tokens and open a terminal on the server. The
 same React app runs on the Node.js, .NET and Python servers at `/qcli/admin`.
 
-[![npm](https://img.shields.io/npm/v/@qodalis/cli-server-dashboard)](https://www.npmjs.com/package/@qodalis/cli-server-dashboard)
-[![Build](https://github.com/qodalis-solutions/cli-server-dashboard/actions/workflows/build.yml/badge.svg)](https://github.com/qodalis-solutions/cli-server-dashboard/actions/workflows/build.yml)
+[![npm](https://img.shields.io/npm/v/@qodalis/console)](https://www.npmjs.com/package/@qodalis/console)
+[![Build](https://github.com/qodalis-solutions/qodalis-console/actions/workflows/build.yml/badge.svg)](https://github.com/qodalis-solutions/qodalis-console/actions/workflows/build.yml)
 
 <picture>
   <source media="(prefers-color-scheme: light)" srcset="docs/screenshots/overview-light.webp">
@@ -69,7 +69,7 @@ The screenshots come from the .NET demo server (60 rate-fetch jobs with history 
 
 ## How it fits
 
-You do not run the dashboard on its own. It ships as the npm package `@qodalis/cli-server-dashboard` (static files in
+You do not run the dashboard on its own. It ships as the npm package `@qodalis/console` (static files in
 `dist/`), and the admin plugin of each Qodalis CLI server copies those files and serves them next to its API, at
 `/qcli/admin` (see [How the servers pick up the dashboard](#how-the-servers-pick-up-the-dashboard)).
 
@@ -479,7 +479,7 @@ The repository also holds `@qodalis/cli-server-portal`, the developer portal the
 
 Plugins add their own pages to the dashboard: the server lists them (`GET /api/v1/qcli/dashboard/extensions`), the
 dashboard puts them in its navigation and mounts each one's ES module at `/x/<id>`. Pages are built with
-`@qodalis/cli-server-dashboard-kit`, the workspace in `kit/` that also holds the components the dashboard itself
+`@qodalis/console-kit`, the workspace in `kit/` that also holds the components the dashboard itself
 uses, so they share its look, theme and languages. Contract: [docs/extensions.md](docs/extensions.md); how to write
 one: [kit/README.md](kit/README.md); an example: `kit/example/` (`npm run build:example -w kit`).
 

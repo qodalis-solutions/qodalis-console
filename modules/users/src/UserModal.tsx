@@ -1,5 +1,5 @@
 import { useState, type FormEvent } from 'react';
-import { Modal, useApi } from '@qodalis/cli-server-dashboard-kit';
+import { Modal, useApi } from '@qodalis/console-kit';
 import { createUser, errorMessage, setPassword, updateUser, type Group, type User } from './api';
 import { useI18n } from './i18n';
 import { BUTTON, ERROR, INPUT, LABEL, PRIMARY_BUTTON } from './ui';

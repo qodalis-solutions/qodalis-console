@@ -6,7 +6,7 @@ import AppLogo from '../../components/AppLogo';
 import { useAppName } from '../../hooks/useAppName';
 import { signInHref, signInLabel } from '../../api/signIn';
 import { changeOwnPassword, serverMessage } from '../../api/auth';
-import { Spinner } from '@qodalis/cli-server-dashboard-kit';
+import { Spinner } from '@qodalis/console-kit';
 
 export default function LoginPage() {
   const { user, loading, authMode } = useAuth();

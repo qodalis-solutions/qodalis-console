@@ -1,4 +1,4 @@
-import { Skeleton, SkeletonGroup } from '@qodalis/cli-server-dashboard-kit';
+import { Skeleton, SkeletonGroup } from '@qodalis/console-kit';
 
 /** Places of plugin cards (icon, name, description) while the plugins load. */
 export default function PluginCardsSkeleton({ count, label }: { count: number; label?: string }) {

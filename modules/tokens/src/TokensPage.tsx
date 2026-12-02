@@ -1,7 +1,7 @@
 import { useEffect, useMemo, useState } from 'react';
 import {
   Badge, ButtonGroup, ChipList, ConfirmDialog, DataTable, EmptyState, ErrorState, PageHeader, RevokeIcon, SkeletonTable, Tooltip, useApi, useAsync, useConsole, useQueryParams,
-} from '@qodalis/cli-server-dashboard-kit';
+} from '@qodalis/console-kit';
 import NewTokenModal from './NewTokenModal';
 import { getApiTokens, getPermissions, revokeApiToken, type ApiTokenView, type CliPermission } from './api';
 import { useI18n } from './i18n';

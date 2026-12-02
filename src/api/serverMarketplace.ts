@@ -1,4 +1,4 @@
-import { errorText } from '@qodalis/cli-server-dashboard-kit';
+import { errorText } from '@qodalis/console-kit';
 import { apiFetch, ApiError } from './client';
 import { readInstalled as readInstallState, readPluginConfig } from './marketplace';
 import { readDeclarations, readDependencyFields } from './pluginDependencies';

@@ -3,7 +3,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { useEffect } from 'react';
 import { act, cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react';
 import { MemoryRouter, useLocation } from 'react-router';
-import type { ConsoleExtension } from '@qodalis/cli-server-dashboard-kit';
+import type { ConsoleExtension } from '@qodalis/console-kit';
 import { cardsOf, ExtensionCard, useModuleAttention, useOverviewModules } from './OverviewExtensions';
 import CommandPalette from '../../components/CommandPalette';
 import { loadExtension } from '../extension/loadExtension';

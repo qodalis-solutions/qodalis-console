@@ -4,7 +4,7 @@ import type { JobExecutionDto } from './types';
 import { useI18n } from './i18n';
 import { shortDuration } from './jobInsights';
 import { attemptNumber, mergeRun, runLogLine, type RunSummary } from './runDetails';
-import { Modal, MonoPanel } from '@qodalis/cli-server-dashboard-kit';
+import { Modal, MonoPanel } from '@qodalis/console-kit';
 
 type Loaded = { run: string; execution: JobExecutionDto | null; failed: string | null };
 

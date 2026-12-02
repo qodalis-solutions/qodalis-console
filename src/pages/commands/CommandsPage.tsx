@@ -7,10 +7,10 @@ import { ApiError } from '../../api/client';
 import { getCommandStats, getCommands } from '../../api/commands';
 import type { CommandDescriptor, CommandStatsResponse, CommandUsage } from '../../types';
 import { useI18n } from '../../i18n';
-import { shortDuration } from '@qodalis/cli-server-dashboard-kit';
+import { shortDuration } from '@qodalis/console-kit';
 import CommandDetails, { AliasChips, PermissionChips } from './CommandDetails';
 import { commandModule, hasCommandDetails, matchesCommandSearch, revealsSubCommands } from './commandInfo';
-import { ChartCard, ChartLegend, EmptyState, ErrorState, SkeletonChartCard, SkeletonTable } from '@qodalis/cli-server-dashboard-kit';
+import { ChartCard, ChartLegend, EmptyState, ErrorState, SkeletonChartCard, SkeletonTable } from '@qodalis/console-kit';
 
 type CommandSort = 'name' | 'executions' | 'failures';
 

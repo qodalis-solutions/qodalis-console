@@ -1,4 +1,4 @@
-import { defineMessages } from '@qodalis/cli-server-dashboard-kit';
+import { defineMessages } from '@qodalis/console-kit';
 
 /** Raw job/execution statuses that have a translated label (`jobs.status_<value>`). */
 export const JOB_STATUSES = [

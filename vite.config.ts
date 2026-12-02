@@ -18,8 +18,8 @@ export default defineConfig({
     // The kit (kit/) is used from its source, not its build
     // The kit from its sources (exact matches: `/testing` is its own entry)
     alias: [
-      { find: /^@qodalis\/cli-server-dashboard-kit$/, replacement: fileURLToPath(new URL('./kit/src/index.ts', import.meta.url)) },
-      { find: /^@qodalis\/cli-server-dashboard-kit\/testing$/, replacement: fileURLToPath(new URL('./kit/src/testing.tsx', import.meta.url)) },
+      { find: /^@qodalis\/console-kit$/, replacement: fileURLToPath(new URL('./kit/src/index.ts', import.meta.url)) },
+      { find: /^@qodalis\/console-kit\/testing$/, replacement: fileURLToPath(new URL('./kit/src/testing.tsx', import.meta.url)) },
     ],
   },
   base: '/qcli/admin/',

@@ -2,7 +2,7 @@ import { useCallback, useEffect, useRef, useState } from 'react';
 import { getJobRuns, type JobRunsParams } from './api';
 import type { JobRunDto } from './types';
 import { rangeSince, type RunRange } from './jobInsights';
-import { useLiveReload } from '@qodalis/cli-server-dashboard-kit';
+import { useLiveReload } from '@qodalis/console-kit';
 
 export type RunsPageState =
   | { state: 'idle' }

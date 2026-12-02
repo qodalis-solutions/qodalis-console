@@ -1,9 +1,9 @@
 import { useState, type ReactNode } from 'react';
 import { Link, useParams } from 'react-router';
-import type { ConsoleExtensionInfo } from '@qodalis/cli-server-dashboard-kit';
+import type { ConsoleExtensionInfo } from '@qodalis/console-kit';
 import {
   ChipList, DataTable, EmptyState, ErrorState, SkeletonPage, SkeletonTable, SkeletonText,
-} from '@qodalis/cli-server-dashboard-kit';
+} from '@qodalis/console-kit';
 import PageHeader from '../../components/PageHeader';
 import Badge from '../../components/Badge';
 import { useApi } from '../../hooks/useApi';

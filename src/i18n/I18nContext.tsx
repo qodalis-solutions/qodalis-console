@@ -1,5 +1,5 @@
 import { createContext, useCallback, useContext, useEffect, useMemo, useState, type ReactNode } from 'react';
-import { KitProvider } from '@qodalis/cli-server-dashboard-kit';
+import { KitProvider } from '@qodalis/console-kit';
 import { messages } from './messages';
 import { isLocale, LOCALES, type Locale, type StripPlural } from './locales';
 

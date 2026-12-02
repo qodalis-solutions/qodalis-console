@@ -15,9 +15,9 @@ export default defineConfig({
   resolve: {
     alias: [
       // The dashboard's theme and self-contained components, shared so the two apps look like one family
-      { find: '@dashboard', replacement: resolve(__dirname, '../src') },
+      { find: '@console', replacement: resolve(__dirname, '../src') },
       // The kit from its sources, as in the dashboard (it is not built yet when the portal is tested)
-      { find: /^@qodalis\/cli-server-dashboard-kit$/, replacement: resolve(__dirname, '../kit/src/index.ts') },
+      { find: /^@qodalis\/console-kit$/, replacement: resolve(__dirname, '../kit/src/index.ts') },
     ],
   },
   server: {

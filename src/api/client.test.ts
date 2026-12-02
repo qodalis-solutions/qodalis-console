@@ -1,6 +1,6 @@
 // @vitest-environment jsdom
 import { afterEach, describe, expect, it, vi } from 'vitest';
-import { errorText } from '@qodalis/cli-server-dashboard-kit';
+import { errorText } from '@qodalis/console-kit';
 import { apiFetch, ApiError } from './client';
 import { serverMessage } from './auth';
 

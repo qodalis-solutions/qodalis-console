@@ -1,5 +1,5 @@
 import { useCallback, useEffect } from 'react';
-import { errorText } from '@qodalis/cli-server-dashboard-kit';
+import { errorText } from '@qodalis/console-kit';
 import { marketplaceErrorKind, type MarketplaceErrorKind } from '../../api/marketplace';
 import { subscribeExtensionsChanged } from '../../api/consoleCompat';
 import { ApiError } from '../../api/client';

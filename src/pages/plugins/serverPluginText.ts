@@ -1,5 +1,5 @@
 import { useCallback, useEffect } from 'react';
-import { errorText } from '@qodalis/cli-server-dashboard-kit';
+import { errorText } from '@qodalis/console-kit';
 import {
   PLATFORM_LABELS, SERVER_PLUGINS_CHANGED_EVENT, serverErrorDependencyFailure, serverErrorDetail, serverPluginErrorKind,
 } from '../../api/serverMarketplace';

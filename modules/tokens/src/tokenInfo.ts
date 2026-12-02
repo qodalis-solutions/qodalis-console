@@ -1,4 +1,4 @@
-import { errorText } from '@qodalis/cli-server-dashboard-kit';
+import { errorText } from '@qodalis/console-kit';
 import type { ApiTokenView, CliPermission } from './api';
 
 /** Server linking (`server add` in the web CLI) names the tokens it creates `link <client>`. */

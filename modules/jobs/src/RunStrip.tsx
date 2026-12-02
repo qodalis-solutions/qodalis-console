@@ -5,7 +5,7 @@ import type { JobExecutionDto, RecentRunDto } from './types';
 import { useI18n } from './i18n';
 import { OUTCOME_COLORS, outcomeOf, shortDuration } from './jobInsights';
 import { cachedRun, loadRun, previewOf, runPath } from './runPreview';
-import { Tooltip } from '@qodalis/cli-server-dashboard-kit';
+import { Tooltip } from '@qodalis/console-kit';
 
 const BAR = 'inline-flex items-end rounded-sm px-px py-1 [@media(pointer:coarse)]:px-1 [@media(pointer:coarse)]:py-2 hover:bg-control-hover focus:outline-none focus-visible:ring-2 focus-visible:ring-primary';
 

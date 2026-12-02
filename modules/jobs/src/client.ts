@@ -1,4 +1,4 @@
-import { ApiError, responseErrorText, type ConsoleExtensionContext } from '@qodalis/cli-server-dashboard-kit';
+import { ApiError, responseErrorText, type ConsoleExtensionContext } from '@qodalis/console-kit';
 
 type Fetch = ConsoleExtensionContext['fetch'];
 

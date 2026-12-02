@@ -1,4 +1,4 @@
-# @qodalis/cli-dashboard-module-data-explorer
+# @qodalis/console-module-data-explorer
 
 The data explorer page of the Qodalis CLI server dashboard, a [dashboard extension](../../docs/extensions.md) built
 with the kit. The servers' data explorer plugins embed its build and register it (id `data-explorer`, group Data,

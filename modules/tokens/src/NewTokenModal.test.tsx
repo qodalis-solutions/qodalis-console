@@ -1,11 +1,11 @@
 // @vitest-environment jsdom
 import { afterEach, describe, expect, it } from 'vitest';
 import { cleanup, fireEvent, screen, within } from '@testing-library/react';
-import { LOCALES, defineExtension } from '@qodalis/cli-server-dashboard-kit';
+import { LOCALES, defineExtension } from '@qodalis/console-kit';
 import NewTokenModal from './NewTokenModal';
 import { messages } from './messages';
 import type { CliPermission } from './api';
-import { fakeConsole, json, mountExtension, type FakeServer } from '@qodalis/cli-server-dashboard-kit/testing';
+import { fakeConsole, json, mountExtension, type FakeServer } from '@qodalis/console-kit/testing';
 
 const tokenMessages = messages.tokens;
 

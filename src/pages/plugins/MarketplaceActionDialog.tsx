@@ -1,5 +1,5 @@
 import { useCallback, useId, useMemo, useState } from 'react';
-import { ErrorState, Modal, Spinner, useKitText } from '@qodalis/cli-server-dashboard-kit';
+import { ErrorState, Modal, Spinner, useKitText } from '@qodalis/console-kit';
 import { getInstalledPluginConfig, getMarketplacePlugin, versionConfig } from '../../api/marketplace';
 import { useApi } from '../../hooks/useApi';
 import { useI18n } from '../../i18n';

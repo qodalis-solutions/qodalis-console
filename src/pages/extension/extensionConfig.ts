@@ -1,4 +1,4 @@
-import type { ConsoleExtensionConfig, ConsoleExtensionInfo } from '@qodalis/cli-server-dashboard-kit';
+import type { ConsoleExtensionConfig, ConsoleExtensionInfo } from '@qodalis/console-kit';
 import { getInstalledPluginConfig } from '../../api/marketplace';
 
 /** A marketplace extension's settings as the dashboard hands them to it (`ctx.config`, `onConfigChange`). */

@@ -1,4 +1,4 @@
-import { Badge } from '@qodalis/cli-server-dashboard-kit';
+import { Badge } from '@qodalis/console-kit';
 import { useI18n } from '../../i18n';
 import type { MarketplaceInstalled } from '../../types';
 

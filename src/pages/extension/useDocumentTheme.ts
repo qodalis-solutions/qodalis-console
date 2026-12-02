@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react';
-import type { ConsoleTheme } from '@qodalis/cli-server-dashboard-kit';
+import type { ConsoleTheme } from '@qodalis/console-kit';
 
 const read = (): ConsoleTheme => (document.documentElement.dataset.qcliTheme === 'light' ? 'light' : 'dark');
 

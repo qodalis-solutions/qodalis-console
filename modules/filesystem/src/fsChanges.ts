@@ -1,4 +1,4 @@
-import type { ServerEvent } from '@qodalis/cli-server-dashboard-kit';
+import type { ServerEvent } from '@qodalis/console-kit';
 
 /** `/a/b/` and `\a\b` → `/a/b`; the root stays `/`. */
 export function normalizeFsPath(path: string): string {

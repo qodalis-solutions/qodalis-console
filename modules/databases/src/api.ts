@@ -81,7 +81,7 @@ export function runDuration(run: RunSummary): number | undefined {
   return Math.max(0, Date.parse(run.finishedAt) - Date.parse(run.startedAt));
 }
 
-export { formatBytes } from '@qodalis/cli-server-dashboard-kit';
+export { formatBytes } from '@qodalis/console-kit';
 
 /** Per-second rate between two cumulative counter values; null across a restart (the counter went down). */
 export function rate(previous: number | undefined, current: number | undefined, seconds: number): number | null {

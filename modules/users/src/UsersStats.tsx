@@ -1,4 +1,4 @@
-import { ErrorState, SkeletonStatCards, StatCard, type AsyncResult } from '@qodalis/cli-server-dashboard-kit';
+import { ErrorState, SkeletonStatCards, StatCard, type AsyncResult } from '@qodalis/console-kit';
 import { errorMessage, type Group, type Session, type User } from './api';
 import { useI18n } from './i18n';
 import { userStats } from './stats';

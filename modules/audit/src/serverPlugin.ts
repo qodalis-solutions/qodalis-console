@@ -1,4 +1,4 @@
-import type { ServerPluginRequirement } from '@qodalis/cli-server-dashboard-kit';
+import type { ServerPluginRequirement } from '@qodalis/console-kit';
 
 /**
  * The server plugin serving this page's API (as `qodalis.serverPackages` of package.json, which the marketplace reads):

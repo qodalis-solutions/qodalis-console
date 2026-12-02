@@ -26,7 +26,7 @@ import {
   useServerEvents,
   useTranslations,
   type AttentionItem,
-} from '@qodalis/cli-server-dashboard-kit';
+} from '@qodalis/console-kit';
 import { messages } from './messages';
 import {
   API,

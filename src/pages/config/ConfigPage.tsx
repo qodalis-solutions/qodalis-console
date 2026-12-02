@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { useSearchParams } from 'react-router';
-import { EmptyState, ErrorState, SkeletonGroup, Skeleton, SkeletonText } from '@qodalis/cli-server-dashboard-kit';
+import { EmptyState, ErrorState, SkeletonGroup, Skeleton, SkeletonText } from '@qodalis/console-kit';
 import PageHeader from '../../components/PageHeader';
 import ConfirmDialog from '../../components/ConfirmDialog';
 import ErrorBoundary from '../../components/ErrorBoundary';

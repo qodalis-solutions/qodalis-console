@@ -1,19 +1,20 @@
 {
-  "name": "@qodalis/cli-dashboard-module-tokens",
+  "name": "@qodalis/console-module-tokens",
   "version": "1.0.0-beta.32",
-  "description": "API tokens page of the Qodalis CLI server dashboard: the user's tokens (or everyone's), linked terminals, request counts; create with chosen permissions and revoke. A dashboard extension the servers' users plugins embed",
+  "description": "API tokens page of Qodalis Console, the Qodalis CLI servers' admin UI: the user's tokens (or everyone's), linked terminals, request counts; create with chosen permissions and revoke. A Console extension the servers' users plugins embed",
   "license": "MIT",
   "private": false,
   "type": "module",
   "repository": {
     "type": "git",
-    "url": "git+https://github.com/qodalis-solutions/cli-server-dashboard.git",
+    "url": "git+https://github.com/qodalis-solutions/qodalis-console.git",
     "directory": "modules/tokens"
   },
   "keywords": [
     "qodalis",
     "qodalis-cli",
-    "dashboard",
+    "qodalis-console",
+    "console",
     "tokens",
     "api-tokens"
   ],
@@ -29,7 +30,7 @@
     "build": "vite build"
   },
   "devDependencies": {
-    "@qodalis/cli-server-dashboard-kit": "1.0.0-beta.32"
+    "@qodalis/console-kit": "1.0.0-beta.32"
   },
   "qodalis": {
     "serverPackages": {

@@ -1,5 +1,5 @@
 import { useRef, type ReactNode } from 'react';
-import { Modal, useKitText } from '@qodalis/cli-server-dashboard-kit';
+import { Modal, useKitText } from '@qodalis/console-kit';
 import { useI18n, type MessageKey } from '../../i18n';
 import type { ServerPluginPlan } from '../../types';
 import { planBlock, useConflictText, useRangeText } from './dependencyText';

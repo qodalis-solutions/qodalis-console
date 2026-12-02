@@ -1,4 +1,4 @@
-import { defineMessages } from '@qodalis/cli-server-dashboard-kit';
+import { defineMessages } from '@qodalis/console-kit';
 
 /** The data explorer's texts in the dashboard's 11 languages. */
 const dataExplorer = defineMessages({

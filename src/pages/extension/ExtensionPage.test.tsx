@@ -3,9 +3,9 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { useEffect } from 'react';
 import { act, cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react';
 import { MemoryRouter, Route, Routes, useLocation } from 'react-router';
-import type { ConsoleExtension, ConsoleExtensionContext } from '@qodalis/cli-server-dashboard-kit';
+import type { ConsoleExtension, ConsoleExtensionContext } from '@qodalis/console-kit';
 // An extension written against the kit before the rename to Qodalis Console (the deprecated names)
-import { defineExtension, useDashboard, type DashboardExtension, type DashboardExtensionContext } from '@qodalis/cli-server-dashboard-kit';
+import { defineExtension, useDashboard, type DashboardExtension, type DashboardExtensionContext } from '@qodalis/console-kit';
 import ExtensionPage from './ExtensionPage';
 import { loadExtension } from './loadExtension';
 import { AuthProvider } from '../../context/AuthContext';

@@ -22,7 +22,7 @@ export function pluginKey(name: string): string {
  * (the core package, a host's own).
  */
 export function packagePluginKey(packageId: string): string | null {
-  // An official Console module, under its new or old name (`@qodalis/console-module-jobs`, `@qodalis/cli-dashboard-module-jobs`)
+  // An official Console module, under its new or old name (`@qodalis/console-module-jobs`, `@qodalis/console-module-jobs`)
   const module = officialModuleId(packageId);
   if (module) return pluginKey(module);
   const w = words(packageId);

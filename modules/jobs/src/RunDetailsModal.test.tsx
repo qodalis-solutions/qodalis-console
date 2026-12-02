@@ -1,7 +1,7 @@
 // @vitest-environment jsdom
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { act, cleanup, fireEvent, render, screen } from '@testing-library/react';
-import { KitProvider } from '@qodalis/cli-server-dashboard-kit';
+import { KitProvider } from '@qodalis/console-kit';
 import RunDetailsModal from './RunDetailsModal';
 import type { RunSummary } from './runDetails';
 

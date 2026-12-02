@@ -11,7 +11,7 @@ moderation page (private `cli-marketplace` repo), which therefore is not part of
 |---|---|---|
 | Registry + endpoint | each server (Node, .NET, Python) | `addDashboardExtension(...)` on the core builder; the admin plugin serves `GET /api/v1/qcli/dashboard/extensions` |
 | Extension host | this repo, `src/` | reads the list, adds nav items and routes, loads and mounts bundles |
-| Kit | this repo, `kit/` workspace, npm `@qodalis/cli-server-dashboard-kit` | shared components, theme tokens, Tailwind preset, `defineExtension`, types |
+| Kit | this repo, `kit/` workspace, npm `@qodalis/console-kit` | shared components, theme tokens, Tailwind preset, `defineExtension`, types |
 | An extension | the plugin's own repo | an ESM bundle built with the kit, served by the plugin |
 
 ## 1. Server contract (all three servers)
@@ -241,7 +241,7 @@ render into a body-level element with the class (`defineExtension` turns this on
 stylesheet would override the dashboard's own layout (its responsive grids) on every page once the stylesheet is
 loaded.
 
-## 3. The kit (`@qodalis/cli-server-dashboard-kit`)
+## 3. The kit (`@qodalis/console-kit`)
 
 A workspace of this repo (`kit/`), versioned with the dashboard, published with it. Extensions bundle
 it (and their own React; `react`/`react-dom` are peer dependencies). The dashboard imports the same
@@ -290,7 +290,7 @@ decides which plugins it mounts). The context's `fetch` never sends credentials 
 ## Plugin-shipped modules
 
 The pages of server plugins are not part of the dashboard: each is a module (`modules/<name>`, npm
-`@qodalis/cli-dashboard-module-<name>`, versioned with the dashboard) built with the kit, embedded by the
+`@qodalis/console-module-<name>`, versioned with the dashboard) built with the kit, embedded by the
 plugin that serves its API in each server (Node, .NET, Python) and registered when the plugin is mounted, so a
 server shows a page only when it has the plugin. The pages are served at `/qcli/modules/<id>` (databases at
 `/qcli/databases`).

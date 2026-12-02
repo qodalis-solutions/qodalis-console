@@ -1,6 +1,6 @@
 import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import ConfirmDialog from '../components/ConfirmDialog';
-import { Spinner } from '@qodalis/cli-server-dashboard-kit';
+import { Spinner } from '@qodalis/console-kit';
 import { ApiError } from '../api/client';
 import {
   getRestartStatus,
