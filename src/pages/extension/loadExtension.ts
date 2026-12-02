@@ -1,17 +1,17 @@
-import type { DashboardExtension } from '@qodalis/cli-server-dashboard-kit';
+import type { ConsoleExtension } from '@qodalis/cli-server-dashboard-kit';
 
 /**
- * Imports an extension's entry and returns its `DashboardExtension` (the default export, or a named `extension`).
+ * Imports an extension's entry and returns its `ConsoleExtension` (the default export, or a named `extension`).
  * A retry (`attempt` > 0) asks for a fresh copy: the browser keeps a failed import's result for the same URL.
  */
-export async function loadExtension(entry: string, attempt = 0): Promise<DashboardExtension> {
+export async function loadExtension(entry: string, attempt = 0): Promise<ConsoleExtension> {
   const url = attempt > 0 ? `${entry}${entry.includes('?') ? '&' : '?'}retry=${attempt}` : entry;
   const module = (await import(/* @vite-ignore */ url)) as { default?: unknown; extension?: unknown };
-  const extension = (module.default ?? module.extension) as Partial<DashboardExtension> | undefined;
+  const extension = (module.default ?? module.extension) as Partial<ConsoleExtension> | undefined;
   if (!extension || typeof extension.mount !== 'function') {
     throw new Error('The module exports no extension: a default export (or `extension`) with mount()');
   }
-  return extension as DashboardExtension;
+  return extension as ConsoleExtension;
 }
 
 /** Adds the extension's stylesheets to the page, once each (they stay for later visits). */

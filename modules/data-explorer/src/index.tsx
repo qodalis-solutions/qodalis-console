@@ -1,7 +1,7 @@
 import './styles.css';
 import { Suspense, lazy, useEffect, useMemo, useState, type KeyboardEvent } from 'react';
 import {
-  Badge, ErrorBoundary, ErrorState, PageHeader, Select, Skeleton, SkeletonGroup, SkeletonList, Spinner, defineExtension, useAsync, useDashboard,
+  Badge, ErrorBoundary, ErrorState, PageHeader, Select, Skeleton, SkeletonGroup, SkeletonList, Spinner, defineExtension, useAsync, useConsole,
   serverPluginMarketplaceHref, useTranslations,
 } from '@qodalis/cli-server-dashboard-kit';
 import {
@@ -202,7 +202,7 @@ function ResultView({ outcome, onUseQuery }: { outcome: QueryOutcome; onUseQuery
 /** Queries the server's data sources: pick a source, write or pick a query, run it and read the rows. */
 function DataExplorerPage() {
   const { t } = useI18n();
-  const { fetch, path, navigate } = useDashboard();
+  const { fetch, path, navigate } = useConsole();
   const { data: sources, loading, error, refetch } = useAsync(() => getDataExplorerSources(fetch), [fetch]);
   // Each source keeps its own query, result and schema while the page is open
   const [queries, setQueries] = useState<Record<string, string>>({});

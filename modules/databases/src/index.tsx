@@ -22,7 +22,7 @@ import {
   createTranslations,
   defineExtension,
   useApi,
-  useDashboard,
+  useConsole,
   useServerEvents,
   useTranslations,
   type AttentionItem,
@@ -167,7 +167,7 @@ function DatabasesStats({ list }: { list: DatabaseSummary[] }) {
 
 /** The databases with their size, counts and last run, below their statistics. */
 function DatabaseList() {
-  const { navigate } = useDashboard();
+  const { navigate } = useConsole();
   const { t, formatNumber, formatRelative } = useI18n();
   const { value: overview, error, reload } = useLoad<{ databases: DatabaseSummary[] }>(API);
   const value = overview?.databases ?? null;
@@ -535,7 +535,7 @@ const TAB_PATHS: Record<Tab, string> = { overview: '', migrations: '/migrations'
 /** A database: its overview (stats), its migrations by status with the actions, and the run history. */
 function Database({ name, tab }: { name: string; tab: Tab }) {
   const api = useApi();
-  const { navigate, hasPermission, notify } = useDashboard();
+  const { navigate, hasPermission, notify } = useConsole();
   const { t, formatNumber, formatDate } = useI18n();
   const [page, setPage] = useState(0);
   const [pageSize, setPageSize] = useState(20);
@@ -769,7 +769,7 @@ function Database({ name, tab }: { name: string; tab: Tab }) {
  * migrations, `/db/<name>/runs` its runs.
  */
 function DatabasesPage() {
-  const { path } = useDashboard();
+  const { path } = useConsole();
   const match = /^\/db\/([^/?#]+)(?:\/(migrations|runs))?/.exec(path);
   if (match) return <Database key={match[1]} name={decodeURIComponent(match[1])} tab={(match[2] as Tab | undefined) ?? 'overview'} />;
   return <DatabaseList />;

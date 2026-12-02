@@ -2,7 +2,7 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { act, cleanup, render, renderHook, screen, waitFor } from '@testing-library/react';
 import { MemoryRouter } from 'react-router';
-import { defineExtension, useDashboard, type ConfigEditorMount, type ConfigEditorProps, type DashboardExtensionInfo } from '@qodalis/cli-server-dashboard-kit';
+import { defineExtension, useConsole, type ConfigEditorMount, type ConfigEditorProps, type ConsoleExtensionInfo } from '@qodalis/cli-server-dashboard-kit';
 import ConfigEditorHost from './ConfigEditorHost';
 import { registerConfigEditor, useConfigEditors } from './configEditors';
 import { I18nProvider } from '../../i18n';
@@ -12,7 +12,7 @@ afterEach(() => {
   vi.restoreAllMocks();
 });
 
-const EXTENSION: DashboardExtensionInfo = { id: 'scheduler', title: 'Scheduler', entry: '/x.js', widgets: ['config'] };
+const EXTENSION: ConsoleExtensionInfo = { id: 'scheduler', title: 'Scheduler', entry: '/x.js', widgets: ['config'] };
 
 function props(patch: Partial<ConfigEditorProps> = {}): ConfigEditorProps {
   return {
@@ -87,7 +87,7 @@ describe('registerConfigEditor / useConfigEditors', () => {
 describe('defineExtension configEditors', () => {
   it('turns React editors into mount functions that render with the dashboard context and follow updates', async () => {
     function Cron(p: ConfigEditorProps) {
-      const { extension } = useDashboard();
+      const { extension } = useConsole();
       return <button type="button" onClick={() => p.onChange('changed')} disabled={p.disabled}>{extension.id}:{String(p.value)}</button>;
     }
     const module = defineExtension(() => null, { configEditors: { cron: Cron } });

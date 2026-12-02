@@ -35,7 +35,7 @@ export type ThemeToken = (typeof THEME_TOKENS)[number];
 export type ThemeColors = Record<ThemeToken, string>;
 export type ThemeMode = 'dark' | 'light' | 'system';
 
-export interface DashboardTheme {
+export interface ConsoleTheme {
   mode: ThemeMode;
   dark: ThemeColors;
   light: ThemeColors;
@@ -99,7 +99,7 @@ export const LIGHT_COLORS: ThemeColors = {
   info: '#0969da',
 };
 
-export const DEFAULT_THEME: DashboardTheme = {
+export const DEFAULT_THEME: ConsoleTheme = {
   mode: 'dark',
   dark: DARK_COLORS,
   light: LIGHT_COLORS,

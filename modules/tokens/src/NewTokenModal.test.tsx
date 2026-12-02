@@ -5,7 +5,7 @@ import { LOCALES, defineExtension } from '@qodalis/cli-server-dashboard-kit';
 import NewTokenModal from './NewTokenModal';
 import { messages } from './messages';
 import type { CliPermission } from './api';
-import { fakeDashboard, json, mountExtension, type FakeServer } from '@qodalis/cli-server-dashboard-kit/testing';
+import { fakeConsole, json, mountExtension, type FakeServer } from '@qodalis/cli-server-dashboard-kit/testing';
 
 const tokenMessages = messages.tokens;
 
@@ -17,7 +17,7 @@ const CATALOG = [
 ];
 
 let server: FakeServer = () => json({ error: 'unexpected' }, 500);
-let dashboard: ReturnType<typeof fakeDashboard>;
+let dashboard: ReturnType<typeof fakeConsole>;
 let unmount: (() => void) | undefined;
 
 /** The server: `/permissions` answers the catalog (or `permissionsStatus`), `POST /tokens` records its body. */
@@ -41,7 +41,7 @@ function stubServer(permissionsStatus = 200, catalog: unknown[] = CATALOG) {
 
 async function renderModal(catalog?: typeof CATALOG) {
   unmount?.();
-  dashboard = fakeDashboard('tokens', { server: (path, init) => server(path, init) });
+  dashboard = fakeConsole('tokens', { server: (path, init) => server(path, init) });
   const extension = defineExtension(() => (
     <NewTokenModal open onClose={() => {}} onCreated={() => {}} catalog={catalog as CliPermission[] | undefined} />
   ));

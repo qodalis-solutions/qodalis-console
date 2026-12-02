@@ -1,12 +1,12 @@
 import { useEffect, useMemo, useState } from 'react';
-import type { DashboardExtension, DashboardExtensionInfo } from '@qodalis/cli-server-dashboard-kit';
+import type { ConsoleExtension, ConsoleExtensionInfo } from '@qodalis/cli-server-dashboard-kit';
 import { useExtensions } from '../../context/ExtensionsContext';
 import { injectStyles, loadExtension } from './loadExtension';
 
 /** A module loaded for one of its slots. */
 export interface LoadedExtension {
-  extension: DashboardExtensionInfo;
-  module: DashboardExtension;
+  extension: ConsoleExtensionInfo;
+  module: ConsoleExtension;
 }
 
 /**
@@ -24,7 +24,7 @@ export function useExtensionModules(slot: string, enabled = true): LoadedExtensi
 export function useExtensionModulesState(slot: string, enabled = true): { modules: LoadedExtension[]; loading: boolean; pending: number } {
   const { extensions, loading: listLoading } = useExtensions();
   const withSlot = useMemo(() => (enabled ? extensions.filter(e => e.widgets?.includes(slot)) : []), [extensions, slot, enabled]);
-  const [loaded, setLoaded] = useState<{ for: DashboardExtensionInfo[]; modules: LoadedExtension[] }>({ for: [], modules: [] });
+  const [loaded, setLoaded] = useState<{ for: ConsoleExtensionInfo[]; modules: LoadedExtension[] }>({ for: [], modules: [] });
 
   useEffect(() => {
     let cancelled = false;

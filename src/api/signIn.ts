@@ -82,7 +82,7 @@ export function consumeFragmentToken(): boolean {
 }
 
 /** The page the user is on, without its fragment: where the host's sign-in sends the user back. */
-export function currentDashboardUrl(): string {
+export function currentConsoleUrl(): string {
   const { origin, pathname, search } = window.location;
   return `${origin}${pathname}${search}`;
 }
@@ -94,7 +94,7 @@ const RETURN_TO_PLACEHOLDER = /\{returnTo\}|%7BreturnTo%7D/gi;
  * dashboard URL, or `returnTo=<encoded>` is added to its query when it has no placeholder. The host signs the user in
  * and returns to that URL with `#token=<session token>` (see {@link consumeFragmentToken}).
  */
-export function signInHref(signInUrl: string, returnTo: string = currentDashboardUrl()): string {
+export function signInHref(signInUrl: string, returnTo: string = currentConsoleUrl()): string {
   const encoded = encodeURIComponent(returnTo);
   const replaced = signInUrl.replace(RETURN_TO_PLACEHOLDER, encoded);
   if (replaced !== signInUrl) return replaced;

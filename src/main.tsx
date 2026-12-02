@@ -5,7 +5,7 @@ import '@qodalis/react-cli/styles.css';
 import App from './App';
 import { I18nProvider } from './i18n';
 import './index.css';
-import { DEFAULT_THEME, applyDashboardTheme, fetchThemeDocument, resolveTheme } from './theme';
+import { DEFAULT_THEME, applyConsoleTheme, fetchThemeDocument, resolveTheme } from './theme';
 import { applyBranding, resolveBranding } from './branding';
 import { consumeFragmentToken } from './api/signIn';
 
@@ -20,10 +20,10 @@ consumeFragmentToken();
 // mode), then the server's color scheme and branding (admin plugin `Theme` and `Branding`
 // options) before the first render, so the page never paints in the wrong colors or under the
 // wrong name. Done here, not in an inline script in index.html, so a host's CSP cannot block it.
-applyDashboardTheme(DEFAULT_THEME);
+applyConsoleTheme(DEFAULT_THEME);
 fetchThemeDocument(`${import.meta.env.BASE_URL}theme.json`)
   .then(doc => {
-    applyDashboardTheme(resolveTheme(doc));
+    applyConsoleTheme(resolveTheme(doc));
     applyBranding(resolveBranding(doc));
   })
   .finally(render);

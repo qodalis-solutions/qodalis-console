@@ -15,7 +15,7 @@ import {
   SkeletonText,
   defineExtension,
   useApi,
-  useDashboard,
+  useConsole,
   useLiveReload,
   useTranslations,
 } from '@qodalis/cli-server-dashboard-kit';
@@ -35,7 +35,7 @@ export function folderOf(path: string): string {
 function FilesystemPage() {
   const { t, formatNumber, formatRelative } = useTranslations(messages);
   const api = useApi();
-  const { path, navigate: navigateTo, fetch } = useDashboard();
+  const { path, navigate: navigateTo, fetch } = useConsole();
 
   function formatSize(bytes: number): string {
     if (bytes === 0) return '—';

@@ -2,17 +2,17 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import {
   THEME_CHOICE_KEY,
-  applyDashboardTheme,
+  applyConsoleTheme,
   currentThemeChoice,
   readThemeChoice,
   resetThemeChoiceForTests,
   resolveThemeMode,
   setThemeChoice,
 } from './preference';
-import { DEFAULT_THEME, type DashboardTheme } from './tokens';
+import { DEFAULT_THEME, type ConsoleTheme } from './tokens';
 
 const root = () => document.documentElement.dataset.qcliTheme;
-const server = (mode: DashboardTheme['mode']): DashboardTheme => ({ ...DEFAULT_THEME, mode });
+const server = (mode: ConsoleTheme['mode']): ConsoleTheme => ({ ...DEFAULT_THEME, mode });
 
 /** A matchMedia whose `(prefers-color-scheme: light)` answer can be changed, firing `change`. */
 function mockMatchMedia(light: boolean) {
@@ -47,32 +47,32 @@ describe('resolveThemeMode', () => {
   });
 });
 
-describe('applyDashboardTheme', () => {
+describe('applyConsoleTheme', () => {
   it('uses the stored choice over the server\'s mode', () => {
     localStorage.setItem(THEME_CHOICE_KEY, 'light');
-    applyDashboardTheme(server('dark'));
+    applyConsoleTheme(server('dark'));
     expect(root()).toBe('light');
     expect(currentThemeChoice()).toBe('light');
   });
 
   it('uses the server\'s mode without a stored choice, and shows it as the current choice', () => {
-    applyDashboardTheme(server('light'));
+    applyConsoleTheme(server('light'));
     expect(root()).toBe('light');
     expect(currentThemeChoice()).toBe('light');
-    applyDashboardTheme(server('system'));
+    applyConsoleTheme(server('system'));
     expect(currentThemeChoice()).toBe('system');
   });
 
   it('ignores an unknown stored value', () => {
     localStorage.setItem(THEME_CHOICE_KEY, 'purple');
     expect(readThemeChoice()).toBeNull();
-    applyDashboardTheme(server('light'));
+    applyConsoleTheme(server('light'));
     expect(root()).toBe('light');
   });
 
   it('applies early, before the server answers: the defaults in the saved scheme', () => {
     localStorage.setItem(THEME_CHOICE_KEY, 'light');
-    applyDashboardTheme(DEFAULT_THEME);
+    applyConsoleTheme(DEFAULT_THEME);
     expect(root()).toBe('light');
     expect(document.getElementById('qcli-theme')?.textContent).toContain('[data-qcli-theme="light"]');
   });
@@ -80,7 +80,7 @@ describe('applyDashboardTheme', () => {
   it('falls back to dark for Device without matchMedia', () => {
     vi.stubGlobal('matchMedia', undefined);
     localStorage.setItem(THEME_CHOICE_KEY, 'system');
-    applyDashboardTheme(server('light'));
+    applyConsoleTheme(server('light'));
     expect(root()).toBe('dark');
   });
 });
@@ -107,7 +107,7 @@ describe('Device', () => {
 
 describe('setThemeChoice', () => {
   it('persists the choice and keeps the server\'s colors', () => {
-    applyDashboardTheme({ ...server('dark'), light: { ...DEFAULT_THEME.light, primary: '#123456' } });
+    applyConsoleTheme({ ...server('dark'), light: { ...DEFAULT_THEME.light, primary: '#123456' } });
     setThemeChoice('light');
     expect(localStorage.getItem(THEME_CHOICE_KEY)).toBe('light');
     expect(root()).toBe('light');
@@ -120,7 +120,7 @@ describe('setThemeChoice', () => {
   it('still switches for this page when storage throws', () => {
     vi.spyOn(Storage.prototype, 'getItem').mockImplementation(() => { throw new Error('blocked'); });
     vi.spyOn(Storage.prototype, 'setItem').mockImplementation(() => { throw new Error('blocked'); });
-    applyDashboardTheme(server('dark'));
+    applyConsoleTheme(server('dark'));
     expect(root()).toBe('dark');
     setThemeChoice('light');
     expect(root()).toBe('light');

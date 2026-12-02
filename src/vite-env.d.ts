@@ -1,4 +1,4 @@
 /// <reference types="vite/client" />
 
 /** The dashboard's package version (vite.config.ts). */
-declare const __DASHBOARD_VERSION__: string;
+declare const __CONSOLE_VERSION__: string;

@@ -1,6 +1,6 @@
 import { useState, type ReactNode } from 'react';
 import { Link, useParams } from 'react-router';
-import type { DashboardExtensionInfo } from '@qodalis/cli-server-dashboard-kit';
+import type { ConsoleExtensionInfo } from '@qodalis/cli-server-dashboard-kit';
 import {
   ChipList, DataTable, EmptyState, ErrorState, SkeletonPage, SkeletonTable, SkeletonText,
 } from '@qodalis/cli-server-dashboard-kit';
@@ -152,7 +152,7 @@ function CommandsTable({ commands }: { commands: CommandDescriptor[] }) {
   );
 }
 
-function PagesList({ pages }: { pages: DashboardExtensionInfo[] }) {
+function PagesList({ pages }: { pages: ConsoleExtensionInfo[] }) {
   const { t, locale } = useI18n();
   return (
     <Section title={t('plugins.pagesTitle')} hint={t('plugins.pagesHint')}>

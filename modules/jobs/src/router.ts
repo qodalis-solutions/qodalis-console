@@ -1,8 +1,8 @@
 import { useMemo } from 'react';
-import { useDashboard } from '@qodalis/cli-server-dashboard-kit';
+import { useConsole } from '@qodalis/cli-server-dashboard-kit';
 
 /**
- * The page's routing on the extension's own path (`useDashboard().path`, below `/x/jobs`): `/` the jobs, `/<id>` a
+ * The page's routing on the extension's own path (`useConsole().path`, below `/x/jobs`): `/` the jobs, `/<id>` a
  * job; query parameters (`?q=`, `?at=`, `?run=`) as the dashboard's URL carries them.
  */
 
@@ -20,13 +20,13 @@ export function jobIdOf(path: string): string | null {
 }
 
 export function useNavigate() {
-  const { navigate } = useDashboard();
+  const { navigate } = useConsole();
   return (to: string, options?: { replace?: boolean }) => navigate(to, options);
 }
 
 /** The job id of the current path, as react-router's `useParams` gave it. */
 export function useParams(): { id?: string } {
-  const { path } = useDashboard();
+  const { path } = useConsole();
   const id = jobIdOf(path);
   return id ? { id } : {};
 }
@@ -34,7 +34,7 @@ export function useParams(): { id?: string } {
 type SetParams = (next: URLSearchParams | ((prev: URLSearchParams) => URLSearchParams), options?: { replace?: boolean }) => void;
 
 export function useSearchParams(): [URLSearchParams, SetParams] {
-  const { path, navigate } = useDashboard();
+  const { path, navigate } = useConsole();
   const { pathname, search } = split(path);
   const params = useMemo(() => new URLSearchParams(search), [search]);
   const set: SetParams = (next, options) => {

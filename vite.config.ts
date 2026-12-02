@@ -13,7 +13,7 @@ export default defineConfig({
   // The Content-Security-Policy of the built index.html (csp.ts; not in dev, where Vite needs inline scripts and HMR)
   plugins: [react(), cspPlugin()],
   // Given to extensions (context.dashboardVersion)
-  define: { __DASHBOARD_VERSION__: JSON.stringify(version) },
+  define: { __CONSOLE_VERSION__: JSON.stringify(version) },
   resolve: {
     // The kit (kit/) is used from its source, not its build
     // The kit from its sources (exact matches: `/testing` is its own entry)

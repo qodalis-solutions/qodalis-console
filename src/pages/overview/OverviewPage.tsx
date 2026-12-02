@@ -164,8 +164,8 @@ export default function OverviewPage() {
                 <span className="text-text font-mono text-xs">{caps.version ?? status?.platformVersion ?? '—'}</span>
               </div>
               <div className="flex justify-between">
-                <span className="text-subtle">{t('overview.dashboardVersion')}</span>
-                <span className="text-text font-mono text-xs" data-testid="dashboard-version">{__DASHBOARD_VERSION__}</span>
+                <span className="text-subtle">{t('overview.consoleVersion')}</span>
+                <span className="text-text font-mono text-xs" data-testid="console-version">{__CONSOLE_VERSION__}</span>
               </div>
               {status && (
                 <>

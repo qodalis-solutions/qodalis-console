@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from 'react';
 import { useLocation, useNavigate, useParams } from 'react-router';
-import { EXTENSION_SCOPE, type DashboardExtensionInfo } from '@qodalis/cli-server-dashboard-kit';
+import { EXTENSION_SCOPE, type ConsoleExtensionInfo } from '@qodalis/cli-server-dashboard-kit';
 import ErrorBoundary from '../../components/ErrorBoundary';
 import PageSkeleton from '../../components/PageSkeleton';
 import { extensionPath, extensionTitle } from '../../components/navItems';
@@ -19,7 +19,7 @@ export default function ExtensionPage() {
   const navigate = useNavigate();
 
   // The page was removed while open (a marketplace plugin uninstalled): back to Plugins, which says so
-  const shown = useRef<DashboardExtensionInfo | null>(null);
+  const shown = useRef<ConsoleExtensionInfo | null>(null);
   useEffect(() => {
     if (extension) {
       shown.current = extension;
@@ -55,7 +55,7 @@ function innerPath(pathname: string, search: string, hash: string, id: string): 
   return `${rest.startsWith('/') ? rest : `/${rest}`}${search}${hash}`;
 }
 
-function ExtensionHost({ extension }: { extension: DashboardExtensionInfo }) {
+function ExtensionHost({ extension }: { extension: ConsoleExtensionInfo }) {
   const { t, locale } = useI18n();
   const location = useLocation();
   const title = extensionTitle(extension, locale);

@@ -8,7 +8,7 @@ import {
   defineMessages,
   defineExtension,
   useApi,
-  useDashboard,
+  useConsole,
   useTranslations,
 } from '@qodalis/cli-server-dashboard-kit';
 
@@ -38,7 +38,7 @@ interface Command {
 
 /** A page listing the server's commands, styled and translated like the dashboard's own pages. */
 function Hello() {
-  const { user, hasPermission } = useDashboard();
+  const { user, hasPermission } = useConsole();
   const api = useApi();
   // The page's own texts, in the dashboard's language
   const { t } = useTranslations(messages);

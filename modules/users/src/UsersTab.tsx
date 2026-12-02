@@ -1,6 +1,6 @@
 import { useState } from 'react';
 import {
-  Badge, ButtonGroup, ChipList, ConfirmDialog, DataTable, DeleteIcon, useApi, useDashboard, useQueryParams, ErrorState, SkeletonTable, type AsyncResult,
+  Badge, ButtonGroup, ChipList, ConfirmDialog, DataTable, DeleteIcon, useApi, useConsole, useQueryParams, ErrorState, SkeletonTable, type AsyncResult,
 } from '@qodalis/cli-server-dashboard-kit';
 import { deleteUser, errorMessage, type User } from './api';
 import { useI18n } from './i18n';
@@ -26,7 +26,7 @@ export function matchesUser(user: User, query: string): boolean {
 export default function UsersTab({ server, source }: { server: ServerState; source: AsyncResult<UsersData> }) {
   const { t, formatDate, formatRelative } = useI18n();
   const api = useApi();
-  const { hasPermission, user: me } = useDashboard();
+  const { hasPermission, user: me } = useConsole();
   const [params, setParams] = useQueryParams();
   const query = params.get('q') ?? '';
   const { data, loading, error, refetch, refresh } = source;

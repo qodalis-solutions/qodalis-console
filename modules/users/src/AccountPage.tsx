@@ -1,5 +1,5 @@
 import { useEffect, useState, type FormEvent } from 'react';
-import { ChipList, ErrorState, PageHeader, SkeletonGroup, Skeleton, useApi, useAsync, useDashboard } from '@qodalis/cli-server-dashboard-kit';
+import { ChipList, ErrorState, PageHeader, SkeletonGroup, Skeleton, useApi, useAsync, useConsole } from '@qodalis/cli-server-dashboard-kit';
 import {
   changeOwnPassword, errorMessage, getAuthMode, getCurrentSession, getPermissionCatalog, updateUser, type CliPermission, type CurrentSession,
 } from './api';
@@ -52,7 +52,7 @@ export default function AccountPage() {
 function Profile({ session, onSaved }: { session: CurrentSession; onSaved: () => void }) {
   const { t, formatDate, formatRelative } = useI18n();
   const api = useApi();
-  const { notify } = useDashboard();
+  const { notify } = useConsole();
   const { user } = session;
   const [email, setEmail] = useState(user.email);
   const [busy, setBusy] = useState(false);
@@ -114,7 +114,7 @@ function Profile({ session, onSaved }: { session: CurrentSession; onSaved: () =>
 function Password({ session, authMode }: { session: CurrentSession; authMode: 'password' | 'external' }) {
   const { t } = useI18n();
   const api = useApi();
-  const { notify } = useDashboard();
+  const { notify } = useConsole();
   const [current, setCurrent] = useState('');
   const [next, setNext] = useState('');
   const [confirm, setConfirm] = useState('');

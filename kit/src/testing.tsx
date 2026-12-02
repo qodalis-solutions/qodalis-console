@@ -3,7 +3,7 @@
  * mounting into the document, for tests with @testing-library/react and a DOM (jsdom).
  */
 import { act } from '@testing-library/react';
-import type { DashboardExtension, DashboardExtensionConfig, DashboardExtensionContext } from './extension/types';
+import type { ConsoleExtension, ConsoleExtensionConfig, ConsoleExtensionContext } from './extension/types';
 
 /** Answers the extension's requests in tests: a path and its init, as `context.fetch` gets them. */
 export type FakeServer = (path: string, init?: RequestInit) => Response | Promise<Response>;
@@ -15,12 +15,12 @@ export const json = (body: unknown, status = 200) =>
  * A dashboard for tests: its path (with the query), the requests the extension made, and its context. `config` makes it
  * a marketplace plugin with these settings; `setConfig` changes them as the Config page would (live).
  */
-export function fakeDashboard(id: string, options: {
+export function fakeConsole(id: string, options: {
   server: FakeServer;
   path?: string;
   permissions?: string[];
   language?: string;
-  config?: DashboardExtensionConfig;
+  config?: ConsoleExtensionConfig;
 }) {
   const state = {
     path: options.path ?? '/',
@@ -28,10 +28,10 @@ export function fakeDashboard(id: string, options: {
     notices: [] as Array<{ message: string; kind?: string }>,
   };
   const pathListeners = new Set<(p: string) => void>();
-  const configListeners = new Set<(config: DashboardExtensionConfig) => void>();
+  const configListeners = new Set<(config: ConsoleExtensionConfig) => void>();
   let config = options.config;
   const permissions = options.permissions ?? ['*'];
-  const context: DashboardExtensionContext = {
+  const context: ConsoleExtensionContext = {
     extension: { id, title: id, entry: '/x.js', ...(options.config ? { source: 'marketplace' } : {}) },
     apiBase: '',
     fetch: async (path, init) => {
@@ -67,11 +67,12 @@ export function fakeDashboard(id: string, options: {
     onServerEvent: () => () => {},
     notify: (message, kind) => void state.notices.push({ message, kind }),
     confirm: async () => true,
+    consoleVersion: 'test',
     dashboardVersion: 'test',
     apiVersion: 1,
   };
   /** New settings, as when someone saves them on the Config page. */
-  const setConfig = (next: DashboardExtensionConfig) => {
+  const setConfig = (next: ConsoleExtensionConfig) => {
     config = next;
     act(() => configListeners.forEach(fn => fn(next)));
   };
@@ -79,7 +80,7 @@ export function fakeDashboard(id: string, options: {
 }
 
 /** Mounts the extension into a new element of the document; returns the unmount. */
-export async function mountExtension(extension: DashboardExtension, context: DashboardExtensionContext): Promise<() => void> {
+export async function mountExtension(extension: ConsoleExtension, context: ConsoleExtensionContext): Promise<() => void> {
   const host = document.createElement('div');
   document.body.appendChild(host);
   let cleanup: void | (() => void);
@@ -93,3 +94,6 @@ export async function mountExtension(extension: DashboardExtension, context: Das
     host.remove();
   };
 }
+
+/** @deprecated Use {@link fakeConsole} (the same helper, from before the rename to Qodalis Console). */
+export const fakeDashboard = fakeConsole;

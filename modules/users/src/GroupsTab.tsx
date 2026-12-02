@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useState } from 'react';
 import {
-  Badge, ButtonGroup, ChipList, ConfirmDialog, DataTable, DeleteIcon, useApi, useAsync, useDashboard, useLiveReload, ErrorState, SkeletonTable,
+  Badge, ButtonGroup, ChipList, ConfirmDialog, DataTable, DeleteIcon, useApi, useAsync, useConsole, useLiveReload, ErrorState, SkeletonTable,
 } from '@qodalis/cli-server-dashboard-kit';
 import { deleteGroup, errorMessage, getGroups, getPermissionCatalog, getUsers, type CliPermission, type Group } from './api';
 import { useI18n } from './i18n';
@@ -13,7 +13,7 @@ import { BUTTON, CHIP, NOTICE, PRIMARY_BUTTON } from './ui';
 export default function GroupsTab({ server }: { server: ServerState }) {
   const { t } = useI18n();
   const api = useApi();
-  const { hasPermission } = useDashboard();
+  const { hasPermission } = useConsole();
   const { data, loading, error, refetch, refresh } = useAsync(async () => {
     const [groups, users] = await Promise.all([getGroups(api), getUsers(api).catch(() => [])]);
     return { groups, users };

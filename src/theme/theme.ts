@@ -2,7 +2,7 @@ import {
   DEFAULT_THEME,
   THEME_TOKENS,
   cssVarName,
-  type DashboardTheme,
+  type ConsoleTheme,
   type ThemeColors,
   type ThemeMode,
   type ThemeToken,
@@ -60,7 +60,7 @@ function mergeColors(base: ThemeColors, overrides: unknown, scheme: string): The
  * not a known token with a valid color is dropped, so a bad value never breaks
  * the page.
  */
-export function resolveTheme(input: unknown): DashboardTheme {
+export function resolveTheme(input: unknown): ConsoleTheme {
   const doc = input && typeof input === 'object' && !Array.isArray(input)
     ? (input as Record<string, unknown>)
     : {};
@@ -78,7 +78,7 @@ function declarations(colors: ThemeColors, scheme: 'dark' | 'light'): string {
 }
 
 /** Stylesheet defining every token for both schemes, keyed on `data-qcli-theme`. */
-export function buildThemeCss(theme: DashboardTheme): string {
+export function buildThemeCss(theme: ConsoleTheme): string {
   return [
     `:root, :root[data-qcli-theme="dark"] {\n${declarations(theme.dark, 'dark')}\n}`,
     `:root[data-qcli-theme="light"] {\n${declarations(theme.light, 'light')}\n}`,
@@ -89,7 +89,7 @@ const STYLE_ID = 'qcli-theme';
 let stopFollowingSystem: (() => void) | undefined;
 
 /** Writes the theme's variables into the document and selects its scheme. */
-export function applyTheme(theme: DashboardTheme, doc: Document = document): void {
+export function applyTheme(theme: ConsoleTheme, doc: Document = document): void {
   let style = doc.getElementById(STYLE_ID) as HTMLStyleElement | null;
   if (!style) {
     style = doc.createElement('style');
@@ -131,6 +131,6 @@ export async function fetchThemeDocument(url: string, timeoutMs = 2000): Promise
 }
 
 /** The server's color scheme (`<base>/theme.json`), or the defaults. */
-export async function loadTheme(url: string, timeoutMs = 2000): Promise<DashboardTheme> {
+export async function loadTheme(url: string, timeoutMs = 2000): Promise<ConsoleTheme> {
   return resolveTheme(await fetchThemeDocument(url, timeoutMs));
 }

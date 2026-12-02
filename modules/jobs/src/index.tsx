@@ -1,5 +1,5 @@
 import './styles.css';
-import { defineExtension, useDashboard } from '@qodalis/cli-server-dashboard-kit';
+import { defineExtension, useConsole } from '@qodalis/cli-server-dashboard-kit';
 import JobsPage from './JobsPage';
 import JobDetail from './JobDetail';
 import { jobIdOf } from './router';
@@ -10,7 +10,7 @@ import { SERVER_PLUGIN } from './serverPlugin';
 /** Routes inside the extension: `/` the jobs (filters in the query: `?q=`, `?at=`, …), `/<id>` a job. */
 function JobsModule() {
   useBoundFetch();
-  const { path } = useDashboard();
+  const { path } = useConsole();
   const id = jobIdOf(path);
   return id ? <JobDetail key={id} /> : <JobsPage />;
 }

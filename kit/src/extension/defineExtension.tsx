@@ -9,24 +9,24 @@ import type { ServerPluginRequirement } from './serverPluginApi';
 import type {
     ConfigEditorMount,
     ConfigEditorProps,
-    DashboardExtension,
-    DashboardExtensionConfig,
-    DashboardExtensionContext,
-    DashboardMount,
-    DashboardOverview,
+    ConsoleExtension,
+    ConsoleExtensionConfig,
+    ConsoleExtensionContext,
+    ConsoleMount,
+    ConsoleOverview,
     OverviewCardSize,
 } from './types';
 
-const ExtensionContext = createContext<DashboardExtensionContext | null>(null);
+const ExtensionContext = createContext<ConsoleExtensionContext | null>(null);
 
 /**
  * Mounts a React root holding `App` with the dashboard's context and the kit's language; re-renders on theme, language,
  * path and settings changes.
  */
-function mountReact(App: ComponentType): DashboardMount {
+function mountReact(App: ComponentType): ConsoleMount {
     return (element, context) => {
         const root = createRoot(element);
-        let current: DashboardExtensionContext = { ...context };
+        let current: ConsoleExtensionContext = { ...context };
         const render = () =>
             root.render(
                 <ExtensionContext.Provider value={current}>
@@ -35,7 +35,7 @@ function mountReact(App: ComponentType): DashboardMount {
                     </KitProvider>
                 </ExtensionContext.Provider>,
             );
-        const update = (patch: Partial<DashboardExtensionContext>) => {
+        const update = (patch: Partial<ConsoleExtensionContext>) => {
             current = { ...current, ...patch };
             render();
         };
@@ -54,7 +54,7 @@ function mountReact(App: ComponentType): DashboardMount {
     };
 }
 
-/** An Overview card as a React component (rendered with `useDashboard()` available). */
+/** An Overview card as a React component (rendered with `useConsole()` available). */
 export interface OverviewCardComponent {
     id: string;
     size: OverviewCardSize;
@@ -65,13 +65,13 @@ export interface ExtensionOptions {
     /** Cards and attention items for the dashboard's Overview (register the module with `widgets: ["overview"]`). */
     overview?: {
         cards?: OverviewCardComponent[];
-        attention?: DashboardOverview['attention'];
+        attention?: ConsoleOverview['attention'];
     };
     /** Entries for the command palette (register the module with `widgets: ["palette"]`). */
-    palette?: DashboardExtension['palette'];
+    palette?: ConsoleExtension['palette'];
     /**
      * Inputs for the dashboard's Config page by `editor` hint, as React components (register the module with
-     * `widgets: ["config"]`). They render with `useDashboard()` available and again on every change of their props.
+     * `widgets: ["config"]`). They render with `useConsole()` available and again on every change of their props.
      */
     configEditors?: Record<string, ComponentType<ConfigEditorProps>>;
     /**
@@ -101,27 +101,27 @@ export function mountConfigEditor(Editor: ComponentType<ConfigEditorProps>): Con
 
 /**
  * The extension for a React component: mounts a React root holding `App` with the dashboard's
- * context (`useDashboard()`) and the kit's language, and renders again when the theme, the
+ * context (`useConsole()`) and the kit's language, and renders again when the theme, the
  * language or the extension's path changes. `options.overview` adds cards to the dashboard's Overview.
  *
  * @example
  * ```tsx
  * export default defineExtension(() => {
- *     const { user } = useDashboard();
+ *     const { user } = useConsole();
  *     return <PageHeader title={`Hello ${user.name}`} />;
  * }, {
  *     overview: { cards: [{ id: 'count', size: 'stat', component: CountCard }] },
  * });
  * ```
  */
-export function defineExtension(App: ComponentType, options: ExtensionOptions = {}): DashboardExtension {
+export function defineExtension(App: ComponentType, options: ExtensionOptions = {}): ConsoleExtension {
     // This bundle's modals and menus render inside the extension's style scope (see EXTENSION_SCOPE)
     scopeOverlays(EXTENSION_SCOPE);
     const overview = options.overview;
     const requirement = options.serverPlugin;
     const Page: ComponentType = requirement
         ? function ServerPluginPage() {
-              const context = useDashboard();
+              const context = useConsole();
               return (
                   <RequireServerPlugin
                       requirement={requirement}
@@ -153,11 +153,14 @@ export function defineExtension(App: ComponentType, options: ExtensionOptions = 
 }
 
 /** The dashboard's context inside an extension made with {@link defineExtension}. */
-export function useDashboard(): DashboardExtensionContext {
+export function useConsole(): ConsoleExtensionContext {
     const context = useContext(ExtensionContext);
-    if (!context) throw new Error('useDashboard() is only available inside defineExtension');
+    if (!context) throw new Error('useConsole() is only available inside defineExtension');
     return context;
 }
+
+/** @deprecated Use {@link useConsole} (the same hook, from before the rename to Qodalis Console). */
+export const useDashboard = useConsole;
 
 /**
  * A marketplace plugin's settings (`qodalis.config` of its package.json): the stored values over the defaults, the
@@ -169,8 +172,8 @@ export function useDashboard(): DashboardExtensionContext {
  * const seconds = config?.refreshSeconds ?? 30;
  * ```
  */
-export function useExtensionConfig<T extends object = DashboardExtensionConfig>(): Partial<T> | undefined {
-    return useDashboard().config as Partial<T> | undefined;
+export function useExtensionConfig<T extends object = ConsoleExtensionConfig>(): Partial<T> | undefined {
+    return useConsole().config as Partial<T> | undefined;
 }
 
 /** A failed request: the HTTP status and the server's `error` text (or the status text). */
@@ -200,7 +203,7 @@ export interface ExtensionApi {
 }
 
 /** JSON helpers over the context's `fetch`: parsed bodies, {@link ApiError} for non-2xx answers. */
-export function createApi(fetcher: DashboardExtensionContext['fetch']): ExtensionApi {
+export function createApi(fetcher: ConsoleExtensionContext['fetch']): ExtensionApi {
     const call = async <T,>(method: string, path: string, body?: unknown, options: ApiCallOptions = {}): Promise<T> => {
         const res = await fetcher(path, {
             method,
@@ -232,7 +235,7 @@ export function createApi(fetcher: DashboardExtensionContext['fetch']): Extensio
 
 /** {@link createApi} for the dashboard's `fetch`, inside an extension. */
 export function useApi(): ExtensionApi {
-    const { fetch } = useDashboard();
+    const { fetch } = useConsole();
     return useMemo(() => createApi(fetch), [fetch]);
 }
 
@@ -241,7 +244,7 @@ export function useApi(): ExtensionApi {
  * of events causes one reload, `delay` ms after the last; `paused` keeps them for later, `filter` picks events.
  */
 export function useLiveReload(patterns: string | readonly string[], reload: () => void, options: LiveReloadOptions = {}): void {
-    const { onServerEvent } = useDashboard();
+    const { onServerEvent } = useConsole();
     useLiveReloadFrom(onServerEvent, patterns, reload, options);
 }
 
@@ -250,7 +253,7 @@ export function useLiveReload(patterns: string | readonly string[], reload: () =
  * causes one call, `delay` ms after the last. `reload` may change on every render.
  */
 export function useServerEvents(patterns: string | readonly string[], reload: () => void, delay = 500): void {
-    const { onServerEvent } = useDashboard();
+    const { onServerEvent } = useConsole();
     const reloadRef = useRef(reload);
     useEffect(() => {
         reloadRef.current = reload;

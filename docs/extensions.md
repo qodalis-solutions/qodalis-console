@@ -76,9 +76,9 @@ public (the bundle is not secret) or behind the same sign-in the dashboard uses.
 The entry is an ES module. Its default export (or a named export `extension`) is:
 
 ```ts
-export interface DashboardExtension {
+export interface ConsoleExtension {
     /** Renders into `element`; returns a cleanup function, or nothing. */
-    mount(element: HTMLElement, context: DashboardExtensionContext): void | (() => void) | Promise<void | (() => void)>;
+    mount(element: HTMLElement, context: ConsoleExtensionContext): void | (() => void) | Promise<void | (() => void)>;
 }
 ```
 
@@ -88,9 +88,9 @@ draws its own page header with the kit), calls the cleanup when the page is left
 panel (title, the error, version, "Retry") when loading or mounting fails, inside an error boundary.
 
 ```ts
-export interface DashboardExtensionContext {
+export interface ConsoleExtensionContext {
     /** The extension's id and its registration. */
-    extension: DashboardExtensionInfo;
+    extension: ConsoleExtensionInfo;
     /** The server's API base, e.g. `https://host` or `https://host/prefix` (no trailing slash). */
     apiBase: string;
     /**
@@ -247,8 +247,8 @@ A workspace of this repo (`kit/`), versioned with the dashboard, published with 
 it (and their own React; `react`/`react-dom` are peer dependencies). The dashboard imports the same
 components from it, so built-in pages and extensions look the same.
 
-- `defineExtension(App)`: the `DashboardExtension` for a React component; mounts a React root with
-  the context in a provider and re-renders on theme, language and path changes. `useDashboard()`
+- `defineExtension(App)`: the `ConsoleExtension` for a React component; mounts a React root with
+  the context in a provider and re-renders on theme, language and path changes. `useConsole()`
   returns the context; `useApi()` gives `get/post/put/patch/del` helpers returning parsed JSON and
   throwing `{ status, error }`; `useServerEvents(patterns, reload)` calls `reload` after server events (a burst
   makes one call), for pages that stay live; `useExtensionConfig()` gives a marketplace plugin's settings and
@@ -275,8 +275,8 @@ components from it, so built-in pages and extensions look the same.
 - Hooks shared with the dashboard: `useAsync(fetcher, deps)` (data, loading, error, refetch, quiet
   refresh), `useLiveReload(patterns, reload, { filter, paused, delay })` on the dashboard's events,
   `usePaging`, `useStoredState`; charts: `LineChart`, `ColumnChart`, `ChartCard`, `ChartLegend`.
-- Types: `DashboardExtension`, `DashboardExtensionContext`, `DashboardExtensionInfo`, `OverviewCard`,
-  `AttentionItem`, `PaletteEntry`, `DashboardPluginConfig`, `DashboardPluginConfigEntry`, `DashboardExtensionConfig`.
+- Types: `ConsoleExtension`, `ConsoleExtensionContext`, `ConsoleExtensionInfo`, `OverviewCard`,
+  `AttentionItem`, `PaletteEntry`, `ConsolePluginConfig`, `ConsolePluginConfigEntry`, `ConsoleExtensionConfig`.
 - Texts: `useTranslations(messages)` / `createTranslations(messages, language)` with `defineMessages` per
   namespace: each extension ships its own messages (plural rules, dates, numbers, relative times, English
   fallback); the dashboard's own texts stay in the dashboard and are never shared with plugins.

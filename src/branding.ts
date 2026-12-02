@@ -4,7 +4,7 @@ import { isSafeSignInUrl } from './api/signIn';
  * How the dashboard names itself: the `branding` of `theme.json` (admin plugin `Branding` option).
  * Unset values keep the Qodalis defaults (the `nav.appName` text, the Qodalis Solutions logo).
  */
-export interface DashboardBranding {
+export interface ConsoleBranding {
   name?: string;
   icon?: string;
   /** The terminal's branding (`CliOptions.branding`): its name in the welcome banner. */
@@ -32,10 +32,10 @@ export function isSafeIconUrl(value: unknown): value is string {
 }
 
 /** Reads the `branding` of a `theme.json` document; invalid values are dropped, never thrown. */
-export function resolveBranding(input: unknown): DashboardBranding {
+export function resolveBranding(input: unknown): ConsoleBranding {
   const doc = input && typeof input === 'object' && !Array.isArray(input) ? (input as Record<string, unknown>) : {};
   const raw = doc.branding && typeof doc.branding === 'object' ? (doc.branding as Record<string, unknown>) : {};
-  const branding: DashboardBranding = {};
+  const branding: ConsoleBranding = {};
 
   const name = text(raw.name);
   if (name) branding.name = name;
@@ -46,15 +46,15 @@ export function resolveBranding(input: unknown): DashboardBranding {
   return branding;
 }
 
-let current: DashboardBranding = {};
+let current: ConsoleBranding = {};
 
 /** The branding the dashboard was started with (see {@link applyBranding}). */
-export function getBranding(): DashboardBranding {
+export function getBranding(): ConsoleBranding {
   return current;
 }
 
 /** Keeps the branding for the pages and sets the browser tab's title and icon. */
-export function applyBranding(branding: DashboardBranding, doc: Document = document): void {
+export function applyBranding(branding: ConsoleBranding, doc: Document = document): void {
   current = branding;
   if (branding.name) doc.title = branding.name;
   const link = doc.querySelector<HTMLLinkElement>('link[rel="icon"]');

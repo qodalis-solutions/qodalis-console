@@ -1,5 +1,5 @@
 import { cliHasPermission } from '@qodalis/cli-core';
-import type { DashboardExtensionInfo } from '@qodalis/cli-server-dashboard-kit';
+import type { ConsoleExtensionInfo } from '@qodalis/cli-server-dashboard-kit';
 import type { MessageKey } from '../i18n';
 
 /** Id of the navigation drawer (the menu button's `aria-controls`). */
@@ -57,7 +57,7 @@ const EXTENSION_GROUPS: Record<string, NavGroup> = {
 };
 
 /** An extension's title in `locale` (`pt-BR`, then `pt`), else its default title. */
-export function extensionTitle(extension: DashboardExtensionInfo, locale: string): string {
+export function extensionTitle(extension: ConsoleExtensionInfo, locale: string): string {
   const titles = extension.titles ?? {};
   const base = locale.split('-')[0];
   return titles[locale] ?? titles[base] ?? extension.title;
@@ -67,7 +67,7 @@ export function extensionTitle(extension: DashboardExtensionInfo, locale: string
 export const ACCOUNT_GROUP = 'account';
 
 /** The extensions of the account menu, by `order` (default 100), then the server's order. */
-export function accountExtensions(extensions: readonly DashboardExtensionInfo[]): DashboardExtensionInfo[] {
+export function accountExtensions(extensions: readonly ConsoleExtensionInfo[]): ConsoleExtensionInfo[] {
   return extensions
     .filter(e => e.group === ACCOUNT_GROUP)
     .map((extension, index) => ({ extension, index }))
@@ -80,7 +80,7 @@ export function accountExtensions(extensions: readonly DashboardExtensionInfo[])
  * dashboard's own pages before extensions, in their listed and the server's order. Account-menu extensions are not
  * among them.
  */
-export function withExtensions(items: readonly NavItem[], extensions: readonly DashboardExtensionInfo[], locale: string): NavItem[] {
+export function withExtensions(items: readonly NavItem[], extensions: readonly ConsoleExtensionInfo[], locale: string): NavItem[] {
   const extra = extensions.filter(e => e.group !== ACCOUNT_GROUP).map((extension): NavItem => ({
     path: extensionPath(extension.id),
     title: extensionTitle(extension, locale),
