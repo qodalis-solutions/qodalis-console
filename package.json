@@ -1,6 +1,6 @@
 {
   "name": "@qodalis/console",
-  "version": "1.0.0-beta.33",
+  "version": "1.0.0-beta.34",
   "private": false,
   "description": "Qodalis Console: the admin UI of the Qodalis CLI servers (Node, Python, .NET), embedded by their admin plugin",
   "repository": {
