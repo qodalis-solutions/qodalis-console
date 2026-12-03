@@ -496,10 +496,9 @@ Console, the portal and the kit (with its example extension). A push to `main` p
 `@qodalis/console-module-<name>`), skipping versions that already exist.
 
 **Old package names.** Until the rename to Qodalis Console the packages were `@qodalis/cli-server-dashboard`,
-`@qodalis/cli-server-dashboard-kit` and `@qodalis/cli-dashboard-module-<name>`. `publish.yml` publishes each release
-under those names too (`node scripts/publish-legacy.mjs --publish`: the same contents with the old name and a README
-note; a dry run without `--publish`, which `build.yml` runs), so hosts that still install them get it. Once the
-servers install the new names, deprecate the old ones with the `npm deprecate` commands the script prints.
+`@qodalis/cli-server-dashboard-kit` and `@qodalis/cli-dashboard-module-<name>`. Their last version is 1.0.0-beta.33
+(the same contents as the new names at that version); they are deprecated on npm and no longer published. Install
+`@qodalis/console`, `@qodalis/console-kit` and `@qodalis/console-module-<name>`.
 
 ## Tech stack
 

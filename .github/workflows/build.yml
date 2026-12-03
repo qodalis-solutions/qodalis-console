@@ -29,6 +29,3 @@ jobs:
       # The kit's own tests run with the Console's (kit/src); here its package and the example extension
       - name: Build (kit)
         run: npm run build -w kit && npm run build:example -w kit && npm run build -w modules
-      # The packages under their names from before the rename (what publish.yml publishes with --publish)
-      - name: Old-name packages (dry run)
-        run: node scripts/publish-legacy.mjs
