@@ -2,6 +2,11 @@
 
 Notable changes to `@qodalis/console` (before the rename `@qodalis/cli-server-dashboard`), Qodalis Console, the admin UI of the Qodalis CLI servers.
 
+## 1.0.0-beta.35
+
+- **New module `@qodalis/console-module-weather`**: a Weather page for servers with the weather plugin (server packages 1.0.0-beta.38): current conditions and a 3-day forecast for a place (empty: the server's default location), recent places, a link to the default-location setting, and a card on the Overview. In the 11 languages.
+- The Console's terminal uses the web CLI 2.11.0: server commands show typed tables, rich blocks, questions and follow-up actions (output v2).
+
 ## 1.0.0-beta.34
 
 - The marketplace is now called the **plugin store** in every text, in the 11 languages: the Plugins page's tab and the plugin cards' badge say "Store", messages say "the plugin store", and the kit's link to a server plugin says "Open it in the plugin store". URL paths (`/marketplace/...`, `?tab=marketplace`), permissions, settings, config providers and the kit's API (`serverPluginMarketplaceHref`) keep their names.
