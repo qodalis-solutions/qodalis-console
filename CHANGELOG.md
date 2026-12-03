@@ -4,6 +4,7 @@ Notable changes to `@qodalis/console` (before the rename `@qodalis/cli-server-da
 
 ## Unreleased
 
+- The marketplace is now called the **plugin store** in every text, in the 11 languages: the Plugins page's tab and the plugin cards' badge say "Store", messages say "the plugin store", and the kit's link to a server plugin says "Open it in the plugin store". URL paths (`/marketplace/...`, `?tab=marketplace`), permissions, settings, config providers and the kit's API (`serverPluginMarketplaceHref`) keep their names.
 - The packages are no longer published under their names from before the rename (`@qodalis/cli-server-dashboard`, `@qodalis/cli-server-dashboard-kit`, `@qodalis/cli-dashboard-module-<id>`): 1.0.0-beta.33 is their last version, and they are deprecated on npm.
 
 ## 1.0.0-beta.33

@@ -2,7 +2,7 @@
 
 Status: contract, 2026-11-23. Lets a server plugin add its own pages to the admin Console without
 the Console knowing about it: the plugin registers an **extension**, serves its UI bundle, and the
-Console loads that bundle at runtime and mounts it as a page. First user: the plugin marketplace's
+Console loads that bundle at runtime and mounts it as a page. First user: the plugin store's
 moderation page (private `cli-marketplace` repo), which therefore is not part of this repository.
 
 ## Pieces
@@ -32,8 +32,8 @@ rename; admin plugin, behind the Console's sign-in and `admin:access`, like
   "extensions": [
     {
       "id": "marketplace",
-      "title": "Marketplace",
-      "titles": { "de": "Marktplatz" },
+      "title": "Plugin store",
+      "titles": { "de": "Plugin-Store" },
       "icon": "🧩",
       "group": "data",
       "order": 100,
@@ -60,8 +60,8 @@ rename; admin plugin, behind the Console's sign-in and `admin:access`, like
 | `version` | optional, shown in the page's error panel |
 | `widgets` | optional slots the module fills besides its page: `overview` (cards and "Needs attention" items on the Overview), `palette` (command palette entries), `config` (inputs of the Config page by `editor` hint); unknown slots are ignored |
 | `search` | optional path below the page ending where search text goes (`/?q=`): the command palette offers "Search <title> for …" and opens `/x/<id><search><text>` |
-| `source` | `marketplace` for a Console plugin installed from the marketplace (admin plugin); absent for built-in extensions |
-| `package` | optional, a marketplace extension's npm package; the Console otherwise finds it by `id` in `GET /api/v1/qcli/console/marketplace/installed` |
+| `source` | `marketplace` for a Console plugin installed from the plugin store (admin plugin); absent for built-in extensions |
+| `package` | optional, the npm package of an extension from the plugin store; the Console otherwise finds it by `id` in `GET /api/v1/qcli/console/marketplace/installed` |
 
 Every extension is returned regardless of the caller's permissions (the list holds no secrets and the
 plugin's own API enforces access); the Console filters what it shows. Paths are returned as
@@ -120,7 +120,7 @@ export interface ConsoleExtensionContext {
      */
     onServerEvent(pattern: string, listener: (event: Record<string, unknown>) => void): () => void;
     /**
-     * A marketplace plugin's settings (stored values over the defaults, by key), read before it mounts; `undefined`
+     * The settings of a plugin from the plugin store (stored values over the defaults, by key), read before it mounts; `undefined`
      * for built-in extensions, `{}` when they could not be read (the user gets a notice; use your defaults).
      */
     config?: Record<string, unknown>;
@@ -138,15 +138,15 @@ export interface ConsoleExtensionContext {
 }
 ```
 
-### Settings of marketplace plugins
+### Settings of plugins from the plugin store
 
-A Console plugin from the marketplace declares its settings in its package.json (`qodalis.config.entries`, the
-config providers' entry model without `secret`; example and rules in [kit/README.md](../kit/README.md#settings-of-a-marketplace-plugin)).
+A Console plugin from the plugin store declares its settings in its package.json (`qodalis.config.entries`, the
+config providers' entry model without `secret`; example and rules in [kit/README.md](../kit/README.md#settings-of-a-plugin-from-the-plugin-store)).
 The admin plugin makes them the config provider `console-plugins` (`dashboard-plugins` on servers before the rename), one section per installed plugin (section id =
 the extension id, entries with the version's defaults), validated as every config provider is (400
 `{ error: 'validation failed', errors: { key: message } }`, 409 versions, audit, `config:changed`).
 
-- **Install and update** (Plugins page, Marketplace): the confirmation lists the version's settings, editable with the
+- **Install and update** (Plugins page, Store tab): the confirmation lists the version's settings, editable with the
   Config page's inputs and checked with its validators while typing; Install (Update) stays disabled while any is
   invalid. Install starts from the defaults, Update from the current values (`GET .../installed/{name}/config`; a value
   the new version no longer accepts shows its new default). Only changed settings are sent, as `config` of
@@ -155,7 +155,7 @@ the extension id, entries with the version's defaults), validated as every confi
   stays open; after an update the notice names the settings the server reset (`configDropped`). When the settings
   cannot be read the dialog says so and installs with the defaults (an update then shows no fields).
 - **Details**: a Settings table of the latest version (key, type, default, rule).
-- **Installed**: each marketplace plugin with a section links to it, `/config?provider=console-plugins&section=<id>` (the Config page opens the provider under either id);
+- **Installed**: each plugin from the plugin store with a section links to it, `/config?provider=console-plugins&section=<id>` (the Config page opens the provider under either id);
   the Config page scrolls to the section given by `section=` and outlines it, or notes that there is none.
 - **Runtime**: before mounting a page or Overview card with `source: "marketplace"`, the Console reads
   `GET /api/v1/qcli/console/marketplace/installed/{name}/config` (`{ values, version }`; `{name}` is the `package`
@@ -165,17 +165,17 @@ the extension id, entries with the version's defaults), validated as every confi
   `config: {}` and an error notice (the plugin applies its own defaults); a failed later read keeps the last values,
   also with a notice. Built-in extensions get `config: undefined` and no request.
 
-### Server plugins from the marketplace
+### Server plugins from the plugin store
 
-The Plugins page's Marketplace tab switches between **Console plugins** and **Server plugins**, kept in the URL
+The Plugins page's Store tab switches between **Console plugins** and **Server plugins**, kept in the URL
 (`/plugins?tab=marketplace&kind=server`). Server plugins come from the admin plugin's
 `/api/v1/qcli/server/marketplace` (`GET /` with this server's `platform`, `GET /plugins`, `GET /plugins/{name}`,
 `GET /installed`, `POST /installed`, `PUT`/`DELETE /installed/{name}`, 202 with `restartRequired`):
 
 - **Cards**: Node, Python and .NET badges with this server's platform highlighted (from `GET /`, else the platform
   whose package is the plugin's own), the installed version and an available update, "Not available for <platform>"
-  without a package for this server, "Incompatible" with the marketplace's reason, "Needs setup in code"
-  (`autoInstall: false`) with its reason and a link to the homepage, repository or marketplace page.
+  without a package for this server, "Incompatible" with the plugin store's reason, "Needs setup in code"
+  (`autoInstall: false`) with its reason and a link to the homepage, repository or plugin store page.
 - **Install, Update, Remove** need `plugins:install` (not `console:install`). The confirmation says the plugin runs
   code in the server process with full rights, names the publisher and the package, and that a restart applies it.
   Afterwards "Restart the server to apply" with Restart server (`server:restart` on a server that can restart itself);
@@ -184,11 +184,11 @@ The Plugins page's Marketplace tab switches between **Console plugins** and **Se
   A plugin answered with `status: "needs-configuration"` opens its settings provider (`settings`) on the Config page.
 - **Details**: each platform's package and versions, the install command of each platform with a copy button, the
   plugin's settings and the start of its readme.
-- **Installed tab**: the marketplace's server plugins (listed once, not again among the host's packages) with a
-  Marketplace badge, their status (loaded, runs after a restart, failed with the error of the last start, skipped,
+- **Installed tab**: the plugin store's server plugins (listed once, not again among the host's packages) with a
+  Store badge, their status (loaded, runs after a restart, failed with the error of the last start, skipped,
   removed, needs configuration with the `missing` settings and Configure, which opens the `settings` provider), Update
   and Remove. Plugins added in code (`GET /plugins/installed` with `source: "code"`) show needs-configuration and
-  Configure too; packages with `source: "marketplace"` are listed only in the marketplace section.
+  Configure too; packages with `source: "marketplace"` are listed only in the plugin store section.
   `server:plugins-changed` reloads both lists.
 - **Config page**: an entry's `origin` is shown: `code` ("Set in code", or "From code" next to the store's kind: the
   default, which a saved value overrides; no reset), `setting` ("Saved"); `required: true` entries are marked
@@ -255,15 +255,15 @@ components from it, so built-in pages and extensions look the same.
   the context in a provider and re-renders on theme, language and path changes. `useConsole()`
   returns the context; `useApi()` gives `get/post/put/patch/del` helpers returning parsed JSON and
   throwing `{ status, error }`; `useServerEvents(patterns, reload)` calls `reload` after server events (a burst
-  makes one call), for pages that stay live; `useExtensionConfig()` gives a marketplace plugin's settings and
+  makes one call), for pages that stay live; `useExtensionConfig()` gives the settings of a plugin from the plugin store and
   renders again when they change.
 - `defineExtension(App, { serverPlugin })`: the server plugin serving the page's API (`{ id, title, packages: { node,
   python, dotnet }, api, codeOnly? }`). The page's `fetch` watches the `api` route (the one it loads first): answered
   404 without a JSON `{ error }` (Express's "Cannot GET" page, an empty .NET 404, FastAPI's `detail`), the page is
-  replaced by "This page needs the server plugin …" with a button opening Plugins → Marketplace → Server plugins on
+  replaced by "This page needs the server plugin …" with a button opening Plugins → Store → Server plugins on
   it (`/plugins?tab=marketplace&kind=server&q=<id>`; none when `codeOnly`) and the packages to add in code. No request
   of its own. Every official module declares it (`src/serverPlugin.ts`) and the same packages in its package.json
-  (`qodalis.serverPackages`, which the marketplace reads for `requires`); a test keeps them equal.
+  (`qodalis.serverPackages`, which the plugin store reads for `requires`); a test keeps them equal.
 - Errors: `errorText(error)` never shows a raw body: a JSON `{ error }` (or `message`, `detail`, `title`) as its
   message, an HTML error page as its `<pre>`, `<h1>` or `<title>` text, else `HTTP 404 Not Found`;
   `responseErrorText(status, statusText, body)` for an `Error` built from a response (`createApi` uses it).
@@ -288,7 +288,7 @@ components from it, so built-in pages and extensions look the same.
 ## Names before the rename to Qodalis Console
 
 The admin UI was called the dashboard before the rename. The Console uses the new names and accepts the old ones
-from servers and marketplaces before the rename; newer servers serve both:
+from servers and plugin stores before the rename; newer servers serve both:
 
 | Now | Before | The Console |
 |---|---|---|
@@ -296,7 +296,7 @@ from servers and marketplaces before the rename; newer servers serve both:
 | permission `console:install` | `dashboard:install` | either one (or `console:*`, `dashboard:*`) allows Install, Update and Remove |
 | event `console:extensions-changed` | `dashboard:extensions-changed` | listens to both; a server sending both for one change reloads once |
 | config provider `console-plugins` | `dashboard-plugins` | matches both (`config:changed`, the Config page's `?provider=`) |
-| kind `console` | `dashboard` (still the marketplace's wire value) | both mean Console plugins (updates, `?kind=` of the Marketplace tab) |
+| kind `console` | `dashboard` (still the plugin store's wire value) | both mean Console plugins (updates, `?kind=` of the Store tab) |
 | `consoleApi`, `consolePlugins` | `dashboardApi`, `dashboardPlugins` | reads the new field, else the old one |
 | `@qodalis/console-module-<id>` | `@qodalis/cli-dashboard-module-<id>` | the same module (`<id>`) under either name |
 | context `consoleVersion` | `dashboardVersion` | sets both to the same value |

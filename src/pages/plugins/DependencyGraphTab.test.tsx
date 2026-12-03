@@ -101,7 +101,7 @@ describe('Plugins → Dependencies', () => {
     expect(nodes.map(n => n.getAttribute('data-node')).sort()).toEqual(['contacts', 'mailer', 'search', 'store', 'users', 'weather']);
     expect(node('store').getAttribute('data-status')).toBe('needs-dependencies');
     expect(node('store').getAttribute('aria-label')).toBe('store 1.2.0, Needs other plugins');
-    expect(node('contacts').getAttribute('aria-label')).toBe('contacts, missing: find it in the marketplace');
+    expect(node('contacts').getAttribute('aria-label')).toBe('contacts, missing: find it in the plugin store');
     expect(screen.getAllByTestId('graph-edge').map(e => e.getAttribute('data-status')).sort()).toEqual(['missing', 'missing', 'ok', 'ok', 'ok']);
     expect(screen.getByTestId('graph-summary').textContent).toBe('Plugins with dependencies: 1 · Problems: 1');
     expect(within(screen.getByRole('list', { name: 'Legend' })).getByText('Failed or missing')).toBeTruthy();
@@ -128,7 +128,7 @@ describe('Plugins → Dependencies', () => {
     renderTab();
     await screen.findByRole('group', { name: 'Plugin dependency graph' });
     expect(node('search').getAttribute('data-status')).toBe('absent');
-    expect(node('search').getAttribute('aria-label')).toBe('search, optional, not installed: find it in the marketplace');
+    expect(node('search').getAttribute('aria-label')).toBe('search, optional, not installed: find it in the plugin store');
     expect(node('search').querySelector('rect')!.getAttribute('class')).not.toContain('error');
     expect(node('contacts').querySelector('rect')!.getAttribute('class')).toContain('stroke-error');
     const edges = screen.getAllByTestId('graph-edge');
