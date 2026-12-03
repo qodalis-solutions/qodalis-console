@@ -218,7 +218,7 @@ describe('Marketplace kind switch', () => {
   it('notes a server without the server marketplace', async () => {
     server.info = () => json({ error: 'not found' }, 404);
     renderPage();
-    expect(await screen.findByText('This server does not install server plugins from the marketplace.')).toBeTruthy();
+    expect(await screen.findByText('This server does not install server plugins from the plugin store.')).toBeTruthy();
     expect(requests('GET', `${API}/plugins`)).toHaveLength(0);
   });
 
@@ -331,7 +331,7 @@ describe('Server plugins added in code', () => {
     await sessionLoaded();
     const weather = await findCard('Weather');
     expect(weather.getByText('Added in code · v1.0.0')).toBeTruthy();
-    expect(weather.getByText('Newer version v1.1.0 in the marketplace; update it in code')).toBeTruthy();
+    expect(weather.getByText('Newer version v1.1.0 in the plugin store; update it in code')).toBeTruthy();
     expect(weather.getAllByRole('button').map(b => b.textContent)).toEqual(['Details']);
     // needs setup in code, already done: no setup note
     expect(card('Portal').getByText('Added in code')).toBeTruthy();
@@ -351,7 +351,7 @@ describe('Server plugins added in code', () => {
     const dialog = within(await screen.findByRole('dialog'));
     const state = within(await dialog.findByTestId('install-state'));
     expect(state.getByText('Added in code · v1.0.0')).toBeTruthy();
-    expect(state.getByText('Newer version v1.1.0 in the marketplace; update it in code')).toBeTruthy();
+    expect(state.getByText('Newer version v1.1.0 in the plugin store; update it in code')).toBeTruthy();
   });
 });
 
@@ -529,7 +529,7 @@ describe('Server plugins: install, update, remove', () => {
   });
 
   const failures: Array<[string, number, string, string]> = [
-    ['an unreachable marketplace (502)', 502, 'marketplace unreachable', 'The marketplace or the package registry cannot be reached: try again later.'],
+    ['an unreachable marketplace (502)', 502, 'marketplace unreachable', 'The plugin store or the package registry cannot be reached: try again later.'],
     ['an integrity mismatch (502)', 502, 'integrity mismatch: sha512-abc', 'The downloaded package does not match its checksum: nothing was installed.'],
     ['an unverified publisher (403)', 403, 'publisher not verified', 'The publisher is not verified, and this server installs plugins of verified publishers only.'],
     ['a missing permission (403)', 403, 'forbidden: missing permission plugins:install', 'You are not allowed to install server plugins.'],
@@ -553,7 +553,7 @@ describe('Server plugins: install, update, remove', () => {
     server.list = () => json({ error: 'marketplace unreachable' }, 502);
     renderPage();
     expect(await screen.findByText('Could not load the server plugins')).toBeTruthy();
-    expect(screen.getByText('The marketplace or the package registry cannot be reached: try again later.')).toBeTruthy();
+    expect(screen.getByText('The plugin store or the package registry cannot be reached: try again later.')).toBeTruthy();
     server.list = undefined;
     fireEvent.click(screen.getByRole('button', { name: /Retry/ }));
     expect(await screen.findByRole('article', { name: 'Weather' })).toBeTruthy();
@@ -665,7 +665,7 @@ describe('Installed tab: server plugins from the marketplace', () => {
   it('lists them with a Marketplace badge and their load status, once', async () => {
     renderPage('/plugins');
     const jobs = await findCard('Jobs');
-    expect(jobs.getByText('Marketplace')).toBeTruthy();
+    expect(jobs.getByText('Store')).toBeTruthy();
     expect(within(jobs.getByTestId('load-status')).getByText('Loaded')).toBeTruthy();
     expect(within(card('Weather').getByTestId('load-status')).getByText('Runs after a restart')).toBeTruthy();
     expect(card('Weather').getByText('Running v1.0.0')).toBeTruthy();
@@ -754,7 +754,7 @@ describe('Installed tab: server plugins from the marketplace', () => {
     server.installed = [];
     renderPage('/plugins');
     expect(await screen.findByText('Core')).toBeTruthy();
-    expect(screen.queryByText('Server plugins from the marketplace')).toBeNull();
+    expect(screen.queryByText('Server plugins from the plugin store')).toBeNull();
   });
 });
 
@@ -893,7 +893,7 @@ describe('Server plugins: dependencies', () => {
     const conflicts = within(dialog).getByTestId('plan-conflicts');
     expect(within(conflicts).getByText('geo 1.0.0 is here, >=2 is needed')).toBeTruthy();
     expect(within(conflicts).getByText('geo 1.0.0 is added in code')).toBeTruthy();
-    expect(within(conflicts).getByText('contacts is not in the marketplace')).toBeTruthy();
+    expect(within(conflicts).getByText('contacts is not in the plugin store')).toBeTruthy();
     expect(within(dialog).getByRole('alert').textContent).toBe('Weather cannot be installed until these are resolved.');
     const install = within(dialog).getByRole('button', { name: 'Install' }) as HTMLButtonElement;
     expect(install.disabled).toBe(true);

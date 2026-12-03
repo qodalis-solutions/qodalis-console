@@ -409,7 +409,7 @@ describe('PluginDetailsPage dependencies', () => {
     stubStore(url => (url.includes('/server/marketplace/plugins/') ? json({ error: 'not found' }, 404) : undefined));
     renderAt(`/plugins/${encodeURIComponent(STORE.id)}`);
     const notice = await screen.findByTestId('needs-dependencies');
-    await waitFor(() => expect(within(notice).queryByText('Looking for them in the marketplace…')).toBeNull());
+    await waitFor(() => expect(within(notice).queryByText('Looking for them in the plugin store…')).toBeNull());
     expect(within(notice).queryByRole('button', { name: /Install/ })).toBeNull();
   });
 

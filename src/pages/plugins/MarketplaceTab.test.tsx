@@ -141,17 +141,17 @@ describe('Plugins page tabs in the URL', () => {
   it('opens Installed by default and Marketplace from ?tab=marketplace', async () => {
     renderPage('/plugins');
     expect(screen.getByRole('tab', { name: 'Installed' }).getAttribute('aria-selected')).toBe('true');
-    expect(screen.getByRole('tab', { name: 'Marketplace' }).getAttribute('aria-selected')).toBe('false');
+    expect(screen.getByRole('tab', { name: 'Store' }).getAttribute('aria-selected')).toBe('false');
     cleanup();
 
     renderPage('/plugins?tab=marketplace');
-    expect(screen.getByRole('tab', { name: 'Marketplace' }).getAttribute('aria-selected')).toBe('true');
+    expect(screen.getByRole('tab', { name: 'Store' }).getAttribute('aria-selected')).toBe('true');
     expect(await screen.findByRole('article', { name: 'Jobs board' })).toBeTruthy();
   });
 
   it('keeps the chosen tab in the URL and drops it for Installed', async () => {
     renderPage('/plugins?q=x');
-    fireEvent.click(screen.getByRole('tab', { name: 'Marketplace' }));
+    fireEvent.click(screen.getByRole('tab', { name: 'Store' }));
     expect(location()).toBe('/plugins?q=x&tab=marketplace');
     expect(await screen.findByRole('article', { name: 'Jobs board' })).toBeTruthy();
     expect(screen.getByRole('tabpanel').getAttribute('aria-labelledby')).toBe('plugins-tab-marketplace');
@@ -170,10 +170,10 @@ describe('Plugins page tabs in the URL', () => {
     renderPage('/plugins');
     const installed = screen.getByRole('tab', { name: 'Installed' });
     expect(installed.tabIndex).toBe(0);
-    expect(screen.getByRole('tab', { name: 'Marketplace' }).tabIndex).toBe(-1);
+    expect(screen.getByRole('tab', { name: 'Store' }).tabIndex).toBe(-1);
     fireEvent.keyDown(installed, { key: 'ArrowRight' });
     expect(location()).toBe('/plugins?tab=marketplace');
-    expect(document.activeElement).toBe(screen.getByRole('tab', { name: 'Marketplace' }));
+    expect(document.activeElement).toBe(screen.getByRole('tab', { name: 'Store' }));
     fireEvent.keyDown(document.activeElement!, { key: 'ArrowLeft' });
     expect(location()).toBe('/plugins');
   });
@@ -191,26 +191,26 @@ describe('Marketplace tab: loading, empty and unavailable', () => {
     renderPage();
 
     const status = await waitFor(() => {
-      const found = screen.getAllByRole('status').find(s => s.textContent === 'Loading the marketplace…');
+      const found = screen.getAllByRole('status').find(s => s.textContent === 'Loading the plugin store…');
       expect(found).toBeTruthy();
       return found!;
     });
     expect(status.querySelectorAll('.rounded-xl')).toHaveLength(6);
     act(() => answer());
     expect(await screen.findByRole('article', { name: 'Jobs board' })).toBeTruthy();
-    expect(screen.queryAllByRole('status').filter(s => s.textContent === 'Loading the marketplace…')).toHaveLength(0);
+    expect(screen.queryAllByRole('status').filter(s => s.textContent === 'Loading the plugin store…')).toHaveLength(0);
   });
 
   it('says so when the marketplace has no Console plugins', async () => {
     server.items = [];
     renderPage();
-    expect(await screen.findByText('The marketplace has no Console plugins yet.')).toBeTruthy();
+    expect(await screen.findByText('The plugin store has no Console plugins yet.')).toBeTruthy();
   });
 
   it('says so on a server without the marketplace, without asking for plugins', async () => {
     server.info = () => json({ error: 'Not found' }, 404);
     renderPage();
-    expect(await screen.findByText('This server does not offer the marketplace.')).toBeTruthy();
+    expect(await screen.findByText('This server does not offer the plugin store.')).toBeTruthy();
     expect(screen.getByText('Console plugins are installed through the admin plugin of a newer server.')).toBeTruthy();
     expect(requests('GET', `${API}/plugins`)).toHaveLength(0);
   });
@@ -219,7 +219,7 @@ describe('Marketplace tab: loading, empty and unavailable', () => {
     server.info = () => json({ marketplaceUrl: 'x', install: 'off', dashboardApi: 1 });
     server.items = [{ ...JOBS, allowed: false, blockedReason: 'install disabled' }];
     renderPage();
-    expect((await screen.findByRole('note')).textContent).toBe('Installing is turned off on this server: you can browse the marketplace only.');
+    expect((await screen.findByRole('note')).textContent).toBe('Installing is turned off on this server: you can browse the plugin store only.');
     const install = await (await findCard('Jobs board')).findByRole('button', { name: 'Install' });
     expect(install.getAttribute('aria-disabled')).toBe('true');
     fireEvent.focus(install);
@@ -236,8 +236,8 @@ describe('Marketplace tab: loading, empty and unavailable', () => {
     renderPage();
 
     const alert = await screen.findByRole('alert');
-    expect(alert.textContent).toContain('Could not load the marketplace');
-    expect(alert.textContent).toContain('The marketplace cannot be reached: try again later.');
+    expect(alert.textContent).toContain('Could not load the plugin store');
+    expect(alert.textContent).toContain('The plugin store cannot be reached: try again later.');
     fail = false;
     fireEvent.click(within(alert).getByRole('button', { name: 'Retry' }));
     expect(await screen.findByRole('article', { name: 'Jobs board' })).toBeTruthy();
@@ -248,7 +248,7 @@ describe('Marketplace tab: loading, empty and unavailable', () => {
     server.info = () => json({ error: 'boom' }, 500);
     renderPage();
     const alert = await screen.findByRole('alert');
-    expect(alert.textContent).toContain('Could not load the marketplace');
+    expect(alert.textContent).toContain('Could not load the plugin store');
     expect(alert.textContent).toContain('boom');
   });
 });
@@ -320,7 +320,7 @@ describe('Marketplace tab: added in code', () => {
     await sessionLoaded();
     const audit = await findCard('Audit log');
     expect(audit.getByText('Added in code · v1.0.0-beta.28')).toBeTruthy();
-    expect(audit.getByText('Newer version v1.0.0-beta.29 in the marketplace; update it in code')).toBeTruthy();
+    expect(audit.getByText('Newer version v1.0.0-beta.29 in the plugin store; update it in code')).toBeTruthy();
     expect(audit.queryByText('Update available')).toBeNull();
     expect(audit.getAllByRole('button').map(b => b.textContent)).toEqual(['Details']);
     // without a version: the badge alone
@@ -341,7 +341,7 @@ describe('Marketplace tab: added in code', () => {
     const dialog = within(await screen.findByRole('dialog', { name: 'Audit log' }));
     const state = within(await dialog.findByTestId('install-state'));
     expect(state.getByText('Added in code · v1.0.0-beta.28')).toBeTruthy();
-    expect(state.getByText('Newer version v1.0.0-beta.29 in the marketplace; update it in code')).toBeTruthy();
+    expect(state.getByText('Newer version v1.0.0-beta.29 in the plugin store; update it in code')).toBeTruthy();
     expect(dialog.queryByRole('button', { name: 'Install' })).toBeNull();
   });
 });
@@ -501,11 +501,11 @@ describe('Marketplace tab: install, update, remove', () => {
   });
 
   it.each([
-    ['unreachable (502)', () => json({ error: 'marketplace unreachable' }, 502), 'The marketplace cannot be reached: try again later.'],
+    ['unreachable (502)', () => json({ error: 'marketplace unreachable' }, 502), 'The plugin store cannot be reached: try again later.'],
     ['an unverified publisher (403)', () => json({ error: 'publisher not verified' }, 403),
       'The publisher is not verified, and this server installs plugins of verified publishers only.'],
     ['an integrity mismatch (502)', () => json({ error: 'integrity mismatch: dist/extension.js' }, 502),
-      'A downloaded file does not match its checksum in the marketplace: nothing was installed.'],
+      'A downloaded file does not match its checksum in the plugin store: nothing was installed.'],
     ['an id clash (409)', () => json({ error: 'extension id jobs already registered' }, 409),
       'Another Console page already uses this plugin’s id.'],
     ['a missing permission (403)', () => json({ error: 'Forbidden' }, 403), 'You are not allowed to install Console plugins.'],
@@ -648,7 +648,7 @@ describe('Marketplace tab: details', () => {
     const dialog = within(await screen.findByRole('dialog', { name: 'Kanban' }));
     const alert = await dialog.findByRole('alert');
     expect(alert.textContent).toContain('Could not load the details');
-    expect(alert.textContent).toContain('The marketplace cannot be reached');
+    expect(alert.textContent).toContain('The plugin store cannot be reached');
     fail = false;
     fireEvent.click(within(alert).getByRole('button', { name: 'Retry' }));
     expect(await dialog.findByTestId('readme')).toBeTruthy();
@@ -675,7 +675,7 @@ describe('Installed tab: marketplace plugins', () => {
     renderPage('/plugins');
     expect(await screen.findByText('Console plugins')).toBeTruthy();
     const kanban = card('Kanban');
-    expect(kanban.getByText('Marketplace')).toBeTruthy();
+    expect(kanban.getByText('Store')).toBeTruthy();
     expect(kanban.getByText('Update available')).toBeTruthy();
     expect(kanban.getByText('Installed by root')).toBeTruthy();
     expect(kanban.getByRole('link', { name: 'Kanban' }).getAttribute('href')).toBe('/x/kanban');
@@ -766,7 +766,7 @@ describe('Marketplace translations', () => {
   it('shows the tab in German', async () => {
     localStorage.setItem('qcli_admin_locale', 'de');
     renderPage();
-    expect(screen.getByRole('tab', { name: 'Marktplatz' })).toBeTruthy();
+    expect(screen.getByRole('tab', { name: 'Store' })).toBeTruthy();
     expect(await (await findCard('Jobs board')).findByText('von Qodalis')).toBeTruthy();
     expect(card('Jobs board').getByRole('button', { name: 'Installieren' })).toBeTruthy();
   });

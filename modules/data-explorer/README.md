@@ -16,5 +16,5 @@ npm run build -w modules/data-explorer   # dist/extension.js, dist/extension.css
 ```
 
 The build is exactly these two files (the SQL editor, imported lazily, is bundled into `extension.js`): the servers
-copy and serve `dist/` from the npm package, from the marketplace (which records only these two files) or, in a
+copy and serve `dist/` from the npm package, from the plugin store (which records only these two files) or, in a
 workspace checkout, a sibling `../qodalis-console/modules/data-explorer/dist` (`../cli-server-dashboard/modules/data-explorer/dist` before the folder is renamed).

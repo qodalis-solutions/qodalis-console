@@ -250,7 +250,7 @@ Server side, set the sign-in page with the admin plugin's `SignInUrl` option (.N
   ```
 
   Plugins' pages run inside the Console with the signed-in admin's token, so every request stays on the server's
-  origin, apart from the read-only package hosts the embedded terminal's `pkg add` uses (the marketplace, the npm
+  origin, apart from the read-only package hosts the embedded terminal's `pkg add` uses (the plugin store, the npm
   registry, unpkg and jsDelivr): `fetch`, WebSockets (same-host `ws:`/`wss:` are covered by `'self'`), images,
   beacons, forms, frames and scripts to or from any other origin are blocked. `'wasm-unsafe-eval'` lets the terminal run the CLI's WebAssembly;
   `'unsafe-eval'` is not allowed. Consequence: images (branding icon) must be served by the server itself, be

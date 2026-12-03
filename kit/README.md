@@ -64,7 +64,7 @@ The context (`useConsole()`):
 | `language`, `onLanguageChange` | the Console's language (`en`, `de`, ...) |
 | `path`, `navigate(path)`, `onPathChange` | the page's own routing below `/x/<id>` |
 | `onServerEvent(pattern, listener)` | server events (`databases:migration-run`, `job:*`, `*`) on the Console's socket; `useServerEvents(patterns, reload)` reloads after them |
-| `config`, `onConfigChange(listener)` | a marketplace plugin's settings (below); `undefined` for built-in extensions; `useExtensionConfig()` reads them and renders again on every change |
+| `config`, `onConfigChange(listener)` | the settings of a plugin from the plugin store (below); `undefined` for built-in extensions; `useExtensionConfig()` reads them and renders again on every change |
 | `notify(message, kind)`, `confirm(options)` | the Console's notices and confirm dialog |
 | `extension`, `apiBase`, `consoleVersion` (also `dashboardVersion`, deprecated), `apiVersion` | the registration, the server's URL, versions |
 
@@ -96,9 +96,9 @@ With `widgets: ["config"]`, `configEditors` gives the Config page an input for e
 
 With `search: "/?q="` in the registration, the palette offers "Search Billing for …" and opens `/x/<id>/?q=<text>`.
 
-## Settings of a marketplace plugin
+## Settings of a plugin from the plugin store
 
-A Console plugin installed from the marketplace can declare settings with defaults in its package.json, with the
+A Console plugin installed from the plugin store can declare settings with defaults in its package.json, with the
 server config providers' entry model (`ConsolePluginConfigEntry`):
 
 ```json
@@ -123,10 +123,10 @@ server config providers' entry model (`ConsolePluginConfigEntry`):
   rename to Qodalis Console; the old ones (`kind: "dashboard"`, `qodalis-dashboard-plugin`, `qodalis.dashboardApi`) are
   accepted for good.
 - Types: `string`, `number`, `boolean`, `string[]`, `enum`, `json`, `duration` (`30s`, `15m`; min/max in
-  milliseconds), `url`. No `secret`: the plugin runs in the browser and cannot keep one; the marketplace rejects a
+  milliseconds), `url`. No `secret`: the plugin runs in the browser and cannot keep one; the plugin store rejects a
   version declaring one. Rules: `min`, `max` (value, length, items), `pattern`, `options`, `required`.
 - Keys `^[a-zA-Z][a-zA-Z0-9_.-]{0,63}$`, at most 50 entries, each default valid under its own rules, at most 32 KB of
-  JSON; the marketplace rejects a version otherwise.
+  JSON; the plugin store rejects a version otherwise.
 - The install dialog shows the settings with their defaults to change; afterwards they are the section `<id>` of the
   `console-plugins` provider on the Config page (`/config?provider=console-plugins&section=<id>`) and
   `config set console-plugins.<id>.<key> <value>` in the CLI (`dashboard-plugins` on servers before the rename). An update keeps the values the new version still
@@ -170,7 +170,7 @@ const unmount = await mountExtension(billing, fake.context);
 // fake.state.requests: what the page asked the server
 ```
 
-`fakeConsole(id, { server, config: { refreshSeconds: 60 } })` makes it a marketplace plugin with these settings;
+`fakeConsole(id, { server, config: { refreshSeconds: 60 } })` makes it a plugin from the plugin store with these settings;
 `fake.setConfig(values)` changes them as a save on the Config page would.
 
 ## Styles
@@ -221,9 +221,9 @@ export default defineConfig({
 
 The output (`dist/extension.js`, `dist/extension.css`) is what the plugin serves as `entry` and `styles`. React and
 the kit are bundled in: the extension does not depend on the Console's versions of them. Keep it to these two files
-(`inlineDynamicImports` bundles lazy imports in): the marketplace records and the servers install only `extension.js`
+(`inlineDynamicImports` bundles lazy imports in): the plugin store records and the servers install only `extension.js`
 and `extension.css`, so a chunk next to them would be missing on a server that installed the plugin from the
-marketplace.
+plugin store.
 
 A complete example is in [example/](example/) (`npm run build:example -w kit` in this repository).
 
@@ -246,7 +246,7 @@ the same releases for a while and is then deprecated; its exports keep working. 
 | `DashboardPluginConfig`, `DashboardPluginConfigEntry`, `DashboardPluginConfigType`, `DashboardPluginConfigValue` | `ConsolePluginConfig`, `ConsolePluginConfigEntry`, `ConsolePluginConfigType`, `ConsolePluginConfigValue` |
 | `context.dashboardVersion` | `context.consoleVersion` (both are set) |
 
-3. In a marketplace plugin's package.json, use `"kind": "console"`, the keyword `qodalis-console-plugin` and
+3. In the package.json of a plugin for the plugin store, use `"kind": "console"`, the keyword `qodalis-console-plugin` and
    `qodalis.consoleApi`; register pages with `addConsoleExtension` on servers that have it.
 
 A bundle built with the old kit needs no change: the Console still passes `dashboardVersion`, and the old names stay exported.

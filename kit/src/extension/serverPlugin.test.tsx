@@ -72,7 +72,7 @@ describe('defineExtension({ serverPlugin })', () => {
     expect(notice.textContent).toContain('This page needs the server plugin Acme');
     expect(notice.textContent).toContain('Acme is not installed on this server');
     expect(notice.textContent).not.toContain('<html');
-    const open = screen.getByRole('link', { name: 'Open it in the marketplace' });
+    const open = screen.getByRole('link', { name: 'Open it in the plugin store' });
     expect(open.getAttribute('href')).toContain('/plugins?tab=marketplace&kind=server&q=acme');
     expect(notice.textContent).toContain('npm install @acme/cli-server-plugin-acme');
     expect(notice.textContent).toContain('pip install acme-cli-server-plugin');
@@ -83,7 +83,7 @@ describe('defineExtension({ serverPlugin })', () => {
   it('only says to add it in code when it is code-only', async () => {
     await mount(() => new Response(null, { status: 404 }), { ...ACME, codeOnly: true });
     await screen.findByTestId('missing-server-plugin');
-    expect(screen.queryByRole('link', { name: 'Open it in the marketplace' })).toBeNull();
+    expect(screen.queryByRole('link', { name: 'Open it in the plugin store' })).toBeNull();
     expect(screen.getByText('Add it in the server’s code:')).toBeTruthy();
   });
 
