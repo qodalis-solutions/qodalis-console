@@ -1,6 +1,6 @@
 {
   "name": "@qodalis/console-module-jobs",
-  "version": "1.0.0-beta.33",
+  "version": "1.0.0-beta.34",
   "description": "Jobs page of Qodalis Console, the Qodalis CLI servers' admin UI: the scheduler's jobs and their runs, run charts, job details and actions, plus Overview cards and command palette entries. A Console extension the servers' jobs plugins embed",
   "license": "MIT",
   "private": false,
@@ -30,7 +30,7 @@
     "build": "vite build"
   },
   "devDependencies": {
-    "@qodalis/console-kit": "1.0.0-beta.33"
+    "@qodalis/console-kit": "1.0.0-beta.34"
   },
   "qodalis": {
     "serverPackages": {
