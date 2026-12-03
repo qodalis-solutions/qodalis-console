@@ -1,6 +1,6 @@
 {
   "name": "@qodalis/console-module-tokens",
-  "version": "1.0.0-beta.34",
+  "version": "1.0.0-beta.35",
   "description": "API tokens page of Qodalis Console, the Qodalis CLI servers' admin UI: the user's tokens (or everyone's), linked terminals, request counts; create with chosen permissions and revoke. A Console extension the servers' users plugins embed",
   "license": "MIT",
   "private": false,
@@ -30,7 +30,7 @@
     "build": "vite build"
   },
   "devDependencies": {
-    "@qodalis/console-kit": "1.0.0-beta.34"
+    "@qodalis/console-kit": "1.0.0-beta.35"
   },
   "qodalis": {
     "serverPackages": {
