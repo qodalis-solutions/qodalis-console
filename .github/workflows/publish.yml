@@ -32,10 +32,3 @@ jobs:
           done
         env:
           NODE_AUTH_TOKEN: ${{ secrets.NPM_TOKEN }}
-      # The same releases under the names from before the rename to Qodalis Console (@qodalis/cli-server-dashboard,
-      # @qodalis/cli-server-dashboard-kit, @qodalis/cli-dashboard-module-<name>) for hosts that still install them;
-      # versions already published are skipped. The script prints the npm deprecate commands for later.
-      - name: Publish under the old names (skip versions already published)
-        run: node scripts/publish-legacy.mjs --publish
-        env:
-          NODE_AUTH_TOKEN: ${{ secrets.NPM_TOKEN }}

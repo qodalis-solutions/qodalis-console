@@ -2,6 +2,10 @@
 
 Notable changes to `@qodalis/console` (before the rename `@qodalis/cli-server-dashboard`), Qodalis Console, the admin UI of the Qodalis CLI servers.
 
+## Unreleased
+
+- The packages are no longer published under their names from before the rename (`@qodalis/cli-server-dashboard`, `@qodalis/cli-server-dashboard-kit`, `@qodalis/cli-dashboard-module-<id>`): 1.0.0-beta.33 is their last version, and they are deprecated on npm.
+
 ## 1.0.0-beta.33
 
 - **Renamed to Qodalis Console** (cli-server-dashboard#81). The servers' admin UI is "Qodalis Console" ("the Console"); "Qodalis CLI" stays the web terminal. Nothing that works today breaks: old servers, old extensions, stored grants and installed plugins keep working with the new Console, and the old Console keeps working with new servers.
