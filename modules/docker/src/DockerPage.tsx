@@ -1,0 +1,107 @@
+import { useCallback, useMemo } from 'react';
+import { ErrorState, PageHeader, Select, SkeletonPage, useAsync, useConsole, useQueryParams } from '@qodalis/console-kit';
+import { getHosts } from './api';
+import { DockerProvider, abilities, useApi, usePolling, type DockerState } from './DockerContext';
+import { useI18n } from './i18n';
+import { Tabs } from './ui';
+import ContainersTab from './ContainersTab';
+import StacksTab from './StacksTab';
+import ImagesTab from './ImagesTab';
+import VolumesTab from './VolumesTab';
+import NetworksTab from './NetworksTab';
+import SystemTab from './SystemTab';
+
+export const TABS = ['containers', 'stacks', 'images', 'volumes', 'networks', 'system'] as const;
+export type TabId = (typeof TABS)[number];
+const isTab = (value: string | null): value is TabId => !!value && (TABS as readonly string[]).includes(value);
+
+/** The Docker page (`/x/docker`): the selected host in `?host=`, the tab in `?tab=`, a container or stack in `?container=` / `?stack=`. */
+export default function DockerPage() {
+  const { t } = useI18n();
+  const api = useApi();
+  const { hasPermission } = useConsole();
+  const [params, setParams] = useQueryParams();
+  const hosts = useAsync(() => getHosts(api), [api]);
+  usePolling(hosts.refresh, 30_000);
+
+  const hostParam = params.get('host') || undefined;
+  const tab: TabId = isTab(params.get('tab')) ? (params.get('tab') as TabId) : 'containers';
+  const list = useMemo(() => hosts.data?.hosts ?? [], [hosts.data]);
+  const defaultHost = list.find(h => h.default);
+  const hostInfo = hostParam ? list.find(h => h.name === hostParam) : defaultHost;
+  const readOnly = hosts.data?.readOnly ?? false;
+
+  const go = useCallback(
+    (patch: Record<string, string | undefined>) =>
+      setParams(prev => {
+        const next = new URLSearchParams(prev);
+        for (const [key, value] of Object.entries(patch)) {
+          if (value) next.set(key, value);
+          else next.delete(key);
+        }
+        return next;
+      }),
+    [setParams],
+  );
+
+  const state: DockerState = useMemo(
+    () => ({ host: hostParam, hostInfo, readOnly, can: abilities(hasPermission, readOnly) }),
+    [hostParam, hostInfo, readOnly, hasPermission],
+  );
+
+  const tabItems = TABS.map(id => ({ id, label: t(`docker.tab.${id}`) }));
+
+  const picker =
+    list.length > 1 ? (
+      <Select
+        label={t('docker.host')}
+        value={hostInfo?.name ?? null}
+        onChange={name => go({ host: name === defaultHost?.name ? undefined : name, container: undefined, stack: undefined })}
+        options={list.map(h => ({
+          value: h.name,
+          label: h.reachable ? h.name : `${h.name} · ${t('docker.unreachableShort')}`,
+          description: h.endpoint,
+        }))}
+      />
+    ) : null;
+
+  let body;
+  if (hosts.loading && !hosts.data) body = <SkeletonPage label={t('docker.loading')} />;
+  else if (hosts.error || !hosts.data) body = <ErrorState title={t('docker.loadFailed')} error={hosts.error} onRetry={hosts.refetch} />;
+  else if (hostParam && !hostInfo) body = <ErrorState title={t('docker.unknownHost', { host: hostParam })} onRetry={() => go({ host: undefined })} />;
+  else if (hostInfo && !hostInfo.reachable) {
+    body = (
+      <div data-testid="host-unreachable">
+        <ErrorState title={t('docker.unreachable', { host: hostInfo.name })} error={hostInfo.error} onRetry={hosts.refetch} />
+      </div>
+    );
+  } else {
+    body = (
+      <div role="tabpanel" aria-labelledby={`tab-${tab}`} key={`${hostParam ?? ''}:${tab}`}>
+        {tab === 'containers' && <ContainersTab container={params.get('container')} view={params.get('view')} go={go} />}
+        {tab === 'stacks' && <StacksTab stack={params.get('stack')} go={go} />}
+        {tab === 'images' && <ImagesTab />}
+        {tab === 'volumes' && <VolumesTab />}
+        {tab === 'networks' && <NetworksTab />}
+        {tab === 'system' && <SystemTab />}
+      </div>
+    );
+  }
+
+  return (
+    <DockerProvider value={state}>
+      <PageHeader
+        title={t('docker.title')}
+        subtitle={hostInfo?.version ? t('docker.subtitle', { version: hostInfo.version, endpoint: hostInfo.endpoint }) : t('docker.subtitleShort')}
+        actions={
+          <>
+            {readOnly && <span className="text-[11px] px-2 py-0.5 rounded-full border border-warning/30 bg-warning/15 text-warning">{t('docker.readOnly')}</span>}
+            {picker}
+          </>
+        }
+      />
+      <Tabs tabs={tabItems} active={tab} label={t('docker.title')} onChange={id => go({ tab: id === 'containers' ? undefined : id, container: undefined, stack: undefined, view: undefined })} />
+      <div className="p-4 sm:p-6 space-y-4">{body}</div>
+    </DockerProvider>
+  );
+}
