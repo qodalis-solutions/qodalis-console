@@ -113,6 +113,16 @@ describe('Terminal tab', () => {
     await waitFor(() => expect(screen.getByRole('status').textContent).toBe('session expired'));
   });
 
+  it('shows the server’s error message when it accepts the socket, sends an error and closes', async () => {
+    const fake = await openTerminal();
+    const socket = await socketOf(fake);
+    socket.open();
+    socket.receive({ type: 'error', message: 'container web is protected' });
+    socket.drop(1000);
+    await waitFor(() => expect(screen.getByRole('status').textContent).toBe('container web is protected'));
+    expect(terminals[0].written.join('')).toContain('container web is protected');
+  });
+
   it('closes the socket and the terminal when the view is left', async () => {
     const fake = await openTerminal();
     const socket = await socketOf(fake);
