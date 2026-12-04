@@ -143,7 +143,7 @@ export interface Network {
 
 export interface Operation {
   id: string;
-  kind: 'pull' | 'stack-pull' | 'stack-up';
+  kind: 'pull' | 'stack-pull' | 'stack-up' | 'container-create' | 'container-update';
   title: string;
   state: 'running' | 'done' | 'failed';
   startedAt: string;
@@ -153,6 +153,8 @@ export interface Operation {
   error?: string;
   /** `stack-up`: the last 200 lines of the compose CLI's output. */
   log?: string[];
+  /** `container-create` / `container-update`: the container as it exists at the end (also after a failed start). */
+  result?: { container: Container };
   user?: string;
   host: string;
 }
@@ -163,6 +165,77 @@ export interface ComposeInfo {
   version?: string;
   roots: string[];
   error?: string;
+  /** Host folders a created or edited container may bind-mount (section 13); missing on an older server. */
+  bindMounts?: string[];
+  /** Whether `privileged`, `capAdd`, `devices` and the other host-power settings are allowed (section 13). */
+  allowPrivileged?: boolean;
+}
+
+export type PullPolicy = 'missing' | 'always' | 'never';
+export type MountType = 'volume' | 'bind' | 'tmpfs';
+
+/** The configuration of a container as a person writes it (contract section 13); every field but `image` is optional. */
+export interface ContainerSpec {
+  name?: string;
+  image: string;
+  command?: string[];
+  entrypoint?: string[];
+  workdir?: string;
+  user?: string;
+  hostname?: string;
+  domainname?: string;
+  env?: string[];
+  labels?: Record<string, string>;
+  tty?: boolean;
+  openStdin?: boolean;
+  ports?: Array<{ private: number; public?: number; ip?: string; type?: 'tcp' | 'udp' | 'sctp' }>;
+  publishAll?: boolean;
+  mounts?: Array<{ type: MountType; source?: string; destination: string; readOnly?: boolean; tmpfsSizeBytes?: number }>;
+  networkMode?: string;
+  networks?: Array<{ name: string; aliases?: string[]; ipv4Address?: string; ipv6Address?: string }>;
+  dns?: string[];
+  dnsSearch?: string[];
+  dnsOptions?: string[];
+  extraHosts?: string[];
+  restartPolicy?: 'no' | 'always' | 'unless-stopped' | 'on-failure';
+  maxRetries?: number;
+  memoryBytes?: number;
+  memoryReservationBytes?: number;
+  memorySwapBytes?: number;
+  cpus?: number;
+  cpuShares?: number;
+  cpusetCpus?: string;
+  pidsLimit?: number;
+  shmSizeBytes?: number;
+  ulimits?: Array<{ name: string; soft: number; hard: number }>;
+  healthcheck?: { test: string[]; intervalSeconds?: number; timeoutSeconds?: number; startPeriodSeconds?: number; retries?: number };
+  stopSignal?: string;
+  stopTimeoutSeconds?: number;
+  init?: boolean;
+  readOnlyRootfs?: boolean;
+  autoRemove?: boolean;
+  logDriver?: string;
+  logOptions?: Record<string, string>;
+  sysctls?: Record<string, string>;
+  capAdd?: string[];
+  capDrop?: string[];
+  privileged?: boolean;
+  devices?: Array<{ host: string; container?: string; permissions?: string }>;
+  securityOpt?: string[];
+  pidMode?: string;
+  ipcMode?: string;
+  usernsMode?: string;
+  cgroupnsMode?: string;
+  platform?: string;
+}
+
+/** `GET /admin/containers/:id/spec`. */
+export interface SpecAnswer {
+  host: string;
+  spec: ContainerSpec;
+  stack: string | null;
+  editable: boolean;
+  reason?: string;
 }
 
 export interface DockerEvent {
@@ -326,3 +399,13 @@ export const stackUp = (api: ExtensionApi, name: string, options: { pull: boolea
 /** Removes the file of a stack that is down. */
 export const deleteStackCompose = (api: ExtensionApi, name: string, host?: string) =>
   api.del<{ ok: true }>(`${API}/admin/stacks/${enc(name)}/compose${q(host)}`);
+
+/** The container's configuration as a spec; `editable` false comes with the `reason`. */
+export const getContainerSpec = (api: ExtensionApi, id: string, host?: string) =>
+  api.get<SpecAnswer>(`${API}/admin/containers/${enc(id)}/spec${q(host)}`);
+/** 202: pull, create and start run in the background (kind `container-create`); follow the operation. */
+export const createContainer = (api: ExtensionApi, body: { spec: ContainerSpec; start?: boolean; pull?: PullPolicy }, host?: string) =>
+  api.post<{ operation: Operation }>(`${API}/admin/containers${q(host)}`, body);
+/** 202: an in-place update or a recreate under the same name (kind `container-update`). */
+export const updateContainer = (api: ExtensionApi, id: string, body: { spec: ContainerSpec; pull?: PullPolicy }, host?: string) =>
+  api.put<{ operation: Operation }>(`${API}/admin/containers/${enc(id)}${q(host)}`, body);

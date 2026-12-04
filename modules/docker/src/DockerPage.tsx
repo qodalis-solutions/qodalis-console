@@ -88,7 +88,7 @@ export default function DockerPage() {
   } else {
     body = (
       <div role="tabpanel" aria-labelledby={`tab-${tab}`} key={`${hostParam ?? ''}:${tab}`}>
-        {tab === 'containers' && <ContainersTab container={params.get('container')} view={params.get('view')} go={go} />}
+        {tab === 'containers' && <ContainersTab container={params.get('container')} view={params.get('view')} form={params.get('form')} go={go} />}
         {tab === 'stacks' && <StacksTab stack={params.get('stack')} go={go} />}
         {tab === 'images' && <ImagesTab />}
         {tab === 'volumes' && <VolumesTab />}

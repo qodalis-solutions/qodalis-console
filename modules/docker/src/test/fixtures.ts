@@ -1,5 +1,5 @@
 import { json, type FakeServer } from '@qodalis/console-kit/testing';
-import type { ComposeInfo, Container, Host, Image, Network, Operation, Stack, Stats, Volume } from '../api';
+import type { ComposeInfo, Container, ContainerSpec, Host, Image, Network, Operation, SpecAnswer, Stack, Stats, Volume } from '../api';
 
 export const container = (name: string, extra: Partial<Container> = {}): Container => ({
   id: `${name}0123456789abcdef0123456789abcdef0123456789abcdef0123456789ab`.slice(0, 64),
@@ -35,7 +35,7 @@ export const STACKS: Stack[] = [
 
 export const DOWN_STACK: Stack = { name: 'blog', state: 'down', containers: 0, running: 0, services: [], workingDir: null, configFiles: [], composeFile: '/srv/blog/compose.yaml' };
 
-export const COMPOSE: ComposeInfo = { available: true, version: '2.29.7', roots: ['/srv'] };
+export const COMPOSE: ComposeInfo = { available: true, version: '2.29.7', roots: ['/srv'], bindMounts: ['/srv'], allowPrivileged: false };
 
 export const VOLUMES: Volume[] = [
   { name: 'pgdata', driver: 'local', mountpoint: '/var/lib/docker/volumes/pgdata/_data', createdAt: '2026-11-20T10:00:00Z', labels: {}, stack: 'shop', inUse: true },
@@ -49,6 +49,23 @@ export const NETWORKS: Network[] = [
 export const operation = (extra: Partial<Operation> = {}): Operation => ({
   id: 'op1', kind: 'pull', title: 'Pull nginx:latest', state: 'running', startedAt: '2026-12-04T10:00:00Z',
   progress: { current: 0, total: 100 * 1024 * 1024 }, host: 'local', ...extra,
+});
+
+/** The spec the fake server answers for a container: the web container's configuration as a person wrote it. */
+export const WEB_SPEC: ContainerSpec = {
+  name: 'web',
+  image: 'nginx:latest',
+  env: ['MODE=prod', 'DB_PASSWORD=••••••'],
+  ports: [{ private: 80, public: 8080, ip: '0.0.0.0' }],
+  mounts: [{ type: 'volume', source: 'pgdata', destination: '/data' }, { type: 'bind', source: '/srv/www', destination: '/usr/share/nginx/html', readOnly: true }],
+  restartPolicy: 'unless-stopped',
+  memoryBytes: 536870912,
+  healthcheck: { test: ['CMD-SHELL', 'curl -f http://localhost/ || exit 1'], intervalSeconds: 30, timeoutSeconds: 5, retries: 3 },
+  privileged: true,
+};
+
+export const containerOp = (extra: Partial<Operation> = {}): Operation => ({
+  id: 'cop1', kind: 'container-create', title: 'Create web2', state: 'running', startedAt: '2026-12-04T10:00:00Z', progress: null, message: 'creating web2', host: 'local', ...extra,
 });
 
 export interface Calls {
@@ -69,6 +86,8 @@ export interface Options {
   stacks?: Stack[];
   /** `GET /operations/:id` */
   operationById?: (id: string) => Operation;
+  /** `GET /admin/containers/:name/spec`, by container name (default: the web spec, editable unless stack or protected) */
+  specs?: Record<string, Partial<SpecAnswer>>;
   /** Route (`GET /containers`) → answer, tried before the defaults */
   override?: Record<string, (path: string, init?: RequestInit) => Response>;
 }
@@ -106,6 +125,14 @@ export function dockerServer(options: Options = {}): { server: FakeServer; calls
       if (!c) return json({ error: 'no such container' }, 404);
       return json({ host, container: { ...c, command: ['nginx', '-g', 'daemon off;'], env: ['PATH=/usr/bin', 'DB_PASSWORD=••••••'], mounts: [{ type: 'volume', source: 'pgdata', destination: '/var/lib/postgresql/data', rw: true }], networks: [{ name: 'shop_default', ip: '172.20.0.2', gateway: '172.20.0.1', mac: '02:42:ac:14:00:02' }], restartPolicy: 'unless-stopped', startedAt: '2026-12-04T08:00:05Z', finishedAt: null, exitCode: 0, restartCount: 1, platform: 'linux' } });
     }
+    if ((m = route.match(/^\/admin\/containers\/([^/]+)\/spec$/)) && method === 'GET') {
+      const c = find(decodeURIComponent(m[1]));
+      if (!c) return json({ error: 'no such container' }, 404);
+      const reason = c.protected ? `container ${c.name} is protected` : c.stack ? `container ${c.name} belongs to stack ${c.stack}; change the stack's compose file` : undefined;
+      return json({ host, spec: { ...WEB_SPEC, name: c.name }, stack: c.stack, editable: !reason, ...(reason ? { reason } : {}), ...options.specs?.[c.name] });
+    }
+    if (key === 'POST /admin/containers') return json({ operation: containerOp() }, 202);
+    if ((m = route.match(/^\/admin\/containers\/([^/]+)$/)) && method === 'PUT') return json({ operation: containerOp({ kind: 'container-update', title: `Update ${decodeURIComponent(m[1])}` }) }, 202);
     if ((m = route.match(/^\/admin\/containers\/([^/]+)$/)) && method === 'DELETE') return json({ ok: true });
     if (key === 'POST /exec/web' || (route.startsWith('/exec/') && method === 'POST')) return json({ exitCode: 0, stdout: 'hello\n', stderr: '', truncated: false });
     if (key === 'GET /images') return json({ host, images: IMAGES });
