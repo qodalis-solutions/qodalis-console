@@ -1,0 +1,302 @@
+import type { ExtensionApi } from '@qodalis/console-kit';
+
+/**
+ * The Docker plugin's REST API (`/api/v1/qcli/docker`, contract: web-cli docs/superpowers/specs/2026-12-04-docker-plugin-design.md,
+ * section 4). Every route takes `?host=<name>`; none means the default host (`local`). Times are ISO 8601 UTC or null,
+ * sizes are bytes.
+ */
+export const API = '/api/v1/qcli/docker';
+export const WS_EXEC = '/ws/v1/qcli/docker/exec';
+
+export interface Host {
+  name: string;
+  endpoint: string;
+  default: boolean;
+  reachable: boolean;
+  error?: string;
+  version?: string;
+  containers?: number;
+  running?: number;
+}
+
+export type ContainerState = 'created' | 'running' | 'paused' | 'restarting' | 'removing' | 'exited' | 'dead';
+export type Health = 'healthy' | 'unhealthy' | 'starting' | null;
+
+export interface PortMapping {
+  ip?: string;
+  private: number;
+  public?: number;
+  type: string;
+}
+
+export interface Container {
+  id: string;
+  shortId: string;
+  name: string;
+  image: string;
+  imageId: string;
+  state: ContainerState;
+  status: string;
+  health: Health;
+  createdAt: string | null;
+  ports: PortMapping[];
+  stack: string | null;
+  service: string | null;
+  labels: Record<string, string>;
+  protected: boolean;
+}
+
+export interface Mount {
+  type: string;
+  source: string;
+  destination: string;
+  rw: boolean;
+}
+
+export interface ContainerNetwork {
+  name: string;
+  ip: string;
+  gateway: string;
+  mac: string;
+}
+
+export interface ContainerDetail extends Container {
+  command: string[];
+  env: string[];
+  mounts: Mount[];
+  networks: ContainerNetwork[];
+  restartPolicy: string;
+  startedAt: string | null;
+  finishedAt: string | null;
+  exitCode: number | null;
+  restartCount: number;
+  platform: string;
+}
+
+export interface LogLine {
+  stream: 'stdout' | 'stderr';
+  time?: string;
+  text: string;
+}
+
+export interface Stats {
+  id: string;
+  name: string;
+  cpuPercent: number;
+  memoryBytes: number;
+  memoryLimitBytes: number;
+  memoryPercent: number;
+  netRxBytes: number;
+  netTxBytes: number;
+  blockReadBytes: number;
+  blockWriteBytes: number;
+  pids: number;
+}
+
+export interface Image {
+  id: string;
+  shortId: string;
+  tags: string[];
+  sizeBytes: number;
+  createdAt: string | null;
+  containers: number;
+  dangling: boolean;
+}
+
+export type StackState = 'running' | 'partial' | 'stopped';
+
+export interface Stack {
+  name: string;
+  state: StackState;
+  containers: number;
+  running: number;
+  services: string[];
+  workingDir: string | null;
+  configFiles: string[];
+}
+
+export interface Volume {
+  name: string;
+  driver: string;
+  mountpoint: string;
+  createdAt: string | null;
+  labels: Record<string, string>;
+  stack: string | null;
+  inUse: boolean;
+}
+
+export interface Network {
+  id: string;
+  shortId: string;
+  name: string;
+  driver: string;
+  scope: string;
+  internal: boolean;
+  createdAt: string | null;
+  subnets: string[];
+  containers: number;
+  stack: string | null;
+  builtin: boolean;
+}
+
+export interface Operation {
+  id: string;
+  kind: 'pull' | 'stack-pull';
+  title: string;
+  state: 'running' | 'done' | 'failed';
+  startedAt: string;
+  finishedAt?: string | null;
+  progress: { current: number; total: number } | null;
+  message?: string;
+  error?: string;
+  user?: string;
+  host: string;
+}
+
+export interface DockerEvent {
+  time: string;
+  type: string;
+  action: string;
+  id: string;
+  name: string;
+  attributes: Record<string, string>;
+}
+
+export interface HostsAnswer {
+  hosts: Host[];
+  readOnly: boolean;
+}
+
+export interface Info {
+  host: string;
+  version: string;
+  apiVersion: string;
+  os: string;
+  kernel: string;
+  arch: string;
+  cpus: number;
+  memoryBytes: number;
+  name: string;
+  storageDriver: string;
+  rootDir: string;
+  containers: { total: number; running: number; paused: number; stopped: number };
+  images: number;
+}
+
+export interface Usage {
+  count: number;
+  sizeBytes: number;
+  reclaimableBytes: number;
+}
+
+export interface DiskUsage {
+  host: string;
+  images: Usage;
+  containers: Usage;
+  volumes: Usage;
+  buildCache: Usage;
+}
+
+export interface ExecResult {
+  exitCode: number;
+  stdout: string;
+  stderr: string;
+  truncated: boolean;
+}
+
+export interface ActionResult {
+  ok: boolean;
+  container: Container;
+}
+
+export interface StackActionResult {
+  ok: boolean;
+  results: Array<{ container: string; ok: boolean; error?: string }>;
+}
+
+export interface PruneResult {
+  removed: string[];
+  reclaimedBytes?: number;
+}
+
+export type ContainerAction = 'start' | 'stop' | 'restart' | 'kill' | 'pause' | 'unpause';
+export type StackAction = 'start' | 'stop' | 'restart';
+
+/** Every route takes the host; the default host (no value) is the plugin's `local`. */
+function q(host: string | undefined, extra: Record<string, string | number | boolean | undefined> = {}): string {
+  const params = new URLSearchParams();
+  if (host) params.set('host', host);
+  for (const [key, value] of Object.entries(extra)) if (value !== undefined) params.set(key, String(value));
+  const text = params.toString();
+  return text ? `?${text}` : '';
+}
+const enc = encodeURIComponent;
+
+// --- read (docker:read)
+export const getHosts = (api: ExtensionApi) => api.get<HostsAnswer>(`${API}/hosts`);
+export const getInfo = (api: ExtensionApi, host?: string) => api.get<Info>(`${API}/info${q(host)}`);
+export const getDiskUsage = (api: ExtensionApi, host?: string) => api.get<DiskUsage>(`${API}/df${q(host)}`);
+/** `since` in seconds (1-86400), `limit` 1-1000; newest first. */
+export const getEvents = (api: ExtensionApi, host?: string, since = 3600, limit = 200) =>
+  api.get<{ host: string; events: DockerEvent[] }>(`${API}/events${q(host, { since, limit })}`);
+export const getContainers = (api: ExtensionApi, host?: string, options: { all?: boolean; stack?: string } = {}) =>
+  api.get<{ host: string; containers: Container[] }>(`${API}/containers${q(host, { all: options.all ?? true, stack: options.stack })}`);
+export const getContainer = (api: ExtensionApi, id: string, host?: string) =>
+  api.get<{ host: string; container: ContainerDetail }>(`${API}/containers/${enc(id)}${q(host)}`);
+/** `since` is an ISO time: only lines after it (the follow loop's cursor). */
+export const getLogs = (api: ExtensionApi, id: string, host?: string, options: { tail?: number; since?: string; timestamps?: boolean } = {}) =>
+  api.get<{ host: string; lines: LogLine[] }>(
+    `${API}/containers/${enc(id)}/logs${q(host, { tail: options.tail ?? 100, since: options.since, timestamps: options.timestamps ?? true })}`,
+  );
+/** Without `ids`, every running container. */
+export const getStats = (api: ExtensionApi, host?: string, ids?: string[]) =>
+  api.get<{ host: string; at: string; stats: Stats[] }>(`${API}/stats${q(host, { ids: ids?.length ? ids.join(',') : undefined })}`);
+export const getImages = (api: ExtensionApi, host?: string) => api.get<{ host: string; images: Image[] }>(`${API}/images${q(host)}`);
+export const getStacks = (api: ExtensionApi, host?: string) => api.get<{ host: string; stacks: Stack[] }>(`${API}/stacks${q(host)}`);
+export const getStack = (api: ExtensionApi, name: string, host?: string) =>
+  api.get<{ host: string; stack: Stack; containers: Container[]; composeFile: { path: string; content: string } | null }>(
+    `${API}/stacks/${enc(name)}${q(host)}`,
+  );
+export const getVolumes = (api: ExtensionApi, host?: string) => api.get<{ host: string; volumes: Volume[] }>(`${API}/volumes${q(host)}`);
+export const getVolume = (api: ExtensionApi, name: string, host?: string) =>
+  api.get<{ host: string; volume: Volume }>(`${API}/volumes/${enc(name)}${q(host)}`);
+export const getNetworks = (api: ExtensionApi, host?: string) => api.get<{ host: string; networks: Network[] }>(`${API}/networks${q(host)}`);
+export const getNetwork = (api: ExtensionApi, id: string, host?: string) =>
+  api.get<{ host: string; network: Network; containers: Array<{ id: string; name: string; ip: string }> }>(`${API}/networks/${enc(id)}${q(host)}`);
+export const getOperations = (api: ExtensionApi) => api.get<{ operations: Operation[] }>(`${API}/operations`);
+export const getOperation = (api: ExtensionApi, id: string) => api.get<{ operation: Operation }>(`${API}/operations/${enc(id)}`);
+
+// --- manage (docker:manage)
+export const containerAction = (api: ExtensionApi, id: string, action: ContainerAction, host?: string) =>
+  api.post<ActionResult>(`${API}/containers/${enc(id)}/${action}${q(host)}`);
+/** 202: the pull runs in the background; follow the operation. */
+export const pullImage = (api: ExtensionApi, image: string, host?: string) =>
+  api.post<{ operation: Operation }>(`${API}/images/pull${q(host)}`, { image });
+export const stackAction = (api: ExtensionApi, name: string, action: StackAction, host?: string) =>
+  api.post<StackActionResult>(`${API}/stacks/${enc(name)}/${action}${q(host)}`);
+export const pullStack = (api: ExtensionApi, name: string, host?: string) =>
+  api.post<{ operation: Operation }>(`${API}/stacks/${enc(name)}/pull${q(host)}`);
+
+// --- exec (docker:exec)
+export const execCommand = (api: ExtensionApi, id: string, body: { command: string[]; user?: string; workdir?: string; timeoutSeconds?: number }, host?: string) =>
+  api.post<ExecResult>(`${API}/exec/${enc(id)}${q(host)}`, body);
+
+// --- admin (docker:admin)
+export const removeContainer = (api: ExtensionApi, id: string, host?: string, options: { force?: boolean; volumes?: boolean } = {}) =>
+  api.del<{ ok: true }>(`${API}/admin/containers/${enc(id)}${q(host, { force: options.force, volumes: options.volumes })}`);
+export const pruneContainers = (api: ExtensionApi, host?: string) => api.post<PruneResult>(`${API}/admin/containers/prune${q(host)}`);
+export const removeImage = (api: ExtensionApi, id: string, host?: string, force?: boolean) =>
+  api.del<{ ok: true; untagged: string[]; deleted: string[] }>(`${API}/admin/images/${enc(id)}${q(host, { force })}`);
+export const pruneImages = (api: ExtensionApi, host?: string, all?: boolean) =>
+  api.post<PruneResult>(`${API}/admin/images/prune${q(host)}`, all ? { all: true } : {});
+export const createVolume = (api: ExtensionApi, body: { name: string; driver?: string; labels?: Record<string, string> }, host?: string) =>
+  api.post<{ volume: Volume }>(`${API}/admin/volumes${q(host)}`, body);
+export const removeVolume = (api: ExtensionApi, name: string, host?: string, force?: boolean) =>
+  api.del<{ ok: true }>(`${API}/admin/volumes/${enc(name)}${q(host, { force })}`);
+export const pruneVolumes = (api: ExtensionApi, host?: string) => api.post<PruneResult>(`${API}/admin/volumes/prune${q(host)}`);
+export const createNetwork = (api: ExtensionApi, body: { name: string; driver?: string; internal?: boolean; subnet?: string }, host?: string) =>
+  api.post<{ network: Network }>(`${API}/admin/networks${q(host)}`, body);
+export const removeNetwork = (api: ExtensionApi, id: string, host?: string) => api.del<{ ok: true }>(`${API}/admin/networks/${enc(id)}${q(host)}`);
+export const pruneNetworks = (api: ExtensionApi, host?: string) => api.post<PruneResult>(`${API}/admin/networks/prune${q(host)}`);
+export const stackDown = (api: ExtensionApi, name: string, host?: string) =>
+  api.post<{ ok: boolean; removedContainers: string[]; removedNetworks: string[]; errors: string[] }>(`${API}/admin/stacks/${enc(name)}/down${q(host)}`);
