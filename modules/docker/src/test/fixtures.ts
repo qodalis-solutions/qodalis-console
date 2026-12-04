@@ -1,6 +1,5 @@
-/* eslint-disable no-useless-assignment -- the route matches are tried in turn, each `m` is read only by the route that matched */
 import { json, type FakeServer } from '@qodalis/console-kit/testing';
-import type { Container, Host, Image, Network, Operation, Stack, Stats, Volume } from '../api';
+import type { ComposeInfo, Container, Host, Image, Network, Operation, Stack, Stats, Volume } from '../api';
 
 export const container = (name: string, extra: Partial<Container> = {}): Container => ({
   id: `${name}0123456789abcdef0123456789abcdef0123456789abcdef0123456789ab`.slice(0, 64),
@@ -31,8 +30,12 @@ export const IMAGES: Image[] = [
 ];
 
 export const STACKS: Stack[] = [
-  { name: 'shop', state: 'partial', containers: 2, running: 2, services: ['web', 'db'], workingDir: '/srv/shop', configFiles: ['/srv/shop/compose.yaml'] },
+  { name: 'shop', state: 'partial', containers: 2, running: 2, services: ['web', 'db'], workingDir: '/srv/shop', configFiles: ['/srv/shop/compose.yaml'], composeFile: '/srv/shop/compose.yaml' },
 ];
+
+export const DOWN_STACK: Stack = { name: 'blog', state: 'down', containers: 0, running: 0, services: [], workingDir: null, configFiles: [], composeFile: '/srv/blog/compose.yaml' };
+
+export const COMPOSE: ComposeInfo = { available: true, version: '2.29.7', roots: ['/srv'] };
 
 export const VOLUMES: Volume[] = [
   { name: 'pgdata', driver: 'local', mountpoint: '/var/lib/docker/volumes/pgdata/_data', createdAt: '2026-11-20T10:00:00Z', labels: {}, stack: 'shop', inUse: true },
@@ -60,6 +63,10 @@ export interface Options {
   containers?: Container[];
   logs?: (query: URLSearchParams) => Array<{ stream: 'stdout' | 'stderr'; time: string; text: string }>;
   operations?: Operation[];
+  /** `GET /compose` (default: available) */
+  compose?: ComposeInfo;
+  /** `GET /stacks` (default: the shop stack) */
+  stacks?: Stack[];
   /** `GET /operations/:id` */
   operationById?: (id: string) => Operation;
   /** Route (`GET /containers`) → answer, tried before the defaults */
@@ -107,8 +114,21 @@ export function dockerServer(options: Options = {}): { server: FakeServer; calls
     if ((m = route.match(/^\/operations\/([^/]+)$/))) return json({ operation: options.operationById ? options.operationById(m[1]) : operation() });
     if ((m = route.match(/^\/admin\/images\/([^/]+)$/)) && method === 'DELETE') return json({ ok: true, untagged: [], deleted: [] });
     if (key === 'POST /admin/images/prune') return json({ removed: ['sha256:bbb'], reclaimedBytes: 5 * 1024 * 1024 });
-    if (key === 'GET /stacks') return json({ host, stacks: STACKS });
-    if ((m = route.match(/^\/stacks\/([^/]+)$/)) && method === 'GET') return json({ host, stack: STACKS[0], containers: [WEB, DB], composeFile: { path: '/srv/shop/compose.yaml', content: 'services:\n  web:\n    image: nginx\n' } });
+    const stacks = options.stacks ?? STACKS;
+    if (key === 'GET /compose') return json(options.compose ?? COMPOSE);
+    if (key === 'GET /stacks') return json({ host, stacks });
+    if ((m = route.match(/^\/stacks\/([^/]+)$/)) && method === 'GET') {
+      const stack = stacks.find(s => s.name === decodeURIComponent(m![1])) ?? stacks[0];
+      return json({ host, stack, containers: stack.containers ? [WEB, DB] : [], composeFile: stack.composeFile ? { path: stack.composeFile, content: 'services:\n  web:\n    image: nginx\n' } : null });
+    }
+    if ((m = route.match(/^\/admin\/stacks\/([^/]+)\/compose$/)) && method === 'PUT') {
+      const name = decodeURIComponent(m[1]);
+      return json({ stack: { ...DOWN_STACK, name }, composeFile: { path: `/srv/${name}/compose.yaml`, content: (body as { content: string }).content } });
+    }
+    if ((m = route.match(/^\/admin\/stacks\/([^/]+)\/compose$/)) && method === 'DELETE') return json({ ok: true });
+    if ((m = route.match(/^\/admin\/stacks\/([^/]+)\/up$/)) && method === 'POST') {
+      return json({ operation: operation({ id: 'up1', kind: 'stack-up', title: `Deploy ${decodeURIComponent(m[1])}`, progress: null, log: [] }) }, 202);
+    }
     if ((m = route.match(/^\/stacks\/([^/]+)\/(start|stop|restart)$/))) return json({ ok: true, results: [{ container: 'web', ok: true }, { container: 'db', ok: true }] });
     if ((m = route.match(/^\/admin\/stacks\/([^/]+)\/down$/))) return json({ ok: true, removedContainers: ['web', 'db'], removedNetworks: ['shop_default'], errors: [] });
     if (key === 'GET /volumes') return json({ host, volumes: VOLUMES });
