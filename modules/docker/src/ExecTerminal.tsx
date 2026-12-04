@@ -62,6 +62,7 @@ export default function ExecTerminal({ id }: { id: string }) {
     let socket: WebSocket | undefined;
     let disposed = false;
     let exited = false;
+    let failure: string | undefined;
     const send = (message: Record<string, unknown>) => {
       if (socket && socket.readyState === 1) socket.send(JSON.stringify(message));
     };
@@ -93,11 +94,14 @@ export default function ExecTerminal({ id }: { id: string }) {
           else if (message.type === 'exit') {
             exited = true;
             term.write(`\r\n\x1b[2m[${t('docker.term.exited', { code: message.code ?? 0 })}]\x1b[0m\r\n`);
-          } else if (message.type === 'error') term.write(`\r\n\x1b[31m${message.message ?? ''}\x1b[0m\r\n`);
+          } else if (message.type === 'error') {
+            failure = message.message ?? '';
+            term.write(`\r\n\x1b[31m${failure}\x1b[0m\r\n`);
+          }
         };
         ws.onclose = event => {
           if (disposed) return;
-          setStatus({ state: 'closed', message: exited ? t('docker.term.ended') : event.code === 1006 ? t('docker.term.refused') : t('docker.term.closed', { code: event.code }) });
+          setStatus({ state: 'closed', message: failure ? failure : exited ? t('docker.term.ended') : event.code === 1006 ? t('docker.term.refused') : t('docker.term.closed', { code: event.code }) });
         };
       })
       .catch(error => {
