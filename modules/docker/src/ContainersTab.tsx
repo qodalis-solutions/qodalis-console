@@ -76,7 +76,7 @@ function ContainerList({ go }: { go: Go }) {
               </div>
             ),
           },
-          { key: 'image', header: t('docker.col.image'), sortValue: c => c.image, render: c => <span className="text-xs break-all">{c.image}</span> },
+          { key: 'image', header: t('docker.col.image'), sortValue: c => c.image, render: c => <span className="text-xs break-words min-w-[9rem] inline-block">{c.image}</span> },
           { key: 'state', header: t('docker.col.state'), sortValue: c => c.state, render: c => <Badge variant={stateVariant(c.state)} dot>{t(`docker.state.${c.state}`)}</Badge> },
           { key: 'status', header: t('docker.col.status'), render: c => <span className="text-xs text-muted whitespace-nowrap">{c.status}</span> },
           {

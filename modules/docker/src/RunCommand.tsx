@@ -58,6 +58,7 @@ export default function RunCommand({ id, running }: { id: string; running: boole
           <input aria-label={t('docker.run.workdir')} placeholder={t('docker.run.workdir')} value={workdir} onChange={e => setWorkdir(e.target.value)} className={`${INPUT} sm:max-w-xs`} />
         </div>
       </form>
+      <p className="text-[11px] text-subtle">{t('docker.run.hint')}</p>
       {error && <ErrorState compact title={t('docker.run.failed')} error={error} />}
       {result && (
         <div className="space-y-2" aria-live="polite">
