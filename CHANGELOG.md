@@ -2,6 +2,11 @@
 
 Notable changes to `@qodalis/console` (before the rename `@qodalis/cli-server-dashboard`), Qodalis Console, the admin UI of the Qodalis CLI servers.
 
+## Unreleased
+
+- **New module `@qodalis/console-module-docker`**: a Docker page for servers with the Docker plugin (cli-server-node#90, cli-server-python#95, cli-server-dotnet#115). Tabs for Containers (search, show stopped, CPU and memory from the engine's stats refreshed every 5 s; start, stop, restart, pause, kill and remove with a confirm), a container's detail (summary with ports, mounts, networks and masked environment; logs with tail, follow, wrap and copy; CPU and memory charts; a one-off command; an interactive terminal), Stacks (state, containers, the compose file; start, stop, restart, pull, down), Images (pull with the operation's progress from `docker:operation` events, remove, prune), Volumes and Networks (create, remove, prune), and System (engine, disk usage with reclaimable sizes, recent events). A host picker for servers with several Docker hosts, and the server's text with a retry for an unreachable one. Actions the viewer lacks the permission for (`docker:manage`, `docker:exec`, `docker:admin`) and every change in read-only mode are not shown; protected containers show no actions. A card on the Overview shows running / total containers and the unhealthy ones. In the 11 languages.
+- **Kit**: `useOpenSocket()` / `openSocket(context, path, params)` open a WebSocket to a server path with the Console's session: a single-use ticket is asked first (`POST /api/v1/qcli/sessions/ws-ticket`) and sent as `?ticket=`, none on a server without tickets; `SocketTicketError` when it cannot be had. `@qodalis/console-kit/testing` gets `FakeSocket` (`fakeConsole(...).state.sockets`), `fakeConsole(...).emit(event)` to play server events, and the `confirm` and `socketError` options.
+
 ## 1.0.0-beta.35
 
 - **New module `@qodalis/console-module-weather`**: a Weather page for servers with the weather plugin (server packages 1.0.0-beta.38): current conditions and a 3-day forecast for a place (empty: the server's default location), recent places, a link to the default-location setting, and a card on the Overview. In the 11 languages.
