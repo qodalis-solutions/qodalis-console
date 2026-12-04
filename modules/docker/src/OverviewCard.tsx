@@ -23,7 +23,7 @@ export function ContainersCard() {
       aria-label={`${t('docker.openPage')}: ${ok ? t('docker.cardSummary', { running, total: containers.length, unhealthy }) : t('docker.cardError')}`}
       className="flex-1 min-w-[140px] w-full h-full text-left bg-surface border border-border rounded-xl p-4 hover:border-primary/50 transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/50"
     >
-      <div className="text-[11px] text-subtle uppercase tracking-wide truncate">{t('docker.cardTitle')}</div>
+      <div className="text-[11px] text-subtle uppercase tracking-wide truncate">{t('docker.title')}</div>
       <div className="text-2xl font-semibold text-heading mt-1 tabular-nums">{summary}</div>
       {ok ? (
         <div className={`text-[11px] mt-0.5 truncate ${unhealthy > 0 ? 'text-error' : 'text-subtle'}`}>
