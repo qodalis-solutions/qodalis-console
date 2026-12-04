@@ -1,10 +1,10 @@
 import { useState } from 'react';
-import { Badge, ButtonGroup, DataTable, EmptyState, ErrorState, Modal, SkeletonTable, useAsync, useConfirm, useConsole } from '@qodalis/console-kit';
+import { Badge, DataTable, EmptyState, ErrorState, Modal, SkeletonTable, useAsync, useConfirm, useConsole } from '@qodalis/console-kit';
 import { createNetwork, getNetworks, pruneNetworks, removeNetwork, type Network } from './api';
 import { useAction, useApi, useDocker } from './DockerContext';
 import { NONE } from './format';
 import { useI18n } from './i18n';
-import { BUTTON, INPUT, PRIMARY_BUTTON, Toolbar } from './ui';
+import { BUTTON, INPUT, MobileMeta, PRIMARY_BUTTON, RowActions, Toolbar, Trunc } from './ui';
 
 /** Networks: the list, create (`docker:admin`), remove (not the built-in ones) and prune. */
 export default function NetworksTab() {
@@ -83,22 +83,23 @@ export default function NetworksTab() {
             sortValue: n => n.name,
             render: n => (
               <div className="flex flex-wrap items-center gap-2">
-                <span className="font-medium break-all">{n.name}</span>
+                <Trunc text={n.name} className="font-medium" max="max-w-[14rem] xl:max-w-[24rem]" />
                 {n.builtin && <Badge variant="info">{t('docker.builtin')}</Badge>}
                 {n.internal && <Badge variant="neutral">{t('docker.internal')}</Badge>}
+                <MobileMeta><span>{n.driver}</span><span>{t('docker.col.containers')}: {n.containers}</span></MobileMeta>
               </div>
             ),
           },
-          { key: 'driver', header: t('docker.col.driver'), sortValue: n => n.driver, render: n => n.driver },
-          { key: 'scope', header: t('docker.col.scope'), render: n => n.scope },
-          { key: 'subnets', header: t('docker.col.subnets'), render: n => <span className="font-mono text-xs break-all">{n.subnets.join(', ') || NONE}</span> },
-          { key: 'containers', header: t('docker.col.containers'), sortValue: n => n.containers, render: n => <span className="tabular-nums">{n.containers}</span> },
-          { key: 'stack', header: t('docker.col.stack'), render: n => n.stack ?? <span className="text-subtle">{NONE}</span> },
-          { key: 'created', header: t('docker.col.created'), render: n => <span className="text-xs text-muted whitespace-nowrap">{n.createdAt ? formatDate(n.createdAt) : NONE}</span> },
+          { key: 'driver', header: t('docker.col.driver'), className: 'hidden sm:table-cell', sortValue: n => n.driver, render: n => n.driver },
+          { key: 'scope', header: t('docker.col.scope'), className: 'hidden lg:table-cell', render: n => n.scope },
+          { key: 'subnets', header: t('docker.col.subnets'), className: 'hidden md:table-cell', render: n => <Trunc text={n.subnets.join(', ') || NONE} className="font-mono text-xs" /> },
+          { key: 'containers', header: t('docker.col.containers'), className: 'hidden sm:table-cell', sortValue: n => n.containers, render: n => <span className="tabular-nums">{n.containers}</span> },
+          { key: 'stack', header: t('docker.col.stack'), className: 'hidden md:table-cell', render: n => n.stack ?? <span className="text-subtle">{NONE}</span> },
+          { key: 'created', header: t('docker.col.created'), className: 'hidden xl:table-cell', render: n => <span className="text-xs text-muted whitespace-nowrap">{n.createdAt ? formatDate(n.createdAt) : NONE}</span> },
           {
             key: 'actions',
             header: '',
-            render: n => can.admin && !n.builtin ? <ButtonGroup label={t('docker.actionsFor', { name: n.name })} items={[{ key: 'rm', label: t('docker.action.remove'), tone: 'danger', ariaLabel: `${t('docker.action.remove')} ${n.name}`, disabled: busy !== null, onClick: () => remove(n) }]} /> : null,
+            render: n => can.admin && !n.builtin ? <RowActions label={t('docker.actionsFor', { name: n.name })} items={[{ key: 'rm', label: t('docker.action.remove'), tone: 'danger', ariaLabel: `${t('docker.action.remove')} ${n.name}`, disabled: busy !== null, onClick: () => remove(n) }]} /> : null,
           },
         ]}
       />

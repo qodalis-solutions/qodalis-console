@@ -5,10 +5,10 @@ import {
 } from '@qodalis/console-kit';
 import { getStack, getStacks, pullStack, stackAction, stackDown, type Stack, type StackAction } from './api';
 import { useAction, useApi, useDocker, usePolling, type Go } from './DockerContext';
-import { NONE, healthVariant, stackVariant, stateVariant } from './format';
+import { NONE, configHref, healthVariant, stackVariant, stateVariant } from './format';
 import { useI18n } from './i18n';
 import { OperationsPanel, useOperations } from './operations';
-import { BUTTON, CARD, KeyValue, LINK } from './ui';
+import { BUTTON, CARD, KeyValue, LINK, MobileMeta, RowActions, Trunc } from './ui';
 
 /** Stacks (compose projects): the list, or one stack when `?stack=` names it. */
 export default function StacksTab({ stack, go }: { stack: string | null; go: Go }) {
@@ -102,16 +102,16 @@ function StackList({ go }: { go: Go }) {
         defaultSort={{ key: 'name', direction: 'asc' }}
         emptyMessage={<EmptyState message={t('docker.noStacks')} detail={t('docker.noStacksHint')} />}
         columns={[
-          { key: 'name', header: t('docker.col.name'), sortValue: s => s.name, render: s => <button type="button" onClick={() => go({ stack: s.name })} className={`${LINK} font-medium`}>{s.name}</button> },
-          { key: 'state', header: t('docker.col.state'), sortValue: s => s.state, render: s => <Badge variant={stackVariant(s.state)} dot>{t(`docker.stackState.${s.state}`)}</Badge> },
-          { key: 'containers', header: t('docker.col.containers'), sortValue: s => s.containers, render: s => <span className="tabular-nums">{s.running} / {s.containers}</span> },
-          { key: 'services', header: t('docker.col.services'), render: s => <span className="text-xs text-muted break-words">{s.services.join(', ') || NONE}</span> },
+          { key: 'name', header: t('docker.col.name'), sortValue: s => s.name, render: s => (<div><button type="button" onClick={() => go({ stack: s.name })} className={`${LINK} font-medium whitespace-nowrap`}>{s.name}</button><MobileMeta><Badge variant={stackVariant(s.state)} dot>{t(`docker.stackState.${s.state}`)}</Badge><span className="tabular-nums">{s.running} / {s.containers}</span></MobileMeta></div>) },
+          { key: 'state', header: t('docker.col.state'), className: 'hidden sm:table-cell', sortValue: s => s.state, render: s => <Badge variant={stackVariant(s.state)} dot>{t(`docker.stackState.${s.state}`)}</Badge> },
+          { key: 'containers', header: t('docker.col.containers'), className: 'hidden sm:table-cell', sortValue: s => s.containers, render: s => <span className="tabular-nums">{s.running} / {s.containers}</span> },
+          { key: 'services', header: t('docker.col.services'), className: 'hidden md:table-cell', render: s => <Trunc text={s.services.join(', ') || NONE} className="text-xs text-muted" /> },
           {
             key: 'actions',
             header: '',
             render: s => {
               const items = controls(s, track);
-              return items.length ? <ButtonGroup label={t('docker.actionsFor', { name: s.name })} items={items} /> : null;
+              return <RowActions label={t('docker.actionsFor', { name: s.name })} items={items} />;
             },
           },
         ]}
@@ -125,6 +125,7 @@ function StackDetail({ name, go }: { name: string; go: Go }) {
   const { t } = useI18n();
   const api = useApi();
   const { host } = useDocker();
+  const { hasPermission } = useConsole();
   const data = useAsync(() => getStack(api, name, host), [api, name, host]);
   usePolling(data.refresh, 10_000);
   const { operations, track } = useOperations(['stack-pull'], data.refresh);
@@ -160,12 +161,12 @@ function StackDetail({ name, go }: { name: string; go: Go }) {
         keyExtractor={c => c.id}
         emptyMessage={<EmptyState message={t('docker.noContainers')} />}
         columns={[
-          { key: 'name', header: t('docker.col.name'), render: c => <button type="button" onClick={() => go({ tab: 'containers', container: c.id, stack: undefined })} className={`${LINK} font-medium`}>{c.name}</button> },
-          { key: 'service', header: t('docker.col.service'), render: c => c.service ?? NONE },
-          { key: 'image', header: t('docker.col.image'), render: c => <span className="text-xs break-all">{c.image}</span> },
+          { key: 'name', header: t('docker.col.name'), render: c => <button type="button" onClick={() => go({ tab: 'containers', container: c.id, stack: undefined })} className={`${LINK} font-medium whitespace-nowrap`}>{c.name}</button> },
+          { key: 'service', header: t('docker.col.service'), className: 'hidden sm:table-cell', render: c => c.service ?? NONE },
+          { key: 'image', header: t('docker.col.image'), render: c => <Trunc text={c.image} className="text-xs" /> },
           { key: 'state', header: t('docker.col.state'), render: c => <Badge variant={stateVariant(c.state)} dot>{t(`docker.state.${c.state}`)}</Badge> },
-          { key: 'health', header: t('docker.col.health'), render: c => (c.health ? <Badge variant={healthVariant(c.health)}>{t(`docker.health.${c.health}`)}</Badge> : NONE) },
-          { key: 'status', header: t('docker.col.status'), render: c => <span className="text-xs text-muted">{c.status}</span> },
+          { key: 'health', header: t('docker.col.health'), className: 'hidden sm:table-cell', render: c => (c.health ? <Badge variant={healthVariant(c.health)}>{t(`docker.health.${c.health}`)}</Badge> : NONE) },
+          { key: 'status', header: t('docker.col.status'), className: 'hidden md:table-cell', render: c => <span className="text-xs text-muted whitespace-nowrap">{c.status}</span> },
         ]}
       />
       <section className="space-y-2">
@@ -176,7 +177,7 @@ function StackDetail({ name, go }: { name: string; go: Go }) {
             <pre aria-label={t('docker.composeFile')} tabIndex={0} className="m-0 p-3 max-h-[28rem] overflow-auto font-mono text-xs leading-5 text-text whitespace-pre">{composeFile.content}</pre>
           </div>
         ) : (
-          <p className="text-sm text-subtle">{t('docker.noComposeFile')}</p>
+          <p className="text-sm text-subtle">{t('docker.noComposeFile')}{hasPermission('config:read') && <> <a href={configHref()} className={LINK}>{t('docker.openSettings')} ↗</a></>}</p>
         )}
       </section>
       {dialog}

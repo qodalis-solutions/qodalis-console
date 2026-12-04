@@ -10,15 +10,24 @@ import { BUTTON, CARD } from './ui';
 
 type Status = { state: 'connecting' | 'open' | 'closed'; message?: string };
 
+/** ANSI colours with enough contrast on the light background (xterm's defaults are made for dark ones). */
+const LIGHT_ANSI = {
+  black: '#24292f', red: '#cf222e', green: '#116329', yellow: '#7d4e00', blue: '#0969da', magenta: '#8250df', cyan: '#1b7c83', white: '#57606a',
+  brightBlack: '#57606a', brightRed: '#a40e26', brightGreen: '#1a7f37', brightYellow: '#633c01', brightBlue: '#0550ae', brightMagenta: '#6639ba', brightCyan: '#0e5a60', brightWhite: '#424a53',
+};
+
 /** The Console's colours for the terminal (CSS variables of the theme), so it follows light and dark. */
-function terminalTheme(element: HTMLElement): NonNullable<ConstructorParameters<typeof Terminal>[0]>['theme'] {
+function terminalTheme(element: HTMLElement, mode: 'light' | 'dark'): NonNullable<ConstructorParameters<typeof Terminal>[0]>['theme'] {
   const css = getComputedStyle(element);
+  const light = mode === 'light';
   const color = (token: string, fallback: string) => css.getPropertyValue(`--qcli-${token}`).trim() || fallback;
   return {
-    background: color('background', '#0d1117'),
-    foreground: color('text', '#e6edf3'),
-    cursor: color('accent', '#58a6ff'),
-    selectionBackground: color('primary', '#1f6feb') + '55',
+    background: color('background', light ? '#f9fafb' : '#0d1117'),
+    foreground: color('heading', light ? '#111827' : '#e6edf3'),
+    cursor: color('primary', light ? '#4f46e5' : '#58a6ff'),
+    cursorAccent: color('background', light ? '#f9fafb' : '#0d1117'),
+    selectionBackground: light ? 'rgba(79, 70, 229, 0.25)' : 'rgba(88, 166, 255, 0.35)',
+    ...(light ? LIGHT_ANSI : {}),
   };
 }
 
@@ -45,7 +54,7 @@ export default function ExecTerminal({ id }: { id: string }) {
       fontFamily: 'ui-monospace, SFMono-Regular, Menlo, Consolas, monospace',
       fontSize: 13,
       scrollback: 5000,
-      theme: terminalTheme(element),
+      theme: terminalTheme(element, theme),
     });
     const fit = new FitAddon();
     term.loadAddon(fit);
@@ -93,7 +102,7 @@ export default function ExecTerminal({ id }: { id: string }) {
           if ((message.type === 'stdout' || message.type === 'stderr' || message.type === 'output') && typeof message.data === 'string') term.write(message.data);
           else if (message.type === 'exit') {
             exited = true;
-            term.write(`\r\n\x1b[2m[${t('docker.term.exited', { code: message.code ?? 0 })}]\x1b[0m\r\n`);
+            term.write(`\r\n\x1b[90m[${t('docker.term.exited', { code: message.code ?? 0 })}]\x1b[0m\r\n`);
           } else if (message.type === 'error') {
             failure = message.message ?? '';
             term.write(`\r\n\x1b[31m${failure}\x1b[0m\r\n`);

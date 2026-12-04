@@ -157,7 +157,6 @@ const ru: Record<string, string> = {
   noStacks: 'Стеков нет.',
   noStacksHint: 'Стеки — это проекты Docker Compose; создайте стек с помощью docker compose на хосте.',
   composeFile: 'Файл Compose',
-  noComposeFile: 'Файл Compose недоступен (только для локального сокета Docker, когда сервер может его прочитать).',
   stackDown: 'Остановить и удалить',
   stackDownTitle: 'Остановить и удалить {name}?',
   stackDownMessage: 'Его контейнеры останавливаются и удаляются, затем удаляются его сети. Тома и образы сохраняются.',
@@ -250,6 +249,10 @@ const ru: Record<string, string> = {
   cardSummary: 'Работает {running} из {total} контейнеров, неисправных: {unhealthy}',
   cardError: 'Не удалось загрузить Docker',
   openPage: 'Открыть страницу Docker',
+  unprotectedTitle: 'Плагину Docker нужен защищённый сервер',
+  unprotectedHint: 'Доступ к Docker равен доступу root: включите вход (плагин users) или задайте allowUnprotected в настройках плагина Docker.',
+  openSettings: 'Открыть настройки Docker',
+  noComposeFile: 'Файл compose не показан: добавьте папку с compose-файлом стека в настройку composeRoots плагина Docker (только для локального сокета Docker).',
 };
 
 export default ru;

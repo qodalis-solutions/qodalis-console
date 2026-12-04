@@ -148,7 +148,6 @@ const zh: Record<string, string> = {
   noStacks: '没有堆栈。',
   noStacksHint: '堆栈即 Docker Compose 项目；请在主机上使用 docker compose 创建。',
   composeFile: 'Compose 文件',
-  noComposeFile: 'Compose 文件不可用（仅适用于本地 Docker 套接字，且服务器可读取该文件时）。',
   stackDown: '下线',
   stackDownTitle: '下线 {name}？',
   stackDownMessage: '其容器将被停止并删除，然后删除其网络。卷和镜像会保留。',
@@ -226,6 +225,10 @@ const zh: Record<string, string> = {
   cardSummary: '{total} 个容器中有 {running} 个运行中，{unhealthy} 个不健康',
   cardError: '无法加载 Docker',
   openPage: '打开 Docker 页面',
+  unprotectedTitle: 'Docker 插件需要受保护的服务器',
+  unprotectedHint: '访问 Docker 等同于 root：请启用登录（users 插件），或在 Docker 插件设置中设置 allowUnprotected。',
+  openSettings: '打开 Docker 设置',
+  noComposeFile: '未显示 compose 文件：请将堆栈 compose 文件所在文件夹添加到 Docker 插件的 composeRoots 设置（仅限本地 Docker 套接字）。',
 };
 
 export default zh;

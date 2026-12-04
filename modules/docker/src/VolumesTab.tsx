@@ -1,10 +1,10 @@
 import { useState } from 'react';
-import { Badge, ButtonGroup, DataTable, EmptyState, ErrorState, Modal, SkeletonTable, formatBytes, useAsync, useConfirm, useConsole } from '@qodalis/console-kit';
+import { Badge, DataTable, EmptyState, ErrorState, Modal, SkeletonTable, formatBytes, useAsync, useConfirm, useConsole } from '@qodalis/console-kit';
 import { createVolume, getVolumes, pruneVolumes, removeVolume, type Volume } from './api';
 import { useAction, useApi, useDocker } from './DockerContext';
 import { NONE } from './format';
 import { useI18n } from './i18n';
-import { BUTTON, INPUT, PRIMARY_BUTTON, Toolbar } from './ui';
+import { BUTTON, INPUT, MobileMeta, PRIMARY_BUTTON, RowActions, Toolbar, Trunc } from './ui';
 
 /** Volumes: the list, create (`docker:admin`), remove and prune. */
 export default function VolumesTab() {
@@ -72,16 +72,16 @@ export default function VolumesTab() {
         defaultSort={{ key: 'name', direction: 'asc' }}
         emptyMessage={<EmptyState message={t('docker.noVolumes')} />}
         columns={[
-          { key: 'name', header: t('docker.col.name'), sortValue: v => v.name, render: v => <span className="font-medium break-all">{v.name}</span> },
-          { key: 'driver', header: t('docker.col.driver'), sortValue: v => v.driver, render: v => v.driver },
-          { key: 'inUse', header: t('docker.col.state'), sortValue: v => String(v.inUse), render: v => <Badge variant={v.inUse ? 'success' : 'neutral'}>{v.inUse ? t('docker.inUse') : t('docker.unused')}</Badge> },
-          { key: 'stack', header: t('docker.col.stack'), render: v => v.stack ?? <span className="text-subtle">{NONE}</span> },
-          { key: 'mountpoint', header: t('docker.col.mountpoint'), render: v => <span className="font-mono text-xs break-all">{v.mountpoint || NONE}</span> },
-          { key: 'created', header: t('docker.col.created'), sortValue: v => (v.createdAt ? Date.parse(v.createdAt) : null), render: v => <span className="text-xs text-muted whitespace-nowrap">{v.createdAt ? formatDate(v.createdAt) : NONE}</span> },
+          { key: 'name', header: t('docker.col.name'), sortValue: v => v.name, render: v => (<div><Trunc text={v.name} className="font-medium" max="max-w-[14rem] xl:max-w-[24rem]" /><MobileMeta><Badge variant={v.inUse ? 'success' : 'neutral'}>{v.inUse ? t('docker.inUse') : t('docker.unused')}</Badge><span>{v.driver}</span></MobileMeta></div>) },
+          { key: 'driver', header: t('docker.col.driver'), className: 'hidden sm:table-cell', sortValue: v => v.driver, render: v => v.driver },
+          { key: 'inUse', header: t('docker.col.state'), className: 'hidden sm:table-cell', sortValue: v => String(v.inUse), render: v => <Badge variant={v.inUse ? 'success' : 'neutral'}>{v.inUse ? t('docker.inUse') : t('docker.unused')}</Badge> },
+          { key: 'stack', header: t('docker.col.stack'), className: 'hidden md:table-cell', render: v => v.stack ?? <span className="text-subtle">{NONE}</span> },
+          { key: 'mountpoint', header: t('docker.col.mountpoint'), className: 'hidden lg:table-cell', render: v => <Trunc text={v.mountpoint || NONE} className="font-mono text-xs" /> },
+          { key: 'created', header: t('docker.col.created'), className: 'hidden lg:table-cell', sortValue: v => (v.createdAt ? Date.parse(v.createdAt) : null), render: v => <span className="text-xs text-muted whitespace-nowrap">{v.createdAt ? formatDate(v.createdAt) : NONE}</span> },
           {
             key: 'actions',
             header: '',
-            render: v => can.admin ? <ButtonGroup label={t('docker.actionsFor', { name: v.name })} items={[{ key: 'rm', label: t('docker.action.remove'), tone: 'danger', ariaLabel: `${t('docker.action.remove')} ${v.name}`, disabled: busy !== null, onClick: () => remove(v) }]} /> : null,
+            render: v => can.admin ? <RowActions label={t('docker.actionsFor', { name: v.name })} items={[{ key: 'rm', label: t('docker.action.remove'), tone: 'danger', ariaLabel: `${t('docker.action.remove')} ${v.name}`, disabled: busy !== null, onClick: () => remove(v) }]} /> : null,
           },
         ]}
       />

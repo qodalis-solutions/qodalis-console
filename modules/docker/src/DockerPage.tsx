@@ -3,6 +3,7 @@ import { ErrorState, PageHeader, Select, SkeletonPage, useAsync, useConsole, use
 import { getHosts } from './api';
 import { DockerProvider, abilities, useApi, usePolling, type DockerState } from './DockerContext';
 import { useI18n } from './i18n';
+import { needsProtectedServer, configHref } from './format';
 import { Tabs } from './ui';
 import ContainersTab from './ContainersTab';
 import StacksTab from './StacksTab';
@@ -67,7 +68,16 @@ export default function DockerPage() {
 
   let body;
   if (hosts.loading && !hosts.data) body = <SkeletonPage label={t('docker.loading')} />;
-  else if (hosts.error || !hosts.data) body = <ErrorState title={t('docker.loadFailed')} error={hosts.error} onRetry={hosts.refetch} />;
+  else if (needsProtectedServer(hosts.error)) {
+    body = (
+      <div data-testid="unprotected" role="alert" className="rounded-xl border border-warning/30 bg-warning/[0.06] p-6 space-y-3 max-w-2xl">
+        <h3 className="text-base font-semibold text-heading">{t('docker.unprotectedTitle')}</h3>
+        <p className="text-sm text-text font-mono break-words">{hosts.error}</p>
+        <p className="text-sm text-muted">{t('docker.unprotectedHint')}</p>
+        {hasPermission('config:read') && <a href={configHref()} className="inline-block text-sm text-accent hover:underline">{t('docker.openSettings')} ↗</a>}
+      </div>
+    );
+  } else if (hosts.error || !hosts.data) body = <ErrorState title={t('docker.loadFailed')} error={hosts.error} onRetry={hosts.refetch} />;
   else if (hostParam && !hostInfo) body = <ErrorState title={t('docker.unknownHost', { host: hostParam })} onRetry={() => go({ host: undefined })} />;
   else if (hostInfo && !hostInfo.reachable) {
     body = (
@@ -100,7 +110,7 @@ export default function DockerPage() {
           </>
         }
       />
-      <Tabs tabs={tabItems} active={tab} label={t('docker.title')} onChange={id => go({ tab: id === 'containers' ? undefined : id, container: undefined, stack: undefined, view: undefined })} />
+      {!needsProtectedServer(hosts.error) && <Tabs tabs={tabItems} active={tab} label={t('docker.title')} onChange={id => go({ tab: id === 'containers' ? undefined : id, container: undefined, stack: undefined, view: undefined })} />}
       <div className="p-4 sm:p-6 space-y-4">{body}</div>
     </DockerProvider>
   );

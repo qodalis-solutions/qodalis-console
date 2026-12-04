@@ -2,6 +2,16 @@ import type { Container, ContainerState, Health, PortMapping, StackState } from 
 
 export const NONE = '—';
 
+/** The Console's Config page for the Docker plugin's settings (outside the module's own pages). */
+export function configHref(here = typeof window === 'undefined' ? '' : window.location.pathname): string {
+  const at = here.indexOf('/x/');
+  const base = at === -1 ? '' : here.slice(0, at);
+  return `${base}/config?${new URLSearchParams({ provider: 'docker' })}`;
+}
+
+/** The server's refusal on a server without sign-in (contract section 6). */
+export const needsProtectedServer = (error: string | null | undefined) => !!error && /needs a protected server/i.test(error);
+
 type Variant = 'success' | 'warning' | 'error' | 'info' | 'neutral';
 
 export function stateVariant(state: ContainerState | string): Variant {

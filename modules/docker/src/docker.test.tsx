@@ -30,6 +30,7 @@ afterEach(() => {
   unmount = undefined;
   cleanup();
   vi.useRealTimers();
+  vi.unstubAllGlobals();
   vi.restoreAllMocks();
 });
 
@@ -366,8 +367,9 @@ describe('Stacks tab', () => {
   });
 
   it('shows no compose file when the server has none', async () => {
-    await renderPage({ override: { 'GET /stacks/shop': () => json({ host: 'local', stack: { name: 'shop', state: 'running', containers: 1, running: 1, services: ['web'], workingDir: null, configFiles: [] }, containers: [WEB], composeFile: null }) } }, { path: '/?tab=stacks&stack=shop' });
-    expect(await screen.findByText(/compose file is not available/)).toBeTruthy();
+    await renderPage({ override: { 'GET /stacks/shop': () => json({ host: 'local', stack: { name: 'shop', state: 'running', containers: 1, running: 1, services: ['web'], workingDir: null, configFiles: [] }, containers: [WEB], composeFile: null }) } }, { path: '/?tab=stacks&stack=shop', permissions: [...ALL, 'config:read'] });
+    expect(await screen.findByText(/composeRoots setting/)).toBeTruthy();
+    expect(screen.getByRole('link', { name: /Open the Docker settings/ }).getAttribute('href')).toBe('/config?provider=docker');
   });
 });
 
@@ -419,6 +421,67 @@ describe('Images tab', () => {
   it('shows a pull started elsewhere (the CLI) from the server’s operations', async () => {
     await renderPage({ operations: [operation({ id: 'cli', title: 'Pull redis:7', progress: { current: 10, total: 40 } })] }, { path: '/?tab=images' });
     expect(await screen.findByText('Pull redis:7')).toBeTruthy();
+  });
+});
+
+describe('unprotected server', () => {
+  const TEXT = 'the Docker plugin needs a protected server (sign-in); see its allowUnprotected setting';
+
+  it('shows the server’s text as a full-page state with a link to the settings, not failed tabs', async () => {
+    await renderPage({ override: { 'GET /hosts': () => json({ error: TEXT }, 403) } }, { permissions: [...ALL, 'config:read'] });
+    const state = await screen.findByTestId('unprotected');
+    expect(state.textContent).toContain(TEXT);
+    expect(state.textContent).toContain('The Docker plugin needs a protected server');
+    expect(within(state).getByRole('link', { name: /Open the Docker settings/ }).getAttribute('href')).toBe('/config?provider=docker');
+    expect(screen.queryByRole('tab')).toBeNull();
+    expect(screen.queryByRole('alert', { name: /Could not load/ })).toBeNull();
+  });
+
+  it('leaves out the link without config:read', async () => {
+    await renderPage({ override: { 'GET /hosts': () => json({ error: TEXT }, 403) } }, { permissions: ['docker:read'] });
+    const state = await screen.findByTestId('unprotected');
+    expect(within(state).queryByRole('link')).toBeNull();
+  });
+});
+
+describe('failed changes show the server’s text', () => {
+  it('a pull that cannot start', async () => {
+    await renderPage({ override: { 'POST /images/pull': () => json({ error: 'too many operations are running (5 at most)' }, 409) } }, { path: '/?tab=images' });
+    fireEvent.change(await screen.findByRole('textbox', { name: 'Image to pull' }), { target: { value: 'nginx' } });
+    fireEvent.click(screen.getByRole('button', { name: 'Pull' }));
+    await waitFor(() => expect(fake.state.notices).toContainEqual({ message: 'too many operations are running (5 at most)', kind: 'error' }));
+    expect(screen.queryByRole('progressbar')).toBeNull();
+  });
+
+  it('a stats request with too many ids does not break the list', async () => {
+    await renderPage({ override: { 'GET /stats': () => json({ error: 'too many ids (100 at most)' }, 400) } });
+    const web = await rowOf('web');
+    expect(within(web).getAllByText('—').length).toBeGreaterThan(0);
+    expect(screen.queryByRole('alert')).toBeNull();
+  });
+});
+
+describe('layout', () => {
+  it('truncates the image on one line with the full text as title; names do not wrap', async () => {
+    await renderPage({ containers: [{ ...WEB, name: 'kaf5732-mssql', image: 'mcr.microsoft.com/mssql/server:2022-latest' }] });
+    const image = await screen.findByTitle('mcr.microsoft.com/mssql/server:2022-latest');
+    expect(image.className).toContain('truncate');
+    expect(screen.getByRole('button', { name: 'kaf5732-mssql' }).className).toContain('whitespace-nowrap');
+  });
+
+  it('on a phone shows the state next to the name and every action in the row’s menu', async () => {
+    const listeners = new Set<() => void>();
+    vi.stubGlobal('matchMedia', (query: string) => ({ matches: false, media: query, addEventListener: (_: string, fn: () => void) => listeners.add(fn), removeEventListener: (_: string, fn: () => void) => listeners.delete(fn) }));
+    await renderPage();
+    const web = await rowOf('web');
+    expect(within(web).getAllByText('Running').length).toBeGreaterThan(0);
+    expect(within(web).getAllByText('web:latest').length).toBeGreaterThan(0);
+    expect(within(web).queryByRole('button', { name: 'Restart web' })).toBeNull();
+    openMenu(web);
+    expect(screen.getByRole('menuitem', { name: 'Restart' })).toBeTruthy();
+    expect(screen.getByRole('menuitem', { name: 'Stop' })).toBeTruthy();
+    expect(screen.getByRole('menuitem', { name: 'Remove' })).toBeTruthy();
+    vi.unstubAllGlobals();
   });
 });
 

@@ -154,7 +154,6 @@ const ro: Record<string, string> = {
   noStacks: 'Niciun stack.',
   noStacksHint: 'Stack-urile sunt proiecte Docker Compose; creează unul cu docker compose pe gazdă.',
   composeFile: 'Fișier Compose',
-  noComposeFile: 'Fișierul Compose nu este disponibil (doar pentru un socket Docker local, când serverul îl poate citi).',
   stackDown: 'Oprește și șterge',
   stackDownTitle: 'Oprești și ștergi {name}?',
   stackDownMessage: 'Containerele sale sunt oprite și șterse, apoi rețelele sale. Volumele și imaginile se păstrează.',
@@ -242,6 +241,10 @@ const ro: Record<string, string> = {
   cardSummary: '{running} din {total} containere rulează, {unhealthy} nesănătoase',
   cardError: 'Docker nu a putut fi încărcat',
   openPage: 'Deschide pagina Docker',
+  unprotectedTitle: 'Pluginul Docker are nevoie de un server protejat',
+  unprotectedHint: 'Accesul la Docker echivalează cu root: activează autentificarea (pluginul users) sau setează allowUnprotected în setările pluginului Docker.',
+  openSettings: 'Deschide setările Docker',
+  noComposeFile: 'Nu se afișează niciun fișier compose: adaugă folderul fișierului compose al stack-ului în setarea composeRoots a pluginului Docker (doar cu un socket Docker local).',
 };
 
 export default ro;
