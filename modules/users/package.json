@@ -1,6 +1,6 @@
 {
   "name": "@qodalis/console-module-users",
-  "version": "1.0.0-beta.36",
+  "version": "1.0.0-beta.37",
   "description": "Users, groups and sessions pages of Qodalis Console, the Qodalis CLI servers' admin UI, and the signed-in user's Account page (profile, password change). A Console extension the servers' users plugins embed",
   "license": "MIT",
   "private": false,
@@ -32,7 +32,7 @@
     "build": "vite build"
   },
   "devDependencies": {
-    "@qodalis/console-kit": "1.0.0-beta.36"
+    "@qodalis/console-kit": "1.0.0-beta.37"
   },
   "qodalis": {
     "serverPackages": {

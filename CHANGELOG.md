@@ -2,6 +2,11 @@
 
 Notable changes to `@qodalis/console` (before the rename `@qodalis/cli-server-dashboard`), Qodalis Console, the admin UI of the Qodalis CLI servers.
 
+## 1.0.0-beta.37
+
+- **Docker**: the Containers tab creates, edits and duplicates containers. A container form (General, Ports, Environment, Volumes, Network and the other run options) has a JSON view of the same spec. Saving an edit recreates the container under the same name and keeps its volumes, while memory, CPU, PIDs and the restart policy update without a restart; a duplicate takes a new name and checks the published ports. Needs the Docker admin permission.
+- The Console's terminal uses the web CLI 2.12.1: plugins installed with `pkg` that extend `server` (such as server-jobs) keep their sub-commands after a reload.
+
 ## 1.0.0-beta.36
 
 - **New module `@qodalis/console-module-docker`**: a Docker page for servers with the Docker plugin (cli-server-node#90, cli-server-python#95, cli-server-dotnet#115). Tabs for Containers (search, show stopped, CPU and memory from the engine's stats refreshed every 5 s; start, stop, restart, pause, kill and remove with a confirm), a container's detail (summary with ports, mounts, networks and masked environment; logs with tail, follow, wrap and copy; CPU and memory charts; a one-off command; an interactive terminal), Stacks (state, containers, the compose file; start, stop, restart, pull, down; with the compose CLI on the server also New stack, Edit, Deploy with a "pull images" switch, Down with a "remove volumes" switch and Delete file, with a YAML editor, compose's refusal of a file shown under it, the deploy's output followed live, stacks that are down listed, and a banner with the server's reason when compose is not available), Images (pull with the operation's progress from `docker:operation` events, remove, prune), Volumes and Networks (create, remove, prune), and System (engine, disk usage with reclaimable sizes, recent events). A host picker for servers with several Docker hosts, and the server's text with a retry for an unreachable one. Actions the viewer lacks the permission for (`docker:manage`, `docker:exec`, `docker:admin`) and every change in read-only mode are not shown; protected containers show no actions. A card on the Overview shows running / total containers and the unhealthy ones. In the 11 languages.
