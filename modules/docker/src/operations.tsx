@@ -85,8 +85,8 @@ function OperationLog({ lines, label }: { lines: string[]; label: string }) {
     if (box.current) box.current.scrollTop = box.current.scrollHeight;
   }, [lines]);
   return (
-    <pre ref={box} aria-label={label} tabIndex={0} className="m-0 p-2 h-40 overflow-auto rounded-lg bg-control font-mono text-xs leading-5 text-text whitespace-pre-wrap break-all">
-      {lines.join('\n')}
+    <pre ref={box} aria-label={label} tabIndex={0} className="m-0 p-2 h-40 overflow-auto rounded-lg bg-control font-mono text-xs leading-5 text-text whitespace-pre-wrap break-words">
+      {lines.map(l => l.trimStart()).join('\n')}
     </pre>
   );
 }
