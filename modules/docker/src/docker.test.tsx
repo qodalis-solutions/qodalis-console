@@ -39,13 +39,13 @@ describe('Containers tab', () => {
     await renderPage();
     const web = await rowOf('web');
     expect(within(web).getByText('Running')).toBeTruthy();
-    expect(within(web).getByText('Healthy')).toBeTruthy();
+    expect(within(web).getAllByText('Healthy').length).toBeGreaterThan(0);
     expect(within(web).getByText('0.0.0.0:8080→80/tcp')).toBeTruthy();
     expect(within(web).getByText('shop')).toBeTruthy();
     expect(within(web).getByText('1.5%')).toBeTruthy();
     expect(within(web).getByText('64 MB')).toBeTruthy();
     const db = await rowOf('db');
-    expect(within(db).getByText('Unhealthy')).toBeTruthy();
+    expect(within(db).getAllByText('Unhealthy').length).toBeGreaterThan(0);
     const old = await rowOf('old');
     expect(within(old).getByText('Exited')).toBeTruthy();
     expect(screen.getByText('3 containers')).toBeTruthy();

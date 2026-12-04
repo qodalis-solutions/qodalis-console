@@ -31,10 +31,13 @@ export function useOperations(kinds: Array<Operation['kind']>, onFinished: () =>
     finished.current = onFinished;
   });
   const states = useRef(new Map<string, Operation['state']>());
+  // Shown: the ones running when the page opened and every one seen since (not the history of finished ones)
+  const [shown, setShown] = useState<Set<string>>(() => new Set());
 
   const upsert = useCallback((op: Operation) => {
     const before = states.current.get(op.id);
     states.current.set(op.id, op.state);
+    setShown(prev => (prev.has(op.id) ? prev : new Set(prev).add(op.id)));
     setAll(prev => (prev.some(o => o.id === op.id) ? prev.map(o => (o.id === op.id ? op : o)) : [op, ...prev]));
     // Finishing as we saw it running (or when it is new and already over: a fast pull)
     if (op.state !== 'running' && before !== op.state && before !== undefined) finished.current();
@@ -48,6 +51,7 @@ export function useOperations(kinds: Array<Operation['kind']>, onFinished: () =>
         if (!live) return;
         for (const op of res.operations) states.current.set(op.id, op.state);
         setAll(res.operations);
+        setShown(prev => new Set([...prev, ...res.operations.filter(o => o.state === 'running').map(o => o.id)]));
       })
       .catch(() => undefined);
     return () => {
@@ -62,8 +66,8 @@ export function useOperations(kinds: Array<Operation['kind']>, onFinished: () =>
 
   const kindKey = kinds.join();
   const operations = useMemo(
-    () => all.filter(o => kindKey.split(',').includes(o.kind) && (!hostName || o.host === hostName)).slice(0, KEEP),
-    [all, hostName, kindKey],
+    () => all.filter(o => shown.has(o.id) && kindKey.split(',').includes(o.kind) && (!hostName || o.host === hostName)).slice(0, KEEP),
+    [all, shown, hostName, kindKey],
   );
   const running = operations.filter(o => o.state === 'running');
 

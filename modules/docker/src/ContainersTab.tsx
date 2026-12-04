@@ -40,6 +40,8 @@ function ContainerList({ go }: { go: Go }) {
   if (list.error && !list.data) return <ErrorState title={t('docker.loadFailed')} error={list.error} onRetry={list.refetch} />;
 
   const open = (c: Container) => go({ container: c.id });
+  /** What the columns hidden below 2xl hold: status, stack and published ports. */
+  const detail = (c: Container) => [c.status, c.stack, portsText(c.ports)].filter(Boolean).join(' · ');
 
   return (
     <div className="space-y-3">
@@ -73,6 +75,7 @@ function ContainerList({ go }: { go: Go }) {
               <div className="min-w-0">
                 <button type="button" onClick={() => open(c)} className={`${LINK} font-medium text-left whitespace-nowrap`}>{c.name}</button>
                 {c.protected && <span className="ml-2 align-middle"><Badge variant="info">{t('docker.protected')}</Badge></span>}
+                <div className="hidden sm:block 2xl:hidden text-xs text-muted truncate max-w-[18rem] xl:max-w-[22rem]" title={detail(c)}>{detail(c)}</div>
                 <MobileMeta>
                   <Badge variant={stateVariant(c.state)} dot>{t(`docker.state.${c.state}`)}</Badge>
                   {c.health && <Badge variant={healthVariant(c.health)}>{t(`docker.health.${c.health}`)}</Badge>}
@@ -82,20 +85,20 @@ function ContainerList({ go }: { go: Go }) {
               </div>
             ),
           },
-          { key: 'image', header: t('docker.col.image'), className: 'hidden sm:table-cell', sortValue: c => c.image, render: c => <Trunc text={c.image} className="text-xs" /> },
-          { key: 'state', header: t('docker.col.state'), className: 'hidden sm:table-cell', sortValue: c => c.state, render: c => <Badge variant={stateVariant(c.state)} dot>{t(`docker.state.${c.state}`)}</Badge> },
-          { key: 'status', header: t('docker.col.status'), className: 'hidden lg:table-cell', render: c => <span className="text-xs text-muted whitespace-nowrap">{c.status}</span> },
+          { key: 'image', header: t('docker.col.image'), className: 'hidden sm:table-cell', sortValue: c => c.image, render: c => <Trunc text={c.image} className="text-xs" max="max-w-[10rem] xl:max-w-[14rem] 2xl:max-w-[22rem]" /> },
+          { key: 'state', header: t('docker.col.state'), className: 'hidden sm:table-cell', sortValue: c => c.state, render: c => (<div className="flex flex-col items-start gap-1"><Badge variant={stateVariant(c.state)} dot>{t(`docker.state.${c.state}`)}</Badge>{c.health && <span className="2xl:hidden"><Badge variant={healthVariant(c.health)}>{t(`docker.health.${c.health}`)}</Badge></span>}</div>) },
+          { key: 'status', header: t('docker.col.status'), className: 'hidden 2xl:table-cell', render: c => <span className="text-xs text-muted whitespace-nowrap">{c.status}</span> },
           {
             key: 'health',
             header: t('docker.col.health'),
-            className: 'hidden md:table-cell',
+            className: 'hidden 2xl:table-cell',
             render: c => (c.health ? <Badge variant={healthVariant(c.health)}>{t(`docker.health.${c.health}`)}</Badge> : <span className="text-subtle">{NONE}</span>),
           },
-          { key: 'ports', header: t('docker.col.ports'), className: 'hidden xl:table-cell', render: c => <Trunc text={portsText(c.ports) || NONE} className="text-xs font-mono" max="max-w-[12rem]" /> },
+          { key: 'ports', header: t('docker.col.ports'), className: 'hidden 2xl:table-cell', render: c => <Trunc text={portsText(c.ports) || NONE} className="text-xs font-mono" max="max-w-[12rem]" /> },
           {
             key: 'stack',
             header: t('docker.col.stack'),
-            className: 'hidden lg:table-cell',
+            className: 'hidden 2xl:table-cell',
             sortValue: c => c.stack,
             render: c => (c.stack ? (
               <button type="button" onClick={() => go({ tab: 'stacks', stack: c.stack ?? undefined })} className={`${LINK} text-xs whitespace-nowrap`}>{c.stack}</button>
@@ -104,14 +107,14 @@ function ContainerList({ go }: { go: Go }) {
           {
             key: 'cpu',
             header: t('docker.col.cpu'),
-            className: 'hidden md:table-cell',
+            className: 'hidden xl:table-cell',
             sortValue: c => statsOf(c)?.cpuPercent ?? null,
             render: c => <span className="tabular-nums text-xs">{statsOf(c) ? `${formatNumber(statsOf(c)!.cpuPercent, { maximumFractionDigits: 1 })}%` : NONE}</span>,
           },
           {
             key: 'memory',
             header: t('docker.col.memory'),
-            className: 'hidden md:table-cell',
+            className: 'hidden xl:table-cell',
             sortValue: c => statsOf(c)?.memoryBytes ?? null,
             render: c => <span className="tabular-nums text-xs whitespace-nowrap">{statsOf(c) ? formatBytes(statsOf(c)!.memoryBytes, formatNumber) : NONE}</span>,
           },
