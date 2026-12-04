@@ -273,9 +273,9 @@ function StackDetail({ name, go }: { name: string; go: Go }) {
         keyExtractor={c => c.id}
         emptyMessage={<EmptyState message={t('docker.noContainers')} />}
         columns={[
-          { key: 'name', header: t('docker.col.name'), render: c => <button type="button" onClick={() => go({ tab: 'containers', container: c.id, stack: undefined })} className={`${LINK} font-medium whitespace-nowrap`}>{c.name}</button> },
+          { key: 'name', header: t('docker.col.name'), render: c => (<div><button type="button" onClick={() => go({ tab: 'containers', container: c.id, stack: undefined })} className={`${LINK} font-medium whitespace-nowrap`}>{c.name}</button><MobileMeta><Trunc text={c.image} className="text-xs" max="max-w-[12rem]" /></MobileMeta></div>) },
           { key: 'service', header: t('docker.col.service'), className: 'hidden sm:table-cell', render: c => c.service ?? NONE },
-          { key: 'image', header: t('docker.col.image'), render: c => <Trunc text={c.image} className="text-xs" /> },
+          { key: 'image', header: t('docker.col.image'), className: 'hidden sm:table-cell', render: c => <Trunc text={c.image} className="text-xs" /> },
           { key: 'state', header: t('docker.col.state'), render: c => <Badge variant={stateVariant(c.state)} dot>{t(`docker.state.${c.state}`)}</Badge> },
           { key: 'health', header: t('docker.col.health'), className: 'hidden sm:table-cell', render: c => (c.health ? <Badge variant={healthVariant(c.health)}>{t(`docker.health.${c.health}`)}</Badge> : NONE) },
           { key: 'status', header: t('docker.col.status'), className: 'hidden md:table-cell', render: c => <span className="text-xs text-muted whitespace-nowrap">{c.status}</span> },
