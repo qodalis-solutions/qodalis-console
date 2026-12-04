@@ -35,6 +35,9 @@ export function healthVariant(health: Health): Variant {
   return health === 'healthy' ? 'success' : health === 'unhealthy' ? 'error' : health === 'starting' ? 'warning' : 'neutral';
 }
 
+/** A stack name the compose routes accept (the server checks the same rule). */
+export const STACK_NAME = /^[a-z0-9][a-z0-9_-]{0,62}$/;
+
 export function stackVariant(state: StackState): Variant {
   return state === 'running' ? 'success' : state === 'partial' ? 'warning' : 'neutral';
 }

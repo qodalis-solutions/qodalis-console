@@ -78,6 +78,19 @@ export function useOperations(kinds: Array<Operation['kind']>, onFinished: () =>
   return { operations, track: upsert };
 }
 
+/** The compose CLI's output of a `stack-up`: a monospace panel that follows the newest line. */
+function OperationLog({ lines, label }: { lines: string[]; label: string }) {
+  const box = useRef<HTMLPreElement>(null);
+  useEffect(() => {
+    if (box.current) box.current.scrollTop = box.current.scrollHeight;
+  }, [lines]);
+  return (
+    <pre ref={box} aria-label={label} tabIndex={0} className="m-0 p-2 h-40 overflow-auto rounded-lg bg-control font-mono text-xs leading-5 text-text whitespace-pre-wrap break-all">
+      {lines.join('\n')}
+    </pre>
+  );
+}
+
 /** The operations as cards: title, state, a progress bar while running, the message or the error. */
 export function OperationsPanel({ operations }: { operations: Operation[] }) {
   const { t, formatNumber } = useI18n();
@@ -94,7 +107,14 @@ export function OperationsPanel({ operations }: { operations: Operation[] }) {
                 {t(`docker.op.${op.state}`)}
               </Badge>
             </div>
-            {op.state === 'running' && (
+            {op.kind === 'stack-up' && (
+              <>
+                {op.state === 'running' && <div className="text-xs text-muted break-all">{op.message ?? op.log?.[op.log.length - 1] ?? t('docker.op.working')}</div>}
+                {op.log && op.log.length > 0 && <OperationLog lines={op.log} label={t('docker.op.output', { title: op.title })} />}
+                {op.state === 'failed' && <div className="text-xs text-error font-mono break-all whitespace-pre-wrap">{op.error ?? op.message}</div>}
+              </>
+            )}
+            {op.kind !== 'stack-up' && op.state === 'running' && (
               <>
                 <ProgressBar value={percent} label={op.title} />
                 <div className="text-[11px] text-subtle tabular-nums">
@@ -104,8 +124,8 @@ export function OperationsPanel({ operations }: { operations: Operation[] }) {
                 </div>
               </>
             )}
-            {op.state === 'done' && op.message && <div className="text-xs text-muted break-all">{op.message}</div>}
-            {op.state === 'failed' && <div className="text-xs text-error font-mono break-all">{op.error ?? op.message}</div>}
+            {op.kind !== 'stack-up' && op.state === 'done' && op.message && <div className="text-xs text-muted break-all">{op.message}</div>}
+            {op.kind !== 'stack-up' && op.state === 'failed' && <div className="text-xs text-error font-mono break-all">{op.error ?? op.message}</div>}
           </li>
         );
       })}

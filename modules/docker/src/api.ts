@@ -103,7 +103,7 @@ export interface Image {
   dangling: boolean;
 }
 
-export type StackState = 'running' | 'partial' | 'stopped';
+export type StackState = 'running' | 'partial' | 'stopped' | 'down';
 
 export interface Stack {
   name: string;
@@ -113,6 +113,8 @@ export interface Stack {
   services: string[];
   workingDir: string | null;
   configFiles: string[];
+  /** The compose file the plugin found for the stack (section 12), null when none. */
+  composeFile: string | null;
 }
 
 export interface Volume {
@@ -141,7 +143,7 @@ export interface Network {
 
 export interface Operation {
   id: string;
-  kind: 'pull' | 'stack-pull';
+  kind: 'pull' | 'stack-pull' | 'stack-up';
   title: string;
   state: 'running' | 'done' | 'failed';
   startedAt: string;
@@ -149,8 +151,18 @@ export interface Operation {
   progress: { current: number; total: number } | null;
   message?: string;
   error?: string;
+  /** `stack-up`: the last 200 lines of the compose CLI's output. */
+  log?: string[];
   user?: string;
   host: string;
+}
+
+/** `GET /compose`: whether the compose CLI answers on the server and the folders compose files live in. */
+export interface ComposeInfo {
+  available: boolean;
+  version?: string;
+  roots: string[];
+  error?: string;
 }
 
 export interface DockerEvent {
@@ -257,6 +269,7 @@ export const getStack = (api: ExtensionApi, name: string, host?: string) =>
   api.get<{ host: string; stack: Stack; containers: Container[]; composeFile: { path: string; content: string } | null }>(
     `${API}/stacks/${enc(name)}${q(host)}`,
   );
+export const getCompose = (api: ExtensionApi, host?: string) => api.get<ComposeInfo>(`${API}/compose${q(host)}`);
 export const getVolumes = (api: ExtensionApi, host?: string) => api.get<{ host: string; volumes: Volume[] }>(`${API}/volumes${q(host)}`);
 export const getVolume = (api: ExtensionApi, name: string, host?: string) =>
   api.get<{ host: string; volume: Volume }>(`${API}/volumes/${enc(name)}${q(host)}`);
@@ -298,5 +311,18 @@ export const createNetwork = (api: ExtensionApi, body: { name: string; driver?: 
   api.post<{ network: Network }>(`${API}/admin/networks${q(host)}`, body);
 export const removeNetwork = (api: ExtensionApi, id: string, host?: string) => api.del<{ ok: true }>(`${API}/admin/networks/${enc(id)}${q(host)}`);
 export const pruneNetworks = (api: ExtensionApi, host?: string) => api.post<PruneResult>(`${API}/admin/networks/prune${q(host)}`);
-export const stackDown = (api: ExtensionApi, name: string, host?: string) =>
-  api.post<{ ok: boolean; removedContainers: string[]; removedNetworks: string[]; errors: string[] }>(`${API}/admin/stacks/${enc(name)}/down${q(host)}`);
+/** Without a file the Engine API way; with one (`options`) compose's `down`, `volumes` also removing the stack's volumes. */
+export const stackDown = (api: ExtensionApi, name: string, host?: string, options?: { volumes: boolean }) =>
+  api.post<{ ok: boolean; removedContainers: string[]; removedNetworks: string[]; errors: string[] }>(
+    `${API}/admin/stacks/${enc(name)}/down${q(host)}`,
+    options ? { volumes: options.volumes } : undefined,
+  );
+/** Writes the stack's compose file (a new stack gets `<first root>/<name>/compose.yaml`); 400 carries compose's message. */
+export const putStackCompose = (api: ExtensionApi, name: string, content: string, host?: string) =>
+  api.put<{ stack: Stack; composeFile: { path: string; content: string } }>(`${API}/admin/stacks/${enc(name)}/compose${q(host)}`, { content });
+/** 202: `docker compose up -d` runs in the background (kind `stack-up`); follow the operation's `log`. */
+export const stackUp = (api: ExtensionApi, name: string, options: { pull: boolean }, host?: string) =>
+  api.post<{ operation: Operation }>(`${API}/admin/stacks/${enc(name)}/up${q(host)}`, { pull: options.pull });
+/** Removes the file of a stack that is down. */
+export const deleteStackCompose = (api: ExtensionApi, name: string, host?: string) =>
+  api.del<{ ok: true }>(`${API}/admin/stacks/${enc(name)}/compose${q(host)}`);

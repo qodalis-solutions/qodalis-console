@@ -114,4 +114,26 @@ describe('REST client: one function per route of the contract', () => {
       { method: 'POST', path: `${P}/admin/stacks/shop/down` },
     ]);
   });
+
+  it('compose (section 12): the compose probe, the file, up, down with volumes and the file removal', async () => {
+    const { api, calls } = recorder();
+    await docker.getCompose(api);
+    await docker.getCompose(api, 'edge');
+    await docker.putStackCompose(api, 'blog', 'services: {}', 'edge');
+    await docker.stackUp(api, 'blog', { pull: true });
+    await docker.stackUp(api, 'blog', { pull: false }, 'edge');
+    await docker.stackDown(api, 'blog', 'edge', { volumes: true });
+    await docker.stackDown(api, 'blog', undefined, { volumes: false });
+    await docker.deleteStackCompose(api, 'blog', 'edge');
+    expect(calls).toEqual([
+      { method: 'GET', path: `${P}/compose` },
+      { method: 'GET', path: `${P}/compose?host=edge` },
+      { method: 'PUT', path: `${P}/admin/stacks/blog/compose?host=edge`, body: { content: 'services: {}' } },
+      { method: 'POST', path: `${P}/admin/stacks/blog/up`, body: { pull: true } },
+      { method: 'POST', path: `${P}/admin/stacks/blog/up?host=edge`, body: { pull: false } },
+      { method: 'POST', path: `${P}/admin/stacks/blog/down?host=edge`, body: { volumes: true } },
+      { method: 'POST', path: `${P}/admin/stacks/blog/down`, body: { volumes: false } },
+      { method: 'DELETE', path: `${P}/admin/stacks/blog/compose?host=edge` },
+    ]);
+  });
 });
