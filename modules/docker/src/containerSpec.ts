@@ -246,7 +246,8 @@ const CLEARED: Partial<Record<keyof ContainerSpec, number | boolean | string>> =
 /**
  * The form as a spec: only the fields that are set. Values that cannot be read (a size like `5x`) are reported and
  * left out. With the container's `original` spec (an edit), a limit or switch the form emptied is sent as "no limit"
- * / false, since a missing field would keep the container's value.
+ * / false. The server reads an edit's spec as the whole state (a missing field is the default too), so this only
+ * makes the change visible in the request.
  */
 export function formToSpec(form: ContainerForm, options: { original?: ContainerSpec; edit?: boolean } = {}): { spec: ContainerSpec; issues: SpecIssue[] } {
   const issues: SpecIssue[] = [];
@@ -338,7 +339,7 @@ export function formToSpec(form: ContainerForm, options: { original?: ContainerS
   set('dnsSearch', some(lines(form.dnsSearch)));
   set('dnsOptions', some(lines(form.dnsOptions)));
   set('extraHosts', some(lines(form.extraHosts)));
-  // Always explicit: a missing policy would keep the container's
+  // Always explicit (a missing policy also means "no", as the server reads the spec as the whole state)
   spec.restartPolicy = form.restartPolicy;
   if (form.restartPolicy === 'on-failure') set('maxRetries', number('maxRetries', form.maxRetries));
   set('memoryBytes', size('memory', form.memory));
