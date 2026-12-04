@@ -151,7 +151,6 @@ const de: Record<string, string> = {
   noStacks: 'Keine Stacks.',
   noStacksHint: 'Stacks sind Docker-Compose-Projekte; erstelle einen mit docker compose auf dem Host.',
   composeFile: 'Compose-Datei',
-  noComposeFile: 'Die Compose-Datei ist nicht verfügbar (nur bei einem lokalen Docker-Socket, wenn der Server sie lesen kann).',
   stackDown: 'Herunterfahren',
   stackDownTitle: '{name} herunterfahren?',
   stackDownMessage: 'Seine Container werden gestoppt und entfernt, danach seine Netzwerke. Volumes und Images bleiben erhalten.',
@@ -234,6 +233,10 @@ const de: Record<string, string> = {
   cardSummary: '{running} von {total} Containern laufen, {unhealthy} fehlerhaft',
   cardError: 'Docker konnte nicht geladen werden',
   openPage: 'Docker-Seite öffnen',
+  unprotectedTitle: 'Das Docker-Plugin braucht einen geschützten Server',
+  unprotectedHint: 'Der Docker-Zugriff entspricht root: Aktiviere die Anmeldung (Users-Plugin) oder setze allowUnprotected in den Einstellungen des Docker-Plugins.',
+  openSettings: 'Docker-Einstellungen öffnen',
+  noComposeFile: 'Es wird keine Compose-Datei angezeigt: Füge den Ordner der Compose-Datei des Stacks zur Einstellung composeRoots des Docker-Plugins hinzu (nur bei lokalem Docker-Socket).',
 };
 
 export default de;

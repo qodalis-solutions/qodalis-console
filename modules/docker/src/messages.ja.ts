@@ -148,7 +148,6 @@ const ja: Record<string, string> = {
   noStacks: 'スタックがありません。',
   noStacksHint: 'スタックは Docker Compose プロジェクトです。ホストで docker compose を使って作成してください。',
   composeFile: 'Compose ファイル',
-  noComposeFile: 'Compose ファイルは利用できません（ローカルの Docker ソケットで、サーバーが読み取れる場合のみ）。',
   stackDown: 'ダウン',
   stackDownTitle: '{name} をダウンしますか？',
   stackDownMessage: 'コンテナが停止・削除され、続いてネットワークが削除されます。ボリュームとイメージは保持されます。',
@@ -226,6 +225,10 @@ const ja: Record<string, string> = {
   cardSummary: '{total} 個中 {running} 個のコンテナが実行中、異常 {unhealthy} 個',
   cardError: 'Docker を読み込めませんでした',
   openPage: 'Docker ページを開く',
+  unprotectedTitle: 'Docker プラグインには保護されたサーバーが必要です',
+  unprotectedHint: 'Docker へのアクセスは root 相当です。サインイン（users プラグイン）を有効にするか、Docker プラグインの設定で allowUnprotected を設定してください。',
+  openSettings: 'Docker の設定を開く',
+  noComposeFile: 'compose ファイルは表示されません。スタックの compose ファイルのフォルダーを Docker プラグインの composeRoots 設定に追加してください（ローカルの Docker ソケットのみ）。',
 };
 
 export default ja;

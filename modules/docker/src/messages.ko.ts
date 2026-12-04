@@ -148,7 +148,6 @@ const ko: Record<string, string> = {
   noStacks: '스택이 없습니다.',
   noStacksHint: '스택은 Docker Compose 프로젝트입니다. 호스트에서 docker compose로 만드세요.',
   composeFile: 'Compose 파일',
-  noComposeFile: 'Compose 파일을 사용할 수 없습니다(로컬 Docker 소켓이며 서버가 읽을 수 있는 경우에만 가능).',
   stackDown: '내리기',
   stackDownTitle: '{name}을(를) 내릴까요?',
   stackDownMessage: '컨테이너가 중지 및 삭제된 후 네트워크가 삭제됩니다. 볼륨과 이미지는 유지됩니다.',
@@ -226,6 +225,10 @@ const ko: Record<string, string> = {
   cardSummary: '컨테이너 {total}개 중 {running}개 실행 중, 비정상 {unhealthy}개',
   cardError: 'Docker를 불러올 수 없습니다',
   openPage: 'Docker 페이지 열기',
+  unprotectedTitle: 'Docker 플러그인에는 보호된 서버가 필요합니다',
+  unprotectedHint: 'Docker 접근은 root와 동등합니다. 로그인(users 플러그인)을 켜거나 Docker 플러그인 설정에서 allowUnprotected를 설정하세요.',
+  openSettings: 'Docker 설정 열기',
+  noComposeFile: 'compose 파일이 표시되지 않습니다. 스택의 compose 파일 폴더를 Docker 플러그인의 composeRoots 설정에 추가하세요(로컬 Docker 소켓만 해당).',
 };
 
 export default ko;

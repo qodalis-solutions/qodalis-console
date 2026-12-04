@@ -1,6 +1,6 @@
 import { useMemo } from 'react';
 import {
-  Badge, ButtonGroup, DataTable, EmptyState, ErrorState, SkeletonTable, formatBytes, useAsync, useStoredState,
+  Badge, DataTable, EmptyState, ErrorState, SkeletonTable, formatBytes, useAsync, useStoredState,
 } from '@qodalis/console-kit';
 import { getContainers, getStats, type Container, type Stats } from './api';
 import { useContainerActions } from './ContainerActions';
@@ -8,7 +8,7 @@ import ContainerDetail from './ContainerDetail';
 import { useApi, useDocker, usePolling, type Go } from './DockerContext';
 import { NONE, filterContainers, healthVariant, portsText, stateVariant } from './format';
 import { useI18n } from './i18n';
-import { INPUT, LINK, Toolbar } from './ui';
+import { INPUT, LINK, MobileMeta, RowActions, Toolbar, Trunc } from './ui';
 
 const REFRESH_MS = 5000;
 
@@ -71,37 +71,47 @@ function ContainerList({ go }: { go: Go }) {
             sortValue: c => c.name,
             render: c => (
               <div className="min-w-0">
-                <button type="button" onClick={() => open(c)} className={`${LINK} font-medium text-left`}>{c.name}</button>
+                <button type="button" onClick={() => open(c)} className={`${LINK} font-medium text-left whitespace-nowrap`}>{c.name}</button>
                 {c.protected && <span className="ml-2 align-middle"><Badge variant="info">{t('docker.protected')}</Badge></span>}
+                <MobileMeta>
+                  <Badge variant={stateVariant(c.state)} dot>{t(`docker.state.${c.state}`)}</Badge>
+                  {c.health && <Badge variant={healthVariant(c.health)}>{t(`docker.health.${c.health}`)}</Badge>}
+                  <span className="basis-full truncate max-w-[12rem]" title={c.image}>{c.image}</span>
+                  {statsOf(c) && <span className="tabular-nums">{formatNumber(statsOf(c)!.cpuPercent, { maximumFractionDigits: 1 })}% · {formatBytes(statsOf(c)!.memoryBytes, formatNumber)}</span>}
+                </MobileMeta>
               </div>
             ),
           },
-          { key: 'image', header: t('docker.col.image'), sortValue: c => c.image, render: c => <span className="text-xs break-words min-w-[9rem] inline-block">{c.image}</span> },
-          { key: 'state', header: t('docker.col.state'), sortValue: c => c.state, render: c => <Badge variant={stateVariant(c.state)} dot>{t(`docker.state.${c.state}`)}</Badge> },
-          { key: 'status', header: t('docker.col.status'), render: c => <span className="text-xs text-muted whitespace-nowrap">{c.status}</span> },
+          { key: 'image', header: t('docker.col.image'), className: 'hidden sm:table-cell', sortValue: c => c.image, render: c => <Trunc text={c.image} className="text-xs" /> },
+          { key: 'state', header: t('docker.col.state'), className: 'hidden sm:table-cell', sortValue: c => c.state, render: c => <Badge variant={stateVariant(c.state)} dot>{t(`docker.state.${c.state}`)}</Badge> },
+          { key: 'status', header: t('docker.col.status'), className: 'hidden lg:table-cell', render: c => <span className="text-xs text-muted whitespace-nowrap">{c.status}</span> },
           {
             key: 'health',
             header: t('docker.col.health'),
+            className: 'hidden md:table-cell',
             render: c => (c.health ? <Badge variant={healthVariant(c.health)}>{t(`docker.health.${c.health}`)}</Badge> : <span className="text-subtle">{NONE}</span>),
           },
-          { key: 'ports', header: t('docker.col.ports'), render: c => <span className="text-xs font-mono break-all">{portsText(c.ports) || NONE}</span> },
+          { key: 'ports', header: t('docker.col.ports'), className: 'hidden xl:table-cell', render: c => <Trunc text={portsText(c.ports) || NONE} className="text-xs font-mono" max="max-w-[12rem]" /> },
           {
             key: 'stack',
             header: t('docker.col.stack'),
+            className: 'hidden lg:table-cell',
             sortValue: c => c.stack,
             render: c => (c.stack ? (
-              <button type="button" onClick={() => go({ tab: 'stacks', stack: c.stack ?? undefined })} className={`${LINK} text-xs`}>{c.stack}</button>
+              <button type="button" onClick={() => go({ tab: 'stacks', stack: c.stack ?? undefined })} className={`${LINK} text-xs whitespace-nowrap`}>{c.stack}</button>
             ) : <span className="text-subtle">{NONE}</span>),
           },
           {
             key: 'cpu',
             header: t('docker.col.cpu'),
+            className: 'hidden md:table-cell',
             sortValue: c => statsOf(c)?.cpuPercent ?? null,
             render: c => <span className="tabular-nums text-xs">{statsOf(c) ? `${formatNumber(statsOf(c)!.cpuPercent, { maximumFractionDigits: 1 })}%` : NONE}</span>,
           },
           {
             key: 'memory',
             header: t('docker.col.memory'),
+            className: 'hidden md:table-cell',
             sortValue: c => statsOf(c)?.memoryBytes ?? null,
             render: c => <span className="tabular-nums text-xs whitespace-nowrap">{statsOf(c) ? formatBytes(statsOf(c)!.memoryBytes, formatNumber) : NONE}</span>,
           },
@@ -110,8 +120,7 @@ function ContainerList({ go }: { go: Go }) {
             header: '',
             render: c => {
               const { items, overflow } = controls(c);
-              if (items.length === 0 && overflow.length === 0) return null;
-              return <ButtonGroup label={t('docker.actionsFor', { name: c.name })} items={items} overflow={overflow} />;
+              return <RowActions label={t('docker.actionsFor', { name: c.name })} items={items} overflow={overflow} />;
             },
           },
         ]}

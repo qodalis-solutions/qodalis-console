@@ -151,7 +151,6 @@ const fr: Record<string, string> = {
   noStacks: 'Aucun stack.',
   noStacksHint: 'Les stacks sont des projets Docker Compose ; créez-en un avec docker compose sur l’hôte.',
   composeFile: 'Fichier Compose',
-  noComposeFile: 'Le fichier compose n’est pas disponible (uniquement avec un socket Docker local, quand le serveur peut le lire).',
   stackDown: 'Arrêter le stack',
   stackDownTitle: 'Arrêter {name} ?',
   stackDownMessage: 'Ses conteneurs sont arrêtés et supprimés, puis ses réseaux. Les volumes et les images sont conservés.',
@@ -234,6 +233,10 @@ const fr: Record<string, string> = {
   cardSummary: '{running} conteneurs sur {total} en cours, {unhealthy} défaillants',
   cardError: 'Impossible de charger Docker',
   openPage: 'Ouvrir la page Docker',
+  unprotectedTitle: 'Le plugin Docker nécessite un serveur protégé',
+  unprotectedHint: "L'accès à Docker équivaut à root : activez la connexion (plugin des utilisateurs) ou définissez allowUnprotected dans les réglages du plugin Docker.",
+  openSettings: 'Ouvrir les réglages de Docker',
+  noComposeFile: "Aucun fichier compose n'est affiché : ajoutez le dossier du fichier compose du stack au réglage composeRoots du plugin Docker (socket Docker local uniquement).",
 };
 
 export default fr;

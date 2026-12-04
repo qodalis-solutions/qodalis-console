@@ -152,7 +152,6 @@ const en = {
   noStacks: 'No stacks.',
   noStacksHint: 'Stacks are Docker Compose projects; create one with docker compose on the host.',
   composeFile: 'Compose file',
-  noComposeFile: 'The compose file is not available (only for a local Docker socket, when the server can read it).',
   stackDown: 'Down',
   stackDownTitle: 'Bring {name} down?',
   stackDownMessage: 'Its containers are stopped and removed, then its networks. Volumes and images are kept.',
@@ -235,6 +234,10 @@ const en = {
   cardSummary: '{running} of {total} containers running, {unhealthy} unhealthy',
   cardError: 'Could not load Docker',
   openPage: 'Open the Docker page',
+  unprotectedTitle: 'The Docker plugin needs a protected server',
+  unprotectedHint: "Docker access is root-equivalent: turn on sign-in (the users plugin), or set allowUnprotected in the Docker plugin's settings.",
+  openSettings: 'Open the Docker settings',
+  noComposeFile: "No compose file is shown: add the folder of the stack's compose file to the composeRoots setting of the Docker plugin (a local Docker socket only).",
 };
 
 export default en;

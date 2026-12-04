@@ -1,11 +1,11 @@
 import { useMemo, useState } from 'react';
-import { Badge, ButtonGroup, DataTable, EmptyState, ErrorState, SkeletonTable, formatBytes, useAsync, useConfirm, useConsole } from '@qodalis/console-kit';
+import { Badge, DataTable, EmptyState, ErrorState, SkeletonTable, formatBytes, useAsync, useConfirm, useConsole } from '@qodalis/console-kit';
 import { getImages, pruneImages, pullImage, removeImage, type Image } from './api';
 import { useAction, useApi, useDocker } from './DockerContext';
 import { NONE } from './format';
 import { useI18n } from './i18n';
 import { OperationsPanel, useOperations } from './operations';
-import { BUTTON, INPUT, PRIMARY_BUTTON, Toolbar } from './ui';
+import { BUTTON, INPUT, MobileMeta, PRIMARY_BUTTON, RowActions, Toolbar, Trunc } from './ui';
 
 /** Images: the list, pull (with the operation's progress), remove and prune. */
 export default function ImagesTab() {
@@ -90,21 +90,22 @@ export default function ImagesTab() {
             sortValue: i => i.tags[0] ?? null,
             render: i => (
               <div className="space-y-0.5">
-                {i.tags.length === 0 ? <span className="text-subtle">{'<none>'}</span> : i.tags.map(tag => <div key={tag} className="text-sm break-all">{tag}</div>)}
+                {i.tags.length === 0 ? <span className="text-subtle">{'<none>'}</span> : i.tags.map(tag => <Trunc key={tag} text={tag} className="text-sm" max="max-w-[16rem] xl:max-w-[28rem]" />)}
                 {i.dangling && <Badge variant="warning">{t('docker.dangling')}</Badge>}
+                <MobileMeta><span className="tabular-nums">{formatBytes(i.sizeBytes, formatNumber)}</span><span>{t('docker.col.usedBy')}: {i.containers}</span></MobileMeta>
               </div>
             ),
           },
-          { key: 'id', header: t('docker.col.id'), render: i => <span className="font-mono text-xs">{i.shortId}</span> },
-          { key: 'size', header: t('docker.col.size'), sortValue: i => i.sizeBytes, render: i => <span className="tabular-nums text-xs whitespace-nowrap">{formatBytes(i.sizeBytes, formatNumber)}</span> },
-          { key: 'created', header: t('docker.col.created'), sortValue: i => (i.createdAt ? Date.parse(i.createdAt) : null), render: i => <span className="text-xs text-muted whitespace-nowrap">{i.createdAt ? formatDate(i.createdAt) : NONE}</span> },
-          { key: 'used', header: t('docker.col.usedBy'), sortValue: i => i.containers, render: i => <span className="tabular-nums">{i.containers}</span> },
+          { key: 'id', header: t('docker.col.id'), className: 'hidden md:table-cell', render: i => <span className="font-mono text-xs">{i.shortId}</span> },
+          { key: 'size', header: t('docker.col.size'), className: 'hidden sm:table-cell', sortValue: i => i.sizeBytes, render: i => <span className="tabular-nums text-xs whitespace-nowrap">{formatBytes(i.sizeBytes, formatNumber)}</span> },
+          { key: 'created', header: t('docker.col.created'), className: 'hidden md:table-cell', sortValue: i => (i.createdAt ? Date.parse(i.createdAt) : null), render: i => <span className="text-xs text-muted whitespace-nowrap">{i.createdAt ? formatDate(i.createdAt) : NONE}</span> },
+          { key: 'used', header: t('docker.col.usedBy'), className: 'hidden sm:table-cell', sortValue: i => i.containers, render: i => <span className="tabular-nums">{i.containers}</span> },
           {
             key: 'actions',
             header: '',
             render: i =>
               can.admin ? (
-                <ButtonGroup
+                <RowActions
                   label={t('docker.actionsFor', { name: i.tags[0] ?? i.shortId })}
                   items={[{ key: 'rm', label: t('docker.action.remove'), tone: 'danger', ariaLabel: `${t('docker.action.remove')} ${i.tags[0] ?? i.shortId}`, disabled: busy !== null, onClick: () => remove(i) }]}
                 />
