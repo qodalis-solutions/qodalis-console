@@ -5,22 +5,26 @@ import {
 import { getContainers, getStats, type Container, type Stats } from './api';
 import { useContainerActions } from './ContainerActions';
 import ContainerDetail from './ContainerDetail';
+import ContainerForm, { formModeOf } from './ContainerForm';
 import { useApi, useDocker, usePolling, type Go } from './DockerContext';
 import { NONE, filterContainers, healthVariant, portsText, stateVariant } from './format';
 import { useI18n } from './i18n';
-import { INPUT, LINK, MobileMeta, RowActions, Toolbar, Trunc } from './ui';
+import { INPUT, LINK, MobileMeta, PRIMARY_BUTTON, RowActions, Toolbar, Trunc } from './ui';
 
 const REFRESH_MS = 5000;
 
 /** Containers: the list, or one container's detail when `?container=` names it. */
-export default function ContainersTab({ container, view, go }: { container: string | null; view: string | null; go: Go }) {
+export default function ContainersTab({ container, view, form, go }: { container: string | null; view: string | null; form: string | null; go: Go }) {
+  const { can } = useDocker();
+  const mode = can.admin ? formModeOf(form) : null;
+  if (mode && (mode === 'create' || container)) return <ContainerForm mode={mode} id={container} go={go} />;
   return container ? <ContainerDetail id={container} view={view} go={go} /> : <ContainerList go={go} />;
 }
 
 function ContainerList({ go }: { go: Go }) {
   const { t, formatNumber } = useI18n();
   const api = useApi();
-  const { host } = useDocker();
+  const { host, can } = useDocker();
   const [query, setQuery] = useStoredState<string>('docker.containers.query', v => v, () => '');
   const [showStopped, setShowStopped] = useStoredState<boolean>('docker.containers.showStopped', v => v === 'true', () => true);
   const list = useAsync(() => getContainers(api, host, { all: true }), [api, host]);
@@ -46,6 +50,7 @@ function ContainerList({ go }: { go: Go }) {
   return (
     <div className="space-y-3">
       <Toolbar>
+        {can.admin && <button type="button" className={PRIMARY_BUTTON} onClick={() => go({ form: 'new' })}>{t('docker.form.new')}</button>}
         <input
           type="search"
           aria-label={t('docker.search')}

@@ -1,5 +1,6 @@
 import { Badge, ButtonGroup, DataTable, EmptyState, ErrorState, SkeletonPage, useAsync } from '@qodalis/console-kit';
-import { getContainer, type ContainerDetail as Detail } from './api';
+import type { ButtonGroupItem } from '@qodalis/console-kit';
+import { getContainer, getContainerSpec, type ContainerDetail as Detail } from './api';
 import { useContainerActions } from './ContainerActions';
 import { useApi, useDocker, usePolling, type Go } from './DockerContext';
 import ExecTerminal from './ExecTerminal';
@@ -18,6 +19,8 @@ export default function ContainerDetail({ id, view, go }: { id: string; view: st
   const data = useAsync(() => getContainer(api, id, host), [api, id, host]);
   usePolling(data.refresh, 5000);
   const { controls, dialog } = useContainerActions(data.refresh);
+  // Whether the container can be edited (and why not) is the server's answer; no answer: no Edit and no Duplicate
+  const spec = useAsync(() => (can.admin ? getContainerSpec(api, id, host).catch(() => null) : Promise.resolve(null)), [api, id, host, can.admin]);
 
   const back = (
     <button type="button" onClick={() => go({ container: undefined, view: undefined })} className={BUTTON}>
@@ -36,6 +39,20 @@ export default function ContainerDetail({ id, view, go }: { id: string; view: st
   }
   const c = data.data.container;
   const { items, overflow } = controls(c);
+  const specAnswer = spec.data;
+  if (specAnswer) {
+    const reason = specAnswer.editable ? undefined : specAnswer.reason ?? t('docker.form.notEditable');
+    const edit: ButtonGroupItem = {
+      key: 'edit',
+      label: t('docker.form.edit'),
+      ariaLabel: reason ? `${t('docker.form.edit')} ${c.name}: ${reason}` : `${t('docker.form.edit')} ${c.name}`,
+      disabled: !specAnswer.editable,
+      onClick: () => go({ form: 'edit' }),
+    };
+    const duplicate: ButtonGroupItem = { key: 'duplicate', label: t('docker.form.duplicate'), ariaLabel: `${t('docker.form.duplicate')} ${c.name}`, onClick: () => go({ form: 'duplicate' }) };
+    items.push(edit, duplicate);
+  }
+  const notEditable = specAnswer && !specAnswer.editable ? specAnswer.reason ?? t('docker.form.notEditable') : null;
   // Commands and the terminal need docker:exec; the server refuses them on a protected container
   const execViews = can.exec && !c.protected ? [{ id: 'run', label: t('docker.view.run') }, { id: 'terminal', label: t('docker.view.terminal') }] : [];
   const views = [
@@ -60,6 +77,7 @@ export default function ContainerDetail({ id, view, go }: { id: string; view: st
           </div>
         )}
       </div>
+      {notEditable && <p role="status" className="text-xs text-muted">{t('docker.form.editDisabled', { reason: notEditable })}</p>}
       {data.error && <ErrorState compact title={t('docker.refreshFailed')} error={data.error} />}
       <div className={CARD}>
         <Tabs tabs={views} active={active} label={c.name} onChange={v => go({ view: v === 'summary' ? undefined : v })} />
