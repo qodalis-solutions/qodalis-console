@@ -69,6 +69,9 @@ export type ConsoleExtensionConfig = Record<string, ConsolePluginConfigValue>;
 
 export type ConsoleTheme = 'light' | 'dark';
 
+/** The query of a WebSocket the extension opens (`openSocket`): undefined and null values are left out. */
+export type SocketParams = Record<string, string | number | boolean | undefined | null>;
+
 /** What the Console gives an extension when it mounts it (context API version 1). */
 export interface ConsoleExtensionContext {
     /** The extension's own registration. */
@@ -111,6 +114,12 @@ export interface ConsoleExtensionContext {
     onConfigChange?(listener: (config: ConsoleExtensionConfig) => void): () => void;
     onServerEvent(pattern: string, listener: (event: Record<string, unknown>) => void): () => void;
     notify(message: string, kind?: 'success' | 'error' | 'info'): void;
+    /**
+     * Opens a WebSocket to a server path (`/ws/v1/qcli/...`) with a single-use ticket, as the Console opens its own.
+     * Optional: Consoles without it get the kit's implementation through `openSocket(context, ...)` / `useOpenSocket()`,
+     * which is what extensions call; tests give a fake one (`fakeConsole`).
+     */
+    openSocket?(path: string, params?: SocketParams): Promise<WebSocket>;
     confirm(options: { title: string; message?: string; confirmText?: string; danger?: boolean }): Promise<boolean>;
     /** The Console's version (e.g. `1.0.0-beta.33`). */
     consoleVersion: string;

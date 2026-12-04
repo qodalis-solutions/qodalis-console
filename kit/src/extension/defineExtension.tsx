@@ -6,6 +6,7 @@ import { useLiveReloadFrom, type LiveReloadOptions } from '../hooks/liveReload';
 import { responseErrorText } from '../components/errorText';
 import { RequireServerPlugin } from './serverPlugin';
 import type { ServerPluginRequirement } from './serverPluginApi';
+import { openSocket } from './socket';
 import type {
     ConfigEditorMount,
     ConfigEditorProps,
@@ -15,6 +16,7 @@ import type {
     ConsoleMount,
     ConsoleOverview,
     OverviewCardSize,
+    SocketParams,
 } from './types';
 
 const ExtensionContext = createContext<ConsoleExtensionContext | null>(null);
@@ -271,4 +273,18 @@ export function useServerEvents(patterns: string | readonly string[], reload: ()
             offs.forEach((off) => off());
         };
     }, [onServerEvent, key, delay]);
+}
+
+/**
+ * Opens WebSockets to server paths with the Console's session: `const open = useOpenSocket();
+ * const ws = await open('/ws/v1/qcli/docker/exec', { container, cols, rows })`. A single-use ticket is asked first and
+ * sent as `?ticket=` (none on a server without tickets); see {@link openSocket}. The function is stable.
+ */
+export function useOpenSocket(): (path: string, params?: SocketParams) => Promise<WebSocket> {
+    const context = useConsole();
+    const ref = useRef(context);
+    useEffect(() => {
+        ref.current = context;
+    });
+    return useMemo(() => (path: string, params?: SocketParams) => openSocket(ref.current, path, params), []);
 }

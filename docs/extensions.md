@@ -256,7 +256,7 @@ components from it, so built-in pages and extensions look the same.
   returns the context; `useApi()` gives `get/post/put/patch/del` helpers returning parsed JSON and
   throwing `{ status, error }`; `useServerEvents(patterns, reload)` calls `reload` after server events (a burst
   makes one call), for pages that stay live; `useExtensionConfig()` gives the settings of a plugin from the plugin store and
-  renders again when they change.
+  renders again when they change; `useOpenSocket()` opens a ticketed WebSocket to a server path (see the kit README).
 - `defineExtension(App, { serverPlugin })`: the server plugin serving the page's API (`{ id, title, packages: { node,
   python, dotnet }, api, codeOnly? }`). The page's `fetch` watches the `api` route (the one it loads first): answered
   404 without a JSON `{ error }` (Express's "Cannot GET" page, an empty .NET 404, FastAPI's `detail`), the page is

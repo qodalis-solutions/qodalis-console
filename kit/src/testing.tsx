@@ -3,13 +3,103 @@
  * mounting into the document, for tests with @testing-library/react and a DOM (jsdom).
  */
 import { act } from '@testing-library/react';
-import type { ConsoleExtension, ConsoleExtensionConfig, ConsoleExtensionContext } from './extension/types';
+import type { ConsoleExtension, ConsoleExtensionConfig, ConsoleExtensionContext, SocketParams } from './extension/types';
+import { matchesEventPattern } from './hooks/liveReload';
 
 /** Answers the extension's requests in tests: a path and its init, as `context.fetch` gets them. */
 export type FakeServer = (path: string, init?: RequestInit) => Response | Promise<Response>;
 
 export const json = (body: unknown, status = 200) =>
   new Response(JSON.stringify(body), { status, headers: { 'Content-Type': 'application/json' } });
+
+/**
+ * A WebSocket stand-in for an extension's `openSocket` in tests: what the page sent (`sent`, `messages()` parsed), and
+ * the server's side (`open()`, `receive(data)`, `drop(code)`). Handlers work as on a WebSocket (`onmessage`,
+ * `addEventListener`).
+ */
+export class FakeSocket extends EventTarget {
+  static readonly CONNECTING = 0;
+  static readonly OPEN = 1;
+  static readonly CLOSING = 2;
+  static readonly CLOSED = 3;
+  readonly CONNECTING = 0;
+  readonly OPEN = 1;
+  readonly CLOSING = 2;
+  readonly CLOSED = 3;
+  readyState = FakeSocket.CONNECTING;
+  binaryType: BinaryType = 'blob';
+  readonly sent: string[] = [];
+  /** The close code the page used (`close(code)`), or the server's (`drop(code)`). */
+  closeCode: number | undefined;
+  onopen: ((e: Event) => void) | null = null;
+  onmessage: ((e: MessageEvent) => void) | null = null;
+  onclose: ((e: CloseEvent) => void) | null = null;
+  onerror: ((e: Event) => void) | null = null;
+
+  constructor(readonly path: string, readonly params: SocketParams = {}) {
+    super();
+  }
+
+  /** The URL as the page would have opened it (path and query, no ticket). */
+  get url(): string {
+    const query = new URLSearchParams();
+    for (const [k, v] of Object.entries(this.params)) if (v !== undefined && v !== null) query.set(k, String(v));
+    const text = query.toString();
+    return text ? `${this.path}?${text}` : this.path;
+  }
+
+  /** What the page sent, parsed as JSON where it is. */
+  messages(): unknown[] {
+    return this.sent.map(text => {
+      try {
+        return JSON.parse(text);
+      } catch {
+        return text;
+      }
+    });
+  }
+
+  send(data: string | ArrayBufferLike | Blob | ArrayBufferView): void {
+    if (this.readyState !== FakeSocket.OPEN) throw new Error('InvalidStateError: the socket is not open');
+    this.sent.push(typeof data === 'string' ? data : String(data));
+  }
+
+  close(code?: number): void {
+    if (this.readyState === FakeSocket.CLOSED) return;
+    this.closeCode = code;
+    this.readyState = FakeSocket.CLOSED;
+    this.fire('close', new CloseEvent('close', { code: code ?? 1005 }));
+  }
+
+  /** The server accepted the connection. */
+  open(): void {
+    act(() => {
+      this.readyState = FakeSocket.OPEN;
+      this.fire('open', new Event('open'));
+    });
+  }
+
+  /** The server sent a message (an object is sent as JSON). */
+  receive(data: unknown): void {
+    act(() => this.fire('message', new MessageEvent('message', { data: typeof data === 'string' ? data : JSON.stringify(data) })));
+  }
+
+  /** The server (or the network) closed the connection. */
+  drop(code = 1006): void {
+    act(() => {
+      if (this.readyState === FakeSocket.CLOSED) return;
+      this.closeCode = code;
+      this.readyState = FakeSocket.CLOSED;
+      this.fire('close', new CloseEvent('close', { code }));
+    });
+  }
+
+  private fire(type: 'open' | 'message' | 'close' | 'error', event: Event): void {
+    const handler = (this as unknown as Record<string, ((e: Event) => void) | null>)[`on${type}`];
+    handler?.call(this, event);
+    this.dispatchEvent(event);
+  }
+}
 
 /**
  * A Console for tests: its path (with the query), the requests the extension made, and its context. `config` makes it
@@ -21,12 +111,19 @@ export function fakeConsole(id: string, options: {
   permissions?: string[];
   language?: string;
   config?: ConsoleExtensionConfig;
+  /** `openSocket` fails with this (as when no ticket can be had); otherwise each call makes a {@link FakeSocket}. */
+  socketError?: Error;
+  /** The answer of `context.confirm` (default: confirmed). */
+  confirm?: boolean;
 }) {
   const state = {
     path: options.path ?? '/',
     requests: [] as Array<{ path: string; method: string; body?: unknown; quiet?: boolean }>,
     notices: [] as Array<{ message: string; kind?: string }>,
+    /** The sockets the extension opened, oldest first. */
+    sockets: [] as FakeSocket[],
   };
+  const eventListeners = new Set<{ pattern: string; listener: (event: Record<string, unknown>) => void }>();
   const pathListeners = new Set<(p: string) => void>();
   const configListeners = new Set<(config: ConsoleExtensionConfig) => void>();
   let config = options.config;
@@ -64,9 +161,19 @@ export function fakeConsole(id: string, options: {
       configListeners.add(fn);
       return () => void configListeners.delete(fn);
     },
-    onServerEvent: () => () => {},
+    onServerEvent: (pattern, listener) => {
+      const entry = { pattern: String(pattern), listener };
+      eventListeners.add(entry);
+      return () => void eventListeners.delete(entry);
+    },
     notify: (message, kind) => void state.notices.push({ message, kind }),
-    confirm: async () => true,
+    confirm: async () => options.confirm ?? true,
+    openSocket: async (path, params = {}) => {
+      if (options.socketError) throw options.socketError;
+      const socket = new FakeSocket(path, params);
+      state.sockets.push(socket);
+      return socket as unknown as WebSocket;
+    },
     consoleVersion: 'test',
     dashboardVersion: 'test',
     apiVersion: 1,
@@ -76,7 +183,13 @@ export function fakeConsole(id: string, options: {
     config = next;
     act(() => configListeners.forEach(fn => fn(next)));
   };
-  return { state, context, setConfig };
+  /** A server event (`{ type, ... }`, as the Console's socket delivers it) to the listeners whose pattern matches. */
+  const emit = (event: Record<string, unknown> & { type: string }) => {
+    act(() => {
+      for (const { pattern, listener } of [...eventListeners]) if (matchesEventPattern(event.type, pattern)) listener(event);
+    });
+  };
+  return { state, context, setConfig, emit };
 }
 
 /** Mounts the extension into a new element of the document; returns the unmount. */

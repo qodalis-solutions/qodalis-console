@@ -66,11 +66,23 @@ The context (`useConsole()`):
 | `onServerEvent(pattern, listener)` | server events (`databases:migration-run`, `job:*`, `*`) on the Console's socket; `useServerEvents(patterns, reload)` reloads after them |
 | `config`, `onConfigChange(listener)` | the settings of a plugin from the plugin store (below); `undefined` for built-in extensions; `useExtensionConfig()` reads them and renders again on every change |
 | `notify(message, kind)`, `confirm(options)` | the Console's notices and confirm dialog |
+| `openSocket(path, params)` (optional member; call it through `useOpenSocket()`) | opens a WebSocket to a server path with a single-use ticket, see below |
 | `extension`, `apiBase`, `consoleVersion` (also `dashboardVersion`, deprecated), `apiVersion` | the registration, the server's URL, versions |
 
 Hooks and helpers the Console's own pages use: `useAsync`, `usePaging`, `useStoredState`, `useQueryParams` (the
 page's query string), `useLiveReload`, `ExtensionLink`/`useExtensionHref` (links below `/x/<id>`), `formatBytes`,
 `shortDuration`, `tagStyle`, and the charts (`LineChart`, `ColumnChart`, `ChartCard`).
+
+## WebSockets
+
+`const open = useOpenSocket(); const ws = await open('/ws/v1/qcli/docker/exec', { container, cols, rows })` opens a
+socket to a server path the way the Console opens its own: it asks a single-use ticket
+(`POST /api/v1/qcli/sessions/ws-ticket`, with the Console's session) and sends it as `?ticket=`; a server without
+tickets (404/405) gets the socket without one. The promise resolves with the `WebSocket` as soon as it is created, so
+attach `onopen`/`onmessage` then; it rejects with `SocketTicketError` (`status`, 0 when unreachable) when the ticket
+cannot be had, and the token never goes into the URL. `openSocket(context, path, params)` is the same outside React.
+In tests, `fakeConsole` records each socket as a `FakeSocket` in `state.sockets` (`open()`, `receive(data)`, `drop(code)`,
+`messages()`, `closeCode`); `fakeConsole(id, { socketError })` makes it fail, and `fake.emit({ type, ... })` plays a server event.
 
 ## Overview cards, attention and the command palette
 

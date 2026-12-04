@@ -8,7 +8,8 @@ export { isMissingApi, serverPluginMarketplaceHref, watchMissingApi } from './ex
 export type { ServerPluginPackages, ServerPluginRequirement } from './extension/serverPluginApi';
 export { formatBytes, shortDuration } from './format';
 export { tagStyle, tagColorDeclarations } from './theme/tagColors';
-export { defineExtension, mountConfigEditor, useConsole, useDashboard, useApi, useServerEvents, useLiveReload, useExtensionConfig, createApi, ApiError } from './extension/defineExtension';
+export { defineExtension, mountConfigEditor, useConsole, useDashboard, useApi, useServerEvents, useLiveReload, useExtensionConfig, useOpenSocket, createApi, ApiError } from './extension/defineExtension';
+export { openSocket, openServerSocket, socketUrl, SocketTicketError, WS_TICKET_PATH } from './extension/socket';
 export type { ApiCallOptions, ExtensionApi, ExtensionOptions, OverviewCardComponent } from './extension/defineExtension';
 export type {
   AttentionItem,
@@ -30,6 +31,7 @@ export type {
   OverviewCard,
   OverviewCardSize,
   PaletteEntry,
+  SocketParams,
   // Deprecated names from before the rename to Qodalis Console
   DashboardExtension,
   DashboardExtensionConfig,
