@@ -84,4 +84,16 @@ describe('DropdownMenu', () => {
     fireEvent.keyDown(button, { key: 'ArrowUp' });
     expect(document.activeElement).toBe(screen.getByRole('menuitem', { name: 'Delete' }));
   });
+
+  it('puts an item title on the menu item as its tooltip', () => {
+    render(
+      <DropdownMenu label="More" items={[
+        { key: 'a', label: 'Remove', disabled: true, title: 'Used by 2 containers', onSelect: () => {} },
+        { key: 'b', label: 'Edit', onSelect: () => {} },
+      ]}>Menu</DropdownMenu>,
+    );
+    fireEvent.click(screen.getByRole('button', { name: 'More' }));
+    expect(screen.getByRole('menuitem', { name: 'Remove' }).getAttribute('title')).toBe('Used by 2 containers');
+    expect(screen.getByRole('menuitem', { name: 'Edit' }).getAttribute('title')).toBeNull();
+  });
 });

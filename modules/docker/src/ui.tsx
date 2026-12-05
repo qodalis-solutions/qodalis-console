@@ -109,8 +109,33 @@ export function RowActions({ label, items, overflow = [] }: { label: string; ite
   const wide = useWide();
   if (items.length === 0 && overflow.length === 0) return null;
   const menu: DropdownMenuItem[] = [
-    ...items.map(item => ({ key: item.key, label: item.label, tone: item.tone === 'danger' ? ('danger' as const) : ('default' as const), disabled: item.disabled || item.loading, onSelect: () => item.onClick(noEvent) })),
+    ...items.map(item => ({ key: item.key, label: item.label, tone: item.tone === 'danger' ? ('danger' as const) : ('default' as const), disabled: item.disabled || item.loading, title: item.title, onSelect: () => item.onClick(noEvent) })),
     ...overflow,
   ];
   return wide ? <ButtonGroup label={label} items={items} overflow={overflow} /> : <ButtonGroup label={label} items={[]} overflow={menu} />;
+}
+
+/** An action's state with the reason it is unavailable (`why` is an i18n key; see `rules.ts`). */
+export type { Rule } from './rules';
+
+/** A checkbox of a selection column; `label` is its accessible name (e.g. "Select web"). */
+export function SelectCheckbox({ checked, onChange, label, indeterminate = false, disabled = false }: {
+  checked: boolean;
+  onChange: (checked: boolean) => void;
+  label: string;
+  indeterminate?: boolean;
+  disabled?: boolean;
+}) {
+  return (
+    <input
+      type="checkbox"
+      aria-label={label}
+      checked={checked}
+      disabled={disabled}
+      ref={el => { if (el) el.indeterminate = indeterminate && !checked; }}
+      onChange={e => onChange(e.target.checked)}
+      onClick={e => e.stopPropagation()}
+      className="h-4 w-4 accent-primary cursor-pointer disabled:cursor-not-allowed"
+    />
+  );
 }

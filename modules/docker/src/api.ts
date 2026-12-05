@@ -115,6 +115,9 @@ export interface Stack {
   configFiles: string[];
   /** The compose file the plugin found for the stack (section 12), null when none. */
   composeFile: string | null;
+  /** Whether the Console may edit and deploy the stack's compose file; `reason` says why not. */
+  editable: boolean;
+  reason?: string;
 }
 
 export interface Volume {
@@ -236,6 +239,33 @@ export interface SpecAnswer {
   stack: string | null;
   editable: boolean;
   reason?: string;
+  /** The container belongs to a stack whose compose file the Console manages (edit the stack instead). */
+  stackEditable?: boolean;
+  /** Editable, but a `docker compose up` of its unmanaged stack will undo the change. */
+  warning?: string;
+}
+
+/** A private registry's login as the plugin lists it (the password is never answered). */
+export interface Registry {
+  server: string;
+  username: string;
+  addedBy: string;
+  addedAt: string;
+  updatedAt: string;
+}
+
+export interface RegistryTest {
+  ok: boolean;
+  message: string;
+}
+
+/** One line of a stack's merged logs. */
+export interface StackLogLine {
+  container: string;
+  service: string;
+  stream: 'stdout' | 'stderr';
+  time?: string;
+  text: string;
 }
 
 export interface DockerEvent {
@@ -336,6 +366,9 @@ export const getLogs = (api: ExtensionApi, id: string, host?: string, options: {
 /** Without `ids`, every running container. */
 export const getStats = (api: ExtensionApi, host?: string, ids?: string[]) =>
   api.get<{ host: string; at: string; stats: Stats[] }>(`${API}/stats${q(host, { ids: ids?.length ? ids.join(',') : undefined })}`);
+/** The logs of every container of the stack, merged by time; `tail` 1-2000 per container (default 100). */
+export const getStackLogs = (api: ExtensionApi, name: string, host?: string, options: { tail?: number; since?: string } = {}) =>
+  api.get<{ host: string; lines: StackLogLine[] }>(`${API}/stacks/${enc(name)}/logs${q(host, { tail: options.tail ?? 100, since: options.since })}`);
 export const getImages = (api: ExtensionApi, host?: string) => api.get<{ host: string; images: Image[] }>(`${API}/images${q(host)}`);
 export const getStacks = (api: ExtensionApi, host?: string) => api.get<{ host: string; stacks: Stack[] }>(`${API}/stacks${q(host)}`);
 export const getStack = (api: ExtensionApi, name: string, host?: string) =>
@@ -345,7 +378,7 @@ export const getStack = (api: ExtensionApi, name: string, host?: string) =>
 export const getCompose = (api: ExtensionApi, host?: string) => api.get<ComposeInfo>(`${API}/compose${q(host)}`);
 export const getVolumes = (api: ExtensionApi, host?: string) => api.get<{ host: string; volumes: Volume[] }>(`${API}/volumes${q(host)}`);
 export const getVolume = (api: ExtensionApi, name: string, host?: string) =>
-  api.get<{ host: string; volume: Volume }>(`${API}/volumes/${enc(name)}${q(host)}`);
+  api.get<{ host: string; volume: Volume; containers: Array<{ id: string; name: string }> }>(`${API}/volumes/${enc(name)}${q(host)}`);
 export const getNetworks = (api: ExtensionApi, host?: string) => api.get<{ host: string; networks: Network[] }>(`${API}/networks${q(host)}`);
 export const getNetwork = (api: ExtensionApi, id: string, host?: string) =>
   api.get<{ host: string; network: Network; containers: Array<{ id: string; name: string; ip: string }> }>(`${API}/networks/${enc(id)}${q(host)}`);
@@ -409,3 +442,21 @@ export const createContainer = (api: ExtensionApi, body: { spec: ContainerSpec; 
 /** 202: an in-place update or a recreate under the same name (kind `container-update`). */
 export const updateContainer = (api: ExtensionApi, id: string, body: { spec: ContainerSpec; pull?: PullPolicy }, host?: string) =>
   api.put<{ operation: Operation }>(`${API}/admin/containers/${enc(id)}${q(host)}`, body);
+
+// --- registries (docker:admin; registries apply to every host, `host` is the host the login is checked on)
+export const getRegistries = (api: ExtensionApi) => api.get<{ registries: Registry[] }>(`${API}/admin/registries`);
+/** 201; the login is checked first (400 `login to <server> failed: ...`, 409 when the server exists). */
+export const addRegistry = (api: ExtensionApi, body: { server: string; username: string; password: string }, host?: string) =>
+  api.post<{ registry: Registry }>(`${API}/admin/registries${q(host)}`, body);
+export const updateRegistry = (api: ExtensionApi, server: string, body: { username?: string; password?: string }, host?: string) =>
+  api.put<{ registry: Registry }>(`${API}/admin/registries/${enc(server)}${q(host)}`, body);
+export const removeRegistry = (api: ExtensionApi, server: string) => api.del<{ ok: true }>(`${API}/admin/registries/${enc(server)}`);
+/** A refused login is `ok: false` with the engine's message, never an error. */
+export const testRegistry = (api: ExtensionApi, server: string, host?: string) =>
+  api.post<RegistryTest>(`${API}/admin/registries/${enc(server)}/test${q(host)}`);
+
+// --- network attachments (docker:admin)
+export const connectNetwork = (api: ExtensionApi, id: string, body: { container: string; aliases?: string[] }, host?: string) =>
+  api.post<{ ok: true }>(`${API}/admin/networks/${enc(id)}/connect${q(host)}`, body);
+export const disconnectNetwork = (api: ExtensionApi, id: string, body: { container: string; force?: boolean }, host?: string) =>
+  api.post<{ ok: true }>(`${API}/admin/networks/${enc(id)}/disconnect${q(host)}`, body);
