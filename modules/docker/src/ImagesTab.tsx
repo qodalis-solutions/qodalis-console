@@ -6,7 +6,7 @@ import { imageRules } from './rules';
 import { NONE } from './format';
 import { useI18n, type MessageKey } from './i18n';
 import { OperationsPanel, useOperations } from './operations';
-import { BUTTON, INPUT, MobileMeta, PRIMARY_BUTTON, RowActions, Toolbar, Trunc } from './ui';
+import { BUTTON, INPUT, MobileMeta, PRIMARY_BUTTON, ACTIONS_COL, RowActions, Toolbar, Trunc } from './ui';
 
 /** The registry an image reference is pulled from: the part before the first `/` when it looks like a host, else Docker Hub. */
 export function registryOf(image: string): string {
@@ -132,6 +132,7 @@ export default function ImagesTab({ go }: { go?: Go }) {
           {
             key: 'actions',
             header: '',
+            className: ACTIONS_COL,
             render: i => {
               const name = i.tags[0] ?? i.shortId;
               const rules = imageRules(i);

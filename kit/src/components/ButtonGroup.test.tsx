@@ -85,4 +85,18 @@ describe('ButtonGroup', () => {
     render(<ButtonGroup label="g" items={[{ key: 'a', label: 'Remove', onClick: () => {}, disabled: true, title: 'Used by 2 containers' }]} />);
     expect(screen.getByRole('button', { name: 'Remove' }).getAttribute('title')).toBe('Used by 2 containers');
   });
+
+  it('styles a disabled segment neutral and muted whatever its tone', () => {
+    render(<ButtonGroup label="g" items={[
+      { key: 'start', label: 'Start', tone: 'success', onClick: () => {}, disabled: true },
+      { key: 'rm', label: 'Remove', tone: 'danger', onClick: () => {}, disabled: true },
+      { key: 'ok', label: 'Stop', tone: 'danger', onClick: () => {} },
+    ]} />);
+    for (const name of ['Start', 'Remove']) {
+      const cls = screen.getByRole('button', { name }).className;
+      expect(cls).toContain('text-subtle');
+      expect(cls).not.toMatch(/text-success|text-error|hover:bg-/);
+    }
+    expect(screen.getByRole('button', { name: 'Stop' }).className).toContain('text-error');
+  });
 });

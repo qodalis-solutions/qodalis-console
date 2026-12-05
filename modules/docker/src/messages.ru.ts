@@ -568,6 +568,8 @@ const ru: Record<string, string> = {
   'bulk.close': 'Закрыть',
   'ctn.editStack': 'Изменить стек',
   'ctn.warningTitle': 'Сохранить изменения {name}?',
+  'eg': 'напр. {value}',
+  'stackNotManaged': 'Не управляется',
 };
 
 export default ru;

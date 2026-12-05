@@ -96,4 +96,13 @@ describe('DropdownMenu', () => {
     expect(screen.getByRole('menuitem', { name: 'Remove' }).getAttribute('title')).toBe('Used by 2 containers');
     expect(screen.getByRole('menuitem', { name: 'Edit' }).getAttribute('title')).toBeNull();
   });
+
+  it('styles a disabled item neutral and muted, even a danger one', () => {
+    render(<DropdownMenu label="Actions" items={[{ key: 'd', label: 'Delete', onSelect: () => {}, tone: 'danger', disabled: true }]}>⋯</DropdownMenu>);
+    fireEvent.click(screen.getByRole('button', { name: 'Actions' }));
+    const cls = screen.getByRole('menuitem', { name: 'Delete' }).className;
+    expect(cls).toContain('text-subtle');
+    expect(cls).toContain('cursor-not-allowed');
+    expect(cls).not.toContain('text-error');
+  });
 });

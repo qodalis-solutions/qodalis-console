@@ -532,6 +532,8 @@ const ja: Record<string, string> = {
   'bulk.close': '閉じる',
   'ctn.editStack': 'スタックを編集',
   'ctn.warningTitle': '{name} の変更を保存しますか？',
+  'eg': '例: {value}',
+  'stackNotManaged': '管理外',
 };
 
 export default ja;

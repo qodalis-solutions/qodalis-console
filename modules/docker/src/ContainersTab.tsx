@@ -10,7 +10,7 @@ import ContainerForm, { formModeOf } from './ContainerForm';
 import { useApi, useDocker, usePolling, type Go } from './DockerContext';
 import { NONE, filterContainers, healthVariant, portsText, stateVariant } from './format';
 import { useI18n } from './i18n';
-import { INPUT, LINK, MobileMeta, PRIMARY_BUTTON, RowActions, SelectCheckbox, Toolbar, Trunc } from './ui';
+import { INPUT, LINK, MobileMeta, PRIMARY_BUTTON, ACTIONS_COL, RowActions, SelectCheckbox, Toolbar, Trunc } from './ui';
 
 const REFRESH_MS = 5000;
 
@@ -156,6 +156,7 @@ function ContainerList({ go }: { go: Go }) {
           {
             key: 'actions',
             header: '',
+            className: ACTIONS_COL,
             render: c => {
               const { items, overflow } = controls(c, go);
               return <RowActions label={t('docker.actionsFor', { name: c.name })} items={items} overflow={overflow} />;
