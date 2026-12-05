@@ -1,6 +1,6 @@
 {
   "name": "@qodalis/console-module-databases",
-  "version": "1.0.0-beta.37",
+  "version": "1.0.0-beta.38",
   "description": "Databases page of Qodalis Console, the Qodalis CLI servers' admin UI: each database's size, load and largest tables, its migrations and runs; applies and rolls back with a SQL preview. A Console extension the servers' databases plugins embed",
   "license": "MIT",
   "private": false,
@@ -30,7 +30,7 @@
     "build": "vite build"
   },
   "devDependencies": {
-    "@qodalis/console-kit": "1.0.0-beta.37"
+    "@qodalis/console-kit": "1.0.0-beta.38"
   },
   "qodalis": {
     "serverPackages": {

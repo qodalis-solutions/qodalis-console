@@ -1,6 +1,6 @@
 {
   "name": "@qodalis/console-module-docker",
-  "version": "1.0.0-beta.37",
+  "version": "1.0.0-beta.38",
   "description": "Docker page of Qodalis Console, the Qodalis CLI servers' admin UI: containers (logs, stats, exec terminal), compose stacks, images, volumes, networks and system information of one or more Docker hosts, plus an Overview card. A Console extension the servers' docker plugins embed",
   "license": "MIT",
   "private": false,
@@ -30,7 +30,7 @@
     "build": "vite build"
   },
   "devDependencies": {
-    "@qodalis/console-kit": "1.0.0-beta.37",
+    "@qodalis/console-kit": "1.0.0-beta.38",
     "@xterm/addon-fit": "^0.11.0",
     "@xterm/xterm": "^6.0.0"
   },
