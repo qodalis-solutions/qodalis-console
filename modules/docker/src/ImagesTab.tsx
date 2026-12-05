@@ -1,14 +1,27 @@
 import { useMemo, useState } from 'react';
-import { Badge, DataTable, EmptyState, ErrorState, SkeletonTable, formatBytes, useAsync, useConfirm, useConsole } from '@qodalis/console-kit';
-import { getImages, pruneImages, pullImage, removeImage, type Image } from './api';
-import { useAction, useApi, useDocker } from './DockerContext';
+import { Badge, DataTable, EmptyState, ErrorState, SkeletonTable, formatBytes, useAsync, useConfirm, useConsole, useStoredState } from '@qodalis/console-kit';
+import { getImages, getRegistries, pruneImages, pullImage, removeImage, type Image } from './api';
+import { useAction, useApi, useDocker, type Go } from './DockerContext';
+import { imageRules } from './rules';
 import { NONE } from './format';
-import { useI18n } from './i18n';
+import { useI18n, type MessageKey } from './i18n';
 import { OperationsPanel, useOperations } from './operations';
 import { BUTTON, INPUT, MobileMeta, PRIMARY_BUTTON, RowActions, Toolbar, Trunc } from './ui';
 
-/** Images: the list, pull (with the operation's progress), remove and prune. */
-export default function ImagesTab() {
+/** The registry an image reference is pulled from: the part before the first `/` when it looks like a host, else Docker Hub. */
+export function registryOf(image: string): string {
+  const first = image.includes('/') ? image.split('/')[0] : '';
+  const host = first.includes('.') || first.includes(':') || first === 'localhost' ? first : 'docker.io';
+  return normalizeServer(host);
+}
+
+export function normalizeServer(server: string): string {
+  const s = server.trim().toLowerCase().replace(/^https?:\/\//, '').replace(/\/.*$/, '');
+  return s === 'index.docker.io' || s === 'registry-1.docker.io' || s === 'registry.hub.docker.com' ? 'docker.io' : s;
+}
+
+/** Images: the list, search, pull (with the operation's progress), run, remove and prune. */
+export default function ImagesTab({ go }: { go?: Go }) {
   const { t, formatNumber, formatDate } = useI18n();
   const api = useApi();
   const { host, can } = useDocker();
@@ -18,8 +31,24 @@ export default function ImagesTab() {
   const { busy, run } = useAction();
   const [image, setImage] = useState('');
   const { operations, track } = useOperations(['pull'], list.refresh);
+  const [query, setQuery] = useStoredState<string>('docker.images.query', v => v, () => '');
 
-  const images = useMemo(() => list.data?.images ?? [], [list.data]);
+  const all = useMemo(() => list.data?.images ?? [], [list.data]);
+  const images = useMemo(() => {
+    const q = query.trim().toLowerCase();
+    return q ? all.filter(i => [...i.tags, i.id, i.shortId].some(v => v.toLowerCase().includes(q))) : all;
+  }, [all, query]);
+
+  /** Re-pulls a tag; says which registry login was used when the server has one for the image's registry. */
+  const repull = async (name: string) => {
+    await run(`pull:${name}`, async () => {
+      const operation = (await pullImage(api, name, host)).operation;
+      track(operation);
+      const registries = can.admin ? await getRegistries(api).catch(() => null) : null;
+      const server = registries?.registries.find(r => normalizeServer(r.server) === registryOf(name))?.server;
+      notify(server ? t('docker.lst.pullingLogin', { image: name, server }) : t('docker.lst.pulling', { image: name }), 'info');
+    });
+  };
 
   const pull = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -28,16 +57,15 @@ export default function ImagesTab() {
     if (await run('pull', async () => track((await pullImage(api, name, host)).operation))) setImage('');
   };
 
-  const remove = (img: Image) => {
+  const remove = (img: Image, force: boolean) => {
     const name = img.tags[0] ?? img.shortId;
     void confirm({
-      title: t('docker.removeImageTitle', { name }),
-      message: img.containers > 0 ? t('docker.removeImageUsed', { count: img.containers }) : t('docker.removeImageMessage'),
-      confirmLabel: t('docker.action.remove'),
+      title: t(force ? 'docker.lst.forceRemoveTitle' : 'docker.removeImageTitle', { name }),
+      message: force && img.containers > 0 ? t('docker.removeImageUsed', { count: img.containers }) : t(force ? 'docker.lst.forceRemoveMessage' : 'docker.removeImageMessage'),
+      confirmLabel: t(force ? 'docker.lst.forceRemove' : 'docker.action.remove'),
       tone: 'danger',
       onConfirm: async () => {
-        // An image used by containers needs force (the server answers 409 otherwise, and says so)
-        if (await run(`rm:${img.id}`, () => removeImage(api, img.id, host, img.containers > 0), t('docker.removed', { name }))) list.refresh();
+        if (await run(`rm:${img.id}`, () => removeImage(api, img.id, host, force), t('docker.removed', { name }))) list.refresh();
       },
     });
   };
@@ -69,6 +97,7 @@ export default function ImagesTab() {
             <button type="submit" className={PRIMARY_BUTTON} disabled={busy !== null || !image.trim()}>{t('docker.pull')}</button>
           </form>
         )}
+        <input type="search" aria-label={t('docker.lst.searchImages')} placeholder={t('docker.lst.searchImages')} value={query} onChange={e => setQuery(e.target.value)} className={`${INPUT} sm:max-w-xs`} autoComplete="off" spellCheck={false} />
         {can.admin && (
           <div className="flex gap-2 ml-auto">
             <button type="button" className={BUTTON} disabled={busy !== null} onClick={() => prune(false)}>{t('docker.pruneDangling')}</button>
@@ -82,7 +111,7 @@ export default function ImagesTab() {
         data={images}
         keyExtractor={i => i.id}
         defaultSort={{ key: 'created', direction: 'desc' }}
-        emptyMessage={<EmptyState message={t('docker.noImages')} />}
+        emptyMessage={<EmptyState message={t(all.length === 0 ? 'docker.noImages' : 'docker.lst.noMatch')} />}
         columns={[
           {
             key: 'tags',
@@ -103,13 +132,18 @@ export default function ImagesTab() {
           {
             key: 'actions',
             header: '',
-            render: i =>
-              can.admin ? (
-                <RowActions
-                  label={t('docker.actionsFor', { name: i.tags[0] ?? i.shortId })}
-                  items={[{ key: 'rm', label: t('docker.action.remove'), tone: 'danger', ariaLabel: `${t('docker.action.remove')} ${i.tags[0] ?? i.shortId}`, disabled: busy !== null, onClick: () => remove(i) }]}
-                />
-              ) : null,
+            render: i => {
+              const name = i.tags[0] ?? i.shortId;
+              const rules = imageRules(i);
+              const tip = (rule: { why?: { key: string; params?: Record<string, string | number> } }) => (rule.why ? t(rule.why.key as MessageKey, rule.why.params) : undefined);
+              const items = [
+                ...(can.admin && go && i.tags[0] ? [{ key: 'run', label: t('docker.lst.run'), ariaLabel: `${t('docker.lst.run')} ${name}`, disabled: !rules.run.enabled || busy !== null, title: tip(rules.run), onClick: () => go({ tab: 'containers', form: 'new', image: i.tags[0] }) }] : []),
+                ...(can.manage && i.tags[0] ? [{ key: 'pull', label: t('docker.pull'), ariaLabel: `${t('docker.pull')} ${name}`, disabled: !rules.pull.enabled || busy !== null, title: tip(rules.pull), onClick: () => void repull(i.tags[0]) }] : []),
+                ...(can.admin ? [{ key: 'rm', label: t('docker.action.remove'), tone: 'danger' as const, ariaLabel: `${t('docker.action.remove')} ${name}`, disabled: !rules.remove.enabled || busy !== null, title: tip(rules.remove), onClick: () => remove(i, false) }] : []),
+              ];
+              const overflow = can.admin ? [{ key: 'force', label: t('docker.lst.forceRemove'), tone: 'danger' as const, disabled: busy !== null, onSelect: () => remove(i, true) }] : [];
+              return <RowActions label={t('docker.actionsFor', { name })} items={items} overflow={overflow} />;
+            },
           },
         ]}
       />

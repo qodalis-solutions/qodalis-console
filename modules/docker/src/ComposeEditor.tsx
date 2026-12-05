@@ -4,6 +4,7 @@ import { getStack, putStackCompose, stackUp, type Operation } from './api';
 import { useApi, useDocker } from './DockerContext';
 import { STACK_NAME } from './format';
 import { useI18n } from './i18n';
+import { starterCompose } from './rules';
 import { BUTTON, INPUT, PRIMARY_BUTTON } from './ui';
 
 /** What the editor works on: a new stack (a name to type) or the file of an existing one. */
@@ -35,8 +36,9 @@ function EditorModal({ target, taken, onClose, onSaved, onDeployFailed }: Props 
   const api = useApi();
   const { host } = useDocker();
   const [name, setName] = useState('');
-  const [content, setContent] = useState('');
   const editing = target.kind === 'edit' ? target.name : null;
+  // A new stack starts from an editable starter file (real content, not a placeholder)
+  const [content, setContent] = useState(() => (editing ? '' : starterCompose()));
   const [loading, setLoading] = useState(editing !== null);
   const [loadError, setLoadError] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
@@ -132,7 +134,6 @@ function EditorModal({ target, taken, onClose, onSaved, onDeployFailed }: Props 
               autoCapitalize="off"
               autoCorrect="off"
               wrap="off"
-              placeholder={'services:\n  web:\n    image: nginx:latest\n    ports:\n      - "8080:80"'}
               className={`${INPUT} min-h-[16rem] sm:min-h-[22rem] resize-y font-mono text-xs leading-5 whitespace-pre overflow-auto`}
             />
           </label>

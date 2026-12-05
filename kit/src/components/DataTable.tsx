@@ -8,6 +8,8 @@ import { EmptyState } from './States';
 interface Column<T> {
   key: string;
   header: string;
+  /** Shown in the header cell instead of the text (e.g. a select-all checkbox); `header` then stays as visually hidden text. */
+  headerContent?: React.ReactNode;
   render?: (row: T) => React.ReactNode;
   className?: string;
   /** Makes the column sortable by this value (empty values last in either direction). */
@@ -55,7 +57,12 @@ function DataTableContent<T>({ columns, data, onRowClick, keyExtractor, defaultS
                   aria-sort={active ? (sort!.direction === 'asc' ? 'ascending' : 'descending') : undefined}
                   className={`px-4 py-3 text-left text-xs text-subtle font-medium uppercase tracking-wide ${col.className ?? ''}`}
                 >
-                  {col.sortValue ? (
+                  {col.headerContent ? (
+                    <>
+                      {col.header && <span className="sr-only">{col.header}</span>}
+                      {col.headerContent}
+                    </>
+                  ) : col.sortValue ? (
                     <button
                       type="button"
                       onClick={() => toggle(col.key)}

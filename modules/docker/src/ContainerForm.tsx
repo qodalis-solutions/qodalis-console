@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useState } from 'react';
-import { ErrorState, SkeletonPage, errorText, useAsync } from '@qodalis/console-kit';
+import { ErrorState, SkeletonPage, errorText, useAsync, useConfirm } from '@qodalis/console-kit';
 import {
   createContainer, getCompose, getContainerSpec, getImages, getNetworks, getVolumes, updateContainer,
   type ContainerSpec, type PullPolicy,
@@ -25,19 +25,21 @@ interface Loaded {
   original: ContainerSpec | undefined;
   form: Form;
   stack: string | null;
+  /** The server's warning for an editable container of an unmanaged stack. */
+  warning: string | null;
 }
 
 /** The container form: new (`create`), or filled from a container's `/spec` to edit it or to start a copy (`duplicate`). */
-export default function ContainerForm({ mode, id, go }: { mode: FormMode; id: string | null; go: Go }) {
+export default function ContainerForm({ mode, id, image = null, go }: { mode: FormMode; id: string | null; image?: string | null; go: Go }) {
   const { t } = useI18n();
   const api = useApi();
   const { host, can } = useDocker();
   const source = useAsync<Loaded | null>(async () => {
-    if (mode === 'create' || !id) return { original: undefined, form: emptyForm(), stack: null };
+    if (mode === 'create' || !id) return { original: undefined, form: { ...emptyForm(), ...(mode === 'create' && image ? { image } : {}) }, stack: null, warning: null };
     const answer = await getContainerSpec(api, id, host);
     if (mode === 'edit' && !answer.editable) throw new Error(answer.reason ?? t('docker.form.notEditable'));
-    return { original: answer.spec, form: specToForm(answer.spec, { duplicate: mode === 'duplicate' }), stack: answer.stack };
-  }, [api, host, mode, id]);
+    return { original: answer.spec, form: specToForm(answer.spec, { duplicate: mode === 'duplicate' }), stack: answer.stack, warning: mode === 'edit' ? answer.warning ?? null : null };
+  }, [api, host, mode, id, image]);
   // What the form suggests and checks against is optional: a failure leaves the lists empty
   const settings = useAsync(() => getCompose(api, host).catch(() => null), [api, host]);
   const volumes = useAsync(() => getVolumes(api, host).catch(() => null), [api, host]);
@@ -55,7 +57,7 @@ export default function ContainerForm({ mode, id, go }: { mode: FormMode; id: st
 
   return (
     <FormBody
-      key={`${mode}:${id ?? ''}`}
+      key={`${mode}:${id ?? ''}:${image ?? ''}`}
       mode={mode}
       id={id}
       go={go}
@@ -88,6 +90,7 @@ function FormBody({ mode, id, go, back, loaded, allowPrivileged, bindMounts, vol
   const api = useApi();
   const { host } = useDocker();
   const issueText = useIssueText();
+  const { confirm, dialog } = useConfirm();
   const editing = mode === 'edit';
   const [form, setForm] = useState<Form>(loaded.form);
   const [pull, setPull] = useState<PullPolicy>('missing');
@@ -151,6 +154,8 @@ function FormBody({ mode, id, go, back, loaded, allowPrivileged, bindMounts, vol
   const save = async () => {
     setError(null);
     if (!current || allIssues.length > 0) return;
+    // A container of a stack the Console does not manage: the next `compose up` of the stack undoes the change
+    if (editing && loaded.warning && !(await confirm({ title: t('docker.ctn.warningTitle', { name: loaded.original?.name ?? id ?? '' }), message: loaded.warning, confirmLabel: t('docker.form.saveChanges'), tone: 'danger' }))) return;
     setBusy(true);
     try {
       const { operation } = editing && id ? await updateContainer(api, id, { spec: current, pull }, host) : await createContainer(api, { spec: current, start, pull }, host);
@@ -206,6 +211,7 @@ function FormBody({ mode, id, go, back, loaded, allowPrivileged, bindMounts, vol
         </div>
       </div>
 
+      {editing && loaded.warning && <p role="alert" className="text-sm text-warning border border-warning/40 rounded-lg px-3 py-2 break-words">{loaded.warning}</p>}
       {editing && <p className="text-xs text-muted">{t('docker.form.editHint')}</p>}
       {mode === 'duplicate' && <p className="text-xs text-muted">{t('docker.form.duplicateHint')}</p>}
       {jsonError && <p role="alert" className="text-sm text-error break-words">{jsonError}</p>}
@@ -257,6 +263,7 @@ function FormBody({ mode, id, go, back, loaded, allowPrivileged, bindMounts, vol
         <button type="button" className={BUTTON} disabled={running} onClick={() => go({ form: undefined, container: mode === 'create' ? undefined : id ?? undefined })}>{t('docker.cancel')}</button>
         {issues.length > 0 && <span className="text-xs text-error">{t('docker.form.fixIssues', { count: issues.length })}</span>}
       </div>
+      {dialog}
     </form>
   );
 }
