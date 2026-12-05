@@ -1,6 +1,6 @@
 {
   "name": "@qodalis/console-module-audit",
-  "version": "1.0.0-beta.37",
+  "version": "1.0.0-beta.38",
   "description": "Audit page of Qodalis Console, the Qodalis CLI servers' admin UI: activity over time, most frequent events and users, filters and search, CSV export. A Console extension the servers embed",
   "license": "MIT",
   "private": false,
@@ -29,7 +29,7 @@
     "build": "vite build"
   },
   "devDependencies": {
-    "@qodalis/console-kit": "1.0.0-beta.37"
+    "@qodalis/console-kit": "1.0.0-beta.38"
   },
   "qodalis": {
     "serverPackages": {

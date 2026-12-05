@@ -2,6 +2,13 @@
 
 Notable changes to `@qodalis/console` (before the rename `@qodalis/cli-server-dashboard`), Qodalis Console, the admin UI of the Qodalis CLI servers.
 
+## 1.0.0-beta.38
+
+- **Docker**: actions follow the state (a running stack or container offers Stop and Restart, not Start) and are on every list row, with a ⋯ menu for the rest, not only on the detail page; the actions column stays visible on the right. Containers have bulk start, stop, restart and remove.
+- **Docker registries**: a Registries tab adds, edits, tests and removes the credentials the server uses to pull from private registries (servers 1.0.0-beta.41). Passwords are never shown again.
+- **Docker stacks**: Edit stack from a stack and from its containers, a Logs tab, and a "Not managed" badge with a warning for stacks started outside the server's compose folders. Images have Run and Pull; volumes show the containers using them; networks connect and disconnect containers.
+- Kit: disabled buttons and menu items are muted, items take a `title`, and DataTable takes `headerContent`.
+
 ## 1.0.0-beta.37
 
 - **Docker**: the Containers tab creates, edits and duplicates containers. A container form (General, Ports, Environment, Volumes, Network and the other run options) has a JSON view of the same spec. Saving an edit recreates the container under the same name and keeps its volumes, while memory, CPU, PIDs and the restart policy update without a restart; a duplicate takes a new name and checks the published ports. Needs the Docker admin permission.
