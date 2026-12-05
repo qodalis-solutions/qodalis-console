@@ -544,6 +544,8 @@ const es: Record<string, string> = {
   'bulk.close': 'Cerrar',
   'ctn.editStack': 'Editar stack',
   'ctn.warningTitle': '¿Guardar los cambios de {name}?',
+  'eg': 'p. ej. {value}',
+  'stackNotManaged': 'No gestionado',
 };
 
 export default es;

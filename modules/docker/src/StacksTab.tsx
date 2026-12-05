@@ -14,7 +14,7 @@ import { useI18n, type MessageKey } from './i18n';
 import { OperationsPanel, useOperations } from './operations';
 import { stackRules, visibleStackFiles, type ActionRule } from './rules';
 import StackLogs from './StackLogs';
-import { BUTTON, CARD, KeyValue, LINK, MobileMeta, PRIMARY_BUTTON, RowActions, Tabs, Toolbar, Trunc } from './ui';
+import { BUTTON, CARD, KeyValue, LINK, MobileMeta, PRIMARY_BUTTON, ACTIONS_COL, RowActions, Tabs, Toolbar, Trunc } from './ui';
 
 /** Stacks (compose projects): the list, or one stack when `?stack=` names it. */
 export default function StacksTab({ stack, go }: { stack: string | null; go: Go }) {
@@ -240,13 +240,14 @@ function StackList({ go }: { go: Go }) {
           />
         }
         columns={[
-          { key: 'name', header: t('docker.col.name'), sortValue: s => s.name, render: s => (<div><button type="button" onClick={() => go({ stack: s.name })} className={`${LINK} font-medium whitespace-nowrap`}>{s.name}</button><MobileMeta><Badge variant={stackVariant(s.state)} dot>{t(`docker.stackState.${s.state}`)}</Badge><span className="tabular-nums">{s.running} / {s.containers}</span></MobileMeta></div>) },
+          { key: 'name', header: t('docker.col.name'), sortValue: s => s.name, render: s => (<div><div className="flex items-center gap-2"><button type="button" onClick={() => go({ stack: s.name })} className={`${LINK} font-medium whitespace-nowrap`}>{s.name}</button>{s.editable === false && <span title={s.reason}><Badge variant="neutral">{t('docker.stackNotManaged')}</Badge></span>}</div><MobileMeta><Badge variant={stackVariant(s.state)} dot>{t(`docker.stackState.${s.state}`)}</Badge><span className="tabular-nums">{s.running} / {s.containers}</span></MobileMeta></div>) },
           { key: 'state', header: t('docker.col.state'), className: 'hidden sm:table-cell', sortValue: s => s.state, render: s => <Badge variant={stackVariant(s.state)} dot>{t(`docker.stackState.${s.state}`)}</Badge> },
           { key: 'containers', header: t('docker.col.containers'), className: 'hidden sm:table-cell', sortValue: s => s.containers, render: s => <span className="tabular-nums">{s.running} / {s.containers}</span> },
           { key: 'services', header: t('docker.col.services'), className: 'hidden md:table-cell', render: s => <Trunc text={s.services.join(', ') || NONE} className="text-xs text-muted" /> },
           {
             key: 'actions',
             header: '',
+            className: ACTIONS_COL,
             render: s => {
               const { items, overflow } = actions(s);
               return <RowActions label={t('docker.actionsFor', { name: s.name })} items={items} overflow={overflow} />;

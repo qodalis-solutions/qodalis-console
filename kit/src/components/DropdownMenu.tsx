@@ -161,8 +161,8 @@ export default function DropdownMenu({ items, children, label, align = 'start', 
                 onClick={() => run(item)}
                 onMouseMove={() => { if (!item.disabled && active !== at) setActive(at); }}
                 className={`w-full flex items-center gap-2 min-h-11 sm:min-h-8 px-2.5 py-1 rounded-md text-sm sm:text-xs text-left focus:outline-none focus:bg-control-hover ${
-                  item.disabled ? 'opacity-40 cursor-not-allowed' : 'hover:bg-control-hover'
-                } ${item.tone === 'danger' ? 'text-error' : 'text-text'}`}
+                  item.disabled ? 'text-subtle opacity-60 cursor-not-allowed' : `hover:bg-control-hover ${item.tone === 'danger' ? 'text-error' : 'text-text'}`
+                }`}
               >
                 {item.icon && <span aria-hidden className="inline-flex w-4 justify-center shrink-0">{item.icon}</span>}
                 <span className="truncate">{item.label}</span>

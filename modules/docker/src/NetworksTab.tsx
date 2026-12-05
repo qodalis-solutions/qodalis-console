@@ -6,7 +6,7 @@ import { NONE } from './format';
 import { useI18n, type MessageKey } from './i18n';
 import NetworkDetail from './NetworkDetail';
 import { networkRules } from './rules';
-import { BUTTON, INPUT, LINK, MobileMeta, PRIMARY_BUTTON, RowActions, Toolbar, Trunc } from './ui';
+import { ACTIONS_COL, BUTTON, INPUT, LINK, MobileMeta, PRIMARY_BUTTON, RowActions, Toolbar, Trunc } from './ui';
 
 /** Networks: the list, search, a detail panel (connect and disconnect containers), create (`docker:admin`), remove and prune. */
 export default function NetworksTab({ go }: { go?: Go }) {
@@ -111,7 +111,7 @@ export default function NetworksTab({ go }: { go?: Go }) {
           {
             key: 'actions',
             header: '',
-            className: 'whitespace-nowrap',
+            className: ACTIONS_COL,
             render: n => {
               if (!can.admin) return null;
               const rule = networkRules(n).remove;
@@ -138,11 +138,11 @@ export default function NetworksTab({ go }: { go?: Go }) {
           </label>
           <label className="block text-xs text-muted space-y-1">
             {t('docker.col.driver')}
-            <input value={driver} onChange={e => setDriver(e.target.value)} placeholder="bridge" className={INPUT} autoComplete="off" />
+            <input value={driver} onChange={e => setDriver(e.target.value)} placeholder={t('docker.eg', { value: 'bridge' })} className={INPUT} autoComplete="off" />
           </label>
           <label className="block text-xs text-muted space-y-1">
             {t('docker.subnet')}
-            <input value={subnet} onChange={e => setSubnet(e.target.value)} placeholder="172.30.0.0/16" className={INPUT} autoComplete="off" />
+            <input value={subnet} onChange={e => setSubnet(e.target.value)} placeholder={t('docker.eg', { value: '172.30.0.0/16' })} className={INPUT} autoComplete="off" />
           </label>
           <label className="inline-flex items-center gap-2 text-xs text-muted">
             <input type="checkbox" checked={internal} onChange={e => setInternal(e.target.checked)} />

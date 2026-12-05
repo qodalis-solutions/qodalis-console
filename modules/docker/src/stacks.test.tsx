@@ -55,6 +55,16 @@ const STATES: Array<[string, typeof RUNNING_STACK, Expect]> = [
   ],
 ];
 
+describe('Stack list badge', () => {
+  it('marks a stack that is not managed, with its reason as tooltip, and no other', async () => {
+    await renderPage({ stacks: [RUNNING_STACK, UNEDITABLE_STACK] });
+    await rowOf(UNEDITABLE_STACK.name);
+    const badges = screen.getAllByText('Not managed');
+    expect(badges).toHaveLength(1);
+    expect(badges[0].closest('[title]')?.getAttribute('title')).toBe(UNEDITABLE_STACK.reason);
+  });
+});
+
 describe('Stack actions follow the state of the stack', () => {
   it.each(STATES)('%s: enables what makes sense and says why for the rest', async (_state, stack, want) => {
     await renderPage({ stacks: [stack] });

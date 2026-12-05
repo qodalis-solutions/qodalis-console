@@ -44,7 +44,10 @@ const TONES: Record<ButtonGroupTone, string> = {
   danger: 'text-error hover:bg-error/15',
 };
 
-const SEGMENT = 'inline-flex items-center justify-center gap-1.5 min-h-11 min-w-11 sm:min-h-8 sm:min-w-8 px-2.5 text-xs font-medium whitespace-nowrap transition-colors focus:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-primary disabled:opacity-50 disabled:cursor-not-allowed';
+const SEGMENT = 'inline-flex items-center justify-center gap-1.5 min-h-11 min-w-11 sm:min-h-8 sm:min-w-8 px-2.5 text-xs font-medium whitespace-nowrap transition-colors focus:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-primary disabled:cursor-not-allowed';
+
+/** A disabled segment is neutral and muted whatever its tone: no success/danger colour, no hover. */
+const DISABLED = 'text-subtle opacity-60 bg-transparent';
 
 /** Label visibility per mode (full class names, so Tailwind keeps them). */
 const LABEL_CLASS: Record<ButtonGroupLabels, string> = {
@@ -79,7 +82,7 @@ export default function ButtonGroup({ items, label, labels = 'always', overflow 
             aria-pressed={item.pressed}
             aria-label={item.ariaLabel ?? (labels === 'always' ? undefined : item.label)}
             title={item.title ?? (labels === 'always' ? undefined : item.label)}
-            className={`${SEGMENT} ${TONES[item.tone ?? 'default']} ${item.pressed ? 'bg-primary/15' : ''}`}
+            className={`${SEGMENT} ${disabled ? DISABLED : TONES[item.tone ?? 'default']} ${item.pressed && !disabled ? 'bg-primary/15' : ''}`}
           >
             {item.loading ? <Spinner /> : item.icon && <span aria-hidden className="inline-flex">{item.icon}</span>}
             <span className={LABEL_CLASS[labels]}>{item.label}</span>

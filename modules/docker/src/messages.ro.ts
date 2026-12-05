@@ -556,6 +556,8 @@ const ro: Record<string, string> = {
   'bulk.close': 'Închide',
   'ctn.editStack': 'Editează stack-ul',
   'ctn.warningTitle': 'Salvezi modificările la {name}?',
+  'eg': 'ex. {value}',
+  'stackNotManaged': 'Negestionat',
 };
 
 export default ro;

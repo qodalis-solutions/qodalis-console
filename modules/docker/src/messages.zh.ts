@@ -532,6 +532,8 @@ const zh: Record<string, string> = {
   'bulk.close': '关闭',
   'ctn.editStack': '编辑堆栈',
   'ctn.warningTitle': '保存对 {name} 的更改？',
+  'eg': '例如 {value}',
+  'stackNotManaged': '未托管',
 };
 
 export default zh;

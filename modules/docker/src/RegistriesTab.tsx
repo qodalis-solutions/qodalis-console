@@ -4,7 +4,7 @@ import { addRegistry, getRegistries, removeRegistry, testRegistry, updateRegistr
 import { useAction, useApi, useDocker } from './DockerContext';
 import { NONE } from './format';
 import { useI18n } from './i18n';
-import { BUTTON, INPUT, MobileMeta, PRIMARY_BUTTON, RowActions, Toolbar, Trunc } from './ui';
+import { BUTTON, INPUT, MobileMeta, PRIMARY_BUTTON, ACTIONS_COL, RowActions, Toolbar, Trunc } from './ui';
 
 /** The add (`server` undefined) or edit (a row) dialog; the password is never pre-filled and cleared when the dialog closes. */
 type Target = { kind: 'add' } | { kind: 'edit'; registry: Registry };
@@ -71,6 +71,7 @@ export default function RegistriesTab() {
           {
             key: 'actions',
             header: '',
+            className: ACTIONS_COL,
             render: r =>
               can.admin ? (
                 <RowActions
@@ -154,7 +155,7 @@ function RegistryDialog({ target, onClose, onSaved }: { target: Target; onClose:
         {!editing && (
           <label className="block text-xs text-muted space-y-1">
             {t('docker.reg.server')}
-            <input value={server} onChange={e => setServer(e.target.value)} placeholder="ghcr.io" className={INPUT} autoFocus autoComplete="off" required />
+            <input value={server} onChange={e => setServer(e.target.value)} placeholder={t('docker.eg', { value: 'ghcr.io' })} className={INPUT} autoFocus autoComplete="off" required />
           </label>
         )}
         <label className="block text-xs text-muted space-y-1">

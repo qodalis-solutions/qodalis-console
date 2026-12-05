@@ -545,6 +545,8 @@ const en = {
   'bulk.close': 'Close',
   'ctn.editStack': 'Edit stack',
   'ctn.warningTitle': 'Save changes to {name}?',
+  'eg': 'e.g. {value}',
+  'stackNotManaged': 'Not managed',
 };
 
 export default en;

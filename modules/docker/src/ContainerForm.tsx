@@ -285,13 +285,13 @@ function GeneralSection({ form, patch, editing, first, imageList, runOptions, on
   return (
     <Section id="general" title={t('docker.form.section.general')}>
       <div className="grid gap-3 sm:grid-cols-2">
-        <TextField label={t('docker.form.image')} value={form.image} onChange={v => patch('image', v)} error={first('image')} placeholder="nginx:latest" mono list={imageList} autoFocus onBlur={onImageBlur} />
+        <TextField label={t('docker.form.image')} value={form.image} onChange={v => patch('image', v)} error={first('image')} placeholder={t('docker.eg', { value: 'nginx:latest' })} mono list={imageList} autoFocus onBlur={onImageBlur} />
         <TextField label={t('docker.col.name')} value={form.name} onChange={v => patch('name', v)} error={first('name')} hint={editing ? t('docker.form.nameRenameHint') : t('docker.form.nameHint')} mono />
         <TextField label={t('docker.form.command')} value={form.command} onChange={v => patch('command', v)} hint={t('docker.form.commandHint')} mono />
         <TextField label={t('docker.form.entrypoint')} value={form.entrypoint} onChange={v => patch('entrypoint', v)} hint={t('docker.form.entrypointHint')} mono />
-        <TextField label={t('docker.form.workdir')} value={form.workdir} onChange={v => patch('workdir', v)} error={first('workdir')} placeholder="/app" mono />
-        <TextField label={t('docker.form.user')} value={form.user} onChange={v => patch('user', v)} placeholder="1000:1000" mono />
-        {!editing && <TextField label={t('docker.form.platform')} value={form.platform} onChange={v => patch('platform', v)} placeholder="linux/arm64" mono />}
+        <TextField label={t('docker.form.workdir')} value={form.workdir} onChange={v => patch('workdir', v)} error={first('workdir')} placeholder={t('docker.eg', { value: '/app' })} mono />
+        <TextField label={t('docker.form.user')} value={form.user} onChange={v => patch('user', v)} placeholder={t('docker.eg', { value: '1000:1000' })} mono />
+        {!editing && <TextField label={t('docker.form.platform')} value={form.platform} onChange={v => patch('platform', v)} placeholder={t('docker.eg', { value: 'linux/arm64' })} mono />}
       </div>
       {runOptions}
     </Section>
@@ -389,8 +389,8 @@ function VolumesSection({ form, patch, issues, bindMounts }: SectionProps & { bi
                 className="flex-1 min-w-[10rem]"
               />
             )}
-            <Cell label={`${t('docker.col.destination')} ${n}`} placeholder="/data" value={row.destination} onChange={destination => change({ destination })} mono className="flex-1 min-w-[10rem]" />
-            {row.type === 'tmpfs' && <Cell label={`${t('docker.form.mount.tmpfsSize')} ${n}`} placeholder="64m" value={row.tmpfsSize} onChange={tmpfsSize => change({ tmpfsSize })} mono className="w-28" />}
+            <Cell label={`${t('docker.col.destination')} ${n}`} placeholder={t('docker.eg', { value: '/data' })} value={row.destination} onChange={destination => change({ destination })} mono className="flex-1 min-w-[10rem]" />
+            {row.type === 'tmpfs' && <Cell label={`${t('docker.form.mount.tmpfsSize')} ${n}`} placeholder={t('docker.eg', { value: '64m' })} value={row.tmpfsSize} onChange={tmpfsSize => change({ tmpfsSize })} mono className="w-28" />}
             <label className="inline-flex items-center gap-1.5 text-xs text-muted min-h-8">
               <input type="checkbox" role="switch" aria-label={`${t('docker.form.mount.readOnly')} ${n}`} checked={row.readOnly} onChange={e => change({ readOnly: e.target.checked })} />
               {t('docker.form.mount.readOnly')}
@@ -408,7 +408,7 @@ function NetworkSection({ form, patch, issues }: SectionProps) {
     <Section id="network" title={t('docker.form.section.network')}>
       <Issues issues={issues} roots={['networkMode', 'networks', 'extraHosts']} />
       <div className="grid gap-3 sm:grid-cols-2">
-        <TextField label={t('docker.form.networkMode')} value={form.networkMode} onChange={v => patch('networkMode', v)} placeholder="bridge" hint={t('docker.form.networkModeHint')} mono list="docker-list-networks" />
+        <TextField label={t('docker.form.networkMode')} value={form.networkMode} onChange={v => patch('networkMode', v)} placeholder={t('docker.eg', { value: 'bridge' })} hint={t('docker.form.networkModeHint')} mono list="docker-list-networks" />
         <TextField label={t('docker.form.hostname')} value={form.hostname} onChange={v => patch('hostname', v)} mono />
         <TextField label={t('docker.form.domainname')} value={form.domainname} onChange={v => patch('domainname', v)} mono />
       </div>
@@ -431,7 +431,7 @@ function NetworkSection({ form, patch, issues }: SectionProps) {
         <TextArea label={t('docker.form.dns')} value={form.dns} onChange={v => patch('dns', v)} hint={t('docker.form.onePerLine')} />
         <TextArea label={t('docker.form.dnsSearch')} value={form.dnsSearch} onChange={v => patch('dnsSearch', v)} hint={t('docker.form.onePerLine')} />
         <TextArea label={t('docker.form.dnsOptions')} value={form.dnsOptions} onChange={v => patch('dnsOptions', v)} hint={t('docker.form.onePerLine')} />
-        <TextArea label={t('docker.form.extraHosts')} value={form.extraHosts} onChange={v => patch('extraHosts', v)} hint={t('docker.form.extraHostsHint')} placeholder="db.local:10.0.0.5" />
+        <TextArea label={t('docker.form.extraHosts')} value={form.extraHosts} onChange={v => patch('extraHosts', v)} hint={t('docker.form.extraHostsHint')} placeholder={t('docker.eg', { value: 'db.local:10.0.0.5' })} />
       </div>
     </Section>
   );
@@ -455,14 +455,14 @@ function RestartSection({ form, patch, issues, first }: SectionProps & { first: 
           ]}
         />
         {form.restartPolicy === 'on-failure' && <TextField label={t('docker.form.maxRetries')} value={form.maxRetries} onChange={v => patch('maxRetries', v)} mono placeholder="0-100" />}
-        <TextField label={t('docker.form.memory')} value={form.memory} onChange={v => patch('memory', v)} error={first('memory')} placeholder="512m" mono />
-        <TextField label={t('docker.form.memoryReservation')} value={form.memoryReservation} onChange={v => patch('memoryReservation', v)} placeholder="256m" mono />
-        <TextField label={t('docker.form.memorySwap')} value={form.memorySwap} onChange={v => patch('memorySwap', v)} error={first('memorySwap')} placeholder="1g" hint={t('docker.form.memorySwapHint')} mono />
-        <TextField label={t('docker.form.cpus')} value={form.cpus} onChange={v => patch('cpus', v)} error={first('cpus')} placeholder="1.5" mono />
-        <TextField label={t('docker.form.cpuShares')} value={form.cpuShares} onChange={v => patch('cpuShares', v)} placeholder="1024" mono />
-        <TextField label={t('docker.form.cpusetCpus')} value={form.cpusetCpus} onChange={v => patch('cpusetCpus', v)} placeholder="0-1" mono />
-        <TextField label={t('docker.form.pidsLimit')} value={form.pidsLimit} onChange={v => patch('pidsLimit', v)} placeholder="200" mono />
-        <TextField label={t('docker.form.shmSize')} value={form.shmSize} onChange={v => patch('shmSize', v)} placeholder="64m" mono />
+        <TextField label={t('docker.form.memory')} value={form.memory} onChange={v => patch('memory', v)} error={first('memory')} placeholder={t('docker.eg', { value: '512m' })} mono />
+        <TextField label={t('docker.form.memoryReservation')} value={form.memoryReservation} onChange={v => patch('memoryReservation', v)} placeholder={t('docker.eg', { value: '256m' })} mono />
+        <TextField label={t('docker.form.memorySwap')} value={form.memorySwap} onChange={v => patch('memorySwap', v)} error={first('memorySwap')} placeholder={t('docker.eg', { value: '1g' })} hint={t('docker.form.memorySwapHint')} mono />
+        <TextField label={t('docker.form.cpus')} value={form.cpus} onChange={v => patch('cpus', v)} error={first('cpus')} placeholder={t('docker.eg', { value: '1.5' })} mono />
+        <TextField label={t('docker.form.cpuShares')} value={form.cpuShares} onChange={v => patch('cpuShares', v)} placeholder={t('docker.eg', { value: '1024' })} mono />
+        <TextField label={t('docker.form.cpusetCpus')} value={form.cpusetCpus} onChange={v => patch('cpusetCpus', v)} placeholder={t('docker.eg', { value: '0-1' })} mono />
+        <TextField label={t('docker.form.pidsLimit')} value={form.pidsLimit} onChange={v => patch('pidsLimit', v)} placeholder={t('docker.eg', { value: '200' })} mono />
+        <TextField label={t('docker.form.shmSize')} value={form.shmSize} onChange={v => patch('shmSize', v)} placeholder={t('docker.eg', { value: '64m' })} mono />
       </div>
       <Rows
         title={t('docker.form.ulimit')}
@@ -472,7 +472,7 @@ function RestartSection({ form, patch, issues, first }: SectionProps & { first: 
         addLabel={t('docker.form.addUlimit')}
         render={(row, change, n) => (
           <>
-            <Cell label={`${t('docker.form.ulimit.name')} ${n}`} placeholder="nofile" value={row.name} onChange={name => change({ name })} mono />
+            <Cell label={`${t('docker.form.ulimit.name')} ${n}`} placeholder={t('docker.eg', { value: 'nofile' })} value={row.name} onChange={name => change({ name })} mono />
             <Cell label={`${t('docker.form.ulimit.soft')} ${n}`} placeholder={t('docker.form.ulimit.soft')} value={row.soft} onChange={soft => change({ soft })} mono className="w-32" />
             <Cell label={`${t('docker.form.ulimit.hard')} ${n}`} placeholder={t('docker.form.ulimit.hard')} value={row.hard} onChange={hard => change({ hard })} mono className="w-32" />
           </>
@@ -501,11 +501,11 @@ function HealthSection({ form, patch, issues }: SectionProps) {
       {form.hcMode === 'custom' && (
         <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
           <SelectField label={t('docker.form.hcKind')} value={form.hcKind} onChange={v => patch('hcKind', v)} options={[{ value: 'CMD-SHELL', label: t('docker.form.hc.shell') }, { value: 'CMD', label: t('docker.form.hc.cmd') }]} />
-          <TextField className="sm:col-span-2 lg:col-span-3" label={t('docker.form.hcTest')} value={form.hcTest} onChange={v => patch('hcTest', v)} placeholder="curl -f http://localhost/ || exit 1" mono />
-          <TextField label={t('docker.form.hcInterval')} value={form.hcInterval} onChange={v => patch('hcInterval', v)} placeholder="30s" hint={t('docker.form.durationHint')} mono />
-          <TextField label={t('docker.form.hcTimeout')} value={form.hcTimeout} onChange={v => patch('hcTimeout', v)} placeholder="5s" mono />
-          <TextField label={t('docker.form.hcStartPeriod')} value={form.hcStartPeriod} onChange={v => patch('hcStartPeriod', v)} placeholder="10s" mono />
-          <TextField label={t('docker.form.hcRetries')} value={form.hcRetries} onChange={v => patch('hcRetries', v)} placeholder="3" mono />
+          <TextField className="sm:col-span-2 lg:col-span-3" label={t('docker.form.hcTest')} value={form.hcTest} onChange={v => patch('hcTest', v)} placeholder={t('docker.eg', { value: 'curl -f http://localhost/ || exit 1' })} mono />
+          <TextField label={t('docker.form.hcInterval')} value={form.hcInterval} onChange={v => patch('hcInterval', v)} placeholder={t('docker.eg', { value: '30s' })} hint={t('docker.form.durationHint')} mono />
+          <TextField label={t('docker.form.hcTimeout')} value={form.hcTimeout} onChange={v => patch('hcTimeout', v)} placeholder={t('docker.eg', { value: '5s' })} mono />
+          <TextField label={t('docker.form.hcStartPeriod')} value={form.hcStartPeriod} onChange={v => patch('hcStartPeriod', v)} placeholder={t('docker.eg', { value: '10s' })} mono />
+          <TextField label={t('docker.form.hcRetries')} value={form.hcRetries} onChange={v => patch('hcRetries', v)} placeholder={t('docker.eg', { value: '3' })} mono />
         </div>
       )}
     </Section>
@@ -535,9 +535,9 @@ function AdvancedSection({ form, patch, issues, first }: SectionProps & { first:
       <h5 className="text-xs text-muted">{t('docker.form.labels')}</h5>
       {pairs(t('docker.form.label'), 'labels', t('docker.form.addLabel'))}
       <div className="grid gap-3 sm:grid-cols-3">
-        <TextField label={t('docker.form.logDriver')} value={form.logDriver} onChange={v => patch('logDriver', v)} placeholder="json-file" mono />
-        <TextField label={t('docker.form.stopSignal')} value={form.stopSignal} onChange={v => patch('stopSignal', v)} placeholder="SIGTERM" mono />
-        <TextField label={t('docker.form.stopTimeout')} value={form.stopTimeout} onChange={v => patch('stopTimeout', v)} error={first('stopTimeout')} placeholder="10" mono />
+        <TextField label={t('docker.form.logDriver')} value={form.logDriver} onChange={v => patch('logDriver', v)} placeholder={t('docker.eg', { value: 'json-file' })} mono />
+        <TextField label={t('docker.form.stopSignal')} value={form.stopSignal} onChange={v => patch('stopSignal', v)} placeholder={t('docker.eg', { value: 'SIGTERM' })} mono />
+        <TextField label={t('docker.form.stopTimeout')} value={form.stopTimeout} onChange={v => patch('stopTimeout', v)} error={first('stopTimeout')} placeholder={t('docker.eg', { value: '10' })} mono />
       </div>
       <h5 className="text-xs text-muted">{t('docker.form.logOptions')}</h5>
       {pairs(t('docker.form.logOption'), 'logOptions', t('docker.form.addLogOption'))}
@@ -569,14 +569,14 @@ function SecuritySection({ form, patch, issues, allowPrivileged }: SectionProps 
       <Issues issues={issues} roots={['privileged', 'capAdd', 'devices', 'securityOpt', 'pidMode', 'ipcMode', 'usernsMode', 'cgroupnsMode']} />
       <Switch label={t('docker.form.privileged')} checked={form.privileged} onChange={v => patch('privileged', v)} />
       <div className="grid gap-3 sm:grid-cols-2">
-        <TextField label={t('docker.form.capAdd')} value={form.capAdd} onChange={v => patch('capAdd', v)} placeholder="NET_ADMIN SYS_TIME" hint={t('docker.form.capsHint')} mono />
-        <TextField label={t('docker.form.capDrop')} value={form.capDrop} onChange={v => patch('capDrop', v)} placeholder="ALL" mono />
-        <TextArea label={t('docker.form.securityOpt')} value={form.securityOpt} onChange={v => patch('securityOpt', v)} hint={t('docker.form.onePerLine')} placeholder="no-new-privileges:true" />
+        <TextField label={t('docker.form.capAdd')} value={form.capAdd} onChange={v => patch('capAdd', v)} placeholder={t('docker.eg', { value: 'NET_ADMIN SYS_TIME' })} hint={t('docker.form.capsHint')} mono />
+        <TextField label={t('docker.form.capDrop')} value={form.capDrop} onChange={v => patch('capDrop', v)} placeholder={t('docker.eg', { value: 'ALL' })} mono />
+        <TextArea label={t('docker.form.securityOpt')} value={form.securityOpt} onChange={v => patch('securityOpt', v)} hint={t('docker.form.onePerLine')} placeholder={t('docker.eg', { value: 'no-new-privileges:true' })} />
         <div className="grid gap-3 grid-cols-2">
-          <TextField label={t('docker.form.pidMode')} value={form.pidMode} onChange={v => patch('pidMode', v)} placeholder="host" mono />
-          <TextField label={t('docker.form.ipcMode')} value={form.ipcMode} onChange={v => patch('ipcMode', v)} placeholder="host" mono />
-          <TextField label={t('docker.form.usernsMode')} value={form.usernsMode} onChange={v => patch('usernsMode', v)} placeholder="host" mono />
-          <TextField label={t('docker.form.cgroupnsMode')} value={form.cgroupnsMode} onChange={v => patch('cgroupnsMode', v)} placeholder="host" mono />
+          <TextField label={t('docker.form.pidMode')} value={form.pidMode} onChange={v => patch('pidMode', v)} placeholder={t('docker.eg', { value: 'host' })} mono />
+          <TextField label={t('docker.form.ipcMode')} value={form.ipcMode} onChange={v => patch('ipcMode', v)} placeholder={t('docker.eg', { value: 'host' })} mono />
+          <TextField label={t('docker.form.usernsMode')} value={form.usernsMode} onChange={v => patch('usernsMode', v)} placeholder={t('docker.eg', { value: 'host' })} mono />
+          <TextField label={t('docker.form.cgroupnsMode')} value={form.cgroupnsMode} onChange={v => patch('cgroupnsMode', v)} placeholder={t('docker.eg', { value: 'host' })} mono />
         </div>
       </div>
       <Rows
@@ -587,9 +587,9 @@ function SecuritySection({ form, patch, issues, allowPrivileged }: SectionProps 
         addLabel={t('docker.form.addDevice')}
         render={(row, change, n) => (
           <>
-            <Cell label={`${t('docker.form.device.host')} ${n}`} placeholder="/dev/ttyUSB0" value={row.host} onChange={host => change({ host })} mono />
+            <Cell label={`${t('docker.form.device.host')} ${n}`} placeholder={t('docker.eg', { value: '/dev/ttyUSB0' })} value={row.host} onChange={host => change({ host })} mono />
             <Cell label={`${t('docker.form.device.container')} ${n}`} placeholder={t('docker.form.device.container')} value={row.container} onChange={container => change({ container })} mono />
-            <Cell label={`${t('docker.form.device.permissions')} ${n}`} placeholder="rwm" value={row.permissions} onChange={permissions => change({ permissions })} mono className="w-24" />
+            <Cell label={`${t('docker.form.device.permissions')} ${n}`} placeholder={t('docker.eg', { value: 'rwm' })} value={row.permissions} onChange={permissions => change({ permissions })} mono className="w-24" />
           </>
         )}
       />

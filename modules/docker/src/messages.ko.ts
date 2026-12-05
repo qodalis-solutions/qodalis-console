@@ -532,6 +532,8 @@ const ko: Record<string, string> = {
   'bulk.close': '닫기',
   'ctn.editStack': '스택 편집',
   'ctn.warningTitle': '{name}의 변경 사항을 저장할까요?',
+  'eg': '예: {value}',
+  'stackNotManaged': '관리 안 됨',
 };
 
 export default ko;
