@@ -23,6 +23,11 @@ async function renderPage(options: Options = {}, consoleOptions: { permissions?:
 
 const rowOf = async (name: string) => (await screen.findByText(name)).closest('tr') as HTMLElement;
 const openMenu = (scope: HTMLElement) => fireEvent.click(within(scope).getByRole('button', { name: 'More actions' }));
+/** Picks an item of a row's "⋯" menu. */
+const rowAction = async (row: string, item: string) => {
+  openMenu(await rowOf(row));
+  fireEvent.click(await screen.findByRole('menuitem', { name: item }));
+};
 
 beforeEach(() => localStorage.clear());
 afterEach(() => {
@@ -98,7 +103,10 @@ describe('permissions', () => {
     await renderPage({}, { permissions: ['docker:read'] });
     const web = await rowOf('web');
     expect(within(web).queryByRole('button', { name: /Start|Stop|Restart|Pause|Kill|Remove/ })).toBeNull();
-    expect(screen.queryByRole('button', { name: 'More actions' })).toBeNull();
+    // Logs are for every viewer; no change action is offered
+    openMenu(web);
+    expect(screen.getByRole('menuitem', { name: 'Logs' })).toBeTruthy();
+    expect(screen.queryByRole('menuitem', { name: /Pause|Kill|Remove|Edit|Duplicate|Terminal/ })).toBeNull();
   });
 
   it('manage: start/stop/restart and pause/kill, but no remove; admin adds remove', async () => {
@@ -121,19 +129,23 @@ describe('permissions', () => {
     await renderPage({ readOnly: true });
     await rowOf('web');
     expect(await screen.findByText('Read-only')).toBeTruthy();
-    expect(screen.queryByRole('button', { name: 'More actions' })).toBeNull();
     expect(screen.queryByRole('button', { name: /^(Start|Stop|Restart) / })).toBeNull();
+    openMenu(await rowOf('web'));
+    expect(screen.queryByRole('menuitem', { name: /Pause|Kill|Remove|Edit|Duplicate|Terminal/ })).toBeNull();
     fireEvent.click(screen.getByRole('button', { name: 'web' }));
     await screen.findByRole('tab', { name: 'Logs' });
     expect(screen.queryByRole('tab', { name: 'Run command' })).toBeNull();
   });
 
-  it('protected containers show a badge and no actions', async () => {
+  it('protected containers show a badge and only disabled actions', async () => {
     await renderPage({ containers: [KEEP, WEB] });
     const keeper = await rowOf('keeper');
     expect(within(keeper).getByText('Protected')).toBeTruthy();
-    expect(within(keeper).queryByRole('button', { name: /Restart|Start|Stop/ })).toBeNull();
-    expect(within(keeper).queryByRole('button', { name: 'More actions' })).toBeNull();
+    for (const name of ['Stop keeper', 'Restart keeper']) {
+      const button = within(keeper).getByRole('button', { name });
+      expect(button).toHaveProperty('disabled', true);
+      expect(button.getAttribute('title')).toBeTruthy();
+    }
   });
 
   it('volumes, networks and images show their create / remove / prune controls only to docker:admin', async () => {
@@ -197,13 +209,13 @@ describe('destructive actions', () => {
     expect(docker.calls.to('POST', '/admin/images/prune')[1].body).toEqual({ all: true });
 
     fireEvent.click(screen.getByRole('tab', { name: 'Volumes' }));
-    fireEvent.click(await screen.findByRole('button', { name: 'Remove pgdata' }));
-    expect(await screen.findByRole('dialog', { name: 'Remove volume pgdata?' })).toBeTruthy();
+    fireEvent.click(await screen.findByRole('button', { name: 'Remove scratch' }));
+    expect(await screen.findByRole('dialog', { name: 'Remove volume scratch?' })).toBeTruthy();
     expect(docker.calls.list.some(c => c.method === 'DELETE' && c.path.includes('volumes'))).toBe(false);
     fireEvent.click(within(screen.getByRole('dialog')).getByRole('button', { name: 'Cancel' }));
 
     fireEvent.click(screen.getByRole('tab', { name: 'Stacks' }));
-    fireEvent.click(await screen.findByRole('button', { name: 'Down shop' }));
+    await rowAction('shop', 'Down');
     expect(await screen.findByRole('dialog', { name: 'Bring shop down?' })).toBeTruthy();
     fireEvent.click(within(screen.getByRole('dialog')).getByRole('button', { name: 'Down' }));
     await waitFor(() => expect(docker.calls.to('POST', '/admin/stacks/shop/down')).toHaveLength(1));
@@ -354,7 +366,9 @@ describe('Stacks tab', () => {
     const docker = await renderPage({}, { path: '/?tab=stacks' });
     fireEvent.click(await screen.findByRole('button', { name: 'shop' }));
     expect((await screen.findAllByText('/srv/shop/compose.yaml')).length).toBeGreaterThan(0);
+    fireEvent.click(screen.getByRole('tab', { name: 'Compose file' }));
     expect(screen.getByLabelText('Compose file', { selector: 'pre' }).textContent).toContain('image: nginx');
+    fireEvent.click(within(screen.getByRole('tablist', { name: 'Stack sections' })).getByRole('tab', { name: 'Containers' }));
     expect(screen.getByRole('button', { name: 'web' })).toBeTruthy();
     fireEvent.click(screen.getByRole('button', { name: 'Restart shop' }));
     await waitFor(() => expect(docker.calls.to('POST', '/stacks/shop/restart')).toHaveLength(1));
@@ -368,6 +382,7 @@ describe('Stacks tab', () => {
 
   it('shows no compose file when the server has none', async () => {
     await renderPage({ override: { 'GET /stacks/shop': () => json({ host: 'local', stack: { name: 'shop', state: 'running', containers: 1, running: 1, services: ['web'], workingDir: null, configFiles: [] }, containers: [WEB], composeFile: null }) } }, { path: '/?tab=stacks&stack=shop', permissions: [...ALL, 'config:read'] });
+    fireEvent.click(await screen.findByRole('tab', { name: 'Compose file' }));
     expect(await screen.findByText(/composeRoots setting/)).toBeTruthy();
     expect(screen.getByRole('link', { name: /Open the Docker settings/ }).getAttribute('href')).toBe('/config?provider=docker');
   });
@@ -393,7 +408,7 @@ describe('Stacks: compose', () => {
     expect(screen.queryByRole('button', { name: 'New stack' })).toBeNull();
     expect(screen.queryByRole('button', { name: 'Edit shop' })).toBeNull();
     // down without the compose CLI stays the plain Engine API one, without the volumes switch
-    fireEvent.click(screen.getByRole('button', { name: 'Down shop' }));
+    await rowAction('shop', 'Down');
     expect(within(await screen.findByRole('dialog')).queryByRole('switch')).toBeNull();
   });
 
@@ -413,15 +428,19 @@ describe('Stacks: compose', () => {
     await renderPage({ stacks: STACKS_WITH_DOWN }, stacksTab);
     const row = await rowOf('blog');
     expect(within(row).getAllByText('Down').length).toBeGreaterThan(0);
-    expect(within(row).getByRole('button', { name: 'Edit blog' })).toBeTruthy();
-    expect(within(row).getByRole('button', { name: 'Deploy blog' })).toBeTruthy();
-    expect(within(row).getByRole('button', { name: 'Delete file blog' })).toBeTruthy();
-    expect(within(row).queryByRole('button', { name: 'Start blog' })).toBeNull();
-    expect(within(row).queryByRole('button', { name: 'Down blog' })).toBeNull();
+    openMenu(row);
+    expect(screen.getByRole('menuitem', { name: 'Edit' }).getAttribute('aria-disabled')).toBeNull();
+    expect(screen.getByRole('menuitem', { name: 'Deploy' }).getAttribute('aria-disabled')).toBeNull();
+    expect(screen.getByRole('menuitem', { name: 'Delete file' }).getAttribute('aria-disabled')).toBeNull();
+    // what makes no sense for a stack that is down is disabled, not offered
+    expect((within(row).getByRole('button', { name: 'Start blog' }) as HTMLButtonElement).disabled).toBe(true);
+    expect(screen.getByRole('menuitem', { name: 'Down' }).getAttribute('aria-disabled')).toBe('true');
+    fireEvent.mouseDown(document.body);
+    await waitFor(() => expect(screen.queryByRole('menu')).toBeNull());
     // a stack with containers cannot lose its file
-    const shop = await rowOf('shop');
-    expect(within(shop).queryByRole('button', { name: 'Delete file shop' })).toBeNull();
-    expect(within(shop).getByRole('button', { name: 'Edit shop' })).toBeTruthy();
+    openMenu(await rowOf('shop'));
+    expect(screen.getByRole('menuitem', { name: 'Delete file' }).getAttribute('aria-disabled')).toBe('true');
+    expect(screen.getByRole('menuitem', { name: 'Edit' }).getAttribute('aria-disabled')).toBeNull();
   });
 
   it('validates the name of a new stack', async () => {
@@ -475,7 +494,7 @@ describe('Stacks: compose', () => {
       override: { 'POST /admin/stacks/shop/up': () => json({ operation: up({ title: 'Deploy shop', log: ['Pulling web'] }) }, 202) },
       operationById: () => up({ title: 'Deploy shop', state: 'failed', log: ['Pulling web', 'pull access denied'], error: 'compose exited with code 1' }),
     }, stacksTab);
-    fireEvent.click(await screen.findByRole('button', { name: 'Deploy shop' }));
+    await rowAction('shop', 'Deploy');
     fireEvent.click(within(await screen.findByRole('dialog', { name: 'Deploy shop?' })).getByRole('button', { name: 'Deploy' }));
     await screen.findByLabelText('Output of Deploy shop');
     await waitFor(() => expect(docker.calls.to('GET', '/operations/up1').length).toBeGreaterThan(0), { timeout: 4000 });
@@ -499,7 +518,7 @@ describe('Stacks: compose', () => {
 
   it('edits the file of a stack, loaded from the stack, and Tab indents with two spaces', async () => {
     const docker = await renderPage({}, stacksTab);
-    fireEvent.click(await screen.findByRole('button', { name: 'Edit shop' }));
+    await rowAction('shop', 'Edit');
     const area = (await screen.findByDisplayValue(/image: nginx/)) as HTMLTextAreaElement;
     expect(area.className).toContain('font-mono');
     expect(area.className).toContain('min-h-');
@@ -515,7 +534,7 @@ describe('Stacks: compose', () => {
 
   it('deploys after a confirm, with the pull switch', async () => {
     const docker = await renderPage({}, stacksTab);
-    fireEvent.click(await screen.findByRole('button', { name: 'Deploy shop' }));
+    await rowAction('shop', 'Deploy');
     const dialog = await screen.findByRole('dialog', { name: 'Deploy shop?' });
     expect(docker.calls.to('POST', '/admin/stacks/shop/up')).toHaveLength(0);
     fireEvent.click(within(dialog).getByRole('switch', { name: 'Pull images first' }));
@@ -527,7 +546,7 @@ describe('Stacks: compose', () => {
 
   it('brings a stack with a file down with or without its volumes; a stack without a file keeps the plain down', async () => {
     const docker = await renderPage({ stacks: [...STACKS, { ...DOWN_STACK, name: 'legacy', state: 'running', containers: 1, running: 1, composeFile: null }] }, stacksTab);
-    fireEvent.click(await screen.findByRole('button', { name: 'Down shop' }));
+    await rowAction('shop', 'Down');
     let dialog = await screen.findByRole('dialog', { name: 'Bring shop down?' });
     fireEvent.click(within(dialog).getByRole('switch', { name: "Also remove the stack's volumes" }));
     fireEvent.click(within(dialog).getByRole('button', { name: 'Down' }));
@@ -535,14 +554,14 @@ describe('Stacks: compose', () => {
     expect(docker.calls.to('POST', '/admin/stacks/shop/down')[0].body).toEqual({ volumes: true });
     await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull());
 
-    fireEvent.click(screen.getByRole('button', { name: 'Down shop' }));
+    await rowAction('shop', 'Down');
     dialog = await screen.findByRole('dialog', { name: 'Bring shop down?' });
     fireEvent.click(within(dialog).getByRole('button', { name: 'Down' }));
     await waitFor(() => expect(docker.calls.to('POST', '/admin/stacks/shop/down')).toHaveLength(2));
     expect(docker.calls.to('POST', '/admin/stacks/shop/down')[1].body).toEqual({ volumes: false });
     await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull());
 
-    fireEvent.click(screen.getByRole('button', { name: 'Down legacy' }));
+    await rowAction('legacy', 'Down');
     dialog = await screen.findByRole('dialog', { name: 'Bring legacy down?' });
     expect(within(dialog).queryByRole('switch')).toBeNull();
     fireEvent.click(within(dialog).getByRole('button', { name: 'Down' }));
@@ -552,7 +571,7 @@ describe('Stacks: compose', () => {
 
   it('deletes the file of a stack that is down after a confirm', async () => {
     const docker = await renderPage({ stacks: STACKS_WITH_DOWN }, stacksTab);
-    fireEvent.click(await screen.findByRole('button', { name: 'Delete file blog' }));
+    await rowAction('blog', 'Delete file');
     const dialog = await screen.findByRole('dialog', { name: 'Delete the compose file of blog?' });
     expect(docker.calls.to('DELETE', '/admin/stacks/blog/compose')).toHaveLength(0);
     fireEvent.click(within(dialog).getByRole('button', { name: 'Delete file' }));
@@ -561,7 +580,7 @@ describe('Stacks: compose', () => {
 
   it('shows the server’s refusal of a deploy as it is', async () => {
     await renderPage({ override: { 'POST /admin/stacks/shop/up': () => json({ error: 'stack shop is already being updated' }, 409) } }, stacksTab);
-    fireEvent.click(await screen.findByRole('button', { name: 'Deploy shop' }));
+    await rowAction('shop', 'Deploy');
     fireEvent.click(within(await screen.findByRole('dialog')).getByRole('button', { name: 'Deploy' }));
     await waitFor(() => expect(fake.state.notices.some(n => n.kind === 'error' && n.message === 'stack shop is already being updated')).toBe(true));
   });
@@ -585,11 +604,11 @@ describe('Stacks: compose', () => {
     const shop = await rowOf('shop');
     expect(within(shop).queryByRole('button', { name: 'Edit shop' })).toBeNull();
     openMenu(shop);
-    for (const item of ['Edit', 'Deploy', 'Down']) expect(screen.getByRole('menuitem', { name: item })).toBeTruthy();
-    expect(screen.queryByRole('menuitem', { name: 'Delete file' })).toBeNull();
-    fireEvent.keyDown(document.body, { key: 'Escape' });
+    for (const item of ['Start', 'Stop', 'Restart', 'Edit', 'Deploy', 'Down', 'Delete file']) expect(screen.getByRole('menuitem', { name: item })).toBeTruthy();
+    fireEvent.mouseDown(document.body);
+    await waitFor(() => expect(screen.queryByRole('menu')).toBeNull());
     openMenu(await rowOf('blog'));
-    expect(await screen.findByRole('menuitem', { name: 'Delete file' })).toBeTruthy();
+    expect((await screen.findByRole('menuitem', { name: 'Delete file' })).getAttribute('aria-disabled')).toBeNull();
     vi.unstubAllGlobals();
   });
 });
@@ -717,12 +736,12 @@ describe('Volumes, Networks and System', () => {
     expect(docker.calls.to('POST', '/admin/volumes')[0].body).toEqual({ name: 'cache' });
   });
 
-  it('creates a network and offers no removal for the built-in ones', async () => {
+  it('creates a network and disables removal for the built-in ones', async () => {
     const docker = await renderPage({}, { path: '/?tab=networks' });
     const bridge = (await screen.findByText('Built-in')).closest('tr') as HTMLElement;
     expect(within(bridge).getByText('172.17.0.0/16')).toBeTruthy();
-    expect(screen.queryByRole('button', { name: 'Remove bridge' })).toBeNull();
-    expect(screen.getByRole('button', { name: 'Remove shop_default' })).toBeTruthy();
+    expect(screen.getByRole('button', { name: /^Remove bridge/ })).toHaveProperty('disabled', true);
+    expect(screen.getByRole('button', { name: 'Remove spare' })).toHaveProperty('disabled', false);
     fireEvent.click(screen.getByRole('button', { name: 'Create network' }));
     const dialog = await screen.findByRole('dialog', { name: 'Create network' });
     fireEvent.change(within(dialog).getByLabelText('Name'), { target: { value: 'edge-net' } });

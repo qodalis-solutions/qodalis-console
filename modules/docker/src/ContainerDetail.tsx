@@ -40,9 +40,16 @@ export default function ContainerDetail({ id, view, go }: { id: string; view: st
   const c = data.data.container;
   const { items, overflow } = controls(c);
   const specAnswer = spec.data;
+  // A container of a stack the Console manages is edited through the stack
+  const stackEdit = !!specAnswer && !specAnswer.editable && !!specAnswer.stack && specAnswer.stackEditable === true;
   if (specAnswer) {
     const reason = specAnswer.editable ? undefined : specAnswer.reason ?? t('docker.form.notEditable');
-    const edit: ButtonGroupItem = {
+    const edit: ButtonGroupItem = stackEdit ? {
+      key: 'edit-stack',
+      label: t('docker.ctn.editStack'),
+      ariaLabel: `${t('docker.ctn.editStack')} ${specAnswer.stack}`,
+      onClick: () => go({ tab: 'stacks', stack: specAnswer.stack ?? undefined, container: undefined, form: undefined, view: undefined }),
+    } : {
       key: 'edit',
       label: t('docker.form.edit'),
       ariaLabel: reason ? `${t('docker.form.edit')} ${c.name}: ${reason}` : `${t('docker.form.edit')} ${c.name}`,
@@ -52,7 +59,7 @@ export default function ContainerDetail({ id, view, go }: { id: string; view: st
     const duplicate: ButtonGroupItem = { key: 'duplicate', label: t('docker.form.duplicate'), ariaLabel: `${t('docker.form.duplicate')} ${c.name}`, onClick: () => go({ form: 'duplicate' }) };
     items.push(edit, duplicate);
   }
-  const notEditable = specAnswer && !specAnswer.editable ? specAnswer.reason ?? t('docker.form.notEditable') : null;
+  const notEditable = specAnswer && !specAnswer.editable && !stackEdit ? specAnswer.reason ?? t('docker.form.notEditable') : null;
   // Commands and the terminal need docker:exec; the server refuses them on a protected container
   const execViews = can.exec && !c.protected ? [{ id: 'run', label: t('docker.view.run') }, { id: 'terminal', label: t('docker.view.terminal') }] : [];
   const views = [

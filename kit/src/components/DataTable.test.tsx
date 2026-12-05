@@ -70,3 +70,11 @@ describe('DataTable frame and empty state', () => {
     expect(frame.className).toContain('overflow-x-auto');
   });
 });
+
+describe('DataTable header content', () => {
+  it('renders custom header content next to a visually hidden header text', () => {
+    render(<DataTable columns={[{ key: 'pick', header: 'Select', headerContent: <input type="checkbox" aria-label="Select all" /> }, ...columns]} data={data} keyExtractor={r => r.name} />);
+    expect(screen.getByRole('checkbox', { name: 'Select all' })).toBeTruthy();
+    expect(screen.getByText('Select').className).toContain('sr-only');
+  });
+});

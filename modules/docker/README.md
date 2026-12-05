@@ -29,6 +29,11 @@ Tabs (`?tab=`), a host picker when there is more than one Docker host (`?host=`)
 - **Images**: pull (a field and the operation's progress, from `docker:operation` events with `/operations/:id` polled every
   2 s as the fallback), remove and prune (`docker:admin`, ask).
 - **Volumes**, **Networks**: create, remove, prune (`docker:admin`; built-in networks cannot be removed).
+- **Registries** (only with `docker:admin`; `?tab=registries` falls back to Containers without it): the logins of private
+  registries (server, username, added by, updated). **Add registry** and **Edit** check the login on the engine
+  ("Test and save"; the engine's refusal is shown in the form); passwords are write-only (never listed, never pre-filled,
+  an empty password on an edit keeps the current one); **Test** re-checks a stored login; **Remove** asks. Read-only mode
+  shows the list only.
 - **System**: engine information, disk usage with reclaimable sizes, recent events (1, 6 or 24 hours).
 - **Overview card**: running / total containers of the default host and the unhealthy ones; opens the page.
 

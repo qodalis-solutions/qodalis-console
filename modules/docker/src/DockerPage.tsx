@@ -11,8 +11,9 @@ import ImagesTab from './ImagesTab';
 import VolumesTab from './VolumesTab';
 import NetworksTab from './NetworksTab';
 import SystemTab from './SystemTab';
+import RegistriesTab from './RegistriesTab';
 
-export const TABS = ['containers', 'stacks', 'images', 'volumes', 'networks', 'system'] as const;
+export const TABS = ['containers', 'stacks', 'images', 'volumes', 'networks', 'registries', 'system'] as const;
 export type TabId = (typeof TABS)[number];
 const isTab = (value: string | null): value is TabId => !!value && (TABS as readonly string[]).includes(value);
 
@@ -26,11 +27,17 @@ export default function DockerPage() {
   usePolling(hosts.refresh, 30_000);
 
   const hostParam = params.get('host') || undefined;
-  const tab: TabId = isTab(params.get('tab')) ? (params.get('tab') as TabId) : 'containers';
   const list = useMemo(() => hosts.data?.hosts ?? [], [hosts.data]);
   const defaultHost = list.find(h => h.default);
   const hostInfo = hostParam ? list.find(h => h.name === hostParam) : defaultHost;
   const readOnly = hosts.data?.readOnly ?? false;
+  const state: DockerState = useMemo(
+    () => ({ host: hostParam, hostInfo, readOnly, can: abilities(hasPermission, readOnly) }),
+    [hostParam, hostInfo, readOnly, hasPermission],
+  );
+  const tabs = TABS.filter(id => id !== 'registries' || hasPermission('docker:admin'));
+  const wanted = params.get('tab');
+  const tab: TabId = isTab(wanted) && tabs.includes(wanted) ? wanted : 'containers';
 
   const go = useCallback(
     (patch: Record<string, string | undefined>) =>
@@ -45,12 +52,7 @@ export default function DockerPage() {
     [setParams],
   );
 
-  const state: DockerState = useMemo(
-    () => ({ host: hostParam, hostInfo, readOnly, can: abilities(hasPermission, readOnly) }),
-    [hostParam, hostInfo, readOnly, hasPermission],
-  );
-
-  const tabItems = TABS.map(id => ({ id, label: t(`docker.tab.${id}`) }));
+  const tabItems = tabs.map(id => ({ id, label: t(`docker.tab.${id}`) }));
 
   const picker =
     list.length > 1 ? (
@@ -88,11 +90,12 @@ export default function DockerPage() {
   } else {
     body = (
       <div role="tabpanel" aria-labelledby={`tab-${tab}`} key={`${hostParam ?? ''}:${tab}`}>
-        {tab === 'containers' && <ContainersTab container={params.get('container')} view={params.get('view')} form={params.get('form')} go={go} />}
+        {tab === 'containers' && <ContainersTab container={params.get('container')} view={params.get('view')} form={params.get('form')} image={params.get('image')} go={go} />}
         {tab === 'stacks' && <StacksTab stack={params.get('stack')} go={go} />}
-        {tab === 'images' && <ImagesTab />}
-        {tab === 'volumes' && <VolumesTab />}
-        {tab === 'networks' && <NetworksTab />}
+        {tab === 'images' && <ImagesTab go={go} />}
+        {tab === 'volumes' && <VolumesTab go={go} />}
+        {tab === 'networks' && <NetworksTab go={go} />}
+        {tab === 'registries' && <RegistriesTab />}
         {tab === 'system' && <SystemTab />}
       </div>
     );
@@ -110,7 +113,7 @@ export default function DockerPage() {
           </>
         }
       />
-      {!needsProtectedServer(hosts.error) && <Tabs tabs={tabItems} active={tab} label={t('docker.title')} onChange={id => go({ tab: id === 'containers' ? undefined : id, container: undefined, stack: undefined, view: undefined })} />}
+      {!needsProtectedServer(hosts.error) && <Tabs tabs={tabItems} active={tab} label={t('docker.title')} onChange={id => go({ tab: id === 'containers' ? undefined : id, container: undefined, stack: undefined, view: undefined, image: undefined, form: undefined })} />}
       <div className="p-4 sm:p-6 space-y-4">{body}</div>
     </DockerProvider>
   );

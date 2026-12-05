@@ -61,13 +61,20 @@ describe('who sees the container actions', () => {
     expect(screen.getByRole('button', { name: 'Duplicate old' })).toBeTruthy();
   });
 
-  it('disables Edit with the reason when the container is not editable, but still offers Duplicate', async () => {
+  it('offers "Edit stack" instead of Edit when the container belongs to a managed stack, and still offers Duplicate', async () => {
     await renderPage({}, { path: '/?container=web' });
+    expect(await screen.findByRole('button', { name: 'Edit stack shop' })).toBeTruthy();
+    expect(screen.queryByRole('button', { name: /^Edit web/ })).toBeNull();
+    expect(screen.queryByText(/Edit is not available/)).toBeNull();
+    expect(screen.getByRole('button', { name: 'Duplicate web' })).toBeTruthy();
+  });
+
+  it('disables Edit with the reason when the container is not editable and its stack is not managed', async () => {
+    await renderPage({ specs: { web: { stackEditable: false } } }, { path: '/?container=web' });
     const edit = await screen.findByRole('button', { name: /^Edit web/ });
     expect(edit).toHaveProperty('disabled', true);
     expect(edit.getAttribute('aria-label')).toContain("belongs to stack shop; change the stack's compose file");
     expect(screen.getByText(/Edit is not available: container web belongs to stack shop/)).toBeTruthy();
-    expect(screen.getByRole('button', { name: 'Duplicate web' })).toBeTruthy();
   });
 
   it('shows the protected reason and no Edit without docker:admin', async () => {

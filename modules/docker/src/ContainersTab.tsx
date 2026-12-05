@@ -1,23 +1,24 @@
-import { useMemo } from 'react';
+import { useMemo, useState } from 'react';
 import {
   Badge, DataTable, EmptyState, ErrorState, SkeletonTable, formatBytes, useAsync, useStoredState,
 } from '@qodalis/console-kit';
 import { getContainers, getStats, type Container, type Stats } from './api';
+import BulkBar from './BulkBar';
 import { useContainerActions } from './ContainerActions';
 import ContainerDetail from './ContainerDetail';
 import ContainerForm, { formModeOf } from './ContainerForm';
 import { useApi, useDocker, usePolling, type Go } from './DockerContext';
 import { NONE, filterContainers, healthVariant, portsText, stateVariant } from './format';
 import { useI18n } from './i18n';
-import { INPUT, LINK, MobileMeta, PRIMARY_BUTTON, RowActions, Toolbar, Trunc } from './ui';
+import { INPUT, LINK, MobileMeta, PRIMARY_BUTTON, RowActions, SelectCheckbox, Toolbar, Trunc } from './ui';
 
 const REFRESH_MS = 5000;
 
 /** Containers: the list, or one container's detail when `?container=` names it. */
-export default function ContainersTab({ container, view, form, go }: { container: string | null; view: string | null; form: string | null; go: Go }) {
+export default function ContainersTab({ container, view, form, image, go }: { container: string | null; view: string | null; form: string | null; image?: string | null; go: Go }) {
   const { can } = useDocker();
   const mode = can.admin ? formModeOf(form) : null;
-  if (mode && (mode === 'create' || container)) return <ContainerForm mode={mode} id={container} go={go} />;
+  if (mode && (mode === 'create' || container)) return <ContainerForm mode={mode} id={container} image={image ?? null} go={go} />;
   return container ? <ContainerDetail id={container} view={view} go={go} /> : <ContainerList go={go} />;
 }
 
@@ -38,6 +39,19 @@ function ContainerList({ go }: { go: Go }) {
 
   const byId = useMemo(() => new Map<string, Stats>((stats.data?.stats ?? []).map(s => [s.id, s])), [stats.data]);
   const rows = useMemo(() => filterContainers(list.data?.containers ?? [], query, showStopped), [list.data, query, showStopped]);
+  // The selection is by id, so the polling refresh keeps it; only the visible rows count
+  const [picked, setPicked] = useState<ReadonlySet<string>>(new Set());
+  const selected = useMemo(() => rows.filter(c => picked.has(c.id)), [rows, picked]);
+  const toggle = (id: string, on: boolean) => setPicked(prev => {
+    const next = new Set(prev);
+    if (on) next.add(id); else next.delete(id);
+    return next;
+  });
+  const toggleAll = (on: boolean) => setPicked(prev => {
+    const next = new Set(prev);
+    for (const c of rows) { if (on) next.add(c.id); else next.delete(c.id); }
+    return next;
+  });
   const statsOf = (c: Container) => byId.get(c.id);
 
   if (list.loading && !list.data) return <SkeletonTable rows={6} columns={7} label={t('docker.loading')} />;
@@ -66,12 +80,28 @@ function ContainerList({ go }: { go: Go }) {
         <span className="text-xs text-subtle ml-auto">{t('docker.containerCount', { count: rows.length })}</span>
       </Toolbar>
       {list.error && <ErrorState compact title={t('docker.refreshFailed')} error={list.error} />}
+      <BulkBar selected={selected} onClear={() => setPicked(new Set())} onDone={list.refresh} />
       <DataTable
         data={rows}
         keyExtractor={c => c.id}
         defaultSort={{ key: 'name', direction: 'asc' }}
         emptyMessage={<EmptyState message={(list.data?.containers.length ?? 0) === 0 ? t('docker.noContainers') : t('docker.noMatch')} />}
         columns={[
+          ...(can.manage ? [{
+            key: 'select',
+            header: t('docker.bulk.header'),
+            className: 'w-10',
+            headerContent: (
+              <SelectCheckbox
+                label={t('docker.bulk.selectAll')}
+                checked={rows.length > 0 && selected.length === rows.length}
+                indeterminate={selected.length > 0 && selected.length < rows.length}
+                disabled={rows.length === 0}
+                onChange={toggleAll}
+              />
+            ),
+            render: (c: Container) => <SelectCheckbox label={t('docker.bulk.select', { name: c.name })} checked={picked.has(c.id)} onChange={on => toggle(c.id, on)} />,
+          }] : []),
           {
             key: 'name',
             header: t('docker.col.name'),
@@ -127,7 +157,7 @@ function ContainerList({ go }: { go: Go }) {
             key: 'actions',
             header: '',
             render: c => {
-              const { items, overflow } = controls(c);
+              const { items, overflow } = controls(c, go);
               return <RowActions label={t('docker.actionsFor', { name: c.name })} items={items} overflow={overflow} />;
             },
           },
