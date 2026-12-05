@@ -10,6 +10,8 @@ export interface DropdownMenuItem {
   /** `danger` for destructive actions. */
   tone?: 'default' | 'danger';
   disabled?: boolean;
+  /** Tooltip of the item; on a disabled item it is the reason it is disabled. */
+  title?: string;
 }
 
 /** A line between groups of items. */
@@ -153,6 +155,7 @@ export default function DropdownMenu({ items, children, label, align = 'start', 
                 ref={el => { itemRefs.current[at] = el; }}
                 type="button"
                 role="menuitem"
+                title={item.title}
                 tabIndex={at === active ? 0 : -1}
                 aria-disabled={item.disabled || undefined}
                 onClick={() => run(item)}

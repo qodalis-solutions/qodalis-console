@@ -1,5 +1,5 @@
 import { json, type FakeServer } from '@qodalis/console-kit/testing';
-import type { ComposeInfo, Container, ContainerSpec, Host, Image, Network, Operation, SpecAnswer, Stack, Stats, Volume } from '../api';
+import type { ComposeInfo, Container, ContainerSpec, Host, Image, Network, Operation, Registry, SpecAnswer, Stack, Stats, Volume } from '../api';
 
 export const container = (name: string, extra: Partial<Container> = {}): Container => ({
   id: `${name}0123456789abcdef0123456789abcdef0123456789abcdef0123456789ab`.slice(0, 64),
@@ -27,23 +27,38 @@ export const KEEP = container('keeper', { protected: true, ports: [] });
 export const IMAGES: Image[] = [
   { id: 'sha256:aaa', shortId: 'aaa111', tags: ['nginx:latest'], sizeBytes: 150 * 1024 * 1024, createdAt: '2026-12-01T10:00:00Z', containers: 1, dangling: false },
   { id: 'sha256:bbb', shortId: 'bbb222', tags: [], sizeBytes: 5 * 1024 * 1024, createdAt: '2026-11-01T10:00:00Z', containers: 0, dangling: true },
+  { id: 'sha256:ccc', shortId: 'ccc333', tags: ['redis:7'], sizeBytes: 110 * 1024 * 1024, createdAt: '2026-11-10T10:00:00Z', containers: 0, dangling: false },
 ];
 
 export const STACKS: Stack[] = [
-  { name: 'shop', state: 'partial', containers: 2, running: 2, services: ['web', 'db'], workingDir: '/srv/shop', configFiles: ['/srv/shop/compose.yaml'], composeFile: '/srv/shop/compose.yaml' },
+  { name: 'shop', state: 'partial', containers: 2, running: 2, services: ['web', 'db'], workingDir: '/srv/shop', configFiles: ['/srv/shop/compose.yaml'], composeFile: '/srv/shop/compose.yaml', editable: true },
 ];
 
-export const DOWN_STACK: Stack = { name: 'blog', state: 'down', containers: 0, running: 0, services: [], workingDir: null, configFiles: [], composeFile: '/srv/blog/compose.yaml' };
+export const DOWN_STACK: Stack = { name: 'blog', state: 'down', containers: 0, running: 0, services: [], workingDir: null, configFiles: [], composeFile: '/srv/blog/compose.yaml', editable: true };
+
+export const RUNNING_STACK: Stack = { name: 'api', state: 'running', containers: 2, running: 2, services: ['app', 'cache'], workingDir: '/srv/api', configFiles: ['/srv/api/compose.yaml'], composeFile: '/srv/api/compose.yaml', editable: true };
+export const PARTIAL_STACK: Stack = { name: 'mixed', state: 'partial', containers: 2, running: 1, services: ['web', 'worker'], workingDir: '/srv/mixed', configFiles: ['/srv/mixed/compose.yaml'], composeFile: '/srv/mixed/compose.yaml', editable: true };
+export const STOPPED_STACK: Stack = { name: 'batch', state: 'stopped', containers: 2, running: 0, services: ['job', 'db'], workingDir: '/srv/batch', configFiles: ['/srv/batch/compose.yaml'], composeFile: '/srv/batch/compose.yaml', editable: true };
+export const UNEDITABLE_STACK: Stack = {
+  name: 'x', state: 'running', containers: 1, running: 1, services: ['x'], workingDir: '/opt/x', configFiles: ['/opt/x/compose.yaml'], composeFile: null,
+  editable: false, reason: 'the compose file of stack x is outside the compose folders (composeRoots)',
+};
 
 export const COMPOSE: ComposeInfo = { available: true, version: '2.29.7', roots: ['/srv'], bindMounts: ['/srv'], allowPrivileged: false };
 
 export const VOLUMES: Volume[] = [
   { name: 'pgdata', driver: 'local', mountpoint: '/var/lib/docker/volumes/pgdata/_data', createdAt: '2026-11-20T10:00:00Z', labels: {}, stack: 'shop', inUse: true },
+  { name: 'scratch', driver: 'local', mountpoint: '/var/lib/docker/volumes/scratch/_data', createdAt: '2026-11-25T10:00:00Z', labels: {}, stack: null, inUse: false },
 ];
 
 export const NETWORKS: Network[] = [
   { id: 'n1', shortId: 'n1', name: 'bridge', driver: 'bridge', scope: 'local', internal: false, createdAt: null, subnets: ['172.17.0.0/16'], containers: 1, stack: null, builtin: true },
   { id: 'n2', shortId: 'n2', name: 'shop_default', driver: 'bridge', scope: 'local', internal: false, createdAt: '2026-11-20T10:00:00Z', subnets: ['172.20.0.0/16'], containers: 2, stack: 'shop', builtin: false },
+  { id: 'n3', shortId: 'n3', name: 'spare', driver: 'bridge', scope: 'local', internal: false, createdAt: '2026-11-26T10:00:00Z', subnets: ['172.21.0.0/16'], containers: 0, stack: null, builtin: false },
+];
+
+export const REGISTRIES: Registry[] = [
+  { server: 'ghcr.io', username: 'octo', addedBy: 'admin', addedAt: '2026-12-01T10:00:00Z', updatedAt: '2026-12-02T10:00:00Z' },
 ];
 
 export const operation = (extra: Partial<Operation> = {}): Operation => ({
@@ -88,6 +103,14 @@ export interface Options {
   operationById?: (id: string) => Operation;
   /** `GET /admin/containers/:name/spec`, by container name (default: the web spec, editable unless stack or protected) */
   specs?: Record<string, Partial<SpecAnswer>>;
+  /** `GET /admin/registries` (default: ghcr.io); the fake keeps the list across add, update and remove */
+  registries?: Registry[];
+  /** `POST` and `PUT /admin/registries` answer 400 `login to <server> failed: unauthorized` */
+  registryLoginFails?: boolean;
+  /** `POST /admin/registries/:server/test` answers `ok: false` */
+  registryTestFails?: boolean;
+  /** `GET /stacks/:name/logs` */
+  stackLogs?: Array<{ container: string; service: string; stream: 'stdout' | 'stderr'; time?: string; text: string }>;
   /** Route (`GET /containers`) → answer, tried before the defaults */
   override?: Record<string, (path: string, init?: RequestInit) => Response>;
 }
@@ -98,6 +121,7 @@ const LOCAL: Host = { name: 'local', endpoint: 'unix:///var/run/docker.sock', de
 export function dockerServer(options: Options = {}): { server: FakeServer; calls: Calls } {
   const containers = options.containers ?? [WEB, DB, OLD];
   const list: Calls['list'] = [];
+  const registries = [...(options.registries ?? REGISTRIES)];
   const server: FakeServer = (path, init) => {
     const url = new URL(path, 'http://server');
     const method = (init?.method ?? 'GET').toUpperCase();
@@ -129,8 +153,36 @@ export function dockerServer(options: Options = {}): { server: FakeServer; calls
       const c = find(decodeURIComponent(m[1]));
       if (!c) return json({ error: 'no such container' }, 404);
       const reason = c.protected ? `container ${c.name} is protected` : c.stack ? `container ${c.name} belongs to stack ${c.stack}; change the stack's compose file` : undefined;
-      return json({ host, spec: { ...WEB_SPEC, name: c.name }, stack: c.stack, editable: !reason, ...(reason ? { reason } : {}), ...options.specs?.[c.name] });
+      return json({ host, spec: { ...WEB_SPEC, name: c.name }, stack: c.stack, ...(c.stack ? { stackEditable: true } : {}), editable: !reason, ...(reason ? { reason } : {}), ...options.specs?.[c.name] });
     }
+    if (key === 'GET /admin/registries') return json({ registries: [...registries].sort((a, b) => a.server.localeCompare(b.server)) });
+    if (key === 'POST /admin/registries') {
+      const input = body as { server: string; username: string };
+      if (options.registryLoginFails) return json({ error: `login to ${input.server} failed: unauthorized` }, 400);
+      if (registries.some(r => r.server === input.server)) return json({ error: `registry ${input.server} already exists` }, 409);
+      const registry: Registry = { server: input.server, username: input.username, addedBy: 'admin', addedAt: '2026-12-05T10:00:00Z', updatedAt: '2026-12-05T10:00:00Z' };
+      registries.push(registry);
+      return json({ registry }, 201);
+    }
+    if ((m = route.match(/^\/admin\/registries\/([^/]+)\/test$/)) && method === 'POST') {
+      return options.registryTestFails ? json({ ok: false, message: 'unauthorized: incorrect username or password' }) : json({ ok: true, message: 'Login Succeeded' });
+    }
+    if ((m = route.match(/^\/admin\/registries\/([^/]+)$/)) && method === 'PUT') {
+      const server = decodeURIComponent(m[1]);
+      const at = registries.findIndex(r => r.server === server);
+      if (at === -1) return json({ error: `no such registry: ${server}` }, 404);
+      if (options.registryLoginFails) return json({ error: `login to ${server} failed: unauthorized` }, 400);
+      const input = body as { username?: string };
+      registries[at] = { ...registries[at], ...(input.username ? { username: input.username } : {}), updatedAt: '2026-12-05T11:00:00Z' };
+      return json({ registry: registries[at] });
+    }
+    if ((m = route.match(/^\/admin\/registries\/([^/]+)$/)) && method === 'DELETE') {
+      const server = decodeURIComponent(m[1]);
+      const at = registries.findIndex(r => r.server === server);
+      if (at !== -1) registries.splice(at, 1);
+      return json({ ok: true });
+    }
+    if ((m = route.match(/^\/admin\/networks\/([^/]+)\/(connect|disconnect)$/)) && method === 'POST') return json({ ok: true });
     if (key === 'POST /admin/containers') return json({ operation: containerOp() }, 202);
     if ((m = route.match(/^\/admin\/containers\/([^/]+)$/)) && method === 'PUT') return json({ operation: containerOp({ kind: 'container-update', title: `Update ${decodeURIComponent(m[1])}` }) }, 202);
     if ((m = route.match(/^\/admin\/containers\/([^/]+)$/)) && method === 'DELETE') return json({ ok: true });
@@ -144,6 +196,12 @@ export function dockerServer(options: Options = {}): { server: FakeServer; calls
     const stacks = options.stacks ?? STACKS;
     if (key === 'GET /compose') return json(options.compose ?? COMPOSE);
     if (key === 'GET /stacks') return json({ host, stacks });
+    if ((m = route.match(/^\/stacks\/([^/]+)\/logs$/)) && method === 'GET') {
+      return json({ host, lines: options.stackLogs ?? [
+        { container: 'web', service: 'web', stream: 'stdout', time: '2026-12-04T10:00:01.100Z', text: 'listening on :80' },
+        { container: 'db', service: 'db', stream: 'stderr', time: '2026-12-04T10:00:02.200Z', text: 'ready to accept connections' },
+      ] });
+    }
     if ((m = route.match(/^\/stacks\/([^/]+)$/)) && method === 'GET') {
       const stack = stacks.find(s => s.name === decodeURIComponent(m![1])) ?? stacks[0];
       return json({ host, stack, containers: stack.containers ? [WEB, DB] : [], composeFile: stack.composeFile ? { path: stack.composeFile, content: 'services:\n  web:\n    image: nginx\n' } : null });
@@ -159,9 +217,20 @@ export function dockerServer(options: Options = {}): { server: FakeServer; calls
     if ((m = route.match(/^\/stacks\/([^/]+)\/(start|stop|restart)$/))) return json({ ok: true, results: [{ container: 'web', ok: true }, { container: 'db', ok: true }] });
     if ((m = route.match(/^\/admin\/stacks\/([^/]+)\/down$/))) return json({ ok: true, removedContainers: ['web', 'db'], removedNetworks: ['shop_default'], errors: [] });
     if (key === 'GET /volumes') return json({ host, volumes: VOLUMES });
+    if ((m = route.match(/^\/volumes\/([^/]+)$/)) && method === 'GET') {
+      const volume = VOLUMES.find(v => v.name === decodeURIComponent(m![1]));
+      if (!volume) return json({ error: 'no such volume' }, 404);
+      return json({ host, volume, containers: volume.inUse ? [{ id: DB.id, name: DB.name }] : [] });
+    }
     if (key === 'POST /admin/volumes') return json({ volume: VOLUMES[0] }, 201);
     if ((m = route.match(/^\/admin\/volumes\/([^/]+)$/)) && method === 'DELETE') return json({ ok: true });
     if (key === 'GET /networks') return json({ host, networks: NETWORKS });
+    if ((m = route.match(/^\/networks\/([^/]+)$/)) && method === 'GET') {
+      const network = NETWORKS.find(n => n.id === decodeURIComponent(m![1]) || n.name === decodeURIComponent(m![1]));
+      if (!network) return json({ error: 'no such network' }, 404);
+      const attached = network.containers === 0 ? [] : [WEB, DB].slice(0, network.containers).map((c, i) => ({ id: c.id, name: c.name, ip: `172.20.0.${i + 2}` }));
+      return json({ host, network, containers: attached });
+    }
     if (key === 'POST /admin/networks') return json({ network: NETWORKS[1] }, 201);
     if ((m = route.match(/^\/admin\/networks\/([^/]+)$/)) && method === 'DELETE') return json({ ok: true });
     if (key === 'GET /info') return json({ host, version: '27.3.1', apiVersion: '1.47', os: 'Ubuntu 24.04', kernel: '6.8.0', arch: 'x86_64', cpus: 8, memoryBytes: 16 * 1024 ** 3, name: 'dockerhost', storageDriver: 'overlay2', rootDir: '/var/lib/docker', containers: { total: 3, running: 2, paused: 0, stopped: 1 }, images: 2 });

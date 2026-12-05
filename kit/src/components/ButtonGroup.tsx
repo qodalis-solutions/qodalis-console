@@ -19,6 +19,8 @@ export interface ButtonGroupItem {
   pressed?: boolean;
   /** Accessible name when it should say more than the label (e.g. "Revoke deploy-token"). */
   ariaLabel?: string;
+  /** Tooltip of the segment; wins over the label tooltip. On a disabled segment it is the reason it is disabled. */
+  title?: string;
 }
 
 /** When the labels are shown next to the icons; otherwise only the icon, with the label as tooltip and accessible name. */
@@ -76,7 +78,7 @@ export default function ButtonGroup({ items, label, labels = 'always', overflow 
             aria-busy={item.loading || undefined}
             aria-pressed={item.pressed}
             aria-label={item.ariaLabel ?? (labels === 'always' ? undefined : item.label)}
-            title={labels === 'always' ? undefined : item.label}
+            title={item.title ?? (labels === 'always' ? undefined : item.label)}
             className={`${SEGMENT} ${TONES[item.tone ?? 'default']} ${item.pressed ? 'bg-primary/15' : ''}`}
           >
             {item.loading ? <Spinner /> : item.icon && <span aria-hidden className="inline-flex">{item.icon}</span>}

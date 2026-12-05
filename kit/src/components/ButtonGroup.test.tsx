@@ -71,4 +71,18 @@ describe('ButtonGroup', () => {
     expect(screen.getByRole('button', { name: 'Pause' }).getAttribute('aria-pressed')).toBe('true');
     expect(screen.getByRole('button', { name: 'Clear' }).getAttribute('aria-pressed')).toBeNull();
   });
+
+  it('shows an item title as the segment tooltip, winning over the label tooltip', () => {
+    render(<ButtonGroup label="g" labels="never" items={[
+      { key: 'stop', label: 'Stop', onClick: () => {}, disabled: true, title: 'Nothing is running' },
+      { key: 'run', label: 'Run', onClick: () => {} },
+    ]} />);
+    expect(screen.getByRole('button', { name: 'Stop' }).getAttribute('title')).toBe('Nothing is running');
+    expect(screen.getByRole('button', { name: 'Run' }).getAttribute('title')).toBe('Run');
+  });
+
+  it('uses an item title even when the labels are always shown', () => {
+    render(<ButtonGroup label="g" items={[{ key: 'a', label: 'Remove', onClick: () => {}, disabled: true, title: 'Used by 2 containers' }]} />);
+    expect(screen.getByRole('button', { name: 'Remove' }).getAttribute('title')).toBe('Used by 2 containers');
+  });
 });
