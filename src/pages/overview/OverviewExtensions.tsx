@@ -1,7 +1,8 @@
 import { useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import { EXTENSION_SCOPE, SkeletonChartCard, SkeletonStatCard, type AttentionItem, type ConsoleExtensionInfo, type ConsoleOverview, type OverviewCard } from '@qodalis/console-kit';
 import ErrorBoundary from '../../components/ErrorBoundary';
-import { extensionTitle } from '../../components/navItems';
+import { extensionPath, extensionTitle } from '../../components/navItems';
+import ClickableCard from './ClickableCard';
 import { useI18n } from '../../i18n';
 import { useExtensionModulesState } from '../extension/useExtensionModules';
 import { useExtensionHost } from '../extension/useExtensionHost';
@@ -84,23 +85,32 @@ export function ExtensionCard({ module, card }: { module: OverviewModule; card: 
   }, [card, context, ready]);
 
   const label = extensionTitle(module.extension, locale);
+  const stat = card.size === 'stat';
   return (
     <ErrorBoundary label={label} resetKeys={[card]}>
       {error ? (
-        <div role="alert" className={`bg-surface border border-error/30 rounded-xl p-4 text-xs text-error ${card.size === 'stat' ? 'flex-1 min-w-[140px]' : card.size === 'full' ? 'lg:col-span-2' : ''}`}>
+        <div role="alert" className={`bg-surface border border-error/30 rounded-xl p-4 text-xs text-error ${card.size === 'full' ? 'lg:col-span-2' : ''}`}>
           {label}: {error}
         </div>
-      ) : (<>
-        {!mounted && (card.size === 'stat'
-          ? <SkeletonStatCard label={label} />
-          : <SkeletonChartCard height={120} label={label} className={card.size === 'full' ? 'lg:col-span-2' : ''} />)}
-        <div
-          ref={element}
-          className={card.size === 'stat' ? 'contents' : card.size === 'full' ? 'h-full lg:col-span-2' : 'h-full'}
-          data-extension-card={`${module.extension.id}:${card.id}`}
-          hidden={!mounted && card.size !== 'stat'}
-        />
-      </>)}
+      ) : (
+        // The whole card opens the module's page (its own buttons and links keep their clicks); a stat card's
+        // StatCard is a direct item of this wrapper (host and target are `contents`)
+        <ClickableCard
+          to={`${extensionPath(module.extension.id)}${card.path ?? ''}`}
+          label={label}
+          className={stat ? 'flex' : card.size === 'full' ? 'h-full lg:col-span-2' : 'h-full'}
+        >
+          {!mounted && (stat
+            ? <SkeletonStatCard label={label} />
+            : <SkeletonChartCard height={120} label={label} />)}
+          <div
+            ref={element}
+            className={stat ? 'contents' : 'h-full'}
+            data-extension-card={`${module.extension.id}:${card.id}`}
+            hidden={!mounted && !stat}
+          />
+        </ClickableCard>
+      )}
       {overlays}
     </ErrorBoundary>
   );

@@ -62,6 +62,7 @@ rename; admin plugin, behind the Console's sign-in and `admin:access`, like
 | `search` | optional path below the page ending where search text goes (`/?q=`): the command palette offers "Search <title> for …" and opens `/x/<id><search><text>` |
 | `source` | `marketplace` for a Console plugin installed from the plugin store (admin plugin); absent for built-in extensions |
 | `package` | optional, the npm package of an extension from the plugin store; the Console otherwise finds it by `id` in `GET /api/v1/qcli/console/marketplace/installed` |
+| `menu` | `false` when an administrator hid the page from the left menu (the "Show in the left menu" switch on the plugin's page, the `console` config provider's `navigation.hiddenPages`); absent otherwise. A hidden page leaves the sidebar and the drawer, and stays in the command palette, on the Plugins page, on the Overview and at its address. The Console reads the list again on `config:changed` for the `console` provider |
 
 Every extension is returned regardless of the caller's permissions (the list holds no secrets and the
 plugin's own API enforces access); the Console filters what it shows. Paths are returned as
@@ -199,9 +200,13 @@ The Plugins page's Store tab switches between **Console plugins** and **Server p
 A module registered with `widgets: ["overview"]` is loaded when the Overview opens; its `overview` export
 adds:
 
-- `cards`: `{ id, size, mount }` with `size` `stat` (the row of figures at the top, render a `StatCard`),
+- `cards`: `{ id, size, mount, path? }` with `size` `stat` (the row of figures at the top, render a `StatCard`),
   `half` (two per row on wide screens) or `full` (across). Each card is mounted with the module's context,
-  `path` `/`; its `navigate` opens the module's page (`navigate('/?at=…')` → `/x/<id>/?at=…`).
+  `path` `/`; its `navigate` opens the module's page (`navigate('/?at=…')` → `/x/<id>/?at=…`). A click anywhere
+  on a card opens the module's page (`/x/<id>`), plus the card's `path` when it declares one (relative to the
+  module's page, e.g. `/?tab=runs`); Enter on the focused card does the same, and Ctrl/Cmd+click or middle-click
+  opens a new tab. A click that starts on a button, link or input inside the card is the card's own and does not
+  navigate, so cards with their own navigation keep working. The stat cards sit in a grid of at most four columns.
 - `attention(context)`: `Promise<AttentionItem[]>`, `{ id, level: 'error' | 'warning', title, detail?, time?,
   path? }`, asked when the Overview opens and every minute; merged with the log's errors under "Needs
   attention" (errors first, then newest), each linking to `/x/<id><path>`.

@@ -28,6 +28,11 @@ export interface ConsoleExtensionInfo {
     source?: string;
     /** The npm package of a marketplace extension (`@acme/dashboard-kanban`); its settings are read with it. */
     package?: string;
+    /**
+     * `false`: left out of the sidebar and the drawer (an administrator hid it with the "Show in the left menu" switch
+     * of the plugin's page). The page stays in the command palette, on the Plugins page and at its address.
+     */
+    menu?: boolean;
 }
 
 /** The types a marketplace plugin's setting may have (no `secret`: a plugin running in the browser cannot keep one). */
@@ -146,6 +151,11 @@ export interface OverviewCard {
     id: string;
     size: OverviewCardSize;
     mount: ConsoleMount;
+    /**
+     * Where a click on the card goes, below the module's page (`/x/<id><path>`, e.g. `/?tab=runs`). Without it the
+     * card opens the module's page. Clicks on buttons and links inside the card are the card's own.
+     */
+    path?: string;
 }
 
 /** Something on the Overview's "Needs attention" list (a failing job, a database with problems). */
