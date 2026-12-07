@@ -2,6 +2,14 @@
 
 Notable changes to `@qodalis/console` (before the rename `@qodalis/cli-server-dashboard`), Qodalis Console, the admin UI of the Qodalis CLI servers.
 
+## Unreleased
+
+- **Overview**: the stat cards sit in a grid of at most four per row (two below 640 px, three from 640 px, four from 1280 px), skeletons included. Every card opens its page: Uptime the logs, Commands the commands, WS clients the events, and a module's card its page plus the card's `path`. Enter opens a focused card, Ctrl/Cmd+click and middle-click open a new tab, and clicks on buttons, links and inputs inside a card stay the card's own. Built-in cards whose page the user may not open are not clickable. Server information has a Plugins link.
+- **Plugin details**: the plugin's settings are on its page, the Config page's editor limited to the plugin's providers (save per section, diff, version conflicts, live refresh), with an "Open in Config" link; leaving with unsaved edits asks first. A "Show in the left menu" switch per Console page writes the `console` config provider's `navigation.hiddenPages` (needs `config:write`, and a server with the provider); hidden pages leave the sidebar and drawer, and stay in the command palette, on the Plugins page and at their address. The menu follows `config:changed` without a reload.
+- **Kit**: `ConsoleExtensionInfo.menu` (`false`: not in the menu) and `OverviewCard.path` (where a click on the card goes, below the module's page). docs/extensions.md describes both.
+- Weather: the condition icons cover every WMO condition text the servers send (with a test for each).
+- Internal: `ConfigEditor` (providers filter, `page` and `embedded` layouts) is the Config page's body.
+
 ## 1.0.0-beta.38
 
 - **Docker**: actions follow the state (a running stack or container offers Stop and Restart, not Start) and are on every list row, with a ⋯ menu for the rest, not only on the detail page; the actions column stays visible on the right. Containers have bulk start, stop, restart and remove.

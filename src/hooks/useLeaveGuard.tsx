@@ -1,7 +1,20 @@
-import { useContext, useEffect, useState, type ReactNode } from 'react';
+import { useContext, useEffect, useState, type ContextType, type ReactNode } from 'react';
 import { UNSAFE_NavigationContext } from 'react-router';
 import ConfirmDialog from '../components/ConfirmDialog';
 import { useI18n } from '../i18n';
+
+type Navigator = ContextType<typeof UNSAFE_NavigationContext>['navigator'];
+
+/** Holds the navigator's `push` and `replace` back into `hold`; the returned function puts them back. */
+function guardNavigator(navigator: Navigator, hold: (go: () => void) => void): () => void {
+  const { push, replace } = navigator;
+  navigator.push = (...args: Parameters<typeof push>) => hold(() => push.apply(navigator, args));
+  navigator.replace = (...args: Parameters<typeof replace>) => hold(() => replace.apply(navigator, args));
+  return () => {
+    navigator.push = push;
+    navigator.replace = replace;
+  };
+}
 
 /**
  * Asks before the user leaves a page with unsaved changes: closing or reloading the tab (the browser's own prompt) and
@@ -16,14 +29,11 @@ export function useLeaveGuard(dirty: boolean): ReactNode {
 
   useEffect(() => {
     if (!dirty) return;
-    const { push, replace } = navigator;
-    navigator.push = (...args: Parameters<typeof push>) => setPending(() => () => push.apply(navigator, args));
-    navigator.replace = (...args: Parameters<typeof replace>) => setPending(() => () => replace.apply(navigator, args));
+    const release = guardNavigator(navigator, go => setPending(() => go));
     const beforeUnload = (e: BeforeUnloadEvent) => e.preventDefault();
     window.addEventListener('beforeunload', beforeUnload);
     return () => {
-      navigator.push = push;
-      navigator.replace = replace;
+      release();
       window.removeEventListener('beforeunload', beforeUnload);
     };
   }, [dirty, navigator]);
