@@ -51,7 +51,7 @@ export default function CommandPalette() {
   const { t, locale } = useI18n();
   const navigate = useNavigate();
   const { extensions } = useExtensions();
-  const pageItems = useVisibleNavItems();
+  const pageItems = useVisibleNavItems({ includeHidden: true });
   const [themeChoice, setThemeChoice] = useThemeChoice();
   const [open, setOpen] = useState(false);
   const [query, setQuery] = useState('');

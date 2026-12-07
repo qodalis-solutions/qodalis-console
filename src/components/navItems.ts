@@ -80,8 +80,14 @@ export function accountExtensions(extensions: readonly ConsoleExtensionInfo[]): 
  * Console's own pages before extensions, in their listed and the server's order. Account-menu extensions are not
  * among them, nor are extensions an administrator hid from the menu (`menu: false`; the palette still lists them).
  */
-export function withExtensions(items: readonly NavItem[], extensions: readonly ConsoleExtensionInfo[], locale: string): NavItem[] {
-  const extra = extensions.filter(e => e.group !== ACCOUNT_GROUP && e.menu !== false).map((extension): NavItem => ({
+export function withExtensions(
+  items: readonly NavItem[],
+  extensions: readonly ConsoleExtensionInfo[],
+  locale: string,
+  /** Keep the extensions hidden from the menu (the command palette lists every page). */
+  includeHidden = false,
+): NavItem[] {
+  const extra = extensions.filter(e => e.group !== ACCOUNT_GROUP && (includeHidden || e.menu !== false)).map((extension): NavItem => ({
     path: extensionPath(extension.id),
     title: extensionTitle(extension, locale),
     icon: extension.icon ?? '◆',
