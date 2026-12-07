@@ -1,6 +1,6 @@
 {
   "name": "@qodalis/console-module-data-explorer",
-  "version": "1.0.0-beta.38",
+  "version": "1.0.0-beta.39",
   "description": "Data explorer page of Qodalis Console, the Qodalis CLI servers' admin UI: the server's data sources, a SQL editor with completion, templates, schemas and results. A Console extension the servers' data explorer plugins embed",
   "license": "MIT",
   "private": false,
@@ -37,7 +37,7 @@
     "@codemirror/state": "^6.7.6",
     "@codemirror/view": "^6.43.15",
     "@lezer/highlight": "^1.2.5",
-    "@qodalis/console-kit": "1.0.0-beta.38"
+    "@qodalis/console-kit": "1.0.0-beta.39"
   },
   "qodalis": {
     "serverPackages": {
