@@ -9,9 +9,11 @@ import Badge from '../../components/Badge';
 import { useApi } from '../../hooks/useApi';
 import { getInstalledPlugins, getPlugins, togglePlugin } from '../../api/plugins';
 import { getCommands } from '../../api/commands';
-import { getConfig } from '../../api/config';
+import { getConfig, updateConfigSection } from '../../api/config';
 import { serverMessage } from '../../api/auth';
 import { useExtensions } from '../../context/ExtensionsContext';
+import { useLeaveGuard } from '../../hooks/useLeaveGuard';
+import ConfigEditor from '../config/ConfigEditor';
 import { extensionTitle } from '../../components/navItems';
 import type { CommandDescriptor, ConfigProvider, InstalledPluginDto, PluginInfo } from '../../types';
 import { useI18n } from '../../i18n';
@@ -42,12 +44,15 @@ async function loadConfig(): Promise<ConfigProvider[]> {
 /** The text of a link to the Commands page filtered to one command. */
 const commandsLink = (command: string) => `/commands?q=${encodeURIComponent(command)}`;
 
-function Section({ title, hint, children }: { title: string; hint?: string; children: ReactNode }) {
+function Section({ title, hint, action, children }: { title: string; hint?: string; action?: ReactNode; children: ReactNode }) {
   return (
     <section>
-      <div className="mb-3">
-        <h3 className="text-sm font-semibold text-heading">{title}</h3>
-        {hint && <p className="text-xs text-subtle">{hint}</p>}
+      <div className="mb-3 flex items-start justify-between gap-3">
+        <div>
+          <h3 className="text-sm font-semibold text-heading">{title}</h3>
+          {hint && <p className="text-xs text-subtle">{hint}</p>}
+        </div>
+        {action}
       </div>
       {children}
     </section>
@@ -152,41 +157,45 @@ function CommandsTable({ commands }: { commands: CommandDescriptor[] }) {
   );
 }
 
-function PagesList({ pages }: { pages: ConsoleExtensionInfo[] }) {
+/** The Console's own config provider and section: `hiddenPages` lists the pages left out of the menu. */
+const CONSOLE_PROVIDER = 'console';
+const NAVIGATION_SECTION = 'navigation';
+
+/**
+ * The plugin's Console pages. With `menu` (the server has the `console` config provider), each page has a "Show in the
+ * left menu" switch; `canChange` is whether the user holds `config:write`.
+ */
+function PagesList({ pages, menu }: {
+  pages: ConsoleExtensionInfo[];
+  menu?: { canChange: boolean; onChange: (page: ConsoleExtensionInfo, show: boolean) => Promise<void> };
+}) {
   const { t, locale } = useI18n();
   return (
     <Section title={t('plugins.pagesTitle')} hint={t('plugins.pagesHint')}>
-      <ul className="flex flex-wrap gap-2">
+      <ul className={menu ? 'space-y-2' : 'flex flex-wrap gap-2'}>
         {pages.map(page => (
-          <li key={page.id}>
+          <li key={page.id} className={menu ? 'flex flex-wrap items-center justify-between gap-3 bg-surface border border-border rounded-lg px-3 py-2' : undefined}>
             <Link
               to={`/x/${page.id}`}
-              className="inline-flex items-center gap-2 px-3 py-2 text-sm bg-surface border border-border rounded-lg text-text hover:border-primary/50 focus:outline-none focus-visible:ring-2 focus-visible:ring-primary/60"
+              className={`inline-flex items-center gap-2 text-sm text-text focus:outline-none focus-visible:ring-2 focus-visible:ring-primary/60 ${
+                menu ? 'rounded hover:underline' : 'px-3 py-2 bg-surface border border-border rounded-lg hover:border-primary/50'
+              }`}
             >
               {page.icon && <span aria-hidden>{page.icon}</span>}
               {extensionTitle(page, locale)}
             </Link>
-          </li>
-        ))}
-      </ul>
-    </Section>
-  );
-}
-
-function ConfigLinks({ providers }: { providers: ConfigProvider[] }) {
-  const { t } = useI18n();
-  return (
-    <Section title={t('plugins.configTitle')} hint={t('plugins.configHint')}>
-      <ul className="flex flex-wrap gap-2">
-        {providers.map(provider => (
-          <li key={provider.id}>
-            <Link
-              to={`/config?provider=${encodeURIComponent(provider.id)}`}
-              className="inline-flex items-center gap-2 px-3 py-2 text-sm bg-surface border border-border rounded-lg text-text hover:border-primary/50 focus:outline-none focus-visible:ring-2 focus-visible:ring-primary/60"
-            >
-              {provider.title || provider.id}
-              <span className="text-xs text-subtle">{t('plugins.configSections', { count: provider.sections.length })}</span>
-            </Link>
+            {menu && (
+              <span className="inline-flex items-center gap-2 text-xs text-muted">
+                {t('plugins.showInMenu')}
+                <PluginToggle
+                  enabled={page.menu !== false}
+                  label={`${t('plugins.showInMenu')}: ${extensionTitle(page, locale)}`}
+                  disabled={!menu.canChange}
+                  title={menu.canChange ? undefined : t('plugins.menuNeedsWrite')}
+                  onToggle={() => menu.onChange(page, page.menu === false)}
+                />
+              </span>
+            )}
           </li>
         ))}
       </ul>
@@ -227,11 +236,14 @@ function EnabledBadge({ enabled }: { enabled: boolean }) {
  */
 export default function PluginDetailsPage() {
   const id = useParams().id ?? '';
-  const { t } = useI18n();
+  const { t, locale } = useI18n();
   const plugins = useApi(loadPlugins, []);
   const commands = useApi(getCommands, []);
   const config = useApi(loadConfig, []);
-  const { extensions } = useExtensions();
+  const { extensions, hasPermission, reload: reloadExtensions } = useExtensions();
+  const [dirty, setDirty] = useState(false);
+  const leaveDialog = useLeaveGuard(dirty);
+  const [menuNotice, setMenuNotice] = useState<{ kind: 'ok' | 'error'; text: string } | null>(null);
   const [toggleError, setToggleError] = useState<string | null>(null);
 
   const module = plugins.data?.modules.find(m => m.id === id);
@@ -246,6 +258,27 @@ export default function PluginDetailsPage() {
   const pages = key ? extensions.filter(e => pluginKey(e.id) === key) : [];
   // Its settings: the providers named like it, and the one a package declares (`settings`, a plugin added in code)
   const providers = key ? (config.data ?? []).filter(p => pluginKey(p.id) === key || (!!pkg?.settings && p.id === pkg.settings)) : [];
+
+  // The menu switch: only on a server with the `console` config provider (older servers have no switch)
+  const consoleSection = (config.data ?? []).find(p => p.id === CONSOLE_PROVIDER)?.sections.find(s => s.id === NAVIGATION_SECTION);
+  const hiddenPages = (() => {
+    const value = consoleSection?.entries.find(e => e.key === 'hiddenPages')?.value;
+    return Array.isArray(value) ? value.filter((v): v is string => typeof v === 'string') : [];
+  })();
+
+  async function changeMenu(page: ConsoleExtensionInfo, show: boolean) {
+    setMenuNotice(null);
+    const next = show ? hiddenPages.filter(id => id !== page.id) : [...new Set([...hiddenPages, page.id])];
+    try {
+      await updateConfigSection(CONSOLE_PROVIDER, NAVIGATION_SECTION, { hiddenPages: next }, consoleSection?.version);
+      setMenuNotice({ kind: 'ok', text: t(show ? 'plugins.menuShown' : 'plugins.menuHidden', { page: extensionTitle(page, locale) }) });
+    } catch (err) {
+      setMenuNotice({ kind: 'error', text: t('plugins.menuFailed', { message: serverMessage(err) }) });
+    }
+    // The switch follows the server either way (a conflict shows the newer list)
+    reloadExtensions();
+    config.refresh();
+  }
 
   function refetch() {
     plugins.refetch();
@@ -313,6 +346,7 @@ export default function PluginDetailsPage() {
   return (
     <div>
       {header}
+      {leaveDialog}
       <div className="p-4 sm:p-6 space-y-8">
         <div className="space-y-3">
           <Breadcrumb current={title} />
@@ -379,10 +413,30 @@ export default function PluginDetailsPage() {
         {deps && (deps.dependencies !== undefined || hasDeclarations(deps)) && <DependenciesSection plugin={deps} packages={plugins.data?.packages} />}
         {deps?.dependents !== undefined && <RequiredBySection dependents={deps.dependents} packages={plugins.data?.packages} />}
 
-        {pages.length > 0 && <PagesList pages={pages} />}
+        {pages.length > 0 && (
+          <PagesList pages={pages} menu={consoleSection ? { canChange: hasPermission('config:write'), onChange: changeMenu } : undefined} />
+        )}
+        {menuNotice && (
+          <p role={menuNotice.kind === 'error' ? 'alert' : 'status'} className={`text-xs ${menuNotice.kind === 'error' ? 'text-error' : 'text-success'}`}>{menuNotice.text}</p>
+        )}
 
         {config.loading && !config.data && <SkeletonText lines={2} label={t('plugins.loadingDetails')} />}
-        {providers.length > 0 && <ConfigLinks providers={providers} />}
+        {providers.length > 0 && (
+          <Section
+            title={t('plugins.configTitle')}
+            hint={t('plugins.configHint')}
+            action={
+              <Link
+                to={`/config?provider=${encodeURIComponent(providers[0].id)}`}
+                className="shrink-0 text-xs text-accent hover:underline rounded focus:outline-none focus-visible:ring-2 focus-visible:ring-primary/60"
+              >
+                {t('plugins.openInConfig')}
+              </Link>
+            }
+          >
+            <ConfigEditor key={id} layout="embedded" providers={providers.map(p => p.id)} onDirtyChange={setDirty} />
+          </Section>
+        )}
         {/* Said, not left out, once the settings could be read (none at all: not allowed, or a server without them) */}
         {providers.length === 0 && !!config.data?.length && (
           <Section title={t('plugins.configTitle')}>
