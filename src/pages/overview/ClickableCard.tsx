@@ -26,8 +26,15 @@ export default function ClickableCard({ to, label, className = '', children }: {
   };
   const openInTab = () => window.open(consoleUrl(to), '_blank', 'noopener');
 
+  // The click that ends a text selection made inside the card is not a click on it
+  const endsSelection = (card: HTMLElement) => {
+    const selection = window.getSelection?.();
+    if (!selection || selection.isCollapsed || selection.rangeCount === 0) return false;
+    return card.contains(selection.anchorNode) || card.contains(selection.focusNode);
+  };
+
   function onClick(e: MouseEvent<HTMLElement>) {
-    if (e.defaultPrevented || insideInteractive(e)) return;
+    if (e.defaultPrevented || insideInteractive(e) || endsSelection(e.currentTarget)) return;
     if (e.ctrlKey || e.metaKey) openInTab();
     else navigate(to!);
   }

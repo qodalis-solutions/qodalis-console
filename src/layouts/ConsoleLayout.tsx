@@ -48,7 +48,7 @@ function Layout() {
   const menuOpen = !desktop && openedOn === location.pathname;
   const closeMenu = () => setOpenedOn(null);
   // A page the user may not open (a direct visit) still has its title
-  const page = navItemFor(location.pathname, useVisibleNavItems()) ?? navItemFor(location.pathname, navItems);
+  const page = navItemFor(location.pathname, useVisibleNavItems({ includeHidden: true })) ?? navItemFor(location.pathname, navItems);
 
   return (
     <div className="flex min-h-screen">

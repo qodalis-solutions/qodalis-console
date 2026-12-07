@@ -1,7 +1,7 @@
 // @vitest-environment jsdom
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { act, cleanup, fireEvent, render, screen, waitFor, within } from '@testing-library/react';
-import { MemoryRouter } from 'react-router';
+import { Link, MemoryRouter, useLocation } from 'react-router';
 import ConfigPage from './ConfigPage';
 import { registerConfigEditor, type ConfigEditorProps } from './configEditors';
 import { I18nProvider } from '../../i18n';
@@ -985,5 +985,43 @@ describe('ConfigPage: where a value comes from (origin) and required settings', 
     expect(row('connectionString').querySelector('[data-required="missing"]')).toBeTruthy();
     expect((row('host').querySelector('[data-required]') as HTMLElement).textContent).toBe('Required');
     expect(row('schema').querySelector('[data-required]')).toBeNull();
+  });
+});
+
+describe('ConfigPage leave guard', () => {
+  function Where() {
+    return <div data-testid="where">{useLocation().pathname}</div>;
+  }
+  async function mountWithLink() {
+    render(
+      <I18nProvider>
+        <MemoryRouter initialEntries={['/config']}>
+          <WebSocketProvider><ConfigPage /></WebSocketProvider>
+          <Link to="/elsewhere">go elsewhere</Link>
+          <Where />
+        </MemoryRouter>
+      </I18nProvider>,
+    );
+    await screen.findByRole('heading', { name: 'Greeting' });
+  }
+
+  it('asks before leaving with unsaved edits, and leaves on confirmation', async () => {
+    await mountWithLink();
+    type('Greeting text', 'Hi');
+    fireEvent.click(screen.getByText('go elsewhere'));
+    expect(await screen.findByText('Leave without saving?')).toBeTruthy();
+    expect(screen.getByTestId('where').textContent).toBe('/config');
+    fireEvent.click(screen.getByRole('button', { name: 'Stay' }));
+    expect(screen.getByTestId('where').textContent).toBe('/config');
+    fireEvent.click(screen.getByText('go elsewhere'));
+    fireEvent.click(await screen.findByRole('button', { name: 'Leave' }));
+    await waitFor(() => expect(screen.getByTestId('where').textContent).toBe('/elsewhere'));
+  });
+
+  it('leaves at once when nothing was edited', async () => {
+    await mountWithLink();
+    fireEvent.click(screen.getByText('go elsewhere'));
+    await waitFor(() => expect(screen.getByTestId('where').textContent).toBe('/elsewhere'));
+    expect(screen.queryByText('Leave without saving?')).toBeNull();
   });
 });
