@@ -32,6 +32,7 @@ const jobsModule: ConsoleExtension = {
       {
         id: 'runs',
         size: 'full',
+        path: '/?tab=runs',
         mount: (el, ctx) => {
           const button = document.createElement('button');
           button.textContent = 'Runs chart';
@@ -133,6 +134,48 @@ describe('modules on the Overview', () => {
     await screen.findByText('Active jobs 3');
     await act(async () => fireEvent.click(await screen.findByText('Runs chart')));
     expect(where.path).toBe('/x/jobs/?at=123');
+  });
+
+  it("opens the module's page from a click anywhere on a card, plus the card's path", async () => {
+    renderWith(<Overview />);
+    await screen.findByText('Active jobs 3');
+    await act(async () => fireEvent.click(screen.getByText('Active jobs 3')));
+    expect(where.path).toBe('/x/jobs');
+    await act(async () => fireEvent.click(document.querySelector('[data-extension-card="jobs:count"]')!.parentElement!));
+    expect(where.path).toBe('/x/jobs');
+
+    const panel = screen.getAllByRole('link', { name: 'Jobs' })[1];
+    await act(async () => fireEvent.click(panel));
+    expect(where.path).toBe('/x/jobs/?tab=runs');
+  });
+
+  it('does not navigate twice when a click starts on a button inside the card', async () => {
+    renderWith(<Overview />);
+    await screen.findByText('Active jobs 3');
+    await act(async () => fireEvent.click(await screen.findByText('Runs chart')));
+    // The module's own navigate ran, the card's did not run after it
+    expect(where.path).toBe('/x/jobs/?at=123');
+  });
+
+  it('opens a card with Enter, and in a new tab with Ctrl/Cmd+click or middle-click', async () => {
+    const open = vi.spyOn(window, 'open').mockImplementation(() => null);
+    renderWith(<Overview />);
+    await screen.findByText('Active jobs 3');
+    const card = screen.getAllByRole('link', { name: 'Jobs' })[0];
+    expect(card.tabIndex).toBe(0);
+
+    await act(async () => fireEvent.keyDown(card, { key: 'Enter' }));
+    expect(where.path).toBe('/x/jobs');
+
+    where.path = '';
+    fireEvent.click(card, { ctrlKey: true });
+    fireEvent.click(card, { metaKey: true });
+    fireEvent.mouseUp(card, { button: 1 });
+    fireEvent(card, new MouseEvent('auxclick', { bubbles: true, button: 1 }));
+    expect(open).toHaveBeenCalledTimes(3);
+    expect(open).toHaveBeenCalledWith(`${window.location.origin}/qcli/admin/x/jobs`, '_blank', 'noopener');
+    expect(where.path).toBe('');
+    open.mockRestore();
   });
 
   it('lists the attention items, errors first, linking into the module', async () => {

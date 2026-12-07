@@ -65,6 +65,11 @@ export function ExtensionsProvider({ children }: { children: ReactNode }) {
 
   const subscribe = useOptionalWebSocket()?.subscribe;
   useEffect(() => (subscribe ? subscribeExtensionsChanged(subscribe, reload) : undefined), [subscribe, reload]);
+  // Hiding a page from the menu (config provider `console`) changes the list: the menu follows without a reload
+  useEffect(
+    () => subscribe?.('config:changed', event => { if (event.provider === 'console') reload(); }),
+    [subscribe, reload],
+  );
 
   useEffect(() => {
     let cancelled = false;

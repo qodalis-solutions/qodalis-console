@@ -18,7 +18,13 @@ import { systemMemoryNote } from './systemMemory';
 import { eventText } from '../events/eventSummary';
 import { extensionPath, extensionTitle } from '../../components/navItems';
 import { useVisibleNavItems } from '../../hooks/useVisibleNavItems';
+import ClickableCard from './ClickableCard';
 import { cardsOf, ExtensionCard, PendingModuleCards, useModuleAttention, useOverviewModulesState } from './OverviewExtensions';
+
+/**
+ * The stat cards: two per row below 640px, three from 640px, four from 1280px (never more).
+ */
+const STAT_GRID = 'grid grid-cols-2 sm:grid-cols-3 xl:grid-cols-4 gap-4';
 
 /** Minutes of resource history the page can show. */
 const HISTORY_RANGES = [60, 360, 1440] as const;
@@ -56,7 +62,10 @@ export default function OverviewPage() {
   const sampleTimes = history?.samples.map(s => Date.parse(s.timestamp)) ?? [];
 
   // Needs attention: what the modules report, and the latest errors in the log (when the user may open the logs page)
-  const canReadLogs = useVisibleNavItems().some(item => item.path === '/logs');
+  const visiblePaths = new Set(useVisibleNavItems().map(item => item.path));
+  const canReadLogs = visiblePaths.has('/logs');
+  // A built-in card opens its page only for a user who may open it (the sidebar's rules)
+  const opens = (path: string) => (visiblePaths.has(path) ? path : undefined);
   const { data: errorLogs, loading: errorLogsLoading } = useApi(
     () => (canReadLogs ? getLogs({ level: 'ERROR', limit: 5 }) : Promise.resolve(null)),
     [canReadLogs],
@@ -97,23 +106,29 @@ export default function OverviewPage() {
 
       <div className="p-4 sm:p-6 space-y-6">
         {/* Stat Cards */}
-        <div className="flex flex-wrap gap-4">
+        <div className={STAT_GRID}>
           {statusLoading && !status ? <SkeletonStatCards count={3} inRow /> : <>
-          <StatCard
-            label={t('overview.uptime')}
-            value={uptime}
-            sub={status ? t('overview.since', { date: formatDate(status.startedAt) }) : undefined}
-          />
-          <StatCard
-            label={t('nav.commands')}
-            value={commandCount}
-            sub={t('overview.registeredProcessors')}
-          />
-          <StatCard
-            label={t('overview.wsClients')}
-            value={wsClients}
-            sub={t('overview.activeConnections')}
-          />
+          <ClickableCard to={opens('/logs')} label={t('overview.uptime')} className="flex">
+            <StatCard
+              label={t('overview.uptime')}
+              value={uptime}
+              sub={status ? t('overview.since', { date: formatDate(status.startedAt) }) : undefined}
+            />
+          </ClickableCard>
+          <ClickableCard to={opens('/commands')} label={t('nav.commands')} className="flex">
+            <StatCard
+              label={t('nav.commands')}
+              value={commandCount}
+              sub={t('overview.registeredProcessors')}
+            />
+          </ClickableCard>
+          <ClickableCard to={opens('/events')} label={t('overview.wsClients')} className="flex">
+            <StatCard
+              label={t('overview.wsClients')}
+              value={wsClients}
+              sub={t('overview.activeConnections')}
+            />
+          </ClickableCard>
           </>}
           {cardsOf(modules, 'stat').map(({ module, card }) => (
             <ExtensionCard key={`${module.extension.id}:${card.id}`} module={module} card={card} />
@@ -126,6 +141,10 @@ export default function OverviewPage() {
         <div className="bg-surface border border-border rounded-xl p-5">
           <div className="flex flex-wrap items-center justify-between gap-2 mb-3">
             <h3 className="text-sm font-semibold text-heading">{t('overview.serverInfo')}</h3>
+            <div className="flex items-center gap-3">
+            <Link to="/plugins" className="text-xs text-accent hover:underline rounded focus:outline-none focus-visible:ring-2 focus-visible:ring-primary/60">
+              {t('nav.plugins')} <span aria-hidden>→</span>
+            </Link>
             {canRestart && (
               <button
                 type="button"
@@ -135,6 +154,7 @@ export default function OverviewPage() {
                 <span aria-hidden>⟳</span>{t('restart.restartServer')}
               </button>
             )}
+            </div>
           </div>
           {capsLoading && !caps ? (
             <SkeletonGroup className="grid grid-cols-1 sm:grid-cols-2 gap-x-8 gap-y-3.5 py-0.5">

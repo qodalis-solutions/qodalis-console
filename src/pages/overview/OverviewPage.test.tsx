@@ -1,7 +1,7 @@
 // @vitest-environment jsdom
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { act, cleanup, fireEvent, render, screen, waitFor, within } from '@testing-library/react';
-import { MemoryRouter } from 'react-router';
+import { MemoryRouter, useLocation } from 'react-router';
 import type { ConsoleExtension } from '@qodalis/console-kit';
 import OverviewPage from './OverviewPage';
 import { loadExtension } from '../extension/loadExtension';
@@ -74,13 +74,20 @@ afterEach(() => {
   vi.unstubAllGlobals();
 });
 
+const where = { path: '' };
+function LocationProbe() {
+  const { pathname } = useLocation();
+  where.path = pathname;
+  return null;
+}
+
 function renderOverview() {
   return render(
     <I18nProvider>
       <MemoryRouter initialEntries={['/']}>
         <AuthProvider>
           <ExtensionsProvider>
-            <WebSocketProvider><OverviewPage /></WebSocketProvider>
+            <WebSocketProvider><OverviewPage /><LocationProbe /></WebSocketProvider>
           </ExtensionsProvider>
         </AuthProvider>
       </MemoryRouter>
@@ -286,5 +293,51 @@ describe('Overview versions', () => {
     expect(row.textContent).toContain('Console');
     expect(row.textContent).toContain(__CONSOLE_VERSION__);
     expect(__CONSOLE_VERSION__).toMatch(/^\d+\.\d+\.\d+/);
+  });
+});
+
+describe('Overview cards', () => {
+  it('lays the stat cards, and their skeletons, out in a grid of at most four columns', async () => {
+    hold('/api/v1/qcli/status');
+    renderOverview();
+    const grid = () => document.querySelector('.grid-cols-2')!;
+    await waitFor(() => expect(grid()).toBeTruthy());
+    for (const el of [grid()]) {
+      expect(el.className).toContain('sm:grid-cols-3');
+      expect(el.className).toContain('xl:grid-cols-4');
+      expect(el.className).not.toMatch(/grid-cols-(5|6)/);
+    }
+    // The skeletons are items of the same grid
+    expect(grid().querySelectorAll('[role="status"]').length).toBeGreaterThan(0);
+    await act(async () => release('/api/v1/qcli/status', () => json(STATUS)));
+    expect(await screen.findByText('Uptime')).toBeTruthy();
+    expect(grid().children).toHaveLength(3);
+  });
+
+  it('opens the page of each built-in card', async () => {
+    renderOverview();
+    await screen.findByText('Uptime');
+    // Until the session is read the logs page is not known to be allowed
+    await waitFor(() => expect(screen.getByRole('link', { name: 'Uptime' })).toBeTruthy());
+    for (const [name, path] of [['Uptime', '/logs'], ['Commands', '/commands'], ['WS clients', '/events']] as const) {
+      await act(async () => fireEvent.click(screen.getByRole('link', { name })));
+      expect(where.path).toBe(path);
+    }
+  });
+
+  it('does not open a page the user may not open', async () => {
+    answers['/api/v1/qcli/sessions/current'] = () => json({ user: { id: 'u1', name: 'bob' }, permissions: ['admin:access'] });
+    renderOverview();
+    await screen.findByText('Uptime');
+    await waitFor(() => expect(screen.queryByRole('link', { name: 'Uptime' })).toBeNull());
+    expect(screen.getByRole('link', { name: 'Commands' })).toBeTruthy();
+    fireEvent.click(screen.getByText('Uptime'));
+    expect(where.path).not.toBe('/logs');
+  });
+
+  it('links the server information to the Plugins page', async () => {
+    renderOverview();
+    const link = await screen.findByRole('link', { name: /^Plugins/ });
+    expect(link.getAttribute('href')).toBe('/plugins');
   });
 });
