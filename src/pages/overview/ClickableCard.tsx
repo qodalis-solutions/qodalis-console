@@ -1,14 +1,9 @@
 import type { KeyboardEvent, MouseEvent, ReactNode } from 'react';
 import { useNavigate } from 'react-router';
+import { consoleUrl } from './consoleUrl';
 
 /** Elements of a card's own content that handle their clicks themselves. */
 const INTERACTIVE = 'a, button, input, select, textarea, [role="button"], [contenteditable]';
-
-/** The full address of a Console path (with the Console's base), for a new tab. */
-export function consoleUrl(path: string): string {
-  const base = import.meta.env.BASE_URL.replace(/\/+$/, '');
-  return `${window.location.origin}${base}${path}`;
-}
 
 /**
  * A card that opens a page when clicked anywhere, but not when the click starts in (or on) an interactive element of

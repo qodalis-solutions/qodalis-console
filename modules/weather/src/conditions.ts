@@ -1,4 +1,4 @@
-/** A symbol for wttr.in's condition text (`Partly cloudy`, `Light rain shower`, …); decorative only. */
+/** A symbol for the condition text (WMO weather codes as the server words them: `Partly cloudy`, `Light rain shower`, …); decorative only. */
 export function conditionIcon(condition: string | null | undefined): string {
   const text = (condition ?? '').toLowerCase();
   if (!text) return '🌡️';
@@ -6,6 +6,7 @@ export function conditionIcon(condition: string | null | undefined): string {
   if (/snow|sleet|blizzard|ice|hail/.test(text)) return '❄️';
   if (/rain|drizzle|shower/.test(text)) return '🌧️';
   if (/fog|mist|haze/.test(text)) return '🌫️';
+  if (/mainly clear/.test(text)) return '🌤️';
   if (/partly/.test(text)) return '⛅';
   if (/cloud|overcast/.test(text)) return '☁️';
   if (/sun|clear/.test(text)) return '☀️';

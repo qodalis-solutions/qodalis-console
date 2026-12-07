@@ -1,5 +1,6 @@
 // @vitest-environment jsdom
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { useEffect } from 'react';
 import { act, cleanup, fireEvent, render, screen, waitFor, within } from '@testing-library/react';
 import { MemoryRouter, useLocation } from 'react-router';
 import type { ConsoleExtension } from '@qodalis/console-kit';
@@ -77,7 +78,7 @@ afterEach(() => {
 const where = { path: '' };
 function LocationProbe() {
   const { pathname } = useLocation();
-  where.path = pathname;
+  useEffect(() => { where.path = pathname; }, [pathname]);
   return null;
 }
 

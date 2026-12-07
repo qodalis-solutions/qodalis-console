@@ -237,6 +237,23 @@ describe('helpers', () => {
     expect(conditionIcon(null)).toBe('🌡️');
   });
 
+  it('gives every WMO condition text of the server a fitting icon', () => {
+    const icons: Record<string, string> = {
+      'Clear': '☀️', 'Mainly clear': '🌤️', 'Partly cloudy': '⛅', 'Overcast': '☁️',
+      'Fog': '🌫️', 'Freezing fog': '🌫️',
+      'Light drizzle': '🌧️', 'Drizzle': '🌧️', 'Heavy drizzle': '🌧️', 'Light freezing drizzle': '🌧️', 'Freezing drizzle': '🌧️',
+      'Light rain': '🌧️', 'Rain': '🌧️', 'Heavy rain': '🌧️', 'Light freezing rain': '🌧️', 'Freezing rain': '🌧️',
+      'Light snow': '❄️', 'Snow': '❄️', 'Heavy snow': '❄️', 'Snow grains': '❄️',
+      'Light rain shower': '🌧️', 'Rain shower': '🌧️', 'Heavy rain shower': '🌧️',
+      'Light snow shower': '❄️', 'Heavy snow shower': '❄️',
+      'Thunderstorm': '⛈️', 'Thunderstorm with light hail': '⛈️', 'Thunderstorm with heavy hail': '⛈️',
+    };
+    expect(Object.keys(icons)).toHaveLength(28);
+    for (const [text, icon] of Object.entries(icons)) expect(conditionIcon(text), text).toBe(icon);
+    // The text is matched whatever its case
+    expect(conditionIcon('LIGHT RAIN')).toBe('🌧️');
+  });
+
   it('reads a forecast date as a local date', () => {
     const date = localDate('2026-12-03')!;
     expect([date.getFullYear(), date.getMonth(), date.getDate()]).toEqual([2026, 11, 3]);
