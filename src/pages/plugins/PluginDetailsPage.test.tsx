@@ -4,6 +4,9 @@ import { cleanup, fireEvent, render, screen, waitFor, within } from '@testing-li
 import { MemoryRouter, Route, Routes, useLocation } from 'react-router';
 import PluginDetailsPage from './PluginDetailsPage';
 import { I18nProvider } from '../../i18n';
+import { WebSocketProvider } from '../../context/WebSocketContext';
+import { setToken } from '../../api/client';
+import { FakeWebSocket } from '../../test/fakes';
 
 const ext = vi.hoisted(() => ({
   hidden: false,
@@ -115,15 +118,20 @@ function Location() {
   return <div data-testid="location">{pathname + search}</div>;
 }
 
-function renderAt(path: string) {
+function renderAt(path: string, withSocket = false) {
+  const page = (
+    <>
+      <Routes>
+        <Route path="/plugins/:id" element={<PluginDetailsPage />} />
+        <Route path="*" element={null} />
+      </Routes>
+      <Location />
+    </>
+  );
   return render(
     <I18nProvider>
       <MemoryRouter initialEntries={[path]}>
-        <Routes>
-          <Route path="/plugins/:id" element={<PluginDetailsPage />} />
-          <Route path="*" element={null} />
-        </Routes>
-        <Location />
+        {withSocket ? <WebSocketProvider>{page}</WebSocketProvider> : page}
       </MemoryRouter>
     </I18nProvider>,
   );
@@ -579,5 +587,104 @@ describe('PluginDetailsPage dependencies', () => {
     await screen.findByRole('heading', { name: 'Weather', level: 2 });
     expect(screen.queryByTestId('dependencies-section')).toBeNull();
     expect(screen.queryByTestId('required-by-section')).toBeNull();
+  });
+});
+
+describe('PluginDetailsPage menu switch: conflicts, saving and live refresh', () => {
+  const switchName = 'Show in the left menu: Weather map';
+  const consoleWith = (hidden: string[], version: string) => ({
+    ...CONFIG.providers[2],
+    sections: [section('navigation', [entry('hiddenPages', hidden, { type: 'string[]' })], version)],
+  });
+
+  it('on a 409 reads the current list and version and retries once', async () => {
+    const bodies: unknown[] = [];
+    stubServer((url, init) => {
+      if (url.endsWith('/config/console/navigation') && init?.method === 'PATCH') {
+        bodies.push(JSON.parse(String(init.body)));
+        return bodies.length === 1 ? json({ error: 'version conflict', version: 'v9' }, 409) : json({ requiresRestart: false });
+      }
+      if (url.endsWith('/config/console')) return json(consoleWith(['jobs'], 'v9'));
+      return undefined;
+    });
+    renderAt('/plugins/weather');
+    fireEvent.click(await screen.findByRole('switch', { name: switchName }));
+    expect((await screen.findByRole('status')).textContent).toContain('Weather map is hidden from the left menu.');
+    expect(bodies).toEqual([
+      { changes: { hiddenPages: ['weather'] }, version: 'v7' },
+      { changes: { hiddenPages: ['jobs', 'weather'] }, version: 'v9' },
+    ]);
+  });
+
+  it('says the conflict in words when the retry conflicts too, not the raw error', async () => {
+    stubServer((url, init) => {
+      if (url.endsWith('/config/console/navigation') && init?.method === 'PATCH') return json({ error: 'version conflict', version: 'v9' }, 409);
+      if (url.endsWith('/config/console')) return json(consoleWith([], 'v9'));
+      return undefined;
+    });
+    renderAt('/plugins/weather');
+    fireEvent.click(await screen.findByRole('switch', { name: switchName }));
+    const alert = (await screen.findByRole('alert')).textContent ?? '';
+    expect(alert).toContain('Someone saved this section first');
+    expect(alert).not.toContain('version conflict');
+  });
+
+  it('disables the menu switches while a change is being saved', async () => {
+    let finish!: (r: Response) => void;
+    stubServer((url, init) => (url.endsWith('/config/console/navigation') && init?.method === 'PATCH'
+      ? new Promise<Response>(resolve => { finish = resolve; }) as unknown as Response
+      : undefined));
+    renderAt('/plugins/weather');
+    const toggles = async () => screen.findAllByRole('switch', { name: /^Show in the left menu/ }) as Promise<HTMLButtonElement[]>;
+    expect((await toggles()).length).toBeGreaterThan(0);
+    fireEvent.click(await screen.findByRole('switch', { name: switchName }));
+    await waitFor(async () => expect((await toggles()).every(t => t.disabled)).toBe(true));
+    finish(json({ requiresRestart: false }));
+    await waitFor(async () => expect((await toggles()).every(t => !t.disabled)).toBe(true));
+  });
+
+  it('refreshes the settings on config:changed of the console provider', async () => {
+    const bodies: unknown[] = [];
+    let current = consoleWith([], 'v7');
+    stubServer((url, init) => {
+      if (url.endsWith('/config') && !init?.method) return json({ providers: [CONFIG.providers[0], CONFIG.providers[1], current] });
+      if (url.endsWith('/config/console/navigation') && init?.method === 'PATCH') {
+        bodies.push(JSON.parse(String(init.body)));
+        return json({ requiresRestart: false });
+      }
+      return undefined;
+    });
+    FakeWebSocket.install();
+    setToken('good-token');
+    renderAt('/plugins/weather', true);
+    const toggle = await screen.findByRole('switch', { name: switchName });
+    await waitFor(() => expect(FakeWebSocket.instances.length).toBeGreaterThan(0));
+    const socket = FakeWebSocket.instances[FakeWebSocket.instances.length - 1];
+    socket.open();
+
+    current = consoleWith(['jobs'], 'v8');
+    socket.emit({ type: 'config:changed', provider: 'console' });
+    await new Promise(r => setTimeout(r, 50));
+    fireEvent.click(toggle);
+    await waitFor(() => expect(bodies).toHaveLength(1));
+    expect(bodies).toEqual([{ changes: { hiddenPages: ['jobs', 'weather'] }, version: 'v8' }]);
+  });
+});
+
+describe('PluginDetailsPage: failed refreshes keep what was loaded', () => {
+  it('keeps the page and its editor, with an error notice, when the refetch fails', async () => {
+    let failing = false;
+    stubServer(url => {
+      if (failing && (url.endsWith('/config') || url.endsWith('/plugins'))) return json({ error: 'boom' }, 500);
+      return undefined;
+    });
+    renderAt('/plugins/weather');
+    const input = await screen.findByDisplayValue('London');
+    fireEvent.change(input, { target: { value: 'Paris' } });
+    failing = true;
+    fireEvent.click(screen.getByRole('button', { name: 'Refresh' }));
+    await waitFor(() => expect(screen.getAllByText(/boom/).length).toBeGreaterThan(0));
+    expect((screen.getByDisplayValue('Paris') as HTMLInputElement).value).toBe('Paris');
+    expect(screen.getByRole('heading', { name: 'Weather' })).toBeTruthy();
   });
 });

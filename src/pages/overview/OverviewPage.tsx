@@ -22,9 +22,10 @@ import ClickableCard from './ClickableCard';
 import { cardsOf, ExtensionCard, PendingModuleCards, useModuleAttention, useOverviewModulesState } from './OverviewExtensions';
 
 /**
- * The stat cards: two per row below 640px, three from 640px, four from 1280px (never more).
+ * The stat cards: two per row below 640px, three from 640px, four from 1280px (never more). Their 140px minimum width
+ * is lifted here so cards and skeletons shrink with their column on very narrow screens.
  */
-const STAT_GRID = 'grid grid-cols-2 sm:grid-cols-3 xl:grid-cols-4 gap-4';
+const STAT_GRID = 'grid grid-cols-2 sm:grid-cols-3 xl:grid-cols-4 gap-4 [&_.min-w-\\[140px\\]]:min-w-0';
 
 /** Minutes of resource history the page can show. */
 const HISTORY_RANGES = [60, 360, 1440] as const;

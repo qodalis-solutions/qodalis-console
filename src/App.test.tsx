@@ -29,6 +29,11 @@ function renderApp(path = '/') {
   );
 }
 
+vi.mock('./pages/extension/loadExtension', async original => ({
+  ...(await original<typeof import('./pages/extension/loadExtension')>()),
+  loadExtension: async () => ({ mount: () => {} }),
+}));
+
 const sidebar = () => screen.getByRole('navigation');
 
 beforeEach(() => {
@@ -185,6 +190,16 @@ describe('navigation on small screens', () => {
     // Closed: hidden from assistive technology, so no dialog or navigation is exposed
     expect(screen.queryByRole('dialog')).toBeNull();
     expect(screen.queryByRole('navigation')).toBeNull();
+  });
+
+  it('keeps the title of a page hidden from the menu (menu: false) in the top bar', async () => {
+    stubScreenWidth(390);
+    installFakeServer({
+      routes: { '/api/v1/qcli/console/extensions': { extensions: [{ id: 'kanban', title: 'Kanban board', entry: '/k.js', menu: false }] } },
+    });
+    setToken('good-token');
+    renderApp('/x/kanban');
+    expect(await within(await screen.findByRole('banner')).findByText('Kanban board')).toBeTruthy();
   });
 
   it('opens a modal drawer with the pages in sections, locks the page scroll and moves focus into it', async () => {

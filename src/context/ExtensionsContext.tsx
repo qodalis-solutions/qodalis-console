@@ -34,6 +34,26 @@ const EMPTY: ExtensionsState = {
 
 const ExtensionsContext = createContext<ExtensionsState | null>(null);
 
+function sameValue(a: unknown, b: unknown): boolean {
+  if (a === b) return true;
+  if (typeof a !== 'object' || typeof b !== 'object' || !a || !b) return false;
+  if (Array.isArray(a) !== Array.isArray(b)) return false;
+  const ka = Object.keys(a);
+  const kb = Object.keys(b);
+  return ka.length === kb.length && ka.every(k => Object.prototype.hasOwnProperty.call(b, k) && sameValue((a as Record<string, unknown>)[k], (b as Record<string, unknown>)[k]));
+}
+
+/**
+ * The reloaded list with the previous object kept for every entry whose content is unchanged, so only changed entries
+ * get a new identity (an open plugin page or Overview card whose extension did not change does not remount). The
+ * previous array itself when nothing changed.
+ */
+export function mergeExtensions(prev: ConsoleExtensionInfo[], next: ConsoleExtensionInfo[]): ConsoleExtensionInfo[] {
+  const byId = new Map(prev.map(e => [e.id, e]));
+  const merged = next.map(e => { const old = byId.get(e.id); return old && sameValue(old, e) ? old : e; });
+  return merged.length === prev.length && merged.every((e, i) => e === prev[i]) ? prev : merged;
+}
+
 /** The extensions a user may open, in the server's order. */
 export function visibleExtensions(extensions: readonly ConsoleExtensionInfo[], permissions: readonly string[]): ConsoleExtensionInfo[] {
   return extensions.filter(e => !e.permission || cliHasPermission(permissions, e.permission));
@@ -58,7 +78,7 @@ export function ExtensionsProvider({ children }: { children: ReactNode }) {
   const reload = useCallback(() => {
     const request = ++reloads.current;
     getConsoleExtensions().then(
-      list => { if (request === reloads.current) setAll(list); },
+      list => { if (request === reloads.current) setAll(prev => mergeExtensions(prev, list)); },
       () => { /* the pages stay as they are until the next change */ },
     );
   }, []);

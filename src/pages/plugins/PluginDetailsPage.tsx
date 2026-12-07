@@ -1,4 +1,4 @@
-import { useState, type ReactNode } from 'react';
+import { useEffect, useState, type ReactNode } from 'react';
 import { Link, useParams } from 'react-router';
 import type { ConsoleExtensionInfo } from '@qodalis/console-kit';
 import {
@@ -9,7 +9,9 @@ import Badge from '../../components/Badge';
 import { useApi } from '../../hooks/useApi';
 import { getInstalledPlugins, getPlugins, togglePlugin } from '../../api/plugins';
 import { getCommands } from '../../api/commands';
-import { getConfig, updateConfigSection } from '../../api/config';
+import { ConfigConflictError, getConfig, getConfigProvider, updateConfigSection } from '../../api/config';
+import { ApiError } from '../../api/client';
+import { useOptionalWebSocket } from '../../context/WebSocketContext';
 import { serverMessage } from '../../api/auth';
 import { useExtensions } from '../../context/ExtensionsContext';
 import { useLeaveGuard } from '../../hooks/useLeaveGuard';
@@ -32,13 +34,28 @@ async function loadPlugins(): Promise<{ modules: PluginInfo[]; packages: Install
   return { modules: Array.isArray(modules) ? modules : [], packages };
 }
 
-/** The config providers, or none when the user may not read them or the server has none. */
+/**
+ * The config providers, or none when the user may not read them or the server has none (403, 404). Any other failure
+ * rejects, so a failed refetch keeps the providers read before (and the editor embedded below them).
+ */
 async function loadConfig(): Promise<ConfigProvider[]> {
   try {
     return await getConfig();
-  } catch {
-    return [];
+  } catch (err) {
+    if (err instanceof ApiError && (err.status === 403 || err.status === 404)) return [];
+    throw err;
   }
+}
+
+/** The hidden pages and the version of the Console's `navigation` section. */
+function navigationState(provider: ConfigProvider | undefined): { exists: boolean; hidden: string[]; version?: string | null } {
+  const section = provider?.sections.find(s => s.id === NAVIGATION_SECTION);
+  const value = section?.entries.find(e => e.key === 'hiddenPages')?.value;
+  return {
+    exists: !!section,
+    hidden: Array.isArray(value) ? (value as unknown[]).filter((v): v is string => typeof v === 'string') : [],
+    version: section?.version,
+  };
 }
 
 /** The text of a link to the Commands page filtered to one command. */
@@ -167,7 +184,7 @@ const NAVIGATION_SECTION = 'navigation';
  */
 function PagesList({ pages, menu }: {
   pages: ConsoleExtensionInfo[];
-  menu?: { canChange: boolean; onChange: (page: ConsoleExtensionInfo, show: boolean) => Promise<void> };
+  menu?: { canChange: boolean; saving: boolean; onChange: (page: ConsoleExtensionInfo, show: boolean) => Promise<void> };
 }) {
   const { t, locale } = useI18n();
   return (
@@ -190,7 +207,7 @@ function PagesList({ pages, menu }: {
                 <PluginToggle
                   enabled={page.menu !== false}
                   label={`${t('plugins.showInMenu')}: ${extensionTitle(page, locale)}`}
-                  disabled={!menu.canChange}
+                  disabled={!menu.canChange || menu.saving}
                   title={menu.canChange ? undefined : t('plugins.menuNeedsWrite')}
                   onToggle={() => menu.onChange(page, page.menu === false)}
                 />
@@ -260,20 +277,37 @@ export default function PluginDetailsPage() {
   const providers = key ? (config.data ?? []).filter(p => pluginKey(p.id) === key || (!!pkg?.settings && p.id === pkg.settings)) : [];
 
   // The menu switch: only on a server with the `console` config provider (older servers have no switch)
-  const consoleSection = (config.data ?? []).find(p => p.id === CONSOLE_PROVIDER)?.sections.find(s => s.id === NAVIGATION_SECTION);
-  const hiddenPages = (() => {
-    const value = consoleSection?.entries.find(e => e.key === 'hiddenPages')?.value;
-    return Array.isArray(value) ? value.filter((v): v is string => typeof v === 'string') : [];
-  })();
+  const navigation = navigationState((config.data ?? []).find(p => p.id === CONSOLE_PROVIDER));
+  const [savingMenu, setSavingMenu] = useState(false);
+
+  // The switches follow the Console section when someone else (or another tab) changes it
+  const subscribe = useOptionalWebSocket()?.subscribe;
+  const refreshConfig = config.refresh;
+  useEffect(
+    () => subscribe?.('config:changed', event => { if (event.provider === CONSOLE_PROVIDER) refreshConfig(); }),
+    [subscribe, refreshConfig],
+  );
 
   async function changeMenu(page: ConsoleExtensionInfo, show: boolean) {
+    if (savingMenu) return;
+    setSavingMenu(true);
     setMenuNotice(null);
-    const next = show ? hiddenPages.filter(id => id !== page.id) : [...new Set([...hiddenPages, page.id])];
+    const next = (hidden: string[]) => (show ? hidden.filter(id => id !== page.id) : [...new Set([...hidden, page.id])]);
     try {
-      await updateConfigSection(CONSOLE_PROVIDER, NAVIGATION_SECTION, { hiddenPages: next }, consoleSection?.version);
+      try {
+        await updateConfigSection(CONSOLE_PROVIDER, NAVIGATION_SECTION, { hiddenPages: next(navigation.hidden) }, navigation.version);
+      } catch (err) {
+        if (!(err instanceof ConfigConflictError)) throw err;
+        // The list changed since it was read: once more, from the current list and version
+        const fresh = navigationState(await getConfigProvider(CONSOLE_PROVIDER));
+        await updateConfigSection(CONSOLE_PROVIDER, NAVIGATION_SECTION, { hiddenPages: next(fresh.hidden) }, fresh.version);
+      }
       setMenuNotice({ kind: 'ok', text: t(show ? 'plugins.menuShown' : 'plugins.menuHidden', { page: extensionTitle(page, locale) }) });
     } catch (err) {
-      setMenuNotice({ kind: 'error', text: t('plugins.menuFailed', { message: serverMessage(err) }) });
+      const message = err instanceof ConfigConflictError ? t('config.conflict') : serverMessage(err);
+      setMenuNotice({ kind: 'error', text: t('plugins.menuFailed', { message }) });
+    } finally {
+      setSavingMenu(false);
     }
     // The switch follows the server either way (a conflict shows the newer list)
     reloadExtensions();
@@ -314,7 +348,7 @@ export default function PluginDetailsPage() {
     />
   );
 
-  if (plugins.error) {
+  if (plugins.error && !plugins.data) {
     return (
       <div>
         {header}
@@ -379,6 +413,9 @@ export default function PluginDetailsPage() {
               className="rounded-xl border border-warning/30 bg-warning/[0.06] px-4 py-3" />
           )}
           {toggleError && <ErrorState error={toggleError} title={t('plugins.manager')} compact />}
+          {/* A failed refresh keeps what was loaded; the failure is said above it */}
+          {plugins.error && <ErrorState error={plugins.error} onRetry={plugins.refetch} compact />}
+          {config.error && <ErrorState error={config.error} onRetry={config.refetch} compact />}
         </div>
 
         {module && (
@@ -414,7 +451,7 @@ export default function PluginDetailsPage() {
         {deps?.dependents !== undefined && <RequiredBySection dependents={deps.dependents} packages={plugins.data?.packages} />}
 
         {pages.length > 0 && (
-          <PagesList pages={pages} menu={consoleSection ? { canChange: hasPermission('config:write'), onChange: changeMenu } : undefined} />
+          <PagesList pages={pages} menu={navigation.exists ? { canChange: hasPermission('config:write'), saving: savingMenu, onChange: changeMenu } : undefined} />
         )}
         {menuNotice && (
           <p role={menuNotice.kind === 'error' ? 'alert' : 'status'} className={`text-xs ${menuNotice.kind === 'error' ? 'text-error' : 'text-success'}`}>{menuNotice.text}</p>

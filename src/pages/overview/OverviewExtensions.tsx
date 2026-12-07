@@ -39,6 +39,11 @@ export function PendingModuleCards({ count }: { count: number }) {
 }
 
 /** The cards of the given size, with their module, in the modules' order. */
+/** A card's path below its page: `runs` and `/runs` both give `/runs` (as the host's `navigate` does). */
+export function cardSubPath(path?: string): string {
+  return path ? (path.startsWith('/') ? path : `/${path}`) : '';
+}
+
 export function cardsOf(modules: readonly OverviewModule[], size: OverviewCard['size']) {
   return modules.flatMap(m => (m.overview.cards ?? []).filter(c => c.size === size).map(card => ({ module: m, card })));
 }
@@ -96,7 +101,7 @@ export function ExtensionCard({ module, card }: { module: OverviewModule; card: 
         // The whole card opens the module's page (its own buttons and links keep their clicks); a stat card's
         // StatCard is a direct item of this wrapper (host and target are `contents`)
         <ClickableCard
-          to={`${extensionPath(module.extension.id)}${card.path ?? ''}`}
+          to={`${extensionPath(module.extension.id)}${cardSubPath(card.path)}`}
           label={label}
           className={stat ? 'flex' : card.size === 'full' ? 'h-full lg:col-span-2' : 'h-full'}
         >

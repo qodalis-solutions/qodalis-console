@@ -4,7 +4,7 @@ import { useEffect } from 'react';
 import { act, cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react';
 import { MemoryRouter, useLocation } from 'react-router';
 import type { ConsoleExtension } from '@qodalis/console-kit';
-import { cardsOf, ExtensionCard, useModuleAttention, useOverviewModules } from './OverviewExtensions';
+import { cardsOf, cardSubPath, ExtensionCard, useModuleAttention, useOverviewModules } from './OverviewExtensions';
 import CommandPalette from '../../components/CommandPalette';
 import { loadExtension } from '../extension/loadExtension';
 import { AuthProvider } from '../../context/AuthContext';
@@ -204,5 +204,16 @@ describe('modules in the command palette', () => {
 
     await act(async () => fireEvent.click(screen.getByText('Fetch rates')));
     expect(where.path).toBe('/x/jobs/fetch-rates');
+  });
+});
+
+describe('cardSubPath', () => {
+  it("gives /runs for 'runs' and '/runs', and nothing without a path", () => {
+    expect(cardSubPath('runs')).toBe('/runs');
+    expect(cardSubPath('/runs')).toBe('/runs');
+    expect(cardSubPath('/?tab=runs')).toBe('/?tab=runs');
+    expect(cardSubPath('?tab=runs')).toBe('/?tab=runs');
+    expect(cardSubPath(undefined)).toBe('');
+    expect(cardSubPath('')).toBe('');
   });
 });

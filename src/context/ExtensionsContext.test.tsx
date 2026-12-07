@@ -7,6 +7,7 @@ import { I18nProvider } from '../i18n';
 import { setToken } from '../api/client';
 import { FakeWebSocket, installFakeServer, type FakeServer } from '../test/fakes';
 import { loadExtension } from '../pages/extension/loadExtension';
+import { mergeExtensions } from './ExtensionsContext';
 
 vi.mock('../pages/terminal/TerminalPage', () => ({ default: () => <div>embedded terminal</div> }));
 vi.mock('../pages/extension/loadExtension', async original => ({
@@ -242,5 +243,42 @@ describe('hiding a page from the menu (config:changed of the console provider)',
     const palette = within(await screen.findByRole('dialog')).getByRole('combobox');
     fireEvent.change(palette, { target: { value: 'kanban' } });
     expect(await screen.findByRole('option', { name: /Kanban/ })).toBeTruthy();
+  });
+});
+
+describe('mergeExtensions', () => {
+  it('keeps the previous object of every unchanged entry and the same array when nothing changed', () => {
+    const prev = [{ ...JOBS }, { ...KANBAN }] as never[];
+    const same = mergeExtensions(prev, [{ ...JOBS }, { ...KANBAN }] as never[]);
+    expect(same).toBe(prev);
+    const next = mergeExtensions(prev, [{ ...JOBS, menu: false }, { ...KANBAN }] as never[]);
+    expect(next).not.toBe(prev);
+    expect(next[0]).not.toBe(prev[0]);
+    expect(next[1]).toBe(prev[1]);
+  });
+
+  it('follows additions, removals and order', () => {
+    const prev = [{ ...JOBS }, { ...KANBAN }] as never[];
+    expect(mergeExtensions(prev, [{ ...KANBAN }] as never[])).toEqual([KANBAN]);
+    expect(mergeExtensions(prev, [{ ...KANBAN }, { ...JOBS }] as never[])[0]).toBe(prev[1]);
+  });
+});
+
+describe('config:changed of the console provider', () => {
+  it('replaces only the changed extension: an open page of another one is not mounted again', async () => {
+    server.routes[EXTENSIONS] = { extensions: [JOBS, KANBAN] };
+    const mount = vi.fn((el: HTMLElement) => { el.textContent = 'kanban board'; });
+    vi.mocked(loadExtension).mockResolvedValue({ mount });
+    renderApp('/x/kanban');
+    expect(await screen.findByText('kanban board')).toBeTruthy();
+    const socket = await openSocket();
+    expect(mount).toHaveBeenCalledTimes(1);
+
+    server.routes[EXTENSIONS] = { extensions: [{ ...JOBS, menu: false }, KANBAN] };
+    act(() => socket.emit({ type: 'config:changed', provider: 'console' }));
+    await waitFor(() => expect(extensionLoads()).toBe(2));
+    await new Promise(r => setTimeout(r, 30));
+    expect(mount).toHaveBeenCalledTimes(1);
+    expect(vi.mocked(loadExtension)).toHaveBeenCalledTimes(1);
   });
 });
