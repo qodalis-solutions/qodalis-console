@@ -5,14 +5,15 @@ import { navItems, permittedNavItems, withExtensions, type NavItem } from '../co
 
 /**
  * The Console's own pages the user may open (their `permission`, when set, is held; on a server without sessions
- * every one) with the extensions the user may open (plugins' pages, e.g. jobs, audit).
+ * every one) with the extensions the user may open (plugins' pages, e.g. jobs, audit). Pages an administrator hid from
+ * the menu (`menu: false`) are left out unless `includeHidden` (the command palette).
  */
-export function useVisibleNavItems(): NavItem[] {
+export function useVisibleNavItems({ includeHidden = false }: { includeHidden?: boolean } = {}): NavItem[] {
   const { extensions, permissions, loading } = useExtensions();
   const { locale } = useI18n();
   return useMemo(
     // Until the session is read, only the pages everyone may open: a gated link appears rather than vanishes
-    () => withExtensions(permittedNavItems(navItems, loading ? [] : permissions), extensions, locale),
-    [extensions, permissions, loading, locale],
+    () => withExtensions(permittedNavItems(navItems, loading ? [] : permissions), extensions, locale, includeHidden),
+    [extensions, permissions, loading, locale, includeHidden],
   );
 }

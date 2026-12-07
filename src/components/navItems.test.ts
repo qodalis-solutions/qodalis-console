@@ -52,6 +52,12 @@ describe('withExtensions', () => {
     expect(items.map(i => i.group)).toEqual([...items.map(i => i.group)].sort((x, y) => NAV_GROUPS.indexOf(x) - NAV_GROUPS.indexOf(y)));
   });
 
+  it('leaves out extensions hidden from the menu (menu: false), unless asked to keep them', () => {
+    const extensions = [ext('shown'), ext('hidden', { menu: false }), ext('explicit', { menu: true })];
+    expect(withExtensions([], extensions, 'en').map(i => i.path)).toEqual(['/x/shown', '/x/explicit']);
+    expect(withExtensions([], extensions, 'en', true).map(i => i.path)).toEqual(['/x/shown', '/x/hidden', '/x/explicit']);
+  });
+
   it('puts extensions without a group, or with system or access, under settings', () => {
     const items = withExtensions([], [ext('n'), ext('s', { group: 'system' }), ext('acc', { group: 'access' })], 'en');
     expect(items.map(i => i.group)).toEqual(['settings', 'settings', 'settings']);
