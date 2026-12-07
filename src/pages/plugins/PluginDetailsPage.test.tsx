@@ -5,17 +5,36 @@ import { MemoryRouter, Route, Routes, useLocation } from 'react-router';
 import PluginDetailsPage from './PluginDetailsPage';
 import { I18nProvider } from '../../i18n';
 
-vi.mock('../../context/ExtensionsContext', () => ({
-  useExtensions: () => ({
-    extensions: [
-      { id: 'weather', title: 'Weather map', titles: { de: 'Wetterkarte' }, icon: '🗺', entry: '/weather.js' },
-      { id: 'users', title: 'Users', entry: '/users.js' },
-      { id: 'jobs', title: 'Jobs', entry: '/jobs.js' },
-    ],
-    loading: false,
-    hasPermission: () => true,
-  }),
+const ext = vi.hoisted(() => ({
+  hidden: false,
+  canWrite: true,
+  reload: vi.fn(),
 }));
+
+vi.mock('../../context/ExtensionsContext', () => {
+  // Stable lists: the editor's module hooks re-run on every new array
+  const base = [
+    { id: 'weather', title: 'Weather map', titles: { de: 'Wetterkarte' }, icon: '🗺', entry: '/weather.js' },
+    { id: 'users', title: 'Users', entry: '/users.js' },
+    { id: 'jobs', title: 'Jobs', entry: '/jobs.js' },
+  ];
+  const hiddenList = base.map(e => (e.id === 'weather' ? { ...e, menu: false } : e));
+  const states = new Map<string, unknown>();
+  return {
+    useExtensions: () => {
+      const key = `${ext.hidden}:${ext.canWrite}`;
+      if (!states.has(key)) {
+        states.set(key, {
+          extensions: ext.hidden ? hiddenList : base,
+          loading: false,
+          hasPermission: (p: string) => p !== 'config:write' || ext.canWrite,
+          reload: ext.reload,
+        });
+      }
+      return states.get(key);
+    },
+  };
+});
 
 const MODULES = [
   { id: 'weather', name: 'Weather', version: '1.2.0', description: 'Weather commands', author: 'Nicolae Lupei', icon: '🌤', enabled: true, processorCount: 2, processors: ['weather', 'forecast'] },
@@ -39,10 +58,21 @@ const COMMANDS = [
   { command: 'echo', description: 'Echoes', module: 'demo' },
 ];
 
+const entry = (key: string, value: unknown, more: Record<string, unknown> = {}) => ({
+  key, label: key, description: '', type: 'string', value, default: null, source: 'default', mutable: true, requiresRestart: false, sensitive: false, ...more,
+});
+const section = (id: string, entries: unknown[] = [], version: string | null = '1') => ({
+  id, title: id.toUpperCase(), description: '', mutable: true, version, allowCustomKeys: false, entries,
+});
 const CONFIG = {
   providers: [
-    { id: 'weather', title: 'Weather', description: '', order: 1, writable: true, sections: [{ id: 'a' }, { id: 'b' }] },
-    { id: 'server', title: 'Server', description: '', order: 0, writable: true, sections: [{ id: 'a' }] },
+    { id: 'weather', title: 'Weather', description: '', order: 1, writable: true, sections: [
+      section('a', [entry('city', 'London', { label: 'City' })]), section('b', [entry('units', 'metric', { label: 'Units' })]),
+    ] },
+    { id: 'server', title: 'Server', description: '', order: 0, writable: true, sections: [section('a')] },
+    { id: 'console', title: 'Qodalis Console', description: '', order: 85, writable: true, sections: [
+      section('navigation', [entry('hiddenPages', [], { label: 'Pages hidden from the menu', type: 'string[]', default: [] })], 'v7'),
+    ] },
   ],
 };
 
@@ -67,6 +97,9 @@ function stubServer(override?: Handler) {
 }
 
 beforeEach(() => {
+  ext.hidden = false;
+  ext.canWrite = true;
+  ext.reload.mockClear();
   localStorage.clear();
   localStorage.setItem('qcli_admin_locale', 'en');
   stubServer();
@@ -97,7 +130,7 @@ function renderAt(path: string) {
 }
 
 const location = () => screen.getByTestId('location').textContent;
-const section = async (title: string) => (await screen.findByRole('heading', { name: title })).closest('section') as HTMLElement;
+const sectionOf = async (title: string) => (await screen.findByRole('heading', { name: title })).closest('section') as HTMLElement;
 
 describe('PluginDetailsPage of a command module', () => {
   it('shows the header: icon, name, version, author, description and state', async () => {
@@ -114,7 +147,7 @@ describe('PluginDetailsPage of a command module', () => {
 
   it("lists the module's commands with sub-commands and permissions, linking to the Commands page", async () => {
     renderAt('/plugins/weather');
-    const table = await section('Commands');
+    const table = await sectionOf('Commands');
     const weather = await within(table).findByRole('link', { name: /^weather$/ });
     expect(weather.getAttribute('href')).toBe('/commands?q=weather');
     expect(within(table).getByRole('link', { name: 'forecast' }).getAttribute('href')).toBe('/commands?q=forecast');
@@ -133,7 +166,7 @@ describe('PluginDetailsPage of a command module', () => {
   it('hides the permissions column when no command declares any', async () => {
     stubServer(url => (url.endsWith('/commands') ? json([{ command: 'weather', description: '', module: 'weather' }]) : undefined));
     renderAt('/plugins/weather');
-    await within(await section('Commands')).findByRole('link', { name: 'weather' });
+    await within(await sectionOf('Commands')).findByRole('link', { name: 'weather' });
     expect(screen.queryByText('Permissions')).toBeNull();
   });
 
@@ -148,11 +181,14 @@ describe('PluginDetailsPage of a command module', () => {
     expect(page.getAttribute('href')).toBe('/x/weather');
     expect(screen.queryByRole('link', { name: 'Users' })).toBeNull();
 
-    const config = await within(await section('Configuration')).findByRole('link');
-    expect(config.getAttribute('href')).toBe('/config?provider=weather');
-    expect(config.textContent).toContain('2 sections');
+    const configuration = await sectionOf('Configuration');
+    expect(within(configuration).getByRole('link', { name: 'Open in Config' }).getAttribute('href')).toBe('/config?provider=weather');
+    // The plugin's own settings, not the other providers'
+    expect(await within(configuration).findByText('City')).toBeTruthy();
+    expect(within(configuration).getByText('Units')).toBeTruthy();
+    expect(within(configuration).queryByText('Pages hidden from the menu')).toBeNull();
 
-    const pkg = within(await section('Package')).getByRole('link');
+    const pkg = within(await sectionOf('Package')).getByRole('link');
     expect(pkg.getAttribute('href')).toBe('/plugins/%40qodalis%2Fcli-server-plugin-weather');
     expect(pkg.textContent).toContain('@qodalis/cli-server-plugin-weather');
   });
@@ -196,12 +232,12 @@ describe('PluginDetailsPage of an installed package', () => {
     expect(within(card).queryByRole('switch')).toBeNull();
     expect(screen.getByText('Installed package')).toBeTruthy();
 
-    const modules = within(await section('Command modules')).getAllByRole('link');
+    const modules = within(await sectionOf('Command modules')).getAllByRole('link');
     expect(modules.map(l => l.getAttribute('href'))).toEqual(['/plugins/weather']);
     expect(modules[0].textContent).toContain('2 processors');
 
     expect(screen.getByRole('link', { name: /Weather map/ }).getAttribute('href')).toBe('/x/weather');
-    expect((await within(await section('Configuration')).findByRole('link')).getAttribute('href')).toBe('/config?provider=weather');
+    expect((await within(await sectionOf('Configuration')).findByRole('link')).getAttribute('href')).toBe('/config?provider=weather');
 
     fireEvent.click(modules[0]);
     expect(location()).toBe('/plugins/weather');
@@ -255,7 +291,7 @@ describe('PluginDetailsPage loading, errors and not found', () => {
   it('shows the commands failure in their section only', async () => {
     stubServer(url => (url.endsWith('/commands') ? json({ error: 'commands unavailable' }, 500) : undefined));
     renderAt('/plugins/weather');
-    expect((await within(await section('Commands')).findByRole('alert')).textContent).toContain('commands unavailable');
+    expect((await within(await sectionOf('Commands')).findByRole('alert')).textContent).toContain('commands unavailable');
     expect(screen.getByRole('heading', { name: 'Weather', level: 2 })).toBeTruthy();
   });
 });
@@ -296,7 +332,7 @@ describe('PluginDetailsPage long lists', () => {
       ? json([{ command: 'weather', description: 'Shows the weather', module: 'weather', requiredPermissions: PERMS, processors: SUBS.map(command => ({ command, description: '' })) }])
       : undefined);
     renderAt('/plugins/weather');
-    const table = await section('Commands');
+    const table = await sectionOf('Commands');
     const row = (await within(table).findByText('Shows the weather')).closest('tr')!;
 
     const subs = within(row).getByRole('list', { name: 'Sub-commands' });
@@ -313,6 +349,111 @@ describe('PluginDetailsPage long lists', () => {
   });
 });
 
+describe('PluginDetailsPage settings', () => {
+  it('saves a section of the plugin from its page', async () => {
+    const calls = stubServer((url, init) => (
+      url.endsWith('/config/weather/a') && init?.method === 'PATCH' ? json({ requiresRestart: false }) : undefined
+    ));
+    renderAt('/plugins/weather');
+    const input = await screen.findByDisplayValue('London');
+    fireEvent.change(input, { target: { value: 'Paris' } });
+    fireEvent.click(screen.getByRole('button', { name: 'Save (1)' }));
+    fireEvent.click(await screen.findByRole('button', { name: 'Save' }));
+    await waitFor(() => expect(calls).toContain('PATCH /api/v1/qcli/config/weather/a'));
+  });
+
+  it('asks before leaving with unsaved edits, and leaves on confirmation', async () => {
+    renderAt('/plugins/weather');
+    fireEvent.change(await screen.findByDisplayValue('London'), { target: { value: 'Paris' } });
+    fireEvent.click(screen.getByRole('link', { name: 'Open in Config' }));
+    expect(await screen.findByText('Leave without saving?')).toBeTruthy();
+    expect(location()).toBe('/plugins/weather');
+
+    fireEvent.click(screen.getByRole('button', { name: 'Stay' }));
+    expect(screen.queryByText('Leave without saving?')).toBeNull();
+    expect(location()).toBe('/plugins/weather');
+
+    fireEvent.click(screen.getByRole('link', { name: 'Open in Config' }));
+    fireEvent.click(await screen.findByRole('button', { name: 'Leave' }));
+    await waitFor(() => expect(location()).toBe('/config?provider=weather'));
+  });
+
+  it('leaves at once when nothing was edited', async () => {
+    renderAt('/plugins/weather');
+    await screen.findByDisplayValue('London');
+    fireEvent.click(screen.getByRole('link', { name: 'Open in Config' }));
+    await waitFor(() => expect(location()).toBe('/config?provider=weather'));
+  });
+});
+
+describe('PluginDetailsPage menu switch', () => {
+  const switchName = 'Show in the left menu: Weather map';
+
+  it('hides the page from the menu through the console provider, with the section version', async () => {
+    const bodies: unknown[] = [];
+    stubServer((url, init) => {
+      if (url.endsWith('/config/console/navigation') && init?.method === 'PATCH') {
+        bodies.push(JSON.parse(String(init.body)));
+        return json({ requiresRestart: false });
+      }
+      return undefined;
+    });
+    renderAt('/plugins/weather');
+    const toggle = await screen.findByRole('switch', { name: switchName });
+    expect(toggle.getAttribute('aria-checked')).toBe('true');
+    fireEvent.click(toggle);
+    expect((await screen.findByRole('status')).textContent).toContain('Weather map is hidden from the left menu.');
+    expect(bodies).toEqual([{ changes: { hiddenPages: ['weather'] }, version: 'v7' }]);
+    expect(ext.reload).toHaveBeenCalled();
+  });
+
+  it('shows a page that is hidden, taking it out of hiddenPages', async () => {
+    ext.hidden = true;
+    const bodies: unknown[] = [];
+    stubServer((url, init) => {
+      if (url.endsWith('/config')) {
+        return json({ providers: CONFIG.providers.map(p => (p.id === 'console'
+          ? { ...p, sections: [section('navigation', [entry('hiddenPages', ['weather', 'jobs'], { type: 'string[]' })], 'v8')] }
+          : p)) });
+      }
+      if (url.endsWith('/config/console/navigation') && init?.method === 'PATCH') {
+        bodies.push(JSON.parse(String(init.body)));
+        return json({ requiresRestart: false });
+      }
+      return undefined;
+    });
+    renderAt('/plugins/weather');
+    const toggle = await screen.findByRole('switch', { name: switchName });
+    expect(toggle.getAttribute('aria-checked')).toBe('false');
+    fireEvent.click(toggle);
+    expect((await screen.findByRole('status')).textContent).toContain('Weather map is shown in the left menu.');
+    expect(bodies).toEqual([{ changes: { hiddenPages: ['jobs'] }, version: 'v8' }]);
+  });
+
+  it("shows the server's error when the change is refused", async () => {
+    stubServer((url, init) => (url.endsWith('/config/console/navigation') && init?.method === 'PATCH' ? json({ error: 'too many pages' }, 500) : undefined));
+    renderAt('/plugins/weather');
+    fireEvent.click(await screen.findByRole('switch', { name: switchName }));
+    expect((await screen.findByRole('alert')).textContent).toContain('Could not change the menu: too many pages');
+  });
+
+  it('is disabled, with the reason, without config:write', async () => {
+    ext.canWrite = false;
+    renderAt('/plugins/weather');
+    const toggle = await screen.findByRole('switch', { name: switchName }) as HTMLButtonElement;
+    expect(toggle.disabled).toBe(true);
+    expect(toggle.title).toBe('Needs the config:write permission');
+  });
+
+  it('is not there on a server without the console provider', async () => {
+    stubServer(url => (url.endsWith('/config') ? json({ providers: CONFIG.providers.filter(p => p.id !== 'console') }) : undefined));
+    renderAt('/plugins/weather');
+    await screen.findByRole('link', { name: /Weather map/ });
+    await screen.findByDisplayValue('London');
+    expect(screen.queryByRole('switch', { name: switchName })).toBeNull();
+  });
+});
+
 describe('PluginDetailsPage: the settings of a plugin added in code', () => {
   it('links the provider the package declares (settings), whatever its name', async () => {
     stubServer(url => {
@@ -320,13 +461,13 @@ describe('PluginDetailsPage: the settings of a plugin added in code', () => {
         return json([...PACKAGES, { id: '@acme/cli-server-plugin-tickets', name: 'Tickets', version: '1.0.0', source: 'code', settings: 'helpdesk' }]);
       }
       if (url.endsWith('/config')) {
-        return json({ providers: [...CONFIG.providers, { id: 'helpdesk', title: 'Helpdesk', description: '', order: 2, writable: true, sections: [{ id: 'settings' }] }] });
+        return json({ providers: [...CONFIG.providers, { id: 'helpdesk', title: 'Helpdesk', description: '', order: 2, writable: true, sections: [section('settings', [entry('queue', 'support', { label: 'Queue' })])] }] });
       }
       return undefined;
     });
     renderAt('/plugins/%40acme%2Fcli-server-plugin-tickets');
-    const link = await screen.findByRole('link', { name: /Helpdesk/ });
-    expect(link.getAttribute('href')).toBe('/config?provider=helpdesk');
+    expect(await screen.findByText('Queue')).toBeTruthy();
+    expect(screen.getByRole('link', { name: 'Open in Config' }).getAttribute('href')).toBe('/config?provider=helpdesk');
     expect(screen.queryByTestId('no-settings')).toBeNull();
   });
 });
