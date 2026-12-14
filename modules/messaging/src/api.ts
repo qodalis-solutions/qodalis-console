@@ -182,13 +182,13 @@ export const saveTemplate = (api: ExtensionApi, t: Pick<Template, 'key' | 'chann
 export const resetTemplate = (api: ExtensionApi, t: Pick<Template, 'key' | 'channel' | 'language'>) => api.del<void>(templatePath(t));
 export const previewTemplate = (api: ExtensionApi, body: PreviewData) => api.post<Rendered>(`${API}/templates/preview`, body);
 export const testTemplate = (api: ExtensionApi, body: { key: string; channel: Channel; language: string; data: unknown; to: string }) =>
-  api.post<{ id: string }>(`${API}/templates/test`, body);
+  api.post<{ id: string; ids?: string[] }>(`${API}/templates/test`, body);
 
 export const getProviders = (api: ExtensionApi) => api.get<{ items: Provider[] }>(`${API}/providers`);
 export const createProvider = (api: ExtensionApi, body: ProviderInput) => api.post<Provider>(`${API}/providers`, body);
 export const updateProvider = (api: ExtensionApi, id: string, body: Partial<ProviderInput>) => api.put<Provider>(`${API}/providers/${enc(id)}`, body);
 export const deleteProvider = (api: ExtensionApi, id: string) => api.del<void>(`${API}/providers/${enc(id)}`);
-export const testProvider = (api: ExtensionApi, id: string) => api.post<{ ok?: boolean; message?: string }>(`${API}/providers/${enc(id)}/test`);
+export const testProvider = (api: ExtensionApi, id: string) => api.post<{ ok: boolean; error?: string }>(`${API}/providers/${enc(id)}/test`);
 
 export const getSuppressions = (api: ExtensionApi, query: { channel?: string; q?: string }) => {
   const params = new URLSearchParams();

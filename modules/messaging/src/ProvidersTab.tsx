@@ -1,7 +1,7 @@
 import { useState } from 'react';
 import { Badge, EmptyState, ErrorState, Modal, SkeletonTable, errorText, useApi, useAsync, useConfirm, useConsole } from '@qodalis/console-kit';
 import { CHANNELS, createProvider, deleteProvider, getProviders, testProvider, updateProvider, type Channel, type Provider } from './api';
-import { PROVIDER_TYPES, failoverOrder, isMasked, moveProvider, newProviderForm, nextPriority, providerFormFrom, providerInput, validateProvider, type ProviderForm } from './messagingView';
+import { PROVIDER_TYPES, endpointChanged, failoverOrder, isMasked, moveProvider, newProviderForm, nextPriority, providerFormFrom, providerInput, validateProvider, type ProviderForm } from './messagingView';
 import { useI18n, type MessageKey } from './i18n';
 import { BUTTON, CARD, Check, Field, INPUT, PRIMARY_BUTTON, TEXTAREA, Toolbar } from './ui';
 
@@ -38,7 +38,7 @@ export default function ProvidersTab() {
   const test = (p: Provider) =>
     run(`test:${p.id}`, async () => {
       const result = await testProvider(api, p.id);
-      if (result?.ok === false) notify(t('messaging.providers.testFailed', { id: p.id, message: result.message ?? '' }), 'error');
+      if (result && result.ok === false) notify(t('messaging.providers.testFailed', { id: p.id, message: result.error ?? '' }), 'error');
       else notify(t('messaging.providers.testOk', { id: p.id }), 'success');
     });
 
@@ -98,8 +98,8 @@ export default function ProvidersTab() {
                     <SettingsSummary provider={p} />
                   </div>
                   <div className="flex flex-wrap gap-2">
-                    <button type="button" className={BUTTON} aria-label={t('messaging.providers.moveUp', { id: p.id })} disabled={busy !== null || i === 0} onClick={() => void move(p, channel, -1)}>↑</button>
-                    <button type="button" className={BUTTON} aria-label={t('messaging.providers.moveDown', { id: p.id })} disabled={busy !== null || i === order.length - 1} onClick={() => void move(p, channel, 1)}>↓</button>
+                    <button type="button" className={BUTTON} aria-label={t('messaging.providers.moveUp', { id: p.id })} disabled={busy !== null || i === 0 || p.readOnly} onClick={() => void move(p, channel, -1)}>↑</button>
+                    <button type="button" className={BUTTON} aria-label={t('messaging.providers.moveDown', { id: p.id })} disabled={busy !== null || i === order.length - 1 || p.readOnly} onClick={() => void move(p, channel, 1)}>↓</button>
                     <button type="button" className={BUTTON} aria-label={`${t('messaging.providers.test')} ${p.id}`} disabled={busy !== null} onClick={() => void test(p)}>{t('messaging.providers.test')}</button>
                     {!p.readOnly && <button type="button" className={BUTTON} aria-label={`${t('messaging.edit')} ${p.id}`} disabled={busy !== null} onClick={() => setTarget({ kind: 'edit', provider: p })}>{t('messaging.edit')}</button>}
                     {!p.readOnly && <button type="button" className={`${BUTTON} text-error`} aria-label={`${t('messaging.delete')} ${p.id}`} disabled={busy !== null} onClick={() => remove(p)}>{t('messaging.delete')}</button>}
@@ -144,7 +144,8 @@ function ProviderDialog({ target, priority, onClose, onSaved }: { target: Target
   const [showErrors, setShowErrors] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [saving, setSaving] = useState(false);
-  const problems = validateProvider(form, !!editing);
+  const problems = validateProvider(form, !!editing, editing ?? undefined);
+  const resecret = !!editing && endpointChanged(form, editing);
   const spec = PROVIDER_TYPES[form.type];
   const set = (patch: Partial<ProviderForm>) => setForm(prev => ({ ...prev, ...patch }));
   const err = (key: string) => (showErrors && problems.includes(key) ? t('messaging.providers.invalid') : null);
@@ -203,12 +204,13 @@ function ProviderDialog({ target, priority, onClose, onSaved }: { target: Target
           </div>
           {err('channels') && <p role="alert" className="text-xs text-error">{t('messaging.providers.invalid')}</p>}
         </fieldset>
+        {resecret && <p role="status" data-testid="resecret" className="text-xs text-warning">{t('messaging.providers.endpointChanged')}</p>}
         {spec.fields.map(field => {
           const stored = editing?.settings?.[field.key];
           const placeholder = field.secret && editing && stored && isMasked(stored) ? `${String(stored)} · ${t('messaging.providers.keepSecret')}` : undefined;
           const label = t(`messaging.providers.field.${field.key}` as MessageKey);
           return (
-            <Field key={field.key} label={label} error={err(field.key)} hint={field.secret ? t('messaging.providers.secretHint') : undefined}>
+            <Field key={field.key} label={resecret && field.secret && stored ? `${label} *` : label} error={err(field.key)} hint={field.secret ? t('messaging.providers.secretHint') : undefined}>
               {field.type === 'select' ? (
                 <select value={form.settings[field.key] ?? ''} onChange={e => set({ settings: { ...form.settings, [field.key]: e.target.value } })} className={INPUT}>
                   <option value="">—</option>

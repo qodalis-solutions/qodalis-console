@@ -171,11 +171,13 @@ describe('Templates', () => {
     await renderPage('/?edit=content.comment.pending&editChannel=email&editLanguage=en');
     await screen.findByTestId('preview');
     fireEvent.change(screen.getByLabelText('Text'), { target: { value: 'line one\nHi {{#if vip}} never closed' } });
-    const alert = await screen.findByTestId('syntax-error');
-    expect(alert.textContent).toContain('Unclosed {{#if}}');
-    expect(alert.textContent).toContain('Line 2, column 4');
+    // The server names the field: the error is under the Text input, not in a banner
+    const inline = await screen.findByText(/Unclosed \{\{#if\}\}/);
+    expect(inline.textContent).toContain('Line 2, column 4');
+    expect(inline.closest('div')?.querySelector('textarea')).toBe(screen.getByLabelText('Text'));
+    expect(screen.queryByTestId('syntax-error')).toBeNull();
     fireEvent.change(screen.getByLabelText('Text'), { target: { value: 'fixed' } });
-    await waitFor(() => expect(screen.queryByTestId('syntax-error')).toBeNull());
+    await waitFor(() => expect(screen.queryByText(/Unclosed/)).toBeNull());
   });
 
   it('shows the position of a syntax error the save refuses', async () => {
@@ -188,6 +190,28 @@ describe('Templates', () => {
     const alert = await screen.findByTestId('syntax-error');
     expect(alert.textContent).toContain('Unknown filter');
     expect(alert.textContent).toContain('Line 1, column 8');
+  });
+
+  it('shows a save refusal under the subject when the server names it', async () => {
+    await renderPage('/?edit=content.comment.pending&editChannel=email&editLanguage=ro', {
+      onSaveTemplate: () => new Response(JSON.stringify({ error: 'Unknown filter', field: 'subject', position: 5, line: 1, column: 6 }), { status: 400, headers: { 'Content-Type': 'application/json' } }),
+    });
+    await screen.findByTestId('preview');
+    fireEvent.change(screen.getByLabelText('Subject'), { target: { value: 'x {{ a | nope }}' } });
+    fireEvent.click(screen.getByRole('button', { name: 'Save' }));
+    const inline = await screen.findByText(/Unknown filter/);
+    expect(inline.textContent).toContain('Line 1, column 6');
+    expect(inline.closest('div')?.querySelector('input')).toBe(screen.getByLabelText('Subject'));
+    expect(screen.queryByTestId('syntax-error')).toBeNull();
+  });
+
+  it('links every message a test send created when the server split it', async () => {
+    await renderPage('/?edit=alerts.rate&editChannel=push&editLanguage=en', { testIds: ['t1', 't2'] });
+    await screen.findByTestId('preview');
+    fireEvent.change(label('Send a test to'), { target: { value: 'tok1,tok2' } });
+    fireEvent.click(screen.getByRole('button', { name: 'Send test' }));
+    const list = await screen.findByTestId('test-ids');
+    expect(within(list).getAllByRole('link').map(a => a.getAttribute('href'))).toEqual([expect.stringContaining('?message=t1'), expect.stringContaining('?message=t2')]);
   });
 
   it('saves, resets a customised template after asking, and offers no reset for a default', async () => {
@@ -259,6 +283,32 @@ describe('Providers', () => {
     fireEvent.click(screen.getByRole('button', { name: 'Test smtp' }));
     await waitFor(() => expect(fake.state.notices.some(n => n.message === 'smtp: connection refused' && n.kind === 'error')).toBe(true));
     expect(calls(m, 'POST', '/providers/smtp/test')).toHaveLength(1);
+  });
+
+  it('moves a provider past one added in code by taking a priority next to it', async () => {
+    const m = await renderPage('/?tab=providers');
+    fireEvent.click(await screen.findByRole('button', { name: 'Move smtp down' }));
+    await waitFor(() => expect(calls(m, 'PUT', '/providers/smtp')).toHaveLength(1));
+    expect(calls(m, 'PUT', '/providers/smtp')[0].body).toEqual({ priority: 31 });
+    expect(calls(m, 'PUT', '/providers/capture')).toHaveLength(0);
+    // A provider added in code does not move itself
+    expect((screen.getByRole('button', { name: 'Move capture up' }) as HTMLButtonElement).disabled).toBe(true);
+  });
+
+  it('asks for the secrets again when an endpoint setting of the stored provider changes', async () => {
+    const m = await renderPage('/?tab=providers');
+    fireEvent.click(await screen.findByRole('button', { name: 'Edit smtp' }));
+    expect(screen.queryByTestId('resecret')).toBeNull();
+    fireEvent.change(label('Host'), { target: { value: 'other.example.com' } });
+    expect(screen.getByTestId('resecret').textContent).toContain('enter them again');
+    fireEvent.click(screen.getByRole('button', { name: 'Save' }));
+    expect(await screen.findAllByText('Check this field.')).toHaveLength(1);
+    expect(calls(m, 'PUT', '/providers/smtp')).toHaveLength(0);
+    fireEvent.change(label('Password *'), { target: { value: 'new-pw' } });
+    fireEvent.change(label('User'), { target: { value: '' } });
+    fireEvent.click(screen.getByRole('button', { name: 'Save' }));
+    await waitFor(() => expect(calls(m, 'PUT', '/providers/smtp')).toHaveLength(1));
+    expect(calls(m, 'PUT', '/providers/smtp')[0].body?.settings).toMatchObject({ host: 'other.example.com', password: 'new-pw', user: '' });
   });
 
   it('adds a provider: required fields first, then the secret goes in the request', async () => {

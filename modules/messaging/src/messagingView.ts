@@ -66,25 +66,31 @@ export function sampleData(...sources: (string | null | undefined)[]): Record<st
   return data;
 }
 
+export type TemplateField = 'subject' | 'text' | 'html';
+
 export interface SyntaxProblem {
   message: string;
+  /** The template field the error is in, when the server names it. */
+  field?: TemplateField;
   line?: number;
   column?: number;
 }
 
 /**
- * A template syntax error of a save or preview (400 `{ error, position, line, column }`): the line and column (1-based)
- * are used when the server sends them, otherwise the position (a 0-based offset) is turned into a line and column of
- * `source`.
+ * A template syntax error of a save or preview (400 `{ error, position, line, column, field }`): the line and column
+ * (1-based) are used when the server sends them, otherwise the position (a 0-based offset) is turned into a line and
+ * column of the named field of `source` (the text when none is named).
  */
-export function syntaxProblem(error: unknown, source?: string): SyntaxProblem | null {
-  const e = error as { status?: number; error?: string; message?: string; body?: { error?: string; position?: unknown; line?: unknown; column?: unknown } } | null;
+export function syntaxProblem(error: unknown, source?: string | Partial<Record<TemplateField, string>>): SyntaxProblem | null {
+  const e = error as { status?: number; error?: string; message?: string; body?: { error?: string; position?: unknown; line?: unknown; column?: unknown; field?: unknown } } | null;
   if (!e || e.status !== 400) return null;
   const body = e.body ?? {};
   const message = body.error ?? e.error ?? e.message ?? '';
-  if (typeof body.line === 'number') return { message, line: body.line, column: typeof body.column === 'number' ? body.column : 1 };
-  if (typeof body.position === 'number') return { message, ...lineColumn(source ?? '', body.position) };
-  return { message, line: undefined, column: undefined };
+  const field = body.field === 'subject' || body.field === 'text' || body.field === 'html' ? body.field : undefined;
+  const text = typeof source === 'string' ? source : (source?.[field ?? 'text'] ?? '');
+  if (typeof body.line === 'number') return { message, field, line: body.line, column: typeof body.column === 'number' ? body.column : 1 };
+  if (typeof body.position === 'number') return { message, field, ...lineColumn(text, body.position) };
+  return { message, field, line: undefined, column: undefined };
 }
 
 /** 1-based line and column of an offset in `text`. */
@@ -150,13 +156,27 @@ export function providerFormFrom(provider: Provider): ProviderForm {
   return { id: provider.id, type: provider.type, channels: provider.channels, enabled: provider.enabled, settings };
 }
 
+/** The settings that name where a provider connects: changing one makes the server drop the stored secrets. */
+export const ENDPOINT_KEYS = ['host', 'port', 'security', 'baseUrl', 'url'];
+
+/** Whether the form changes an endpoint setting of the stored provider (so its secrets must be entered again). */
+export function endpointChanged(form: ProviderForm, original: Provider): boolean {
+  return ENDPOINT_KEYS.some(key => {
+    if (!(PROVIDER_TYPES[original.type]?.fields ?? []).some(f => f.key === key)) return false;
+    const before = original.settings?.[key];
+    return (form.settings[key] ?? '').trim() !== (before === undefined || before === null ? '' : String(before));
+  });
+}
+
 /** What stops saving a provider form. */
-export function validateProvider(form: ProviderForm, editing: boolean): string[] {
+export function validateProvider(form: ProviderForm, editing: boolean, original?: Provider): string[] {
+  const resecret = !!original && endpointChanged(form, original);
   const problems: string[] = [];
-  if (!editing && !/^[a-z0-9][a-z0-9_-]{0,62}$/.test(form.id.trim())) problems.push('id');
+  if (!editing && !/^[A-Za-z0-9._-]{1,64}$/.test(form.id.trim())) problems.push('id');
   if (form.channels.length === 0) problems.push('channels');
   for (const field of PROVIDER_TYPES[form.type]?.fields ?? []) {
     if (field.required && !form.settings[field.key]?.trim() && !(editing && field.secret)) problems.push(field.key);
+    else if (resecret && field.secret && !form.settings[field.key]?.trim() && original?.settings?.[field.key]) problems.push(field.key);
     if (field.type === 'number' && form.settings[field.key]?.trim() && !/^\d+$/.test(form.settings[field.key].trim())) problems.push(field.key);
   }
   return problems;
@@ -170,7 +190,11 @@ export function providerInput(form: ProviderForm, priority: number, editing: boo
   const settings: Record<string, unknown> = {};
   for (const field of PROVIDER_TYPES[form.type]?.fields ?? []) {
     const text = form.settings[field.key]?.trim() ?? '';
-    if (!text) continue;
+    if (!text) {
+      // An emptied setting is cleared on an edit; an untouched secret is left out (the server keeps it)
+      if (editing && !field.secret) settings[field.key] = '';
+      continue;
+    }
     settings[field.key] = field.type === 'number' ? Number(text) : text;
   }
   const input: ProviderInput = { type: form.type, channels: form.channels, settings, priority, enabled: form.enabled };
@@ -185,7 +209,8 @@ export function failoverOrder(providers: readonly Provider[], channel: Channel):
 
 /**
  * Moves a provider one place in its channel's order: the new priorities of the two that swap places (equal
- * priorities are told apart), or none at the ends. Only code-free (editable) providers are rewritten by the caller.
+ * priorities are told apart), or none at the ends. A neighbour added in code cannot be rewritten, so the moved
+ * provider takes a priority just before or after it instead.
  */
 export function moveProvider(providers: readonly Provider[], id: string, channel: Channel, direction: -1 | 1): { id: string; priority: number }[] {
   const order = failoverOrder(providers, channel);
@@ -193,8 +218,9 @@ export function moveProvider(providers: readonly Provider[], id: string, channel
   const to = from + direction;
   if (from < 0 || to < 0 || to >= order.length) return [];
   const [a, b] = [order[from], order[to]];
+  if (b.readOnly) return [{ id: a.id, priority: b.priority + direction }];
   if (a.priority !== b.priority) return [{ id: a.id, priority: b.priority }, { id: b.id, priority: a.priority }];
-  return direction === -1 ? [{ id: a.id, priority: a.priority - 1 }] : [{ id: a.id, priority: a.priority + 1 }];
+  return [{ id: a.id, priority: a.priority + direction }];
 }
 
 /** The next priority for a new provider: after every existing one. */

@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useState } from 'react';
-import { Badge, ErrorState, SkeletonPage, errorText, useApi, useAsync, useConfirm, useConsole } from '@qodalis/console-kit';
+import { Badge, ErrorState, ExtensionLink, SkeletonPage, errorText, useApi, useAsync, useConfirm, useConsole } from '@qodalis/console-kit';
 import { previewTemplate, resetTemplate, saveTemplate, testTemplate, getTemplate, type Channel, type Rendered, type Template } from './api';
 import { parseJson, sampleData, syntaxProblem, type Abilities, type SyntaxProblem } from './messagingView';
 import { useI18n, type MessageKey } from './i18n';
@@ -33,8 +33,11 @@ function EditorBody({ template, can, onClose, reload }: { template: Template; ca
   const [previewError, setPreviewError] = useState<string | null>(null);
   const [testTo, setTestTo] = useState('');
   const [sending, setSending] = useState(false);
+  const [sentIds, setSentIds] = useState<string[]>([]);
   const dirty = source.subject !== (template.subject ?? '') || source.text !== (template.text ?? '') || source.html !== (template.html ?? '');
   const data = useMemo(() => parseJson(dataText), [dataText]);
+  const fieldProblem = (field: 'subject' | 'text' | 'html'): string | null =>
+    problem?.field === field ? `${problem.message}${problem.line !== undefined ? ` — ${t('messaging.editor.position', { line: problem.line, column: problem.column ?? 1 })}` : ''}` : null;
   const set = (k: keyof typeof source, v: string) => setSource(prev => ({ ...prev, [k]: v }));
 
   // The preview follows the text, 400 ms after typing stops; a syntax error shows with its position
@@ -51,7 +54,7 @@ function EditorBody({ template, can, onClose, reload }: { template: Template; ca
         setProblem(null);
       } catch (err) {
         if (!live) return;
-        const syntax = syntaxProblem(err, source.text);
+        const syntax = syntaxProblem(err, source);
         if (syntax) setProblem(syntax);
         else setPreviewError(errorText(err));
       }
@@ -69,7 +72,7 @@ function EditorBody({ template, can, onClose, reload }: { template: Template; ca
       notify(t('messaging.editor.saved'), 'success');
       reload();
     } catch (err) {
-      const syntax = syntaxProblem(err, source.text);
+      const syntax = syntaxProblem(err, source);
       if (syntax) setProblem(syntax);
       else notify(errorText(err), 'error');
     } finally {
@@ -99,7 +102,8 @@ function EditorBody({ template, can, onClose, reload }: { template: Template; ca
     if (!data.ok) return;
     setSending(true);
     try {
-      const { id } = await testTemplate(api, { ...ref, data: data.value, to: testTo.trim() });
+      const { id, ids } = await testTemplate(api, { ...ref, data: data.value, to: testTo.trim() });
+      setSentIds(ids && ids.length > 0 ? ids : [id]);
       notify(t('messaging.editor.testQueued', { id }), 'success');
     } catch (err) {
       notify(errorText(err), 'error');
@@ -122,7 +126,7 @@ function EditorBody({ template, can, onClose, reload }: { template: Template; ca
         </div>
       </div>
 
-      {problem && (
+      {problem && !problem.field && (
         <div role="alert" data-testid="syntax-error" className="rounded-xl border border-error/30 bg-error/[0.06] p-3 text-sm">
           <p className="font-medium text-error">{t('messaging.editor.syntaxError')}</p>
           <p className="text-text break-words">{problem.message}</p>
@@ -132,9 +136,9 @@ function EditorBody({ template, can, onClose, reload }: { template: Template; ca
 
       <div className="grid gap-4 lg:grid-cols-2">
         <div className="space-y-3 min-w-0">
-          {email && <Field label={t('messaging.editor.subject')}><input value={source.subject} onChange={e => set('subject', e.target.value)} className={INPUT} disabled={!can.manage} autoComplete="off" /></Field>}
-          <Field label={t('messaging.editor.text')}><textarea value={source.text} onChange={e => set('text', e.target.value)} rows={email ? 8 : 12} className={`${TEXTAREA} resize-y`} disabled={!can.manage} spellCheck={false} /></Field>
-          {email && <Field label={t('messaging.editor.html')}><textarea value={source.html} onChange={e => set('html', e.target.value)} rows={12} className={`${TEXTAREA} resize-y`} disabled={!can.manage} spellCheck={false} /></Field>}
+          {email && <Field label={t('messaging.editor.subject')} error={fieldProblem('subject')}><input value={source.subject} onChange={e => set('subject', e.target.value)} className={INPUT} disabled={!can.manage} autoComplete="off" /></Field>}
+          <Field label={t('messaging.editor.text')} error={fieldProblem('text')}><textarea value={source.text} onChange={e => set('text', e.target.value)} rows={email ? 8 : 12} className={`${TEXTAREA} resize-y`} disabled={!can.manage} spellCheck={false} /></Field>
+          {email && <Field label={t('messaging.editor.html')} error={fieldProblem('html')}><textarea value={source.html} onChange={e => set('html', e.target.value)} rows={12} className={`${TEXTAREA} resize-y`} disabled={!can.manage} spellCheck={false} /></Field>}
           <p className="text-xs text-subtle">{t('messaging.editor.syntaxHint')}</p>
         </div>
 
@@ -161,6 +165,13 @@ function EditorBody({ template, can, onClose, reload }: { template: Template; ca
                 <button type="button" className={BUTTON} disabled={sending || !testTo.trim() || !data.ok || dirty} onClick={() => void sendTest()}>{t('messaging.editor.sendTest')}</button>
               </div>
               {dirty && <p className="text-xs text-subtle">{t('messaging.editor.saveFirst')}</p>}
+              {sentIds.length > 0 && (
+                <ul className="text-xs space-y-1" data-testid="test-ids">
+                  {sentIds.map(id => (
+                    <li key={id}><ExtensionLink to={`/?message=${encodeURIComponent(id)}`} className="text-accent hover:underline">{t('messaging.editor.openMessage', { id })}</ExtensionLink></li>
+                  ))}
+                </ul>
+              )}
             </section>
           )}
         </div>
