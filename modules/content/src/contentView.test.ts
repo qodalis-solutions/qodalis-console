@@ -1,10 +1,10 @@
 import { describe, expect, it } from 'vitest';
 import { ApiError } from '@qodalis/console-kit';
 import {
-  abilities, bulkArticleActions, categoryTree, conflictKind, formFromArticle, fromLocalInput, inputFromForm, isDirty, moderationOrder, newForm, newSourceForm, parseList,
+  abilities, bulkArticleActions, categoryTree, conflictKind, formFromArticle, fromLocalInput, inputFromForm, isDirty, newForm, newSourceForm, parseList,
   rowsToTerms, settableStatuses, slugify, sourceInputFrom, toLocalInput, validateForm, validateSource,
 } from './contentView';
-import { article, comment, CATEGORIES } from './test/fixtures';
+import { article, CATEGORIES } from './test/fixtures';
 
 const can = (...permissions: string[]) => abilities(p => permissions.includes(p));
 
@@ -112,17 +112,6 @@ describe('categories', () => {
       { id: 'b', parentId: 'a', slug: 'b', name: 'B', position: 0, articleCount: 0 },
     ]);
     expect(tree.map(n => n.category.id).sort()).toEqual(['a', 'b', 'x']);
-  });
-});
-
-describe('moderation order', () => {
-  it('puts reported comments first, then the oldest', () => {
-    const ordered = moderationOrder([
-      comment('new', { createdAt: '2026-12-13T00:00:00Z' }),
-      comment('old', { createdAt: '2026-12-10T00:00:00Z' }),
-      comment('reported', { createdAt: '2026-12-12T00:00:00Z', reportCount: 2 }),
-    ]);
-    expect(ordered.map(c => c.id)).toEqual(['reported', 'old', 'new']);
   });
 });
 

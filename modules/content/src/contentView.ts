@@ -1,5 +1,5 @@
 import type {
-  Article, ArticleInput, ArticleKind, ArticleStatus, ArticleSummary, BulkArticleAction, Category, CommentsMode, AdminComment, Source, SourceInput, Terms,
+  Article, ArticleInput, ArticleKind, ArticleStatus, ArticleSummary, BulkArticleAction, Category, CommentsMode, Source, SourceInput, Terms,
 } from './api';
 
 /** What the viewer may do (the plugin's permissions; `*` holders pass `hasPermission` for every one). */
@@ -251,15 +251,6 @@ export const STATUS_VARIANT: Record<ArticleStatus, 'success' | 'warning' | 'erro
 
 export function statusTone(article: Pick<ArticleSummary, 'status'>) {
   return STATUS_VARIANT[article.status] ?? 'neutral';
-}
-
-/** The queue order: reported comments first, then the oldest waiting first. */
-export function moderationOrder(comments: readonly AdminComment[]): AdminComment[] {
-  return [...comments].sort((a, b) => {
-    const reported = Number(b.reportCount > 0) - Number(a.reportCount > 0);
-    if (reported) return reported;
-    return (a.createdAt ?? '').localeCompare(b.createdAt ?? '');
-  });
 }
 
 export interface SourceForm {
