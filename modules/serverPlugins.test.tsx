@@ -23,7 +23,7 @@ afterEach(() => {
 
 describe('official modules: their server plugin', () => {
   it('every module declares one', () => {
-    expect(names).toEqual(['audit', 'content', 'data-explorer', 'databases', 'docker', 'filesystem', 'jobs', 'tokens', 'users', 'weather']);
+    expect(names).toEqual(['audit', 'content', 'data-explorer', 'databases', 'docker', 'filesystem', 'jobs', 'messaging', 'tokens', 'users', 'weather']);
     for (const name of names) expect(REQUIREMENTS[`./${name}/src/serverPlugin.ts`]?.SERVER_PLUGIN, name).toBeTruthy();
   });
 
