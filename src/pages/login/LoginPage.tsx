@@ -1,4 +1,4 @@
-import { useState, type FormEvent, type ReactNode } from 'react';
+import { useState, type ReactNode } from 'react';
 import { Navigate, useNavigate } from 'react-router';
 import { useAuth } from '../../context/AuthContext';
 import { useI18n } from '../../i18n';
@@ -6,7 +6,11 @@ import AppLogo from '../../components/AppLogo';
 import { useAppName } from '../../hooks/useAppName';
 import { signInHref, signInLabel } from '../../api/signIn';
 import { changeOwnPassword, serverMessage } from '../../api/auth';
-import { Spinner } from '@qodalis/console-kit';
+import { FormField, Spinner, SubmitButton, useForm, type Rule } from '@qodalis/console-kit';
+
+/** Filled in, exactly as typed (a password of spaces counts). */
+const filled = (): Rule<string> => value => (value ? null : { key: 'formRequired' });
+const FIELD = '[&>label]:text-sm';
 
 export default function LoginPage() {
   const { user, loading, authMode } = useAuth();
@@ -93,12 +97,14 @@ function ExternalSignIn({ signInUrl }: { signInUrl: string | null }) {
   );
 }
 
-const INPUT = 'w-full px-3 py-2 rounded-lg bg-control border border-border text-heading placeholder-subtle focus:outline-none focus:border-primary';
+const INPUT = 'w-full px-3 py-2 rounded-lg bg-control border border-border text-heading placeholder-subtle focus:outline-none focus:border-primary aria-[invalid=true]:border-error/60';
+const SUBMIT = 'w-full py-2.5 rounded-lg bg-primary hover:bg-primary-hover text-on-primary font-medium transition-colors disabled:opacity-50 disabled:cursor-not-allowed';
 
 function PasswordSignIn() {
-  const [username, setUsername] = useState('');
-  const [password, setPassword] = useState('');
-  const [loading, setLoading] = useState(false);
+  const form = useForm({
+    initial: { username: '', password: '' },
+    rules: { username: filled(), password: filled() },
+  });
   const [error, setError] = useState('');
   // Signed in with a password that must be changed first: the new password step
   const [mustChange, setMustChange] = useState(false);
@@ -106,9 +112,7 @@ function PasswordSignIn() {
   const navigate = useNavigate();
   const { t } = useI18n();
 
-  const handleSubmit = async (e: FormEvent) => {
-    e.preventDefault();
-    setLoading(true);
+  const save = async ({ username, password }: { username: string; password: string }) => {
     setError('');
     try {
       const { passwordChangeRequired } = await login(username, password);
@@ -116,50 +120,36 @@ function PasswordSignIn() {
       else navigate('/');
     } catch {
       setError(t('login.invalidCredentials'));
-    } finally {
-      setLoading(false);
     }
   };
 
-  if (mustChange) return <NewPasswordStep username={username} currentPassword={password} />;
+  if (mustChange) return <NewPasswordStep username={form.values.username} currentPassword={form.values.password} />;
 
   return (
     <Card>
-      <form onSubmit={handleSubmit}>
+      <form id={form.formId} onSubmit={form.handleSubmit(save)} noValidate>
         {error && (
           <div className="mb-4 p-3 rounded-lg bg-error/10 border border-error/20 text-error text-sm">
             {error}
           </div>
         )}
 
-        <label htmlFor="login-username" className="block text-sm text-muted mb-1">{t('login.username')}</label>
-        <input
-          id="login-username"
-          type="text"
-          value={username}
-          onChange={e => setUsername(e.target.value)}
-          className="w-full mb-4 px-3 py-2 rounded-lg bg-control border border-border text-heading placeholder-subtle focus:outline-none focus:border-primary"
-          placeholder="root"
-          autoFocus
-        />
+        <FormField form={form} name="username" label={t('login.username')} className={`mb-4 ${FIELD}`}>
+          {p => <input {...p} type="text" className={INPUT} placeholder="root" autoFocus />}
+        </FormField>
 
-        <label htmlFor="login-password" className="block text-sm text-muted mb-1">{t('login.password')}</label>
-        <input
-          id="login-password"
-          type="password"
-          value={password}
-          onChange={e => setPassword(e.target.value)}
-          className="w-full mb-6 px-3 py-2 rounded-lg bg-control border border-border text-heading placeholder-subtle focus:outline-none focus:border-primary"
-          placeholder="••••••••"
-        />
+        <FormField form={form} name="password" label={t('login.password')} className={`mb-6 ${FIELD}`}>
+          {p => <input {...p} type="password" className={INPUT} placeholder="••••••••" />}
+        </FormField>
 
-        <button
-          type="submit"
-          disabled={loading || !username || !password}
-          className="w-full py-2.5 rounded-lg bg-primary hover:bg-primary-hover text-on-primary font-medium transition-colors disabled:opacity-50 disabled:cursor-not-allowed"
+        <SubmitButton
+          form={form}
+          labels={{ username: t('login.username'), password: t('login.password') }}
+          savingLabel={t('login.signingIn')}
+          className={SUBMIT}
         >
-          {loading ? t('login.signingIn') : t('login.signIn')}
-        </button>
+          {t('login.signIn')}
+        </SubmitButton>
       </form>
     </Card>
   );
@@ -173,20 +163,16 @@ function NewPasswordStep({ username, currentPassword }: { username: string; curr
   const { retry } = useAuth();
   const navigate = useNavigate();
   const { t } = useI18n();
-  const [next, setNext] = useState('');
-  const [confirm, setConfirm] = useState('');
-  const [busy, setBusy] = useState(false);
+  const form = useForm({
+    initial: { next: '', confirm: '' },
+    rules: {
+      next: [filled(), value => (value === currentPassword ? t('login.sameAsCurrent') : null)],
+      confirm: [filled(), (value, values) => (value !== values.next ? t('login.passwordsDiffer') : null)],
+    },
+  });
   const [error, setError] = useState('');
 
-  const mismatch = confirm.length > 0 && next !== confirm;
-  const handleSubmit = async (e: FormEvent) => {
-    e.preventDefault();
-    if (next !== confirm) return;
-    if (next === currentPassword) {
-      setError(t('login.sameAsCurrent'));
-      return;
-    }
-    setBusy(true);
+  const save = async ({ next }: { next: string; confirm: string }) => {
     setError('');
     try {
       await changeOwnPassword(username, currentPassword, next);
@@ -194,14 +180,12 @@ function NewPasswordStep({ username, currentPassword }: { username: string; curr
       else setError(t('login.signInAgain'));
     } catch (err) {
       setError(t('login.passwordChangeFailed', { message: serverMessage(err) }));
-    } finally {
-      setBusy(false);
     }
   };
 
   return (
     <Card>
-      <form onSubmit={handleSubmit}>
+      <form id={form.formId} onSubmit={form.handleSubmit(save)} noValidate>
         <h2 className="text-sm font-semibold text-heading mb-1">{t('login.newPasswordTitle')}</h2>
         <p className="text-sm text-muted mb-4">{t('login.newPasswordHint', { username })}</p>
         {error && (
@@ -210,36 +194,22 @@ function NewPasswordStep({ username, currentPassword }: { username: string; curr
           </div>
         )}
 
-        <label htmlFor="new-password" className="block text-sm text-muted mb-1">{t('login.newPassword')}</label>
-        <input
-          id="new-password"
-          type="password"
-          autoComplete="new-password"
-          value={next}
-          onChange={e => setNext(e.target.value)}
-          className={`${INPUT} mb-4`}
-          autoFocus
-        />
+        <FormField form={form} name="next" label={t('login.newPassword')} className={`mb-4 ${FIELD}`}>
+          {p => <input {...p} type="password" autoComplete="new-password" className={INPUT} autoFocus />}
+        </FormField>
 
-        <label htmlFor="confirm-password" className="block text-sm text-muted mb-1">{t('login.confirmPassword')}</label>
-        <input
-          id="confirm-password"
-          type="password"
-          autoComplete="new-password"
-          value={confirm}
-          onChange={e => setConfirm(e.target.value)}
-          aria-invalid={mismatch}
-          className={`${INPUT} ${mismatch ? 'mb-1' : 'mb-6'}`}
-        />
-        {mismatch && <p className="mb-5 text-xs text-error">{t('login.passwordsDiffer')}</p>}
+        <FormField form={form} name="confirm" label={t('login.confirmPassword')} className={`mb-6 ${FIELD}`}>
+          {p => <input {...p} type="password" autoComplete="new-password" className={INPUT} />}
+        </FormField>
 
-        <button
-          type="submit"
-          disabled={busy || !next || next !== confirm}
-          className="w-full py-2.5 rounded-lg bg-primary hover:bg-primary-hover text-on-primary font-medium transition-colors disabled:opacity-50 disabled:cursor-not-allowed"
+        <SubmitButton
+          form={form}
+          labels={{ next: t('login.newPassword'), confirm: t('login.confirmPassword') }}
+          savingLabel={t('login.settingPassword')}
+          className={SUBMIT}
         >
-          {busy ? t('login.settingPassword') : t('login.setPassword')}
-        </button>
+          {t('login.setPassword')}
+        </SubmitButton>
       </form>
     </Card>
   );
