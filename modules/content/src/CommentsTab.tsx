@@ -14,7 +14,7 @@ const STATUS_VARIANT: Record<CommentStatus, 'success' | 'warning' | 'error' | 'n
  * ones above the rest, bulk and per-comment approve, spam, delete and back to pending, a link to the article, and
  * `?for=<articleId>` for one article's comments.
  */
-export default function CommentsTab({ params, go }: { params: URLSearchParams; go: Go; can: Abilities }) {
+export default function CommentsTab({ params, go, onChanged }: { params: URLSearchParams; go: Go; can: Abilities; onChanged?: () => void }) {
   const { t, formatDate } = useI18n();
   const api = useApi();
   const { notify } = useConsole();
@@ -44,6 +44,7 @@ export default function CommentsTab({ params, go }: { params: URLSearchParams; g
       notify(t('content.bulk.done', { count: updated }), 'success');
       setPicked(new Set());
       list.refresh();
+      onChanged?.();
     } catch (err) {
       notify(errorText(err), 'error');
       throw err;

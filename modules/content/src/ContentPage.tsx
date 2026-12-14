@@ -68,9 +68,9 @@ export default function ContentPage() {
           />
         ) : (
           <div role="tabpanel" aria-labelledby={`tab-${tab}`}>
-            {tab === 'articles' && <ArticlesTab params={params} go={go} can={can} />}
+            {tab === 'articles' && <ArticlesTab params={params} go={go} can={can} onChanged={stats.refresh} />}
             {tab === 'sources' && <SourcesTab can={can} />}
-            {tab === 'comments' && <CommentsTab params={params} go={go} can={can} />}
+            {tab === 'comments' && <CommentsTab params={params} go={go} can={can} onChanged={stats.refresh} />}
             {tab === 'settings' && <SettingsTab />}
           </div>
         )}

@@ -63,6 +63,20 @@ describe('Articles', () => {
     await waitFor(() => expect(screen.queryByText('Title a2')).toBeNull());
   });
 
+  it('applies the language and tag filters after typing stops, not on every key', async () => {
+    const content = await renderPage();
+    await screen.findByText('Title a1');
+    const lists = () => content.calls.filter(c => c.path.includes('/articles?')).length;
+    const before = lists();
+    fireEvent.change(screen.getByRole('searchbox', { name: 'Tag' }), { target: { value: 'e' } });
+    fireEvent.change(screen.getByRole('searchbox', { name: 'Tag' }), { target: { value: 'ecb' } });
+    expect(lists()).toBe(before);
+    await waitFor(() => expect(content.calls.some(c => c.path.includes('tag=ecb'))).toBe(true));
+    expect(content.calls.some(c => c.path.includes('tag=e&') || c.path.endsWith('tag=e'))).toBe(false);
+    fireEvent.change(screen.getByRole('searchbox', { name: 'Language' }), { target: { value: 'ro' } });
+    await waitFor(() => expect(content.calls.some(c => c.path.includes('language=ro'))).toBe(true));
+  });
+
   it('searches the articles after typing stops', async () => {
     const content = await renderPage();
     await screen.findByText('Title a1');
@@ -78,7 +92,11 @@ describe('Articles', () => {
     const bar = screen.getByRole('toolbar', { name: 'Actions for the selected items' });
     expect(within(bar).getByText('2 selected')).toBeTruthy();
     fireEvent.click(within(bar).getByRole('button', { name: 'Archive' }));
+    const statsCalls = () => content.calls.filter(c => c.path.endsWith('/stats')).length;
+    const statsBefore = statsCalls();
     await waitFor(() => expect(posts(content, '/articles/bulk')[0]?.body).toEqual({ ids: ['a1', 'a2'], action: 'archive' }));
+    // The Comments (N) count and the status counts are fetched again
+    await waitFor(() => expect(statsCalls()).toBeGreaterThan(statsBefore + 1));
     await waitFor(() => expect(screen.queryByRole('toolbar', { name: 'Actions for the selected items' })).toBeNull());
   });
 
@@ -125,6 +143,47 @@ describe('Editor', () => {
     expect(body).toMatchObject({ kind: 'article', title: 'Rates outlook', body: '# Hi', tags: ['ecb', 'rates'], categories: ['c2'], terms: { countries: ['MD', 'RO'] }, status: 'draft' });
     expect(body).not.toHaveProperty('revision');
     expect(body).not.toHaveProperty('slug');
+    // The server's default applies until the person picks a comments mode
+    expect(body).not.toHaveProperty('commentsMode');
+  });
+
+  it('sends the comments mode once the person picks one', async () => {
+    const content = await renderPage('/?article=new');
+    await screen.findByTestId('article-editor');
+    fireEvent.change(label('Title'), { target: { value: 'T' } });
+    fireEvent.change(label('Comments'), { target: { value: 'closed' } });
+    fireEvent.click(screen.getByRole('button', { name: 'Save' }));
+    await waitFor(() => expect(posts(content, '/articles')).toHaveLength(1));
+    expect(posts(content, '/articles')[0].body).toMatchObject({ commentsMode: 'closed' });
+  });
+
+  it('shows a server 400 under the field it names, and in a banner for a field the editor has no input for', async () => {
+    let field = 'coverUrl';
+    await renderPage('/?article=a1', { onPut: () => json({ error: `bad ${field}`, field }, 400) });
+    await screen.findByTestId('article-editor');
+    fireEvent.click(screen.getByRole('button', { name: 'Save' }));
+    const inline = await screen.findByText('bad coverUrl');
+    expect(inline.closest('div')?.querySelector('input')).toBe(label('Cover image address'));
+    field = 'metaDescription';
+    fireEvent.click(screen.getByRole('button', { name: 'Save' }));
+    expect(await screen.findByText('bad metaDescription')).toBeTruthy();
+    field = 'revisionNotes';
+    fireEvent.click(screen.getByRole('button', { name: 'Save' }));
+    const banner = await screen.findByText('bad revisionNotes');
+    expect(banner.tagName).toBe('P');
+    expect(banner.closest('label')).toBeNull();
+  });
+
+  it('uses the article a save answers with: new revision in the header, no second GET', async () => {
+    const content = await renderPage('/?article=a1');
+    await screen.findByTestId('article-editor');
+    const gets = () => content.calls.filter(c => c.method === 'GET' && c.path.endsWith('/articles/a1')).length;
+    const before = gets();
+    fireEvent.change(label('Title'), { target: { value: 'Saved title' } });
+    fireEvent.click(screen.getByRole('button', { name: 'Save' }));
+    expect(await screen.findByText('revision 4')).toBeTruthy();
+    expect(label('Title').value).toBe('Saved title');
+    expect(gets()).toBe(before);
   });
 
   it('shows the markdown preview beside the text', async () => {
@@ -213,6 +272,8 @@ describe('Editor', () => {
     const dialog = await screen.findByRole('dialog');
     fireEvent.click(within(dialog).getByRole('button', { name: 'Restore' }));
     await waitFor(() => expect(posts(content, '/revisions/2/restore')).toHaveLength(1));
+    // The restored article is the state: revision 4, no second GET
+    expect(await screen.findByText('revision 4')).toBeTruthy();
   });
 
   it('hides Restore without content:publish, and makes the form read-only without content:write', async () => {
@@ -313,7 +374,9 @@ describe('Comments', () => {
   it('moderates one comment and a selection', async () => {
     const content = await renderPage('/?tab=comments', { comments });
     const rows = await screen.findAllByTestId('comment');
+    const statsBefore = content.calls.filter(c => c.path.endsWith('/stats')).length;
     fireEvent.click(within(rows[1]).getByRole('button', { name: 'Approve' }));
+    await waitFor(() => expect(content.calls.filter(c => c.path.endsWith('/stats')).length).toBeGreaterThan(statsBefore));
     await waitFor(() => expect(posts(content, '/comments/bulk')[0]?.body).toEqual({ ids: ['c1'], action: 'approve' }));
     fireEvent.click(screen.getByLabelText('Select all'));
     const bar = await screen.findByRole('toolbar', { name: 'Actions for the selected items' });

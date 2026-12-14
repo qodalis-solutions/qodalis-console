@@ -3,7 +3,7 @@ import { Badge, DataTable, EmptyState, ErrorState, Pagination, Select, SkeletonT
 import { ARTICLE_KINDS, ARTICLE_STATUSES, bulkArticles, getArticles, getCategories, getSources, getStats, type ArticleSummary, type BulkArticleAction } from './api';
 import { bulkArticleActions, categoryTree, statusTone, type Abilities } from './contentView';
 import { useI18n, type MessageKey } from './i18n';
-import { ACTIONS_COL, BUTTON, INPUT, MobileMeta, PRIMARY_BUTTON, RowActions, SelectCheckbox, Toolbar, Trunc } from './ui';
+import { ACTIONS_COL, BUTTON, INPUT, MobileMeta, PRIMARY_BUTTON, RowActions, SelectCheckbox, Toolbar, Trunc, useWide } from './ui';
 
 export type Go = (patch: Record<string, string | undefined>) => void;
 
@@ -12,7 +12,7 @@ const FILTER_KEYS = ['status', 'kind', 'language', 'category', 'tag', 'source', 
 const NONE = '—';
 
 /** A search box that applies its text to the page's query 300 ms after typing stops. */
-function SearchInput({ value, onApply, label, placeholder }: { value: string; onApply: (value: string) => void; label: string; placeholder: string }) {
+function SearchInput({ value, onApply, label, placeholder, className = 'sm:w-56' }: { value: string; onApply: (value: string) => void; label: string; placeholder: string; className?: string }) {
   const [text, setText] = useState(value);
   const [seen, setSeen] = useState(value);
   if (seen !== value) {
@@ -24,14 +24,14 @@ function SearchInput({ value, onApply, label, placeholder }: { value: string; on
     const timer = setTimeout(() => onApply(text), 300);
     return () => clearTimeout(timer);
   }, [text, value, onApply]);
-  return <input type="search" aria-label={label} placeholder={placeholder} value={text} onChange={e => setText(e.target.value)} className={`${INPUT} sm:w-56`} />;
+  return <input type="search" aria-label={label} placeholder={placeholder} value={text} onChange={e => setText(e.target.value)} className={`${INPUT} ${className}`} autoComplete="off" />;
 }
 
 /**
  * The Articles tab: the list with its filters in the URL (`?status=`, `?kind=`, `?language=`, `?category=`, `?tag=`,
  * `?source=`, `?q=`, `?sort=`), paged by the server, with bulk actions on the ticked rows.
  */
-export default function ArticlesTab({ params, go, can }: { params: URLSearchParams; go: Go; can: Abilities }) {
+export default function ArticlesTab({ params, go, can, onChanged }: { params: URLSearchParams; go: Go; can: Abilities; onChanged?: () => void }) {
   const { t, formatDate } = useI18n();
   const api = useApi();
   const { notify } = useConsole();
@@ -41,6 +41,8 @@ export default function ArticlesTab({ params, go, can }: { params: URLSearchPara
   const paging = usePaging('qcli_admin_content_page_size', filterKey);
   const [picked, setPicked] = useState<Set<string>>(new Set());
   const [busy, setBusy] = useState(false);
+  const wide = useWide();
+  const [filtersOpen, setFiltersOpen] = useState(false);
   const stats = useAsync(() => getStats(api), [api]);
   const categories = useAsync(() => getCategories(api), [api]);
   const sources = useAsync(async () => (can.sources ? (await getSources(api)).items : []), [api, can.sources]);
@@ -61,6 +63,8 @@ export default function ArticlesTab({ params, go, can }: { params: URLSearchPara
   const sourceName = (id: string | null) => (id ? sources.data?.find(s => s.id === id)?.name ?? id : '');
   const actions = bulkArticleActions(can);
   const filtered = FILTER_KEYS.some(k => k !== 'sort' && filters[k]);
+  /** Filters other than the search, which stays visible: the count on a phone's Filters button. */
+  const activeFilters = FILTER_KEYS.filter(k => k !== 'q' && filters[k]).length;
   const toggle = (id: string, on: boolean) => setPicked(prev => {
     const next = new Set(prev);
     if (on) next.add(id);
@@ -79,6 +83,7 @@ export default function ArticlesTab({ params, go, can }: { params: URLSearchPara
         setPicked(new Set());
         list.refresh();
         stats.refresh();
+        onChanged?.();
       } catch (err) {
         notify(errorText(err), 'error');
         throw err;
@@ -104,23 +109,32 @@ export default function ArticlesTab({ params, go, can }: { params: URLSearchPara
       <Toolbar>
         {can.write && <button type="button" className={PRIMARY_BUTTON} onClick={() => go({ article: 'new' })}>{t('content.articles.new')}</button>}
         <SearchInput value={filters.q} onApply={v => set('q', v)} label={t('content.filter.search')} placeholder={t('content.filter.search')} />
-        <Select<string> label={t('content.filter.status')} placeholder={t('content.filter.status')} value={filters.status || null} onChange={v => set('status', v)} onClear={() => set('status', '')}
-          options={ARTICLE_STATUSES.map(s => ({ value: s, label: `${t(`content.status.${s}` as MessageKey)}${counts[s] !== undefined ? ` (${counts[s]})` : ''}` }))} />
-        <Select<string> label={t('content.filter.kind')} placeholder={t('content.filter.kind')} value={filters.kind || null} onChange={v => set('kind', v)} onClear={() => set('kind', '')}
-          options={ARTICLE_KINDS.map(k => ({ value: k, label: t(`content.kind.${k}` as MessageKey) }))} />
-        {tree.length > 0 && (
-          <Select<string> label={t('content.filter.category')} placeholder={t('content.filter.category')} value={filters.category || null} onChange={v => set('category', v)} onClear={() => set('category', '')}
-            options={tree.map(({ category, depth }) => ({ value: category.id, label: `${'– '.repeat(depth)}${category.name}` }))} />
+        {!wide && (
+          <button type="button" className={BUTTON} aria-expanded={filtersOpen} onClick={() => setFiltersOpen(o => !o)}>
+            {t('content.filter.toggle')}{activeFilters > 0 ? ` (${activeFilters})` : ''}
+          </button>
         )}
-        {(sources.data?.length ?? 0) > 0 && (
-          <Select<string> label={t('content.filter.source')} placeholder={t('content.filter.source')} value={filters.source || null} onChange={v => set('source', v)} onClear={() => set('source', '')}
-            options={(sources.data ?? []).map(s => ({ value: s.id, label: s.name }))} />
+        {(wide || filtersOpen) && (
+          <>
+          <Select<string> label={t('content.filter.status')} placeholder={t('content.filter.status')} value={filters.status || null} onChange={v => set('status', v)} onClear={() => set('status', '')}
+            options={ARTICLE_STATUSES.map(s => ({ value: s, label: `${t(`content.status.${s}` as MessageKey)}${counts[s] !== undefined ? ` (${counts[s]})` : ''}` }))} />
+          <Select<string> label={t('content.filter.kind')} placeholder={t('content.filter.kind')} value={filters.kind || null} onChange={v => set('kind', v)} onClear={() => set('kind', '')}
+            options={ARTICLE_KINDS.map(k => ({ value: k, label: t(`content.kind.${k}` as MessageKey) }))} />
+          {tree.length > 0 && (
+            <Select<string> label={t('content.filter.category')} placeholder={t('content.filter.category')} value={filters.category || null} onChange={v => set('category', v)} onClear={() => set('category', '')}
+              options={tree.map(({ category, depth }) => ({ value: category.id, label: `${'– '.repeat(depth)}${category.name}` }))} />
+          )}
+          {(sources.data?.length ?? 0) > 0 && (
+            <Select<string> label={t('content.filter.source')} placeholder={t('content.filter.source')} value={filters.source || null} onChange={v => set('source', v)} onClear={() => set('source', '')}
+              options={(sources.data ?? []).map(s => ({ value: s.id, label: s.name }))} />
+          )}
+          <SearchInput value={filters.language} onApply={v => set('language', v.trim())} label={t('content.filter.language')} placeholder={t('content.filter.language')} className="sm:w-24" />
+          <SearchInput value={filters.tag} onApply={v => set('tag', v.trim())} label={t('content.filter.tag')} placeholder={t('content.filter.tag')} className="sm:w-28" />
+          <Select<string> label={t('content.filter.sort')} value={filters.sort || '-updatedAt'} onChange={v => set('sort', v === '-updatedAt' ? '' : v)}
+            options={SORTS.map(s => ({ value: s, label: t(`content.sort.${s}` as MessageKey) }))} />
+          {filtered && <button type="button" className={BUTTON} onClick={() => go(Object.fromEntries(FILTER_KEYS.map(k => [k, undefined])))}>{t('content.filter.clear')}</button>}
+          </>
         )}
-        <input aria-label={t('content.filter.language')} placeholder={t('content.filter.language')} value={filters.language} onChange={e => set('language', e.target.value.trim())} className={`${INPUT} w-24`} autoComplete="off" />
-        <input aria-label={t('content.filter.tag')} placeholder={t('content.filter.tag')} value={filters.tag} onChange={e => set('tag', e.target.value.trim())} className={`${INPUT} w-28`} autoComplete="off" />
-        <Select<string> label={t('content.filter.sort')} value={filters.sort || '-updatedAt'} onChange={v => set('sort', v === '-updatedAt' ? '' : v)}
-          options={SORTS.map(s => ({ value: s, label: t(`content.sort.${s}` as MessageKey) }))} />
-        {filtered && <button type="button" className={BUTTON} onClick={() => go(Object.fromEntries(FILTER_KEYS.map(k => [k, undefined])))}>{t('content.filter.clear')}</button>}
       </Toolbar>
 
       {picked.size > 0 && (
