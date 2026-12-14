@@ -1,24 +1,37 @@
 import { useEffect, useMemo, useState } from 'react';
 import {
-  Badge, ButtonGroup, ChipList, ConfirmDialog, DataTable, DeleteIcon, useApi, useAsync, useConsole, useLiveReload, ErrorState, SkeletonTable,
+  Badge, ButtonGroup, ChipList, ConfirmDialog, DataTable, DeleteIcon, Pagination, useApi, useAsync, useClampPage, useConsole, useLiveReload, useQueryPaging, useQueryParams,
+  ErrorState, SkeletonTable, type AsyncResult,
 } from '@qodalis/console-kit';
-import { deleteGroup, errorMessage, getGroups, getPermissionCatalog, getUsers, type CliPermission, type Group } from './api';
+import { deleteGroup, errorMessage, getGroupsPage, getPermissionCatalog, type CliPermission, type Group } from './api';
 import { useI18n } from './i18n';
+import SearchBox from './SearchBox';
+import { useGo } from './useGo';
 import GroupModal from './GroupModal';
 import { EditIcon } from './icons';
 import type { ServerState } from './UsersPage';
+import type { UsersData } from './UsersStats';
 import { BUTTON, CHIP, NOTICE, PRIMARY_BUTTON } from './ui';
 
-/** The groups: their permissions and members; create, edit, delete (built-in groups stay). */
-export default function GroupsTab({ server }: { server: ServerState }) {
+/**
+ * The groups, paged by the server (search `?q=`, page and size in the query): their permissions and members; create,
+ * edit, delete (built-in groups stay). Members are counted from `source`, the page's every user (loaded once for its
+ * statistics and reloaded live there), so no request per group.
+ */
+export default function GroupsTab({ server, source }: { server: ServerState; source: AsyncResult<UsersData> }) {
   const { t } = useI18n();
   const api = useApi();
   const { hasPermission } = useConsole();
-  const { data, loading, error, refetch, refresh } = useAsync(async () => {
-    const [groups, users] = await Promise.all([getGroups(api), getUsers(api).catch(() => [])]);
-    return { groups, users };
-  }, [api]);
-  useLiveReload(['group:*', 'user:*'], refresh);
+  const [params] = useQueryParams();
+  const go = useGo();
+  const paging = useQueryPaging();
+  const query = params.get('q') ?? '';
+  const { data, loading, error, refetch, refresh } = useAsync(
+    () => getGroupsPage(api, { page: paging.page + 1, size: paging.pageSize, q: query }),
+    [api, query, paging.page, paging.pageSize],
+  );
+  useLiveReload(['group:*'], refresh);
+  useClampPage(paging, data?.total);
   const [catalog, setCatalog] = useState<CliPermission[]>([]);
   const descriptions = useMemo(() => new Map(catalog.map(e => [e.name.toLowerCase(), e.description])), [catalog]);
 
@@ -39,7 +52,7 @@ export default function GroupsTab({ server }: { server: ServerState }) {
   const canCreate = writable && hasPermission('groups:create');
   const canUpdate = writable && hasPermission('groups:update');
   const canDelete = writable && hasPermission('groups:delete');
-  const members = (group: Group) => (data?.users ?? []).filter(u => u.groups.some(g => g.toLowerCase() === group.name.toLowerCase())).length;
+  const members = (group: Group) => (source.data?.users ?? []).filter(u => u.groups.some(g => g.toLowerCase() === group.name.toLowerCase())).length;
 
   async function confirmDelete() {
     if (!deleting) return;
@@ -48,6 +61,7 @@ export default function GroupsTab({ server }: { server: ServerState }) {
       await deleteGroup(api, deleting.name);
       setDeleting(null);
       refresh();
+      source.refresh();
     } catch (err) {
       setDeleteError(errorMessage(err));
     } finally {
@@ -114,22 +128,25 @@ export default function GroupsTab({ server }: { server: ServerState }) {
     }] : []),
   ];
 
-  const groups = data?.groups ?? [];
+  const groups = data?.items ?? [];
   return (
     <div className="space-y-4">
       <div className="flex flex-wrap items-center gap-2">
-        <span className="text-xs text-subtle">{data ? t('users.groupCount', { count: groups.length }) : ''}</span>
+        <SearchBox value={query} onApply={v => go({ q: v.trim() || undefined })} label={t('users.searchGroups')} />
+        <span className="text-xs text-subtle">{data ? t('users.groupCount', { count: data.total }) : ''}</span>
         <span className="flex-1" />
-        <button onClick={refetch} className={BUTTON}>{t('users.refresh')}</button>
+        <button onClick={() => { refetch(); source.refetch(); }} className={BUTTON}>{t('users.refresh')}</button>
         {canCreate && <button onClick={() => setEditing('new')} className={PRIMARY_BUTTON}>{t('users.newGroup')}</button>}
       </div>
       <p className="text-xs text-subtle max-w-3xl">{t('users.groupsHint')}</p>
       {server.groupsReadOnly && <p role="note" className={NOTICE}>{t('users.groupsManagedByHost')}</p>}
       {loading && !data && <SkeletonTable rows={5} columns={columns.length} label={t('users.loading')} />}
       {error && <ErrorState title={t('users.error', { message: errorMessage(new Error(error)) })} onRetry={refetch} />}
+      {data && groups.length === 0 && !error && query && <div role="status" className={NOTICE}>{t('users.nothingFound')}</div>}
       {data && groups.length > 0 && (
         <DataTable columns={columns} data={groups} keyExtractor={g => g.id} defaultSort={{ key: 'name', direction: 'asc' }} />
       )}
+      {data && <Pagination page={paging.page} pageSize={paging.pageSize} total={data.total} onPage={paging.setPage} onPageSize={paging.setPageSize} sizes={paging.sizes} />}
 
       {editing && (
         <GroupModal
@@ -138,7 +155,7 @@ export default function GroupsTab({ server }: { server: ServerState }) {
           target={editing}
           catalog={catalog}
           onClose={() => setEditing(null)}
-          onSaved={() => { setEditing(null); refresh(); }}
+          onSaved={() => { setEditing(null); refresh(); source.refresh(); }}
         />
       )}
       <ConfirmDialog

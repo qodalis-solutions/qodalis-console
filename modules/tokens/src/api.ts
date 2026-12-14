@@ -1,4 +1,4 @@
-import type { ExtensionApi } from '@qodalis/console-kit';
+import { pageOrSlice, type ExtensionApi } from '@qodalis/console-kit';
 
 /** An API token (`qcli_pat_…`) as `GET /api/v1/qcli/tokens` lists it (users plugin): never the token itself. */
 export interface ApiTokenView {
@@ -42,9 +42,45 @@ export interface CliPermission {
 
 export const API = '/api/v1/qcli/tokens';
 
-/** The signed-in user's tokens, or every user's with `all` (needs `tokens:read`). */
-export function getApiTokens(api: ExtensionApi, all = false): Promise<ApiTokenView[]> {
-  return api.get<ApiTokenView[]>(all ? `${API}?all=true` : API);
+export interface TokensQuery {
+  /** 1-based. */
+  page: number;
+  size: number;
+  /** Every user's tokens (needs `tokens:read`) instead of the signed-in user's. */
+  all?: boolean;
+  /** Over the token's name and its owner's. */
+  q?: string;
+  /** One owner, by id or name. */
+  user?: string;
+}
+
+/** What the server answers for a page: its rows and how many match in all. */
+export interface TokensPage {
+  items: ApiTokenView[];
+  total: number;
+}
+
+const has = (text: string | undefined, q: string) => (text ?? '').toLowerCase().includes(q.trim().toLowerCase());
+
+/**
+ * A page of the signed-in user's tokens, or every user's with `all`, newest first. A server that does not page yet
+ * answers the whole list and ignores the filters: they are applied, and the page cut, here.
+ */
+export async function getApiTokens(api: ExtensionApi, { page, size, all = false, q, user }: TokensQuery): Promise<TokensPage> {
+  const params = new URLSearchParams({ page: String(page), size: String(size) });
+  if (all) params.set('all', 'true');
+  if (q?.trim()) params.set('q', q.trim());
+  if (user) params.set('user', user);
+  const answer = await api.get<unknown>(`${API}?${params}`);
+  const keep = (t: ApiTokenView) =>
+    (!user || t.userId === user || t.userName.toLowerCase() === user.toLowerCase()) && (!q?.trim() || has(t.name, q) || has(t.userName, q));
+  const sorted = (rows: ApiTokenView[]) => rows.filter(keep).sort((a, b) => b.createdAt - a.createdAt);
+  return pageOrSlice<ApiTokenView>(
+    Array.isArray(answer) ? sorted(answer as ApiTokenView[]) : answer,
+    page,
+    size,
+    a => sorted((a as { items?: ApiTokenView[] }).items ?? []),
+  );
 }
 
 /** Revokes a token (own tokens, or any with `tokens:revoke`). */

@@ -1,9 +1,12 @@
 import { useState } from 'react';
 import {
-  Badge, ButtonGroup, ConfirmDialog, DataTable, RevokeIcon, useApi, useAsync, useConsole, useLiveReload, ErrorState, SkeletonTable,
+  Badge, ButtonGroup, ConfirmDialog, DataTable, Pagination, RevokeIcon, useApi, useAsync, useClampPage, useConsole, useLiveReload, useQueryPaging, useQueryParams,
+  ErrorState, SkeletonTable,
 } from '@qodalis/console-kit';
-import { errorMessage, getSessions, revokeSession, type Session } from './api';
+import { errorMessage, getSessionsPage, revokeSession, type Session } from './api';
 import { useI18n } from './i18n';
+import SearchBox from './SearchBox';
+import { useGo } from './useGo';
 import { BUTTON, NOTICE } from './ui';
 
 /** A short name of the client from its user agent: the browser and the system, else the agent's first word. */
@@ -24,13 +27,25 @@ export function clientName(userAgent: string | undefined): string {
   return userAgent.split(/[\s/]/)[0];
 }
 
-/** Signed-in sessions (`sessions:read`): who, since when, last activity, from where; revoke (`sessions:revoke`). */
+/**
+ * Signed-in sessions (`sessions:read`), paged by the server: who, since when, last activity, from where; search (`?q=`) and
+ * one user's sessions (`?user=`, id or name); revoke (`sessions:revoke`).
+ */
 export default function SessionsTab() {
   const { t, formatDate, formatRelative } = useI18n();
   const api = useApi();
   const { hasPermission, user: me } = useConsole();
-  const { data, loading, error, refetch, refresh } = useAsync(() => getSessions(api), [api]);
+  const [params] = useQueryParams();
+  const go = useGo();
+  const paging = useQueryPaging();
+  const query = params.get('q') ?? '';
+  const user = params.get('user') ?? '';
+  const { data, loading, error, refetch, refresh } = useAsync(
+    () => getSessionsPage(api, { page: paging.page + 1, size: paging.pageSize, q: query, user }),
+    [api, query, user, paging.page, paging.pageSize],
+  );
   useLiveReload(['session:*'], refresh);
+  useClampPage(paging, data?.total);
   const [revoking, setRevoking] = useState<Session | null>(null);
   const [busy, setBusy] = useState(false);
   const [revokeError, setRevokeError] = useState<string | null>(null);
@@ -107,20 +122,22 @@ export default function SessionsTab() {
     },
   ];
 
-  const sessions = data ?? [];
+  const sessions = data?.items ?? [];
   return (
     <div className="space-y-4">
       <div className="flex flex-wrap items-center gap-2">
-        <span className="text-xs text-subtle">{data ? t('users.sessionCount', { count: sessions.length }) : ''}</span>
+        <SearchBox value={query} onApply={v => go({ q: v.trim() || undefined })} label={t('users.searchSessions')} />
+        <span className="text-xs text-subtle">{data ? t('users.sessionCount', { count: data.total }) : ''}</span>
         <span className="flex-1" />
         <button onClick={refetch} className={BUTTON}>{t('users.refresh')}</button>
       </div>
       {loading && !data && <SkeletonTable rows={5} columns={columns.length} label={t('users.loading')} />}
       {error && <ErrorState title={t('users.error', { message: errorMessage(new Error(error)) })} onRetry={refetch} />}
-      {data && sessions.length === 0 && !error && <div role="status" className={NOTICE}>{t('users.noSessions')}</div>}
+      {data && sessions.length === 0 && !error && <div role="status" className={NOTICE}>{query || user ? t('users.nothingFound') : t('users.noSessions')}</div>}
       {data && sessions.length > 0 && (
         <DataTable columns={columns} data={sessions} keyExtractor={s => s.id} defaultSort={{ key: 'lastActivity', direction: 'desc' }} />
       )}
+      {data && <Pagination page={paging.page} pageSize={paging.pageSize} total={data.total} onPage={paging.setPage} onPageSize={paging.setPageSize} sizes={paging.sizes} />}
       <ConfirmDialog
         open={revoking !== null}
         tone="danger"

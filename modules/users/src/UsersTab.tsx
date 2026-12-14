@@ -1,8 +1,9 @@
 import { useState } from 'react';
 import {
-  Badge, ButtonGroup, ChipList, ConfirmDialog, DataTable, DeleteIcon, useApi, useConsole, useQueryParams, ErrorState, SkeletonTable, type AsyncResult,
+  Badge, ButtonGroup, ChipList, ConfirmDialog, DataTable, DeleteIcon, Pagination, Select, useApi, useAsync, useClampPage, useConsole, useLiveReload, useQueryPaging, useQueryParams,
+  ErrorState, SkeletonTable, type AsyncResult,
 } from '@qodalis/console-kit';
-import { deleteUser, errorMessage, type User } from './api';
+import { deleteUser, errorMessage, getUsersPage, type User } from './api';
 import { useI18n } from './i18n';
 import { canChangePassword } from './permissions';
 import UserModal from './UserModal';
@@ -10,26 +11,33 @@ import PasswordModal from './PasswordModal';
 import { EditIcon, KeyIcon } from './icons';
 import type { ServerState } from './UsersPage';
 import type { UsersData } from './UsersStats';
-import { BUTTON, CHIP, INPUT, NOTICE, PRIMARY_BUTTON } from './ui';
-
-/** Whether a user matches the search: name, email or a group, ignoring case. */
-export function matchesUser(user: User, query: string): boolean {
-  const q = query.trim().toLowerCase();
-  if (!q) return true;
-  return user.name.toLowerCase().includes(q) || user.email.toLowerCase().includes(q) || user.groups.some(g => g.toLowerCase().includes(q));
-}
+import SearchBox from './SearchBox';
+import { useGo } from './useGo';
+import { BUTTON, CHIP, NOTICE, PRIMARY_BUTTON } from './ui';
 
 /**
- * The users: search (`?q=`), create, edit (groups, disabled), set a password, delete. `source` is the page's users and
- * groups, shared with its statistics and reloaded live there.
+ * The users, paged by the server: search (`?q=`), group (`?group=`) and state (`?disabled=true|false`) filters, page and
+ * size in the query; create, edit (groups, disabled), set a password, delete. `source` is the page's every user, group
+ * and session, loaded for its statistics: the groups are the dialog's checklist and the group filter's options.
  */
 export default function UsersTab({ server, source }: { server: ServerState; source: AsyncResult<UsersData> }) {
   const { t, formatDate, formatRelative } = useI18n();
   const api = useApi();
   const { hasPermission, user: me } = useConsole();
-  const [params, setParams] = useQueryParams();
+  const [params] = useQueryParams();
+  const go = useGo();
+  const paging = useQueryPaging();
   const query = params.get('q') ?? '';
-  const { data, loading, error, refetch, refresh } = source;
+  const group = params.get('group') ?? '';
+  const state = params.get('disabled') === 'true' || params.get('disabled') === 'false' ? params.get('disabled')! : '';
+  const disabled = state === '' ? undefined : state === 'true';
+  const { data, loading, error, refetch, refresh } = useAsync(
+    () => getUsersPage(api, { page: paging.page + 1, size: paging.pageSize, q: query, group, disabled }),
+    [api, query, group, state, paging.page, paging.pageSize],
+  );
+  useLiveReload(['user:*'], refresh);
+  useClampPage(paging, data?.total);
+  const groups = source.data?.groups ?? [];
 
   const [editing, setEditing] = useState<User | 'new' | null>(null);
   const [passwordFor, setPasswordFor] = useState<User | null>(null);
@@ -43,13 +51,9 @@ export default function UsersTab({ server, source }: { server: ServerState; sour
   const canDelete = writable && hasPermission('users:delete');
   const passwords = canUpdate && canChangePassword(server.authMode, server.usersReadOnly);
 
-  const users = (data?.users ?? []).filter(u => matchesUser(u, query));
-  const setQuery = (value: string) => setParams(prev => {
-    const next = new URLSearchParams(prev);
-    if (value) next.set('q', value);
-    else next.delete('q');
-    return next;
-  });
+  const users = data?.items ?? [];
+  const filtered = !!(query || group || state);
+  const changed = () => { refresh(); source.refresh(); };
 
   async function confirmDelete() {
     if (!deleting) return;
@@ -57,7 +61,7 @@ export default function UsersTab({ server, source }: { server: ServerState; sour
     try {
       await deleteUser(api, deleting.id);
       setDeleting(null);
-      refresh();
+      changed();
     } catch (err) {
       setDeleteError(errorMessage(err));
     } finally {
@@ -124,39 +128,43 @@ export default function UsersTab({ server, source }: { server: ServerState; sour
   return (
     <div className="space-y-4">
       <div className="flex flex-wrap items-center gap-2">
-        <input
-          type="search"
-          value={query}
-          onChange={e => setQuery(e.target.value)}
-          placeholder={t('users.search')}
-          aria-label={t('users.search')}
-          className={`${INPUT} max-w-xs`}
+        <SearchBox value={query} onApply={v => go({ q: v.trim() || undefined })} label={t('users.search')} />
+        {groups.length > 0 && (
+          <Select<string>
+            label={t('users.groups')} placeholder={t('users.groups')} value={group || null} onChange={v => go({ group: v })} onClear={() => go({ group: undefined })}
+            options={groups.map(g => ({ value: g.name, label: g.name }))}
+          />
+        )}
+        <Select<string>
+          label={t('users.status')} placeholder={t('users.status')} value={state || null} onChange={v => go({ disabled: v })} onClear={() => go({ disabled: undefined })}
+          options={[{ value: 'false', label: t('users.enabled') }, { value: 'true', label: t('users.disabled') }]}
         />
-        <span className="text-xs text-subtle">{data ? t('users.count', { count: users.length }) : ''}</span>
+        <span className="text-xs text-subtle">{data ? t('users.count', { count: data.total }) : ''}</span>
         <span className="flex-1" />
-        <button onClick={refetch} className={BUTTON}>{t('users.refresh')}</button>
+        <button onClick={() => { refetch(); source.refetch(); }} className={BUTTON}>{t('users.refresh')}</button>
         {canCreate && <button onClick={() => setEditing('new')} className={PRIMARY_BUTTON}>{t('users.newUser')}</button>}
       </div>
       {server.usersReadOnly && <p role="note" className={NOTICE}>{t('users.managedByHost')}</p>}
       {loading && !data && <SkeletonTable rows={5} columns={columns.length} label={t('users.loading')} />}
       {error && <ErrorState title={t('users.error', { message: errorMessage(new Error(error)) })} onRetry={refetch} />}
-      {data && users.length === 0 && !error && <div role="status" className={NOTICE}>{query ? t('users.noMatch') : t('users.none')}</div>}
+      {data && users.length === 0 && !error && <div role="status" className={NOTICE}>{filtered ? t('users.noMatch') : t('users.none')}</div>}
       {data && users.length > 0 && (
         <DataTable columns={columns} data={users} keyExtractor={u => u.id} defaultSort={{ key: 'name', direction: 'asc' }} />
       )}
+      {data && <Pagination page={paging.page} pageSize={paging.pageSize} total={data.total} onPage={paging.setPage} onPageSize={paging.setPageSize} sizes={paging.sizes} />}
 
       {editing && (
         <UserModal
           key={editing === 'new' ? 'new' : editing.id}
           target={editing}
-          groups={data?.groups ?? []}
+          groups={groups}
           passwords={canChangePassword(server.authMode, server.usersReadOnly)}
           onClose={() => setEditing(null)}
-          onSaved={() => { setEditing(null); refresh(); }}
+          onSaved={() => { setEditing(null); changed(); }}
         />
       )}
       {passwordFor && (
-        <PasswordModal key={passwordFor.id} target={passwordFor} onClose={() => setPasswordFor(null)} onSaved={() => { setPasswordFor(null); refresh(); }} />
+        <PasswordModal key={passwordFor.id} target={passwordFor} onClose={() => setPasswordFor(null)} onSaved={() => { setPasswordFor(null); changed(); }} />
       )}
       <ConfirmDialog
         open={deleting !== null}

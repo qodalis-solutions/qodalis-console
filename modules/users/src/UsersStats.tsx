@@ -3,7 +3,7 @@ import { errorMessage, type Group, type Session, type User } from './api';
 import { useI18n } from './i18n';
 import { userStats } from './stats';
 
-/** What the users page loads once for its statistics and the users tab. */
+/** What the users page loads once (every row) for its statistics, the groups' member counts and the user dialog. */
 export interface UsersData {
   users: User[];
   /** Null: the groups could not be read. */
