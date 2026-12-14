@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react';
 import { PageHeader, useApi, useAsync, useConsole, useLiveReload, useQueryParams } from '@qodalis/console-kit';
-import { getAuthMode, getCurrentSession, getGroups, getSessions, getUsers } from './api';
+import { getAuthMode, getCurrentSession, getAllGroups, getAllSessions, getAllUsers } from './api';
 import { useI18n } from './i18n';
 import UsersTab from './UsersTab';
 import GroupsTab from './GroupsTab';
@@ -25,12 +25,13 @@ export default function UsersPage() {
   const [params, setParams] = useQueryParams();
   const [server, setServer] = useState<ServerState>({ usersReadOnly: false, groupsReadOnly: false });
   const canReadSessions = hasPermission('sessions:read');
-  // Once for the statistics and the users tab; groups and sessions are optional (a card less when they fail)
+  // Every user, group and session once (pages of 100) for the statistics, the groups' member counts and the user dialog's
+  // checklist; the lists themselves are paged by each tab. Groups and sessions are optional (a card less when they fail)
   const source = useAsync(async (): Promise<UsersData> => {
     const [users, groups, sessions] = await Promise.all([
-      getUsers(api),
-      getGroups(api).catch(() => null),
-      canReadSessions ? getSessions(api).catch(() => null) : Promise.resolve(null),
+      getAllUsers(api),
+      getAllGroups(api).catch(() => null),
+      canReadSessions ? getAllSessions(api).catch(() => null) : Promise.resolve(null),
     ]);
     return { users, groups, sessions, at: Date.now() };
   }, [api, canReadSessions]);
@@ -81,7 +82,7 @@ export default function UsersPage() {
       </div>
       <div role="tabpanel" id={`users-panel-${tab}`} aria-labelledby={`users-tab-${tab}`} className="p-4 sm:p-6">
         {tab === 'users' && <UsersTab server={server} source={source} />}
-        {tab === 'groups' && <GroupsTab server={server} />}
+        {tab === 'groups' && <GroupsTab server={server} source={source} />}
         {tab === 'sessions' && <SessionsTab />}
       </div>
     </div>

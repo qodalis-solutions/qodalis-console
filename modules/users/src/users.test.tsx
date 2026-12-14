@@ -5,7 +5,7 @@ import { LOCALES, type ConsoleExtension } from '@qodalis/console-kit';
 import { fakeConsole, json, mountExtension, type FakeServer } from '@qodalis/console-kit/testing';
 import extension from './index';
 import { messages } from './messages';
-import { matchesUser } from './UsersTab';
+import { matchesUser } from './api';
 import { clientName } from './SessionsTab';
 import { canChangePassword, parsePermissions } from './permissions';
 import { userStats } from './stats';
@@ -37,23 +37,43 @@ const SESSIONS = [
 interface ServerOptions {
   usersReadOnly?: boolean;
   mode?: 'password' | 'external';
+  users?: typeof USERS;
+  groups?: typeof GROUPS;
+  sessions?: typeof SESSIONS;
+  /** A server that does not page yet: the whole list, filters ignored. */
+  legacy?: boolean;
+}
+
+const text = (q: string | null, ...fields: (string | undefined)[]) => !q || fields.some(f => (f ?? '').toLowerCase().includes(q.toLowerCase()));
+/** The answer of a list the server pages (`page`, `size`, `{ items, total }`), or the plain list without `page`. */
+function answerPage<T>(rows: T[], query: URLSearchParams, legacy?: boolean) {
+  if (legacy || !query.get('page')) return json(rows);
+  const size = Number(query.get('size') ?? 20);
+  const page = Number(query.get('page'));
+  return json({ items: rows.slice((page - 1) * size, page * size), total: rows.length });
 }
 
 /** The users plugin's API over the fixtures; records every call. */
 function usersServer(calls: string[], options: ServerOptions = {}): FakeServer {
-  const users = USERS.map(u => ({ ...u }));
-  const groups = GROUPS.map(g => ({ ...g }));
-  const sessions = [...SESSIONS];
+  const users = (options.users ?? USERS).map(u => ({ ...u }));
+  const groups = (options.groups ?? GROUPS).map(g => ({ ...g }));
+  const sessions = [...(options.sessions ?? SESSIONS)];
   return async (path: string, init?: RequestInit) => {
     const method = init?.method ?? 'GET';
+    const query = new URL(path, 'http://x').searchParams;
+    const route = path.split('?')[0];
     calls.push(`${method} ${path}${init?.body ? ` ${init.body}` : ''}`);
     if (path === '/api/v1/qcli/auth/mode') return json({ mode: options.mode ?? 'password', signInUrl: null });
     if (path === '/api/v1/qcli/sessions/current') {
       return json({ user: users[0], permissions: ['*'], usersReadOnly: !!options.usersReadOnly, groupsReadOnly: !!options.usersReadOnly });
     }
     if (path.startsWith('/api/v1/qcli/permissions')) return json(path.includes('all=true') ? CATALOG : CATALOG.slice(0, 1));
-    if (path === '/api/v1/qcli/users' && method === 'GET') return json(users);
-    if (path === '/api/v1/qcli/users' && method === 'POST') {
+    if (route === '/api/v1/qcli/users' && method === 'GET') {
+      const disabled = query.get('disabled');
+      const found = users.filter(u => text(query.get('q'), u.name, u.email) && (!query.get('group') || u.groups.includes(query.get('group')!)) && (disabled === null || String(!!u.disabled) === disabled));
+      return answerPage(found, query, options.legacy);
+    }
+    if (route === '/api/v1/qcli/users' && method === 'POST') {
       const body = JSON.parse(String(init!.body));
       const created = user('9', body.name, { email: body.email, groups: body.groups });
       users.push(created);
@@ -74,14 +94,16 @@ function usersServer(calls: string[], options: ServerOptions = {}): FakeServer {
       users.splice(users.findIndex(u => u.id === decodeURIComponent(userPath[1])), 1);
       return new Response(null, { status: 204 });
     }
-    if (path === '/api/v1/qcli/groups' && method === 'GET') return json(groups);
+    if (route === '/api/v1/qcli/groups' && method === 'GET') return answerPage(groups.filter(g => text(query.get('q'), g.name, g.description)), query, options.legacy);
     const groupPath = path.match(/^\/api\/v1\/qcli\/groups\/([^/]+)$/);
     if (groupPath && method === 'PUT') {
       const target = groups.find(g => g.name === decodeURIComponent(groupPath[1]))!;
       Object.assign(target, JSON.parse(String(init!.body)));
       return json(target);
     }
-    if (path === '/api/v1/qcli/sessions' && method === 'GET') return json(sessions);
+    if (route === '/api/v1/qcli/sessions' && method === 'GET') {
+      return answerPage(sessions.filter(x => text(query.get('q'), x.userName, x.metadata.remoteAddress, x.metadata.userAgent)), query, options.legacy);
+    }
     if (path.startsWith('/api/v1/qcli/sessions/') && method === 'DELETE') {
       sessions.splice(sessions.findIndex(s => path.endsWith(`/${s.id}`)), 1);
       return new Response(null, { status: 204 });
@@ -410,7 +432,7 @@ describe('users module loading and failures', () => {
   ] as const) {
     it(`${tab}: a table skeleton until the list arrives`, async () => {
       const list = held();
-      await renderPage('users', withAnswer((p, m) => (p === path && m === 'GET' ? list.promise : undefined)), { path: `/?tab=${tab}` });
+      await renderPage('users', withAnswer((p, m) => (p === `${path}?page=1&size=20` && m === 'GET' ? list.promise : undefined)), { path: `/?tab=${tab}` });
 
       const skeleton = await screen.findByText('Loading…', { selector: '.sr-only' });
       const rows = skeleton.closest('[role=status]')!.querySelectorAll(':scope > div');
@@ -424,7 +446,7 @@ describe('users module loading and failures', () => {
 
     it(`${tab}: a failed list with Retry, and Retry loads it`, async () => {
       let fail = true;
-      await renderPage('users', withAnswer((p, m) => (p === path && m === 'GET' && fail ? json({ error: 'store offline' }, 500) : undefined)), { path: `/?tab=${tab}` });
+      await renderPage('users', withAnswer((p, m) => (p === `${path}?page=1&size=20` && m === 'GET' && fail ? json({ error: 'store offline' }, 500) : undefined)), { path: `/?tab=${tab}` });
 
       const alert = await screen.findByRole('alert');
       expect(alert.textContent).toContain('store offline');
@@ -459,10 +481,10 @@ describe('users statistics', () => {
     return async (path, init) => {
       const method = init?.method ?? 'GET';
       if (method === 'GET') gets.push(path);
-      const key = method === 'GET' && ({ '/api/v1/qcli/users': 'users', '/api/v1/qcli/groups': 'groups', '/api/v1/qcli/sessions': 'sessions' } as const)[path];
+      const key = method === 'GET' && ({ '/api/v1/qcli/users': 'users', '/api/v1/qcli/groups': 'groups', '/api/v1/qcli/sessions': 'sessions' } as const)[path.split('?')[0]];
       if (key && key in lists) {
         const list = lists[key];
-        return list === null ? json({ error: `${key} offline` }, 500) : json(list);
+        return list === null ? json({ error: `${key} offline` }, 500) : answerPage(list, new URL(path, 'http://x').searchParams);
       }
       return base(path, init);
     };
@@ -524,13 +546,14 @@ describe('users statistics', () => {
     expect((await cards())[2]).toEqual(['Signed in now', '2', '2 users']);
   });
 
-  it('shares the users tab’s request: one load of users and groups for both', async () => {
+  it('loads every user and group once in pages of 100 for the cards, and the users tab one page of 20', async () => {
     const gets: string[] = [];
     await renderPage('users', statsServer({}, gets));
     expect(await screen.findByText('alice@example.com')).toBeTruthy();
     await cards();
-    expect(gets.filter(p => p === '/api/v1/qcli/users')).toHaveLength(1);
-    expect(gets.filter(p => p === '/api/v1/qcli/groups')).toHaveLength(1);
+    expect(gets.filter(p => p === '/api/v1/qcli/users?page=1&size=100')).toHaveLength(1);
+    expect(gets.filter(p => p === '/api/v1/qcli/groups?page=1&size=100')).toHaveLength(1);
+    expect(gets.filter(p => p === '/api/v1/qcli/users?page=1&size=20')).toHaveLength(1);
   });
 
   it('without sessions:read, shows new users (30 days) instead of sessions and never asks for them', async () => {
@@ -544,14 +567,14 @@ describe('users statistics', () => {
       ['Groups', '3', '1 custom'],
     ]);
     expect(screen.queryByText('Signed in now')).toBeNull();
-    expect(gets).not.toContain('/api/v1/qcli/sessions');
+    expect(gets.filter(p => p.startsWith('/api/v1/qcli/sessions?'))).toHaveLength(0);
   });
 
   it('holds the cards’ place with four skeletons until the users arrive', async () => {
     let resolve!: (r: Response) => void;
     const users = new Promise<Response>(r => { resolve = r; });
     const base = statsServer();
-    await renderPage('users', (p, init) => (p === '/api/v1/qcli/users' ? users : base(p, init)));
+    await renderPage('users', (p, init) => (p === '/api/v1/qcli/users?page=1&size=100' ? users : base(p, init)));
 
     const skeleton = (await screen.findByText('Loading statistics…')).closest('[role=status]')!;
     expect(skeleton.querySelectorAll('.rounded-xl')).toHaveLength(4);
@@ -645,15 +668,11 @@ describe('long lists', () => {
 
   /** The fixtures' server with alice in eight groups and ops holding seven permissions. */
   function longListsServer(): FakeServer {
-    const base = usersServer([]);
+    const base = usersServer([], {
+      users: USERS.map(u => (u.name === 'alice' ? { ...u, groups: MANY_GROUPS } : u)),
+      groups: GROUPS.map(g => (g.name === 'ops' ? { ...g, permissions: MANY_PERMISSIONS } : g)),
+    });
     return async (path, init) => {
-      const method = init?.method ?? 'GET';
-      if (method === 'GET' && path === '/api/v1/qcli/users') {
-        return json(USERS.map(u => (u.name === 'alice' ? { ...u, groups: MANY_GROUPS } : u)));
-      }
-      if (method === 'GET' && path === '/api/v1/qcli/groups') {
-        return json(GROUPS.map(g => (g.name === 'ops' ? { ...g, permissions: MANY_PERMISSIONS } : g)));
-      }
       if (path === '/api/v1/qcli/sessions/current') {
         return json({ user: { ...USERS[0], groups: [...MANY_GROUPS, 'extra-1', 'extra-2'] }, permissions: ['*'], usersReadOnly: false, groupsReadOnly: false });
       }
@@ -698,5 +717,162 @@ describe('long lists', () => {
     const row = (await screen.findByText('alice')).closest('tr')!;
     fireEvent.click(within(row).getByRole('button', { name: '+5 weitere' }));
     expect(screen.getByRole('dialog', { name: 'Gruppen von alice' })).toBeTruthy();
+  });
+});
+
+describe('Pagination on every list', () => {
+  const many = <T,>(count: number, make: (i: number) => T) => Array.from({ length: count }, (_, i) => make(i + 1));
+  const pad = (i: number) => String(i).padStart(2, '0');
+  const people = (count: number) => many(count, i => user(`u${i}`, `person${pad(i)}`));
+  const groupsOf = (count: number) => many(count, i => ({ id: `g${i}`, name: `team${pad(i)}`, permissions: [], builtIn: false, createdAt: NOW, updatedAt: NOW }));
+  const sessionsOf = (count: number) => many(count, i => ({ id: `s${i}`, userId: `u${i}`, userName: `person${pad(i)}`, createdAt: NOW - i * 1000, lastActivity: NOW - i, expiresAt: NOW + 3_600_000, metadata: { remoteAddress: `10.0.0.${i}` } }));
+  /** The queries of the tab's own list requests (the statistics load pages of 100). */
+  const listQueries = (calls: string[], route: string) =>
+    calls.filter(c => c.startsWith(`GET ${route}?`)).map(c => new URLSearchParams(c.split('?')[1])).filter(q => q.get('size') !== '100');
+  const nextPage = () => fireEvent.click(screen.getByRole('button', { name: 'Next' }));
+
+  it('users: asks for page 1 of 20, pages on the pager and keeps page and size in the URL', async () => {
+    const calls: string[] = [];
+    await renderPage('users', usersServer(calls, { users: people(45) as never }));
+    expect(await screen.findByText('person01')).toBeTruthy();
+    expect(screen.queryByText('person21')).toBeNull();
+    expect(listQueries(calls, '/api/v1/qcli/users')[0].get('page')).toBe('1');
+    expect(listQueries(calls, '/api/v1/qcli/users')[0].get('size')).toBe('20');
+    expect(screen.getByText('45 users')).toBeTruthy();
+    nextPage();
+    expect(await screen.findByText('person21')).toBeTruthy();
+    expect(dashboard.state.path).toBe('/?page=2');
+    expect(listQueries(calls, '/api/v1/qcli/users').pop()!.get('page')).toBe('2');
+    fireEvent.click(screen.getByRole('combobox', { name: 'Rows per page' }));
+    expect(screen.queryByRole('option', { name: '200' })).toBeNull();
+    fireEvent.click(await screen.findByRole('option', { name: '50' }));
+    await waitFor(() => expect(dashboard.state.path).toBe('/?size=50'));
+    expect(await screen.findByText('person45')).toBeTruthy();
+  });
+
+  it('users: a search goes to the server and starts from the first page', async () => {
+    const calls: string[] = [];
+    await renderPage('users', usersServer(calls, { users: people(45) as never }), { path: '/?page=2' });
+    expect(await screen.findByText('person21')).toBeTruthy();
+    fireEvent.change(screen.getByRole('searchbox'), { target: { value: 'person3' } });
+    await waitFor(() => expect(dashboard.state.path).toBe('/?q=person3'));
+    expect(await screen.findByText('person30')).toBeTruthy();
+    expect(screen.queryByText('person01')).toBeNull();
+    const last = listQueries(calls, '/api/v1/qcli/users').pop()!;
+    expect([last.get('q'), last.get('page')]).toEqual(['person3', '1']);
+  });
+
+  it('users: the group and state filters go to the server and start from the first page', async () => {
+    const calls: string[] = [];
+    const users = [...people(30).map(u => ({ ...u, groups: ['users'] })), user('x1', 'ops-one', { groups: ['ops'] }), user('x2', 'ops-two', { groups: ['ops'], disabled: true })];
+    await renderPage('users', usersServer(calls, { users: users as never }), { path: '/?page=2' });
+    expect(await screen.findByText('person21')).toBeTruthy();
+    fireEvent.click(await screen.findByRole('combobox', { name: 'Groups' }));
+    fireEvent.click(await screen.findByRole('option', { name: 'ops' }));
+    await waitFor(() => expect(dashboard.state.path).toBe('/?group=ops'));
+    expect(await screen.findByText('ops-one')).toBeTruthy();
+    expect(screen.getByText('ops-two')).toBeTruthy();
+    expect(screen.queryByText('person01')).toBeNull();
+    fireEvent.click(screen.getByRole('combobox', { name: 'Status' }));
+    fireEvent.click(await screen.findByRole('option', { name: 'Disabled' }));
+    await waitFor(() => expect(dashboard.state.path).toBe('/?group=ops&disabled=true'));
+    await waitFor(() => expect(screen.queryByText('ops-one')).toBeNull());
+    expect(screen.getByText('ops-two')).toBeTruthy();
+    const last = listQueries(calls, '/api/v1/qcli/users').pop()!;
+    expect([last.get('group'), last.get('disabled'), last.get('page')]).toEqual(['ops', 'true', '1']);
+  });
+
+  it('users: a page past the end moves back to the last page', async () => {
+    await renderPage('users', usersServer([], { users: people(45) as never }), { path: '/?page=9' });
+    expect(await screen.findByText('person41')).toBeTruthy();
+    expect(dashboard.state.path).toBe('/?page=3');
+  });
+
+  it('users: an old server’s plain list is filtered and paged in the browser', async () => {
+    await renderPage('users', usersServer([], { users: people(45) as never, legacy: true }));
+    expect(await screen.findByText('person01')).toBeTruthy();
+    expect(screen.queryByText('person21')).toBeNull();
+    expect(screen.getByText('45 users')).toBeTruthy();
+    nextPage();
+    expect(await screen.findByText('person21')).toBeTruthy();
+    fireEvent.change(screen.getByRole('searchbox'), { target: { value: 'person4' } });
+    expect(await screen.findByText('6 users')).toBeTruthy();
+    expect(screen.queryByText('person21')).toBeNull();
+    expect(screen.getByText('person45')).toBeTruthy();
+    expect(dashboard.state.path).toBe('/?q=person4');
+  });
+
+  it('users: no pager when everything fits on one page', async () => {
+    await renderPage('users', usersServer([]));
+    expect(await screen.findByText('alice')).toBeTruthy();
+    expect(screen.queryByRole('button', { name: 'Next' })).toBeNull();
+  });
+
+  it('groups: pages on the server, searches there, and counts members from every user', async () => {
+    const calls: string[] = [];
+    const users = [user('1', 'ann', { groups: ['team01'] }), user('2', 'ben', { groups: ['Team01', 'team02'] }), ...people(3)];
+    await renderPage('users', usersServer(calls, { groups: groupsOf(25) as never, users: users as never }), { path: '/?tab=groups' });
+    expect(await screen.findByText('team01')).toBeTruthy();
+    expect(screen.queryByText('team21')).toBeNull();
+    expect(listQueries(calls, '/api/v1/qcli/groups')[0].get('size')).toBe('20');
+    // Two users hold team01, one team02, nobody team03: counted from the page's every user, no request per group
+    expect(within(screen.getByText('team01').closest('tr')!).getAllByRole('cell').map(c => c.textContent)).toContain('2');
+    expect(calls.filter(c => c.includes('group='))).toHaveLength(0);
+    nextPage();
+    expect(await screen.findByText('team21')).toBeTruthy();
+    expect(dashboard.state.path).toBe('/?tab=groups&page=2');
+    fireEvent.change(screen.getByRole('searchbox'), { target: { value: 'team2' } });
+    await waitFor(() => expect(dashboard.state.path).toBe('/?tab=groups&q=team2'));
+    expect(await screen.findByText('team25')).toBeTruthy();
+    expect(screen.queryByText('team01')).toBeNull();
+    const last = listQueries(calls, '/api/v1/qcli/groups').pop()!;
+    expect([last.get('q'), last.get('page')]).toEqual(['team2', '1']);
+  });
+
+  it('groups: an old server’s plain list is paged and searched in the browser; a page past the end moves back', async () => {
+    await renderPage('users', usersServer([], { groups: groupsOf(25) as never, legacy: true }), { path: '/?tab=groups&page=5' });
+    expect(await screen.findByText('team21')).toBeTruthy();
+    expect(dashboard.state.path).toBe('/?tab=groups&page=2');
+    fireEvent.change(screen.getByRole('searchbox'), { target: { value: 'team1' } });
+    expect(await screen.findByText('team19')).toBeTruthy();
+    expect(screen.queryByText('team21')).toBeNull();
+    fireEvent.change(screen.getByRole('searchbox'), { target: { value: 'nothing-here' } });
+    expect(await screen.findByText('Nothing matches the search.')).toBeTruthy();
+  });
+
+  it('sessions: pages on the server and searches there', async () => {
+    const calls: string[] = [];
+    await renderPage('users', usersServer(calls, { sessions: sessionsOf(45) as never }), { path: '/?tab=sessions' });
+    expect(await screen.findByText('10.0.0.1')).toBeTruthy();
+    expect(screen.queryByText('10.0.0.21')).toBeNull();
+    expect(listQueries(calls, '/api/v1/qcli/sessions')[0].get('size')).toBe('20');
+    nextPage();
+    expect(await screen.findByText('10.0.0.21')).toBeTruthy();
+    expect(dashboard.state.path).toBe('/?tab=sessions&page=2');
+    fireEvent.change(screen.getByRole('searchbox'), { target: { value: 'person4' } });
+    await waitFor(() => expect(dashboard.state.path).toBe('/?tab=sessions&q=person4'));
+    expect(await screen.findByText('10.0.0.40')).toBeTruthy();
+    expect(screen.queryByText('10.0.0.21')).toBeNull();
+    const last = listQueries(calls, '/api/v1/qcli/sessions').pop()!;
+    expect([last.get('q'), last.get('page')]).toEqual(['person4', '1']);
+  });
+
+  it('sessions: an old server’s plain list is paged in the browser; a page past the end moves back; no pager when it fits', async () => {
+    await renderPage('users', usersServer([], { sessions: sessionsOf(45) as never, legacy: true }), { path: '/?tab=sessions&page=9' });
+    expect(await screen.findByText('10.0.0.41')).toBeTruthy();
+    expect(dashboard.state.path).toBe('/?tab=sessions&page=3');
+    unmount?.();
+    unmount = undefined;
+    await renderPage('users', usersServer([]), { path: '/?tab=sessions' });
+    expect(await screen.findByText('This session')).toBeTruthy();
+    expect(screen.queryByRole('button', { name: 'Next' })).toBeNull();
+  });
+
+  it('the user dialog’s group checklist holds every group, not only the first page', async () => {
+    await renderPage('users', usersServer([], { groups: [...GROUPS, ...groupsOf(120)] as never }));
+    fireEvent.click(await screen.findByRole('button', { name: 'New user' }));
+    const dialog = await screen.findByRole('dialog', { name: 'New user' });
+    expect(await within(dialog).findByLabelText('team120')).toBeTruthy();
+    expect(within(dialog).getByLabelText('ops')).toBeTruthy();
   });
 });

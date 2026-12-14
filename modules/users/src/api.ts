@@ -1,4 +1,4 @@
-import { ApiError, type ExtensionApi, errorText } from '@qodalis/console-kit';
+import { ApiError, fetchAllPages, pageOrSlice, type ExtensionApi, errorText } from '@qodalis/console-kit';
 
 /** A user as the users plugin returns it (`/api/v1/qcli/users`). */
 export interface User {
@@ -64,7 +64,58 @@ const SESSIONS = '/api/v1/qcli/sessions';
 const user = (idOrName: string) => `${USERS}/${encodeURIComponent(idOrName)}`;
 const group = (name: string) => `${GROUPS}/${encodeURIComponent(name)}`;
 
-export const getUsers = (api: ExtensionApi) => api.get<User[]>(USERS);
+/** What a paged list answers: the rows of the page and how many rows match in all. */
+export interface Paged<T> {
+  items: T[];
+  total: number;
+}
+
+const has = (text: string | undefined, q: string) => (text ?? '').toLowerCase().includes(q.trim().toLowerCase());
+
+/**
+ * One page of a list, whatever the server version: `{ items, total }` as it is; the old plain list (a server that does
+ * not page yet ignores the filters too) is filtered with `keep` and cut to the page here.
+ */
+function pageOf<T>(answer: unknown, page: number, size: number, keep: (row: T) => boolean): Paged<T> {
+  return pageOrSlice<T>(
+    Array.isArray(answer) ? (answer as T[]).filter(keep) : answer,
+    page,
+    size,
+    a => ((a as { items?: T[] }).items ?? []).filter(keep),
+  );
+}
+
+const query = (params: Record<string, string | number | boolean | undefined>) =>
+  Object.entries(params)
+    .filter(([, v]) => v !== undefined && v !== '')
+    .map(([k, v]) => `${k}=${encodeURIComponent(String(v))}`)
+    .join('&');
+
+/** Whether a user matches the search: name, email or a group, ignoring case (what an older server's answer is filtered with). */
+export function matchesUser(user: User, q: string): boolean {
+  return !q.trim() || has(user.name, q) || has(user.email, q) || user.groups.some(g => has(g, q));
+}
+
+export interface UsersQuery {
+  /** 1-based. */
+  page: number;
+  size: number;
+  q?: string;
+  group?: string;
+  disabled?: boolean;
+}
+
+/** A page of users (`q` over name and email, `group`, `disabled`). */
+export async function getUsersPage(api: ExtensionApi, { page, size, q, group, disabled }: UsersQuery): Promise<Paged<User>> {
+  const answer = await api.get<unknown>(`${USERS}?${query({ page, size, q: q?.trim(), group, disabled })}`);
+  return pageOf<User>(answer, page, size, u =>
+    matchesUser(u, q ?? '')
+    && (!group || u.groups.some(g => g.toLowerCase() === group.toLowerCase()))
+    && (disabled === undefined || !!u.disabled === disabled));
+}
+
+/** Every user (the statistics and the groups' member counts need them all): pages of 100. */
+export const getAllUsers = (api: ExtensionApi) => fetchAllPages(({ page, size }) => getUsersPage(api, { page, size }));
 
 export interface UserInput {
   name?: string;
@@ -94,7 +145,14 @@ export const changeOwnPassword = (api: ExtensionApi, id: string, currentPassword
 export const getUserPermissions = (api: ExtensionApi, id: string) =>
   api.get<{ userId: string; groups: string[]; permissions: string[] }>(`${user(id)}/permissions`);
 
-export const getGroups = (api: ExtensionApi) => api.get<Group[]>(GROUPS);
+/** A page of groups (`q` over name and description). */
+export async function getGroupsPage(api: ExtensionApi, { page, size, q }: { page: number; size: number; q?: string }): Promise<Paged<Group>> {
+  const answer = await api.get<unknown>(`${GROUPS}?${query({ page, size, q: q?.trim() })}`);
+  return pageOf<Group>(answer, page, size, g => !q?.trim() || has(g.name, q) || has(g.description, q));
+}
+
+/** Every group (the user dialog's checklist, the group filter, the statistics): pages of 100. */
+export const getAllGroups = (api: ExtensionApi) => fetchAllPages(({ page, size }) => getGroupsPage(api, { page, size }));
 
 export interface GroupInput {
   name?: string;
@@ -106,7 +164,25 @@ export const createGroup = (api: ExtensionApi, input: GroupInput) => api.post<Gr
 export const updateGroup = (api: ExtensionApi, name: string, input: GroupInput) => api.put<Group>(group(name), input);
 export const deleteGroup = (api: ExtensionApi, name: string) => api.del<void>(group(name));
 
-export const getSessions = (api: ExtensionApi) => api.get<Session[]>(SESSIONS);
+export interface SessionsQuery {
+  page: number;
+  size: number;
+  /** A user, by id or name. */
+  user?: string;
+  /** Over the user's name, the address and the client. */
+  q?: string;
+}
+
+/** A page of signed-in sessions, newest first. */
+export async function getSessionsPage(api: ExtensionApi, { page, size, user, q }: SessionsQuery): Promise<Paged<Session>> {
+  const answer = await api.get<unknown>(`${SESSIONS}?${query({ page, size, user, q: q?.trim() })}`);
+  return pageOf<Session>(answer, page, size, s =>
+    (!user || s.userId === user || s.userName.toLowerCase() === user.toLowerCase())
+    && (!q?.trim() || has(s.userName, q) || has(s.metadata?.remoteAddress, q) || has(s.metadata?.userAgent, q)));
+}
+
+/** Every session (the statistics count the unexpired ones): pages of 100. */
+export const getAllSessions = (api: ExtensionApi) => fetchAllPages(({ page, size }) => getSessionsPage(api, { page, size }));
 export const revokeSession = (api: ExtensionApi, id: string) => api.del<void>(`${SESSIONS}/${encodeURIComponent(id)}`);
 
 /** Quiet: a page that cannot read it shows less, the user stays signed in. */

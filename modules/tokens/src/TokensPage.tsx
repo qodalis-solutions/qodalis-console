@@ -1,6 +1,6 @@
-import { useEffect, useMemo, useState } from 'react';
+import { useCallback, useEffect, useMemo, useState } from 'react';
 import {
-  Badge, ButtonGroup, ChipList, ConfirmDialog, DataTable, EmptyState, ErrorState, PageHeader, RevokeIcon, SkeletonTable, Tooltip, useApi, useAsync, useConsole, useQueryParams,
+  Badge, ButtonGroup, ChipList, ConfirmDialog, DataTable, EmptyState, ErrorState, PageHeader, Pagination, RevokeIcon, SkeletonTable, Tooltip, useApi, useAsync, useClampPage, useConsole, useQueryPaging, useQueryParams,
 } from '@qodalis/console-kit';
 import NewTokenModal from './NewTokenModal';
 import { getApiTokens, getPermissions, revokeApiToken, type ApiTokenView, type CliPermission } from './api';
@@ -8,7 +8,24 @@ import { useI18n } from './i18n';
 import { errorMessage, isLinkedTerminal, linkedClient, tokenState } from './tokenInfo';
 
 const BUTTON = 'px-3 py-1.5 text-xs bg-control hover:bg-control-hover text-text rounded-lg transition-colors disabled:opacity-40';
+const INPUT = 'w-full px-3 py-2 text-sm bg-control border border-border rounded-lg text-text placeholder:text-subtle focus:outline-none focus:border-primary/50';
 const PRIMARY_BUTTON = 'px-3 py-1.5 text-xs font-medium bg-primary hover:bg-primary-hover text-on-primary rounded-lg transition-colors';
+
+/** A search box that applies its text to the page's query 300 ms after typing stops. */
+function SearchBox({ value, onApply, label }: { value: string; onApply: (value: string) => void; label: string }) {
+  const [text, setText] = useState(value);
+  const [seen, setSeen] = useState(value);
+  if (seen !== value) {
+    setSeen(value);
+    setText(value);
+  }
+  useEffect(() => {
+    if (text === value) return;
+    const timer = setTimeout(() => onApply(text), 300);
+    return () => clearTimeout(timer);
+  }, [text, value, onApply]);
+  return <input type="search" value={text} onChange={e => setText(e.target.value)} placeholder={label} aria-label={label} className={`${INPUT} max-w-xs`} autoComplete="off" />;
+}
 
 /** API tokens of the signed-in user (or of everyone): terminals linked to the server, MCP clients, CI, scripts. */
 export default function TokensPage() {
@@ -19,7 +36,14 @@ export default function TokensPage() {
   const canReadAll = hasPermission('tokens:read');
   const [params, setParams] = useQueryParams();
   const all = canReadAll && params.get('all') === 'true';
-  const { data, loading, error, refetch, refresh } = useAsync(async () => ({ tokens: await getApiTokens(api, all), now: Date.now() }), [api, all]);
+  const paging = useQueryPaging();
+  const query = params.get('q') ?? '';
+  const user = params.get('user') ?? '';
+  const { data, loading, error, refetch, refresh } = useAsync(
+    async () => ({ list: await getApiTokens(api, { page: paging.page + 1, size: paging.pageSize, all, q: query, user }), now: Date.now() }),
+    [api, all, query, user, paging.page, paging.pageSize],
+  );
+  useClampPage(paging, data?.list.total);
   const [revoking, setRevoking] = useState<ApiTokenView | null>(null);
   const [busy, setBusy] = useState(false);
   const [revokeError, setRevokeError] = useState<string | null>(null);
@@ -37,17 +61,28 @@ export default function TokensPage() {
     return () => { active = false; };
   }, [api]);
 
-  const tokens = data?.tokens ?? [];
-  const linked = tokens.filter(isLinkedTerminal).length;
+  const tokens = data?.list.items ?? [];
+  const total = data?.list.total ?? 0;
+  // Linked terminals are counted on the page: shown only when the page holds every token
+  const linked = total === tokens.length ? tokens.filter(isLinkedTerminal).length : 0;
   // Servers count requests only with their public-api plugin: the column appears when any token has a count
   const counted = tokens.some(tk => tk.usage);
 
+  // A changed filter starts from the first page
   const setAll = (value: boolean) => setParams(prev => {
     const next = new URLSearchParams(prev);
+    next.delete('page');
     if (value) next.set('all', 'true');
     else next.delete('all');
     return next;
   });
+  const setQuery = useCallback((value: string) => setParams(prev => {
+    const next = new URLSearchParams(prev);
+    next.delete('page');
+    if (value) next.set('q', value);
+    else next.delete('q');
+    return next;
+  }), [setParams]);
 
   function openRevoke(token: ApiTokenView) {
     setRevokeError(null);
@@ -177,9 +212,10 @@ export default function TokensPage() {
     <div>
       <PageHeader
         title={t('tokens.title')}
-        subtitle={data ? t('tokens.subtitle', { count: tokens.length }) + (linked ? ` · ${t('tokens.linkedCount', { count: linked })}` : '') : t('tokens.loadingPage')}
+        subtitle={data ? t('tokens.subtitle', { count: total }) + (linked ? ` · ${t('tokens.linkedCount', { count: linked })}` : '') : t('tokens.loadingPage')}
         actions={
           <>
+            <SearchBox value={query} onApply={v => setQuery(v.trim())} label={t('tokens.search')} />
             {canReadAll && (
               <label className="inline-flex items-center gap-2 text-xs text-muted">
                 <input type="checkbox" checked={all} onChange={e => setAll(e.target.checked)} className="accent-primary" />
@@ -196,11 +232,12 @@ export default function TokensPage() {
         {loading && !data && <SkeletonTable rows={4} columns={columns.length} label={t('tokens.loading')} />}
         {error && <ErrorState title={t('tokens.error', { message: errorMessage(new Error(error)) })} onRetry={refetch} />}
         {data && tokens.length === 0 && !error && (
-          <div role="status"><EmptyState className="bg-surface border border-border rounded-xl" message={t('tokens.none')} /></div>
+          <div role="status"><EmptyState className="bg-surface border border-border rounded-xl" message={query || user ? t('tokens.nothingFound') : t('tokens.none')} /></div>
         )}
         {data && tokens.length > 0 && (
           <DataTable columns={columns} data={tokens} keyExtractor={tk => tk.id} defaultSort={{ key: 'created', direction: 'desc' }} />
         )}
+        {data && <Pagination page={paging.page} pageSize={paging.pageSize} total={total} onPage={paging.setPage} onPageSize={paging.setPageSize} sizes={paging.sizes} />}
       </div>
 
       <NewTokenModal open={creating} onClose={() => setCreating(false)} onCreated={() => refresh()} catalog={catalog} />

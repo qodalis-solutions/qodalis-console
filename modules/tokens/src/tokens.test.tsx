@@ -63,7 +63,7 @@ describe('TokensPage', () => {
 
   it('shows everyone’s tokens with their owner, and the server’s refusal', async () => {
     const server: FakeServer = async (input: string) =>
-      String(input).startsWith(PERMISSIONS) ? json([]) : String(input).endsWith('?all=true') ? json({ error: 'forbidden: missing permission tokens:read' }, 403) : json(TOKENS);
+      String(input).startsWith(PERMISSIONS) ? json([]) : String(input).includes('all=true') ? json({ error: 'forbidden: missing permission tokens:read' }, 403) : json(TOKENS);
     await renderPage(server);
 
     await screen.findByText('ci');
@@ -185,11 +185,11 @@ describe('TokensPage', () => {
     await renderPage(() => json(TOKENS), { permissions: ['admin:access'] });
     await screen.findByText('ci');
     expect(screen.queryByLabelText('All users')).toBeNull();
-    expect(dashboard.state.requests.some(r => r.path.endsWith('?all=true'))).toBe(false);
+    expect(dashboard.state.requests.some(r => r.path.includes('all=true'))).toBe(false);
   });
 
   it('keeps “all users” in the page’s query', async () => {
-    await renderPage(path => json(String(path).endsWith('?all=true') ? [...TOKENS, { ...TOKENS[0], id: 't9', name: 'other', userName: 'alice' }] : TOKENS));
+    await renderPage(path => json(String(path).includes('all=true') ? [...TOKENS, { ...TOKENS[0], id: 't9', name: 'other', userName: 'alice' }] : TOKENS));
     await screen.findByText('ci');
     fireEvent.click(screen.getByLabelText('All users'));
     expect(dashboard.state.path).toBe('/?all=true');
@@ -328,5 +328,87 @@ describe('TokensPage long permission lists', () => {
     expect(screen.queryByRole('dialog')).toBeNull();
     // A token without its own permissions still says it has them all
     expect(screen.getByText('All of the owner’s permissions')).toBeTruthy();
+  });
+});
+
+describe('Pagination on every list', () => {
+  const pad = (i: number) => String(i).padStart(2, '0');
+  const many = (count: number) => Array.from({ length: count }, (_, i) => ({ id: `t${i + 1}`, name: `token-${pad(i + 1)}`, userId: 'u1', userName: 'root', createdAt: NOW - (i + 1) * 1000, expiresAt: null, lastUsedAt: null }));
+  /** The tokens API of the Node server: `page`, `size`, `q`, `user`, newest first, `{ items, total }`; the plain list without `page`, or always with `legacy`. */
+  function pagedServer(tokens: ReturnType<typeof many>, calls: URLSearchParams[], legacy = false): FakeServer {
+    return async (input: string) => {
+      const url = new URL(String(input), 'http://x');
+      if (url.pathname.startsWith(PERMISSIONS)) return json([]);
+      calls.push(url.searchParams);
+      const q = url.searchParams.get('q')?.toLowerCase();
+      const found = tokens.filter(t => !q || t.name.includes(q) || t.userName.includes(q)).sort((a, b) => b.createdAt - a.createdAt);
+      if (legacy || !url.searchParams.get('page')) return json(found);
+      const size = Number(url.searchParams.get('size'));
+      const page = Number(url.searchParams.get('page'));
+      return json({ items: found.slice((page - 1) * size, page * size), total: found.length });
+    };
+  }
+  const nextPage = () => fireEvent.click(screen.getByRole('button', { name: 'Next' }));
+
+  it('asks for page 1 of 20, pages on the pager and keeps page and size in the URL', async () => {
+    const calls: URLSearchParams[] = [];
+    await renderPage(pagedServer(many(45), calls));
+    expect(await screen.findByText('token-01')).toBeTruthy();
+    expect(screen.queryByText('token-21')).toBeNull();
+    expect([calls[0].get('page'), calls[0].get('size')]).toEqual(['1', '20']);
+    expect(screen.getByText('45 tokens')).toBeTruthy();
+    nextPage();
+    expect(await screen.findByText('token-21')).toBeTruthy();
+    expect(dashboard.state.path).toBe('/?page=2');
+    expect(calls.at(-1)!.get('page')).toBe('2');
+    fireEvent.click(screen.getByRole('combobox', { name: 'Rows per page' }));
+    expect(screen.queryByRole('option', { name: '200' })).toBeNull();
+    fireEvent.click(await screen.findByRole('option', { name: '50' }));
+    await waitFor(() => expect(dashboard.state.path).toBe('/?size=50'));
+    expect(await screen.findByText('token-45')).toBeTruthy();
+  });
+
+  it('sends the search and “all users” to the server and starts from the first page', async () => {
+    const calls: URLSearchParams[] = [];
+    await renderPage(pagedServer(many(45), calls), { permissions: ['*'] });
+    await screen.findByText('token-01');
+    nextPage();
+    await screen.findByText('token-21');
+    fireEvent.change(screen.getByRole('searchbox'), { target: { value: 'token-3' } });
+    await waitFor(() => expect(dashboard.state.path).toBe('/?q=token-3'));
+    expect(await screen.findByText('token-30')).toBeTruthy();
+    expect(screen.queryByText('token-01')).toBeNull();
+    expect([calls.at(-1)!.get('q'), calls.at(-1)!.get('page')]).toEqual(['token-3', '1']);
+    fireEvent.click(screen.getByLabelText('All users'));
+    await waitFor(() => expect(dashboard.state.path).toBe('/?q=token-3&all=true'));
+    await waitFor(() => expect(calls.at(-1)!.get('all')).toBe('true'));
+    expect(calls.at(-1)!.get('page')).toBe('1');
+  });
+
+  it('a page past the end moves back to the last page', async () => {
+    dashboard = fakeConsole('tokens', { server: pagedServer(many(45), []), path: '/?page=9' });
+    unmount = await mountExtension(extension as ConsoleExtension, dashboard.context);
+    expect(await screen.findByText('token-41')).toBeTruthy();
+    expect(dashboard.state.path).toBe('/?page=3');
+  });
+
+  it('an old server’s plain list is searched and paged in the browser', async () => {
+    await renderPage(pagedServer(many(45), [], true));
+    expect(await screen.findByText('token-01')).toBeTruthy();
+    expect(screen.queryByText('token-21')).toBeNull();
+    expect(screen.getByText('45 tokens')).toBeTruthy();
+    nextPage();
+    expect(await screen.findByText('token-21')).toBeTruthy();
+    fireEvent.change(screen.getByRole('searchbox'), { target: { value: 'token-4' } });
+    expect(await screen.findByText('6 tokens')).toBeTruthy();
+    expect(screen.queryByText('token-21')).toBeNull();
+  });
+
+  it('shows no pager when everything fits, and says so when the search finds nothing', async () => {
+    await renderPage(pagedServer(many(3), []));
+    expect(await screen.findByText('token-01')).toBeTruthy();
+    expect(screen.queryByRole('button', { name: 'Next' })).toBeNull();
+    fireEvent.change(screen.getByRole('searchbox'), { target: { value: 'zzz' } });
+    expect(await screen.findByText('Nothing matches the search.')).toBeTruthy();
   });
 });
