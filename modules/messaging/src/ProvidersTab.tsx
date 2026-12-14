@@ -1,9 +1,14 @@
 import { useState } from 'react';
-import { Badge, EmptyState, ErrorState, Modal, SkeletonTable, errorText, useApi, useAsync, useConfirm, useConsole } from '@qodalis/console-kit';
-import { CHANNELS, createProvider, deleteProvider, getProviders, testProvider, updateProvider, type Channel, type Provider } from './api';
+import { Badge, EmptyState, ErrorState, Modal, Pagination, SkeletonTable, errorText, useApi, useAsync, useClampPage, useConfirm, useConsole, useQueryPaging } from '@qodalis/console-kit';
+import { CHANNELS, createProvider, deleteProvider, getAllProviders, testProvider, updateProvider, type Channel, type Provider } from './api';
 import { PROVIDER_TYPES, certificateUnverified, defaultSettings, endpointChanged, failoverOrder, isMasked, moveProvider, newProviderForm, nextPriority, providerFormFrom, providerInput, validateProvider, type ProviderForm } from './messagingView';
 import { useI18n, type MessageKey } from './i18n';
 import { BUTTON, CARD, Check, Field, INPUT, PRIMARY_BUTTON, TEXTAREA, Toolbar } from './ui';
+
+/** The providers as rows, channel by channel in failover order: what the pager pages. */
+function providerRows(providers: Provider[]) {
+  return CHANNELS.flatMap(channel => failoverOrder(providers, channel).map((provider, index) => ({ channel, provider, index })));
+}
 
 type Target = { kind: 'add' } | { kind: 'edit'; provider: Provider };
 
@@ -16,7 +21,10 @@ export default function ProvidersTab() {
   const api = useApi();
   const { notify } = useConsole();
   const { confirm, dialog } = useConfirm();
-  const list = useAsync(() => getProviders(api), [api]);
+  // Every provider is loaded (the failover order spans the whole list); the pager pages the ordered rows
+  const list = useAsync(() => getAllProviders(api), [api]);
+  const paging = useQueryPaging();
+  useClampPage(paging, list.data ? providerRows(list.data).length : undefined);
   const [target, setTarget] = useState<Target | null>(null);
   const [busy, setBusy] = useState<string | null>(null);
 
@@ -33,7 +41,9 @@ export default function ProvidersTab() {
 
   if (list.loading && !list.data) return <SkeletonTable rows={3} columns={4} label={t('messaging.loading')} />;
   if (!list.data) return <ErrorState title={t('messaging.providers.loadFailed')} error={list.error} onRetry={list.refetch} />;
-  const providers = list.data.items;
+  const providers = list.data;
+  const rows = providerRows(providers);
+  const shown = rows.slice(paging.page * paging.pageSize, (paging.page + 1) * paging.pageSize);
 
   const test = (p: Provider) =>
     run(`test:${p.id}`, async () => {
@@ -79,12 +89,13 @@ export default function ProvidersTab() {
       {providers.length === 0 && <EmptyState message={t('messaging.providers.empty')} />}
       {CHANNELS.map(channel => {
         const order = failoverOrder(providers, channel);
-        if (order.length === 0) return null;
+        const onPage = shown.filter(r => r.channel === channel);
+        if (onPage.length === 0) return null;
         return (
           <section key={channel} className={`${CARD} p-3 space-y-2`} aria-label={t(`messaging.channel.${channel}` as MessageKey)}>
             <h3 className="text-sm font-medium text-heading">{t(`messaging.channel.${channel}` as MessageKey)}</h3>
             <ol className="divide-y divide-border/60">
-              {order.map((p, i) => (
+              {onPage.map(({ provider: p, index: i }) => (
                 <li key={p.id} className="py-2 flex flex-wrap items-center gap-x-3 gap-y-2" data-testid={`provider-${channel}-${p.id}`}>
                   <span className="text-xs text-subtle w-5">{i + 1}.</span>
                   <div className="min-w-0 flex-1">
@@ -113,6 +124,7 @@ export default function ProvidersTab() {
           </section>
         );
       })}
+      <Pagination page={paging.page} pageSize={paging.pageSize} total={rows.length} onPage={paging.setPage} onPageSize={paging.setPageSize} sizes={paging.sizes} />
       {target && (
         <ProviderDialog
           key={target.kind === 'edit' ? target.provider.id : '\0new'}

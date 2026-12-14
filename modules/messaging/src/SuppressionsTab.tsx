@@ -1,5 +1,5 @@
 import { useMemo, useState } from 'react';
-import { Badge, DataTable, EmptyState, ErrorState, Modal, Pagination, Select, SkeletonTable, errorText, useApi, useAsync, useConfirm, useConsole, usePaging } from '@qodalis/console-kit';
+import { Badge, DataTable, EmptyState, ErrorState, Modal, Pagination, Select, SkeletonTable, errorText, useApi, useAsync, useConfirm, useClampPage, useConsole, useQueryPaging } from '@qodalis/console-kit';
 import { CHANNELS, SUPPRESSION_REASONS, addSuppression, getSuppressions, removeSuppression, type Channel, type Suppression, type SuppressionReason } from './api';
 import { useI18n, type MessageKey } from './i18n';
 import { ACTIONS_COL, BUTTON, DebouncedInput, Field, INPUT, MobileMeta, PRIMARY_BUTTON, RowActions, Toolbar, Trunc } from './ui';
@@ -13,8 +13,9 @@ export default function SuppressionsTab({ params, go }: { params: URLSearchParam
   const { confirm, dialog } = useConfirm();
   const channel = params.get('channel') ?? '';
   const q = params.get('q') ?? '';
-  const list = useAsync(() => getSuppressions(api, { channel, q }), [api, channel, q]);
-  const paging = usePaging('qcli_admin_messaging_suppressions_page_size', `${channel}\n${q}`);
+  const paging = useQueryPaging();
+  const list = useAsync(() => getSuppressions(api, { channel, q, page: paging.page + 1, size: paging.pageSize }), [api, channel, q, paging.page, paging.pageSize]);
+  useClampPage(paging, list.data?.total);
   const [adding, setAdding] = useState(false);
   const rows = useMemo(() => list.data?.items ?? [], [list.data]);
 
@@ -52,7 +53,6 @@ export default function SuppressionsTab({ params, go }: { params: URLSearchParam
         <>
           <DataTable
             data={rows}
-            page={{ index: paging.page, size: paging.pageSize }}
             keyExtractor={s => `${s.channel}/${s.address}`}
             emptyMessage={<EmptyState message={channel || q ? t('messaging.suppressions.noMatch') : t('messaging.suppressions.empty')} />}
             columns={[
@@ -78,7 +78,7 @@ export default function SuppressionsTab({ params, go }: { params: URLSearchParam
               },
             ]}
           />
-          <Pagination page={paging.page} pageSize={paging.pageSize} total={rows.length} onPage={paging.setPage} onPageSize={paging.setPageSize} />
+          <Pagination page={paging.page} pageSize={paging.pageSize} total={list.data.total} onPage={paging.setPage} onPageSize={paging.setPageSize} sizes={paging.sizes} />
         </>
       )}
       {adding && (

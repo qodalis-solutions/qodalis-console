@@ -39,10 +39,21 @@ export const CAPTURED: CaptureItem[] = [
   { id: 'k2', channel: 'push', to: ['token-1'], subject: null, text: 'Rate moved', html: null, createdAt: '2026-12-14T09:05:00Z' },
 ];
 
+/** A page of `items` as the server answers it: `page` (1-based) and `size` (default 20, 1..100) of the query. */
+export function pageOf<T>(items: T[], query: URLSearchParams): { items: T[]; total: number } {
+  const size = Number(query.get('size') ?? 20);
+  const page = Number(query.get('page') ?? 1);
+  return { items: items.slice((page - 1) * size, page * size), total: items.length };
+}
+
 export interface Calls { method: string; path: string; body?: Record<string, unknown> }
 
 export interface Options {
   messages?: Message[];
+  templates?: Template[];
+  providers?: Provider[];
+  suppressions?: Suppression[];
+  captured?: CaptureItem[];
   /** Answer for PUT /templates/... */
   /** Ids a test send answers with (a push or chat test split per recipient). */
   testIds?: string[];
@@ -52,10 +63,10 @@ export interface Options {
 /** The messaging plugin in memory: the calls it got are in `calls`. */
 export function messagingServer(options: Options = {}) {
   const messages = options.messages ?? [message('m1'), message('m2', { status: 'failed', error: 'recipient rejected', to: ['x@example.com'] }), message('m3', { status: 'queued', to: ['q@example.com'] })];
-  let providers = [...PROVIDERS];
-  let suppressions = [...SUPPRESSIONS];
-  let captured = [...CAPTURED];
-  const templates = [...TEMPLATES];
+  let providers = [...(options.providers ?? PROVIDERS)];
+  let suppressions = [...(options.suppressions ?? SUPPRESSIONS)];
+  let captured = [...(options.captured ?? CAPTURED)];
+  const templates = [...(options.templates ?? TEMPLATES)];
   const calls: Calls[] = [];
   const server: FakeServer = (path, init) => {
     const method = (init?.method ?? 'GET').toUpperCase();
@@ -67,8 +78,7 @@ export function messagingServer(options: Options = {}) {
     if (route === '/stats') return json({ byStatus: { delivered: 8, sent: 1, failed: 2, bounced: 1, queued: 3, suppressed: 1 }, byProvider: [{ provider: 'resend', sent: 9, delivered: 8, failed: 2, bounced: 1 }] });
     if (route === '/messages' && method === 'GET') {
       const status = params.get('status');
-      const items = messages.filter(m => !status || m.status === status);
-      return json({ items, total: items.length });
+      return json(pageOf(messages.filter(m => !status || m.status === status), params));
     }
     const one = route.match(/^\/messages\/([^/]+)$/);
     if (one) {
@@ -81,7 +91,7 @@ export function messagingServer(options: Options = {}) {
       const status = act[2] === 'retry' ? 'queued' : 'cancelled';
       return json({ ...found, status, error: null, events: [...found.events, { status, at: '2026-12-14T10:00:00Z', detail: act[2] }] });
     }
-    if (route === '/templates' && method === 'GET') return json({ items: templates });
+    if (route === '/templates' && method === 'GET') return json(pageOf(templates, params));
     if (route === '/templates/preview') {
       const source = (body?.source ?? {}) as { subject?: string; text?: string; html?: string };
       if ((source.text ?? '').includes('{{#if') && !(source.text ?? '').includes('{{/if}}')) return json({ error: 'Unclosed {{#if}}', field: 'text', position: (source.text ?? '').indexOf('{{#if'), line: (source.text ?? '').slice(0, (source.text ?? '').indexOf('{{#if')).split('\n').length, column: (source.text ?? '').slice(0, (source.text ?? '').indexOf('{{#if')).split('\n').pop()!.length + 1 }, 400);
@@ -98,7 +108,7 @@ export function messagingServer(options: Options = {}) {
       if (method === 'DELETE') return new Response(null, { status: 204 });
       return json(found);
     }
-    if (route === '/providers' && method === 'GET') return json({ items: providers });
+    if (route === '/providers' && method === 'GET') return json(pageOf(providers, params));
     if (route === '/providers' && method === 'POST') return json({ ...body, settings: {} }, 201);
     const prov = route.match(/^\/providers\/([^/]+)(\/test)?$/);
     if (prov?.[2]) return json({ ok: prov[1] !== 'smtp', ...(prov[1] === 'smtp' ? { error: 'connection refused' } : {}) });
@@ -110,14 +120,14 @@ export function messagingServer(options: Options = {}) {
     if (route === '/suppressions' && method === 'GET') {
       const q = params.get('q');
       const channel = params.get('channel');
-      return json({ items: suppressions.filter(s => (!channel || s.channel === channel) && (!q || s.address.includes(q))) });
+      return json(pageOf(suppressions.filter(s => (!channel || s.channel === channel) && (!q || s.address.includes(q))), params));
     }
     if (route === '/suppressions' && method === 'POST') {
       suppressions = [...suppressions, { createdAt: null, detail: null, ...(body as object) } as Suppression];
       return json(body, 201);
     }
     if (/^\/suppressions\/[^/]+\/[^/]+$/.test(route) && method === 'DELETE') return new Response(null, { status: 204 });
-    if (route === '/capture' && method === 'GET') return json({ items: captured });
+    if (route === '/capture' && method === 'GET') return json(pageOf(captured, params));
     if (route === '/capture' && method === 'DELETE') {
       captured = [];
       return new Response(null, { status: 204 });
