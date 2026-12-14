@@ -614,8 +614,24 @@ describe('Taxonomy suggestions in the article editor', () => {
     await waitFor(() => expect(m.calls.some(c => c.path.includes('/taxonomies/big/values'))).toBe(true));
     await waitFor(() => expect(within(screen.getByRole('listbox', { name: 'Suggestions' })).getAllByRole('option').map(o => o.textContent)).toEqual(
       ['V140', 'V141', 'V142', 'V143', 'V144', 'V145', 'V146', 'V147']));
-    const pages = m.calls.filter(c => c.path.includes('/taxonomies/big/values')).map(c => new URLSearchParams(c.path.split('?')[1]).get('page'));
-    expect(pages).toEqual(['1', '2']);
+    // One probe with q (the unfiltered answer shows the server does not filter), then every page of 100
+    const asked = m.calls.filter(c => c.path.includes('/taxonomies/big/values')).map(c => new URLSearchParams(c.path.split('?')[1]));
+    expect(asked.map(p => [p.get('page'), p.get('size'), p.get('q')])).toEqual([['1', '20', 'v14'], ['1', '100', null], ['2', '100', null]]);
+  });
+
+  it('asks a server that filters for the matching values only (q), 20 at a time, without loading the pages', async () => {
+    const values = Array.from({ length: 150 }, (_, i) => `V${String(i).padStart(3, '0')}`);
+    const m = await renderPage('/?article=new', { taxonomies: { big: values }, taxonomyFilters: true });
+    fireEvent.click(await screen.findByRole('button', { name: 'Add a taxonomy' }));
+    fireEvent.change(rowInputs().key, { target: { value: 'big' } });
+    fireEvent.focus(rowInputs().values);
+    fireEvent.change(rowInputs().values, { target: { value: 'v14' } });
+    await waitFor(() => expect(within(screen.getByRole('listbox', { name: 'Suggestions' })).getAllByRole('option').map(o => o.textContent)).toEqual(
+      ['V140', 'V141', 'V142', 'V143', 'V144', 'V145', 'V146', 'V147']));
+    const asked = m.calls.filter(c => c.path.includes('/taxonomies/big/values')).map(c => new URLSearchParams(c.path.split('?')[1]));
+    expect(asked).toHaveLength(1);
+    expect(asked[0].get('q')).toBe('v14');
+    expect(asked[0].get('size')).toBe('20');
   });
 
   it('offers nothing for an unknown key, and the editor still works when the taxonomies cannot be read', async () => {

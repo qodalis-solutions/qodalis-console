@@ -384,7 +384,8 @@ function TermsEditor({ rows, onChange, onBlur, t }: { rows: TermRow[]; onChange:
 /** One taxonomy row: the key with the existing keys as suggestions, the values with the values already used under that key. */
 function TermRowEditor({ row, taxonomies, listId, t, onBlur, onChange, onRemove }: { row: TermRow; taxonomies: TaxonomySummary[]; listId: string; t: BodyProps['t']; onBlur: () => void; onChange: (patch: Partial<TermRow>) => void; onRemove: () => void }) {
   const [focused, setFocused] = useState(false);
-  const known = useTaxonomyValues(row.key, taxonomies);
+  const typing = row.values.split(',').pop() ?? '';
+  const known = useTaxonomyValues(row.key, taxonomies, typing);
   const options = focused ? suggestValues(known, row.values) : [];
   return (
     <div className="grid grid-cols-[1fr_1.4fr_auto] gap-2 items-start">

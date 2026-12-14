@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react';
 import { useApi } from '@qodalis/console-kit';
-import { getAllTaxonomies, getAllTaxonomyValues, type TaxonomySummary } from './api';
+import { getAllTaxonomies, getAllTaxonomyValues, getTaxonomyValues, type TaxonomySummary } from './api';
 
 /** The existing taxonomies (key, value count, first values), loaded once per editor; a failure (no `content:read`) means no suggestions. */
 export function useTaxonomies(): TaxonomySummary[] {
@@ -17,28 +17,62 @@ export function useTaxonomies(): TaxonomySummary[] {
 }
 
 /**
- * The values already used under `key`, so editors reuse "MD" instead of typing variants: the first 100 come with the
- * taxonomy list, the rest are read page by page when the taxonomy has more (and cached per key).
+ * The values already used under `key`, so editors reuse "MD" instead of typing variants. The first 100 come with the
+ * taxonomy list. A taxonomy with more asks the server for the values matching what is typed (`q`, 250 ms after the last
+ * key); a server that does not filter yet answers every value (`total` is the whole count), so then all the pages are
+ * read once and the browser filters, as before.
  */
-export function useTaxonomyValues(key: string, taxonomies: TaxonomySummary[]): string[] {
+export function useTaxonomyValues(key: string, taxonomies: TaxonomySummary[], typing = ''): string[] {
   const api = useApi();
   const found = taxonomies.find(t => t.key === key.trim().toLowerCase());
-  const [loaded, setLoaded] = useState<Record<string, string[]>>({});
   const foundKey = found?.key;
-  const needsMore = !!found && found.valueCount > found.values.length && !(found.key in loaded);
+  const big = !!found && found.valueCount > found.values.length;
+  const total = found?.valueCount ?? 0;
+  const [everything, setEverything] = useState<Record<string, string[]>>({});
+  const [ignoresQuery, setIgnoresQuery] = useState<Record<string, boolean>>({});
+  const [matches, setMatches] = useState<Record<string, string[]>>({});
+  const [settled, setSettled] = useState('');
+  const text = typing.trim();
+
   useEffect(() => {
-    if (!needsMore || !foundKey) return;
+    const timer = setTimeout(() => setSettled(text), 250);
+    return () => clearTimeout(timer);
+  }, [text]);
+
+  // A server that filters: the values matching the typed text, 20 of them
+  useEffect(() => {
+    if (!big || !foundKey || !settled || ignoresQuery[foundKey] || `${foundKey}\n${settled}` in matches) return;
     let live = true;
-    getAllTaxonomyValues(api, foundKey).then(
-      all => live && setLoaded(prev => ({ ...prev, [foundKey]: all.map(v => v.value) })),
+    getTaxonomyValues(api, foundKey, { page: 1, size: 20, q: settled }).then(
+      answer => {
+        if (!live) return;
+        if (answer.total >= total) setIgnoresQuery(prev => ({ ...prev, [foundKey]: true }));
+        else setMatches(prev => ({ ...prev, [`${foundKey}\n${settled}`]: answer.items.map(v => v.value) }));
+      },
       () => undefined,
     );
     return () => {
       live = false;
     };
-  }, [api, needsMore, foundKey]);
+  }, [api, big, foundKey, settled, total, ignoresQuery, matches]);
+
+  // A server that does not: every page once
+  const needsAll = !!foundKey && big && !!ignoresQuery[foundKey] && !(foundKey in everything);
+  useEffect(() => {
+    if (!needsAll || !foundKey) return;
+    let live = true;
+    getAllTaxonomyValues(api, foundKey).then(
+      all => live && setEverything(prev => ({ ...prev, [foundKey]: all.map(v => v.value) })),
+      () => undefined,
+    );
+    return () => {
+      live = false;
+    };
+  }, [api, needsAll, foundKey]);
+
   if (!found) return [];
-  return loaded[found.key] ?? found.values.map(v => v.value);
+  if (everything[found.key]) return everything[found.key];
+  return (settled && matches[`${found.key}\n${settled}`]) || found.values.map(v => v.value);
 }
 
 /** The values to offer for the token being typed (after the last comma): not chosen yet, containing it, prefix matches first. */
