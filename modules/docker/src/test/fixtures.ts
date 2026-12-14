@@ -247,7 +247,7 @@ export function dockerServer(options: Options = {}): { server: FakeServer; calls
     if (key === 'POST /admin/volumes') return json({ volume: VOLUMES[0] }, 201);
     if ((m = route.match(/^\/admin\/volumes\/([^/]+)$/)) && method === 'DELETE') return json({ ok: true });
     const networks = options.networks ?? NETWORKS;
-    if (key === 'GET /networks') return json(pageOf(host, 'networks', networks.filter(n => old || has(query.get('q'), n.name, n.id, n.driver)), query, old));
+    if (key === 'GET /networks') return json(pageOf(host, 'networks', networks.filter(n => old || has(query.get('q'), n.name, n.id, n.driver, n.stack, ...n.subnets)), query, old));
     if ((m = route.match(/^\/networks\/([^/]+)$/)) && method === 'GET') {
       const network = NETWORKS.find(n => n.id === decodeURIComponent(m![1]) || n.name === decodeURIComponent(m![1]));
       if (!network) return json({ error: 'no such network' }, 404);

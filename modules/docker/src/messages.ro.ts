@@ -522,6 +522,7 @@ const ro: Record<string, string> = {
   'lst.forceRemoveMessage': 'Imaginea este ștearsă chiar dacă un container o folosește încă, atunci când motorul permite.',
   'lst.searchImages': 'Caută imagini',
   'lst.searchVolumes': 'Caută volume',
+  'lst.searchStacks': 'Caută stackuri',
   'lst.searchNetworks': 'Caută rețele',
   'lst.noMatch': 'Nicio potrivire.',
   'lst.close': 'Închide',

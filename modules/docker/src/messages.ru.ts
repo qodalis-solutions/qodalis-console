@@ -534,6 +534,7 @@ const ru: Record<string, string> = {
   'lst.forceRemoveMessage': 'Образ удаляется, даже если его ещё использует контейнер, когда движок это позволяет.',
   'lst.searchImages': 'Поиск образов',
   'lst.searchVolumes': 'Поиск томов',
+  'lst.searchStacks': 'Поиск стеков',
   'lst.searchNetworks': 'Поиск сетей',
   'lst.noMatch': 'Ничего не найдено.',
   'lst.close': 'Закрыть',

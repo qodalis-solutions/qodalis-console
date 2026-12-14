@@ -8,13 +8,14 @@ import {
   type ComposeInfo, type Operation, type Stack, type StackAction,
 } from './api';
 import ComposeEditor, { type EditorTarget } from './ComposeEditor';
+import { useListSearch } from './listSearch';
 import { useAction, useApi, useDocker, usePolling, type Go } from './DockerContext';
 import { NONE, configHref, healthVariant, stackVariant, stateVariant } from './format';
 import { useI18n, type MessageKey } from './i18n';
 import { OperationsPanel, useOperations } from './operations';
 import { stackRules, visibleStackFiles, type ActionRule } from './rules';
 import StackLogs from './StackLogs';
-import { BUTTON, CARD, KeyValue, LINK, MobileMeta, PRIMARY_BUTTON, ACTIONS_COL, RowActions, Tabs, Toolbar, Trunc } from './ui';
+import { BUTTON, CARD, INPUT, KeyValue, LINK, MobileMeta, PRIMARY_BUTTON, ACTIONS_COL, RowActions, Tabs, Toolbar, Trunc } from './ui';
 
 /** Stacks (compose projects): the list, or one stack when `?stack=` names it. */
 export default function StacksTab({ stack, go }: { stack: string | null; go: Go }) {
@@ -210,7 +211,8 @@ function StackList({ go }: { go: Go }) {
   const api = useApi();
   const { host } = useDocker();
   const paging = useQueryPaging();
-  const list = useAsync(() => getStacks(api, host, { page: paging.page + 1, size: paging.pageSize }), [api, host, paging.page, paging.pageSize]);
+  const search = useListSearch('docker.stacks.query', paging);
+  const list = useAsync(() => getStacks(api, host, { q: search.q, page: paging.page + 1, size: paging.pageSize }), [api, host, search.q, paging.page, paging.pageSize]);
   useClampPage(paging, list.data?.total);
   usePolling(list.refresh, 10_000);
   const { operations, track } = useOperations(['stack-pull', 'stack-up'], list.refresh);
@@ -224,11 +226,12 @@ function StackList({ go }: { go: Go }) {
   return (
     <div className="space-y-3">
       <ComposeBanner compose={compose} />
-      {canCompose && (
-        <Toolbar>
+      <Toolbar>
+        {canCompose && (
           <button type="button" className={PRIMARY_BUTTON} onClick={() => void getAllStacks(api, host).catch(() => stacks).then(all => newStack(all.map(x => x.name)))}>{t('docker.newStack')}</button>
-        </Toolbar>
-      )}
+        )}
+        <input type="search" aria-label={t('docker.lst.searchStacks')} placeholder={t('docker.lst.searchStacks')} value={search.text} onChange={e => search.setText(e.target.value)} className={`${INPUT} sm:max-w-xs`} autoComplete="off" spellCheck={false} />
+      </Toolbar>
       <OperationsPanel operations={operations} />
       {list.error && <ErrorState compact title={t('docker.refreshFailed')} error={list.error} />}
       <DataTable
@@ -237,8 +240,8 @@ function StackList({ go }: { go: Go }) {
         defaultSort={{ key: 'name', direction: 'asc' }}
         emptyMessage={
           <EmptyState
-            message={t('docker.noStacks')}
-            detail={compose && !compose.available ? (compose.error ?? t('docker.composeUnavailableHint')) : canCompose && can.admin ? t('docker.noStacksHint') : undefined}
+            message={search.q ? t('docker.lst.noMatch') : t('docker.noStacks')}
+            detail={search.q ? undefined : compose && !compose.available ? (compose.error ?? t('docker.composeUnavailableHint')) : canCompose && can.admin ? t('docker.noStacksHint') : undefined}
           />
         }
         columns={[

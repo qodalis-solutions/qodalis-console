@@ -498,6 +498,7 @@ const zh: Record<string, string> = {
   'lst.forceRemoveMessage': '即使仍有容器使用，只要引擎允许，镜像也会被删除。',
   'lst.searchImages': '搜索镜像',
   'lst.searchVolumes': '搜索卷',
+  'lst.searchStacks': '搜索堆栈',
   'lst.searchNetworks': '搜索网络',
   'lst.noMatch': '没有匹配项。',
   'lst.close': '关闭',

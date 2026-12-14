@@ -498,6 +498,7 @@ const ko: Record<string, string> = {
   'lst.forceRemoveMessage': '컨테이너가 아직 사용 중이어도 엔진이 허용하면 이미지를 삭제합니다.',
   'lst.searchImages': '이미지 검색',
   'lst.searchVolumes': '볼륨 검색',
+  'lst.searchStacks': '스택 검색',
   'lst.searchNetworks': '네트워크 검색',
   'lst.noMatch': '일치하는 항목이 없습니다.',
   'lst.close': '닫기',

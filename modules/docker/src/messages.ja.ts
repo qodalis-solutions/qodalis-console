@@ -498,6 +498,7 @@ const ja: Record<string, string> = {
   'lst.forceRemoveMessage': 'コンテナがまだ使用していても、エンジンが許可する場合はイメージを削除します。',
   'lst.searchImages': 'イメージを検索',
   'lst.searchVolumes': 'ボリュームを検索',
+  'lst.searchStacks': 'スタックを検索',
   'lst.searchNetworks': 'ネットワークを検索',
   'lst.noMatch': '一致するものはありません。',
   'lst.close': '閉じる',
