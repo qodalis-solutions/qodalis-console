@@ -1,10 +1,28 @@
 import { describe, expect, it } from 'vitest';
-import { ApiError } from '@qodalis/console-kit';
+import { ApiError, type FormRules } from '@qodalis/console-kit';
 import {
   abilities, bulkArticleActions, categoryTree, conflictKind, formFromArticle, fromLocalInput, inputFromForm, isDirty, newForm, newSourceForm, parseList,
-  rowsToTerms, settableStatuses, slugify, sourceInputFrom, toLocalInput, validateForm, validateSource,
+  rowsToTerms, settableStatuses, slugify, sourceInputFrom, toLocalInput, articleRules, sourceRules,
 } from './contentView';
 import { article, CATEGORIES } from './test/fixtures';
+
+/** The field -> problem map the rules give a form (what `useForm` computes). */
+function problemsOf<F extends Record<string, unknown>>(rules: FormRules<F>, values: F): Partial<Record<keyof F, unknown>> {
+  const out: Partial<Record<keyof F, unknown>> = {};
+  for (const name of Object.keys(values) as (keyof F)[]) {
+    const list = [rules[name]].flat().filter(Boolean) as ((v: unknown, all: F) => unknown)[];
+    for (const rule of list) {
+      const problem = rule(values[name], values);
+      if (problem) {
+        out[name] = problem;
+        break;
+      }
+    }
+  }
+  return out;
+}
+const msgs = { slug: 'slug!', publishAt: 'time!', terms: 'terms!' };
+const REQUIRED = { key: 'formRequired' };
 
 const can = (...permissions: string[]) => abilities(p => permissions.includes(p));
 
@@ -81,11 +99,17 @@ describe('the article form', () => {
   });
 
   it('finds what stops a save', () => {
-    expect(validateForm(newForm())).toEqual({ title: 'required' });
-    expect(validateForm({ ...newForm(), title: 'T', slug: 'Bad Slug' })).toEqual({ slug: 'invalid' });
-    expect(validateForm({ ...newForm(), title: 'T', kind: 'link', sourceUrl: 'ftp://x' })).toEqual({ sourceUrl: 'invalid' });
-    expect(validateForm({ ...newForm(), title: 'T', status: 'scheduled' })).toEqual({ publishAt: 'required' });
-    expect(validateForm({ ...newForm(), title: 'T', kind: 'link', sourceUrl: 'https://x.example' })).toEqual({});
+    const rules = articleRules(msgs);
+    expect(problemsOf(rules, newForm())).toEqual({ title: REQUIRED });
+    expect(problemsOf(rules, { ...newForm(), title: 'T', slug: 'Bad Slug' })).toEqual({ slug: 'slug!' });
+    expect(problemsOf(rules, { ...newForm(), title: 'T', slug: 'good-1' })).toEqual({});
+    expect(problemsOf(rules, { ...newForm(), title: 'T', kind: 'link', sourceUrl: 'ftp://x' })).toEqual({ sourceUrl: { key: 'formUrl' } });
+    expect(problemsOf(rules, { ...newForm(), title: 'T', kind: 'link' })).toEqual({ sourceUrl: REQUIRED });
+    expect(problemsOf(rules, { ...newForm(), title: 'T', sourceUrl: 'ftp://x' })).toEqual({});
+    expect(problemsOf(rules, { ...newForm(), title: 'T', status: 'scheduled' })).toEqual({ publishAt: REQUIRED });
+    expect(problemsOf(rules, { ...newForm(), title: 'T', kind: 'link', sourceUrl: 'https://x.example' })).toEqual({});
+    expect(problemsOf(rules, { ...newForm(), title: 'T', terms: [{ key: ' ', values: 'MD' }] })).toEqual({ terms: 'terms!' });
+    expect(problemsOf(rules, { ...newForm(), title: 'T', terms: [{ key: '', values: '' }, { key: 'k', values: '' }] })).toEqual({});
   });
 });
 
@@ -117,11 +141,12 @@ describe('categories', () => {
 
 describe('sources', () => {
   it('validates and builds the request, the id only when creating and given', () => {
-    expect(validateSource(newSourceForm())).toEqual({ name: 'required', feedUrl: 'invalid' });
+    const rules = sourceRules({ terms: 'terms!' });
+    expect(problemsOf(rules, newSourceForm())).toEqual({ name: REQUIRED, feedUrl: REQUIRED });
     const form = { ...newSourceForm(), id: ' ecb ', name: ' ECB ', feedUrl: 'https://ecb.example/rss', intervalMinutes: '30', terms: [{ key: 'currencies', values: 'EUR' }] };
-    expect(validateSource(form)).toEqual({});
+    expect(problemsOf(rules, form)).toEqual({});
     expect(sourceInputFrom(form, true)).toMatchObject({ id: 'ecb', name: 'ECB', intervalMinutes: 30, summaryLength: 300, language: null, terms: { currencies: ['EUR'] } });
     expect(sourceInputFrom(form, false)).not.toHaveProperty('id');
-    expect(validateSource({ ...form, intervalMinutes: '0', summaryLength: 'x' })).toEqual({ summaryLength: 'invalid', intervalMinutes: 'invalid' });
+    expect(problemsOf(rules, { ...form, intervalMinutes: '0', summaryLength: 'x' })).toEqual({ summaryLength: { key: 'formInteger' }, intervalMinutes: { key: 'formMin', params: { min: 1 } } });
   });
 });

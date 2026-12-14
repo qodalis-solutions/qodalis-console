@@ -124,14 +124,18 @@ describe('Articles', () => {
 });
 
 describe('Editor', () => {
-  it('creates an article: validates, then posts the fields', async () => {
+  it('creates an article: Save is disabled until the form is valid, then posts the fields', async () => {
     const content = await renderPage('/?article=new');
     await screen.findByTestId('article-editor');
-    fireEvent.click(screen.getByRole('button', { name: 'Save' }));
-    expect(await screen.findByText('A title is required.')).toBeTruthy();
+    expect((screen.getByRole('button', { name: 'Save' }) as HTMLButtonElement).disabled).toBe(true);
+    expect(screen.getByTestId('submit-reason').textContent).toBe('Fill in: Title');
+    fireEvent.blur(label('Title'));
+    expect(await screen.findByText('This field is required')).toBeTruthy();
     expect(posts(content, '/articles')).toHaveLength(0);
 
     fireEvent.change(label('Title'), { target: { value: 'Rates outlook' } });
+    expect((screen.getByRole('button', { name: 'Save' }) as HTMLButtonElement).disabled).toBe(false);
+    expect(screen.queryByTestId('submit-reason')).toBeNull();
     fireEvent.change(label('Tags'), { target: { value: 'ECB, Rates' } });
     fireEvent.change(label('Body (markdown)'), { target: { value: '# Hi' } });
     fireEvent.click(await screen.findByLabelText('ECB'));
@@ -292,12 +296,49 @@ describe('Editor', () => {
     await screen.findByTestId('article-editor');
     fireEvent.change(label('Title'), { target: { value: 'Later' } });
     fireEvent.change(label('Status'), { target: { value: 'scheduled' } });
-    fireEvent.click(screen.getByRole('button', { name: 'Save' }));
-    expect(await screen.findByText('Pick the time to publish at.')).toBeTruthy();
+    expect((screen.getByRole('button', { name: 'Save' }) as HTMLButtonElement).disabled).toBe(true);
+    expect(screen.getByTestId('submit-reason').textContent).toBe('Fill in: Publish at');
+    fireEvent.blur(label('Publish at'));
+    expect(await screen.findByText('This field is required')).toBeTruthy();
     fireEvent.change(label('Publish at'), { target: { value: '2026-12-20T10:00' } });
     fireEvent.click(screen.getByRole('button', { name: 'Save' }));
     await waitFor(() => expect(posts(content, '/articles')).toHaveLength(1));
     expect((posts(content, '/articles')[0].body as { publishAt: string }).publishAt).toBe(new Date('2026-12-20T10:00').toISOString());
+  });
+
+  it('keeps Save disabled for a bad slug, a news link without an http(s) address and a taxonomy without a name', async () => {
+    const content = await renderPage('/?article=new');
+    await screen.findByTestId('article-editor');
+    const save = () => screen.getByRole('button', { name: 'Save' }) as HTMLButtonElement;
+    fireEvent.change(label('Title'), { target: { value: 'T' } });
+    expect(save().disabled).toBe(false);
+    fireEvent.change(label('Slug'), { target: { value: 'Bad Slug' } });
+    expect(save().disabled).toBe(true);
+    expect(screen.getByTestId('submit-reason').textContent).toBe('Fix: Slug');
+    fireEvent.blur(label('Slug'));
+    expect(await screen.findByText('Use lowercase letters, digits and hyphens only.')).toBeTruthy();
+    fireEvent.change(label('Slug'), { target: { value: 'good-slug' } });
+    expect(save().disabled).toBe(false);
+
+    fireEvent.click(screen.getByRole('button', { name: 'Add a taxonomy' }));
+    fireEvent.change(screen.getByLabelText('Values, comma separated'), { target: { value: 'MD' } });
+    expect(save().disabled).toBe(true);
+    expect(screen.getByTestId('submit-reason').textContent).toBe('Fix: Taxonomies');
+    fireEvent.blur(screen.getByLabelText('Values, comma separated'));
+    expect(await screen.findByText('Give every row with values a taxonomy name.')).toBeTruthy();
+    fireEvent.change(screen.getByLabelText('Taxonomy'), { target: { value: 'countries' } });
+    expect(save().disabled).toBe(false);
+
+    fireEvent.change(label('Kind'), { target: { value: 'link' } });
+    expect(save().disabled).toBe(true);
+    expect(screen.getByTestId('submit-reason').textContent).toBe('Fill in: Link to the story');
+    fireEvent.change(label('Link to the story'), { target: { value: 'ftp://x' } });
+    expect(screen.getByTestId('submit-reason').textContent).toBe('Fix: Link to the story');
+    fireEvent.change(label('Link to the story'), { target: { value: 'https://x.example/s' } });
+    expect(save().disabled).toBe(false);
+    fireEvent.click(save());
+    await waitFor(() => expect(posts(content, '/articles')).toHaveLength(1));
+    expect(posts(content, '/articles')[0].body).toMatchObject({ kind: 'link', sourceUrl: 'https://x.example/s', slug: 'good-slug', terms: { countries: ['MD'] } });
   });
 
   it('a news link asks for its address instead of a body', async () => {
@@ -335,10 +376,19 @@ describe('Sources', () => {
   it('adds a source with the form', async () => {
     const content = await renderPage('/?tab=sources');
     fireEvent.click(await screen.findByRole('button', { name: 'Add a source' }));
-    fireEvent.click(screen.getByRole('button', { name: 'Save' }));
-    expect(await screen.findByText('A name is required.')).toBeTruthy();
+    expect((screen.getByRole('button', { name: 'Save' }) as HTMLButtonElement).disabled).toBe(true);
+    expect(screen.getByTestId('submit-reason').textContent).toBe('Fill in: Name, Feed address');
+    fireEvent.blur(label('Name'));
+    expect(await screen.findByText('This field is required')).toBeTruthy();
     fireEvent.change(label('Name'), { target: { value: 'Fed' } });
+    fireEvent.change(label('Feed address'), { target: { value: 'ftp://fed.example/feed' } });
+    expect(screen.getByTestId('submit-reason').textContent).toBe('Fix: Feed address');
     fireEvent.change(label('Feed address'), { target: { value: 'https://fed.example/feed' } });
+    fireEvent.change(label('Fetch every (minutes)'), { target: { value: '0' } });
+    expect((screen.getByRole('button', { name: 'Save' }) as HTMLButtonElement).disabled).toBe(true);
+    expect(screen.getByTestId('submit-reason').textContent).toBe('Fix: Fetch every (minutes)');
+    fireEvent.change(label('Fetch every (minutes)'), { target: { value: '60' } });
+    expect((screen.getByRole('button', { name: 'Save' }) as HTMLButtonElement).disabled).toBe(false);
     fireEvent.click(screen.getByRole('button', { name: 'Save' }));
     await waitFor(() => expect(posts(content, '/sources')).toHaveLength(1));
     expect(posts(content, '/sources')[0].body).toMatchObject({ name: 'Fed', feedUrl: 'https://fed.example/feed', enabled: true, requireApproval: true, intervalMinutes: 60, summaryLength: 300 });
@@ -352,6 +402,18 @@ describe('Sources', () => {
     fireEvent.click(screen.getByRole('button', { name: 'Save' }));
     await waitFor(() => expect(posts(content, '/sources/ecb', 'PUT')).toHaveLength(1));
     expect(posts(content, '/sources/ecb', 'PUT')[0].body).toMatchObject({ intervalMinutes: 15, terms: { currencies: ['EUR'] }, categories: ['c1'] });
+  });
+});
+
+describe('Source dialog server errors', () => {
+  it('shows a server 400 under the field it names, until the field changes', async () => {
+    await renderPage('/?tab=sources', { onSourcePut: () => json({ error: 'Feed not reachable', field: 'feedUrl' }, 400) });
+    fireEvent.click(await screen.findByRole('button', { name: 'Edit ECB news' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Save' }));
+    const inline = await screen.findByText('Feed not reachable');
+    expect(inline.closest('div')?.querySelector('input')).toBe(label('Feed address'));
+    fireEvent.change(label('Feed address'), { target: { value: 'https://ecb.example/other' } });
+    expect(screen.queryByText('Feed not reachable')).toBeNull();
   });
 });
 
@@ -418,8 +480,10 @@ describe('Settings', () => {
   it('refuses a number below its minimum', async () => {
     const content = await renderPage('/?tab=settings');
     fireEvent.change(await screen.findByLabelText('Guest comments per hour'), { target: { value: '0' } });
-    fireEvent.click(screen.getByRole('button', { name: 'Save' }));
-    expect(await screen.findByText('A whole number of at least 1.')).toBeTruthy();
+    expect((screen.getByRole('button', { name: 'Save' }) as HTMLButtonElement).disabled).toBe(true);
+    expect(screen.getByTestId('submit-reason').textContent).toBe('Fix: Guest comments per hour');
+    fireEvent.blur(screen.getByLabelText('Guest comments per hour'));
+    expect(await screen.findByText('At least 1')).toBeTruthy();
     expect(posts(content, '/settings', 'PUT')).toHaveLength(0);
   });
 });

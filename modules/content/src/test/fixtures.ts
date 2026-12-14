@@ -42,6 +42,8 @@ export interface Options {
   sources?: Source[];
   /** Answer to PUT /articles/{id}. */
   onPut?: (id: string, body: Record<string, unknown>) => Response;
+  /** Answers a source save (PUT /sources/:id) instead of the default. */
+  onSourcePut?: (id: string, body: Record<string, unknown>) => Response;
   fetchResult?: unknown;
   categories?: Category[];
   revisions?: { revision: number; createdAt: string | null; createdBy: string | null }[];
@@ -64,7 +66,7 @@ export function contentServer(options: Options = {}) {
     if (route === '/sources' && method === 'GET') return json(pageOf(options.sources ?? [SOURCE], new URLSearchParams(query)));
     if (route === '/sources' && method === 'POST') return json({ ...SOURCE, ...body, id: body.id ?? 'new' }, 201);
     if (/^\/sources\/[^/]+\/fetch$/.test(route)) return json(options.fetchResult ?? { fetched: 12, added: 3, skipped: 9 });
-    if (/^\/sources\/[^/]+$/.test(route) && method === 'PUT') return json({ ...SOURCE, ...body });
+    if (/^\/sources\/[^/]+$/.test(route) && method === 'PUT') return options.onSourcePut ? options.onSourcePut(route.split('/')[2], body) : json({ ...SOURCE, ...body });
     if (/^\/sources\/[^/]+$/.test(route) && method === 'DELETE') return new Response(null, { status: 204 });
     if (route === '/articles' && method === 'GET') {
       const params = new URLSearchParams(query);

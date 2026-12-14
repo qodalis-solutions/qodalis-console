@@ -3,10 +3,10 @@ import { ButtonGroup, type ButtonGroupItem, type DropdownMenuItem } from '@qodal
 
 export const BUTTON = 'px-3 py-1.5 text-xs bg-control enabled:hover:bg-control-hover text-text disabled:text-subtle rounded-lg transition-colors disabled:opacity-60 disabled:cursor-not-allowed focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/50';
 export const PRIMARY_BUTTON = 'px-3 py-1.5 text-xs font-medium bg-primary enabled:hover:bg-primary-hover text-on-primary disabled:bg-control disabled:text-subtle rounded-lg transition-colors disabled:opacity-60 disabled:cursor-not-allowed focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/50';
-export const INPUT = 'w-full px-3 py-1.5 text-sm bg-control border border-border rounded-lg text-text placeholder:text-subtle focus:outline-none focus:border-primary/50';
+export const INPUT = 'w-full px-3 py-1.5 text-sm bg-control border border-border rounded-lg text-text placeholder:text-subtle focus:outline-none focus:border-primary/50 aria-[invalid=true]:border-error/60';
 /** Actions column of a table: as wide as its buttons, never shrunk and pinned to the right edge while the table scrolls. */
 export const ACTIONS_COL = 'w-px whitespace-nowrap sticky right-0 bg-surface';
-export const TEXTAREA = `${'w-full px-3 py-1.5 text-sm bg-control border border-border rounded-lg text-text placeholder:text-subtle focus:outline-none focus:border-primary/50'} font-mono`;
+export const TEXTAREA = `${INPUT} font-mono`;
 export const CARD = 'bg-surface border border-border rounded-xl';
 export const LINK = 'text-accent hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/50 rounded';
 
@@ -107,19 +107,6 @@ export function SelectCheckbox({ checked, onChange, label, indeterminate = false
       onClick={e => e.stopPropagation()}
       className="h-4 w-4 accent-primary cursor-pointer disabled:cursor-not-allowed"
     />
-  );
-}
-
-/** A labelled form field; `error` is the text under the input. The label wraps only the name and the input. */
-export function Field({ label, hint, error, children, className = '' }: { label: string; hint?: string; error?: string | null; children: ReactNode; className?: string }) {
-  return (
-    <div className={`text-xs space-y-1 ${className}`}>
-      <label className="block text-muted space-y-1">
-        <span>{label}</span>
-        {children}
-      </label>
-      {error ? <p role="alert" className="text-error">{error}</p> : hint ? <p className="text-subtle">{hint}</p> : null}
-    </div>
   );
 }
 
