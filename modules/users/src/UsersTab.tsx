@@ -1,5 +1,6 @@
 import { useState } from 'react';
 import {
+  SearchBox,
   Badge, ButtonGroup, ChipList, ConfirmDialog, DataTable, DeleteIcon, Pagination, Select, useApi, useAsync, useClampPage, useConsole, useLiveReload, useQueryPaging, useQueryParams,
   ErrorState, SkeletonTable, type AsyncResult,
 } from '@qodalis/console-kit';
@@ -11,7 +12,6 @@ import PasswordModal from './PasswordModal';
 import { EditIcon, KeyIcon } from './icons';
 import type { ServerState } from './UsersPage';
 import type { UsersData } from './UsersStats';
-import SearchBox from './SearchBox';
 import { useGo } from './useGo';
 import { BUTTON, CHIP, NOTICE, PRIMARY_BUTTON } from './ui';
 
@@ -128,7 +128,7 @@ export default function UsersTab({ server, source }: { server: ServerState; sour
   return (
     <div className="space-y-4">
       <div className="flex flex-wrap items-center gap-2">
-        <SearchBox value={query} onApply={v => go({ q: v.trim() || undefined })} label={t('users.search')} />
+        <SearchBox value={query} onApply={v => go({ q: v.trim() || undefined })} label={t('users.search')} className="sm:!w-auto max-w-xs" />
         {groups.length > 0 && (
           <Select<string>
             label={t('users.groups')} placeholder={t('users.groups')} value={group || null} onChange={v => go({ group: v })} onClear={() => go({ group: undefined })}

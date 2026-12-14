@@ -1,8 +1,8 @@
 import { useMemo, useState } from 'react';
-import { Badge, DataTable, EmptyState, ErrorState, FormDialog, FormField, Pagination, Select, SkeletonTable, errorText, required, useApi, useAsync, useConfirm, useClampPage, useConsole, useForm, useQueryPaging } from '@qodalis/console-kit';
+import { Badge, SearchBox, DataTable, EmptyState, ErrorState, FormDialog, FormField, Pagination, Select, SkeletonTable, errorText, required, useApi, useAsync, useConfirm, useClampPage, useConsole, useForm, useQueryPaging } from '@qodalis/console-kit';
 import { CHANNELS, SUPPRESSION_REASONS, addSuppression, getSuppressions, removeSuppression, type Channel, type Suppression, type SuppressionReason } from './api';
 import { useI18n, type MessageKey } from './i18n';
-import { ACTIONS_COL, DebouncedInput, INPUT, MobileMeta, PRIMARY_BUTTON, RowActions, Toolbar, Trunc } from './ui';
+import { ACTIONS_COL, INPUT, MobileMeta, PRIMARY_BUTTON, RowActions, Toolbar, Trunc } from './ui';
 import type { Go } from './LogTab';
 
 /** The suppression list (`messaging:admin`): addresses nothing is sent to. Search and channel filter, add, remove. */
@@ -41,7 +41,7 @@ export default function SuppressionsTab({ params, go }: { params: URLSearchParam
     <div className="space-y-3">
       <Toolbar>
         <button type="button" className={PRIMARY_BUTTON} onClick={() => setAdding(true)}>{t('messaging.suppressions.add')}</button>
-        <DebouncedInput value={q} onApply={v => go({ q: v.trim() || undefined })} label={t('messaging.suppressions.search')} className="sm:w-56" />
+        <SearchBox value={q} onApply={v => go({ q: v.trim() || undefined })} label={t('messaging.suppressions.search')} className="sm:!w-56" />
         <Select<string> label={t('messaging.filter.channel')} placeholder={t('messaging.filter.channel')} value={channel || null} onChange={v => go({ channel: v })} onClear={() => go({ channel: undefined })}
           options={CHANNELS.map(c => ({ value: c, label: t(`messaging.channel.${c}` as MessageKey) }))} />
       </Toolbar>

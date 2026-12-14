@@ -1,4 +1,4 @@
-import { Badge, DataTable, EmptyState, ErrorState, Pagination, SkeletonTable, SubmitButton, formatBytes, required, useAsync, useClampPage, useConfirm, useConsole, useForm, useFormErrorText, useQueryPaging } from '@qodalis/console-kit';
+import { Badge, SearchBox, DataTable, EmptyState, ErrorState, Pagination, SkeletonTable, SubmitButton, formatBytes, required, useAsync, useClampPage, useConfirm, useConsole, useForm, useFormErrorText, useQueryPaging } from '@qodalis/console-kit';
 import { getImages, getRegistries, pruneImages, pullImage, removeImage, type Image } from './api';
 import { useAction, useApi, useDocker, type Go } from './DockerContext';
 import { imageRules } from './rules';
@@ -95,7 +95,7 @@ export default function ImagesTab({ go }: { go?: Go }) {
             {pullError !== undefined && <p id={`${form.fieldId('image')}-error`} role="alert" className="basis-full text-xs text-error break-words">{formText(pullError)}</p>}
           </form>
         )}
-        <input type="search" aria-label={t('docker.lst.searchImages')} placeholder={t('docker.lst.searchImages')} value={search.text} onChange={e => search.setText(e.target.value)} className={`${INPUT} sm:max-w-xs`} autoComplete="off" spellCheck={false} />
+        <SearchBox value={search.q} onApply={search.setQ} label={t('docker.lst.searchImages')} className="sm:!w-auto sm:max-w-xs" />
         {can.admin && (
           <div className="flex gap-2 ml-auto">
             <button type="button" className={BUTTON} disabled={busy !== null} onClick={() => prune(false)}>{t('docker.pruneDangling')}</button>

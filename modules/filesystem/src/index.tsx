@@ -1,6 +1,7 @@
 import './styles.css';
 import { useEffect, useRef, useState } from 'react';
 import {
+  SearchBox,
   ButtonGroup,
   ConfirmDialog,
   DataTable,
@@ -64,32 +65,6 @@ function NewFolderDialog({ onClose, onCreate }: { onClose: () => void; onCreate:
         )}
       </FormField>
     </FormDialog>
-  );
-}
-
-/** A search box that applies its text 300 ms after typing stops. */
-function SearchBox({ value, onApply, label }: { value: string; onApply: (value: string) => void; label: string }) {
-  const [text, setText] = useState(value);
-  const [seen, setSeen] = useState(value);
-  if (seen !== value) {
-    setSeen(value);
-    setText(value);
-  }
-  useEffect(() => {
-    if (text === value) return;
-    const timer = setTimeout(() => onApply(text), 300);
-    return () => clearTimeout(timer);
-  }, [text, value, onApply]);
-  return (
-    <input
-      type="search"
-      aria-label={label}
-      placeholder={label}
-      value={text}
-      onChange={e => setText(e.target.value)}
-      autoComplete="off"
-      className="w-full sm:w-56 px-3 py-1.5 text-sm bg-control border border-border rounded-lg text-text placeholder-subtle focus:outline-none focus:border-primary/50"
-    />
   );
 }
 

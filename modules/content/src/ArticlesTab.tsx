@@ -1,31 +1,15 @@
-import { useEffect, useMemo, useState } from 'react';
-import { Badge, DataTable, EmptyState, ErrorState, Pagination, Select, SkeletonTable, errorText, useAsync, useApi, useConfirm, useConsole, useClampPage, useQueryPaging } from '@qodalis/console-kit';
+import { useMemo, useState } from 'react';
+import { Badge, SearchBox, DataTable, EmptyState, ErrorState, Pagination, Select, SkeletonTable, errorText, useAsync, useApi, useConfirm, useConsole, useClampPage, useQueryPaging } from '@qodalis/console-kit';
 import { ARTICLE_KINDS, ARTICLE_STATUSES, bulkArticles, getAllCategories, getAllSources, getArticles, getStats, type ArticleSummary, type BulkArticleAction } from './api';
 import { bulkArticleActions, categoryTree, statusTone, type Abilities } from './contentView';
 import { useI18n, type MessageKey } from './i18n';
-import { ACTIONS_COL, BUTTON, INPUT, MobileMeta, PRIMARY_BUTTON, RowActions, SelectCheckbox, Toolbar, Trunc, useWide } from './ui';
+import { ACTIONS_COL, BUTTON, MobileMeta, PRIMARY_BUTTON, RowActions, SelectCheckbox, Toolbar, Trunc, useWide } from './ui';
 
 export type Go = (patch: Record<string, string | undefined>) => void;
 
 const SORTS = ['-updatedAt', 'updatedAt', '-publishedAt', 'publishedAt', 'title'] as const;
 const FILTER_KEYS = ['status', 'kind', 'language', 'category', 'tag', 'source', 'q', 'sort'] as const;
 const NONE = '—';
-
-/** A search box that applies its text to the page's query 300 ms after typing stops. */
-function SearchInput({ value, onApply, label, placeholder, className = 'sm:w-56' }: { value: string; onApply: (value: string) => void; label: string; placeholder: string; className?: string }) {
-  const [text, setText] = useState(value);
-  const [seen, setSeen] = useState(value);
-  if (seen !== value) {
-    setSeen(value);
-    setText(value);
-  }
-  useEffect(() => {
-    if (text === value) return;
-    const timer = setTimeout(() => onApply(text), 300);
-    return () => clearTimeout(timer);
-  }, [text, value, onApply]);
-  return <input type="search" aria-label={label} placeholder={placeholder} value={text} onChange={e => setText(e.target.value)} className={`${INPUT} ${className}`} autoComplete="off" />;
-}
 
 /**
  * The Articles tab: the list with its filters in the URL (`?status=`, `?kind=`, `?language=`, `?category=`, `?tag=`,
@@ -109,7 +93,7 @@ export default function ArticlesTab({ params, go, can, onChanged }: { params: UR
     <div className="space-y-3">
       <Toolbar>
         {can.write && <button type="button" className={PRIMARY_BUTTON} onClick={() => go({ article: 'new' })}>{t('content.articles.new')}</button>}
-        <SearchInput value={filters.q} onApply={v => set('q', v)} label={t('content.filter.search')} placeholder={t('content.filter.search')} />
+        <SearchBox value={filters.q} onApply={v => set('q', v)} label={t('content.filter.search')} />
         {!wide && (
           <button type="button" className={BUTTON} aria-expanded={filtersOpen} onClick={() => setFiltersOpen(o => !o)}>
             {t('content.filter.toggle')}{activeFilters > 0 ? ` (${activeFilters})` : ''}
@@ -129,8 +113,8 @@ export default function ArticlesTab({ params, go, can, onChanged }: { params: UR
             <Select<string> label={t('content.filter.source')} placeholder={t('content.filter.source')} value={filters.source || null} onChange={v => set('source', v)} onClear={() => set('source', '')}
               options={(sources.data ?? []).map(s => ({ value: s.id, label: s.name }))} />
           )}
-          <SearchInput value={filters.language} onApply={v => set('language', v.trim())} label={t('content.filter.language')} placeholder={t('content.filter.language')} className="sm:w-24" />
-          <SearchInput value={filters.tag} onApply={v => set('tag', v.trim())} label={t('content.filter.tag')} placeholder={t('content.filter.tag')} className="sm:w-28" />
+          <SearchBox value={filters.language} onApply={v => set('language', v.trim())} label={t('content.filter.language')} className="sm:!w-24" />
+          <SearchBox value={filters.tag} onApply={v => set('tag', v.trim())} label={t('content.filter.tag')} className="sm:!w-28" />
           <Select<string> label={t('content.filter.sort')} value={filters.sort || '-updatedAt'} onChange={v => set('sort', v === '-updatedAt' ? '' : v)}
             options={SORTS.map(s => ({ value: s, label: t(`content.sort.${s}` as MessageKey) }))} />
           {filtered && <button type="button" className={BUTTON} onClick={() => go(Object.fromEntries(FILTER_KEYS.map(k => [k, undefined])))}>{t('content.filter.clear')}</button>}

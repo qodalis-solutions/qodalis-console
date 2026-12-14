@@ -1,10 +1,10 @@
 import { useMemo, useState } from 'react';
-import { Badge, DataTable, EmptyState, ErrorState, Pagination, Select, SkeletonTable, useApi, useAsync, useClampPage, useLiveReload, useQueryPaging } from '@qodalis/console-kit';
+import { Badge, SearchBox, DataTable, EmptyState, ErrorState, Pagination, Select, SkeletonTable, useApi, useAsync, useClampPage, useLiveReload, useQueryPaging } from '@qodalis/console-kit';
 import { CHANNELS, MESSAGE_STATUSES, STATUS_EVENT, getMessages, type MessageSummary } from './api';
 import { STATUS_VARIANT, fromDate } from './messagingView';
 import { useI18n, type MessageKey } from './i18n';
 import StatsTiles from './StatsTiles';
-import { BUTTON, DebouncedInput, INPUT, LIVE_DELAY, MobileMeta, Toolbar, Trunc } from './ui';
+import { BUTTON, INPUT, LIVE_DELAY, MobileMeta, Toolbar, Trunc } from './ui';
 
 export type Go = (patch: Record<string, string | undefined>) => void;
 const FILTERS = ['status', 'channel', 'to', 'template', 'tag', 'since', 'until'] as const;
@@ -45,9 +45,9 @@ export default function LogTab({ params, go }: { params: URLSearchParams; go: Go
               options={MESSAGE_STATUSES.map(s => ({ value: s, label: t(`messaging.status.${s}` as MessageKey) }))} />
             <Select<string> label={t('messaging.filter.channel')} placeholder={t('messaging.filter.channel')} value={filters.channel || null} onChange={v => set('channel', v)} onClear={() => set('channel', '')}
               options={CHANNELS.map(c => ({ value: c, label: t(`messaging.channel.${c}` as MessageKey) }))} />
-            <DebouncedInput value={filters.to} onApply={v => set('to', v.trim())} label={t('messaging.filter.to')} className="sm:w-44" />
-            <DebouncedInput value={filters.template} onApply={v => set('template', v.trim())} label={t('messaging.filter.template')} className="sm:w-44" />
-            <DebouncedInput value={filters.tag} onApply={v => set('tag', v.trim())} label={t('messaging.filter.tag')} className="sm:w-28" />
+            <SearchBox value={filters.to} onApply={v => set('to', v.trim())} label={t('messaging.filter.to')} className="sm:!w-44" />
+            <SearchBox value={filters.template} onApply={v => set('template', v.trim())} label={t('messaging.filter.template')} className="sm:!w-44" />
+            <SearchBox value={filters.tag} onApply={v => set('tag', v.trim())} label={t('messaging.filter.tag')} className="sm:!w-28" />
             <input type="date" aria-label={t('messaging.filter.since')} value={filters.since} onChange={e => set('since', e.target.value)} className={`${INPUT} sm:w-40`} />
             <input type="date" aria-label={t('messaging.filter.until')} value={filters.until} onChange={e => set('until', e.target.value)} className={`${INPUT} sm:w-40`} />
             {filtered && <button type="button" className={BUTTON} onClick={() => go(Object.fromEntries(FILTERS.map(k => [k, undefined])))}>{t('messaging.filter.clear')}</button>}

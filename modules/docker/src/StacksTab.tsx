@@ -1,6 +1,6 @@
 import { useCallback, useMemo, useState, type ReactNode } from 'react';
 import {
-  Badge, DataTable, EmptyState, ErrorState, Pagination, SkeletonPage, SkeletonTable, useAsync, useClampPage, useConfirm, useConsole, useQueryPaging,
+  Badge, SearchBox, DataTable, EmptyState, ErrorState, Pagination, SkeletonPage, SkeletonTable, useAsync, useClampPage, useConfirm, useConsole, useQueryPaging,
   type ButtonGroupItem, type DropdownMenuItem,
 } from '@qodalis/console-kit';
 import {
@@ -15,7 +15,7 @@ import { useI18n, type MessageKey } from './i18n';
 import { OperationsPanel, useOperations } from './operations';
 import { stackRules, visibleStackFiles, type ActionRule } from './rules';
 import StackLogs from './StackLogs';
-import { BUTTON, CARD, INPUT, KeyValue, LINK, MobileMeta, PRIMARY_BUTTON, ACTIONS_COL, RowActions, Tabs, Toolbar, Trunc } from './ui';
+import { BUTTON, CARD, KeyValue, LINK, MobileMeta, PRIMARY_BUTTON, ACTIONS_COL, RowActions, Tabs, Toolbar, Trunc } from './ui';
 
 /** Stacks (compose projects): the list, or one stack when `?stack=` names it. */
 export default function StacksTab({ stack, go }: { stack: string | null; go: Go }) {
@@ -230,7 +230,7 @@ function StackList({ go }: { go: Go }) {
         {canCompose && (
           <button type="button" className={PRIMARY_BUTTON} onClick={() => void getAllStacks(api, host).catch(() => stacks).then(all => newStack(all.map(x => x.name)))}>{t('docker.newStack')}</button>
         )}
-        <input type="search" aria-label={t('docker.lst.searchStacks')} placeholder={t('docker.lst.searchStacks')} value={search.text} onChange={e => search.setText(e.target.value)} className={`${INPUT} sm:max-w-xs`} autoComplete="off" spellCheck={false} />
+        <SearchBox value={search.q} onApply={search.setQ} label={t('docker.lst.searchStacks')} className="sm:!w-auto sm:max-w-xs" />
       </Toolbar>
       <OperationsPanel operations={operations} />
       {list.error && <ErrorState compact title={t('docker.refreshFailed')} error={list.error} />}

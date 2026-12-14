@@ -123,18 +123,3 @@ export function Check({ label, checked, onChange, disabled = false }: { label: s
 /** How long server events are gathered before the lists reload (the kit's default is 1.5 s; deliveries are quick). */
 export const LIVE_DELAY = 400;
 
-/** A search box that applies its text 300 ms after typing stops. */
-export function DebouncedInput({ value, onApply, label, placeholder, className = '' }: { value: string; onApply: (value: string) => void; label: string; placeholder?: string; className?: string }) {
-  const [text, setText] = useState(value);
-  const [seen, setSeen] = useState(value);
-  if (seen !== value) {
-    setSeen(value);
-    setText(value);
-  }
-  useEffect(() => {
-    if (text === value) return;
-    const timer = setTimeout(() => onApply(text), 300);
-    return () => clearTimeout(timer);
-  }, [text, value, onApply]);
-  return <input type="search" aria-label={label} placeholder={placeholder ?? label} value={text} onChange={e => setText(e.target.value)} className={`${INPUT} ${className}`} autoComplete="off" />;
-}
