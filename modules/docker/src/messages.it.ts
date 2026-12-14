@@ -510,6 +510,7 @@ const it: Record<string, string> = {
   'lst.forceRemoveMessage': 'L’immagine viene rimossa anche se un container la usa ancora, dove il motore lo consente.',
   'lst.searchImages': 'Cerca immagini',
   'lst.searchVolumes': 'Cerca volumi',
+  'lst.searchStacks': 'Cerca stack',
   'lst.searchNetworks': 'Cerca reti',
   'lst.noMatch': 'Nessun risultato.',
   'lst.close': 'Chiudi',

@@ -428,7 +428,7 @@ export const getAllVolumes = (api: ExtensionApi, host?: string) => fetchAllPages
 export const getVolume = (api: ExtensionApi, name: string, host?: string) =>
   api.get<{ host: string; volume: Volume; containers: Array<{ id: string; name: string }> }>(`${API}/volumes/${enc(name)}${q(host)}`);
 export const getNetworks = (api: ExtensionApi, host?: string, query: PageQuery = {}) =>
-  getPage<Network>(api, 'networks', host, query, {}, (a: { networks: Network[] }) => (a.networks ?? []).filter(n => matchesText(query.q, n.name, n.id, n.driver)));
+  getPage<Network>(api, 'networks', host, query, {}, (a: { networks: Network[] }) => (a.networks ?? []).filter(n => matchesText(query.q, n.name, n.id, n.driver, n.stack, ...n.subnets)));
 export const getAllNetworks = (api: ExtensionApi, host?: string) => fetchAllPages(({ page, size }) => getNetworks(api, host, { page, size }));
 export const getNetwork = (api: ExtensionApi, id: string, host?: string) =>
   api.get<{ host: string; network: Network; containers: Array<{ id: string; name: string; ip: string }> }>(`${API}/networks/${enc(id)}${q(host)}`);

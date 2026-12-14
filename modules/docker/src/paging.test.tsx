@@ -84,6 +84,7 @@ const CASES: Case[] = [
     name: 'stacks', path: '/?tab=stacks', route: '/stacks', prefix: '',
     rows: n => ({ stacks: many(n, stack) }),
     label: i => `stk${i}`,
+    search: { name: 'Search stacks', text: 'stk4', options: n => ({ stacks: many(n, stack) }) },
   },
   {
     name: 'engine events', path: '/?tab=system', route: '/events', prefix: 'ev',
@@ -162,6 +163,17 @@ describe.each(CASES)('Pagination: $name', c => {
       expect(screen.queryByText(c.label(1))).toBeNull();
     });
   }
+});
+
+describe('Search on networks and volumes also covers subnets and stacks', () => {
+  it('sends the typed subnet as q (the server matches subnets and stack names)', async () => {
+    const docker = await renderAt('/?tab=networks', { networks: [{ ...network(1), subnets: ['10.9.0.0/16'] }, network(2)] });
+    expect(await screen.findByText('net1')).toBeTruthy();
+    fireEvent.change(screen.getByRole('searchbox', { name: 'Search networks' }), { target: { value: '10.9.' } });
+    await waitFor(() => expect(requests(docker, '/networks').some(p => p.get('q') === '10.9.')).toBe(true));
+    expect(await screen.findByText('net1')).toBeTruthy();
+    await waitFor(() => expect(screen.queryByText('net2')).toBeNull());
+  });
 });
 
 describe('Pagination: containers, the rest', () => {

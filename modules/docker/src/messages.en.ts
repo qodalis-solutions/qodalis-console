@@ -511,6 +511,7 @@ const en = {
   'lst.forceRemoveMessage': 'The image is removed even if a container still uses it, where the engine allows it.',
   'lst.searchImages': 'Search images',
   'lst.searchVolumes': 'Search volumes',
+  'lst.searchStacks': 'Search stacks',
   'lst.searchNetworks': 'Search networks',
   'lst.noMatch': 'Nothing matches.',
   'lst.close': 'Close',
