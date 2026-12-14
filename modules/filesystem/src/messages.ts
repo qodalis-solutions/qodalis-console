@@ -4,6 +4,7 @@ import { defineMessages } from '@qodalis/console-kit';
 const filesystem = defineMessages({
   en: {
     title: 'Filesystem',
+    search: 'Search…',
     loading: 'Loading…',
     cancel: 'Cancel',
     delete: 'Delete',
@@ -38,6 +39,7 @@ const filesystem = defineMessages({
   },
   es: {
     title: 'Archivos',
+    search: 'Buscar…',
     loading: 'Cargando…',
     cancel: 'Cancelar',
     delete: 'Eliminar',
@@ -72,6 +74,7 @@ const filesystem = defineMessages({
   },
   fr: {
     title: 'Fichiers',
+    search: 'Rechercher…',
     loading: 'Chargement…',
     cancel: 'Annuler',
     delete: 'Supprimer',
@@ -106,6 +109,7 @@ const filesystem = defineMessages({
   },
   de: {
     title: 'Dateien',
+    search: 'Suchen…',
     loading: 'Wird geladen…',
     cancel: 'Abbrechen',
     delete: 'Löschen',
@@ -140,6 +144,7 @@ const filesystem = defineMessages({
   },
   pt: {
     title: 'Arquivos',
+    search: 'Pesquisar…',
     loading: 'Carregando…',
     cancel: 'Cancelar',
     delete: 'Excluir',
@@ -174,6 +179,7 @@ const filesystem = defineMessages({
   },
   it: {
     title: 'File',
+    search: 'Cerca…',
     loading: 'Caricamento…',
     cancel: 'Annulla',
     delete: 'Elimina',
@@ -208,6 +214,7 @@ const filesystem = defineMessages({
   },
   ja: {
     title: 'ファイル',
+    search: '検索…',
     loading: '読み込み中…',
     cancel: 'キャンセル',
     delete: '削除',
@@ -242,6 +249,7 @@ const filesystem = defineMessages({
   },
   ko: {
     title: '파일',
+    search: '검색…',
     loading: '불러오는 중…',
     cancel: '취소',
     delete: '삭제',
@@ -276,6 +284,7 @@ const filesystem = defineMessages({
   },
   zh: {
     title: '文件',
+    search: '搜索…',
     loading: '加载中…',
     cancel: '取消',
     delete: '删除',
@@ -310,6 +319,7 @@ const filesystem = defineMessages({
   },
   ru: {
     title: 'Файлы',
+    search: 'Поиск…',
     loading: 'Загрузка…',
     cancel: 'Отмена',
     delete: 'Удалить',
@@ -344,6 +354,7 @@ const filesystem = defineMessages({
   },
   ro: {
     title: 'Fișiere',
+    search: 'Caută…',
     loading: 'Se încarcă…',
     cancel: 'Anulează',
     delete: 'Șterge',

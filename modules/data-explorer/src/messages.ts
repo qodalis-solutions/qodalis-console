@@ -4,6 +4,7 @@ import { defineMessages } from '@qodalis/console-kit';
 const dataExplorer = defineMessages({
   en: {
     title: 'Data explorer',
+    filterTables: 'Filter tables…',
     loadingPage: 'Loading…',
     refresh: 'Refresh',
     subtitle_one: '{count} data source',
@@ -57,6 +58,7 @@ const dataExplorer = defineMessages({
   },
   es: {
     title: 'Explorador de datos',
+    filterTables: 'Filtrar tablas…',
     loadingPage: 'Cargando…',
     refresh: 'Actualizar',
     subtitle_one: '{count} origen de datos',
@@ -110,6 +112,7 @@ const dataExplorer = defineMessages({
   },
   fr: {
     title: 'Explorateur de données',
+    filterTables: 'Filtrer les tables…',
     loadingPage: 'Chargement…',
     refresh: 'Actualiser',
     subtitle_one: '{count} source de données',
@@ -163,6 +166,7 @@ const dataExplorer = defineMessages({
   },
   de: {
     title: 'Daten-Explorer',
+    filterTables: 'Tabellen filtern…',
     loadingPage: 'Wird geladen…',
     refresh: 'Aktualisieren',
     subtitle_one: '{count} Datenquelle',
@@ -216,6 +220,7 @@ const dataExplorer = defineMessages({
   },
   pt: {
     title: 'Explorador de dados',
+    filterTables: 'Filtrar tabelas…',
     loadingPage: 'Carregando…',
     refresh: 'Atualizar',
     subtitle_one: '{count} fonte de dados',
@@ -269,6 +274,7 @@ const dataExplorer = defineMessages({
   },
   it: {
     title: 'Esplora dati',
+    filterTables: 'Filtra tabelle…',
     loadingPage: 'Caricamento…',
     refresh: 'Aggiorna',
     subtitle_one: '{count} origine dati',
@@ -322,6 +328,7 @@ const dataExplorer = defineMessages({
   },
   ja: {
     title: 'データエクスプローラー',
+    filterTables: 'テーブルを絞り込む…',
     loadingPage: '読み込み中…',
     refresh: '更新',
     subtitle_other: '{count} 件のデータソース',
@@ -373,6 +380,7 @@ const dataExplorer = defineMessages({
   },
   ko: {
     title: '데이터 탐색기',
+    filterTables: '테이블 필터…',
     loadingPage: '불러오는 중…',
     refresh: '새로 고침',
     subtitle_other: '데이터 소스 {count}개',
@@ -424,6 +432,7 @@ const dataExplorer = defineMessages({
   },
   zh: {
     title: '数据浏览器',
+    filterTables: '筛选表…',
     loadingPage: '加载中…',
     refresh: '刷新',
     subtitle_other: '{count} 个数据源',
@@ -475,6 +484,7 @@ const dataExplorer = defineMessages({
   },
   ru: {
     title: 'Обозреватель данных',
+    filterTables: 'Фильтр таблиц…',
     loadingPage: 'Загрузка…',
     refresh: 'Обновить',
     subtitle_one: '{count} источник данных',
@@ -532,6 +542,7 @@ const dataExplorer = defineMessages({
   },
   ro: {
     title: 'Explorator de date',
+    filterTables: 'Filtrează tabelele…',
     loadingPage: 'Se încarcă…',
     refresh: 'Reîmprospătează',
     subtitle_one: '{count} sursă de date',

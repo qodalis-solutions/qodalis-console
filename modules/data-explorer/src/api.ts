@@ -1,4 +1,4 @@
-import { ApiError, errorText, responseErrorText } from '@qodalis/console-kit';
+import { ApiError, errorText, fetchAllPages, pageOrSlice, responseErrorText } from '@qodalis/console-kit';
 /**
  * The data explorer of the server (`/api/qcli/data-explorer`, the data explorer plugin): its sources, their schema
  * and queries. Servers with data explorer hardening refuse queries a source does not allow (`errorCode`).
@@ -119,14 +119,53 @@ export function getDataExplorerSources(fetch: Fetch): Promise<DataExplorerSource
   return getJson<DataExplorerSource[]>(fetch, `${BASE}/sources`);
 }
 
-/** The source's tables, or null when it cannot describe them (404). */
-export async function getDataExplorerSchema(fetch: Fetch, source: string): Promise<DataExplorerSchema | null> {
+/** One page of a source's tables, each with its columns. */
+export interface DataExplorerSchemaPage {
+  source: string;
+  items: DataExplorerSchemaTable[];
+  total: number;
+}
+
+/**
+ * One page (`page` 1-based, `size` 1..100) of the source's tables, by name, with `q` filtering on the table name; null
+ * when the source cannot describe its schema (404). A server that does not page yet answers the whole `{ source, tables }`:
+ * it is filtered, ordered and cut to the page here.
+ */
+export async function getDataExplorerSchemaPage(
+  fetch: Fetch,
+  source: string,
+  query: { page: number; size: number; q?: string },
+): Promise<DataExplorerSchemaPage | null> {
+  const q = query.q?.trim() ?? '';
+  let body: { source?: string; tables?: DataExplorerSchemaTable[]; items?: unknown; total?: unknown };
   try {
-    return await getJson<DataExplorerSchema>(fetch, `${BASE}/schema?source=${encodeURIComponent(source)}`);
+    body = await getJson(fetch, `${BASE}/schema?source=${encodeURIComponent(source)}&page=${query.page}&size=${query.size}${q ? `&q=${encodeURIComponent(q)}` : ''}`);
   } catch (err) {
     if (err instanceof DataExplorerError && err.status === 404) return null;
     throw err;
   }
+  if (Array.isArray(body.items) && typeof body.total === 'number') {
+    return { source: body.source ?? source, ...pageOrSlice<DataExplorerSchemaTable>(body, query.page, query.size) };
+  }
+  const needle = q.toLowerCase();
+  const tables = (body.tables ?? [])
+    .filter((t) => !needle || t.name.toLowerCase().includes(needle))
+    .sort((a, b) => a.name.toLowerCase().localeCompare(b.name.toLowerCase()));
+  return { source: body.source ?? source, ...pageOrSlice<DataExplorerSchemaTable>(tables, query.page, query.size) };
+}
+
+/** Every table of the source (pages of 100), for the editor's completion; null when it cannot describe its schema. */
+export async function getDataExplorerSchema(fetch: Fetch, source: string): Promise<DataExplorerSchema | null> {
+  let unsupported = false;
+  const tables = await fetchAllPages<DataExplorerSchemaTable>(async (query) => {
+    const page = await getDataExplorerSchemaPage(fetch, source, query);
+    if (!page) {
+      unsupported = true;
+      return { items: [], total: 0 };
+    }
+    return page;
+  });
+  return unsupported ? null : { source, tables };
 }
 
 /** Runs a query; never throws for an answer of the server (a 401 still goes to sign-in). */

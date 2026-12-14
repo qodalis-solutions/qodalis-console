@@ -11,15 +11,19 @@ import {
   FormField,
   MonoPanel,
   PageHeader,
+  Pagination,
   Skeleton,
   SkeletonTable,
   SkeletonText,
   defineExtension,
   required,
   useApi,
+  useClampPage,
   useConsole,
   useForm,
   useLiveReload,
+  useQueryPaging,
+  useQueryParams,
   useTranslations,
 } from '@qodalis/console-kit';
 import { createDir, deleteEntry, downloadFile, listDir, pathIn, readFile, uploadFile, type FsEntry } from './api';
@@ -63,6 +67,32 @@ function NewFolderDialog({ onClose, onCreate }: { onClose: () => void; onCreate:
   );
 }
 
+/** A search box that applies its text 300 ms after typing stops. */
+function SearchBox({ value, onApply, label }: { value: string; onApply: (value: string) => void; label: string }) {
+  const [text, setText] = useState(value);
+  const [seen, setSeen] = useState(value);
+  if (seen !== value) {
+    setSeen(value);
+    setText(value);
+  }
+  useEffect(() => {
+    if (text === value) return;
+    const timer = setTimeout(() => onApply(text), 300);
+    return () => clearTimeout(timer);
+  }, [text, value, onApply]);
+  return (
+    <input
+      type="search"
+      aria-label={label}
+      placeholder={label}
+      value={text}
+      onChange={e => setText(e.target.value)}
+      autoComplete="off"
+      className="w-full sm:w-56 px-3 py-1.5 text-sm bg-control border border-border rounded-lg text-text placeholder-subtle focus:outline-none focus:border-primary/50"
+    />
+  );
+}
+
 /** The server's files: browse folders, read, upload, download, create folders and delete. */
 function FilesystemPage() {
   const { t, formatNumber, formatRelative } = useTranslations(messages);
@@ -84,6 +114,23 @@ function FilesystemPage() {
   const currentPath = folderOf(path);
   const setCurrentPath = (folder: string) => navigateTo(folder === '/' ? '/' : `/?path=${encodeURIComponent(folder)}`);
   const [entries, setEntries] = useState<FsEntry[]>([]);
+  const [total, setTotal] = useState<number | undefined>(undefined);
+  // The page and the name filter live in the URL beside the folder (`?path=/reports&q=rates&page=2&size=50`)
+  const paging = useQueryPaging();
+  const [params, setParams] = useQueryParams();
+  const q = params.get('q') ?? '';
+  const applyQ = (value: string) =>
+    setParams(prev => {
+      const out = new URLSearchParams(prev);
+      out.delete('page');
+      if (value) out.set('q', value);
+      else out.delete('q');
+      return out;
+    });
+  const queryRef = useRef({ page: paging.page + 1, size: paging.pageSize, q });
+  useEffect(() => {
+    queryRef.current = { page: paging.page + 1, size: paging.pageSize, q };
+  });
   const [loadingDir, setLoadingDir] = useState(false);
   const [dirError, setDirError] = useState<string | null>(null);
   // Retry after a failed listing lists the folder again
@@ -128,19 +175,20 @@ function FilesystemPage() {
     currentPathRef.current = currentPath;
     dirRequestRef.current++; // drop a refresh still loading for the previous directory
     fileRequestRef.current++; // drop a preview still loading for the previous directory
-    listDir(api, currentPath)
-      .then(data => { if (!stale) setEntries(data); })
+    listDir(api, currentPath, { page: paging.page + 1, size: paging.pageSize, q })
+      .then(data => { if (!stale) { setEntries(data.items); setTotal(data.total); } })
       // '' = failed without a server message (shown as the translated generic text)
       .catch(err => { if (!stale) setDirError(err instanceof Error ? err.message : ''); })
       .finally(() => { if (!stale) setLoadingDir(false); });
     return () => { stale = true; };
-  }, [api, currentPath, attempt]);
+  }, [api, currentPath, attempt, paging.page, paging.pageSize, q]);
+  useClampPage(paging, total);
 
   async function refreshCurrentDir() {
     const path = currentPathRef.current;
     const request = ++dirRequestRef.current;
-    const data = await listDir(api, path);
-    if (request === dirRequestRef.current && path === currentPathRef.current) setEntries(data);
+    const data = await listDir(api, path, queryRef.current);
+    if (request === dirRequestRef.current && path === currentPathRef.current) { setEntries(data.items); setTotal(data.total); }
   }
 
   // Changed by someone else (another tab, the terminal, MCP): list the folder again, keeping the rows until then
@@ -148,9 +196,10 @@ function FilesystemPage() {
     const path = currentPathRef.current;
     const request = ++dirRequestRef.current;
     try {
-      const data = await listDir(api, path);
+      const data = await listDir(api, path, queryRef.current);
       if (request !== dirRequestRef.current || path !== currentPathRef.current) return;
-      setEntries(data);
+      setEntries(data.items);
+      setTotal(data.total);
       setDirError(null);
     } catch (err) {
       // The folder itself was deleted or moved
@@ -322,8 +371,9 @@ function FilesystemPage() {
       />
 
       <div className="p-4 sm:p-6 space-y-4">
-        <div className="bg-surface border border-border rounded-xl px-4 py-3">
+        <div className="bg-surface border border-border rounded-xl px-4 py-3 flex flex-wrap items-center justify-between gap-3">
           <Breadcrumb path={currentPath} onNavigate={navigate} />
+          <SearchBox value={q} onApply={applyQ} label={t('filesystem.search')} />
         </div>
 
         {uploadError && (
@@ -342,12 +392,15 @@ function FilesystemPage() {
         )}
 
         {!loadingDir && dirError === null && (
-          <DataTable
-            columns={columns}
-            data={entries}
-            keyExtractor={entry => entry.path}
-            onRowClick={handleEntryClick}
-          />
+          <>
+            <DataTable
+              columns={columns}
+              data={entries}
+              keyExtractor={entry => entry.path}
+              onRowClick={handleEntryClick}
+            />
+            <Pagination page={paging.page} pageSize={paging.pageSize} total={total ?? entries.length} onPage={paging.setPage} onPageSize={paging.setPageSize} sizes={paging.sizes} />
+          </>
         )}
 
         {/* File Content Viewer */}

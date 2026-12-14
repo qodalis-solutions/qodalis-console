@@ -1,4 +1,4 @@
-import { ApiError, responseErrorText, type ExtensionApi } from '@qodalis/console-kit';
+import { ApiError, pageOrSlice, responseErrorText, type ExtensionApi } from '@qodalis/console-kit';
 
 /** The filesystem API of the server (`/api/qcli/fs`), the same on the three servers. */
 export const FS_API = '/api/qcli/fs';
@@ -13,14 +13,35 @@ export interface FsEntry {
 
 type Fetch = (path: string, init?: RequestInit) => Promise<Response>;
 
-export async function listDir(api: ExtensionApi, path: string): Promise<FsEntry[]> {
-  // Servers answer { entries: [...] } (entries carry no path); older builds returned a bare array
-  const res = await api.get<FsEntry[] | { entries?: Array<Omit<FsEntry, 'path'> & { path?: string }> }>(
-    `${FS_API}/ls?path=${encodeURIComponent(path)}`,
+export interface DirPage {
+  items: FsEntry[];
+  total: number;
+}
+
+/**
+ * One page of a folder (`page` 1-based, `size` 1..100, `q` a filter on the name): directories first, then by name, as
+ * the server orders. A server that does not page yet answers `{ entries }` (or a bare array) for the whole folder: it is
+ * filtered, ordered and cut to the page here.
+ */
+export async function listDir(api: ExtensionApi, path: string, query: { page: number; size: number; q?: string }): Promise<DirPage> {
+  const q = query.q?.trim() ?? '';
+  const res = await api.get<FsEntry[] | { entries?: Array<Omit<FsEntry, 'path'> & { path?: string }>; items?: unknown; total?: unknown }>(
+    `${FS_API}/ls?path=${encodeURIComponent(path)}&page=${query.page}&size=${query.size}${q ? `&q=${encodeURIComponent(q)}` : ''}`,
   );
-  const entries = Array.isArray(res) ? res : res?.entries ?? [];
+  type Raw = Omit<FsEntry, 'path'> & { path?: string };
+  const paged = res && !Array.isArray(res) && Array.isArray(res.items) && typeof res.total === 'number';
+  let answer: { items: Raw[]; total: number };
+  if (paged) answer = pageOrSlice<Raw>(res, query.page, query.size);
+  else {
+    const all = (Array.isArray(res) ? res : res?.entries ?? []) as Raw[];
+    const needle = q.toLowerCase();
+    const rows = all
+      .filter((e) => !needle || e.name.toLowerCase().includes(needle))
+      .sort((a, b) => (a.type === b.type ? a.name.localeCompare(b.name) : a.type === 'directory' ? -1 : 1));
+    answer = pageOrSlice<Raw>(rows, query.page, query.size);
+  }
   const dir = path.endsWith('/') ? path : `${path}/`;
-  return entries.map((e) => ({ ...e, path: e.path ?? `${dir}${e.name}` }));
+  return { items: answer.items.map((e) => ({ ...e, path: e.path ?? `${dir}${e.name}` })), total: answer.total };
 }
 
 export async function readFile(api: ExtensionApi, path: string): Promise<string> {

@@ -15,7 +15,12 @@ const FOLDERS: Record<string, Array<{ name: string; type: 'file' | 'directory'; 
     { name: 'notes.txt', type: 'file', size: 2048, modified: '2026-11-23T10:00:00.000Z' },
   ],
   '/reports': [{ name: 'rates.csv', type: 'file', size: 5, modified: '2026-11-23T10:00:00.000Z' }],
+  // 45 files, unordered: 3 pages of 20
+  '/big': Array.from({ length: 45 }, (_, i) => ({ name: `file-${String(44 - i).padStart(2, '0')}.txt`, type: 'file' as const, size: 1, modified: '2026-11-23T10:00:00.000Z' })),
 };
+
+/** An older server: answers the whole folder as `{ entries }`, whatever the query. */
+let oldServer = false;
 
 let requests: Array<{ path: string; init?: RequestInit }>;
 let host: HTMLDivElement;
@@ -33,7 +38,18 @@ function fetcher(p: string, init?: RequestInit): Promise<Response> {
   if (answer) return Promise.resolve(answer);
   const url = new URL(p, 'http://host');
   const folder = url.searchParams.get('path') ?? '/';
-  if (url.pathname === '/api/qcli/fs/ls') return Promise.resolve(FOLDERS[folder] ? json({ entries: FOLDERS[folder] }) : json({ error: 'not found' }, 404));
+  if (url.pathname === '/api/qcli/fs/ls') {
+    if (!FOLDERS[folder]) return Promise.resolve(json({ error: 'not found' }, 404));
+    if (oldServer) return Promise.resolve(json({ entries: FOLDERS[folder] }));
+    // Like the Node server: q filters on the name, directories first, then by name, then the page
+    const q = (url.searchParams.get('q') ?? '').toLowerCase();
+    const size = Number(url.searchParams.get('size') ?? 20);
+    const page = Number(url.searchParams.get('page') ?? 1);
+    const found = FOLDERS[folder]
+      .filter((e) => e.name.toLowerCase().includes(q))
+      .sort((a, b) => (a.type === b.type ? a.name.localeCompare(b.name) : a.type === 'directory' ? -1 : 1));
+    return Promise.resolve(json({ items: found.slice((page - 1) * size, page * size), total: found.length }));
+  }
   if (url.pathname === '/api/qcli/fs/cat') return Promise.resolve(json({ content: 'line 1\nline 2' }));
   if (url.pathname === '/api/qcli/fs/upload') return Promise.resolve(json({ path: '/x', size: 1 }));
   if (url.pathname === '/api/qcli/fs/mkdir') return Promise.resolve(json({}));
@@ -83,6 +99,7 @@ async function mount() {
 }
 
 beforeEach(() => {
+  oldServer = false;
   override = null;
   requests = [];
   path = '/';
@@ -279,5 +296,78 @@ describe('filesystem loading and failures', () => {
     await act(async () => answer(json({ content: 'hello\nworld' })));
     expect(await screen.findByText('world')).toBeTruthy();
     expect(screen.queryByText('Loading file content…')).toBeNull();
+  });
+});
+
+describe('filesystem pagination', () => {
+  const listings = () => requests.filter((r) => r.path.startsWith('/api/qcli/fs/ls')).map((r) => r.path);
+  const last = () => listings().at(-1)!;
+
+  it('asks for the first page, pages with Next and keeps the page in the URL', async () => {
+    path = '/?path=%2Fbig';
+    await mount();
+    expect(await screen.findByText('file-00.txt')).toBeTruthy();
+    expect(listings()[0]).toBe('/api/qcli/fs/ls?path=%2Fbig&page=1&size=20');
+    expect(screen.queryByText('file-20.txt')).toBeNull();
+
+    await act(async () => fireEvent.click(screen.getByRole('button', { name: 'Next' })));
+    expect(await screen.findByText('file-20.txt')).toBeTruthy();
+    expect(path).toContain('page=2');
+    expect(last()).toContain('page=2&size=20');
+  });
+
+  it('goes back to the first page when the page size changes', async () => {
+    path = '/?path=%2Fbig&page=2';
+    await mount();
+    expect(await screen.findByText('file-20.txt')).toBeTruthy();
+    await act(async () => fireEvent.click(screen.getByRole('combobox', { name: /rows per page/i })));
+    await act(async () => fireEvent.click(await screen.findByRole('option', { name: '50' })));
+    await waitFor(() => expect(path).toContain('size=50'));
+    expect(path).not.toContain('page=');
+    expect(await screen.findByText('file-44.txt')).toBeTruthy();
+    expect(last()).toContain('page=1&size=50');
+  });
+
+  it('sends the search as q to the server and returns to the first page', async () => {
+    path = '/?path=%2Fbig&page=2';
+    await mount();
+    await screen.findByText('file-20.txt');
+    vi.useFakeTimers({ shouldAdvanceTime: true });
+    try {
+      fireEvent.change(screen.getByRole('searchbox', { name: 'Search…' }), { target: { value: 'file-4' } });
+      await act(async () => { await vi.advanceTimersByTimeAsync(350); });
+    } finally {
+      vi.useRealTimers();
+    }
+    await waitFor(() => expect(last()).toContain('q=file-4'));
+    expect(last()).toContain('page=1');
+    expect(path).toContain('q=file-4');
+    expect(path).not.toContain('page=');
+    expect(await screen.findByText('file-40.txt')).toBeTruthy();
+    expect(screen.queryByText('file-10.txt')).toBeNull();
+  });
+
+  it('moves back when the page is past the end', async () => {
+    path = '/?path=%2Fbig&page=9';
+    await mount();
+    expect(await screen.findByText('file-40.txt')).toBeTruthy();
+    expect(path).toContain('page=3');
+  });
+
+  it('pages the whole folder of an older server in the browser, directories first', async () => {
+    oldServer = true;
+    path = '/?path=%2Fbig';
+    await mount();
+    expect(await screen.findByText('file-00.txt')).toBeTruthy();
+    expect(screen.queryByText('file-20.txt')).toBeNull();
+    await act(async () => fireEvent.click(screen.getByRole('button', { name: 'Next' })));
+    expect(await screen.findByText('file-20.txt')).toBeTruthy();
+  });
+
+  it('shows no pager when the folder fits one page', async () => {
+    await mount();
+    await screen.findByText('notes.txt');
+    expect(screen.queryByRole('navigation', { name: /pagination/i })).toBeNull();
+    expect(screen.queryByRole('button', { name: 'Next' })).toBeNull();
   });
 });
