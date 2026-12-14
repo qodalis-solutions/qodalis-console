@@ -6,9 +6,6 @@ import { ApiError } from '../../api/client';
 import { useOptionalWebSocket } from '../../context/WebSocketContext';
 import { useI18n, type MessageKey } from '../../i18n';
 
-/** Milliseconds the marketplace search waits after the last key before it asks the server. */
-export const SEARCH_DELAY = 250;
-
 const ERROR_MESSAGES: Record<Exclude<MarketplaceErrorKind, 'other'>, MessageKey> = {
   unreachable: 'marketplace.errUnreachable',
   unverified: 'marketplace.errUnverified',

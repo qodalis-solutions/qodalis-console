@@ -1,6 +1,6 @@
-import { useCallback, useEffect, useState } from 'react';
+import { useCallback, useState } from 'react';
 import { useSearchParams } from 'react-router';
-import { Badge, DEFAULT_PAGE_SIZE, EmptyState, ErrorState, Pagination } from '@qodalis/console-kit';
+import { SearchBox, Badge, DEFAULT_PAGE_SIZE, EmptyState, ErrorState, Pagination } from '@qodalis/console-kit';
 import { PLUGINS_INSTALL_PERMISSION, getServerMarketplaceInfo, ownPlatform, searchServerPlugins } from '../../api/serverMarketplace';
 import { useExtensions } from '../../context/ExtensionsContext';
 import { useApi } from '../../hooks/useApi';
@@ -16,7 +16,6 @@ import { addedInCode, fromMarketplace, matchesFilters } from './installSource';
 import PluginCardsSkeleton from './PluginCardsSkeleton';
 import ServerPluginDetails from './ServerPluginDetails';
 import { PlatformBadges, SetupNote } from './ServerPluginParts';
-import { SEARCH_DELAY } from './marketplaceText';
 import { platformLabel, useServerBlockedText, useServerPluginErrorText, useServerPluginsChanged } from './serverPluginText';
 import { useServerPluginActions, type ServerPluginAction } from './useServerPluginActions';
 
@@ -110,7 +109,6 @@ function ServerPluginList({ info }: { info: ServerMarketplaceInfo }) {
   const canInstall = hasPermission(PLUGINS_INSTALL_PERMISSION);
   const [params] = useSearchParams();
   // `&q=`: opened on one plugin (a Console page whose server plugin is missing links here)
-  const [search, setSearch] = useState(() => params.get('q') ?? '');
   const [query, setQuery] = useState(() => params.get('q') ?? '');
   const [page, setPage] = useState(0);
   const [pageSize, setPageSize] = useState<number>(DEFAULT_PAGE_SIZE);
@@ -120,14 +118,6 @@ function ServerPluginList({ info }: { info: ServerMarketplaceInfo }) {
   // Another platform than this server's: the cards show it, not installable here
   const viewing = byPlatform !== 'this' && byPlatform !== 'all' && byPlatform !== info.platform ? byPlatform : null;
 
-  useEffect(() => {
-    if (search === query) return;
-    const timer = setTimeout(() => {
-      setQuery(search);
-      setPage(0);
-    }, SEARCH_DELAY);
-    return () => clearTimeout(timer);
-  }, [search, query]);
 
   const fetcher = useCallback(() => searchServerPlugins({ query, page: page + 1, pageSize }), [query, page, pageSize]);
   const { data, loading, error, refetch, refresh } = useApi(fetcher, [fetcher]);
@@ -144,14 +134,7 @@ function ServerPluginList({ info }: { info: ServerMarketplaceInfo }) {
         <div role="note" className="rounded-lg border border-border bg-control/40 px-3 py-2 text-xs text-muted">{t('marketplace.installOff')}</div>
       )}
       <div className="flex flex-wrap items-center gap-3">
-        <input
-          type="search"
-          placeholder={t('serverMarketplace.search')}
-          aria-label={t('serverMarketplace.search')}
-          value={search}
-          onChange={e => setSearch(e.target.value)}
-          className="w-full sm:w-auto sm:flex-1 sm:min-w-[16rem] max-w-sm px-3 py-2 text-sm bg-control border border-border rounded-lg text-text placeholder-subtle focus:outline-none focus:border-primary/50"
-        />
+        <SearchBox value={query} onApply={v => { setQuery(v); setPage(0); }} label={t('serverMarketplace.search')} className="sm:!w-auto sm:flex-1 sm:min-w-[16rem] max-w-sm" inputClassName="!py-2" />
         <PlatformFilterChips platform={info.platform} />
         <InstalledFilterChips />
       </div>

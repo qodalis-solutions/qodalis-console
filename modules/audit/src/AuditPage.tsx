@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useState } from 'react';
 import {
-  Badge, ChartCard, ChipList, ChartLegend, ColumnChart, DataTable, ErrorState, PageHeader, Pagination, Select, SkeletonChartCard, SkeletonList,
+  SearchBox, Badge, ChartCard, ChipList, ChartLegend, ColumnChart, DataTable, ErrorState, PageHeader, Pagination, Select, SkeletonChartCard, SkeletonList,
   SkeletonStatCards, SkeletonTable, StatCard, API_PAGE_SIZES, spreadTicks, useApi, useAsync, useClampPage, useLiveReload, useQueryPaging, useQueryParams,
 } from '@qodalis/console-kit';
 import { auditToCsv, formatProperties, getAudit, getAuditPage } from './api';
@@ -104,16 +104,15 @@ export default function AuditPage() {
   const shown = picked ? matching.filter(e => e.timestamp >= picked.start && e.timestamp < picked.end) : matching;
 
   // The table: the server's page of the filtered log (event, actor, user, text, the range or the picked column)
-  const settledText = useSettled(text, FILTER_DELAY);
   const pickedStart = picked?.start ?? null;
-  const listKey = JSON.stringify([serverQuery, settledText, pickedStart, page, pageSize]);
+  const listKey = JSON.stringify([serverQuery, text, pickedStart, page, pageSize]);
   const { data: list, error: listError, refetch: refetchList, refresh: refreshList } = useAsync(async () => {
     // A picked column is known once the chart is: wait for it
     if (at !== null && !picked) return null;
     const query = JSON.parse(serverQuery) as { event: string; actor: string; username: string; range: AuditRange };
     const from = picked ? picked.start : auditRangeStart(query.range, Date.now());
     return getAuditPage(api, {
-      event: query.event, actor: query.actor, username: query.username, q: settledText,
+      event: query.event, actor: query.actor, username: query.username, q: text,
       from: from !== null ? new Date(from).toISOString() : undefined,
       to: picked ? new Date(picked.end).toISOString() : undefined,
       page: page + 1, size: pageSize,
@@ -262,8 +261,7 @@ export default function AuditPage() {
       />
       <div className="p-4 sm:p-6 space-y-4">
         <div className="flex flex-wrap items-center gap-2">
-          <input type="search" aria-label={t('audit.search')} placeholder={t('audit.search')} className={`${INPUT.replace('w-40', '')} w-full sm:w-56`}
-            value={text} onChange={e => setParam('q', e.target.value || null)} />
+          <SearchBox value={text} onApply={v => setParam('q', v || null)} label={t('audit.search')} delay={FILTER_DELAY} inputClassName="!text-xs !px-2.5 !border-border" />
           <input list="audit-events" aria-label={t('audit.filterEvent')} placeholder={t('audit.filterEvent')} className={INPUT}
             value={event} onChange={e => setParam('event', e.target.value || null)} />
           <datalist id="audit-events">{knownEvents.map(name => <option key={name} value={name} />)}</datalist>

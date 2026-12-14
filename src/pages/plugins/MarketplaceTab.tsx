@@ -1,6 +1,6 @@
-import { useCallback, useEffect, useState } from 'react';
+import { useCallback, useState } from 'react';
 import { useSearchParams } from 'react-router';
-import { Badge, ButtonGroup, DEFAULT_PAGE_SIZE, EmptyState, ErrorState, Pagination, Spinner, Tooltip } from '@qodalis/console-kit';
+import { SearchBox, Badge, ButtonGroup, DEFAULT_PAGE_SIZE, EmptyState, ErrorState, Pagination, Spinner, Tooltip } from '@qodalis/console-kit';
 import { canInstallConsolePlugins, getMarketplaceInfo, searchMarketplace } from '../../api/marketplace';
 import { useExtensions } from '../../context/ExtensionsContext';
 import { useApi, type AsyncResult } from '../../hooks/useApi';
@@ -16,7 +16,7 @@ import { marketplaceKind, marketplaceSite, type MarketplaceKind } from './plugin
 import ServerMarketplaceTab from './ServerMarketplaceTab';
 import { InstalledFilterChips } from './MarketplaceFilters';
 import { installedFilter } from './pluginPath';
-import { SEARCH_DELAY, useBlockedText, useExtensionsChanged, useMarketplaceErrorText } from './marketplaceText';
+import { useBlockedText, useExtensionsChanged, useMarketplaceErrorText } from './marketplaceText';
 
 const BUTTON = 'px-3 py-1.5 text-xs rounded-lg transition-colors inline-flex items-center gap-1.5 focus:outline-none focus-visible:ring-2 focus-visible:ring-primary/60';
 const PRIMARY = `${BUTTON} bg-primary text-on-primary hover:bg-primary/90`;
@@ -120,7 +120,6 @@ function MarketplaceList({ info }: { info: MarketplaceInfo }) {
   const { hasPermission } = useExtensions();
   const reason = useMarketplaceErrorText();
   const canInstall = canInstallConsolePlugins(hasPermission);
-  const [search, setSearch] = useState('');
   const [query, setQuery] = useState('');
   const [page, setPage] = useState(0);
   const [pageSize, setPageSize] = useState<number>(DEFAULT_PAGE_SIZE);
@@ -128,15 +127,6 @@ function MarketplaceList({ info }: { info: MarketplaceInfo }) {
   const [params] = useSearchParams();
   const byInstalled = installedFilter(params);
 
-  // The server is asked once typing pauses, from the first page
-  useEffect(() => {
-    if (search === query) return;
-    const timer = setTimeout(() => {
-      setQuery(search);
-      setPage(0);
-    }, SEARCH_DELAY);
-    return () => clearTimeout(timer);
-  }, [search, query]);
 
   const fetcher = useCallback(() => searchMarketplace({ query, page: page + 1, pageSize }), [query, page, pageSize]);
   const { data, loading, error, refetch, refresh } = useApi(fetcher, [fetcher]);
@@ -153,14 +143,7 @@ function MarketplaceList({ info }: { info: MarketplaceInfo }) {
         </div>
       )}
       <div className="flex flex-wrap items-center gap-3">
-        <input
-          type="search"
-          placeholder={t('marketplace.search')}
-          aria-label={t('marketplace.search')}
-          value={search}
-          onChange={e => setSearch(e.target.value)}
-          className="w-full sm:w-auto sm:flex-1 sm:min-w-[16rem] max-w-sm px-3 py-2 text-sm bg-control border border-border rounded-lg text-text placeholder-subtle focus:outline-none focus:border-primary/50"
-        />
+        <SearchBox value={query} onApply={v => { setQuery(v); setPage(0); }} label={t('marketplace.search')} className="sm:!w-auto sm:flex-1 sm:min-w-[16rem] max-w-sm" inputClassName="!py-2" />
         <InstalledFilterChips />
       </div>
       {status}

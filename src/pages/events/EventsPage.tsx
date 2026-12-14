@@ -9,13 +9,12 @@ import DataTable from '../../components/DataTable';
 import { useWebSocket } from '../../context/WebSocketContext';
 import { useApi } from '../../hooks/useApi';
 import { getWsClientsPage } from '../../api/events';
-import { useDebouncedParam } from '../../hooks/useDebouncedParam';
 import { useClampSearchPage, useSearchPaging } from '../../hooks/useSearchPaging';
 import type { WsClientInfo } from '../../types';
 import { useI18n } from '../../i18n';
 import { useLiveReload } from '../../hooks/useLiveReload';
 import { eventText, eventVariant } from './eventSummary';
-import { EmptyState, ErrorState, Pagination, SkeletonTable } from '@qodalis/console-kit';
+import { EmptyState, ErrorState, Pagination, SearchBox, SkeletonTable } from '@qodalis/console-kit';
 
 interface LiveEvent {
   id: number;
@@ -59,7 +58,14 @@ export default function EventsPage() {
   // WS clients with auto-refresh every 10s
   // Page, size and search of the clients list live in the URL (`clientpage`, `clientsize`, `cq`); the search runs on the server
   const clientPaging = useSearchPaging({ prefix: 'client' });
-  const { text: clientText, setText: setClientText, value: clientQuery } = useDebouncedParam('cq', ['clientpage']);
+  const clientQuery = params.get('cq') ?? '';
+  const applyClientQuery = (v: string) => setParams(prev => {
+    const next = new URLSearchParams(prev);
+    if (v) next.set('cq', v);
+    else next.delete('cq');
+    next.delete('clientpage');
+    return next;
+  }, { replace: true });
   const clientPage = clientPaging.page;
   const clientPageSize = clientPaging.pageSize;
   const loadClients = useCallback(() => getWsClientsPage({ page: clientPage + 1, size: clientPageSize, q: clientQuery }), [clientPage, clientPageSize, clientQuery]);
@@ -275,14 +281,7 @@ export default function EventsPage() {
                 </div>
               </div>
               <div className="px-3 py-2 border-b border-border/75">
-                <input
-                  type="search"
-                  value={clientText}
-                  onChange={e => setClientText(e.target.value)}
-                  placeholder={t('events.searchClients')}
-                  aria-label={t('events.searchClients')}
-                  className="w-full text-xs bg-control border border-border text-text rounded px-2 py-1 placeholder-subtle focus:outline-none"
-                />
+                <SearchBox value={clientQuery} onApply={applyClientQuery} label={t('events.searchClients')} className="sm:!w-full" inputClassName="!text-xs !rounded !px-2 !py-1" />
               </div>
               <div className="flex-1 overflow-auto">
                 {clientsError && !clients ? (
