@@ -1,7 +1,7 @@
 import { useEffect, useMemo, useState } from 'react';
 import { ErrorState, SkeletonPage, SubmitButton, useAsync, useConfirm, useForm, type FormError } from '@qodalis/console-kit';
 import {
-  createContainer, getCompose, getContainerSpec, getImages, getNetworks, getVolumes, updateContainer,
+  createContainer, getCompose, getContainerSpec, getAllImages, getAllNetworks, getAllVolumes, updateContainer,
   type ContainerSpec, type PullPolicy,
 } from './api';
 import {
@@ -53,9 +53,9 @@ export default function ContainerForm({ mode, id, image = null, go }: { mode: Fo
   }, [api, host, mode, id, image]);
   // What the form suggests and checks against is optional: a failure leaves the lists empty
   const settings = useAsync(() => getCompose(api, host).catch(() => null), [api, host]);
-  const volumes = useAsync(() => getVolumes(api, host).catch(() => null), [api, host]);
-  const networks = useAsync(() => getNetworks(api, host).catch(() => null), [api, host]);
-  const images = useAsync(() => getImages(api, host).catch(() => null), [api, host]);
+  const volumes = useAsync(() => getAllVolumes(api, host).catch(() => null), [api, host]);
+  const networks = useAsync(() => getAllNetworks(api, host).catch(() => null), [api, host]);
+  const images = useAsync(() => getAllImages(api, host).catch(() => null), [api, host]);
 
   const back = (
     <button type="button" onClick={() => go({ form: undefined, container: mode === 'create' ? undefined : id ?? undefined })} className={BUTTON}>
@@ -76,9 +76,9 @@ export default function ContainerForm({ mode, id, image = null, go }: { mode: Fo
       loaded={source.data}
       allowPrivileged={settings.data?.allowPrivileged === true}
       bindMounts={settings.data?.bindMounts}
-      volumeNames={(volumes.data?.volumes ?? []).map(v => v.name)}
-      networkNames={(networks.data?.networks ?? []).map(n => n.name)}
-      imageNames={(images.data?.images ?? []).filter(i => i.tags.length > 0).map(i => imageName(i.tags, i.shortId))}
+      volumeNames={(volumes.data ?? []).map(v => v.name)}
+      networkNames={(networks.data ?? []).map(n => n.name)}
+      imageNames={(images.data ?? []).filter(i => i.tags.length > 0).map(i => imageName(i.tags, i.shortId))}
     />
   );
 }

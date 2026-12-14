@@ -1,10 +1,10 @@
 import { useCallback, useMemo, useState, type ReactNode } from 'react';
 import {
-  Badge, DataTable, EmptyState, ErrorState, SkeletonPage, SkeletonTable, useAsync, useConfirm, useConsole,
+  Badge, DataTable, EmptyState, ErrorState, Pagination, SkeletonPage, SkeletonTable, useAsync, useClampPage, useConfirm, useConsole, useQueryPaging,
   type ButtonGroupItem, type DropdownMenuItem,
 } from '@qodalis/console-kit';
 import {
-  deleteStackCompose, getCompose, getStack, getStacks, pullStack, stackAction, stackDown, stackUp,
+  deleteStackCompose, getAllStacks, getCompose, getStack, getStacks, pullStack, stackAction, stackDown, stackUp,
   type ComposeInfo, type Operation, type Stack, type StackAction,
 } from './api';
 import ComposeEditor, { type EditorTarget } from './ComposeEditor';
@@ -209,12 +209,14 @@ function StackList({ go }: { go: Go }) {
   const { t } = useI18n();
   const api = useApi();
   const { host } = useDocker();
-  const list = useAsync(() => getStacks(api, host), [api, host]);
+  const paging = useQueryPaging();
+  const list = useAsync(() => getStacks(api, host, { page: paging.page + 1, size: paging.pageSize }), [api, host, paging.page, paging.pageSize]);
+  useClampPage(paging, list.data?.total);
   usePolling(list.refresh, 10_000);
   const { operations, track } = useOperations(['stack-pull', 'stack-up'], list.refresh);
   const { actions, dialog, compose, canCompose, newStack } = useStackActions(list.refresh, track);
   const { can } = useDocker();
-  const stacks = useMemo(() => list.data?.stacks ?? [], [list.data]);
+  const stacks = useMemo(() => list.data?.items ?? [], [list.data]);
 
   if (list.loading && !list.data) return <SkeletonTable rows={4} columns={5} label={t('docker.loading')} />;
   if (!list.data) return <ErrorState title={t('docker.loadFailed')} error={list.error} onRetry={list.refetch} />;
@@ -224,7 +226,7 @@ function StackList({ go }: { go: Go }) {
       <ComposeBanner compose={compose} />
       {canCompose && (
         <Toolbar>
-          <button type="button" className={PRIMARY_BUTTON} onClick={() => newStack(stacks.map(x => x.name))}>{t('docker.newStack')}</button>
+          <button type="button" className={PRIMARY_BUTTON} onClick={() => void getAllStacks(api, host).catch(() => stacks).then(all => newStack(all.map(x => x.name)))}>{t('docker.newStack')}</button>
         </Toolbar>
       )}
       <OperationsPanel operations={operations} />
@@ -255,6 +257,7 @@ function StackList({ go }: { go: Go }) {
           },
         ]}
       />
+      <Pagination page={paging.page} pageSize={paging.pageSize} total={list.data.total} onPage={paging.setPage} onPageSize={paging.setPageSize} sizes={paging.sizes} />
       {dialog}
     </div>
   );

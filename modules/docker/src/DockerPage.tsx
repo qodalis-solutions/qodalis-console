@@ -15,6 +15,7 @@ import RegistriesTab from './RegistriesTab';
 
 export const TABS = ['containers', 'stacks', 'images', 'volumes', 'networks', 'registries', 'system'] as const;
 export type TabId = (typeof TABS)[number];
+const PAGING_KEYS = ['page', 'size', 'regpage', 'regsize', 'evpage', 'evsize'];
 const isTab = (value: string | null): value is TabId => !!value && (TABS as readonly string[]).includes(value);
 
 /** The Docker page (`/x/docker`): the selected host in `?host=`, the tab in `?tab=`, a container or stack in `?container=` / `?stack=`. */
@@ -43,6 +44,8 @@ export default function DockerPage() {
     (patch: Record<string, string | undefined>) =>
       setParams(prev => {
         const next = new URLSearchParams(prev);
+        // Another tab or host is another list: it starts from its first page and the default size
+        if ('tab' in patch || 'host' in patch) for (const key of PAGING_KEYS) next.delete(key);
         for (const [key, value] of Object.entries(patch)) {
           if (value) next.set(key, value);
           else next.delete(key);

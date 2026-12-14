@@ -1,5 +1,5 @@
 import { Badge, ErrorState, FormField, SubmitButton, required, useAsync, useConfirm, useForm } from '@qodalis/console-kit';
-import { connectNetwork, disconnectNetwork, getContainers, getNetwork } from './api';
+import { connectNetwork, disconnectNetwork, getAllContainers, getNetwork } from './api';
 import { useAction, useApi, useDocker, type Go } from './DockerContext';
 import { NONE } from './format';
 import { useI18n, type MessageKey } from './i18n';
@@ -13,13 +13,13 @@ export default function NetworkDetail({ id, go, onClose, onChanged }: { id: stri
   const { host, can } = useDocker();
   const detail = useAsync(() => getNetwork(api, id, host), [api, id, host]);
   // Containers to offer for "Connect": only when the viewer can connect
-  const all = useAsync(() => (can.admin ? getContainers(api, host, { all: true }) : Promise.resolve(null)), [api, host, can.admin]);
+  const all = useAsync(() => (can.admin ? getAllContainers(api, host) : Promise.resolve(null)), [api, host, can.admin]);
   const { confirm, dialog } = useConfirm();
   const { busy, run } = useAction();
   const network = detail.data?.network;
   const attached = detail.data?.containers ?? [];
 
-  const candidates = (all.data?.containers ?? []).filter(c => !attached.some(a => a.id === c.id));
+  const candidates = (all.data ?? []).filter(c => !attached.some(a => a.id === c.id));
   const rules = network ? networkRules(network, attached.length) : undefined;
   // When the network does not take connections the rule's reason is the button's title, so no container is asked for
   const form = useForm({ initial: { container: '', alias: '' }, rules: { container: rules?.connect.enabled ? required() : [] } });

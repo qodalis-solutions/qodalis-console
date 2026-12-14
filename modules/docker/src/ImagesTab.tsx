@@ -1,9 +1,9 @@
-import { useMemo } from 'react';
-import { Badge, DataTable, EmptyState, ErrorState, SkeletonTable, SubmitButton, formatBytes, required, useAsync, useConfirm, useConsole, useForm, useFormErrorText, useStoredState } from '@qodalis/console-kit';
+import { Badge, DataTable, EmptyState, ErrorState, Pagination, SkeletonTable, SubmitButton, formatBytes, required, useAsync, useClampPage, useConfirm, useConsole, useForm, useFormErrorText, useQueryPaging } from '@qodalis/console-kit';
 import { getImages, getRegistries, pruneImages, pullImage, removeImage, type Image } from './api';
 import { useAction, useApi, useDocker, type Go } from './DockerContext';
 import { imageRules } from './rules';
 import { NONE } from './format';
+import { useListSearch } from './listSearch';
 import { useI18n, type MessageKey } from './i18n';
 import { OperationsPanel, useOperations } from './operations';
 import { BUTTON, INPUT, MobileMeta, PRIMARY_BUTTON, ACTIONS_COL, RowActions, Toolbar, Trunc } from './ui';
@@ -26,20 +26,17 @@ export default function ImagesTab({ go }: { go?: Go }) {
   const api = useApi();
   const { host, can } = useDocker();
   const { notify } = useConsole();
-  const list = useAsync(() => getImages(api, host), [api, host]);
+  const paging = useQueryPaging();
+  const search = useListSearch('docker.images.query', paging);
+  const list = useAsync(() => getImages(api, host, { q: search.q, page: paging.page + 1, size: paging.pageSize }), [api, host, search.q, paging.page, paging.pageSize]);
+  useClampPage(paging, list.data?.total);
   const { confirm, dialog } = useConfirm();
   const { busy, run } = useAction();
   const form = useForm({ initial: { image: '' }, rules: { image: required() } });
   const formText = useFormErrorText();
   const pullError = form.visibleError('image');
   const { operations, track } = useOperations(['pull'], list.refresh);
-  const [query, setQuery] = useStoredState<string>('docker.images.query', v => v, () => '');
-
-  const all = useMemo(() => list.data?.images ?? [], [list.data]);
-  const images = useMemo(() => {
-    const q = query.trim().toLowerCase();
-    return q ? all.filter(i => [...i.tags, i.id, i.shortId].some(v => v.toLowerCase().includes(q))) : all;
-  }, [all, query]);
+  const images = list.data?.items ?? [];
 
   /** Re-pulls a tag; says which registry login was used when the server has one for the image's registry. */
   const repull = async (name: string) => {
@@ -98,7 +95,7 @@ export default function ImagesTab({ go }: { go?: Go }) {
             {pullError !== undefined && <p id={`${form.fieldId('image')}-error`} role="alert" className="basis-full text-xs text-error break-words">{formText(pullError)}</p>}
           </form>
         )}
-        <input type="search" aria-label={t('docker.lst.searchImages')} placeholder={t('docker.lst.searchImages')} value={query} onChange={e => setQuery(e.target.value)} className={`${INPUT} sm:max-w-xs`} autoComplete="off" spellCheck={false} />
+        <input type="search" aria-label={t('docker.lst.searchImages')} placeholder={t('docker.lst.searchImages')} value={search.text} onChange={e => search.setText(e.target.value)} className={`${INPUT} sm:max-w-xs`} autoComplete="off" spellCheck={false} />
         {can.admin && (
           <div className="flex gap-2 ml-auto">
             <button type="button" className={BUTTON} disabled={busy !== null} onClick={() => prune(false)}>{t('docker.pruneDangling')}</button>
@@ -112,7 +109,7 @@ export default function ImagesTab({ go }: { go?: Go }) {
         data={images}
         keyExtractor={i => i.id}
         defaultSort={{ key: 'created', direction: 'desc' }}
-        emptyMessage={<EmptyState message={t(all.length === 0 ? 'docker.noImages' : 'docker.lst.noMatch')} />}
+        emptyMessage={<EmptyState message={t(search.q ? 'docker.lst.noMatch' : 'docker.noImages')} />}
         columns={[
           {
             key: 'tags',
@@ -149,6 +146,7 @@ export default function ImagesTab({ go }: { go?: Go }) {
           },
         ]}
       />
+      <Pagination page={paging.page} pageSize={paging.pageSize} total={list.data.total} onPage={paging.setPage} onPageSize={paging.setPageSize} sizes={paging.sizes} />
       {dialog}
     </div>
   );

@@ -22,9 +22,9 @@ describe('REST client: one function per route of the contract', () => {
     await docker.getInfo(api, 'edge');
     await docker.getDiskUsage(api, 'edge');
     await docker.getEvents(api);
-    await docker.getEvents(api, 'edge', 86400, 50);
+    await docker.getEvents(api, 'edge', 86400, { page: 2, size: 50, type: 'container' });
     await docker.getContainers(api);
-    await docker.getContainers(api, 'edge', { all: false, stack: 'shop' });
+    await docker.getContainers(api, 'edge', { all: false, stack: 'shop', state: 'running', q: ' web ', page: 3, size: 100 });
     await docker.getContainer(api, 'web');
     await docker.getContainer(api, 'a b/c', 'edge');
     await docker.getLogs(api, 'web');
@@ -45,22 +45,22 @@ describe('REST client: one function per route of the contract', () => {
       `GET ${P}/info`,
       `GET ${P}/info?host=edge`,
       `GET ${P}/df?host=edge`,
-      `GET ${P}/events?since=3600&limit=200`,
-      `GET ${P}/events?host=edge&since=86400&limit=50`,
-      `GET ${P}/containers?all=true`,
-      `GET ${P}/containers?host=edge&all=false&stack=shop`,
+      `GET ${P}/events?since=3600&page=1&size=20`,
+      `GET ${P}/events?host=edge&since=86400&type=container&page=2&size=50`,
+      `GET ${P}/containers?all=true&page=1&size=20`,
+      `GET ${P}/containers?host=edge&all=false&stack=shop&state=running&q=web&page=3&size=100`,
       `GET ${P}/containers/web`,
       `GET ${P}/containers/a%20b%2Fc?host=edge`,
       `GET ${P}/containers/web/logs?tail=100&timestamps=true`,
       `GET ${P}/containers/web/logs?host=edge&tail=500&since=2026-12-04T10%3A00%3A00.5Z&timestamps=false`,
       `GET ${P}/stats`,
       `GET ${P}/stats?host=edge&ids=a%2Cb`,
-      `GET ${P}/images`,
-      `GET ${P}/stacks`,
+      `GET ${P}/images?page=1&size=20`,
+      `GET ${P}/stacks?page=1&size=20`,
       `GET ${P}/stacks/shop?host=edge`,
-      `GET ${P}/volumes`,
+      `GET ${P}/volumes?page=1&size=20`,
       `GET ${P}/volumes/pgdata`,
-      `GET ${P}/networks`,
+      `GET ${P}/networks?page=1&size=20`,
       `GET ${P}/networks/n1?host=edge`,
       `GET ${P}/operations`,
       `GET ${P}/operations/op1`,
@@ -135,5 +135,32 @@ describe('REST client: one function per route of the contract', () => {
       { method: 'POST', path: `${P}/admin/stacks/blog/down`, body: { volumes: false } },
       { method: 'DELETE', path: `${P}/admin/stacks/blog/compose?host=edge` },
     ]);
+  });
+
+  it('a server that does not page yet: the old answer is filtered and cut to the page in the browser', async () => {
+    const rows = Array.from({ length: 45 }, (_, i) => ({ id: `id${i}`, name: `web${i}`, image: 'nginx', state: i % 2 ? 'running' : 'exited', stack: null, status: '' }));
+    const old = { get: async () => ({ host: 'local', containers: rows }) } as unknown as ExtensionApi;
+    const first = await docker.getContainers(old, undefined, { page: 1, size: 20 });
+    expect(first.total).toBe(45);
+    expect(first.items).toHaveLength(20);
+    expect((await docker.getContainers(old, undefined, { page: 3, size: 20 })).items).toHaveLength(5);
+    const running = await docker.getContainers(old, undefined, { state: 'running', q: 'web1' });
+    expect(running.items.every(c => c.state === 'running' && c.name.includes('web1'))).toBe(true);
+    expect(running.total).toBe(rows.filter(c => c.state === 'running' && c.name.includes('web1')).length);
+    const events = { get: async () => ({ host: 'local', events: [{ type: 'image' }, { type: 'container' }] }) } as unknown as ExtensionApi;
+    expect((await docker.getEvents(events, undefined, 3600, { type: 'container' })).total).toBe(1);
+  });
+
+  it('a paged answer is used as it is, and the pickers read every page of 100', async () => {
+    const seen: string[] = [];
+    const api = {
+      get: async (path: string) => {
+        seen.push(path);
+        const page = Number(new URL(path, 'http://x').searchParams.get('page'));
+        return { host: 'local', items: Array.from({ length: page === 1 ? 100 : 20 }, (_, i) => ({ name: `v${page}-${i}` })), total: 120 };
+      },
+    } as unknown as ExtensionApi;
+    expect(await docker.getAllVolumes(api, 'edge')).toHaveLength(120);
+    expect(seen).toEqual([`${P}/volumes?host=edge&page=1&size=100`, `${P}/volumes?host=edge&page=2&size=100`]);
   });
 });

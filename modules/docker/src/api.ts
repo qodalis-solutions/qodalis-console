@@ -1,4 +1,4 @@
-import type { ExtensionApi } from '@qodalis/console-kit';
+import { fetchAllPages, pageOrSlice, type ExtensionApi, type PagedAnswer } from '@qodalis/console-kit';
 
 /**
  * The Docker plugin's REST API (`/api/v1/qcli/docker`, contract: web-cli docs/superpowers/specs/2026-12-04-docker-plugin-design.md,
@@ -351,11 +351,53 @@ const enc = encodeURIComponent;
 export const getHosts = (api: ExtensionApi) => api.get<HostsAnswer>(`${API}/hosts`);
 export const getInfo = (api: ExtensionApi, host?: string) => api.get<Info>(`${API}/info${q(host)}`);
 export const getDiskUsage = (api: ExtensionApi, host?: string) => api.get<DiskUsage>(`${API}/df${q(host)}`);
-/** `since` in seconds (1-86400), `limit` 1-1000; newest first. */
-export const getEvents = (api: ExtensionApi, host?: string, since = 3600, limit = 200) =>
-  api.get<{ host: string; events: DockerEvent[] }>(`${API}/events${q(host, { since, limit })}`);
-export const getContainers = (api: ExtensionApi, host?: string, options: { all?: boolean; stack?: string } = {}) =>
-  api.get<{ host: string; containers: Container[] }>(`${API}/containers${q(host, { all: options.all ?? true, stack: options.stack })}`);
+/** Page and size of a paged list (1-based page, size 1..100) and its text search. */
+export interface PageQuery {
+  page?: number;
+  size?: number;
+  q?: string;
+}
+
+const matchesText = (q: string | undefined, ...values: Array<string | null | undefined>): boolean => {
+  const needle = (q ?? '').trim().toLowerCase();
+  return !needle || values.some(v => typeof v === 'string' && v.toLowerCase().includes(needle));
+};
+
+/**
+ * One page of a list the server pages (`{ host, items, total }`, filters run on the server). A server that does not page yet
+ * answers the old `{ host, <key>: [...] }` and ignores `page` and `q`: `rows` then turns that answer into the rows that match
+ * the filters, which are cut to the page here.
+ */
+async function getPage<T>(
+  api: ExtensionApi,
+  route: string,
+  host: string | undefined,
+  query: PageQuery,
+  extra: Record<string, string | number | boolean | undefined>,
+  rows: (answer: never) => T[],
+): Promise<PagedAnswer<T>> {
+  const page = query.page ?? 1;
+  const size = query.size ?? 20;
+  const text = query.q?.trim() || undefined;
+  const answer = await api.get<unknown>(`${API}/${route}${q(host, { ...extra, q: text, page, size })}`);
+  return pageOrSlice<T>(answer, page, size, rows);
+}
+
+/** `since` in seconds (1-86400); newest first, paged; `type` keeps the events of one kind (container, image, ...). */
+export const getEvents = (api: ExtensionApi, host: string | undefined, since = 3600, query: PageQuery & { type?: string } = {}) =>
+  getPage<DockerEvent>(api, 'events', host, query, { since, type: query.type }, (a: { events: DockerEvent[] }) => (a.events ?? []).filter(e => !query.type || e.type === query.type));
+export interface ContainerQuery extends PageQuery {
+  all?: boolean;
+  stack?: string;
+  state?: ContainerState;
+}
+export const getContainers = (api: ExtensionApi, host: string | undefined, query: ContainerQuery = {}) =>
+  getPage<Container>(api, 'containers', host, query, { all: query.all ?? true, stack: query.stack, state: query.state }, (a: { containers: Container[] }) =>
+    (a.containers ?? []).filter(c => (!query.state || c.state === query.state) && matchesText(query.q, c.name, c.image, c.id, c.stack, c.status)),
+  );
+/** Every container (pages of 100), for the pickers that need the whole set. */
+export const getAllContainers = (api: ExtensionApi, host?: string, query: ContainerQuery = {}) =>
+  fetchAllPages(({ page, size }) => getContainers(api, host, { ...query, page, size }));
 export const getContainer = (api: ExtensionApi, id: string, host?: string) =>
   api.get<{ host: string; container: ContainerDetail }>(`${API}/containers/${enc(id)}${q(host)}`);
 /** `since` is an ISO time: only lines after it (the follow loop's cursor). */
@@ -369,17 +411,25 @@ export const getStats = (api: ExtensionApi, host?: string, ids?: string[]) =>
 /** The logs of every container of the stack, merged by time; `tail` 1-2000 per container (default 100). */
 export const getStackLogs = (api: ExtensionApi, name: string, host?: string, options: { tail?: number; since?: string } = {}) =>
   api.get<{ host: string; lines: StackLogLine[] }>(`${API}/stacks/${enc(name)}/logs${q(host, { tail: options.tail ?? 100, since: options.since })}`);
-export const getImages = (api: ExtensionApi, host?: string) => api.get<{ host: string; images: Image[] }>(`${API}/images${q(host)}`);
-export const getStacks = (api: ExtensionApi, host?: string) => api.get<{ host: string; stacks: Stack[] }>(`${API}/stacks${q(host)}`);
+export const getImages = (api: ExtensionApi, host?: string, query: PageQuery = {}) =>
+  getPage<Image>(api, 'images', host, query, {}, (a: { images: Image[] }) => (a.images ?? []).filter(i => matchesText(query.q, i.id, i.shortId, ...i.tags)));
+export const getAllImages = (api: ExtensionApi, host?: string) => fetchAllPages(({ page, size }) => getImages(api, host, { page, size }));
+export const getStacks = (api: ExtensionApi, host?: string, query: PageQuery = {}) =>
+  getPage<Stack>(api, 'stacks', host, query, {}, (a: { stacks: Stack[] }) => (a.stacks ?? []).filter(s => matchesText(query.q, s.name, ...s.services)));
+export const getAllStacks = (api: ExtensionApi, host?: string) => fetchAllPages(({ page, size }) => getStacks(api, host, { page, size }));
 export const getStack = (api: ExtensionApi, name: string, host?: string) =>
   api.get<{ host: string; stack: Stack; containers: Container[]; composeFile: { path: string; content: string } | null }>(
     `${API}/stacks/${enc(name)}${q(host)}`,
   );
 export const getCompose = (api: ExtensionApi, host?: string) => api.get<ComposeInfo>(`${API}/compose${q(host)}`);
-export const getVolumes = (api: ExtensionApi, host?: string) => api.get<{ host: string; volumes: Volume[] }>(`${API}/volumes${q(host)}`);
+export const getVolumes = (api: ExtensionApi, host?: string, query: PageQuery = {}) =>
+  getPage<Volume>(api, 'volumes', host, query, {}, (a: { volumes: Volume[] }) => (a.volumes ?? []).filter(v => matchesText(query.q, v.name, v.driver, v.stack)));
+export const getAllVolumes = (api: ExtensionApi, host?: string) => fetchAllPages(({ page, size }) => getVolumes(api, host, { page, size }));
 export const getVolume = (api: ExtensionApi, name: string, host?: string) =>
   api.get<{ host: string; volume: Volume; containers: Array<{ id: string; name: string }> }>(`${API}/volumes/${enc(name)}${q(host)}`);
-export const getNetworks = (api: ExtensionApi, host?: string) => api.get<{ host: string; networks: Network[] }>(`${API}/networks${q(host)}`);
+export const getNetworks = (api: ExtensionApi, host?: string, query: PageQuery = {}) =>
+  getPage<Network>(api, 'networks', host, query, {}, (a: { networks: Network[] }) => (a.networks ?? []).filter(n => matchesText(query.q, n.name, n.id, n.driver)));
+export const getAllNetworks = (api: ExtensionApi, host?: string) => fetchAllPages(({ page, size }) => getNetworks(api, host, { page, size }));
 export const getNetwork = (api: ExtensionApi, id: string, host?: string) =>
   api.get<{ host: string; network: Network; containers: Array<{ id: string; name: string; ip: string }> }>(`${API}/networks/${enc(id)}${q(host)}`);
 export const getOperations = (api: ExtensionApi) => api.get<{ operations: Operation[] }>(`${API}/operations`);
