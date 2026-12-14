@@ -1,4 +1,5 @@
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useRef } from 'react';
+import { SubmitButton, custom, required, useForm, useFormErrorText } from '@qodalis/console-kit';
 import Badge from '../../components/Badge';
 import Select from '../../components/Select';
 import { useI18n } from '../../i18n';
@@ -220,52 +221,62 @@ function EntryRow({ id, entry, storage, editable, freeKey, pendingRestart, isNew
 /** Adds a key the section does not declare (sections with `allowCustomKeys`). */
 function AddKeyRow({ taken, disabled, onAdd }: { taken: (key: string) => boolean; disabled: boolean; onAdd: (entry: ConfigEntry) => void }) {
   const { t } = useI18n();
-  const [key, setKey] = useState('');
-  const [type, setType] = useState<ConfigEntryType>('string');
-  const [error, setError] = useState<string | null>(null);
+  const form = useForm<{ key: string; type: ConfigEntryType }>({
+    initial: { key: '', type: 'string' },
+    rules: {
+      key: [
+        required(),
+        custom<string, { key: string; type: ConfigEntryType }>(value => {
+          const k = value.trim();
+          if (!CONFIG_KEY.test(k)) return t('config.invalidKey');
+          return taken(k) ? t('config.keyExists', { key: k }) : null;
+        }),
+      ],
+    },
+  });
+  const keyProps = form.field('key');
 
-  function add() {
+  const add = form.handleSubmit(({ key, type }) => {
     const k = key.trim();
-    if (!CONFIG_KEY.test(k)) return setError(t('config.invalidKey'));
-    if (taken(k)) return setError(t('config.keyExists', { key: k }));
     onAdd({ key: k, label: k, description: '', type, value: null, default: null, source: 'runtime', mutable: true, requiresRestart: false, sensitive: false });
-    setKey('');
-    setError(null);
-  }
+    form.reset({ key: '', type });
+  });
+
+  const error = form.visibleError('key');
+  const errorText = useFormErrorText();
 
   return (
-    <div className="px-4 sm:px-5 py-3 border-t border-border/75">
+    <form id={form.formId} onSubmit={add} noValidate className="px-4 sm:px-5 py-3 border-t border-border/75">
       <div className="text-xs font-medium text-muted mb-2">{t('config.addKey')}</div>
       <div className="flex flex-wrap items-center gap-2">
         <input
+          {...keyProps}
           type="text"
-          value={key}
-          onChange={e => { setKey(e.target.value); setError(null); }}
-          onKeyDown={e => { if (e.key === 'Enter') { e.preventDefault(); add(); } }}
+          onChange={e => { keyProps.onChange(e); form.touch('key'); }}
           placeholder={t('config.newKeyPlaceholder')}
           aria-label={t('config.newKey')}
           disabled={disabled}
           className="flex-1 min-w-[10rem] max-w-xs px-3 py-2 text-sm font-mono bg-control border border-border rounded-lg text-text placeholder-subtle focus:outline-none focus:border-primary/50"
         />
         <Select
-          value={type}
-          onChange={setType}
+          value={form.values.type}
+          onChange={v => form.setValue('type', v)}
           options={FREE_KEY_TYPES.map(ty => ({ value: ty, label: ty }))}
           label={t('config.newKeyType')}
           disabled={disabled}
           size="md"
           width="auto"
         />
-        <button
-          type="button"
-          onClick={add}
-          disabled={disabled || !key.trim()}
+        <SubmitButton
+          form={form}
+          labels={{ key: t('config.newKey') }}
+          disabled={disabled}
           className="px-3 py-2 text-sm bg-control hover:bg-control-hover text-text rounded-lg disabled:opacity-40"
         >
           {t('config.add')}
-        </button>
+        </SubmitButton>
       </div>
-      {error && <div role="alert" className="mt-1.5 text-xs text-error">{error}</div>}
-    </div>
+      {error !== undefined && <div role="alert" className="mt-1.5 text-xs text-error">{errorText(error)}</div>}
+    </form>
   );
 }

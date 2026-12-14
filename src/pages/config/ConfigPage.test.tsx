@@ -512,6 +512,28 @@ describe('ConfigPage free keys', () => {
     expect(patches[0]).toEqual({ url: '/api/v1/qcli/config/custom/custom', body: { changes: { 'max.items': 25, theme: null }, version: '4' } });
   });
 
+  it('keeps Add disabled, and says why, until the key is valid and not taken', async () => {
+    await mount('/config?provider=custom', 'Custom settings');
+    const add = screen.getByRole('button', { name: 'Add' }) as HTMLButtonElement;
+    const key = screen.getByLabelText('Key of the new setting');
+    expect(add.disabled).toBe(true);
+    expect(add.title).toMatch(/^Fill in: Key of the new setting/);
+    fireEvent.change(key, { target: { value: 'bad key' } });
+    expect(add.disabled).toBe(true);
+    expect(add.title).toMatch(/^Fix: /);
+    expect(screen.getByRole('alert').textContent).toMatch(/Keys use letters/);
+    fireEvent.change(key, { target: { value: 'theme' } });
+    expect(add.disabled).toBe(true);
+    expect(screen.getByRole('alert').textContent).toBe('theme already exists');
+    fireEvent.change(key, { target: { value: 'extra' } });
+    expect(add.disabled).toBe(false);
+    expect(screen.queryByRole('alert')).toBeNull();
+    fireEvent.click(add);
+    expect(row('extra')).toBeTruthy();
+    expect((key as HTMLInputElement).value).toBe('');
+    expect(add.disabled).toBe(true);
+  });
+
   it('Undo on a new key takes it away again', async () => {
     await mount('/config?provider=custom', 'Custom settings');
     fireEvent.change(screen.getByLabelText('Key of the new setting'), { target: { value: 'extra' } });

@@ -1,5 +1,5 @@
 import { useCallback, useId, useMemo, useState } from 'react';
-import { ErrorState, Modal, Spinner, useKitText } from '@qodalis/console-kit';
+import { ErrorState, Modal, Spinner, SubmitButton, useForm, useKitText } from '@qodalis/console-kit';
 import { getInstalledPluginConfig, getMarketplacePlugin, versionConfig } from '../../api/marketplace';
 import { useApi } from '../../hooks/useApi';
 import { useI18n } from '../../i18n';
@@ -12,6 +12,9 @@ import type { ActionTarget, ServerPluginChoice } from './useMarketplaceActions';
 import { findServerCounterpart, type ServerCounterpart } from './serverCounterpart';
 import { useExtensions } from '../../context/ExtensionsContext';
 import { PLUGINS_INSTALL_PERMISSION } from '../../api/serverMarketplace';
+
+const definedEdits = (values: Record<string, Edit | undefined>): Record<string, Edit> =>
+  Object.fromEntries(Object.entries(values).filter((e): e is [string, Edit] => e[1] !== undefined));
 
 /** The settings of the version an install or update brings, or null when they could not be read. */
 async function loadSettings(action: 'install' | 'update', name: string): Promise<ConfigEntry[] | null> {
@@ -57,12 +60,22 @@ export default function MarketplaceActionDialog({ action, target, busy, serverEr
   const hintId = useId();
   const fetcher = useCallback(() => loadSettings(action, target.name), [action, target.name]);
   const { data: entries, loading } = useApi(fetcher, [fetcher]);
-  const [edits, setEdits] = useState<Record<string, Edit>>({});
   // The server's errors stay until their field is edited (counted per answer: a new answer shows all of its own)
   const [editedSince, setEditedSince] = useState<{ errors: Record<string, string>; keys: ReadonlySet<string> }>({ errors: serverErrors, keys: new Set() });
   const edited = editedSince.errors === serverErrors ? editedSince.keys : new Set<string>();
 
   const fields = useMemo(() => entries ?? [], [entries]);
+  // One form value per setting (its edit, undefined while untouched); the Config page's validators decide the errors
+  const initial = useMemo(() => Object.fromEntries(fields.map(f => [f.key, undefined])) as Record<string, Edit | undefined>, [fields]);
+  const form = useForm<Record<string, Edit | undefined>>({
+    initial,
+    validate: values => {
+      const out: Record<string, string> = {};
+      for (const [key, problem] of Object.entries(settingsChanges(fields, definedEdits(values)).problems)) out[key] = t(problem.key, problem.params);
+      return out;
+    },
+  });
+  const edits = useMemo(() => definedEdits(form.values), [form.values]);
 
   // Installing a page whose server plugin is missing: say so, offer it from the marketplace or explain the code way
   const canInstallServer = useExtensions().hasPermission(PLUGINS_INSTALL_PERMISSION);
@@ -77,23 +90,19 @@ export default function MarketplaceActionDialog({ action, target, busy, serverEr
   const serverChoice: ServerPluginChoice | undefined = counterpart?.kind === 'installable' && alsoServer
     ? { name: counterpart.plugin.name, title: counterpart.plugin.title || counterpart.plugin.name }
     : undefined;
-  const { changes, problems } = useMemo(() => settingsChanges(fields, edits), [fields, edits]);
-  const invalid = Object.keys(problems).length > 0;
+  const { changes } = useMemo(() => settingsChanges(fields, edits), [fields, edits]);
+  const invalid = !form.valid;
+  const settingLabels = useMemo(() => Object.fromEntries(fields.map(f => [f.key, f.label])), [fields]);
   const fieldError = (key: string) => {
-    const problem = problems[key];
-    if (problem) return t(problem.key, problem.params);
+    const problem = form.errors[key];
+    if (problem) return typeof problem === 'string' ? problem : undefined;
     return edited.has(key) ? undefined : serverErrors[key];
   };
   // Errors for keys the dialog does not show (a version changed meanwhile)
   const otherErrors = Object.entries(serverErrors).filter(([key]) => !fields.some(f => f.key === key));
 
   function setEdit(key: string, edit: Edit | undefined) {
-    setEdits(prev => {
-      const next = { ...prev };
-      if (edit) next[key] = edit;
-      else delete next[key];
-      return next;
-    });
+    form.setValue(key, edit);
     setEditedSince(prev => ({ errors: serverErrors, keys: new Set(prev.errors === serverErrors ? prev.keys : []).add(key) }));
   }
 
@@ -122,20 +131,20 @@ export default function MarketplaceActionDialog({ action, target, busy, serverEr
           >
             {kitText('confirmCancel')}
           </button>
-          <button
-            type="button"
-            onClick={() => onConfirm(changes, serverChoice)}
-            disabled={busy || loading || invalid || (!!needs && counterpartLoading)}
-            aria-describedby={invalid ? hintId : undefined}
+          <SubmitButton
+            form={form}
+            labels={settingLabels}
+            disabled={busy || loading || (!!needs && counterpartLoading)}
+            savingLabel={confirmLabel}
             className="px-3 py-1.5 text-sm rounded-lg bg-primary text-on-primary hover:bg-primary/90 disabled:opacity-50 disabled:cursor-not-allowed inline-flex items-center gap-1.5"
           >
             {busy && <Spinner />}
             {confirmLabel}
-          </button>
+          </SubmitButton>
         </>
       }
     >
-      <div className="space-y-4 text-sm">
+      <form id={form.formId} onSubmit={form.handleSubmit(() => onConfirm(changes, serverChoice))} noValidate className="space-y-4 text-sm">
         {failure && !busy && <FailureNotice title={failure.title} message={failure.message} />}
         <p className="text-muted">{message}</p>
         {needs && (
@@ -193,7 +202,7 @@ export default function MarketplaceActionDialog({ action, target, busy, serverEr
             </div>
           </section>
         )}
-      </div>
+      </form>
     </Modal>
   );
 }
