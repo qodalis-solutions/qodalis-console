@@ -1,5 +1,5 @@
-import { useMemo, useState } from 'react';
-import { Badge, DataTable, EmptyState, ErrorState, SkeletonTable, formatBytes, useAsync, useConfirm, useConsole, useStoredState } from '@qodalis/console-kit';
+import { useMemo } from 'react';
+import { Badge, DataTable, EmptyState, ErrorState, SkeletonTable, SubmitButton, formatBytes, required, useAsync, useConfirm, useConsole, useForm, useStoredState } from '@qodalis/console-kit';
 import { getImages, getRegistries, pruneImages, pullImage, removeImage, type Image } from './api';
 import { useAction, useApi, useDocker, type Go } from './DockerContext';
 import { imageRules } from './rules';
@@ -29,7 +29,7 @@ export default function ImagesTab({ go }: { go?: Go }) {
   const list = useAsync(() => getImages(api, host), [api, host]);
   const { confirm, dialog } = useConfirm();
   const { busy, run } = useAction();
-  const [image, setImage] = useState('');
+  const form = useForm({ initial: { image: '' }, rules: { image: required() } });
   const { operations, track } = useOperations(['pull'], list.refresh);
   const [query, setQuery] = useStoredState<string>('docker.images.query', v => v, () => '');
 
@@ -50,11 +50,9 @@ export default function ImagesTab({ go }: { go?: Go }) {
     });
   };
 
-  const pull = async (e: React.FormEvent) => {
-    e.preventDefault();
+  const pull = async ({ image }: { image: string }) => {
     const name = image.trim();
-    if (!name) return;
-    if (await run('pull', async () => track((await pullImage(api, name, host)).operation))) setImage('');
+    if (await run('pull', async () => track((await pullImage(api, name, host)).operation))) form.reset();
   };
 
   const remove = (img: Image, force: boolean) => {
@@ -92,9 +90,9 @@ export default function ImagesTab({ go }: { go?: Go }) {
     <div className="space-y-3">
       <Toolbar>
         {can.manage && (
-          <form onSubmit={pull} className="flex flex-1 min-w-[16rem] gap-2">
-            <input aria-label={t('docker.pullImage')} placeholder={t('docker.pullPlaceholder')} value={image} onChange={e => setImage(e.target.value)} className={`${INPUT} sm:max-w-sm`} autoComplete="off" spellCheck={false} />
-            <button type="submit" className={PRIMARY_BUTTON} disabled={busy !== null || !image.trim()}>{t('docker.pull')}</button>
+          <form id={form.formId} onSubmit={form.handleSubmit(pull)} noValidate className="flex flex-1 min-w-[16rem] gap-2">
+            <input {...form.field('image')} aria-label={t('docker.pullImage')} placeholder={t('docker.pullPlaceholder')} className={`${INPUT} sm:max-w-sm`} autoComplete="off" spellCheck={false} />
+            <SubmitButton form={form} labels={{ image: t('docker.pullImage') }} className={PRIMARY_BUTTON} disabled={busy !== null}>{t('docker.pull')}</SubmitButton>
           </form>
         )}
         <input type="search" aria-label={t('docker.lst.searchImages')} placeholder={t('docker.lst.searchImages')} value={query} onChange={e => setQuery(e.target.value)} className={`${INPUT} sm:max-w-xs`} autoComplete="off" spellCheck={false} />

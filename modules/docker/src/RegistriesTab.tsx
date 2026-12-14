@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { DataTable, EmptyState, ErrorState, Modal, SkeletonTable, errorText, useAsync, useConfirm, useConsole } from '@qodalis/console-kit';
+import { DataTable, EmptyState, ErrorState, FormField, Modal, SkeletonTable, SubmitButton, required, useAsync, useConfirm, useConsole, useForm } from '@qodalis/console-kit';
 import { addRegistry, getRegistries, removeRegistry, testRegistry, updateRegistry, type Registry } from './api';
 import { useAction, useApi, useDocker } from './DockerContext';
 import { NONE } from './format';
@@ -108,36 +108,25 @@ function RegistryDialog({ target, onClose, onSaved }: { target: Target; onClose:
   const api = useApi();
   const { host } = useDocker();
   const editing = target.kind === 'edit' ? target.registry : null;
-  const [server, setServer] = useState(editing?.server ?? '');
-  const [username, setUsername] = useState(editing?.username ?? '');
-  const [password, setPassword] = useState('');
-  const [error, setError] = useState<string | null>(null);
-  const [saving, setSaving] = useState(false);
+  const form = useForm({
+    initial: { server: editing?.server ?? '', username: editing?.username ?? '', password: '' },
+    rules: { server: editing ? [] : required(), username: required(), password: editing ? [] : required() },
+  });
 
   const close = () => {
-    setPassword('');
+    form.setValue('password', '');
     onClose();
   };
 
-  const submit = async (e: React.FormEvent) => {
-    e.preventDefault();
-    setSaving(true);
-    setError(null);
-    try {
-      if (editing) {
-        await updateRegistry(api, editing.server, { username: username.trim(), ...(password ? { password } : {}) }, host);
-      } else {
-        await addRegistry(api, { server: server.trim(), username: username.trim(), password }, host);
-      }
-      setPassword('');
-      onSaved(editing?.server ?? server.trim());
-    } catch (err) {
-      setError(errorText(err));
-      setSaving(false);
+  const submit = async ({ server, username, password }: { server: string; username: string; password: string }) => {
+    if (editing) {
+      await updateRegistry(api, editing.server, { username: username.trim(), ...(password ? { password } : {}) }, host);
+    } else {
+      await addRegistry(api, { server: server.trim(), username: username.trim(), password }, host);
     }
+    form.setValue('password', '');
+    onSaved(editing?.server ?? server.trim());
   };
-
-  const valid = editing ? !!username.trim() : !!server.trim() && !!username.trim() && !!password;
 
   return (
     <Modal
@@ -147,26 +136,23 @@ function RegistryDialog({ target, onClose, onSaved }: { target: Target; onClose:
       actions={
         <>
           <button type="button" className={BUTTON} onClick={close}>{t('docker.cancel')}</button>
-          <button type="submit" form="docker-registry-form" className={PRIMARY_BUTTON} disabled={saving || !valid}>{t('docker.reg.testSave')}</button>
+          <SubmitButton form={form} labels={{ server: t('docker.reg.server'), username: t('docker.reg.username'), password: t('docker.reg.password') }} className={PRIMARY_BUTTON}>{t('docker.reg.testSave')}</SubmitButton>
         </>
       }
     >
-      <form id="docker-registry-form" onSubmit={submit} className="space-y-3">
+      <form id={form.formId} onSubmit={form.handleSubmit(submit)} noValidate className="space-y-3">
         {!editing && (
-          <label className="block text-xs text-muted space-y-1">
-            {t('docker.reg.server')}
-            <input value={server} onChange={e => setServer(e.target.value)} placeholder={t('docker.eg', { value: 'ghcr.io' })} className={INPUT} autoFocus autoComplete="off" required />
-          </label>
+          <FormField form={form} name="server" label={t('docker.reg.server')}>
+            {p => <input {...p} placeholder={t('docker.eg', { value: 'ghcr.io' })} className={INPUT} autoFocus autoComplete="off" />}
+          </FormField>
         )}
-        <label className="block text-xs text-muted space-y-1">
-          {t('docker.reg.username')}
-          <input value={username} onChange={e => setUsername(e.target.value)} className={INPUT} autoComplete="off" required />
-        </label>
-        <label className="block text-xs text-muted space-y-1">
-          {t('docker.reg.password')}
-          <input type="password" value={password} onChange={e => setPassword(e.target.value)} placeholder={editing ? t('docker.reg.passwordKeep') : undefined} className={INPUT} autoComplete="new-password" required={!editing} />
-        </label>
-        {error && <p role="alert" className="text-xs text-error break-words">{error}</p>}
+        <FormField form={form} name="username" label={t('docker.reg.username')}>
+          {p => <input {...p} className={INPUT} autoComplete="off" />}
+        </FormField>
+        <FormField form={form} name="password" label={t('docker.reg.password')}>
+          {p => <input {...p} type="password" placeholder={editing ? t('docker.reg.passwordKeep') : undefined} className={INPUT} autoComplete="new-password" />}
+        </FormField>
+        {form.submitError && <p role="alert" className="text-xs text-error break-words">{form.submitError}</p>}
       </form>
     </Modal>
   );

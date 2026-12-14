@@ -1,5 +1,5 @@
 import { useMemo, useState } from 'react';
-import { Badge, DataTable, EmptyState, ErrorState, Modal, SkeletonTable, useAsync, useConfirm, useConsole, useStoredState } from '@qodalis/console-kit';
+import { Badge, DataTable, EmptyState, ErrorState, FormField, Modal, SkeletonTable, SubmitButton, required, useAsync, useConfirm, useConsole, useForm, useStoredState } from '@qodalis/console-kit';
 import { createNetwork, getNetworks, pruneNetworks, removeNetwork, type Network } from './api';
 import { useAction, useApi, useDocker, type Go } from './DockerContext';
 import { NONE } from './format';
@@ -18,10 +18,7 @@ export default function NetworksTab({ go }: { go?: Go }) {
   const { confirm, dialog } = useConfirm();
   const { busy, run } = useAction();
   const [creating, setCreating] = useState(false);
-  const [name, setName] = useState('');
-  const [driver, setDriver] = useState('');
-  const [subnet, setSubnet] = useState('');
-  const [internal, setInternal] = useState(false);
+  const form = useForm({ initial: { name: '', driver: '', subnet: '', internal: false }, rules: { name: required() } });
   const [query, setQuery] = useStoredState<string>('docker.networks.query', v => v, () => '');
   const [selected, setSelected] = useState<string | null>(null);
 
@@ -31,15 +28,11 @@ export default function NetworksTab({ go }: { go?: Go }) {
     return (all ?? []).filter(n => !q || [n.name, n.driver, n.stack ?? '', ...n.subnets].some(x => x.toLowerCase().includes(q)));
   }, [all, query]);
 
-  const create = async (e: React.FormEvent) => {
-    e.preventDefault();
+  const create = async ({ name, driver, subnet, internal }: { name: string; driver: string; subnet: string; internal: boolean }) => {
     const body = { name: name.trim(), ...(driver.trim() ? { driver: driver.trim() } : {}), ...(internal ? { internal: true } : {}), ...(subnet.trim() ? { subnet: subnet.trim() } : {}) };
     if (await run('create', () => createNetwork(api, body, host), t('docker.created', { name: name.trim() }))) {
       setCreating(false);
-      setName('');
-      setDriver('');
-      setSubnet('');
-      setInternal(false);
+      form.reset();
       list.refresh();
     }
   };
@@ -127,25 +120,22 @@ export default function NetworksTab({ go }: { go?: Go }) {
         actions={
           <>
             <button type="button" className={BUTTON} onClick={() => setCreating(false)}>{t('docker.cancel')}</button>
-            <button type="submit" form="docker-network-form" className={PRIMARY_BUTTON} disabled={busy !== null || !name.trim()}>{t('docker.create')}</button>
+            <SubmitButton form={form} labels={{ name: t('docker.col.name') }} className={PRIMARY_BUTTON} disabled={busy !== null}>{t('docker.create')}</SubmitButton>
           </>
         }
       >
-        <form id="docker-network-form" onSubmit={create} className="space-y-3">
-          <label className="block text-xs text-muted space-y-1">
-            {t('docker.col.name')}
-            <input value={name} onChange={e => setName(e.target.value)} className={INPUT} autoFocus autoComplete="off" required />
-          </label>
-          <label className="block text-xs text-muted space-y-1">
-            {t('docker.col.driver')}
-            <input value={driver} onChange={e => setDriver(e.target.value)} placeholder={t('docker.eg', { value: 'bridge' })} className={INPUT} autoComplete="off" />
-          </label>
-          <label className="block text-xs text-muted space-y-1">
-            {t('docker.subnet')}
-            <input value={subnet} onChange={e => setSubnet(e.target.value)} placeholder={t('docker.eg', { value: '172.30.0.0/16' })} className={INPUT} autoComplete="off" />
-          </label>
+        <form id={form.formId} onSubmit={form.handleSubmit(create)} noValidate className="space-y-3">
+          <FormField form={form} name="name" label={t('docker.col.name')}>
+            {p => <input {...p} className={INPUT} autoFocus autoComplete="off" />}
+          </FormField>
+          <FormField form={form} name="driver" label={t('docker.col.driver')}>
+            {p => <input {...p} placeholder={t('docker.eg', { value: 'bridge' })} className={INPUT} autoComplete="off" />}
+          </FormField>
+          <FormField form={form} name="subnet" label={t('docker.subnet')}>
+            {p => <input {...p} placeholder={t('docker.eg', { value: '172.30.0.0/16' })} className={INPUT} autoComplete="off" />}
+          </FormField>
           <label className="inline-flex items-center gap-2 text-xs text-muted">
-            <input type="checkbox" checked={internal} onChange={e => setInternal(e.target.checked)} />
+            <input type="checkbox" checked={form.values.internal} onChange={e => form.setValue('internal', e.target.checked)} />
             {t('docker.internalNetwork')}
           </label>
         </form>
