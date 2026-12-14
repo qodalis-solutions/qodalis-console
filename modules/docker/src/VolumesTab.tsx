@@ -31,7 +31,7 @@ export default function VolumesTab({ go }: { go?: Go }) {
   }, [all, query]);
 
   const create = async ({ name, driver }: { name: string; driver: string }) => {
-    if (await run('create', () => createVolume(api, { name: name.trim(), ...(driver.trim() ? { driver: driver.trim() } : {}) }, host), t('docker.created', { name: name.trim() }))) {
+    if (await run('create', () => createVolume(api, { name: name.trim(), ...(driver.trim() ? { driver: driver.trim() } : {}) }, host), t('docker.created', { name: name.trim() }), form.applyServerError)) {
       setCreating(false);
       form.reset();
       list.refresh();

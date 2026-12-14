@@ -58,14 +58,15 @@ export function useAction() {
   const { notify } = useConsole();
   const [busy, setBusy] = useState<string | null>(null);
   const run = useCallback(
-    async (key: string, action: () => Promise<unknown>, success?: string): Promise<boolean> => {
+    async (key: string, action: () => Promise<unknown>, success?: string, onError?: (error: unknown) => boolean): Promise<boolean> => {
       setBusy(key);
       try {
         await action();
         if (success) notify(success, 'success');
         return true;
       } catch (error) {
-        notify(errorText(error), 'error');
+        // A form passes its own handler: a refusal naming one of its fields is shown under the field, not as a notice
+        if (!onError?.(error)) notify(errorText(error), 'error');
         return false;
       } finally {
         setBusy(null);

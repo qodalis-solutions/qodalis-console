@@ -269,3 +269,36 @@ describe('Container form', () => {
     expect(await screen.findByText('port 80 is taken')).toBeTruthy();
   });
 });
+
+describe('A server refusal naming a field shows under the field', () => {
+  const refuse = (field: string) => () => json({ error: `bad ${field}`, field }, 400);
+
+  it('volume name', async () => {
+    await renderPage({ override: { 'POST /admin/volumes': refuse('name') } }, '/?tab=volumes');
+    fireEvent.click(await screen.findByRole('button', { name: 'Create volume' }));
+    const dialog = await screen.findByRole('dialog', { name: 'Create volume' });
+    change(within(dialog).getByLabelText('Name'), 'cache');
+    fireEvent.click(button(within(dialog), 'Create'));
+    const name = within(dialog).getByLabelText('Name');
+    await waitFor(() => expect(name.getAttribute('aria-invalid')).toBe('true'));
+    expect(within(dialog).getByText('bad name')).toBeTruthy();
+  });
+
+  it('network name', async () => {
+    await renderPage({ override: { 'POST /admin/networks': refuse('name') } }, '/?tab=networks');
+    fireEvent.click(await screen.findByRole('button', { name: 'Create network' }));
+    const dialog = await screen.findByRole('dialog', { name: 'Create network' });
+    change(within(dialog).getByLabelText('Name'), 'edge');
+    fireEvent.click(button(within(dialog), 'Create'));
+    expect(await within(dialog).findByText('bad name')).toBeTruthy();
+    expect(within(dialog).getByLabelText('Name').getAttribute('aria-invalid')).toBe('true');
+  });
+
+  it('pulled image', async () => {
+    await renderPage({ override: { 'POST /images/pull': refuse('image') } }, '/?tab=images');
+    await screen.findByText('nginx:latest');
+    change(screen.getByRole('textbox', { name: 'Image to pull' }), 'redis:7');
+    fireEvent.click(button(screen, 'Pull'));
+    expect(await screen.findByText('bad image')).toBeTruthy();
+  });
+});
