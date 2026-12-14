@@ -1,17 +1,16 @@
 import { ErrorState, SkeletonStatCards, StatCard, type AsyncResult } from '@qodalis/console-kit';
-import { errorMessage, type Group, type Session, type User } from './api';
+import { errorMessage, type Group, type User } from './api';
 import { useI18n } from './i18n';
-import { userStats } from './stats';
+import type { UserStats } from './stats';
 
-/** What the users page loads once (every row) for its statistics, the groups' member counts and the user dialog. */
+/** What the users page loads once: the figures of its cards, the groups for the user dialog, and (only without `/users/stats`) every user. */
 export interface UsersData {
-  users: User[];
-  /** Null: the groups could not be read. */
+  /** The figures of the cards: from the server's `/users/stats`, or counted over every row for servers without it. */
+  stats: UserStats;
+  /** Every group (the user dialog's checklist, the group filter); null: they could not be read. */
   groups: Group[] | null;
-  /** Null: not permitted (`sessions:read`) or could not be read. */
-  sessions: Session[] | null;
-  /** When the data was read (Unix ms): the reference of "7 days", "30 days" and unexpired sessions. */
-  at: number;
+  /** Every user, only for servers without `/users/stats`: the groups' member counts are counted from them. */
+  users: User[] | null;
 }
 
 const GRID = 'grid grid-cols-2 lg:grid-cols-4 gap-4';
@@ -39,7 +38,7 @@ export default function UsersStats({ source, hideError = false }: { source: Asyn
     return null;
   }
 
-  const s = userStats(data.users, data.groups, data.sessions, data.at);
+  const s = data.stats;
   return (
     <section aria-label={t('users.statistics')} className={GRID}>
       <StatCard label={t('users.tabUsers')} value={formatNumber(s.users)} sub={t('users.statDisabled', { count: s.disabled })} />

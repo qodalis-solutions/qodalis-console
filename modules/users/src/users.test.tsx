@@ -654,6 +654,66 @@ describe('users statistics', () => {
     }
   });
 
+  describe('from /users/stats', () => {
+    const STATS = { users: 120, disabled: 4, activeLast7Days: 80, neverSignedIn: 7, newLast30Days: 12, mustChangePassword: 3, groups: 5, customGroups: 3, sessions: 9, usersWithSessions: 6 };
+    function withStats(stats: unknown, gets: string[] = []): FakeServer {
+      const base = statsServer({}, gets);
+      return async (path, init) => {
+        if ((init?.method ?? 'GET') === 'GET' && path === '/api/v1/qcli/users/stats') {
+          gets.push(path);
+          return stats === 'missing' ? json({ error: 'not found' }, 404) : json(stats);
+        }
+        return base(path, init);
+      };
+    }
+
+    it('shows the cards from the counts and loads no user rows beyond the tab’s page', async () => {
+      const gets: string[] = [];
+      await renderPage('users', withStats(STATS, gets));
+      expect(await cards()).toEqual([
+        ['Users', '120', '4 disabled'],
+        ['Active (7 days)', '80', '7 never signed in'],
+        ['Signed in now', '9', '6 users'],
+        ['Groups', '5', '3 custom'],
+      ]);
+      expect(gets.filter(p => p === '/api/v1/qcli/users/stats')).toHaveLength(1);
+      expect(gets.filter(p => p.startsWith('/api/v1/qcli/users?'))).toEqual(['/api/v1/qcli/users?page=1&size=20']);
+      expect(gets.filter(p => p.startsWith('/api/v1/qcli/sessions?'))).toHaveLength(0);
+    });
+
+    it('shows new users instead of sessions without sessions:read, and when the server counted none', async () => {
+      await renderPage('users', withStats({ ...STATS, sessions: undefined, usersWithSessions: undefined }), { permissions: ['users:read'] });
+      expect(await cards()).toEqual([
+        ['Users', '120', '4 disabled'],
+        ['Active (7 days)', '80', '7 never signed in'],
+        ['New (30 days)', '12', '3 must change password'],
+        ['Groups', '5', '3 custom'],
+      ]);
+    });
+
+    it('falls back to counting every row when the server has no /users/stats', async () => {
+      const gets: string[] = [];
+      await renderPage('users', withStats('missing', gets));
+      expect(await cards()).toEqual([
+        ['Users', '3', '1 disabled'],
+        ['Active (7 days)', '1', '2 never signed in'],
+        ['Signed in now', '2', '2 users'],
+        ['Groups', '3', '1 custom'],
+      ]);
+      expect(gets.filter(p => p === '/api/v1/qcli/users?page=1&size=100')).toHaveLength(1);
+    });
+
+    it('takes the members of each group from memberCount', async () => {
+      const groups = GROUPS.map((g, i) => ({ ...g, memberCount: 10 + i }));
+      const base = withStats(STATS);
+      await renderPage('users', async (path, init) => (path.startsWith('/api/v1/qcli/groups?') && (init?.method ?? 'GET') === 'GET' ? answerPage(groups, new URL(path, 'http://x').searchParams) : base(path, init)), { path: '/?tab=groups' });
+      const rows = await screen.findAllByRole('row');
+      expect(rows.map(r => r.textContent).join(' ')).toMatch(/10/);
+      expect(screen.getByText('11')).toBeTruthy();
+      expect(screen.getByText('12')).toBeTruthy();
+    });
+  });
+
   it('is translated', async () => {
     await renderPage('users', statsServer(), { language: 'ro' });
     const section = await screen.findByRole('region', { name: 'Statistici' });

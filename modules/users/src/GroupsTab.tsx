@@ -52,7 +52,9 @@ export default function GroupsTab({ server, source }: { server: ServerState; sou
   const canCreate = writable && hasPermission('groups:create');
   const canUpdate = writable && hasPermission('groups:update');
   const canDelete = writable && hasPermission('groups:delete');
-  const members = (group: Group) => (source.data?.users ?? []).filter(u => u.groups.some(g => g.toLowerCase() === group.name.toLowerCase())).length;
+  // The server counts the members of each group; an older one does not, so they are counted over its users
+  const members = (group: Group) => group.memberCount
+    ?? (source.data?.users ?? []).filter(u => u.groups.some(g => g.toLowerCase() === group.name.toLowerCase())).length;
 
   async function confirmDelete() {
     if (!deleting) return;

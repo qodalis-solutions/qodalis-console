@@ -1,4 +1,4 @@
-import type { Group, Session, User } from './api';
+import type { Group, ServerUserStats, Session, User } from './api';
 
 const DAY = 86_400_000;
 
@@ -16,6 +16,20 @@ export interface UserStats {
   groups: { total: number; custom: number } | null;
   /** Null: not permitted (`sessions:read`) or could not be read. */
   sessions: { total: number; users: number } | null;
+}
+
+/** The figures of the cards from the server's `/users/stats`; the sessions only when it counted them and they may be read. */
+export function statsFromServer(s: ServerUserStats, canReadSessions: boolean): UserStats {
+  return {
+    users: s.users,
+    disabled: s.disabled,
+    active: s.activeLast7Days,
+    neverSignedIn: s.neverSignedIn,
+    created: s.newLast30Days,
+    mustChangePassword: s.mustChangePassword,
+    groups: typeof s.groups === 'number' ? { total: s.groups, custom: s.customGroups } : null,
+    sessions: canReadSessions && typeof s.sessions === 'number' ? { total: s.sessions, users: s.usersWithSessions ?? 0 } : null,
+  };
 }
 
 /** Counts users, their sign-ins, groups and the unexpired sessions at `now` (Unix ms). */
