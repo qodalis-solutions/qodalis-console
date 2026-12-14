@@ -12,7 +12,7 @@ Tabs (`?tab=`), each shown only with its permission:
   filtered by status, channel, recipient, template, tag and a since and until date (`since`, `until`, all in the URL) and paged by the server. A message
   (`?message=<id>`) shows its fields, the **status timeline**, the content as sent (the HTML in a sandboxed iframe, or the
   text), the template data, **Retry** (failed, `messaging:manage`) and **Cancel sending** (queued, asks). The list, the tiles
-  and the open message reload on the `messaging.message.status` server event.
+  and the open message reload on the `messaging:status` server event.
 - **Templates** (`messaging:manage`): templates per key, channel and language with Default or Customised. The editor
   (`?edit=<key>&editChannel=&editLanguage=`) has the subject, text and HTML, the sample data (JSON, prefilled from the
   variables the template uses) and a **live preview** from `POST /templates/preview` 400 ms after typing stops. A syntax

@@ -204,4 +204,4 @@ export const getCapture = (api: ExtensionApi) => api.get<{ items: CaptureItem[] 
 export const clearCapture = (api: ExtensionApi) => api.del<void>(`${API}/capture`);
 
 /** The server event the log, the detail and the statistics follow. */
-export const STATUS_EVENT = 'messaging.message.status';
+export const STATUS_EVENT = 'messaging:status';

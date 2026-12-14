@@ -92,7 +92,7 @@ describe('Log and statistics', () => {
     const lists = () => m.calls.filter(c => c.path.includes('/messages?')).length;
     const stats = () => m.calls.filter(c => c.path.includes('/stats')).length;
     const [l, s] = [lists(), stats()];
-    fake.emit({ type: 'messaging.message.status', id: 'm3', channel: 'email', status: 'sent' });
+    fake.emit({ type: 'messaging:status', id: 'm3', channel: 'email', status: 'sent' });
     await waitFor(() => expect(lists()).toBeGreaterThan(l));
     await waitFor(() => expect(stats()).toBeGreaterThan(s));
   });
@@ -144,10 +144,10 @@ describe('Message detail', () => {
     await screen.findByTestId('message-detail');
     const gets = () => m.calls.filter(c => c.method === 'GET' && c.path.endsWith('/messages/m3')).length;
     const before = gets();
-    fake.emit({ type: 'messaging.message.status', id: 'other', status: 'sent' });
+    fake.emit({ type: 'messaging:status', id: 'other', status: 'sent' });
     await new Promise(r => setTimeout(r, 700));
     expect(gets()).toBe(before);
-    fake.emit({ type: 'messaging.message.status', id: 'm3', status: 'sent' });
+    fake.emit({ type: 'messaging:status', id: 'm3', status: 'sent' });
     await waitFor(() => expect(gets()).toBeGreaterThan(before));
   });
 });
@@ -346,7 +346,7 @@ describe('Capture inbox', () => {
     const m = await renderPage('/?tab=capture');
     await screen.findByText('Welcome');
     const before = calls(m, 'GET', '/capture').length;
-    fake.emit({ type: 'messaging.message.status', id: 'x', status: 'delivered' });
+    fake.emit({ type: 'messaging:status', id: 'x', status: 'delivered' });
     await waitFor(() => expect(calls(m, 'GET', '/capture').length).toBeGreaterThan(before));
   });
 });
