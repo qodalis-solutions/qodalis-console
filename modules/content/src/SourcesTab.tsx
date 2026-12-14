@@ -1,9 +1,9 @@
 import { useState } from 'react';
-import { Badge, DataTable, EmptyState, ErrorState, Modal, Pagination, SkeletonTable, errorText, useApi, useAsync, useConfirm, useConsole, useClampPage, useQueryPaging } from '@qodalis/console-kit';
+import { Badge, DataTable, EmptyState, ErrorState, FormDialog, FormField, Modal, Pagination, SkeletonTable, errorText, useApi, useAsync, useConfirm, useConsole, useClampPage, useForm, useFormErrorText, useQueryPaging } from '@qodalis/console-kit';
 import { createSource, deleteSource, fetchSource, getAllCategories, getSources, updateSource, type FetchResult, type Source } from './api';
-import { categoryTree, newSourceForm, sourceFormFrom, sourceInputFrom, toggleId, validateSource, type Abilities, type SourceForm, type TermRow } from './contentView';
-import { useI18n, type MessageKey } from './i18n';
-import { ACTIONS_COL, BUTTON, Check, Field, INPUT, MobileMeta, PRIMARY_BUTTON, RowActions, Toolbar, Trunc } from './ui';
+import { categoryTree, newSourceForm, sourceFormFrom, sourceInputFrom, sourceRules, toggleId, type Abilities, type SourceForm, type TermRow } from './contentView';
+import { useI18n } from './i18n';
+import { ACTIONS_COL, BUTTON, Check, INPUT, MobileMeta, PRIMARY_BUTTON, RowActions, Toolbar, Trunc } from './ui';
 
 const NONE = '—';
 type Target = { kind: 'add' } | { kind: 'edit'; source: Source };
@@ -153,99 +153,89 @@ function SourceDialog({ target, categories, onClose, onSaved }: { target: Target
   const { t } = useI18n();
   const api = useApi();
   const editing = target.kind === 'edit' ? target.source : null;
-  const [form, setForm] = useState<SourceForm>(editing ? sourceFormFrom(editing) : newSourceForm());
-  const [showErrors, setShowErrors] = useState(false);
-  const [error, setError] = useState<string | null>(null);
-  const [saving, setSaving] = useState(false);
-  const problems = validateSource(form);
-  const set = <K extends keyof SourceForm>(key: K, value: SourceForm[K]) => setForm(prev => ({ ...prev, [key]: value }));
-  const problem = (field: keyof typeof problems) => (showErrors && problems[field] ? t(`content.sources.problem.${field}` as MessageKey) : null);
+  const form = useForm<SourceForm>({ initial: editing ? sourceFormFrom(editing) : newSourceForm(), rules: sourceRules({ terms: t('content.article.problem.terms') }) });
+  const formText = useFormErrorText();
+  const values = form.values;
   const tree = categoryTree(categories);
-
-  const submit = async (e: React.FormEvent) => {
-    e.preventDefault();
-    setShowErrors(true);
-    if (Object.keys(problems).length > 0) return;
-    setSaving(true);
-    setError(null);
-    try {
-      if (editing) await updateSource(api, editing.id, sourceInputFrom(form, false));
-      else await createSource(api, sourceInputFrom(form, true));
-      onSaved(form.name.trim());
-    } catch (err) {
-      setError(errorText(err));
-      setSaving(false);
-    }
+  const termsError = form.visibleError('terms');
+  const labels = {
+    name: t('content.sources.name'),
+    feedUrl: t('content.sources.feedUrl'),
+    intervalMinutes: t('content.sources.intervalMinutes'),
+    summaryLength: t('content.sources.summaryLength'),
+    terms: t('content.sources.terms'),
   };
 
-  const updateTerm = (index: number, patch: Partial<TermRow>) => set('terms', form.terms.map((row, i) => (i === index ? { ...row, ...patch } : row)));
+  const save = async (v: SourceForm) => {
+    if (editing) await updateSource(api, editing.id, sourceInputFrom(v, false));
+    else await createSource(api, sourceInputFrom(v, true));
+    onSaved(v.name.trim());
+  };
+
+  const updateTerm = (index: number, patch: Partial<TermRow>) => form.setValue('terms', values.terms.map((row, i) => (i === index ? { ...row, ...patch } : row)));
 
   return (
-    <Modal
-      open
+    <FormDialog
       onClose={onClose}
       size="lg"
       title={editing ? t('content.sources.editTitle', { name: editing.name }) : t('content.sources.addTitle')}
-      actions={
-        <>
-          <button type="button" className={BUTTON} onClick={onClose}>{t('content.cancel')}</button>
-          <button type="submit" form="content-source-form" className={PRIMARY_BUTTON} disabled={saving}>{t('content.save')}</button>
-        </>
-      }
+      form={form}
+      onSubmit={save}
+      labels={labels}
+      submitLabel={t('content.save')}
+      cancelLabel={t('content.cancel')}
     >
-      <form id="content-source-form" onSubmit={submit} className="space-y-3" noValidate>
-        <div className="grid gap-3 sm:grid-cols-2">
-          <Field label={t('content.sources.name')} error={problem('name')}>
-            <input value={form.name} onChange={e => set('name', e.target.value)} className={INPUT} autoFocus autoComplete="off" />
-          </Field>
-          {!editing && (
-            <Field label={t('content.sources.id')} hint={t('content.sources.idHint')}>
-              <input value={form.id} onChange={e => set('id', e.target.value)} className={INPUT} autoComplete="off" />
-            </Field>
-          )}
-        </div>
-        <Field label={t('content.sources.feedUrl')} error={problem('feedUrl')}>
-          <input value={form.feedUrl} onChange={e => set('feedUrl', e.target.value)} className={INPUT} placeholder="https://" inputMode="url" autoComplete="off" />
-        </Field>
-        <div className="grid gap-3 sm:grid-cols-3">
-          <Field label={t('content.sources.intervalMinutes')} error={problem('intervalMinutes')}>
-            <input value={form.intervalMinutes} onChange={e => set('intervalMinutes', e.target.value)} className={INPUT} inputMode="numeric" />
-          </Field>
-          <Field label={t('content.sources.summaryLength')} error={problem('summaryLength')}>
-            <input value={form.summaryLength} onChange={e => set('summaryLength', e.target.value)} className={INPUT} inputMode="numeric" />
-          </Field>
-          <Field label={t('content.article.language')}>
-            <input value={form.language} onChange={e => set('language', e.target.value)} className={INPUT} placeholder="en" autoComplete="off" />
-          </Field>
-        </div>
-        <div className="flex flex-wrap gap-x-6">
-          <Check label={t('content.sources.enabled')} checked={form.enabled} onChange={on => set('enabled', on)} />
-          <Check label={t('content.sources.requireApproval')} checked={form.requireApproval} onChange={on => set('requireApproval', on)} />
-          <Check label={t('content.sources.allowImages')} checked={form.allowImages} onChange={on => set('allowImages', on)} />
-        </div>
-        {tree.length > 0 && (
-          <fieldset className="space-y-1">
-            <legend className="text-xs text-muted">{t('content.article.categories')}</legend>
-            {tree.map(({ category, depth }) => (
-              <div key={category.id} style={{ paddingLeft: `${depth * 1.25}rem` }}>
-                <Check label={category.name} checked={form.categories.includes(category.id)} onChange={on => set('categories', toggleId(form.categories, category.id, on))} />
-              </div>
-            ))}
-          </fieldset>
+      <div className="grid gap-3 sm:grid-cols-2">
+        <FormField form={form} name="name" label={t('content.sources.name')}>
+          {p => <input {...p} className={INPUT} autoFocus autoComplete="off" />}
+        </FormField>
+        {!editing && (
+          <FormField form={form} name="id" label={t('content.sources.id')} hint={t('content.sources.idHint')}>
+            {p => <input {...p} className={INPUT} autoComplete="off" />}
+          </FormField>
         )}
-        <div className="space-y-2">
-          <span className="block text-xs text-muted">{t('content.sources.terms')}</span>
-          {form.terms.map((row, index) => (
-            <div key={index} className="grid grid-cols-[1fr_1.4fr_auto] gap-2">
-              <input aria-label={t('content.article.termKey')} placeholder={t('content.article.termKey')} value={row.key} onChange={e => updateTerm(index, { key: e.target.value })} className={INPUT} autoComplete="off" />
-              <input aria-label={t('content.article.termValues')} placeholder={t('content.article.termValues')} value={row.values} onChange={e => updateTerm(index, { values: e.target.value })} className={INPUT} autoComplete="off" />
-              <button type="button" aria-label={t('content.article.termRemove')} className={BUTTON} onClick={() => set('terms', form.terms.filter((_, i) => i !== index))}>✕</button>
+      </div>
+      <FormField form={form} name="feedUrl" label={t('content.sources.feedUrl')}>
+        {p => <input {...p} className={INPUT} placeholder="https://" inputMode="url" autoComplete="off" />}
+      </FormField>
+      <div className="grid gap-3 sm:grid-cols-3">
+        <FormField form={form} name="intervalMinutes" label={t('content.sources.intervalMinutes')}>
+          {p => <input {...p} className={INPUT} inputMode="numeric" />}
+        </FormField>
+        <FormField form={form} name="summaryLength" label={t('content.sources.summaryLength')}>
+          {p => <input {...p} className={INPUT} inputMode="numeric" />}
+        </FormField>
+        <FormField form={form} name="language" label={t('content.article.language')}>
+          {p => <input {...p} className={INPUT} placeholder="en" autoComplete="off" />}
+        </FormField>
+      </div>
+      <div className="flex flex-wrap gap-x-6">
+        <Check label={t('content.sources.enabled')} checked={values.enabled} onChange={on => form.setValue('enabled', on)} />
+        <Check label={t('content.sources.requireApproval')} checked={values.requireApproval} onChange={on => form.setValue('requireApproval', on)} />
+        <Check label={t('content.sources.allowImages')} checked={values.allowImages} onChange={on => form.setValue('allowImages', on)} />
+      </div>
+      {tree.length > 0 && (
+        <fieldset className="space-y-1">
+          <legend className="text-xs text-muted">{t('content.article.categories')}</legend>
+          {tree.map(({ category, depth }) => (
+            <div key={category.id} style={{ paddingLeft: `${depth * 1.25}rem` }}>
+              <Check label={category.name} checked={values.categories.includes(category.id)} onChange={on => form.setValue('categories', toggleId(values.categories, category.id, on))} />
             </div>
           ))}
-          <button type="button" className={BUTTON} onClick={() => set('terms', [...form.terms, { key: '', values: '' }])}>{t('content.article.termAdd')}</button>
-        </div>
-        {error && <p role="alert" className="text-xs text-error break-words">{error}</p>}
-      </form>
-    </Modal>
+        </fieldset>
+      )}
+      <div className="space-y-2">
+        <span className="block text-xs text-muted">{t('content.sources.terms')}</span>
+        {values.terms.map((row, index) => (
+          <div key={index} className="grid grid-cols-[1fr_1.4fr_auto] gap-2">
+            <input aria-label={t('content.article.termKey')} placeholder={t('content.article.termKey')} value={row.key} onChange={e => updateTerm(index, { key: e.target.value })} onBlur={() => form.touch('terms')} className={INPUT} autoComplete="off" />
+            <input aria-label={t('content.article.termValues')} placeholder={t('content.article.termValues')} value={row.values} onChange={e => updateTerm(index, { values: e.target.value })} onBlur={() => form.touch('terms')} className={INPUT} autoComplete="off" />
+            <button type="button" aria-label={t('content.article.termRemove')} className={BUTTON} onClick={() => form.setValue('terms', values.terms.filter((_, i) => i !== index))}>✕</button>
+          </div>
+        ))}
+        <button type="button" className={BUTTON} onClick={() => form.setValue('terms', [...values.terms, { key: '', values: '' }])}>{t('content.article.termAdd')}</button>
+        {termsError !== undefined && <p role="alert" className="text-xs text-error">{formText(termsError)}</p>}
+      </div>
+    </FormDialog>
   );
 }

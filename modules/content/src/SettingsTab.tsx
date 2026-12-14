@@ -1,9 +1,8 @@
-import { useState } from 'react';
-import { ErrorState, SkeletonText, errorText, useApi, useAsync, useConsole } from '@qodalis/console-kit';
+import { ErrorState, FormField, SkeletonText, SubmitButton, integer, required, useApi, useAsync, useConsole, useForm } from '@qodalis/console-kit';
 import { getSettings, saveSettings, type ContentSettings } from './api';
 import { parseList } from './contentView';
 import { useI18n } from './i18n';
-import { Check, Field, INPUT, PRIMARY_BUTTON, TEXTAREA } from './ui';
+import { Check, INPUT, TEXTAREA } from './ui';
 
 /** The moderation settings (`content:admin`); the word filter is one word or phrase per line. */
 export default function SettingsTab() {
@@ -26,73 +25,64 @@ function SettingsForm({ initial }: { initial: ContentSettings }) {
   const { t } = useI18n();
   const api = useApi();
   const { notify } = useConsole();
-  const [form, setForm] = useState({
-    allowGuests: initial.allowGuests,
-    autoApproveUsers: initial.autoApproveUsers,
-    wordFilter: initial.wordFilter.join('\n'),
-    maxLinks: String(initial.maxLinks),
-    guestRateLimitPerHour: String(initial.guestRateLimitPerHour),
-    editWindowMinutes: String(initial.editWindowMinutes),
-    reportThreshold: String(initial.reportThreshold),
-    defaultCommentsMode: initial.defaultCommentsMode,
+  const form = useForm({
+    initial: {
+      allowGuests: initial.allowGuests,
+      autoApproveUsers: initial.autoApproveUsers,
+      wordFilter: initial.wordFilter.join('\n'),
+      maxLinks: String(initial.maxLinks),
+      guestRateLimitPerHour: String(initial.guestRateLimitPerHour),
+      editWindowMinutes: String(initial.editWindowMinutes),
+      reportThreshold: String(initial.reportThreshold),
+      defaultCommentsMode: initial.defaultCommentsMode as ContentSettings['defaultCommentsMode'],
+    },
+    rules: Object.fromEntries(NUMBER_FIELDS.map(([key, min]) => [key, [required(), integer({ min })]])),
   });
-  const [saving, setSaving] = useState(false);
-  const [error, setError] = useState<string | null>(null);
-  const [showErrors, setShowErrors] = useState(false);
-  const set = <K extends keyof typeof form>(key: K, value: (typeof form)[K]) => setForm(prev => ({ ...prev, [key]: value }));
-  const invalid = (key: (typeof NUMBER_FIELDS)[number][0], min: number) => !/^\d+$/.test(form[key].trim()) || Number(form[key]) < min;
+  const values = form.values;
+  const labels = Object.fromEntries(NUMBER_FIELDS.map(([key]) => [key, t(`content.settings.${key}`)]));
 
-  const submit = async (e: React.FormEvent) => {
-    e.preventDefault();
-    setShowErrors(true);
-    if (NUMBER_FIELDS.some(([key, min]) => invalid(key, min))) return;
-    setSaving(true);
-    setError(null);
-    try {
-      await saveSettings(api, {
-        allowGuests: form.allowGuests,
-        autoApproveUsers: form.autoApproveUsers,
-        wordFilter: parseList(form.wordFilter.replace(/,/g, '\n')),
-        maxLinks: Number(form.maxLinks),
-        guestRateLimitPerHour: Number(form.guestRateLimitPerHour),
-        editWindowMinutes: Number(form.editWindowMinutes),
-        reportThreshold: Number(form.reportThreshold),
-        defaultCommentsMode: form.defaultCommentsMode,
-      });
-      notify(t('content.settings.saved'), 'success');
-    } catch (err) {
-      setError(errorText(err));
-    } finally {
-      setSaving(false);
-    }
+  const save = async () => {
+    await saveSettings(api, {
+      allowGuests: values.allowGuests,
+      autoApproveUsers: values.autoApproveUsers,
+      wordFilter: parseList(values.wordFilter.replace(/,/g, '\n')),
+      maxLinks: Number(values.maxLinks),
+      guestRateLimitPerHour: Number(values.guestRateLimitPerHour),
+      editWindowMinutes: Number(values.editWindowMinutes),
+      reportThreshold: Number(values.reportThreshold),
+      defaultCommentsMode: values.defaultCommentsMode,
+    });
+    notify(t('content.settings.saved'), 'success');
   };
 
   return (
-    <form onSubmit={submit} className="space-y-4 max-w-2xl" noValidate>
+    <form id={form.formId} onSubmit={form.handleSubmit(save)} className="space-y-4 max-w-2xl" noValidate>
       <div className="space-y-1">
-        <Check label={t('content.settings.allowGuests')} checked={form.allowGuests} onChange={on => set('allowGuests', on)} />
+        <Check label={t('content.settings.allowGuests')} checked={values.allowGuests} onChange={on => form.setValue('allowGuests', on)} />
         <p className="text-xs text-subtle pl-6">{t('content.settings.allowGuestsHint')}</p>
-        <Check label={t('content.settings.autoApproveUsers')} checked={form.autoApproveUsers} onChange={on => set('autoApproveUsers', on)} />
+        <Check label={t('content.settings.autoApproveUsers')} checked={values.autoApproveUsers} onChange={on => form.setValue('autoApproveUsers', on)} />
       </div>
-      <Field label={t('content.settings.wordFilter')} hint={t('content.settings.wordFilterHint')}>
-        <textarea value={form.wordFilter} onChange={e => set('wordFilter', e.target.value)} rows={5} className={TEXTAREA} />
-      </Field>
+      <FormField form={form} name="wordFilter" label={t('content.settings.wordFilter')} hint={t('content.settings.wordFilterHint')}>
+        {p => <textarea {...p} rows={5} className={TEXTAREA} />}
+      </FormField>
       <div className="grid gap-3 sm:grid-cols-2">
-        {NUMBER_FIELDS.map(([key, min]) => (
-          <Field key={key} label={t(`content.settings.${key}`)} hint={t(`content.settings.${key}Hint`)} error={showErrors && invalid(key, min) ? t('content.settings.number', { min }) : null}>
-            <input value={form[key]} onChange={e => set(key, e.target.value)} className={INPUT} inputMode="numeric" />
-          </Field>
+        {NUMBER_FIELDS.map(([key]) => (
+          <FormField key={key} form={form} name={key} label={t(`content.settings.${key}`)} hint={t(`content.settings.${key}Hint`)}>
+            {p => <input {...p} className={INPUT} inputMode="numeric" />}
+          </FormField>
         ))}
-        <Field label={t('content.settings.defaultCommentsMode')}>
-          <select value={form.defaultCommentsMode} onChange={e => set('defaultCommentsMode', e.target.value as ContentSettings['defaultCommentsMode'])} className={INPUT}>
-            <option value="open">{t('content.commentsMode.open')}</option>
-            <option value="closed">{t('content.commentsMode.closed')}</option>
-            <option value="hidden">{t('content.commentsMode.hidden')}</option>
-          </select>
-        </Field>
+        <FormField form={form} name="defaultCommentsMode" label={t('content.settings.defaultCommentsMode')}>
+          {p => (
+            <select {...p} className={INPUT}>
+              <option value="open">{t('content.commentsMode.open')}</option>
+              <option value="closed">{t('content.commentsMode.closed')}</option>
+              <option value="hidden">{t('content.commentsMode.hidden')}</option>
+            </select>
+          )}
+        </FormField>
       </div>
-      {error && <p role="alert" className="text-sm text-error break-words">{error}</p>}
-      <button type="submit" className={PRIMARY_BUTTON} disabled={saving}>{saving ? t('content.saving') : t('content.save')}</button>
+      {form.submitError && <p role="alert" className="text-sm text-error break-words">{form.submitError}</p>}
+      <SubmitButton form={form} labels={labels} savingLabel={t('content.saving')}>{t('content.save')}</SubmitButton>
     </form>
   );
 }

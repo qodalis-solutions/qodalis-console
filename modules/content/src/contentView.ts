@@ -1,3 +1,4 @@
+import { custom, httpUrl, integer, pattern, required, type FormError, type FormRules, type Rule } from '@qodalis/console-kit';
 import type {
   Article, ArticleInput, ArticleKind, ArticleStatus, ArticleSummary, BulkArticleAction, Category, CommentsMode, Source, SourceInput, Terms,
 } from './api';
@@ -56,7 +57,7 @@ export function parseList(text: string, lower = false): string[] {
 }
 
 /** The editor's fields as the person edits them (text, not lists). */
-export interface ArticleForm {
+export type ArticleForm = {
   kind: ArticleKind;
   title: string;
   slug: string;
@@ -78,7 +79,7 @@ export interface ArticleForm {
   categories: string[];
   tags: string;
   terms: TermRow[];
-}
+};
 
 export interface TermRow {
   key: string;
@@ -150,17 +151,30 @@ export function formFromArticle(article: Article | (Partial<ArticleInput> & Reco
   };
 }
 
-/** Problems that stop a save, by field (the server validates again). */
-export function validateForm(form: ArticleForm): Partial<Record<'title' | 'sourceUrl' | 'publishAt' | 'slug', string>> {
-  const problems: Partial<Record<'title' | 'sourceUrl' | 'publishAt' | 'slug', string>> = {};
-  if (!form.title.trim()) problems.title = 'required';
-  if (form.slug.trim() && !/^[a-z0-9-]{1,200}$/.test(form.slug.trim())) problems.slug = 'invalid';
-  if (form.kind === 'link' && !/^https?:\/\/\S+$/i.test(form.sourceUrl.trim())) problems.sourceUrl = 'invalid';
-  if (form.status === 'scheduled' && !fromLocalInput(form.publishAt)) problems.publishAt = 'required';
-  return problems;
+/** The text of a row that has values but no key (it would be dropped on save). */
+export function termRowsRule<F>(message: FormError): Rule<TermRow[], F> {
+  return custom<TermRow[], F>(rows => (rows.some(row => !row.key.trim() && row.values.trim()) ? message : null));
 }
 
-/** The request body of a save; `revision` is the one the edit started from (none for a new article). */
+/**
+ * The rules that stop an article save: a title, a slug of `[a-z0-9-]` when given, an http(s) address for a news link,
+ * a publish time when scheduled, a key for every taxonomy row with values (the server validates again). `messages` are
+ * the module's own texts, already translated.
+ */
+export function articleRules(messages: { slug: string; publishAt: string; terms: string }): FormRules<ArticleForm> {
+  return {
+    title: required(),
+    slug: pattern(/^[a-z0-9-]{1,200}$/, messages.slug),
+    sourceUrl: custom<string, ArticleForm>((value, form) => (form.kind === 'link' ? required<string, ArticleForm>()(value, form) || httpUrl<ArticleForm>()(value, form) : null)),
+    publishAt: custom<string, ArticleForm>((value, form) => {
+      if (form.status !== 'scheduled') return null;
+      if (!value) return { key: 'formRequired' };
+      return fromLocalInput(value) ? null : messages.publishAt;
+    }),
+    terms: termRowsRule(messages.terms),
+  };
+}
+
 export function inputFromForm(form: ArticleForm, revision?: number): ArticleInput {
   const link = form.kind === 'link';
   const input: ArticleInput = {
@@ -196,12 +210,6 @@ export function conflictKind(error: unknown): 'slug' | 'stale' | null {
   const e = error as { status?: number; body?: { field?: string } } | null;
   if (!e || e.status !== 409) return null;
   return e.body?.field === 'slug' ? 'slug' : 'stale';
-}
-
-/** The `field` of a 400 (`{ error, field }`), to mark the input. */
-export function errorField(error: unknown): string | null {
-  const e = error as { status?: number; body?: { field?: unknown } } | null;
-  return e && (e.status === 400 || e.status === 409) && typeof e.body?.field === 'string' ? e.body.field : null;
 }
 
 /** Whether the form differs from the article it started from (unsaved edits). */
@@ -253,7 +261,7 @@ export function statusTone(article: Pick<ArticleSummary, 'status'>) {
   return STATUS_VARIANT[article.status] ?? 'neutral';
 }
 
-export interface SourceForm {
+export type SourceForm = {
   id: string;
   name: string;
   feedUrl: string;
@@ -265,7 +273,7 @@ export interface SourceForm {
   terms: TermRow[];
   categories: string[];
   intervalMinutes: string;
-}
+};
 
 export function newSourceForm(): SourceForm {
   return { id: '', name: '', feedUrl: '', enabled: true, requireApproval: true, summaryLength: '300', allowImages: false, language: '', terms: [], categories: [], intervalMinutes: '60' };
@@ -287,14 +295,15 @@ export function sourceFormFrom(source: Source): SourceForm {
   };
 }
 
-/** Problems that stop saving a source: feed URL http(s), whole numbers of at least 1. */
-export function validateSource(form: SourceForm): Partial<Record<'name' | 'feedUrl' | 'summaryLength' | 'intervalMinutes', string>> {
-  const problems: Partial<Record<'name' | 'feedUrl' | 'summaryLength' | 'intervalMinutes', string>> = {};
-  if (!form.name.trim()) problems.name = 'required';
-  if (!/^https?:\/\/\S+$/i.test(form.feedUrl.trim())) problems.feedUrl = 'invalid';
-  if (!/^\d+$/.test(form.summaryLength.trim()) || Number(form.summaryLength) < 1) problems.summaryLength = 'invalid';
-  if (!/^\d+$/.test(form.intervalMinutes.trim()) || Number(form.intervalMinutes) < 1) problems.intervalMinutes = 'invalid';
-  return problems;
+/** The rules that stop saving a source: a name, an http(s) feed address, whole numbers of at least 1, a key for every taxonomy row with values. */
+export function sourceRules(messages: { terms: string }): FormRules<SourceForm> {
+  return {
+    name: required(),
+    feedUrl: [required(), httpUrl()],
+    intervalMinutes: [required(), integer({ min: 1 })],
+    summaryLength: [required(), integer({ min: 1 })],
+    terms: termRowsRule(messages.terms),
+  };
 }
 
 export function sourceInputFrom(form: SourceForm, creating: boolean): SourceInput {
