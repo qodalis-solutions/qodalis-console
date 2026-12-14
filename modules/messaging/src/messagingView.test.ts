@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { ApiError } from '@qodalis/console-kit';
 import {
-  abilities, canCancel, canRetry, endpointChanged, failoverOrder, fromDate, isMasked, lineColumn, moveProvider, newProviderForm, nextPriority, parseJson, providerFormFrom,
+  abilities, canCancel, certificateUnverified, canRetry, endpointChanged, failoverOrder, fromDate, isMasked, lineColumn, moveProvider, newProviderForm, nextPriority, parseJson, providerFormFrom,
   providerInput, rangeSince, sampleData, sortTemplates, syntaxProblem, validateProvider,
 } from './messagingView';
 import { PROVIDERS, TEMPLATES } from './test/fixtures';
@@ -87,7 +87,7 @@ describe('providers', () => {
     const edit = providerInput(form, 20, true).settings;
     expect(edit.user).toBe('');
     expect(edit).not.toHaveProperty('password');
-    expect(providerInput({ ...newProviderForm('smtp'), id: 'a', settings: { host: 'h', from: 'f' } }, 1, false).settings).toEqual({ host: 'h', from: 'f' });
+    expect(providerInput({ ...newProviderForm('smtp'), id: 'a', settings: { host: 'h', from: 'f' } }, 1, false).settings).toEqual({ host: 'h', from: 'f', rejectUnauthorized: true });
   });
 
   it('asks for the secrets again when an endpoint setting changes', () => {
@@ -105,6 +105,18 @@ describe('providers', () => {
     expect(endpointChanged({ ...form, settings: { ...form.settings, from: 'x@y.z' } }, smtp)).toBe(false);
   });
 
+  it('verifies the server certificate by default, always sends the choice, and flags an unverified one', () => {
+    const form = newProviderForm('smtp');
+    expect(form.settings.rejectUnauthorized).toBe('true');
+    expect(providerInput({ ...form, id: 'a', settings: { ...form.settings, host: 'h', from: 'f' } }, 1, false).settings.rejectUnauthorized).toBe(true);
+    expect(providerInput({ ...form, id: 'a', settings: { ...form.settings, host: 'h', from: 'f', rejectUnauthorized: 'false' } }, 1, false).settings.rejectUnauthorized).toBe(false);
+    const stored = { ...PROVIDERS[1], settings: { ...PROVIDERS[1].settings, rejectUnauthorized: false } };
+    expect(providerFormFrom(stored).settings.rejectUnauthorized).toBe('false');
+    expect(providerFormFrom(PROVIDERS[1]).settings.rejectUnauthorized).toBe('true');
+    expect(providerInput(providerFormFrom(PROVIDERS[1]), 20, true).settings.rejectUnauthorized).toBe(true);
+    expect([certificateUnverified(stored), certificateUnverified(PROVIDERS[1]), certificateUnverified(PROVIDERS[0])]).toEqual([true, false, false]);
+  });
+
   it('accepts the server\'s provider ids', () => {
     const base = { ...newProviderForm('console'), settings: {} };
     expect(validateProvider({ ...base, id: 'My.Provider_1-b' }, false)).toEqual([]);
@@ -117,7 +129,7 @@ describe('providers', () => {
     expect(validateProvider(form, false)).toEqual(['id', 'host', 'from']);
     const ok = { ...form, id: 'office', settings: { host: 'mail', port: '2525', from: 'a@b.c', password: 'pw' } };
     expect(validateProvider(ok, false)).toEqual([]);
-    expect(providerInput(ok, 40, false)).toEqual({ id: 'office', type: 'smtp', channels: ['email'], settings: { host: 'mail', port: 2525, from: 'a@b.c', password: 'pw' }, priority: 40, enabled: true });
+    expect(providerInput(ok, 40, false)).toEqual({ id: 'office', type: 'smtp', channels: ['email'], settings: { host: 'mail', port: 2525, from: 'a@b.c', password: 'pw', rejectUnauthorized: true }, priority: 40, enabled: true });
     expect(validateProvider({ ...ok, settings: { ...ok.settings, port: 'x' } }, false)).toEqual(['port']);
     expect(validateProvider({ ...ok, channels: [] }, false)).toEqual(['channels']);
   });

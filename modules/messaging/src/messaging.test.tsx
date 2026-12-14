@@ -267,6 +267,32 @@ describe('Providers', () => {
     expect(within(await screen.findByRole('region', { name: 'Chat' })).getByText('Disabled')).toBeTruthy();
   });
 
+  it('warns on the list when a provider does not verify the server certificate, and the form shows the choice', async () => {
+    const m = await renderPage('/?tab=providers');
+    const lab = await screen.findByTestId('provider-sms-lab');
+    expect(within(lab).getByText('Certificate not verified')).toBeTruthy();
+    expect(within(await screen.findByTestId('provider-email-smtp')).queryByText('Certificate not verified')).toBeNull();
+    fireEvent.click(within(lab).getByRole('button', { name: 'Edit lab' }));
+    expect((screen.getByLabelText('Verify the server certificate') as HTMLInputElement).checked).toBe(false);
+    fireEvent.click(screen.getByLabelText('Verify the server certificate'));
+    fireEvent.click(screen.getByRole('button', { name: 'Save' }));
+    await waitFor(() => expect(calls(m, 'PUT', '/providers/lab')).toHaveLength(1));
+    expect(calls(m, 'PUT', '/providers/lab')[0].body?.settings).toMatchObject({ rejectUnauthorized: true });
+  });
+
+  it('adding an SMTP provider sends the certificate check, on by default', async () => {
+    const m = await renderPage('/?tab=providers');
+    fireEvent.click(await screen.findByRole('button', { name: 'Add a provider' }));
+    fireEvent.change(label('Type'), { target: { value: 'smtp' } });
+    expect((screen.getByLabelText('Verify the server certificate') as HTMLInputElement).checked).toBe(true);
+    fireEvent.change(label('Name'), { target: { value: 'office' } });
+    fireEvent.change(label('Host'), { target: { value: 'mail.example.com' } });
+    fireEvent.change(label('From address'), { target: { value: 'a@b.c' } });
+    fireEvent.click(screen.getByRole('button', { name: 'Save' }));
+    await waitFor(() => expect(calls(m, 'POST', '/providers')).toHaveLength(1));
+    expect(calls(m, 'POST', '/providers')[0].body?.settings).toMatchObject({ host: 'mail.example.com', rejectUnauthorized: true });
+  });
+
   it('moves a provider up: the two swap priorities', async () => {
     const m = await renderPage('/?tab=providers');
     fireEvent.click(await screen.findByRole('button', { name: 'Move smtp up' }));

@@ -108,7 +108,7 @@ export function sortTemplates(templates: readonly Template[]): Template[] {
 export interface ProviderField {
   key: string;
   secret?: boolean;
-  type?: 'text' | 'number' | 'select' | 'textarea';
+  type?: 'text' | 'number' | 'select' | 'textarea' | 'boolean';
   options?: string[];
   required?: boolean;
 }
@@ -123,6 +123,7 @@ export const PROVIDER_TYPES: Record<string, { channels: Channel[]; fields: Provi
     fields: [
       { key: 'host', required: true }, { key: 'port', type: 'number' }, { key: 'security', type: 'select', options: ['none', 'starttls', 'tls'] },
       { key: 'user' }, { key: 'password', secret: true }, { key: 'from', required: true },
+      { key: 'rejectUnauthorized', type: 'boolean' },
     ],
   },
   resend: { channels: ['email'], fields: [{ key: 'apiKey', secret: true, required: true }, { key: 'from', required: true }, { key: 'webhookSecret', secret: true }] },
@@ -141,8 +142,13 @@ export interface ProviderForm {
   settings: Record<string, string>;
 }
 
+/** Settings a type starts with: booleans default on (verify the server certificate). */
+export function defaultSettings(type: string): Record<string, string> {
+  return Object.fromEntries((PROVIDER_TYPES[type]?.fields ?? []).filter(f => f.type === 'boolean').map(f => [f.key, 'true']));
+}
+
 export function newProviderForm(type = 'resend'): ProviderForm {
-  return { id: '', type, channels: [...(PROVIDER_TYPES[type]?.channels.slice(0, 1) ?? ['email'])], enabled: true, settings: {} };
+  return { id: '', type, channels: [...(PROVIDER_TYPES[type]?.channels.slice(0, 1) ?? ['email'])], enabled: true, settings: defaultSettings(type) };
 }
 
 export function providerFormFrom(provider: Provider): ProviderForm {
@@ -150,11 +156,19 @@ export function providerFormFrom(provider: Provider): ProviderForm {
   const settings: Record<string, string> = {};
   for (const field of fields) {
     const value = provider.settings?.[field.key];
+    // Verifying the server certificate is on unless the stored setting says false
+    if (field.type === 'boolean') {
+      settings[field.key] = String(value !== false && value !== 'false');
+      continue;
+    }
     // A masked secret is not the secret: the input stays empty and the placeholder shows the mask
     if (value !== undefined && value !== null && !(field.secret && isMasked(value)) && !field.secret) settings[field.key] = String(value);
   }
   return { id: provider.id, type: provider.type, channels: provider.channels, enabled: provider.enabled, settings };
 }
+
+/** Whether a stored provider turned certificate verification off (shown as a warning). */
+export const certificateUnverified = (p: Provider): boolean => p.type === 'smtp' && (p.settings?.rejectUnauthorized === false || p.settings?.rejectUnauthorized === 'false');
 
 /** The settings that name where a provider connects: changing one makes the server drop the stored secrets. */
 export const ENDPOINT_KEYS = ['host', 'port', 'security', 'baseUrl', 'url'];
@@ -189,6 +203,11 @@ export function validateProvider(form: ProviderForm, editing: boolean, original?
 export function providerInput(form: ProviderForm, priority: number, editing: boolean): ProviderInput {
   const settings: Record<string, unknown> = {};
   for (const field of PROVIDER_TYPES[form.type]?.fields ?? []) {
+    if (field.type === 'boolean') {
+      // Always sent, so the stored value never differs from what the form shows
+      settings[field.key] = form.settings[field.key] !== 'false';
+      continue;
+    }
     const text = form.settings[field.key]?.trim() ?? '';
     if (!text) {
       // An emptied setting is cleared on an edit; an untouched secret is left out (the server keeps it)

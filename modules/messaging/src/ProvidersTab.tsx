@@ -1,7 +1,7 @@
 import { useState } from 'react';
 import { Badge, EmptyState, ErrorState, Modal, SkeletonTable, errorText, useApi, useAsync, useConfirm, useConsole } from '@qodalis/console-kit';
 import { CHANNELS, createProvider, deleteProvider, getProviders, testProvider, updateProvider, type Channel, type Provider } from './api';
-import { PROVIDER_TYPES, endpointChanged, failoverOrder, isMasked, moveProvider, newProviderForm, nextPriority, providerFormFrom, providerInput, validateProvider, type ProviderForm } from './messagingView';
+import { PROVIDER_TYPES, certificateUnverified, defaultSettings, endpointChanged, failoverOrder, isMasked, moveProvider, newProviderForm, nextPriority, providerFormFrom, providerInput, validateProvider, type ProviderForm } from './messagingView';
 import { useI18n, type MessageKey } from './i18n';
 import { BUTTON, CARD, Check, Field, INPUT, PRIMARY_BUTTON, TEXTAREA, Toolbar } from './ui';
 
@@ -94,6 +94,7 @@ export default function ProvidersTab() {
                       {i === 0 && <Badge variant="info">{t('messaging.providers.primary')}</Badge>}
                       {!p.enabled && <Badge variant="neutral">{t('messaging.providers.disabled')}</Badge>}
                       {p.readOnly && <Badge variant="neutral">{t('messaging.providers.code')}</Badge>}
+                      {certificateUnverified(p) && <Badge variant="warning">{t('messaging.providers.certUnverified')}</Badge>}
                     </div>
                     <SettingsSummary provider={p} />
                   </div>
@@ -131,7 +132,7 @@ export default function ProvidersTab() {
 /** Non-secret settings as `key: value`, secrets as the mask the server sent. */
 function SettingsSummary({ provider }: { provider: Provider }) {
   const fields = PROVIDER_TYPES[provider.type]?.fields ?? [];
-  const parts = fields.filter(f => provider.settings?.[f.key] !== undefined && provider.settings[f.key] !== '').map(f => `${f.key}: ${String(provider.settings[f.key]).slice(0, 60)}`);
+  const parts = fields.filter(f => f.type !== 'boolean' && provider.settings?.[f.key] !== undefined && provider.settings[f.key] !== '').map(f => `${f.key}: ${String(provider.settings[f.key]).slice(0, 60)}`);
   if (parts.length === 0) return null;
   return <p className="text-xs text-subtle break-all">{parts.join(' · ')}</p>;
 }
@@ -150,7 +151,7 @@ function ProviderDialog({ target, priority, onClose, onSaved }: { target: Target
   const set = (patch: Partial<ProviderForm>) => setForm(prev => ({ ...prev, ...patch }));
   const err = (key: string) => (showErrors && problems.includes(key) ? t('messaging.providers.invalid') : null);
 
-  const changeType = (type: string) => set({ type, channels: PROVIDER_TYPES[type].channels.slice(0, 1), settings: {} });
+  const changeType = (type: string) => set({ type, channels: PROVIDER_TYPES[type].channels.slice(0, 1), settings: defaultSettings(type) });
 
   const submit = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -209,6 +210,9 @@ function ProviderDialog({ target, priority, onClose, onSaved }: { target: Target
           const stored = editing?.settings?.[field.key];
           const placeholder = field.secret && editing && stored && isMasked(stored) ? `${String(stored)} · ${t('messaging.providers.keepSecret')}` : undefined;
           const label = t(`messaging.providers.field.${field.key}` as MessageKey);
+          if (field.type === 'boolean') {
+            return <Check key={field.key} label={label} checked={form.settings[field.key] !== 'false'} onChange={on => set({ settings: { ...form.settings, [field.key]: String(on) } })} />;
+          }
           return (
             <Field key={field.key} label={resecret && field.secret && stored ? `${label} *` : label} error={err(field.key)} hint={field.secret ? t('messaging.providers.secretHint') : undefined}>
               {field.type === 'select' ? (
