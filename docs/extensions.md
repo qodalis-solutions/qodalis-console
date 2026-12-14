@@ -336,6 +336,7 @@ server shows a page only when it has the plugin. The pages are served at `/qcli/
 | `databases` | databases | `/x/databases` | databases stat; unreadable databases, problems and pending migrations as attention items |
 | `weather` | weather | `/x/weather`, a place `/x/weather?place=<place>` | the default location's condition and temperature |
 | `docker` | docker | `/x/docker` (`?tab=`, `?host=`, `?container=`, `?stack=`) | running / total containers of the default host, unhealthy ones |
+| `content` | content | `/x/content` (`?tab=`, `?article=<id>` or `new`; list filters `?status=`, `?kind=`, `?language=`, `?category=`, `?tag=`, `?source=`, `?q=`, `?sort=`) | |
 
 The Console itself keeps what every server has: sign-in, layout and navigation, the Overview (server
 figures, resources, log errors, live events, and the modules' cards), terminal, commands, plugins,
