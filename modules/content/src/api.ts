@@ -216,11 +216,14 @@ export const bulkArticles = (api: ExtensionApi, ids: string[], action: BulkArtic
 export interface PageQuery {
   page?: number;
   size?: number;
+  /** Text filter, for the endpoints that have one (taxonomy values: prefix matches first, then contains) */
+  q?: string;
 }
 const pageQs = (q: PageQuery = {}) => {
   const params = new URLSearchParams();
   if (q.page) params.set('page', String(q.page));
   if (q.size) params.set('size', String(q.size));
+  if (q.q) params.set('q', q.q);
   return params.size ? `?${params}` : '';
 };
 

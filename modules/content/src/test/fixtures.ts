@@ -48,6 +48,8 @@ export interface Options {
   categories?: Category[];
   /** Taxonomies: each answers its first 100 values inline, the rest through `/taxonomies/:key/values` */
   taxonomies?: Record<string, string[]>;
+  /** The values route filters by `q` (prefix first, then contains) like newer servers; default: ignores it */
+  taxonomyFilters?: boolean;
   /** The taxonomy routes answer 403 */
   taxonomiesForbidden?: boolean;
   revisions?: { revision: number; createdAt: string | null; createdBy: string | null }[];
@@ -74,7 +76,9 @@ export function contentServer(options: Options = {}) {
     }
     const taxValues = /^\/taxonomies\/([^/]+)\/values$/.exec(route);
     if (taxValues) {
-      const values = taxonomies[decodeURIComponent(taxValues[1])];
+      let values = taxonomies[decodeURIComponent(taxValues[1])];
+      const q = new URLSearchParams(query).get('q')?.toLowerCase();
+      if (values && options.taxonomyFilters && q) values = [...values.filter(v => v.toLowerCase().startsWith(q)), ...values.filter(v => !v.toLowerCase().startsWith(q) && v.toLowerCase().includes(q))];
       return values ? json({ key: taxValues[1], ...pageOf(values.map(value => ({ value, count: 1 })), new URLSearchParams(query)) }) : json({ error: 'taxonomy not found' }, 404);
     }
     if (route === '/categories') return json(pageOf(options.categories ?? CATEGORIES, new URLSearchParams(query)));
