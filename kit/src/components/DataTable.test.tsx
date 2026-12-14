@@ -9,6 +9,18 @@ const columns = [{ key: 'name', header: 'Name' }];
 const data = [{ name: 'a' }, { name: 'b' }];
 const row = (text: string) => screen.getByText(text).closest('tr')!;
 
+describe('DataTable scrolling', () => {
+  it('positions its scroll wrapper, so visually hidden (absolute) labels in cells cannot widen the page', () => {
+    for (const plain of [false, true]) {
+      const { container, unmount } = render(<DataTable columns={columns} data={data} keyExtractor={r => r.name} plain={plain} />);
+      const wrapper = container.querySelector('table')!.parentElement!;
+      expect(wrapper.className).toContain('overflow-x-auto');
+      expect(wrapper.className.split(' ')).toContain('relative');
+      unmount();
+    }
+  });
+});
+
 describe('DataTable rows', () => {
   it('makes clickable rows focusable, visibly hovered and focused', () => {
     render(<DataTable columns={columns} data={data} keyExtractor={r => r.name} onRowClick={() => {}} />);

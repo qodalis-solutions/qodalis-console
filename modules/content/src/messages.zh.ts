@@ -142,7 +142,7 @@ const zh: Record<string, string> = {
   'sources.loadFailed': '无法加载来源',
   'sources.name': '名称',
   'sources.id': 'ID',
-  'sources.idHint': '可选；留空时根据名称生成',
+  'sources.idHint': '可选；留空时自动生成',
   'sources.feedUrl': '订阅地址',
   'sources.state': '状态',
   'sources.enabled': '已启用',

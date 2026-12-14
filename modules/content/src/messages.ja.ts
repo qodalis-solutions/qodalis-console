@@ -142,7 +142,7 @@ const ja: Record<string, string> = {
   'sources.loadFailed': 'ソースを読み込めませんでした',
   'sources.name': '名前',
   'sources.id': 'ID',
-  'sources.idHint': '任意。空の場合は名前から作成されます',
+  'sources.idHint': '任意。空の場合は自動生成されます',
   'sources.feedUrl': 'フィードのアドレス',
   'sources.state': '状態',
   'sources.enabled': '有効',

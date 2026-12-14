@@ -142,7 +142,7 @@ const ro: Record<string, string> = {
   'sources.loadFailed': 'Sursele nu au putut fi încărcate',
   'sources.name': 'Nume',
   'sources.id': 'Id',
-  'sources.idHint': 'Opțional; se generează din nume dacă este gol',
+  'sources.idHint': 'Opțional; se generează dacă este gol',
   'sources.feedUrl': 'Adresa fluxului',
   'sources.state': 'Stare',
   'sources.enabled': 'Activată',

@@ -283,6 +283,8 @@ describe('Providers', () => {
     fireEvent.click(within(lab).getByRole('button', { name: 'Edit lab' }));
     expect((screen.getByLabelText('Verify the server certificate') as HTMLInputElement).checked).toBe(false);
     fireEvent.click(screen.getByLabelText('Verify the server certificate'));
+    // Turning the check on changes the trust of the connection: the stored secrets are asked for again
+    expect(screen.getByTestId('resecret')).toBeTruthy();
     fireEvent.click(screen.getByRole('button', { name: 'Save' }));
     await waitFor(() => expect(calls(m, 'PUT', '/providers/lab')).toHaveLength(1));
     expect(calls(m, 'PUT', '/providers/lab')[0].body?.settings).toMatchObject({ rejectUnauthorized: true });

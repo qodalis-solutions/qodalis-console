@@ -101,6 +101,9 @@ describe('providers', () => {
     expect(validateProvider({ ...moved, settings: { ...moved.settings, password: 'pw' } }, true, smtp)).toEqual([]);
     // The port as text equals the stored number
     expect(endpointChanged({ ...form, settings: { ...form.settings, port: '587' } }, smtp)).toBe(false);
+    // Unticking the certificate check changes how the server is trusted: secrets must be entered again
+    expect(endpointChanged({ ...form, settings: { ...form.settings, rejectUnauthorized: 'false' } }, smtp)).toBe(true);
+    expect(validateProvider({ ...form, settings: { ...form.settings, rejectUnauthorized: 'false' } }, true, smtp)).toEqual(['password']);
     // The from address is not an endpoint
     expect(endpointChanged({ ...form, settings: { ...form.settings, from: 'x@y.z' } }, smtp)).toBe(false);
   });

@@ -142,7 +142,7 @@ const en = {
   'sources.loadFailed': 'Could not load the sources',
   'sources.name': 'Name',
   'sources.id': 'Id',
-  'sources.idHint': 'Optional; made from the name when empty',
+  'sources.idHint': 'Optional; generated when empty',
   'sources.feedUrl': 'Feed address',
   'sources.state': 'State',
   'sources.enabled': 'Enabled',

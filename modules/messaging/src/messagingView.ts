@@ -171,13 +171,16 @@ export function providerFormFrom(provider: Provider): ProviderForm {
 export const certificateUnverified = (p: Provider): boolean => p.type === 'smtp' && (p.settings?.rejectUnauthorized === false || p.settings?.rejectUnauthorized === 'false');
 
 /** The settings that name where a provider connects: changing one makes the server drop the stored secrets. */
-export const ENDPOINT_KEYS = ['host', 'port', 'security', 'baseUrl', 'url'];
+export const ENDPOINT_KEYS = ['host', 'port', 'security', 'baseUrl', 'url', 'rejectUnauthorized'];
 
 /** Whether the form changes an endpoint setting of the stored provider (so its secrets must be entered again). */
 export function endpointChanged(form: ProviderForm, original: Provider): boolean {
   return ENDPOINT_KEYS.some(key => {
     if (!(PROVIDER_TYPES[original.type]?.fields ?? []).some(f => f.key === key)) return false;
+    const field = PROVIDER_TYPES[original.type].fields.find(f => f.key === key)!;
     const before = original.settings?.[key];
+    // A stored certificate check is on unless it says false (the form shows it as 'true' or 'false')
+    if (field.type === 'boolean') return (form.settings[key] !== 'false') !== (before !== false && before !== 'false');
     return (form.settings[key] ?? '').trim() !== (before === undefined || before === null ? '' : String(before));
   });
 }

@@ -142,7 +142,7 @@ const de: Record<string, string> = {
   'sources.loadFailed': 'Die Quellen konnten nicht geladen werden',
   'sources.name': 'Name',
   'sources.id': 'ID',
-  'sources.idHint': 'Optional; bei leerem Feld aus dem Namen erzeugt',
+  'sources.idHint': 'Optional; bei leerem Feld erzeugt',
   'sources.feedUrl': 'Feed-Adresse',
   'sources.state': 'Zustand',
   'sources.enabled': 'Aktiviert',
