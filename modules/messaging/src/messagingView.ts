@@ -73,22 +73,18 @@ export interface SyntaxProblem {
 }
 
 /**
- * A template syntax error of a save or preview (400 `{ error, position }`): the position is an offset, or
- * `{ line, column }`; an offset is turned into a line and column of `source`.
+ * A template syntax error of a save or preview (400 `{ error, position, line, column }`): the line and column (1-based)
+ * are used when the server sends them, otherwise the position (a 0-based offset) is turned into a line and column of
+ * `source`.
  */
 export function syntaxProblem(error: unknown, source?: string): SyntaxProblem | null {
-  const e = error as { status?: number; error?: string; message?: string; body?: { error?: string; position?: unknown; line?: number; column?: number } } | null;
+  const e = error as { status?: number; error?: string; message?: string; body?: { error?: string; position?: unknown; line?: unknown; column?: unknown } } | null;
   if (!e || e.status !== 400) return null;
-  const message = e.body?.error ?? e.error ?? e.message ?? '';
-  const pos = e.body?.position as number | { line?: number; column?: number; offset?: number } | undefined;
-  let line: number | undefined;
-  let column: number | undefined;
-  if (typeof pos === 'number') ({ line, column } = lineColumn(source ?? '', pos));
-  else if (pos && typeof pos === 'object') {
-    if (typeof pos.line === 'number') ({ line, column } = pos);
-    else if (typeof pos.offset === 'number') ({ line, column } = lineColumn(source ?? '', pos.offset));
-  } else if (typeof e.body?.line === 'number') ({ line, column } = e.body);
-  return { message, line, column };
+  const body = e.body ?? {};
+  const message = body.error ?? e.error ?? e.message ?? '';
+  if (typeof body.line === 'number') return { message, line: body.line, column: typeof body.column === 'number' ? body.column : 1 };
+  if (typeof body.position === 'number') return { message, ...lineColumn(source ?? '', body.position) };
+  return { message, line: undefined, column: undefined };
 }
 
 /** 1-based line and column of an offset in `text`. */
@@ -209,9 +205,13 @@ export type Range = (typeof RANGES)[number];
 const RANGE_MS: Record<Range, number> = { '24h': 86_400_000, '7d': 7 * 86_400_000, '30d': 30 * 86_400_000 };
 export const rangeSince = (range: Range, now = Date.now()) => new Date(now - RANGE_MS[range]).toISOString();
 
-/** `YYYY-MM-DD` (a date input) as the start of that day in the viewer's time zone, ISO UTC; undefined when empty. */
-export function fromDate(value: string): string | undefined {
+/**
+ * `YYYY-MM-DD` (a date input) as the start of that day (`since`) or the start of the next day (`until`) in the viewer's
+ * time zone, ISO UTC; undefined when empty.
+ */
+export function fromDate(value: string, end = false): string | undefined {
   if (!value) return undefined;
   const date = new Date(`${value}T00:00:00`);
+  if (end) date.setDate(date.getDate() + 1);
   return Number.isNaN(date.getTime()) ? undefined : date.toISOString();
 }

@@ -9,14 +9,14 @@ built with the kit. The servers' messaging plugins (Node `@qodalis/cli-server-pl
 Tabs (`?tab=`), each shown only with its permission:
 
 - **Log** (`messaging:read`): statistics tiles of the last 24 hours, 7 or 30 days (`/stats?since=`) and the delivery log,
-  filtered by status, channel, recipient, template, tag and a from date (all in the URL) and paged by the server. A message
+  filtered by status, channel, recipient, template, tag and a since and until date (`since`, `until`, all in the URL) and paged by the server. A message
   (`?message=<id>`) shows its fields, the **status timeline**, the content as sent (the HTML in a sandboxed iframe, or the
   text), the template data, **Retry** (failed, `messaging:manage`) and **Cancel sending** (queued, asks). The list, the tiles
   and the open message reload on the `messaging.message.status` server event.
 - **Templates** (`messaging:manage`): templates per key, channel and language with Default or Customised. The editor
   (`?edit=<key>&editChannel=&editLanguage=`) has the subject, text and HTML, the sample data (JSON, prefilled from the
   variables the template uses) and a **live preview** from `POST /templates/preview` 400 ms after typing stops. A syntax
-  error (400 with a position) is shown with its line and column, from the preview and from Save. **Save**, **Reset to
+  error (400 `{ error, position, line, column }`) is shown with its line and column, from the preview and from Save. **Save**, **Reset to
   default** (asks) and **Send test** (of the saved template).
 - **Providers** (`messaging:admin`): per channel in failover order (the first is the primary; ↑ and ↓ swap priorities), add,
   edit, test and delete. Settings per type (console, capture, webhook, smtp, resend, fcm, telegram). **Secrets** arrive

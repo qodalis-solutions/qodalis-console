@@ -18,6 +18,10 @@ describe('messaging api', () => {
     expect(messageQueryString({})).toBe('');
   });
 
+  it('sends the date filters as since and until', () => {
+    expect(messageQueryString({ since: '2026-12-01T00:00:00.000Z', until: '2026-12-02T00:00:00.000Z' })).toBe('since=2026-12-01T00%3A00%3A00.000Z&until=2026-12-02T00%3A00%3A00.000Z');
+  });
+
   it('calls the message and statistics routes', async () => {
     const { api, calls } = recorder();
     await getMessages(api, { status: 'failed' });

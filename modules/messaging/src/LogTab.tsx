@@ -7,7 +7,7 @@ import StatsTiles from './StatsTiles';
 import { BUTTON, DebouncedInput, INPUT, LIVE_DELAY, MobileMeta, Toolbar, Trunc } from './ui';
 
 export type Go = (patch: Record<string, string | undefined>) => void;
-const FILTERS = ['status', 'channel', 'to', 'template', 'tag', 'from'] as const;
+const FILTERS = ['status', 'channel', 'to', 'template', 'tag', 'since', 'until'] as const;
 const NONE = '—';
 
 /** The delivery log: filters in the URL, paged by the server, live while messages change status; the tiles on top. */
@@ -19,7 +19,7 @@ export default function LogTab({ params, go }: { params: URLSearchParams; go: Go
   const paging = usePaging('qcli_admin_messaging_page_size', key);
   const [open, setOpen] = useState(false);
   const list = useAsync(
-    () => getMessages(api, { ...filters, from: fromDate(filters.from), page: paging.page + 1, size: paging.pageSize }),
+    () => getMessages(api, { ...filters, since: fromDate(filters.since), until: fromDate(filters.until, true), page: paging.page + 1, size: paging.pageSize }),
     [api, key, paging.page, paging.pageSize],
   );
   useLiveReload(STATUS_EVENT, list.refresh, { delay: LIVE_DELAY });
@@ -47,7 +47,8 @@ export default function LogTab({ params, go }: { params: URLSearchParams; go: Go
             <DebouncedInput value={filters.to} onApply={v => set('to', v.trim())} label={t('messaging.filter.to')} className="sm:w-44" />
             <DebouncedInput value={filters.template} onApply={v => set('template', v.trim())} label={t('messaging.filter.template')} className="sm:w-44" />
             <DebouncedInput value={filters.tag} onApply={v => set('tag', v.trim())} label={t('messaging.filter.tag')} className="sm:w-28" />
-            <input type="date" aria-label={t('messaging.filter.from')} value={filters.from} onChange={e => set('from', e.target.value)} className={`${INPUT} sm:w-40`} />
+            <input type="date" aria-label={t('messaging.filter.since')} value={filters.since} onChange={e => set('since', e.target.value)} className={`${INPUT} sm:w-40`} />
+            <input type="date" aria-label={t('messaging.filter.until')} value={filters.until} onChange={e => set('until', e.target.value)} className={`${INPUT} sm:w-40`} />
             {filtered && <button type="button" className={BUTTON} onClick={() => go(Object.fromEntries(FILTERS.map(k => [k, undefined])))}>{t('messaging.filter.clear')}</button>}
           </div>
         </Toolbar>
