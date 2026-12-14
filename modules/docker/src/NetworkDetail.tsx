@@ -34,7 +34,7 @@ export default function NetworkDetail({ id, go, onClose, onChanged }: { id: stri
     const target = candidates.find(c => c.id === container);
     if (!network || !target) return;
     const aliases = alias.split(',').map(a => a.trim()).filter(Boolean);
-    if (await run('connect', () => connectNetwork(api, network.id, { container: target.id, ...(aliases.length ? { aliases } : {}) }, host), t('docker.lst.connected', { container: target.name, network: network.name }))) {
+    if (await run('connect', () => connectNetwork(api, network.id, { container: target.id, ...(aliases.length ? { aliases } : {}) }, host), t('docker.lst.connected', { container: target.name, network: network.name }), form.applyServerError)) {
       form.reset();
       changed();
     }

@@ -30,7 +30,7 @@ export default function NetworksTab({ go }: { go?: Go }) {
 
   const create = async ({ name, driver, subnet, internal }: { name: string; driver: string; subnet: string; internal: boolean }) => {
     const body = { name: name.trim(), ...(driver.trim() ? { driver: driver.trim() } : {}), ...(internal ? { internal: true } : {}), ...(subnet.trim() ? { subnet: subnet.trim() } : {}) };
-    if (await run('create', () => createNetwork(api, body, host), t('docker.created', { name: name.trim() }))) {
+    if (await run('create', () => createNetwork(api, body, host), t('docker.created', { name: name.trim() }), form.applyServerError)) {
       setCreating(false);
       form.reset();
       list.refresh();
