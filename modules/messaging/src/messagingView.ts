@@ -1,4 +1,4 @@
-import type { Channel, MessageStatus, Provider, ProviderInput, Template } from './api';
+import type { Channel, MessageStatus, Provider, ProviderInput } from './api';
 
 export interface Abilities {
   read: boolean;
@@ -98,11 +98,6 @@ export function lineColumn(text: string, offset: number): { line: number; column
   const before = text.slice(0, Math.max(0, offset));
   const lines = before.split('\n');
   return { line: lines.length, column: lines[lines.length - 1].length + 1 };
-}
-
-/** The templates as rows sorted by key, channel, language. */
-export function sortTemplates(templates: readonly Template[]): Template[] {
-  return [...templates].sort((a, b) => a.key.localeCompare(b.key) || a.channel.localeCompare(b.channel) || a.language.localeCompare(b.language));
 }
 
 export interface ProviderField {

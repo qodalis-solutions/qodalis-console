@@ -1,5 +1,5 @@
 import { useMemo, useState } from 'react';
-import { Badge, DataTable, EmptyState, ErrorState, Pagination, Select, SkeletonTable, useApi, useAsync, useLiveReload, usePaging } from '@qodalis/console-kit';
+import { Badge, DataTable, EmptyState, ErrorState, Pagination, Select, SkeletonTable, useApi, useAsync, useClampPage, useLiveReload, useQueryPaging } from '@qodalis/console-kit';
 import { CHANNELS, MESSAGE_STATUSES, STATUS_EVENT, getMessages, type MessageSummary } from './api';
 import { STATUS_VARIANT, fromDate } from './messagingView';
 import { useI18n, type MessageKey } from './i18n';
@@ -16,12 +16,13 @@ export default function LogTab({ params, go }: { params: URLSearchParams; go: Go
   const api = useApi();
   const filters = useMemo(() => Object.fromEntries(FILTERS.map(k => [k, params.get(k) ?? ''])) as Record<(typeof FILTERS)[number], string>, [params]);
   const key = JSON.stringify(filters);
-  const paging = usePaging('qcli_admin_messaging_page_size', key);
+  const paging = useQueryPaging();
   const [open, setOpen] = useState(false);
   const list = useAsync(
     () => getMessages(api, { ...filters, since: fromDate(filters.since), until: fromDate(filters.until, true), page: paging.page + 1, size: paging.pageSize }),
     [api, key, paging.page, paging.pageSize],
   );
+  useClampPage(paging, list.data?.total);
   useLiveReload(STATUS_EVENT, list.refresh, { delay: LIVE_DELAY });
   const set = (k: (typeof FILTERS)[number], v: string) => go({ [k]: v || undefined });
   const filtered = FILTERS.some(k => filters[k]);
@@ -87,7 +88,7 @@ export default function LogTab({ params, go }: { params: URLSearchParams; go: Go
                 { key: 'created', header: t('messaging.col.created'), className: 'hidden sm:table-cell', render: m => <span className="text-xs text-muted whitespace-nowrap">{m.createdAt ? formatDate(m.createdAt) : NONE}</span> },
               ]}
             />
-            <Pagination page={paging.page} pageSize={paging.pageSize} total={list.data.total} onPage={paging.setPage} onPageSize={paging.setPageSize} />
+            <Pagination page={paging.page} pageSize={paging.pageSize} total={list.data.total} onPage={paging.setPage} onPageSize={paging.setPageSize} sizes={paging.sizes} />
           </>
         )}
       </div>

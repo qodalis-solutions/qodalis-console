@@ -12,6 +12,7 @@ import ProvidersTab from './ProvidersTab';
 import SuppressionsTab from './SuppressionsTab';
 import CaptureTab from './CaptureTab';
 
+const KEEPS_PAGE = ['page', 'size', 'message', 'edit', 'editChannel', 'editLanguage'];
 const TABS = ['log', 'templates', 'providers', 'suppressions', 'capture'] as const;
 
 /**
@@ -28,6 +29,8 @@ export default function MessagingPage() {
     (patch: Record<string, string | undefined>) =>
       setParams(prev => {
         const next = new URLSearchParams(prev);
+        // A new filter starts from the first page; opening or closing a message or template and paging keep it
+        if (Object.keys(patch).some(key => !KEEPS_PAGE.includes(key))) next.delete('page');
         for (const [key, value] of Object.entries(patch)) {
           if (value) next.set(key, value);
           else next.delete(key);

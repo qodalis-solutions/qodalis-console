@@ -2,9 +2,9 @@ import { describe, expect, it } from 'vitest';
 import { ApiError } from '@qodalis/console-kit';
 import {
   abilities, canCancel, certificateUnverified, canRetry, endpointChanged, failoverOrder, fromDate, isMasked, lineColumn, moveProvider, newProviderForm, nextPriority, parseJson, providerFormFrom,
-  providerInput, rangeSince, sampleData, sortTemplates, syntaxProblem, validateProvider,
+  providerInput, rangeSince, sampleData, syntaxProblem, validateProvider,
 } from './messagingView';
-import { PROVIDERS, TEMPLATES } from './test/fixtures';
+import { PROVIDERS } from './test/fixtures';
 
 describe('abilities and actions', () => {
   it('maps the permissions', () => {
@@ -43,12 +43,6 @@ describe('syntax problems', () => {
     expect(syntaxProblem(new ApiError(400, 'Unclosed', { error: 'Unclosed {{#if}}', position: 5 }), 'ab\ncd{{#if x}}')).toEqual({ message: 'Unclosed {{#if}}', line: 2, column: 3 });
     expect(syntaxProblem(new ApiError(400, 'plain', { error: 'plain' }))).toEqual({ message: 'plain', line: undefined, column: undefined });
     expect(syntaxProblem(new ApiError(500, 'boom'))).toBeNull();
-  });
-});
-
-describe('templates', () => {
-  it('sorts by key, channel, language', () => {
-    expect(sortTemplates(TEMPLATES).map(t => `${t.key}/${t.channel}/${t.language}`)).toEqual(['alerts.rate/push/en', 'content.comment.pending/email/en', 'content.comment.pending/email/ro']);
   });
 });
 

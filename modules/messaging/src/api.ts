@@ -1,4 +1,4 @@
-import type { ExtensionApi } from '@qodalis/console-kit';
+import { fetchAllPages, type ExtensionApi } from '@qodalis/console-kit';
 
 /**
  * The messaging plugin's admin API (`/api/v1/qcli/messaging`, contract: web-cli
@@ -157,6 +157,17 @@ export interface CaptureItem {
 
 const qs = (params: URLSearchParams) => (params.size ? `?${params}` : '');
 
+export interface PageQuery {
+  page?: number;
+  size?: number;
+}
+const pageQs = (q: PageQuery = {}) => {
+  const params = new URLSearchParams();
+  if (q.page) params.set('page', String(q.page));
+  if (q.size) params.set('size', String(q.size));
+  return qs(params);
+};
+
 export function messageQueryString(query: MessageQuery): string {
   const params = new URLSearchParams();
   for (const key of ['status', 'channel', 'to', 'template', 'tag', 'since', 'until'] as const) {
@@ -178,7 +189,7 @@ export const cancelMessage = (api: ExtensionApi, id: string) => api.post<Message
 export const getStats = (api: ExtensionApi, since?: string) => api.get<Stats>(`${API}/stats${since ? `?since=${enc(since)}` : ''}`);
 
 const templatePath = (t: Pick<Template, 'key' | 'channel' | 'language'>) => `${API}/templates/${enc(t.key)}/${enc(t.channel)}/${enc(t.language)}`;
-export const getTemplates = (api: ExtensionApi) => api.get<{ items: Template[] }>(`${API}/templates`);
+export const getTemplates = (api: ExtensionApi, query?: PageQuery) => api.get<Paged<Template>>(`${API}/templates${pageQs(query)}`);
 export const getTemplate = (api: ExtensionApi, t: Pick<Template, 'key' | 'channel' | 'language'>) => api.get<Template>(templatePath(t));
 export const saveTemplate = (api: ExtensionApi, t: Pick<Template, 'key' | 'channel' | 'language'>, body: TemplateSource) => api.put<Template>(templatePath(t), body);
 export const resetTemplate = (api: ExtensionApi, t: Pick<Template, 'key' | 'channel' | 'language'>) => api.del<void>(templatePath(t));
@@ -186,23 +197,27 @@ export const previewTemplate = (api: ExtensionApi, body: PreviewData) => api.pos
 export const testTemplate = (api: ExtensionApi, body: { key: string; channel: Channel; language: string; data: unknown; to: string }) =>
   api.post<{ id: string; ids?: string[] }>(`${API}/templates/test`, body);
 
-export const getProviders = (api: ExtensionApi) => api.get<{ items: Provider[] }>(`${API}/providers`);
+export const getProviders = (api: ExtensionApi, query?: PageQuery) => api.get<Paged<Provider>>(`${API}/providers${pageQs(query)}`);
+/** Every provider: the failover order is across the whole list, so the page needs all of them. */
+export const getAllProviders = (api: ExtensionApi) => fetchAllPages(q => getProviders(api, q));
 export const createProvider = (api: ExtensionApi, body: ProviderInput) => api.post<Provider>(`${API}/providers`, body);
 export const updateProvider = (api: ExtensionApi, id: string, body: Partial<ProviderInput>) => api.put<Provider>(`${API}/providers/${enc(id)}`, body);
 export const deleteProvider = (api: ExtensionApi, id: string) => api.del<void>(`${API}/providers/${enc(id)}`);
 export const testProvider = (api: ExtensionApi, id: string) => api.post<{ ok: boolean; error?: string }>(`${API}/providers/${enc(id)}/test`);
 
-export const getSuppressions = (api: ExtensionApi, query: { channel?: string; q?: string }) => {
+export const getSuppressions = (api: ExtensionApi, query: { channel?: string; q?: string } & PageQuery) => {
   const params = new URLSearchParams();
+  if (query.page) params.set('page', String(query.page));
+  if (query.size) params.set('size', String(query.size));
   if (query.channel) params.set('channel', query.channel);
   if (query.q?.trim()) params.set('q', query.q.trim());
-  return api.get<{ items: Suppression[]; total?: number }>(`${API}/suppressions${qs(params)}`);
+  return api.get<Paged<Suppression>>(`${API}/suppressions${qs(params)}`);
 };
 export const addSuppression = (api: ExtensionApi, body: { channel: Channel; address: string; reason: SuppressionReason; detail?: string }) =>
   api.post<Suppression>(`${API}/suppressions`, body);
 export const removeSuppression = (api: ExtensionApi, s: Pick<Suppression, 'channel' | 'address'>) => api.del<void>(`${API}/suppressions/${enc(s.channel)}/${enc(s.address)}`);
 
-export const getCapture = (api: ExtensionApi) => api.get<{ items: CaptureItem[] }>(`${API}/capture`);
+export const getCapture = (api: ExtensionApi, query?: PageQuery) => api.get<Paged<CaptureItem>>(`${API}/capture${pageQs(query)}`);
 export const clearCapture = (api: ExtensionApi) => api.del<void>(`${API}/capture`);
 
 /** The server event the log, the detail and the statistics follow. */

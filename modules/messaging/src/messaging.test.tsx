@@ -4,7 +4,7 @@ import { cleanup, fireEvent, screen, waitFor, within } from '@testing-library/re
 import { fakeConsole, mountExtension } from '@qodalis/console-kit/testing';
 import type { ConsoleExtension } from '@qodalis/console-kit';
 import extension from './index';
-import { messagingServer, message, type Options } from './test/fixtures';
+import { messagingServer, message, PROVIDERS, TEMPLATES, SUPPRESSIONS, CAPTURED, type Options } from './test/fixtures';
 
 const module = extension as ConsoleExtension;
 const ALL = ['messaging:read', 'messaging:manage', 'messaging:admin'];
@@ -467,5 +467,91 @@ describe('Capture inbox', () => {
     const before = calls(m, 'GET', '/capture').length;
     fake.emit({ type: 'messaging:status', id: 'x', status: 'delivered' });
     await waitFor(() => expect(calls(m, 'GET', '/capture').length).toBeGreaterThan(before));
+  });
+});
+
+describe('Pagination on every list', () => {
+  const many = <T,>(count: number, make: (i: number) => T) => Array.from({ length: count }, (_, i) => make(i + 1));
+  const asked = (m: Awaited<ReturnType<typeof renderPage>>, route: string) =>
+    m.calls.filter(c => c.method === 'GET' && c.path.split('?')[0].endsWith(route)).map(c => new URLSearchParams(c.path.split('?')[1] ?? ''));
+  const next = () => fireEvent.click(screen.getByRole('button', { name: 'Next' }));
+
+  it('log: asks for page 1 of 20, pages with the pager and keeps page and size in the URL', async () => {
+    const m = await renderPage('/', { messages: many(45, i => message(`m${i}`, { to: [`rcpt-${i}@example.com`] })) });
+    expect(await screen.findByText('rcpt-1@example.com')).toBeTruthy();
+    expect(screen.queryByText('rcpt-21@example.com')).toBeNull();
+    expect(asked(m, '/messages')[0].get('page')).toBe('1');
+    expect(asked(m, '/messages')[0].get('size')).toBe('20');
+    next();
+    expect(await screen.findByText('rcpt-21@example.com')).toBeTruthy();
+    expect(fake.state.path).toBe('/?page=2');
+    fireEvent.click(screen.getByRole('combobox', { name: 'Rows per page' }));
+    expect(screen.queryByRole('option', { name: '200' })).toBeNull();
+    fireEvent.click(await screen.findByRole('option', { name: '50' }));
+    await waitFor(() => expect(fake.state.path).toBe('/?size=50'));
+    expect(await screen.findByText('rcpt-45@example.com')).toBeTruthy();
+  });
+
+  it('log: opens the page of the URL, goes back to page 1 on a new filter and off a page past the end', async () => {
+    await renderPage('/?page=3', { messages: many(45, i => message(`m${i}`, { to: [`rcpt-${i}@example.com`], status: i > 40 ? 'failed' : 'delivered' })) });
+    expect(await screen.findByText('rcpt-41@example.com')).toBeTruthy();
+    fireEvent.click(screen.getByRole('combobox', { name: 'Status' }));
+    fireEvent.click(await screen.findByRole('option', { name: 'Failed' }));
+    await waitFor(() => expect(fake.state.path).toBe('/?status=failed'));
+    unmount?.();
+    cleanup();
+    await renderPage('/?page=9', { messages: many(45, i => message(`m${i}`, { to: [`rcpt-${i}@example.com`] })) });
+    expect(await screen.findByText('rcpt-41@example.com')).toBeTruthy();
+    expect(fake.state.path).toBe('/?page=3');
+  });
+
+  it('templates: pages the list', async () => {
+    const templates = many(25, i => ({ ...TEMPLATES[0], key: `tpl.${String(i).padStart(2, '0')}` }));
+    const m = await renderPage('/?tab=templates', { templates });
+    expect(await screen.findByText('tpl.01')).toBeTruthy();
+    expect(screen.queryByText('tpl.21')).toBeNull();
+    next();
+    expect(await screen.findByText('tpl.21')).toBeTruthy();
+    expect(fake.state.path).toBe('/?tab=templates&page=2');
+    expect(asked(m, '/templates').pop()!.get('page')).toBe('2');
+  });
+
+  it('suppressions: pages on the server, with the search and the page in the URL', async () => {
+    const suppressions = many(25, i => ({ ...SUPPRESSIONS[0], address: `blocked-${String(i).padStart(2, '0')}@example.com` }));
+    const m = await renderPage('/?tab=suppressions', { suppressions });
+    expect(await screen.findByText('blocked-01@example.com')).toBeTruthy();
+    expect(screen.queryByText('blocked-21@example.com')).toBeNull();
+    next();
+    expect(await screen.findByText('blocked-21@example.com')).toBeTruthy();
+    expect(fake.state.path).toBe('/?tab=suppressions&page=2');
+    expect(asked(m, '/suppressions').pop()!.get('size')).toBe('20');
+    // A search starts again from the first page
+    fireEvent.change(screen.getByRole('searchbox', { name: 'Search addresses' }), { target: { value: 'blocked-0' } });
+    await waitFor(() => expect(fake.state.path).toBe('/?tab=suppressions&q=blocked-0'));
+  });
+
+  it('capture: pages the inbox on the server', async () => {
+    const captured = many(25, i => ({ ...CAPTURED[0], id: `k${i}`, subject: `Mail ${String(i).padStart(2, '0')}` }));
+    const m = await renderPage('/?tab=capture', { captured });
+    expect(await screen.findByText('Mail 01')).toBeTruthy();
+    expect(screen.queryByText('Mail 21')).toBeNull();
+    next();
+    expect(await screen.findByText('Mail 21')).toBeTruthy();
+    expect(fake.state.path).toBe('/?tab=capture&page=2');
+    expect(asked(m, '/capture').pop()!.get('page')).toBe('2');
+  });
+
+  it('providers: loads every page of 100 (the failover order spans all), and the pager pages the ordered rows', async () => {
+    const providers = many(130, i => ({ ...PROVIDERS[0], id: `p${String(i).padStart(3, '0')}`, priority: i }));
+    const m = await renderPage('/?tab=providers', { providers });
+    expect(await screen.findByText('p001')).toBeTruthy();
+    expect(asked(m, '/providers').map(p => [p.get('page'), p.get('size')])).toEqual([['1', '100'], ['2', '100']]);
+    expect(screen.queryByText('p021')).toBeNull();
+    // The first of the whole list is the primary, wherever the page is
+    expect(screen.getAllByText('Primary')).toHaveLength(1);
+    next();
+    expect(await screen.findByText('p021')).toBeTruthy();
+    expect(screen.queryByText('Primary')).toBeNull();
+    expect(fake.state.path).toBe('/?tab=providers&page=2');
   });
 });
