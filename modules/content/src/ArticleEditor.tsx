@@ -25,6 +25,9 @@ function loadNumber(article: Article): number {
   return n;
 }
 
+/** The fields the editor shows an error under; a 400 about any other is shown in the banner. */
+const INLINE_FIELDS = ['title', 'kind', 'slug', 'excerpt', 'body', 'sourceUrl', 'status', 'publishAt', 'commentsMode', 'language', 'authors', 'coverUrl', 'categories', 'tags', 'terms', 'metaTitle', 'metaDescription', 'canonicalUrl', 'ogImageUrl'];
+
 type Mode = 'write' | 'preview' | 'split';
 type Conflict = { kind: 'stale' } | null;
 
@@ -40,22 +43,29 @@ export default function ArticleEditor({ id, can, onClose, onOpen }: { id: string
   const { confirm, dialog } = useConfirm();
   const isNew = id === 'new';
   const loaded = useAsync(async () => (isNew ? null : await getArticle(api, id)), [api, id]);
+  // The article a save or a restore answered with is the new state (no second GET); Reload fetches again
+  const [fresh, setFresh] = useState<Article | null>(null);
+  const current = fresh ?? loaded.data;
   const categories = useAsync(() => getCategories(api), [api]);
   // Every load gives the form a fresh start: the key changes when a new article object arrives (Reload, Restore, Save)
-  const loadId = loaded.data ? loadNumber(loaded.data) : 0;
+  const loadId = current ? loadNumber(current) : 0;
 
-  if (!isNew && loaded.loading && !loaded.data) return <SkeletonPage label={t('content.loading')} />;
-  if (!isNew && !loaded.data) return <ErrorState title={t('content.article.loadFailed')} error={loaded.error} onRetry={loaded.refetch} />;
+  if (!isNew && loaded.loading && !current) return <SkeletonPage label={t('content.loading')} />;
+  if (!isNew && !current) return <ErrorState title={t('content.article.loadFailed')} error={loaded.error} onRetry={loaded.refetch} />;
 
   return (
     <EditorBody
       key={`${id}:${loadId}`}
-      article={loaded.data}
+      article={current}
       can={can}
       categories={categories.data?.items ?? []}
       onClose={onClose}
       onOpen={onOpen}
-      reload={loaded.refetch}
+      reload={() => {
+        setFresh(null);
+        loaded.refetch();
+      }}
+      onSaved={setFresh}
       t={t}
       formatDate={formatDate}
       notify={notify}
@@ -72,6 +82,7 @@ interface BodyProps {
   onClose: () => void;
   onOpen: (id: string) => void;
   reload: () => void;
+  onSaved: (article: Article) => void;
   t: ReturnType<typeof useI18n>['t'];
   formatDate: ReturnType<typeof useI18n>['formatDate'];
   notify: ReturnType<typeof useConsole>['notify'];
@@ -79,7 +90,7 @@ interface BodyProps {
   dialog: React.ReactNode;
 }
 
-function EditorBody({ article, can, categories, onClose, onOpen, reload, t, formatDate, notify, confirm, dialog }: BodyProps) {
+function EditorBody({ article, can, categories, onClose, onOpen, reload, onSaved, t, formatDate, notify, confirm, dialog }: BodyProps) {
   const api = useApi();
   const initial = useMemo(() => (article ? formFromArticle(article) : newForm()), [article]);
   const [form, setForm] = useState<ArticleForm>(initial);
@@ -90,6 +101,8 @@ function EditorBody({ article, can, categories, onClose, onOpen, reload, t, form
   const [showErrors, setShowErrors] = useState(false);
   const [mode, setMode] = useState<Mode>('write');
   const problems = validateForm(form);
+  // A server field such as `terms.countries` or `categories[0]` belongs to the input named before the dot or bracket
+  const serverField = serverError?.field ? serverError.field.split(/[.[]/)[0] : null;
   const dirty = isDirty(form, initial);
   const readOnly = !can.write;
   const set = <K extends keyof ArticleForm>(key: K, value: ArticleForm[K]) => setForm(prev => ({ ...prev, [key]: value }));
@@ -97,9 +110,9 @@ function EditorBody({ article, can, categories, onClose, onOpen, reload, t, form
   const link = form.kind === 'link';
   const statuses = settableStatuses(can, article?.status);
 
-  const problemText = (field: keyof typeof problems): string | null => {
-    if (showErrors && problems[field]) return t(`content.article.problem.${field}` as MessageKey);
-    return serverError?.field === field ? serverError.message : null;
+  const problemText = (field: string): string | null => {
+    if (showErrors && field in problems) return t(`content.article.problem.${field}` as MessageKey);
+    return serverField === field ? serverError!.message : null;
   };
 
   const save = async () => {
@@ -109,9 +122,9 @@ function EditorBody({ article, can, categories, onClose, onOpen, reload, t, form
     setServerError(null);
     try {
       if (article) {
-        await updateArticle(api, article.id, inputFromForm(form, revision));
+        const saved = await updateArticle(api, article.id, inputFromForm(form, revision));
         notify(t('content.article.saved'), 'success');
-        reload();
+        onSaved(saved);
       } else {
         const created = await createArticle(api, inputFromForm(form));
         notify(t('content.article.created'), 'success');
@@ -172,7 +185,7 @@ function EditorBody({ article, can, categories, onClose, onOpen, reload, t, form
         {article && <Badge variant={statusTone(article)}>{t(`content.status.${article.status}` as MessageKey)}</Badge>}
         {article && <span className="text-xs text-subtle">{t('content.article.revisionNo', { revision: article.revision })}</span>}
         <div className="ml-auto flex flex-wrap items-center gap-2">
-          {article && can.admin && <button type="button" className={`${BUTTON} text-danger`} onClick={remove}>{t('content.delete')}</button>}
+          {article && can.admin && <button type="button" className={`${BUTTON} text-error`} onClick={remove}>{t('content.delete')}</button>}
           {!readOnly && (
             <button type="button" className={PRIMARY_BUTTON} disabled={saving} onClick={() => void save()}>{saving ? t('content.saving') : t('content.save')}</button>
           )}
@@ -191,7 +204,7 @@ function EditorBody({ article, can, categories, onClose, onOpen, reload, t, form
           </div>
         </div>
       )}
-      {serverError && !serverError.field && <p role="alert" className="text-sm text-danger break-words">{serverError.message}</p>}
+      {serverError && !(serverField && INLINE_FIELDS.includes(serverField)) && <p role="alert" className="text-sm text-error break-words">{serverError.message}</p>}
 
       <fieldset disabled={readOnly} className="grid gap-4 lg:grid-cols-[minmax(0,1fr)_20rem] min-w-0 border-0 p-0 m-0">
         <div className="space-y-3 min-w-0">
@@ -199,7 +212,7 @@ function EditorBody({ article, can, categories, onClose, onOpen, reload, t, form
             <Field label={t('content.article.title')} error={problemText('title')}>
               <input value={form.title} onChange={e => set('title', e.target.value)} className={INPUT} autoComplete="off" />
             </Field>
-            <Field label={t('content.article.kind')}>
+            <Field label={t('content.article.kind')} error={problemText('kind')}>
               <select value={form.kind} onChange={e => set('kind', e.target.value as ArticleForm['kind'])} className={INPUT} disabled={!!article}>
                 <option value="article">{t('content.kind.article')}</option>
                 <option value="link">{t('content.kind.link')}</option>
@@ -210,7 +223,7 @@ function EditorBody({ article, can, categories, onClose, onOpen, reload, t, form
             <input value={form.slug} onChange={e => set('slug', e.target.value)} className={INPUT} autoComplete="off" placeholder={slugify(form.title)} />
           </Field>
           {article && article.oldSlugs.length > 0 && <p className="text-xs text-subtle">{t('content.article.oldSlugs', { slugs: article.oldSlugs.join(', ') })}</p>}
-          <Field label={t('content.article.excerpt')}>
+          <Field label={t('content.article.excerpt')} error={problemText('excerpt')}>
             <textarea value={form.excerpt} onChange={e => set('excerpt', e.target.value)} rows={3} className={INPUT} />
           </Field>
           {link ? (
@@ -235,6 +248,7 @@ function EditorBody({ article, can, categories, onClose, onOpen, reload, t, form
                   ))}
                 </div>
               </div>
+              {problemText('body') && <p role="alert" className="text-xs text-error">{problemText('body')}</p>}
               <div className={mode === 'split' ? 'grid gap-3 lg:grid-cols-2' : ''}>
                 {mode !== 'preview' && (
                   <textarea
@@ -258,7 +272,7 @@ function EditorBody({ article, can, categories, onClose, onOpen, reload, t, form
 
         <aside className="space-y-4 min-w-0">
           <Panel title={t('content.article.publishing')}>
-            <Field label={t('content.article.status')}>
+            <Field label={t('content.article.status')} error={problemText('status')}>
               <select value={form.status} onChange={e => set('status', e.target.value as ArticleForm['status'])} className={INPUT}>
                 {statuses.map(s => <option key={s} value={s}>{t(`content.status.${s}` as MessageKey)}</option>)}
               </select>
@@ -269,25 +283,27 @@ function EditorBody({ article, can, categories, onClose, onOpen, reload, t, form
               </Field>
             )}
             {article?.publishedAt && <p className="text-xs text-subtle">{t('content.article.publishedAt', { date: formatDate(article.publishedAt) })}</p>}
-            <Field label={t('content.article.commentsMode')}>
+            <Field label={t('content.article.commentsMode')} error={problemText('commentsMode')}>
               <select value={form.commentsMode} onChange={e => set('commentsMode', e.target.value as ArticleForm['commentsMode'])} className={INPUT}>
+                {form.commentsMode === '' && <option value="">{t('content.commentsMode.default')}</option>}
                 <option value="open">{t('content.commentsMode.open')}</option>
                 <option value="closed">{t('content.commentsMode.closed')}</option>
                 <option value="hidden">{t('content.commentsMode.hidden')}</option>
               </select>
             </Field>
-            <Field label={t('content.article.language')} hint={t('content.article.languageHint')}>
+            <Field label={t('content.article.language')} hint={t('content.article.languageHint')} error={problemText('language')}>
               <input value={form.language} onChange={e => set('language', e.target.value)} className={INPUT} placeholder="en" autoComplete="off" />
             </Field>
-            <Field label={t('content.article.authors')} hint={t('content.article.listHint')}>
+            <Field label={t('content.article.authors')} hint={t('content.article.listHint')} error={problemText('authors')}>
               <input value={form.authors} onChange={e => set('authors', e.target.value)} className={INPUT} autoComplete="off" />
             </Field>
-            <Field label={t('content.article.coverUrl')}>
+            <Field label={t('content.article.coverUrl')} error={problemText('coverUrl')}>
               <input value={form.coverUrl} onChange={e => set('coverUrl', e.target.value)} className={INPUT} placeholder="https://" inputMode="url" />
             </Field>
           </Panel>
 
           <Panel title={t('content.article.categories')}>
+            {problemText('categories') && <p role="alert" className="text-xs text-error">{problemText('categories')}</p>}
             {tree.length === 0 ? (
               <p className="text-xs text-subtle">{t('content.article.noCategories')}</p>
             ) : (
@@ -302,25 +318,26 @@ function EditorBody({ article, can, categories, onClose, onOpen, reload, t, form
           </Panel>
 
           <Panel title={t('content.article.tagsAndTerms')}>
-            <Field label={t('content.article.tags')} hint={t('content.article.tagsHint')}>
+            <Field label={t('content.article.tags')} hint={t('content.article.tagsHint')} error={problemText('tags')}>
               <input value={form.tags} onChange={e => set('tags', e.target.value)} className={INPUT} autoComplete="off" />
             </Field>
             <TermsEditor rows={form.terms} onChange={rows => set('terms', rows)} t={t} />
+            {problemText('terms') && <p role="alert" className="text-xs text-error">{problemText('terms')}</p>}
           </Panel>
 
           <details className={`${CARD} p-3`}>
             <summary className="cursor-pointer text-sm font-medium text-heading">{t('content.article.seo')}</summary>
             <div className="mt-3 space-y-3">
-              <Field label={t('content.article.metaTitle')}><input value={form.metaTitle} onChange={e => set('metaTitle', e.target.value)} className={INPUT} /></Field>
-              <Field label={t('content.article.metaDescription')}><textarea value={form.metaDescription} onChange={e => set('metaDescription', e.target.value)} rows={2} className={INPUT} /></Field>
-              <Field label={t('content.article.canonicalUrl')}><input value={form.canonicalUrl} onChange={e => set('canonicalUrl', e.target.value)} className={INPUT} placeholder="https://" inputMode="url" /></Field>
-              <Field label={t('content.article.ogImageUrl')}><input value={form.ogImageUrl} onChange={e => set('ogImageUrl', e.target.value)} className={INPUT} placeholder="https://" inputMode="url" /></Field>
+              <Field label={t('content.article.metaTitle')} error={problemText('metaTitle')}><input value={form.metaTitle} onChange={e => set('metaTitle', e.target.value)} className={INPUT} /></Field>
+              <Field label={t('content.article.metaDescription')} error={problemText('metaDescription')}><textarea value={form.metaDescription} onChange={e => set('metaDescription', e.target.value)} rows={2} className={INPUT} /></Field>
+              <Field label={t('content.article.canonicalUrl')} error={problemText('canonicalUrl')}><input value={form.canonicalUrl} onChange={e => set('canonicalUrl', e.target.value)} className={INPUT} placeholder="https://" inputMode="url" /></Field>
+              <Field label={t('content.article.ogImageUrl')} error={problemText('ogImageUrl')}><input value={form.ogImageUrl} onChange={e => set('ogImageUrl', e.target.value)} className={INPUT} placeholder="https://" inputMode="url" /></Field>
             </div>
           </details>
         </aside>
       </fieldset>
 
-      {article && <Revisions article={article} can={can} onRestored={reload} t={t} formatDate={formatDate} notify={notify} confirm={confirm} />}
+      {article && <Revisions article={article} can={can} onRestored={onSaved} t={t} formatDate={formatDate} notify={notify} confirm={confirm} />}
       {dialog}
     </div>
   );
@@ -354,7 +371,7 @@ function TermsEditor({ rows, onChange, t }: { rows: TermRow[]; onChange: (rows: 
 }
 
 /** The revisions of an article: when and who, the snapshot of one, and Restore (`content:publish`). */
-function Revisions({ article, can, onRestored, t, formatDate, notify, confirm }: { article: Article; can: Abilities; onRestored: () => void } & Pick<BodyProps, 't' | 'formatDate' | 'notify' | 'confirm'>) {
+function Revisions({ article, can, onRestored, t, formatDate, notify, confirm }: { article: Article; can: Abilities; onRestored: (article: Article) => void } & Pick<BodyProps, 't' | 'formatDate' | 'notify' | 'confirm'>) {
   const api = useApi();
   const [open, setOpen] = useState(false);
   const list = useAsync(async () => (open ? (await getRevisions(api, article.id)).items : []), [api, article.id, article.revision, open]);
@@ -379,9 +396,9 @@ function Revisions({ article, can, onRestored, t, formatDate, notify, confirm }:
       confirmLabel: t('content.revisions.restore'),
       onConfirm: async () => {
         try {
-          await restoreRevision(api, article.id, info.revision);
+          const restored = await restoreRevision(api, article.id, info.revision);
           notify(t('content.revisions.restored', { revision: info.revision }), 'success');
-          onRestored();
+          onRestored(restored);
         } catch (err) {
           notify(errorText(err), 'error');
           throw err;
@@ -396,7 +413,7 @@ function Revisions({ article, can, onRestored, t, formatDate, notify, confirm }:
       </button>
       {open && (
         <div className="mt-3">
-          {list.loading && !list.data ? <p className="text-xs text-subtle">{t('content.loading')}</p> : list.error ? <p role="alert" className="text-xs text-danger">{list.error}</p> : (
+          {list.loading && !list.data ? <p className="text-xs text-subtle">{t('content.loading')}</p> : list.error ? <p role="alert" className="text-xs text-error">{list.error}</p> : (
             <ul className="divide-y divide-border/60">
               {[...(list.data ?? [])].sort((a, b) => b.revision - a.revision).map(info => (
                 <li key={info.revision} className="py-2 flex flex-wrap items-center gap-x-3 gap-y-1 text-sm">

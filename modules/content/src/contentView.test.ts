@@ -74,6 +74,8 @@ describe('the article form', () => {
     const form = { ...newForm(), title: 'Hello', status: 'scheduled' as const, publishAt: '2026-12-20T10:00' };
     const input = inputFromForm(form);
     expect(input).not.toHaveProperty('slug');
+    expect(input).not.toHaveProperty('commentsMode');
+    expect(inputFromForm({ ...form, commentsMode: 'hidden' }).commentsMode).toBe('hidden');
     expect(input.publishAt).toBe(new Date('2026-12-20T10:00').toISOString());
     expect(inputFromForm({ ...form, status: 'draft' }).publishAt).toBeNull();
   });

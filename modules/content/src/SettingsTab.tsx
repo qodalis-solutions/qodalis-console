@@ -91,7 +91,7 @@ function SettingsForm({ initial }: { initial: ContentSettings }) {
           </select>
         </Field>
       </div>
-      {error && <p role="alert" className="text-sm text-danger break-words">{error}</p>}
+      {error && <p role="alert" className="text-sm text-error break-words">{error}</p>}
       <button type="submit" className={PRIMARY_BUTTON} disabled={saving}>{saving ? t('content.saving') : t('content.save')}</button>
     </form>
   );

@@ -73,7 +73,8 @@ export interface ArticleForm {
   metaDescription: string;
   canonicalUrl: string;
   ogImageUrl: string;
-  commentsMode: CommentsMode;
+  /** Empty on a new article until the person picks one: the server's default applies. */
+  commentsMode: CommentsMode | '';
   categories: string[];
   tags: string;
   terms: TermRow[];
@@ -84,10 +85,10 @@ export interface TermRow {
   values: string;
 }
 
-export function newForm(defaultCommentsMode: CommentsMode = 'open'): ArticleForm {
+export function newForm(commentsMode: CommentsMode | '' = ''): ArticleForm {
   return {
     kind: 'article', title: '', slug: '', excerpt: '', body: '', sourceUrl: '', coverUrl: '', language: '', authors: '', status: 'draft', publishAt: '',
-    metaTitle: '', metaDescription: '', canonicalUrl: '', ogImageUrl: '', commentsMode: defaultCommentsMode, categories: [], tags: '', terms: [],
+    metaTitle: '', metaDescription: '', canonicalUrl: '', ogImageUrl: '', commentsMode, categories: [], tags: '', terms: [],
   };
 }
 
@@ -125,7 +126,7 @@ export function fromLocalInput(value: string): string | null {
 
 export function formFromArticle(article: Article | (Partial<ArticleInput> & Record<string, unknown>)): ArticleForm {
   const a = article as Partial<Article>;
-  const base = newForm(a.commentsMode ?? 'open');
+  const base = newForm(a.commentsMode ?? '');
   return {
     ...base,
     kind: a.kind ?? 'article',
@@ -175,11 +176,11 @@ export function inputFromForm(form: ArticleForm, revision?: number): ArticleInpu
     metaDescription: form.metaDescription.trim(),
     canonicalUrl: form.canonicalUrl.trim(),
     ogImageUrl: form.ogImageUrl.trim(),
-    commentsMode: form.commentsMode,
     categories: form.categories,
     tags: parseList(form.tags, true),
     terms: rowsToTerms(form.terms),
   };
+  if (form.commentsMode) input.commentsMode = form.commentsMode;
   if (form.slug.trim()) input.slug = form.slug.trim();
   if (link) input.sourceUrl = form.sourceUrl.trim();
   else input.body = form.body;

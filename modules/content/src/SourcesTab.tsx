@@ -86,7 +86,7 @@ export default function SourcesTab({ can }: { can: Abilities }) {
                 <Trunc text={s.feedUrl} className="text-xs text-subtle font-mono" max="max-w-[16rem] xl:max-w-[26rem]" />
                 <MobileMeta>
                   <Badge variant={s.enabled ? 'success' : 'neutral'}>{s.enabled ? t('content.sources.enabled') : t('content.sources.disabled')}</Badge>
-                  {s.lastError && <span className="text-danger">{t('content.sources.hasError')}</span>}
+                  {s.lastError && <span className="text-error">{t('content.sources.hasError')}</span>}
                 </MobileMeta>
               </div>
             ),
@@ -94,7 +94,7 @@ export default function SourcesTab({ can }: { can: Abilities }) {
           { key: 'enabled', header: t('content.sources.state'), className: 'hidden sm:table-cell', render: s => <Badge variant={s.enabled ? 'success' : 'neutral'}>{s.enabled ? t('content.sources.enabled') : t('content.sources.disabled')}</Badge> },
           { key: 'interval', header: t('content.sources.interval'), className: 'hidden md:table-cell', render: s => <span className="text-xs text-muted whitespace-nowrap">{t('content.sources.everyMinutes', { minutes: s.intervalMinutes })}</span> },
           { key: 'last', header: t('content.sources.lastFetched'), className: 'hidden md:table-cell', render: s => <span className="text-xs text-muted whitespace-nowrap">{s.lastFetchedAt ? formatDate(s.lastFetchedAt) : NONE}</span> },
-          { key: 'error', header: t('content.sources.lastError'), className: 'hidden lg:table-cell', render: s => (s.lastError ? <Trunc text={s.lastError} className="text-xs text-danger" max="max-w-[16rem]" /> : <span className="text-xs text-subtle">{NONE}</span>) },
+          { key: 'error', header: t('content.sources.lastError'), className: 'hidden lg:table-cell', render: s => (s.lastError ? <Trunc text={s.lastError} className="text-xs text-error" max="max-w-[16rem]" /> : <span className="text-xs text-subtle">{NONE}</span>) },
           {
             key: 'actions',
             header: '',
@@ -136,7 +136,7 @@ export default function SourcesTab({ can }: { can: Abilities }) {
       >
         {result && (
           <div className="space-y-2 text-sm" data-testid="fetch-result">
-            {result.result.error ? <p role="alert" className="text-danger break-words">{t('content.sources.fetchFailed', { message: result.result.error })}</p> : null}
+            {result.result.error ? <p role="alert" className="text-error break-words">{t('content.sources.fetchFailed', { message: result.result.error })}</p> : null}
             <p>{t('content.sources.fetchResult', { fetched: result.result.fetched, added: result.result.added, skipped: result.result.skipped })}</p>
           </div>
         )}
@@ -241,7 +241,7 @@ function SourceDialog({ target, categories, onClose, onSaved }: { target: Target
           ))}
           <button type="button" className={BUTTON} onClick={() => set('terms', [...form.terms, { key: '', values: '' }])}>{t('content.article.termAdd')}</button>
         </div>
-        {error && <p role="alert" className="text-xs text-danger break-words">{error}</p>}
+        {error && <p role="alert" className="text-xs text-error break-words">{error}</p>}
       </form>
     </Modal>
   );
