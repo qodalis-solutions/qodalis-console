@@ -164,7 +164,6 @@ const zh: Record<string, string> = {
   'suppressions.noMatch': '没有匹配的被屏蔽地址。',
   'suppressions.loadFailed': '无法加载屏蔽列表',
   'suppressions.address': '地址',
-  'suppressions.addressRequired': '必须填写地址。',
   'suppressions.reasonCol': '原因',
   'suppressions.detail': '详情',
   'suppressions.reason.bounce': '退回',

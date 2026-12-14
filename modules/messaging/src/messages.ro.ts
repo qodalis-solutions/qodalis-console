@@ -164,7 +164,6 @@ const ro: Record<string, string> = {
   'suppressions.noMatch': 'Nicio adresă suprimată nu se potrivește.',
   'suppressions.loadFailed': 'Nu s-au putut încărca suprimările',
   'suppressions.address': 'Adresă',
-  'suppressions.addressRequired': 'Adresa este obligatorie.',
   'suppressions.reasonCol': 'Motiv',
   'suppressions.detail': 'Detalii',
   'suppressions.reason.bounce': 'Respingere',

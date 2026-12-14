@@ -58,6 +58,8 @@ export interface Options {
   /** Ids a test send answers with (a push or chat test split per recipient). */
   testIds?: string[];
   onSaveTemplate?: (body: Record<string, unknown>) => Response;
+  onCreateProvider?: (body: Record<string, unknown>) => Response;
+  onAddSuppression?: (body: Record<string, unknown>) => Response;
 }
 
 /** The messaging plugin in memory: the calls it got are in `calls`. */
@@ -109,7 +111,7 @@ export function messagingServer(options: Options = {}) {
       return json(found);
     }
     if (route === '/providers' && method === 'GET') return json(pageOf(providers, params));
-    if (route === '/providers' && method === 'POST') return json({ ...body, settings: {} }, 201);
+    if (route === '/providers' && method === 'POST') return options.onCreateProvider ? options.onCreateProvider(body!) : json({ ...body, settings: {} }, 201);
     const prov = route.match(/^\/providers\/([^/]+)(\/test)?$/);
     if (prov?.[2]) return json({ ok: prov[1] !== 'smtp', ...(prov[1] === 'smtp' ? { error: 'connection refused' } : {}) });
     if (prov && method === 'PUT') {
@@ -123,6 +125,7 @@ export function messagingServer(options: Options = {}) {
       return json(pageOf(suppressions.filter(s => (!channel || s.channel === channel) && (!q || s.address.includes(q))), params));
     }
     if (route === '/suppressions' && method === 'POST') {
+      if (options.onAddSuppression) return options.onAddSuppression(body!);
       suppressions = [...suppressions, { createdAt: null, detail: null, ...(body as object) } as Suppression];
       return json(body, 201);
     }

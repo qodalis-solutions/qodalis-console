@@ -1,8 +1,8 @@
 import { useMemo, useState } from 'react';
-import { Badge, DataTable, EmptyState, ErrorState, Modal, Pagination, Select, SkeletonTable, errorText, useApi, useAsync, useConfirm, useClampPage, useConsole, useQueryPaging } from '@qodalis/console-kit';
+import { Badge, DataTable, EmptyState, ErrorState, FormDialog, FormField, Pagination, Select, SkeletonTable, errorText, required, useApi, useAsync, useConfirm, useClampPage, useConsole, useForm, useQueryPaging } from '@qodalis/console-kit';
 import { CHANNELS, SUPPRESSION_REASONS, addSuppression, getSuppressions, removeSuppression, type Channel, type Suppression, type SuppressionReason } from './api';
 import { useI18n, type MessageKey } from './i18n';
-import { ACTIONS_COL, BUTTON, DebouncedInput, Field, INPUT, MobileMeta, PRIMARY_BUTTON, RowActions, Toolbar, Trunc } from './ui';
+import { ACTIONS_COL, DebouncedInput, INPUT, MobileMeta, PRIMARY_BUTTON, RowActions, Toolbar, Trunc } from './ui';
 import type { Go } from './LogTab';
 
 /** The suppression list (`messaging:admin`): addresses nothing is sent to. Search and channel filter, add, remove. */
@@ -99,54 +99,38 @@ export default function SuppressionsTab({ params, go }: { params: URLSearchParam
 function AddDialog({ onClose, onSaved }: { onClose: () => void; onSaved: (address: string) => void }) {
   const { t } = useI18n();
   const api = useApi();
-  const [channel, setChannel] = useState<Channel>('email');
-  const [address, setAddress] = useState('');
-  const [reason, setReason] = useState<SuppressionReason>('manual');
-  const [detail, setDetail] = useState('');
-  const [showError, setShowError] = useState(false);
-  const [error, setError] = useState<string | null>(null);
-  const [saving, setSaving] = useState(false);
+  const form = useForm<{ channel: Channel; address: string; reason: SuppressionReason; detail: string }>({
+    initial: { channel: 'email', address: '', reason: 'manual', detail: '' },
+    rules: { address: required() },
+  });
 
-  const submit = async (e: React.FormEvent) => {
-    e.preventDefault();
-    setShowError(true);
-    if (!address.trim()) return;
-    setSaving(true);
-    setError(null);
-    try {
-      await addSuppression(api, { channel, address: address.trim(), reason, ...(detail.trim() ? { detail: detail.trim() } : {}) });
-      onSaved(address.trim());
-    } catch (err) {
-      setError(errorText(err));
-      setSaving(false);
-    }
+  const save = async ({ channel, address, reason, detail }: typeof form.values) => {
+    await addSuppression(api, { channel, address: address.trim(), reason, ...(detail.trim() ? { detail: detail.trim() } : {}) });
+    onSaved(address.trim());
   };
 
   return (
-    <Modal
-      open
+    <FormDialog
       onClose={onClose}
       title={t('messaging.suppressions.addTitle')}
-      actions={
-        <>
-          <button type="button" className={BUTTON} onClick={onClose}>{t('messaging.cancel')}</button>
-          <button type="submit" form="messaging-suppression-form" className={PRIMARY_BUTTON} disabled={saving}>{t('messaging.suppressions.add')}</button>
-        </>
-      }
+      form={form}
+      onSubmit={save}
+      labels={{ address: t('messaging.suppressions.address') }}
+      submitLabel={t('messaging.suppressions.add')}
+      cancelLabel={t('messaging.cancel')}
     >
-      <form id="messaging-suppression-form" onSubmit={submit} className="space-y-3" noValidate>
-        <Field label={t('messaging.filter.channel')}>
-          <select value={channel} onChange={e => setChannel(e.target.value as Channel)} className={INPUT}>{CHANNELS.map(c => <option key={c} value={c}>{t(`messaging.channel.${c}` as MessageKey)}</option>)}</select>
-        </Field>
-        <Field label={t('messaging.suppressions.address')} error={showError && !address.trim() ? t('messaging.suppressions.addressRequired') : null}>
-          <input value={address} onChange={e => setAddress(e.target.value)} className={INPUT} autoComplete="off" autoFocus />
-        </Field>
-        <Field label={t('messaging.suppressions.reasonCol')}>
-          <select value={reason} onChange={e => setReason(e.target.value as SuppressionReason)} className={INPUT}>{SUPPRESSION_REASONS.map(r => <option key={r} value={r}>{t(`messaging.suppressions.reason.${r}` as MessageKey)}</option>)}</select>
-        </Field>
-        <Field label={t('messaging.suppressions.detail')}><input value={detail} onChange={e => setDetail(e.target.value)} className={INPUT} autoComplete="off" /></Field>
-        {error && <p role="alert" className="text-xs text-error break-words">{error}</p>}
-      </form>
-    </Modal>
+      <FormField form={form} name="channel" label={t('messaging.filter.channel')}>
+        {p => <select {...p} className={INPUT}>{CHANNELS.map(c => <option key={c} value={c}>{t(`messaging.channel.${c}` as MessageKey)}</option>)}</select>}
+      </FormField>
+      <FormField form={form} name="address" label={t('messaging.suppressions.address')}>
+        {p => <input {...p} className={INPUT} autoComplete="off" autoFocus />}
+      </FormField>
+      <FormField form={form} name="reason" label={t('messaging.suppressions.reasonCol')}>
+        {p => <select {...p} className={INPUT}>{SUPPRESSION_REASONS.map(r => <option key={r} value={r}>{t(`messaging.suppressions.reason.${r}` as MessageKey)}</option>)}</select>}
+      </FormField>
+      <FormField form={form} name="detail" label={t('messaging.suppressions.detail')}>
+        {p => <input {...p} className={INPUT} autoComplete="off" />}
+      </FormField>
+    </FormDialog>
   );
 }

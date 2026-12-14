@@ -164,7 +164,6 @@ const ja: Record<string, string> = {
   'suppressions.noMatch': '一致する抑制アドレスはありません。',
   'suppressions.loadFailed': '配信停止リストを読み込めませんでした',
   'suppressions.address': 'アドレス',
-  'suppressions.addressRequired': 'アドレスは必須です。',
   'suppressions.reasonCol': '理由',
   'suppressions.detail': '詳細',
   'suppressions.reason.bounce': 'バウンス',

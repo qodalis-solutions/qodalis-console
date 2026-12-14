@@ -164,7 +164,6 @@ const ko: Record<string, string> = {
   'suppressions.noMatch': '일치하는 차단 주소가 없습니다.',
   'suppressions.loadFailed': '수신 차단 목록을 불러오지 못했습니다',
   'suppressions.address': '주소',
-  'suppressions.addressRequired': '주소를 입력해야 합니다.',
   'suppressions.reasonCol': '사유',
   'suppressions.detail': '상세',
   'suppressions.reason.bounce': '반송',

@@ -110,19 +110,6 @@ export function SelectCheckbox({ checked, onChange, label, indeterminate = false
   );
 }
 
-/** A labelled form field; `error` is the text under the input. The label wraps only the name and the input. */
-export function Field({ label, hint, error, children, className = '' }: { label: string; hint?: string; error?: string | null; children: ReactNode; className?: string }) {
-  return (
-    <div className={`text-xs space-y-1 ${className}`}>
-      <label className="block text-muted space-y-1">
-        <span>{label}</span>
-        {children}
-      </label>
-      {error ? <p role="alert" className="text-error">{error}</p> : hint ? <p className="text-subtle">{hint}</p> : null}
-    </div>
-  );
-}
-
 /** A switch-like checkbox with its label to the right. */
 export function Check({ label, checked, onChange, disabled = false }: { label: string; checked: boolean; onChange: (on: boolean) => void; disabled?: boolean }) {
   return (

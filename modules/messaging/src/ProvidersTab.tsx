@@ -1,9 +1,9 @@
 import { useState } from 'react';
-import { Badge, EmptyState, ErrorState, Modal, Pagination, SkeletonTable, errorText, useApi, useAsync, useClampPage, useConfirm, useConsole, useQueryPaging } from '@qodalis/console-kit';
+import { Badge, EmptyState, ErrorState, FormDialog, FormField, Pagination, SkeletonTable, errorText, useApi, useAsync, useClampPage, useConfirm, useConsole, useForm, useFormErrorText, useQueryPaging, type FormState } from '@qodalis/console-kit';
 import { CHANNELS, createProvider, deleteProvider, getAllProviders, testProvider, updateProvider, type Channel, type Provider } from './api';
 import { PROVIDER_TYPES, certificateUnverified, defaultSettings, endpointChanged, failoverOrder, isMasked, moveProvider, newProviderForm, nextPriority, providerFormFrom, providerInput, validateProvider, type ProviderForm } from './messagingView';
 import { useI18n, type MessageKey } from './i18n';
-import { BUTTON, CARD, Check, Field, INPUT, PRIMARY_BUTTON, TEXTAREA, Toolbar } from './ui';
+import { BUTTON, CARD, Check, INPUT, PRIMARY_BUTTON, TEXTAREA, Toolbar } from './ui';
 
 /** The providers as rows, channel by channel in failover order: what the pager pages. */
 function providerRows(providers: Provider[]) {
@@ -151,109 +151,148 @@ function SettingsSummary({ provider }: { provider: Provider }) {
   return <p className="text-xs text-subtle break-all">{parts.join(' · ')}</p>;
 }
 
+/** Every setting key of every provider type: the form holds the settings of the chosen type as flat fields. */
+const SETTING_KEYS = [...new Set(Object.values(PROVIDER_TYPES).flatMap(spec => spec.fields.map(f => f.key)))];
+
+interface ProviderValues {
+  id: string;
+  type: string;
+  channels: Channel[];
+  enabled: boolean;
+  [setting: string]: unknown;
+}
+
+const blankSettings = (): Record<string, string> => Object.fromEntries(SETTING_KEYS.map(key => [key, '']));
+
+const toValues = (form: ProviderForm): ProviderValues => ({ id: form.id, type: form.type, channels: form.channels, enabled: form.enabled, ...blankSettings(), ...form.settings });
+
+/** The settings of the chosen type, as the module's form model that validateProvider and providerInput work on. */
+function toForm(values: ProviderValues): ProviderForm {
+  const settings: Record<string, string> = {};
+  for (const field of PROVIDER_TYPES[values.type]?.fields ?? []) settings[field.key] = String(values[field.key] ?? '');
+  return { id: values.id, type: values.type, channels: values.channels, enabled: values.enabled, settings };
+}
+
+/** A server refusal names a setting as `settings.host`: the form's fields are the bare setting keys. */
+function flattenServerField(err: unknown): unknown {
+  const e = err as { status?: number; error?: string; message?: string; body?: { field?: unknown } } | null;
+  const field = e?.body?.field;
+  if (!e || typeof field !== 'string' || !field.startsWith('settings.')) return err;
+  return { status: e.status, error: e.error, message: e.message, body: { ...e.body, field: field.slice('settings.'.length) } };
+}
+
 function ProviderDialog({ target, priority, onClose, onSaved }: { target: Target; priority: number; onClose: () => void; onSaved: (id: string) => void }) {
   const { t } = useI18n();
   const api = useApi();
+  const errorMessage = useFormErrorText();
   const editing = target.kind === 'edit' ? target.provider : null;
-  const [form, setForm] = useState<ProviderForm>(editing ? providerFormFrom(editing) : newProviderForm());
-  const [showErrors, setShowErrors] = useState(false);
-  const [error, setError] = useState<string | null>(null);
-  const [saving, setSaving] = useState(false);
-  const problems = validateProvider(form, !!editing, editing ?? undefined);
+  const [initial] = useState(() => toValues(editing ? providerFormFrom(editing) : newProviderForm()));
+  const form: FormState<ProviderValues> = useForm<ProviderValues>({
+    initial,
+    // The rules of the chosen type (required settings, whole-number port, secrets asked again) are validateProvider's
+    validate: values => {
+      const out: Record<string, { key: 'formRequired' } | { key: 'formInteger' } | string> = {};
+      const spec = PROVIDER_TYPES[values.type];
+      for (const key of validateProvider(toForm(values), !!editing, editing ?? undefined)) {
+        const field = spec?.fields.find(f => f.key === key);
+        const blank = String(values[key] ?? '').trim() === '';
+        if (key === 'id') out[key] = blank ? { key: 'formRequired' } : t('messaging.providers.invalid');
+        else if (field?.type === 'number' && !blank) out[key] = { key: 'formInteger' };
+        else out[key] = { key: 'formRequired' };
+      }
+      return out;
+    },
+  });
+  const values = form.values;
+  const current = toForm(values);
   const broken = !!editing?.error;
-  const resecret = !!editing && (broken || endpointChanged(form, editing));
-  const spec = PROVIDER_TYPES[form.type];
-  const set = (patch: Partial<ProviderForm>) => setForm(prev => ({ ...prev, ...patch }));
-  const err = (key: string) => (showErrors && problems.includes(key) ? t('messaging.providers.invalid') : null);
+  const resecret = !!editing && (broken || endpointChanged(current, editing));
+  const spec = PROVIDER_TYPES[values.type];
 
-  const changeType = (type: string) => set({ type, channels: PROVIDER_TYPES[type].channels.slice(0, 1), settings: defaultSettings(type) });
+  const changeType = (type: string) => form.setValues({ type, channels: PROVIDER_TYPES[type].channels.slice(0, 1), ...blankSettings(), ...defaultSettings(type) });
+  const setSetting = (key: string, value: string) => form.setValue(key, value);
 
-  const submit = async (e: React.FormEvent) => {
-    e.preventDefault();
-    setShowErrors(true);
-    if (problems.length > 0) return;
-    setSaving(true);
-    setError(null);
+  const save = async (v: ProviderValues) => {
     try {
-      const input = providerInput(form, priority, !!editing);
+      const input = providerInput(toForm(v), priority, !!editing);
       if (editing) await updateProvider(api, editing.id, input);
       else await createProvider(api, input);
-      onSaved(editing?.id ?? form.id.trim());
-    } catch (e2) {
-      setError(errorText(e2));
-      setSaving(false);
+    } catch (err) {
+      throw flattenServerField(err);
     }
+    onSaved(editing?.id ?? v.id.trim());
   };
 
+  const labels: Record<string, string> = { id: t('messaging.providers.id'), channels: t('messaging.providers.channels'), type: t('messaging.providers.type') };
+  for (const field of spec.fields) labels[field.key] = t(`messaging.providers.field.${field.key}` as MessageKey);
+  const channelsError = form.visibleError('channels');
+
   return (
-    <Modal
-      open
+    <FormDialog
       onClose={onClose}
       size="lg"
       title={editing ? t('messaging.providers.editTitle', { id: editing.id }) : t('messaging.providers.addTitle')}
-      actions={
-        <>
-          <button type="button" className={BUTTON} onClick={onClose}>{t('messaging.cancel')}</button>
-          <button type="submit" form="messaging-provider-form" className={PRIMARY_BUTTON} disabled={saving}>{t('messaging.save')}</button>
-        </>
-      }
+      form={form}
+      onSubmit={save}
+      labels={labels}
+      submitLabel={t('messaging.save')}
+      cancelLabel={t('messaging.cancel')}
     >
-      <form id="messaging-provider-form" onSubmit={submit} className="space-y-3" noValidate>
-        <div className="grid gap-3 sm:grid-cols-2">
-          <Field label={t('messaging.providers.type')}>
-            <select value={form.type} onChange={e => changeType(e.target.value)} className={INPUT} disabled={!!editing}>
+      <div className="grid gap-3 sm:grid-cols-2">
+        <FormField form={form} name="type" label={t('messaging.providers.type')}>
+          {p => (
+            <select {...p} onChange={e => changeType(e.target.value)} className={INPUT} disabled={!!editing}>
               {Object.keys(PROVIDER_TYPES).map(type => <option key={type} value={type}>{type}</option>)}
             </select>
-          </Field>
-          {!editing && (
-            <Field label={t('messaging.providers.id')} hint={t('messaging.providers.idHint')} error={err('id')}>
-              <input value={form.id} onChange={e => set({ id: e.target.value })} className={INPUT} autoComplete="off" autoFocus />
-            </Field>
           )}
+        </FormField>
+        {!editing && (
+          <FormField form={form} name="id" label={t('messaging.providers.id')} hint={t('messaging.providers.idHint')}>
+            {p => <input {...p} className={INPUT} autoComplete="off" autoFocus />}
+          </FormField>
+        )}
+      </div>
+      <fieldset className="space-y-1">
+        <legend className="text-xs text-muted">{t('messaging.providers.channels')}</legend>
+        <div className="flex flex-wrap gap-x-6">
+          {spec.channels.map(c => (
+            <Check
+              key={c}
+              label={t(`messaging.channel.${c}` as MessageKey)}
+              checked={values.channels.includes(c)}
+              onChange={on => {
+                form.touch('channels');
+                form.setValue('channels', on ? [...values.channels, c] : values.channels.filter(x => x !== c));
+              }}
+            />
+          ))}
         </div>
-        <fieldset className="space-y-1">
-          <legend className="text-xs text-muted">{t('messaging.providers.channels')}</legend>
-          <div className="flex flex-wrap gap-x-6">
-            {spec.channels.map(c => (
-              <Check key={c} label={t(`messaging.channel.${c}` as MessageKey)} checked={form.channels.includes(c)} onChange={on => set({ channels: on ? [...form.channels, c] : form.channels.filter(x => x !== c) })} />
-            ))}
-          </div>
-          {err('channels') && <p role="alert" className="text-xs text-error">{t('messaging.providers.invalid')}</p>}
-        </fieldset>
-        {resecret && <p role="status" data-testid="resecret" className="text-xs text-warning">{broken ? t('messaging.providers.secretBroken') : t('messaging.providers.endpointChanged')}</p>}
-        {spec.fields.map(field => {
-          const stored = editing?.settings?.[field.key];
-          const placeholder = field.secret && editing && stored && isMasked(stored) ? `${String(stored)} · ${t('messaging.providers.keepSecret')}` : undefined;
-          const label = t(`messaging.providers.field.${field.key}` as MessageKey);
-          if (field.type === 'boolean') {
-            return <Check key={field.key} label={label} checked={form.settings[field.key] !== 'false'} onChange={on => set({ settings: { ...form.settings, [field.key]: String(on) } })} />;
-          }
-          return (
-            <Field key={field.key} label={resecret && field.secret && (stored || broken) ? `${label} *` : label} error={err(field.key)} hint={field.secret && editing && stored ? t('messaging.providers.secretHint') : undefined}>
-              {field.type === 'select' ? (
-                <select value={form.settings[field.key] ?? ''} onChange={e => set({ settings: { ...form.settings, [field.key]: e.target.value } })} className={INPUT}>
-                  <option value="">—</option>
-                  {field.options!.map(o => <option key={o} value={o}>{o}</option>)}
-                </select>
-              ) : field.type === 'textarea' ? (
-                <textarea value={form.settings[field.key] ?? ''} onChange={e => set({ settings: { ...form.settings, [field.key]: e.target.value } })} rows={4} className={TEXTAREA} placeholder={placeholder} autoComplete="off" spellCheck={false} />
-              ) : (
-                <input
-                  type={field.secret ? 'password' : 'text'}
-                  value={form.settings[field.key] ?? ''}
-                  onChange={e => set({ settings: { ...form.settings, [field.key]: e.target.value } })}
-                  className={INPUT}
-                  placeholder={placeholder}
-                  autoComplete={field.secret ? 'new-password' : 'off'}
-                  inputMode={field.type === 'number' ? 'numeric' : undefined}
-                />
-              )}
-            </Field>
-          );
-        })}
-        <Check label={t('messaging.providers.enabled')} checked={form.enabled} onChange={on => set({ enabled: on })} />
-        {error && <p role="alert" className="text-xs text-error break-words">{error}</p>}
-      </form>
-    </Modal>
+        {channelsError !== undefined && <p role="alert" className="text-xs text-error">{errorMessage(channelsError)}</p>}
+      </fieldset>
+      {resecret && <p role="status" data-testid="resecret" className="text-xs text-warning">{broken ? t('messaging.providers.secretBroken') : t('messaging.providers.endpointChanged')}</p>}
+      {spec.fields.map(field => {
+        const stored = editing?.settings?.[field.key];
+        const placeholder = field.secret && editing && stored && isMasked(stored) ? `${String(stored)} · ${t('messaging.providers.keepSecret')}` : undefined;
+        const label = t(`messaging.providers.field.${field.key}` as MessageKey);
+        if (field.type === 'boolean') {
+          return <Check key={field.key} label={label} checked={values[field.key] !== 'false'} onChange={on => setSetting(field.key, String(on))} />;
+        }
+        return (
+          <FormField key={field.key} form={form} name={field.key} label={label} required={resecret && !!field.secret && (!!stored || broken)} hint={field.secret && editing && stored ? t('messaging.providers.secretHint') : undefined}>
+            {p => field.type === 'select' ? (
+              <select {...p} className={INPUT}>
+                <option value="">—</option>
+                {field.options!.map(o => <option key={o} value={o}>{o}</option>)}
+              </select>
+            ) : field.type === 'textarea' ? (
+              <textarea {...p} rows={4} className={TEXTAREA} placeholder={placeholder} autoComplete="off" spellCheck={false} />
+            ) : (
+              <input {...p} type={field.secret ? 'password' : 'text'} className={INPUT} placeholder={placeholder} autoComplete={field.secret ? 'new-password' : 'off'} inputMode={field.type === 'number' ? 'numeric' : undefined} />
+            )}
+          </FormField>
+        );
+      })}
+      <Check label={t('messaging.providers.enabled')} checked={values.enabled} onChange={on => form.setValue('enabled', on)} />
+    </FormDialog>
   );
 }
