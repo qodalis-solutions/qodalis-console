@@ -7,15 +7,18 @@ import {
   DeleteIcon,
   DownloadIcon,
   ErrorState,
-  Modal,
+  FormDialog,
+  FormField,
   MonoPanel,
   PageHeader,
   Skeleton,
   SkeletonTable,
   SkeletonText,
   defineExtension,
+  required,
   useApi,
   useConsole,
+  useForm,
   useLiveReload,
   useTranslations,
 } from '@qodalis/console-kit';
@@ -29,6 +32,35 @@ import { SERVER_PLUGIN } from './serverPlugin';
 export function folderOf(path: string): string {
   const query = path.split('#')[0].split('?')[1] ?? '';
   return new URLSearchParams(query).get('path') || '/';
+}
+
+/** The "New folder" dialog: a name, Create disabled while it is blank. Mounted per opening, so it starts empty. */
+function NewFolderDialog({ onClose, onCreate }: { onClose: () => void; onCreate: (name: string) => Promise<void> }) {
+  const { t } = useTranslations(messages);
+  const form = useForm({ initial: { name: '' }, rules: { name: required() } });
+  return (
+    <FormDialog
+      onClose={onClose}
+      title={t('filesystem.newFolder')}
+      form={form}
+      onSubmit={({ name }) => onCreate(name)}
+      labels={{ name: t('filesystem.folderName') }}
+      submitLabel={t('filesystem.create')}
+      cancelLabel={t('filesystem.cancel')}
+    >
+      <FormField form={form} name="name" label={<span className="sr-only">{t('filesystem.folderName')}</span>}>
+        {p => (
+          <input
+            {...p}
+            type="text"
+            placeholder={t('filesystem.folderName')}
+            autoFocus
+            className="w-full px-3 py-2 text-sm bg-control border border-border rounded-lg text-text placeholder-subtle focus:outline-none focus:border-primary/50"
+          />
+        )}
+      </FormField>
+    </FormDialog>
+  );
 }
 
 /** The server's files: browse folders, read, upload, download, create folders and delete. */
@@ -62,9 +94,6 @@ function FilesystemPage() {
   const [fileLoading, setFileLoading] = useState(false);
 
   const [createDirOpen, setCreateDirOpen] = useState(false);
-  const [newDirName, setNewDirName] = useState('');
-  const [createDirError, setCreateDirError] = useState<string | null>(null);
-  const [creating, setCreating] = useState(false);
 
   const [deleteTarget, setDeleteTarget] = useState<FsEntry | null>(null);
   const [deleting, setDeleting] = useState(false);
@@ -169,21 +198,10 @@ function FilesystemPage() {
     }
   }
 
-  async function handleCreateDir() {
-    if (!newDirName.trim()) return;
-    setCreating(true);
-    setCreateDirError(null);
-    try {
-      const fullPath = pathIn(currentPath, newDirName);
-      await createDir(api, fullPath);
-      await refreshCurrentDir();
-      setCreateDirOpen(false);
-      setNewDirName('');
-    } catch (err) {
-      setCreateDirError(err instanceof Error ? err.message : t('filesystem.createFailed'));
-    } finally {
-      setCreating(false);
-    }
+  async function handleCreateDir(name: string) {
+    await createDir(api, pathIn(currentPath, name));
+    await refreshCurrentDir();
+    setCreateDirOpen(false);
   }
 
   async function handleDelete() {
@@ -290,7 +308,7 @@ function FilesystemPage() {
               {uploading ? t('filesystem.uploading') : t('filesystem.upload')}
             </button>
             <button
-              onClick={() => { setCreateDirOpen(true); setNewDirName(''); setCreateDirError(null); }}
+              onClick={() => setCreateDirOpen(true)}
               className="px-3 py-1.5 text-xs bg-control hover:bg-control-hover text-text rounded-lg transition-colors"
             >
               {t('filesystem.newFolder')}
@@ -345,40 +363,7 @@ function FilesystemPage() {
       </div>
 
       {/* Create Directory Modal */}
-      <Modal
-        open={createDirOpen}
-        onClose={() => setCreateDirOpen(false)}
-        title={t('filesystem.newFolder')}
-        actions={
-          <>
-            <button
-              onClick={() => setCreateDirOpen(false)}
-              className="px-4 py-2 text-sm bg-control hover:bg-control-hover text-text rounded-lg transition-colors"
-            >
-              {t('filesystem.cancel')}
-            </button>
-            <button
-              onClick={handleCreateDir}
-              disabled={creating || !newDirName.trim()}
-              className="px-4 py-2 text-sm bg-primary hover:bg-primary-hover text-on-primary rounded-lg transition-colors disabled:opacity-50"
-            >
-              {creating ? t('filesystem.creating') : t('filesystem.create')}
-            </button>
-          </>
-        }
-      >
-        <input
-          type="text"
-          placeholder={t('filesystem.folderName')}
-          aria-label={t('filesystem.folderName')}
-          value={newDirName}
-          onChange={e => setNewDirName(e.target.value)}
-          onKeyDown={e => { if (e.key === 'Enter') handleCreateDir(); }}
-          autoFocus
-          className="w-full px-3 py-2 text-sm bg-control border border-border rounded-lg text-text placeholder-subtle focus:outline-none focus:border-primary/50"
-        />
-        {createDirError && <p className="text-error text-xs mt-2">{createDirError}</p>}
-      </Modal>
+      {createDirOpen && <NewFolderDialog onClose={() => setCreateDirOpen(false)} onCreate={handleCreateDir} />}
 
       {/* Delete Confirmation Modal */}
       <ConfirmDialog
