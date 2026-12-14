@@ -1,6 +1,6 @@
 // @vitest-environment jsdom
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { cleanup, fireEvent, render, screen, within } from '@testing-library/react';
+import { cleanup, fireEvent, render, screen, waitFor, within } from '@testing-library/react';
 import { MemoryRouter } from 'react-router';
 import CommandsPage from './CommandsPage';
 import { I18nProvider } from '../../i18n';
@@ -27,7 +27,7 @@ beforeEach(() => {
   localStorage.clear();
   localStorage.setItem('qcli_admin_locale', 'en');
   vi.stubGlobal('fetch', vi.fn(async (input: RequestInfo | URL) =>
-    String(input).endsWith('/commands') ? json(COMMANDS) : json({ error: 'not found' }, 404)));
+    String(input).split('?')[0].endsWith('/commands') ? json(COMMANDS) : json({ error: 'not found' }, 404)));
 });
 
 afterEach(() => {
@@ -57,7 +57,7 @@ describe('CommandsPage', () => {
     expect(screen.getByText('fc')).toBeTruthy();
 
     fireEvent.change(screen.getByLabelText('Search commands…'), { target: { value: 'wx' } });
-    expect(screen.queryByText('echo')).toBeNull();
+    await waitFor(() => expect(screen.queryByText('echo')).toBeNull());
   });
 
   it('expands a command from the keyboard through its button', async () => {
@@ -91,7 +91,7 @@ describe('CommandsPage loading and errors', () => {
   it('shows a table skeleton with the table\'s columns until the commands arrive', async () => {
     let answer!: (r: Response) => void;
     vi.stubGlobal('fetch', vi.fn((input: RequestInfo | URL) =>
-      String(input).endsWith('/commands') ? new Promise<Response>(r => { answer = r; }) : Promise.resolve(json({ error: 'not found' }, 404))));
+      String(input).split('?')[0].endsWith('/commands') ? new Promise<Response>(r => { answer = r; }) : Promise.resolve(json({ error: 'not found' }, 404))));
     renderPage();
 
     const table = screen.getByText('Loading commands…').closest('[role=status]')!;
@@ -108,7 +108,7 @@ describe('CommandsPage loading and errors', () => {
   it('shows the failure with Retry, and Retry loads the commands', async () => {
     let fail = true;
     vi.stubGlobal('fetch', vi.fn(async (input: RequestInfo | URL) => {
-      if (!String(input).endsWith('/commands')) return json({ error: 'not found' }, 404);
+      if (!String(input).split('?')[0].endsWith('/commands')) return json({ error: 'not found' }, 404);
       return fail ? json({ error: 'server exploded' }, 500) : json(COMMANDS);
     }));
     renderPage();
@@ -135,11 +135,11 @@ describe('CommandsPage loading and errors', () => {
     renderPage();
     await screen.findByText('wx');
     fireEvent.change(screen.getByLabelText('Search commands…'), { target: { value: 'zzz' } });
-    expect(screen.getByText('No commands match your search.')).toBeTruthy();
+    expect(await screen.findByText('No commands match your search.')).toBeTruthy();
     cleanup();
 
     vi.stubGlobal('fetch', vi.fn(async (input: RequestInfo | URL) =>
-      String(input).endsWith('/commands') ? json([]) : json({ error: 'not found' }, 404)));
+      String(input).split('?')[0].endsWith('/commands') ? json([]) : json({ error: 'not found' }, 404)));
     renderPage();
     expect(await screen.findByText('No commands registered.')).toBeTruthy();
   });
@@ -151,7 +151,7 @@ describe('CommandsPage loading and errors', () => {
       [() => Promise.reject(new TypeError('Failed to fetch')), 'Failed to fetch'],
     ] as const) {
       vi.stubGlobal('fetch', vi.fn((input: RequestInfo | URL) =>
-        String(input).endsWith('/commands') ? answer() : Promise.resolve(json({ error: 'not found' }, 404))));
+        String(input).split('?')[0].endsWith('/commands') ? answer() : Promise.resolve(json({ error: 'not found' }, 404))));
       renderPage();
       const alert = await screen.findByRole('alert');
       expect(alert.textContent).toContain(shown);
@@ -199,7 +199,7 @@ describe('CommandsPage permissions', () => {
 
   const renderPage = (url = '/commands') => {
     vi.stubGlobal('fetch', vi.fn(async (input: RequestInfo | URL) =>
-      String(input).endsWith('/commands') ? json(AWS) : json({ error: 'not found' }, 404)));
+      String(input).split('?')[0].endsWith('/commands') ? json(AWS) : json({ error: 'not found' }, 404)));
     return render(
       <I18nProvider>
         <MemoryRouter initialEntries={[url]}>
@@ -239,13 +239,13 @@ describe('CommandsPage permissions', () => {
     await screen.findByText('aws:read');
 
     fireEvent.change(screen.getByLabelText('Search commands…'), { target: { value: 'HTTP:REQ' } });
+    await waitFor(() => expect(screen.queryByText('AWS cloud resource management')).toBeNull());
     expect(screen.getByText('http:request')).toBeTruthy();
-    expect(screen.queryByText('AWS cloud resource management')).toBeNull();
     expect(screen.queryByText('Echoes text')).toBeNull();
 
     fireEvent.change(screen.getByLabelText('Search commands…'), { target: { value: 'aws:write' } });
+    await waitFor(() => expect(screen.queryByText('HTTP requests from the server')).toBeNull());
     expect(screen.getByText('AWS cloud resource management')).toBeTruthy();
-    expect(screen.queryByText('HTTP requests from the server')).toBeNull();
     expect(within(row('Delete an object')).getByText('aws:write')).toBeTruthy();
   });
 
@@ -261,8 +261,8 @@ describe('CommandsPage permissions', () => {
     await screen.findByText('aws:read');
 
     fireEvent.change(screen.getByLabelText('Search commands…'), { target: { value: 'aws' } });
+    await waitFor(() => expect(screen.queryByText('S3 buckets and objects')).toBeNull());
     expect(screen.getByText('AWS cloud resource management')).toBeTruthy();
-    expect(screen.queryByText('S3 buckets and objects')).toBeNull();
   });
 });
 
@@ -277,7 +277,7 @@ describe('CommandsPage long lists', () => {
 
   beforeEach(() => {
     vi.stubGlobal('fetch', vi.fn(async (input: RequestInfo | URL) =>
-      String(input).endsWith('/commands') ? json(LONG) : json({ error: 'not found' }, 404)));
+      String(input).split('?')[0].endsWith('/commands') ? json(LONG) : json({ error: 'not found' }, 404)));
   });
 
   const renderPage = () => render(

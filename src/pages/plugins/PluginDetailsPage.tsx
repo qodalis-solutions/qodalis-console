@@ -2,13 +2,14 @@ import { useEffect, useState, type ReactNode } from 'react';
 import { Link, useParams } from 'react-router';
 import type { ConsoleExtensionInfo } from '@qodalis/console-kit';
 import {
-  ChipList, DataTable, EmptyState, ErrorState, SkeletonPage, SkeletonTable, SkeletonText,
+  ChipList, DataTable, EmptyState, ErrorState, Pagination, SkeletonPage, SkeletonTable, SkeletonText,
 } from '@qodalis/console-kit';
 import PageHeader from '../../components/PageHeader';
 import Badge from '../../components/Badge';
 import { useApi } from '../../hooks/useApi';
 import { getInstalledPlugins, getPlugins, togglePlugin } from '../../api/plugins';
-import { getCommands } from '../../api/commands';
+import { getAllCommands } from '../../api/commands';
+import { useClampSearchPage, useSearchPaging } from '../../hooks/useSearchPaging';
 import { ConfigConflictError, getConfig, getConfigProvider, updateConfigSection } from '../../api/config';
 import { ApiError } from '../../api/client';
 import { useOptionalWebSocket } from '../../context/WebSocketContext';
@@ -135,7 +136,7 @@ function HeaderCard({ icon, names, name, version, byline, description, status, a
   );
 }
 
-function CommandsTable({ commands }: { commands: CommandDescriptor[] }) {
+function CommandsTable({ commands, paging }: { commands: CommandDescriptor[]; paging: ReturnType<typeof useSearchPaging> }) {
   const { t } = useI18n();
   const permissions = new Map(commands.map(c => [c.command, commandPermissions(c)]));
   const anyPermissions = [...permissions.values()].some(p => p.length > 0);
@@ -143,6 +144,7 @@ function CommandsTable({ commands }: { commands: CommandDescriptor[] }) {
     <DataTable<CommandDescriptor>
       keyExtractor={c => c.command}
       data={commands}
+      page={{ index: paging.page, size: paging.pageSize }}
       defaultSort={{ key: 'command', direction: 'asc' }}
       columns={[
         {
@@ -255,7 +257,9 @@ export default function PluginDetailsPage() {
   const id = useParams().id ?? '';
   const { t, locale } = useI18n();
   const plugins = useApi(loadPlugins, []);
-  const commands = useApi(getCommands, []);
+  // The module's commands are picked from every command (the server cannot filter by module): all pages, then a pager here
+  const commands = useApi(() => getAllCommands(), []);
+  const commandPaging = useSearchPaging({ prefix: 'cmd' });
   const config = useApi(loadConfig, []);
   const { extensions, hasPermission, reload: reloadExtensions } = useExtensions();
   const [dirty, setDirty] = useState(false);
@@ -264,6 +268,8 @@ export default function PluginDetailsPage() {
   const [toggleError, setToggleError] = useState<string | null>(null);
 
   const module = plugins.data?.modules.find(m => m.id === id);
+  const ownCommands = module && commands.data ? moduleCommands(commands.data, module) : undefined;
+  useClampSearchPage(commandPaging, ownCommands?.length);
   const pkg = module ? undefined : plugins.data?.packages?.find(p => p.id === id);
   // Whose dependencies the page shows: the package, or, opened by module id, the package that declares it (its
   // `pluginId`, else the one providing the module)
@@ -423,9 +429,14 @@ export default function PluginDetailsPage() {
             {commands.loading && !commands.data && <SkeletonTable rows={3} columns={3} label={t('commands.loadingCommands')} />}
             {commands.error && <ErrorState error={commands.error} onRetry={commands.refetch} compact />}
             {commands.data && !commands.error && (() => {
-              const own = moduleCommands(commands.data, module);
+              const own = ownCommands ?? [];
               return own.length > 0
-                ? <CommandsTable commands={own} />
+                ? (
+                  <>
+                    <CommandsTable commands={own} paging={commandPaging} />
+                    <Pagination page={commandPaging.page} pageSize={commandPaging.pageSize} total={own.length} onPage={commandPaging.setPage} onPageSize={commandPaging.setPageSize} sizes={commandPaging.sizes} />
+                  </>
+                )
                 : <EmptyState className="bg-surface border border-border rounded-xl" message={t('plugins.noModuleCommands')} />;
             })()}
           </Section>

@@ -1,19 +1,21 @@
 import ErrorBoundary from '../../components/ErrorBoundary';
 import Select from '../../components/Select';
 import ButtonGroup from '../../components/ButtonGroup';
-import { useEffect, useRef, useState } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 import { useSearchParams } from 'react-router';
 import PageHeader from '../../components/PageHeader';
 import Badge from '../../components/Badge';
 import DataTable from '../../components/DataTable';
 import { useWebSocket } from '../../context/WebSocketContext';
 import { useApi } from '../../hooks/useApi';
-import { getWsClients } from '../../api/events';
+import { getWsClientsPage } from '../../api/events';
+import { useDebouncedParam } from '../../hooks/useDebouncedParam';
+import { useClampSearchPage, useSearchPaging } from '../../hooks/useSearchPaging';
 import type { WsClientInfo } from '../../types';
 import { useI18n } from '../../i18n';
 import { useLiveReload } from '../../hooks/useLiveReload';
 import { eventText, eventVariant } from './eventSummary';
-import { EmptyState, ErrorState, SkeletonTable } from '@qodalis/console-kit';
+import { EmptyState, ErrorState, Pagination, SkeletonTable } from '@qodalis/console-kit';
 
 interface LiveEvent {
   id: number;
@@ -55,7 +57,15 @@ export default function EventsPage() {
   const [autoScroll, setAutoScroll] = useState(true);
 
   // WS clients with auto-refresh every 10s
-  const { data: clients, loading: clientsLoading, error: clientsError, refetch: refetchClients, refresh: refreshClients } = useApi(getWsClients, []);
+  // Page, size and search of the clients list live in the URL (`clientpage`, `clientsize`, `cq`); the search runs on the server
+  const clientPaging = useSearchPaging({ prefix: 'client' });
+  const { text: clientText, setText: setClientText, value: clientQuery } = useDebouncedParam('cq', ['clientpage']);
+  const clientPage = clientPaging.page;
+  const clientPageSize = clientPaging.pageSize;
+  const loadClients = useCallback(() => getWsClientsPage({ page: clientPage + 1, size: clientPageSize, q: clientQuery }), [clientPage, clientPageSize, clientQuery]);
+  const { data: clientsAnswer, loading: clientsLoading, error: clientsError, refetch: refetchClients, refresh: refreshClients } = useApi(loadClients, [loadClients]);
+  const clients = clientsAnswer?.items ?? null;
+  useClampSearchPage(clientPaging, clientsAnswer?.total);
   useEffect(() => {
     const interval = setInterval(refreshClients, 10000);
     return () => clearInterval(interval);
@@ -253,8 +263,8 @@ export default function EventsPage() {
               <div className="px-4 py-3 border-b border-border/75 flex items-center justify-between">
                 <span className="text-sm font-medium text-heading">{t('events.connectedClients')}</span>
                 <div className="flex items-center gap-2">
-                  {clients && (
-                    <span className="text-xs text-subtle">{t('events.connectedCount', { count: clients.length })}</span>
+                  {clientsAnswer && (
+                    <span className="text-xs text-subtle">{t('events.connectedCount', { count: clientsAnswer.total })}</span>
                   )}
                   <button
                     onClick={refetchClients}
@@ -263,6 +273,16 @@ export default function EventsPage() {
                     {t('common.refresh')}
                   </button>
                 </div>
+              </div>
+              <div className="px-3 py-2 border-b border-border/75">
+                <input
+                  type="search"
+                  value={clientText}
+                  onChange={e => setClientText(e.target.value)}
+                  placeholder={t('events.searchClients')}
+                  aria-label={t('events.searchClients')}
+                  className="w-full text-xs bg-control border border-border text-text rounded px-2 py-1 placeholder-subtle focus:outline-none"
+                />
               </div>
               <div className="flex-1 overflow-auto">
                 {clientsError && !clients ? (
@@ -277,9 +297,14 @@ export default function EventsPage() {
                     plain
                   />
                 ) : (
-                  <EmptyState message={t('events.noClients')} />
+                  <EmptyState message={clientQuery ? t('events.noClientsMatch') : t('events.noClients')} />
                 )}
               </div>
+              {clientsAnswer && (
+                <div className="px-3 pb-3">
+                  <Pagination page={clientPage} pageSize={clientPageSize} total={clientsAnswer.total} onPage={clientPaging.setPage} onPageSize={clientPaging.setPageSize} sizes={clientPaging.sizes} />
+                </div>
+              )}
             </div>
           </div>
           </ErrorBoundary>

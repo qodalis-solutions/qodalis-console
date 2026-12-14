@@ -28,6 +28,7 @@ import { useServerPluginActions } from './useServerPluginActions';
 import { hasPluginSettings } from './pluginSettings';
 import { EmptyState, ErrorState } from '@qodalis/console-kit';
 import UpdatesTab from './UpdatesTab';
+import PagedList from './PagedList';
 import { getUpdates } from '../../api/updates';
 import { NOTIFICATION_CHANGED_EVENT } from '../../api/notifications';
 import { useOptionalWebSocket } from '../../context/WebSocketContext';
@@ -235,19 +236,23 @@ function MarketplaceInstalledSection({ installed }: { installed: AsyncResult<Mar
     <section className="space-y-3">
       <SectionTitle title={t('marketplace.installedTitle')} hint={t('marketplace.installedHint')} />
       {status}
-      <div className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-4">
-        {(installed.data ?? []).map(plugin => (
-          <MarketplaceInstalledCard
-            key={plugin.name}
-            plugin={plugin}
-            hasSettings={hasPluginSettings(plugin, sections.data)}
-            canInstall={canInstall}
-            busy={busy?.name === plugin.name ? busy.action : null}
-            working={busy !== null}
-            onAction={action => void run(action, { name: plugin.name, title: plugin.title })}
-          />
-        ))}
-      </div>
+      <PagedList rows={installed.data ?? []} prefix="console">
+        {rows => (
+          <div className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-4">
+            {rows.map(plugin => (
+              <MarketplaceInstalledCard
+                key={plugin.name}
+                plugin={plugin}
+                hasSettings={hasPluginSettings(plugin, sections.data)}
+                canInstall={canInstall}
+                busy={busy?.name === plugin.name ? busy.action : null}
+                working={busy !== null}
+                onAction={action => void run(action, { name: plugin.name, title: plugin.title })}
+              />
+            ))}
+          </div>
+        )}
+      </PagedList>
     </section>
   );
 }
@@ -351,19 +356,23 @@ function ServerPluginsInstalledSection({ installed }: { installed: AsyncResult<I
     <section className="space-y-3">
       <SectionTitle title={t('serverMarketplace.installedTitle')} hint={t('serverMarketplace.installedHint')} />
       {status}
-      <div className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-4">
-        {(installed.data ?? []).map(plugin => (
-          <ServerPluginInstalledCard
-            key={plugin.name}
-            plugin={plugin}
-            canInstall={canInstall}
-            busy={busy?.name === plugin.name ? busy.action : null}
-            working={busy !== null}
-            onAction={action => void run(action, { name: plugin.name, title: plugin.title, package: plugin.package, version: plugin.version })}
-            onChanged={installed.refresh}
-          />
-        ))}
-      </div>
+      <PagedList rows={installed.data ?? []} prefix="store">
+        {rows => (
+          <div className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-4">
+            {rows.map(plugin => (
+              <ServerPluginInstalledCard
+                key={plugin.name}
+                plugin={plugin}
+                canInstall={canInstall}
+                busy={busy?.name === plugin.name ? busy.action : null}
+                working={busy !== null}
+                onAction={action => void run(action, { name: plugin.name, title: plugin.title, package: plugin.package, version: plugin.version })}
+                onChanged={installed.refresh}
+              />
+            ))}
+          </div>
+        )}
+      </PagedList>
     </section>
   );
 }
@@ -417,9 +426,13 @@ function InstalledTab({ modules, installed, round }: {
       {hostPackages && hostPackages.length > 0 && (
         <section>
           <SectionTitle title={t('plugins.serverPlugins')} hint={t('plugins.serverPluginsHint')} />
-          <div className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-4">
-            {hostPackages.map(plugin => <InstalledPluginCard key={plugin.id} plugin={plugin} onChanged={installed.refresh} />)}
-          </div>
+          <PagedList rows={hostPackages} prefix="pkg">
+            {rows => (
+              <div className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-4">
+                {rows.map(plugin => <InstalledPluginCard key={plugin.id} plugin={plugin} onChanged={installed.refresh} />)}
+              </div>
+            )}
+          </PagedList>
         </section>
       )}
 
@@ -432,17 +445,21 @@ function InstalledTab({ modules, installed, round }: {
         {toggleError && <ErrorState error={toggleError} title={t('plugins.manager')} compact className="mb-4" />}
 
         {!error && data && (
-          <div className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-4">
-            {data.map((plugin: PluginInfo) => (
-              <PluginCard key={plugin.id} plugin={plugin} onToggle={handleToggle} />
-            ))}
-            {data.length === 0 && (
-              <EmptyState
-                className="col-span-full bg-surface border border-border rounded-xl"
-                message={installed.data && installed.data.length > 0 ? t('plugins.noModules') : t('plugins.noPlugins')}
-              />
+          <PagedList rows={data} prefix="mod">
+            {rows => (
+              <div className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-4">
+                {rows.map((plugin: PluginInfo) => (
+                  <PluginCard key={plugin.id} plugin={plugin} onToggle={handleToggle} />
+                ))}
+                {data.length === 0 && (
+                  <EmptyState
+                    className="col-span-full bg-surface border border-border rounded-xl"
+                    message={installed.data && installed.data.length > 0 ? t('plugins.noModules') : t('plugins.noPlugins')}
+                  />
+                )}
+              </div>
             )}
-          </div>
+          </PagedList>
         )}
       </section>
     </div>
@@ -483,6 +500,8 @@ export default function PluginsPage() {
 
   const selectTab = useCallback((next: PluginsTab) => setParams(prev => {
     const query = new URLSearchParams(prev);
+    // Each tab's lists start on their first page
+    for (const key of [...query.keys()]) if (/^(console|store|pkg|mod|upd|code|dep)(page|size)$/.test(key)) query.delete(key);
     if (next === 'installed') {
       query.delete('tab');
       query.delete('kind');

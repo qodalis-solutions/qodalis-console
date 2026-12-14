@@ -1,3 +1,4 @@
+import { pageOrSlice } from '@qodalis/console-kit';
 import { apiFetch, ApiError } from './client';
 import type { NotificationItem, NotificationList, NotificationSeverity } from '../types';
 
@@ -54,14 +55,21 @@ export function readNotificationList(value: unknown): NotificationList {
  * The user's notifications (`GET /api/v1/qcli/notifications`), newest first; null on a server without them
  * (404/405).
  */
-export async function getNotifications(options: { unread?: boolean; severity?: NotificationSeverity | null; limit?: number } = {}): Promise<NotificationList | null> {
+export async function getNotifications(options: { unread?: boolean; severity?: NotificationSeverity | null; limit?: number; page?: number; size?: number } = {}): Promise<NotificationList | null> {
   const query = new URLSearchParams();
+  if (options.page) query.set('page', String(options.page));
+  if (options.size) query.set('size', String(options.size));
   if (options.unread) query.set('unread', 'true');
   if (options.severity) query.set('severity', options.severity);
   if (options.limit) query.set('limit', String(options.limit));
   const qs = query.toString();
   try {
-    return readNotificationList(await apiFetch<unknown>(qs ? `${BASE}?${qs}` : BASE));
+    const answer = await apiFetch<unknown>(qs ? `${BASE}?${qs}` : BASE);
+    const list = readNotificationList(answer);
+    if (!options.page) return list;
+    // A server that does not page yet answers every notification: cut the page here
+    const paged = pageOrSlice<NotificationItem>({ items: list.items, ...(isObject(answer) && typeof answer.total === 'number' ? { total: answer.total } : {}) }, options.page, options.size ?? 20, a => (a as { items: NotificationItem[] }).items);
+    return { ...list, items: paged.items, total: paged.total };
   } catch (err) {
     if (err instanceof ApiError && (err.status === 404 || err.status === 405)) return null;
     throw err;

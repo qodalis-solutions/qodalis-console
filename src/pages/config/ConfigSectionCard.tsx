@@ -1,5 +1,6 @@
 import { useEffect, useRef } from 'react';
-import { SubmitButton, custom, required, useForm, useFormErrorText } from '@qodalis/console-kit';
+import { Pagination, SubmitButton, custom, pageCount, pageSlice, required, useForm, useFormErrorText } from '@qodalis/console-kit';
+import { useClampSearchPage, useSearchPaging } from '../../hooks/useSearchPaging';
 import Badge from '../../components/Badge';
 import Select from '../../components/Select';
 import { useI18n } from '../../i18n';
@@ -49,6 +50,23 @@ export default function ConfigSectionCard(props: ConfigSectionCardProps) {
   const sectionWritable = writable && section.mutable;
   const entries = [...section.entries, ...added].filter(e => entryMatches(e, query));
   const declared = new Set(section.entries.map(e => e.key));
+  // A long section shows its entries a page at a time (`<provider>.<section>.page` in the URL); a new search starts on the
+  // first page, a key just added is shown on the last one
+  const paging = useSearchPaging({ prefix: `${providerId}.${section.id}.` });
+  useClampSearchPage(paging, entries.length);
+  const lastQuery = useRef(query);
+  const lastAdded = useRef(added.length);
+  const { page, pageSize, setPage } = paging;
+  useEffect(() => {
+    if (lastQuery.current !== query) {
+      lastQuery.current = query;
+      if (page > 0) setPage(0);
+    }
+    if (added.length > lastAdded.current) setPage(pageCount(entries.length, pageSize) - 1);
+    lastAdded.current = added.length;
+    // setPage is recreated every render
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [query, added.length]);
   const element = useRef<HTMLElement>(null);
   useEffect(() => {
     if (highlighted) element.current?.scrollIntoView?.({ block: 'start', behavior: 'smooth' });
@@ -90,7 +108,7 @@ export default function ConfigSectionCard(props: ConfigSectionCardProps) {
       )}
 
       <div className="divide-y divide-border/50">
-        {entries.map(entry => (
+        {pageSlice(entries, page, pageSize).map(entry => (
           <EntryRow
             key={entry.key}
             id={`cfg-${providerId}-${section.id}-${entry.key}`}
@@ -108,6 +126,11 @@ export default function ConfigSectionCard(props: ConfigSectionCardProps) {
           />
         ))}
       </div>
+      {entries.length > paging.sizes[0] && (
+        <div className="px-4 sm:px-5 pb-3 border-t border-border/50">
+          <Pagination page={page} pageSize={pageSize} total={entries.length} onPage={paging.setPage} onPageSize={paging.setPageSize} sizes={paging.sizes} />
+        </div>
+      )}
 
       {sectionWritable && section.allowCustomKeys && !query.trim() && (
         <AddKeyRow

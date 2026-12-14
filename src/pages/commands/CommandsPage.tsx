@@ -1,16 +1,18 @@
-import { useState } from 'react';
+import { useCallback, useMemo, useState } from 'react';
 import Select from '../../components/Select';
 import { useSearchParams } from 'react-router';
 import PageHeader from '../../components/PageHeader';
 import { useApi } from '../../hooks/useApi';
 import { ApiError } from '../../api/client';
-import { getCommandStats, getCommands } from '../../api/commands';
+import { getAllCommands, getCommandStats, getCommandsPage } from '../../api/commands';
+import { useDebouncedParam } from '../../hooks/useDebouncedParam';
+import { useClampSearchPage, useSearchPaging } from '../../hooks/useSearchPaging';
 import type { CommandDescriptor, CommandStatsResponse, CommandUsage } from '../../types';
 import { useI18n } from '../../i18n';
-import { shortDuration } from '@qodalis/console-kit';
+import { pageSlice, shortDuration } from '@qodalis/console-kit';
 import CommandDetails, { AliasChips, PermissionChips } from './CommandDetails';
-import { commandModule, hasCommandDetails, matchesCommandSearch, revealsSubCommands } from './commandInfo';
-import { ChartCard, ChartLegend, EmptyState, ErrorState, SkeletonChartCard, SkeletonTable } from '@qodalis/console-kit';
+import { commandModule, hasCommandDetails, revealsSubCommands } from './commandInfo';
+import { ChartCard, ChartLegend, EmptyState, ErrorState, Pagination, SkeletonChartCard, SkeletonTable } from '@qodalis/console-kit';
 
 type CommandSort = 'name' | 'executions' | 'failures';
 
@@ -129,28 +131,46 @@ function CommandRow({ cmd, depth = 0, usage, search = '' }: {
 }
 
 export default function CommandsPage() {
-  const { data, loading, error, refetch } = useApi(getCommands, []);
   const { data: stats, loading: statsLoading, refetch: refetchStats } = useApi(loadUsage, []);
   const [params, setParams] = useSearchParams();
-  const search = params.get('q') ?? '';
+  const { text: searchText, setText: setSearchText, value: search } = useDebouncedParam('q');
   const sort = (['executions', 'failures'] as const).find(s => s === params.get('sort')) ?? 'name';
+  const paging = useSearchPaging();
+  const { page, pageSize } = paging;
   const { t, formatNumber, formatDate, formatRelative } = useI18n();
 
   const setParam = (name: string, value: string | null) => setParams(prev => {
     const next = new URLSearchParams(prev);
     if (value) next.set(name, value);
     else next.delete(name);
+    // A new search or sort starts on the first page
+    next.delete('page');
     return next;
   }, { replace: true });
 
   const usage = stats ? new Map(stats.commands.map(c => [c.command.toLowerCase(), c])) : undefined;
   const used = (cmd: CommandDescriptor, field: 'executions' | 'failures') => usage?.get(cmd.command.toLowerCase())?.[field] ?? 0;
 
-  const filtered = (data
-    ? data.filter(cmd => matchesCommandSearch(cmd, search))
-    : []).sort((a, b) => sort === 'name' || !usage
-      ? a.command.localeCompare(b.command)
-      : used(b, sort as Exclude<CommandSort, 'name'>) - used(a, sort as Exclude<CommandSort, 'name'>) || a.command.localeCompare(b.command));
+  // By name the server pages (and searches) the commands; by runs or failures, which only the usage stats know, every
+  // match is loaded (pages of 100), sorted here and cut to the page
+  const sortByUsage = sort !== 'name' && !!usage;
+  const load = useCallback(
+    () => sortByUsage
+      ? getAllCommands(search).then(rows => ({ rows, total: rows.length, all: true }))
+      : getCommandsPage({ page: page + 1, size: pageSize, q: search }).then(answer => ({ rows: answer.items, total: answer.total, all: false })),
+    [sortByUsage, search, page, pageSize],
+  );
+  const { data, loading, error, refetch } = useApi(load, [load]);
+  useClampSearchPage(paging, data?.total);
+  const filtered = useMemo(() => {
+    if (!data) return [];
+    if (!data.all) return data.rows;
+    const field = sort as Exclude<CommandSort, 'name'>;
+    const ordered = [...data.rows].sort((a, b) => used(b, field) - used(a, field) || a.command.localeCompare(b.command));
+    return pageSlice(ordered, page, pageSize);
+    // `used` reads `usage`, which is in the deps
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [data, sort, usage, page, pageSize]);
 
   const top = stats ? stats.commands.filter(c => c.executions > 0).slice(0, 8) : [];
   const totalRuns = stats ? stats.commands.reduce((sum, c) => sum + c.executions, 0) : 0;
@@ -160,7 +180,7 @@ export default function CommandsPage() {
     <div>
       <PageHeader
         title={t('nav.commands')}
-        subtitle={data ? t('commands.subtitle', { count: data.length }) : t('common.loading')}
+        subtitle={data ? t('commands.subtitle', { count: data.total }) : t('common.loading')}
         actions={
           <button
             onClick={() => { refetch(); refetchStats(); }}
@@ -214,8 +234,8 @@ export default function CommandsPage() {
             type="search"
             placeholder={t('commands.searchPlaceholder')}
             aria-label={t('commands.searchPlaceholder')}
-            value={search}
-            onChange={e => setParam('q', e.target.value || null)}
+            value={searchText}
+            onChange={e => setSearchText(e.target.value)}
             className="w-full max-w-sm px-3 py-2 text-sm bg-control border border-border rounded-lg text-text placeholder-subtle focus:outline-none focus:border-primary/50"
           />
           {usage && (
@@ -262,6 +282,9 @@ export default function CommandsPage() {
             </table>
             {filtered.length === 0 && <EmptyState message={search ? t('commands.noMatch') : t('commands.noCommands')} />}
           </div>
+        )}
+        {data && !error && (
+          <Pagination page={page} pageSize={pageSize} total={data.total} onPage={paging.setPage} onPageSize={paging.setPageSize} sizes={paging.sizes} />
         )}
       </div>
     </div>

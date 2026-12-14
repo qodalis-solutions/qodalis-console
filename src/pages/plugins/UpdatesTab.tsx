@@ -13,6 +13,7 @@ import type { UpdateItem, UpdatesResult } from '../../types';
 import ModuleIconView from './ModuleIconView';
 import { BADGE_ROW, TITLE_ROW, VERSION_CHIP } from './InstallState';
 import { ActionButton } from './MarketplaceTab';
+import PagedList from './PagedList';
 import FailureNotice from './FailureNotice';
 import Notice from './Notice';
 import RestartNotice from './RestartNotice';
@@ -261,8 +262,10 @@ export default function UpdatesTab({ updates }: { updates: AsyncResult<UpdatesRe
               ? <RestartNotice message={t('updates.didUpdateAll', { count: bulkResult.updated })} onDismiss={() => setBulkResult(null)} />
               : <Notice message={t('updates.didUpdateAll', { count: bulkResult.updated })} onDismiss={() => setBulkResult(null)} />)}
           </div>
+          <PagedList rows={marketplace} prefix="upd">
+            {rows => (
           <div className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-4">
-            {marketplace.map(item => {
+            {rows.map(item => {
               const actions = item.kind === 'console' ? consoleActions : serverActions;
               const working = actions.busy !== null || bulk !== null;
               return (
@@ -285,21 +288,27 @@ export default function UpdatesTab({ updates }: { updates: AsyncResult<UpdatesRe
               );
             })}
           </div>
+            )}
+          </PagedList>
         </section>
       )}
 
       {result.codePlugins.length > 0 && (
         <section>
           <SectionTitle title={t('updates.codeTitle')} hint={t('updates.codeHint')} />
-          <div className="grid grid-cols-1 xl:grid-cols-2 gap-4">
-            {result.codePlugins.map(item => (
-              <UpdateCard key={`${item.kind}:${item.name}`} item={item}>
-                <div className="space-y-1.5">
-                  {Object.entries(item.install).map(([platform, command]) => <CommandLine key={platform} platform={platform} command={command} />)}
-                </div>
-              </UpdateCard>
-            ))}
-          </div>
+          <PagedList rows={result.codePlugins} prefix="code">
+            {rows => (
+              <div className="grid grid-cols-1 xl:grid-cols-2 gap-4">
+                {rows.map(item => (
+                  <UpdateCard key={`${item.kind}:${item.name}`} item={item}>
+                    <div className="space-y-1.5">
+                      {Object.entries(item.install).map(([platform, command]) => <CommandLine key={platform} platform={platform} command={command} />)}
+                    </div>
+                  </UpdateCard>
+                ))}
+              </div>
+            )}
+          </PagedList>
         </section>
       )}
 

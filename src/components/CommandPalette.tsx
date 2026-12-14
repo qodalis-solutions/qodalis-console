@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { useNavigate } from 'react-router';
 import type { PaletteEntry } from '@qodalis/console-kit';
-import { getCommands } from '../api/commands';
+import { getCommandsPage } from '../api/commands';
 import { useExtensions } from '../context/ExtensionsContext';
 import { useI18n, type MessageKey } from '../i18n';
 import type { CommandDescriptor } from '../types';
@@ -13,6 +13,9 @@ import { useVisibleNavItems } from '../hooks/useVisibleNavItems';
 import { onOpenCommandPalette } from './commandPaletteEvents';
 import { searchPalette, type PaletteItem } from './paletteSearch';
 import { THEME_CHOICES, useThemeChoice, type ThemeChoice } from '../theme';
+
+/** Commands the palette asks the server for per search. */
+const COMMAND_RESULTS = 10;
 
 const GROUP_LABELS: Record<Exclude<PaletteItem['group'], 'module'>, MessageKey> = {
   search: 'components.paletteSearchGroup',
@@ -45,7 +48,7 @@ function ModuleEntries({ loaded, onEntries }: { loaded: LoadedExtension; onEntri
 
 /**
  * Ctrl+K / ⌘K: jump to a page, a command or what the plugins' modules list (a job), or search the logs and the
- * modules that search (jobs, audit) for what was typed. Commands and module entries load when it opens.
+ * modules that search (jobs, audit) for what was typed. Module entries load when it opens; commands are searched on the server as the text is typed.
  */
 export default function CommandPalette() {
   const { t, locale } = useI18n();
@@ -59,7 +62,8 @@ export default function CommandPalette() {
   const [moduleEntries, setModuleEntries] = useState<Record<string, PaletteEntry[]>>({});
   const onEntries = useCallback((id: string, entries: PaletteEntry[]) => setModuleEntries(prev => ({ ...prev, [id]: entries })), []);
   const paletteModules = useExtensionModules('palette', open);
-  const [commands, setCommands] = useState<CommandDescriptor[]>([]);
+  // The commands the server found for the text it was asked about; the answer of an older text shows nothing
+  const [found, setFound] = useState<{ text: string; items: CommandDescriptor[] }>({ text: '', items: [] });
   const inputRef = useRef<HTMLInputElement>(null);
   const listRef = useRef<HTMLUListElement>(null);
 
@@ -87,11 +91,21 @@ export default function CommandPalette() {
   useEffect(() => {
     if (!open) return;
     inputRef.current?.focus();
-    let cancelled = false;
-    // Failures leave the group out: the palette still finds pages
-    getCommands().then(list => { if (!cancelled) setCommands(list); }).catch(() => {});
-    return () => { cancelled = true; };
   }, [open]);
+
+  // Commands are searched on the server as the text is typed (a few results of the paged list), not loaded as a whole;
+  // failures leave the group out: the palette still finds pages
+  useEffect(() => {
+    const text = query.trim();
+    if (!open || !text) return;
+    let cancelled = false;
+    const timer = setTimeout(() => {
+      getCommandsPage({ page: 1, size: COMMAND_RESULTS, q: text })
+        .then(answer => { if (!cancelled) setFound({ text, items: answer.items }); })
+        .catch(() => { if (!cancelled) setFound({ text, items: [] }); });
+    }, 200);
+    return () => { cancelled = true; clearTimeout(timer); };
+  }, [open, query]);
 
   const items = useMemo<PaletteItem[]>(() => {
     const pages = [
@@ -108,6 +122,7 @@ export default function CommandPalette() {
         label: entry.label, hint: entry.hint, icon: entry.icon ?? extension.icon, to: `${extensionPath(extension.id)}${entry.path}`,
       })),
     );
+    const commands = open && found.text === query.trim() ? found.items : [];
     const commandItems = commands.map(cmd => ({
       id: `command:${cmd.command}`, group: 'commands' as const, label: cmd.command, hint: cmd.description,
       icon: '⌘', to: `/commands?q=${encodeURIComponent(cmd.command)}`,
@@ -119,7 +134,7 @@ export default function CommandPalette() {
       icon: THEME_ITEMS[choice].icon, run: () => setThemeChoice(choice),
     }));
     return [...pages, ...entryItems, ...commandItems, ...themeItems];
-  }, [t, locale, extensions, moduleEntries, commands, pageItems, themeChoice, setThemeChoice]);
+  }, [t, locale, extensions, moduleEntries, found, open, query, pageItems, themeChoice, setThemeChoice]);
 
   const results = useMemo(() => {
     const found = searchPalette(items, query);

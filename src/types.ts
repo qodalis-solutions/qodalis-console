@@ -1031,6 +1031,8 @@ export interface NotificationList {
   items: NotificationItem[];
   /** Every unread notification of the user, whatever the filter. */
   unreadCount: number;
+  /** Rows matching the filter, over every page; set when a page was asked for. */
+  total?: number;
 }
 
 // GET /api/v1/qcli/updates

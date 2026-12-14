@@ -2,6 +2,7 @@ import { useCallback, useEffect, useMemo, useState, type KeyboardEvent } from 'r
 import { Link, useNavigate } from 'react-router';
 import { EmptyState, ErrorState, Skeleton, SkeletonGroup } from '@qodalis/console-kit';
 import { getPluginDependencyGraph } from '../../api/pluginDependencies';
+import PagedList from './PagedList';
 import { useApi } from '../../hooks/useApi';
 import { useI18n } from '../../i18n';
 import type { InstalledPluginDto, PluginGraphEdge, PluginGraphNode } from '../../types';
@@ -217,8 +218,10 @@ function EdgeList({ edges, packages }: { edges: PluginGraphEdge[]; packages: rea
   return (
     <section>
       <h3 className="text-sm font-semibold text-heading mb-2">{t('dependencies.listTitle')}</h3>
+      <PagedList rows={sorted} prefix="dep">
+        {rows => (
       <ul className="bg-surface border border-border rounded-xl divide-y divide-border text-xs" data-testid="edge-list">
-        {sorted.map(edge => (
+        {rows.map(edge => (
           <li key={`${edge.from}>${edge.to}:${edge.kind}:${edge.capability ?? ''}`} data-status={edge.status} className="px-3 sm:px-4 py-2 flex items-start gap-3">
             <div className="flex-1 min-w-0 space-y-0.5">
             <div className="flex flex-wrap items-center gap-x-2 gap-y-1">
@@ -238,6 +241,8 @@ function EdgeList({ edges, packages }: { edges: PluginGraphEdge[]; packages: rea
           </li>
         ))}
       </ul>
+        )}
+      </PagedList>
     </section>
   );
 }

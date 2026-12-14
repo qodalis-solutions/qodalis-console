@@ -1,6 +1,7 @@
 import { useCallback, useState } from 'react';
 import { Link, useSearchParams } from 'react-router';
-import { ButtonGroup, EmptyState, ErrorState, SkeletonList } from '@qodalis/console-kit';
+import { ButtonGroup, EmptyState, ErrorState, Pagination, SkeletonList } from '@qodalis/console-kit';
+import { useClampSearchPage, useSearchPaging } from '../../hooks/useSearchPaging';
 import PageHeader from '../../components/PageHeader';
 import Badge from '../../components/Badge';
 import { useConfirm } from '../../components/useConfirm';
@@ -30,6 +31,8 @@ function useFilters() {
     const query = new URLSearchParams(prev);
     if (value === null) query.delete(name);
     else query.set(name, value);
+    // A new filter starts on the first page
+    query.delete('page');
     return query;
   }, { replace: true });
   return { unread, severity, setUnread: (on: boolean) => set('unread', on ? '1' : null), setSeverity: (s: NotificationSeverity | null) => set('severity', s) };
@@ -89,7 +92,9 @@ export default function NotificationsPage() {
   const { revision, unreadCount, markRead, markAllRead, dismiss } = useNotifications();
   const canManage = useExtensions().hasPermission(NOTIFICATIONS_MANAGE_PERMISSION);
   const { confirm, dialog } = useConfirm();
-  const fetcher = useCallback(() => getNotifications({ unread, severity }), [unread, severity]);
+  const paging = useSearchPaging();
+  const { page, pageSize } = paging;
+  const fetcher = useCallback(() => getNotifications({ unread, severity, page: page + 1, size: pageSize }), [unread, severity, page, pageSize]);
   const list = useApi(fetcher, [fetcher, revision]);
   const [busy, setBusy] = useState<string | null>(null);
   const [failure, setFailure] = useState<string | null>(null);
@@ -127,6 +132,7 @@ export default function NotificationsPage() {
 
   // A server without notifications (404) answers null: shown as an empty list
   const items = list.data?.items ?? (!list.loading && !list.error ? [] : null);
+  useClampSearchPage(paging, list.data ? list.data.total ?? list.data.items.length : undefined);
   const filtered = unread || severity !== null;
 
   return (
@@ -183,6 +189,9 @@ export default function NotificationsPage() {
               <NotificationCard key={item.id} item={item} canManage={canManage} busy={busy === item.id} onAction={action => void act(item, action)} />
             ))}
           </div>
+        )}
+        {list.data && (
+          <Pagination page={page} pageSize={pageSize} total={list.data.total ?? list.data.items.length} onPage={paging.setPage} onPageSize={paging.setPageSize} sizes={paging.sizes} />
         )}
       </div>
     </div>
