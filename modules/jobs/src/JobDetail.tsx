@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from 'react';
 import { useParams, useNavigate, useSearchParams } from './router';
-import { getJob, getJobHistory, getJobExecution, triggerJob, pauseJob, resumeJob, stopJob, cancelJob, deleteJobRun, deleteJobRuns, offers, formatSpan } from './api';
+import { getJob, getJobHistory, getJobExecution, getJobRunLogs, triggerJob, pauseJob, resumeJob, stopJob, cancelJob, deleteJobRun, deleteJobRuns, offers, formatSpan } from './api';
 import JobEditModal from './JobEditModal';
 import RunDetailsModal from './RunDetailsModal';
 import { runLogLine, type RunSummary } from './runDetails';
@@ -13,7 +13,7 @@ import JobTags from './JobTags';
 import JobActionGroup from './JobActionGroup';
 import type { JobAction } from './jobActions';
 import { retentionLimits, retentionSource } from './retention';
-import { ErrorState, SkeletonChartCard, SkeletonPage, SkeletonStatCards, SkeletonTable, ColumnChart, type Column, ChartCard, ChartLegend, useConfirm, DeleteIcon, DetailsIcon, LogsIcon, RunAgainIcon, JOB_STATE_RELOAD_DELAY, useLiveReload, useAsync, PageHeader, Badge, DataTable, MonoPanel, StatCard, Select, ButtonGroup } from '@qodalis/console-kit';
+import { API_PAGE_SIZES, DEFAULT_PAGE_SIZE, Pagination, useClampPage, useQueryPaging, ErrorState, SkeletonChartCard, SkeletonPage, SkeletonStatCards, SkeletonTable, ColumnChart, type Column, ChartCard, ChartLegend, useConfirm, DeleteIcon, DetailsIcon, LogsIcon, RunAgainIcon, JOB_STATE_RELOAD_DELAY, useLiveReload, useAsync, PageHeader, Badge, DataTable, MonoPanel, StatCard, Select, ButtonGroup } from '@qodalis/console-kit';
 
 /** Runs in the duration chart and its stats. */
 const CHART_RUNS = 50;
@@ -47,11 +47,13 @@ export default function JobDetail() {
   const navigate = useNavigate();
   const { t, formatDate: formatDateTime, formatNumber, formatRelative } = useI18n();
   const { confirm, dialog } = useConfirm();
-  const [page, setPage] = useState(0);
+  // The runs' page and size live in the URL (`runpage`, `runsize`)
+  const paging = useQueryPaging({ prefix: 'run' });
+  const { page, pageSize, setPage } = paging;
   const [historyStatus, setHistoryStatus] = useState('');
-  const pageSize = 20;
-  const [logLines, setLogLines] = useState<string[]>([]);
-  const [logsLoading, setLogsLoading] = useState(false);
+  // The run whose log lines the panel shows, and the page of them (the panel is not a page of its own: kept here)
+  const [viewedRun, setViewedRun] = useState<string | null>(null);
+  const [logPaging, setLogPaging] = useState<{ page: number; size: number }>({ page: 0, size: DEFAULT_PAGE_SIZE });
   const [actionError, setActionError] = useState<string | null>(null);
   const [notice, setNotice] = useState<string | null>(null);
   const [deleting, setDeleting] = useState(false);
@@ -65,8 +67,16 @@ export default function JobDetail() {
 
   const { data: history, loading: historyLoading, error: historyError, refetch: refetchHistory, refresh: refreshHistory } = useAsync(
     () => getJobHistory(id!, { limit: pageSize, offset: page * pageSize, status: historyStatus || undefined }),
-    [id, page, historyStatus]
+    [id, page, pageSize, historyStatus]
   );
+
+  useClampPage(paging, history?.total);
+
+  const { data: logs, loading: logsLoading, error: logsError } = useAsync(
+    () => (viewedRun && id ? getJobRunLogs(id, viewedRun, { page: logPaging.page + 1, size: logPaging.size }) : Promise.resolve(null)),
+    [id, viewedRun, logPaging.page, logPaging.size],
+  );
+  useClampPage({ page: logPaging.page, pageSize: logPaging.size, setPage: next => setLogPaging(p => ({ ...p, page: next })) }, logs?.total);
 
   const { data: recent, loading: recentLoading, refetch: refetchRecent, refresh: refreshRecent } = useAsync(
     () => getJobHistory(id!, { limit: CHART_RUNS }),
@@ -158,7 +168,7 @@ export default function JobDetail() {
 
   /** The page shows one run fewer (or none of a status): step back when the page would be empty. */
   function afterDelete(removed: number) {
-    if (history && page > 0 && history.items.length <= removed) setPage(p => Math.max(0, p - 1));
+    if (history && page > 0 && history.items.length <= removed) setPage(page - 1);
     else refetchHistory();
     refetchRecent();
     refetchJob();
@@ -181,7 +191,7 @@ export default function JobDetail() {
     try {
       await deleteJobRun(id, execution.id);
       if (selectedRun === execution.id) setSelectedRun(null);
-      setLogLines([]);
+      setViewedRun(null);
       afterDelete(1);
     } catch (err) {
       setActionError(err instanceof Error ? err.message : t('jobs.actionFailed'));
@@ -209,7 +219,7 @@ export default function JobDetail() {
       const { deleted } = await deleteJobRuns(id, status);
       setNotice(t('jobs.deletedRuns', { count: deleted }));
       setSelectedRun(null);
-      setLogLines([]);
+      setViewedRun(null);
       setPage(0);
       refetchHistory();
       refetchRecent();
@@ -221,29 +231,18 @@ export default function JobDetail() {
     }
   }
 
-  // Only the last clicked execution may fill the log panel
-  const logsRequest = useRef(0);
-
-  async function handleViewLogs(execution: JobExecutionDto) {
-    if (!id) return;
-    const request = ++logsRequest.current;
-    setLogsLoading(true);
-    setLogLines([t('jobs.loadingLogsFor', { id: execution.id })]);
-    try {
-      const exec = await getJobExecution(id, execution.id);
-      if (request !== logsRequest.current) return;
-      if (exec.logs && exec.logs.length > 0) {
-        setLogLines(exec.logs.map(runLogLine));
-      } else {
-        setLogLines([t('jobs.noLogs')]);
-      }
-    } catch (err) {
-      if (request !== logsRequest.current) return;
-      setLogLines([t('jobs.logsError', { message: err instanceof Error ? err.message : t('jobs.unknownError') })]);
-    } finally {
-      if (request === logsRequest.current) setLogsLoading(false);
-    }
+  function handleViewLogs(execution: JobExecutionDto) {
+    setLogPaging(p => ({ ...p, page: 0 }));
+    setViewedRun(execution.id);
   }
+
+  const logLines = !viewedRun
+    ? [t('jobs.logsHint')]
+    : logsLoading
+      ? [t('common.loading')]
+      : logsError
+        ? [t('jobs.logsError', { message: logsError })]
+        : logs && logs.items.length > 0 ? logs.items.map(runLogLine) : [t('jobs.noLogs')];
 
   const durationColumns: Column[] = chartRuns.map(run => {
     const outcome = outcomeOf(run.status);
@@ -586,28 +585,7 @@ export default function JobDetail() {
                 keyExtractor={exec => exec.id}
                 onRowClick={handleViewLogs}
               />
-              {/* Pagination */}
-              {history.total > pageSize && (
-                <div className="flex items-center justify-between mt-3">
-                  <button
-                    onClick={() => setPage(p => Math.max(0, p - 1))}
-                    disabled={page === 0}
-                    className="px-3 py-1.5 text-xs bg-control hover:bg-control-hover text-text rounded-lg transition-colors disabled:opacity-40"
-                  >
-                    {t('jobs.previous')}
-                  </button>
-                  <span className="text-xs text-subtle">
-                    {t('jobs.pageOf', { page: page + 1, total: Math.ceil(history.total / pageSize) })}
-                  </span>
-                  <button
-                    onClick={() => setPage(p => p + 1)}
-                    disabled={(page + 1) * pageSize >= history.total}
-                    className="px-3 py-1.5 text-xs bg-control hover:bg-control-hover text-text rounded-lg transition-colors disabled:opacity-40"
-                  >
-                    {t('jobs.next')}
-                  </button>
-                </div>
-              )}
+              <Pagination page={page} pageSize={pageSize} total={history.total} onPage={setPage} onPageSize={paging.setPageSize} sizes={API_PAGE_SIZES} />
             </div>
           )}
         </div>
@@ -616,9 +594,19 @@ export default function JobDetail() {
         <div ref={logPanel}>
         <MonoPanel
           title={t('jobs.executionLogs')}
-          lines={logsLoading ? [t('common.loading')] : logLines.length > 0 ? logLines : [t('jobs.logsHint')]}
+          lines={logLines}
           maxLines={500}
         />
+        {viewedRun && logs && (
+          <Pagination
+            page={logPaging.page}
+            pageSize={logPaging.size}
+            total={logs.total}
+            onPage={next => setLogPaging(p => ({ ...p, page: next }))}
+            onPageSize={size => setLogPaging({ page: 0, size })}
+            sizes={API_PAGE_SIZES}
+          />
+        )}
         </div>
       </div>
       {dialog}

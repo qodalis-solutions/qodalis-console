@@ -33,8 +33,9 @@ function serve(answer: (path: string) => Response | Promise<Response> | undefine
 /** A request held until the test answers it. */
 function held() {
   let resolve!: (r: Response) => void;
-  const promise = new Promise<Response>(r => { resolve = r; });
-  return { promise, resolve };
+  const answer = new Promise<Response>(r => { resolve = r; });
+  // Each request gets its own copy, so several can read the one answer
+  return { get promise() { return answer.then(r => r.clone()); }, resolve };
 }
 
 beforeEach(() => {

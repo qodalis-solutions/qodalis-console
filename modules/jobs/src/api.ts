@@ -1,11 +1,55 @@
+import { fetchAllPages, pageOrSlice, type PagedAnswer } from '@qodalis/console-kit';
 import { ApiError, apiFetch } from './client';
-import type { JobDto, JobExecutionDto, JobHistoryResponse, JobRunDto, JobRunsResponse, JobStatsResponse } from './types';
+import { filterJobs, type JobStatusFilter } from './jobInsights';
+import type { JobDto, JobExecutionDto, JobHistoryResponse, JobLogEntry, JobRunDto, JobRunsResponse, JobStatsResponse } from './types';
 
 /** The jobs plugin's API, the same on the three servers. */
 export const API = '/api/v1/qcli/jobs';
 
-export function getJobs(): Promise<JobDto[]> {
-  return apiFetch<JobDto[]>('/api/v1/qcli/jobs');
+/** What the server's paged jobs list takes (`page` 1-based, `size` 1..100; the filters run before paging). */
+export interface JobsPageQuery {
+  page: number;
+  size: number;
+  /** Text in the job's id, name, description, group or a tag. */
+  q?: string;
+  /** The job state; omitted for `all`. */
+  status?: string;
+  /** Every tag must match. */
+  tags?: string[];
+  group?: string;
+}
+
+const isPaged = (answer: unknown): boolean => {
+  const a = answer as { items?: unknown; total?: unknown } | null;
+  return !!a && !Array.isArray(a) && Array.isArray(a.items) && typeof a.total === 'number';
+};
+
+/**
+ * One page of the jobs, by name (`GET /jobs?page=&size=&q=&status=&tag=&group=`). A server that does not page yet
+ * answers every job: they are filtered and cut to the page here.
+ */
+export async function getJobsPage(query: JobsPageQuery): Promise<PagedAnswer<JobDto>> {
+  const params = new URLSearchParams({ page: String(query.page), size: String(query.size) });
+  if (query.q?.trim()) params.set('q', query.q.trim());
+  if (query.status && query.status !== 'all') params.set('status', query.status);
+  query.tags?.forEach(tag => params.append('tag', tag));
+  if (query.group) params.set('group', query.group);
+  const answer = await apiFetch<unknown>(`/api/v1/qcli/jobs?${params}`);
+  if (!Array.isArray(answer)) return pageOrSlice<JobDto>(answer, query.page, query.size, (a: { jobs?: JobDto[] }) => a?.jobs ?? []);
+  const rows = filterJobs(answer as JobDto[], {
+    search: query.q ?? '', status: (query.status ?? 'all') as JobStatusFilter, group: query.group ?? '', tags: query.tags,
+  }).sort((a, b) => (a.name ?? a.id).toLowerCase().localeCompare((b.name ?? b.id).toLowerCase()));
+  return pageOrSlice<JobDto>(rows, query.page, query.size);
+}
+
+/** Every job (pages of 100), for the filters' choices, counts and the palette: the scheduler's jobs are few. */
+export function getAllJobs(): Promise<JobDto[]> {
+  return fetchAllPages(({ page, size }) => getJobsPage({ page, size }));
+}
+
+/** How many jobs there are: one row asked for, the server's `total` read. */
+export async function getJobsCount(): Promise<number> {
+  return (await getJobsPage({ page: 1, size: 1 })).total;
 }
 
 export function getJob(id: string): Promise<JobDto> {
@@ -130,6 +174,30 @@ export function getJobHistory(id: string, params: JobHistoryParams = {}, signal?
   if (params.status) query.set('status', params.status);
   const qs = query.toString();
   return apiFetch<JobHistoryResponse>(`/api/v1/qcli/jobs/${encodeURIComponent(id)}/history${qs ? `?${qs}` : ''}`, { signal });
+}
+
+export interface JobLogsQuery {
+  /** 1-based. */
+  page: number;
+  size: number;
+  /** Only lines of this level (the server compares case-insensitively). */
+  level?: string;
+}
+
+export interface JobLogsPage extends PagedAnswer<JobLogEntry> {
+  /** The run itself, from servers that do not page the lines yet (they answer the whole run). */
+  execution?: JobExecutionDto;
+}
+
+/** One page of a run's log lines, oldest first (`GET /jobs/{id}/history/{execId}?page=&size=&level=`). */
+export async function getJobRunLogs(id: string, execId: string, query: JobLogsQuery, signal?: AbortSignal): Promise<JobLogsPage> {
+  const params = new URLSearchParams({ page: String(query.page), size: String(query.size) });
+  if (query.level) params.set('level', query.level);
+  const answer = await apiFetch<unknown>(`/api/v1/qcli/jobs/${encodeURIComponent(id)}/history/${encodeURIComponent(execId)}?${params}`, { signal });
+  const level = query.level?.toLowerCase();
+  const paged = pageOrSlice<JobLogEntry>(answer, query.page, query.size, (run: Partial<JobExecutionDto> | null) =>
+    (run?.logs ?? []).filter(line => !level || String(line.level ?? '').toLowerCase() === level));
+  return isPaged(answer) ? paged : { ...paged, execution: (answer ?? undefined) as JobExecutionDto | undefined };
 }
 
 export function getJobExecution(id: string, execId: string, signal?: AbortSignal): Promise<JobExecutionDto> {

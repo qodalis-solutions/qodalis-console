@@ -10,7 +10,7 @@ import {
   useConsole,
   useLiveReload,
 } from '@qodalis/console-kit';
-import { getJobs } from './api';
+import { getJobsCount } from './api';
 import { useI18n } from './i18n';
 import { OUTCOMES, OUTCOME_COLORS } from './jobInsights';
 import { useBoundFetch } from './overview';
@@ -20,13 +20,14 @@ import { useJobInsights } from './useJobInsights';
 export function ActiveJobsCard() {
   useBoundFetch();
   const { t, formatNumber } = useI18n();
-  const { data: jobs, loading, refresh } = useAsync(getJobs, []);
+  // Only the number: one row asked for, the server's total read
+  const { data: count, loading, refresh } = useAsync(getJobsCount, []);
   useLiveReload('job:*', refresh);
-  if (loading && !jobs) return <SkeletonStatCard label={t('overview.activeJobs')} />;
+  if (loading && count === null) return <SkeletonStatCard label={t('overview.activeJobs')} />;
   return (
     <StatCard
       label={t('overview.activeJobs')}
-      value={jobs ? formatNumber(jobs.length) : '—'}
+      value={count !== null ? formatNumber(count) : '—'}
       sub={t('overview.registeredJobs')}
     />
   );

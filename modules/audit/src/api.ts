@@ -1,4 +1,5 @@
-import type { ExtensionApi } from '@qodalis/console-kit';
+import { pageOrSlice, type ExtensionApi, type PagedAnswer } from '@qodalis/console-kit';
+import { matchesAuditText } from './auditInsights';
 import type { AuditEntryDto } from './types';
 
 /** The audit log's API, the same on the three servers. */
@@ -26,6 +27,38 @@ export function getAudit(api: ExtensionApi, query: AuditQuery = {}): Promise<Aud
   }
   const qs = params.toString();
   return api.get<AuditEntryDto[]>(`${API}${qs ? `?${qs}` : ''}`);
+}
+
+export interface AuditPageQuery extends Omit<AuditQuery, 'limit' | 'offset'> {
+  /** 1-based. */
+  page: number;
+  /** 1..100. */
+  size: number;
+  /** Text in the entry's event, users, target, details or values. */
+  q?: string;
+}
+
+/** The most entries an old (unpaged) server answers at once. */
+const UNPAGED_LIMIT = 1000;
+
+/**
+ * One page of the audit log, newest first, with the number of entries the filters match (`GET /audit?page=&size=&q=`).
+ * A server that does not page yet answers a plain list (`limit` asks for the most it gives): the text search, the
+ * time bounds and the page are applied here.
+ */
+export async function getAuditPage(api: ExtensionApi, query: AuditPageQuery): Promise<PagedAnswer<AuditEntryDto>> {
+  const { page, size, q, from, to, ...exact } = query;
+  const params = new URLSearchParams();
+  for (const [key, value] of Object.entries({ ...exact, q, from, to, page, size, limit: UNPAGED_LIMIT })) {
+    if (value !== undefined && value !== '') params.set(key, String(value).trim());
+  }
+  const answer = await api.get<unknown>(`${API}?${params}`);
+  if (!Array.isArray(answer)) return pageOrSlice<AuditEntryDto>(answer, page, size, (a: { entries?: AuditEntryDto[] }) => a?.entries ?? []);
+  const start = from ? Date.parse(from) : null;
+  const end = to ? Date.parse(to) : null;
+  const rows = (answer as AuditEntryDto[]).filter(e =>
+    (start === null || e.timestamp >= start) && (end === null || e.timestamp < end) && (!q || matchesAuditText(e, q)));
+  return pageOrSlice<AuditEntryDto>(rows, page, size);
 }
 
 /** A property bag as short `key=value` pairs (objects as JSON). */

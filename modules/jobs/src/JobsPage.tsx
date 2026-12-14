@@ -1,7 +1,7 @@
 import { useEffect, useMemo, useState } from 'react';
 import { Link } from './Link';
 import { useNavigate, useSearchParams } from './router';
-import { getJobs, triggerJob, pauseJob, resumeJob, stopJob, cancelJob, deleteJobRun, offers, formatSpan } from './api';
+import { getAllJobs, getJobsPage, type JobsPageQuery, triggerJob, pauseJob, resumeJob, stopJob, cancelJob, deleteJobRun, offers, formatSpan } from './api';
 import type { JobDto, JobRunDto } from './types';
 import { useI18n } from './i18n';
 import { JOB_STATUSES, JOB_TRIGGER_TYPES } from './messages';
@@ -22,7 +22,7 @@ import { tagStyle } from '@qodalis/console-kit';
 import { findPruneJob } from './retention';
 import { JOBS_TABS, activeFilterCount, parseJobsTab, runsPageQuery, statsJobsQuery, wideScreen } from './jobsView';
 import { useRunsPage } from './useRunsPage';
-import { EmptyState, ErrorState, errorText, Skeleton, SkeletonGroup, SkeletonChartCard, SkeletonStatCards, SkeletonTable, usePaging, MultiSelect, Select, DeleteIcon, DetailsIcon, RunAgainIcon, useConfirm, clampPage, JOB_STATE_RELOAD_DELAY, useLiveReload, useAsync, useConsole, PageHeader, Badge, DataTable, StatCard, ButtonGroup, Pagination } from '@qodalis/console-kit';
+import { EmptyState, ErrorState, errorText, Skeleton, SkeletonGroup, SkeletonChartCard, SkeletonStatCards, SkeletonTable, usePaging, useQueryPaging, useClampPage, API_PAGE_SIZES, MultiSelect, Select, DeleteIcon, DetailsIcon, RunAgainIcon, useConfirm, clampPage, JOB_STATE_RELOAD_DELAY, useLiveReload, useAsync, useConsole, PageHeader, Badge, DataTable, StatCard, ButtonGroup, Pagination } from '@qodalis/console-kit';
 import { useStoredState } from '@qodalis/console-kit';
 import type { RunSummary } from './runDetails';
 import { ColumnChart, type Column, ChartCard, ChartLegend, spreadTicks } from '@qodalis/console-kit';
@@ -60,6 +60,29 @@ const OUTCOME_VARIANT: Record<Outcome, 'success' | 'error' | 'neutral' | 'info'>
   running: 'info',
 };
 
+/** Typing in the search asks the server once it pauses. */
+const SEARCH_DELAY = 300;
+/** The filters that start the list over from its first page. */
+const FILTER_PARAMS = ['q', 'status', 'group', 'tag'];
+
+const KEY_SEPARATOR = '\u0000';
+
+/** The request a key of the jobs table stands for (search, status, tags, group, page, size). */
+function pageQueryOf(key: string): JobsPageQuery {
+  const [q, status, tagKey, group, page, size] = key.split(KEY_SEPARATOR);
+  return { q, status, tags: tagKey ? tagKey.split('\n') : [], group, page: Number(page), size: Number(size) };
+}
+
+/** Waits for `value` to stop changing. */
+function useSettled<T>(value: T, delay: number): T {
+  const [settled, setSettled] = useState(value);
+  useEffect(() => {
+    const timer = setTimeout(() => setSettled(value), delay);
+    return () => clearTimeout(timer);
+  }, [value, delay]);
+  return settled;
+}
+
 const isRange = (value: string | null): value is RunRange => RUN_RANGES.includes(value as RunRange);
 const isStatusFilter = (value: string | null): value is JobStatusFilter => JOB_STATUS_FILTERS.includes(value as JobStatusFilter);
 const isOutcome = (value: string | null): value is Outcome => OUTCOMES.includes(value as Outcome);
@@ -68,7 +91,8 @@ export default function JobsPage() {
   const navigate = useNavigate();
   const { t, formatDate, formatRelative, formatNumber } = useI18n();
   const { confirm, dialog } = useConfirm();
-  const { data, loading, error, refetch, refresh } = useAsync(getJobs, []);
+  // Every job, for the filters' choices, the counts and the run queries; the table asks the server for its page below
+  const { data, error: allError, refetch: refetchAll, refresh: refreshAll } = useAsync(getAllJobs, []);
   const [jobs, setJobs] = useState<JobDto[]>([]);
   const [actionError, setActionError] = useState<string | null>(null);
   const [notice, setNotice] = useState<string | null>(null);
@@ -98,6 +122,8 @@ export default function JobsPage() {
       else next.delete(name);
       // A picked column belongs to the range it was picked in
       if (name === 'range') next.delete('at');
+      // A new filter starts the list over
+      if (FILTER_PARAMS.includes(name)) next.delete('page');
       return next;
     }, { replace: true });
   };
@@ -106,6 +132,7 @@ export default function JobsPage() {
     const next = new URLSearchParams(prev);
     next.delete('tag');
     picked.forEach(tag => next.append('tag', tag));
+    next.delete('page');
     return next;
   }, { replace: true });
   // Open or folded, remembered per viewer; folded by default on small screens
@@ -113,7 +140,7 @@ export default function JobsPage() {
   const filtersSet = !!search || status !== 'all' || !!group || selectedTags.length > 0;
   const clearFilters = () => setParams(prev => {
     const next = new URLSearchParams(prev);
-    ['q', 'status', 'group', 'tag'].forEach(name => next.delete(name));
+    [...FILTER_PARAMS, 'page'].forEach(name => next.delete(name));
     return next;
   }, { replace: true });
 
@@ -135,8 +162,20 @@ export default function JobsPage() {
     });
     return unsub;
   }, [subscribe]);
+  // The table's page: the server filters and pages by name; page and size are kept in the URL
+  const jobsPaging = useQueryPaging();
+  const settledSearch = useSettled(search, SEARCH_DELAY);
+  // The request is read back from its key, so the hook's closure holds one string
+  const pageKey = [settledSearch, status, tagKey, group, jobsPaging.page + 1, jobsPaging.pageSize].join(KEY_SEPARATOR);
+  const { data: jobsList, loading, error: pageError, refetch: refetchPage, refresh: refreshPage } = useAsync(
+    () => getJobsPage(pageQueryOf(pageKey)),
+    [pageKey],
+  );
+  useClampPage(jobsPaging, jobsList?.total);
+  const error = pageError ?? allError;
+  const refetch = () => { refetchAll(); refetchPage(); };
   // Any job event can change the list (next run, current run, options); the runs and stats reload themselves
-  useLiveReload('job:*', refresh, { delay: JOB_STATE_RELOAD_DELAY });
+  useLiveReload('job:*', () => { refreshAll(); refreshPage(); }, { delay: JOB_STATE_RELOAD_DELAY });
 
   const runsResult = useJobRuns(ALL_JOBS, range);
   const runsReady = runsResult.state === 'ready' ? runsResult : null;
@@ -189,8 +228,7 @@ export default function JobsPage() {
     return time >= selectedBucket.start && time < selectedBucket.end;
   });
 
-  // Both lists are paged; a new filter or range goes back to the first page
-  const jobsPaging = usePaging('qcli_admin_jobs_page_size', [search, status, group, tagKey].join('\n'));
+  // The run list is paged too; a new filter or range goes back to its first page
   const runsPaging = usePaging('qcli_admin_job_runs_page_size', [search, status, group, tagKey, range, outcome ?? '', windowStart ?? ''].join('\n'));
   // The server pages the run list when it can answer the view's query; otherwise the loaded runs are paged here
   const runsQuery = runsReady
@@ -202,7 +240,9 @@ export default function JobsPage() {
   // Runs deleted under the last page: step back onto the new last one
   const lastRunsPage = serverRuns ? clampPage(runsPaging.page, serverRuns.total, runsPaging.pageSize) : runsPaging.page;
   if (lastRunsPage !== runsPaging.page) runsPaging.setPage(lastRunsPage);
-  const jobsPage = clampPage(jobsPaging.page, filteredJobs.length, jobsPaging.pageSize);
+  // The rows of the page, with the status the live events brought since they were loaded
+  const liveJobs = useMemo(() => new Map(jobs.map(j => [j.id, j])), [jobs]);
+  const pageJobs = useMemo(() => (jobsList?.items ?? []).map(j => liveJobs.get(j.id) ?? j), [jobsList, liveJobs]);
 
   function handleAction(e: React.MouseEvent, jobId: string, action: JobAction) {
     e.stopPropagation();
@@ -652,15 +692,15 @@ export default function JobsPage() {
             >
               {name === 'jobs' ? t('nav.jobs') : t('jobs.recentRuns')}{' '}
               <span className="text-xs tabular-nums text-subtle">
-                {name === 'jobs' ? formatNumber(filteredJobs.length) : runsTotal !== null ? formatNumber(runsTotal) : ''}
+                {name === 'jobs' ? (jobsList ? formatNumber(jobsList.total) : '') : runsTotal !== null ? formatNumber(runsTotal) : ''}
               </span>
             </button>
           ))}
         </div>
 
-        {tab === 'jobs' && loading && !data && <SkeletonTable rows={6} columns={columns.length} label={t('jobs.loadingJobs')} />}
-        {tab === 'jobs' && data && (
-          filteredJobs.length === 0 && jobs.length > 0 ? (
+        {tab === 'jobs' && loading && !jobsList && <SkeletonTable rows={6} columns={columns.length} label={t('jobs.loadingJobs')} />}
+        {tab === 'jobs' && jobsList && (
+          jobsList.total === 0 && filtersSet ? (
             <EmptyState
               className="bg-surface border border-border rounded-xl"
               message={t('jobs.noMatches')}
@@ -670,17 +710,17 @@ export default function JobsPage() {
             <div>
               <DataTable
                 columns={columns}
-                data={filteredJobs}
-                page={{ index: jobsPage, size: jobsPaging.pageSize }}
+                data={pageJobs}
                 keyExtractor={job => job.id}
                 onRowClick={job => navigate(`/${job.id}`)}
               />
               <Pagination
-                page={jobsPage}
+                page={jobsPaging.page}
                 pageSize={jobsPaging.pageSize}
-                total={filteredJobs.length}
+                total={jobsList.total}
                 onPage={jobsPaging.setPage}
                 onPageSize={jobsPaging.setPageSize}
+                sizes={API_PAGE_SIZES}
               />
             </div>
           )
