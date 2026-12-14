@@ -166,7 +166,7 @@ function RegistryDialog({ target, onClose, onSaved }: { target: Target; onClose:
           {t('docker.reg.password')}
           <input type="password" value={password} onChange={e => setPassword(e.target.value)} placeholder={editing ? t('docker.reg.passwordKeep') : undefined} className={INPUT} autoComplete="new-password" required={!editing} />
         </label>
-        {error && <p role="alert" className="text-xs text-danger break-words">{error}</p>}
+        {error && <p role="alert" className="text-xs text-error break-words">{error}</p>}
       </form>
     </Modal>
   );
