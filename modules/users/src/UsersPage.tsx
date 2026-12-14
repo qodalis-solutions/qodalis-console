@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react';
 import { PageHeader, useApi, useAsync, useConsole, useLiveReload, useQueryParams } from '@qodalis/console-kit';
-import { getAuthMode, getCurrentSession, getAllGroups, getAllSessions, getAllUsers } from './api';
+import { getAuthMode, getCurrentSession, getAllGroups, getAllSessions, getAllUsers, getUsersStats } from './api';
+import { statsFromServer, userStats } from './stats';
 import { useI18n } from './i18n';
 import UsersTab from './UsersTab';
 import GroupsTab from './GroupsTab';
@@ -25,15 +26,20 @@ export default function UsersPage() {
   const [params, setParams] = useQueryParams();
   const [server, setServer] = useState<ServerState>({ usersReadOnly: false, groupsReadOnly: false });
   const canReadSessions = hasPermission('sessions:read');
-  // Every user, group and session once (pages of 100) for the statistics, the groups' member counts and the user dialog's
-  // checklist; the lists themselves are paged by each tab. Groups and sessions are optional (a card less when they fail)
+  // The figures come from `GET /users/stats` (counts, no rows); a server without it gets every user, group and session
+  // counted here (pages of 100). The groups are loaded in full for the user dialog's checklist and the group filter.
   const source = useAsync(async (): Promise<UsersData> => {
+    const stats = await getUsersStats(api);
+    if (stats) {
+      const groups = await getAllGroups(api).catch(() => null);
+      return { stats: statsFromServer(stats, canReadSessions), groups, users: null };
+    }
     const [users, groups, sessions] = await Promise.all([
       getAllUsers(api),
       getAllGroups(api).catch(() => null),
       canReadSessions ? getAllSessions(api).catch(() => null) : Promise.resolve(null),
     ]);
-    return { users, groups, sessions, at: Date.now() };
+    return { stats: userStats(users, groups, sessions, Date.now()), groups, users };
   }, [api, canReadSessions]);
   useLiveReload(['user:*', 'group:*', 'session:*'], source.refresh);
 

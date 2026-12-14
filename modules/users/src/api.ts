@@ -18,6 +18,8 @@ export interface User {
 
 export interface Group {
   id: string;
+  /** How many users are in the group (`GET /groups` answers it; older servers do not). */
+  memberCount?: number;
   name: string;
   description?: string;
   permissions: string[];
@@ -204,3 +206,29 @@ export function errorMessage(err: unknown): string {
 
 /** 501: the host application manages it (read-only users or groups, external sign-in). */
 export const isManagedByHost = (err: unknown) => err instanceof ApiError && err.status === 501;
+
+/** The counts of the users page, from `GET /users/stats`. */
+export interface ServerUserStats {
+  users: number;
+  disabled: number;
+  activeLast7Days: number;
+  neverSignedIn: number;
+  newLast30Days: number;
+  mustChangePassword: number;
+  groups: number;
+  customGroups: number;
+  /** Live sessions; absent without `sessions:read`. */
+  sessions?: number;
+  usersWithSessions?: number;
+}
+
+/** The users page's figures in one request; null when the server has no `/users/stats` (older servers: count the rows instead). */
+export async function getUsersStats(api: ExtensionApi): Promise<ServerUserStats | null> {
+  try {
+    const s = await api.get<ServerUserStats>(`${USERS}/stats`);
+    return s && typeof s.users === 'number' ? s : null;
+  } catch (err) {
+    if (err instanceof ApiError && (err.status === 404 || err.status === 405)) return null;
+    throw err;
+  }
+}
