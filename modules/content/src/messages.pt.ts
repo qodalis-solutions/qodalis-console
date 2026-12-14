@@ -142,7 +142,7 @@ const pt: Record<string, string> = {
   'sources.loadFailed': 'Não foi possível carregar as fontes',
   'sources.name': 'Nome',
   'sources.id': 'Id',
-  'sources.idHint': 'Opcional; gerado a partir do nome se estiver vazio',
+  'sources.idHint': 'Opcional; gerado se estiver vazio',
   'sources.feedUrl': 'Endereço do feed',
   'sources.state': 'Estado',
   'sources.enabled': 'Ativada',

@@ -142,7 +142,7 @@ const ko: Record<string, string> = {
   'sources.loadFailed': '소스를 불러올 수 없습니다',
   'sources.name': '이름',
   'sources.id': 'ID',
-  'sources.idHint': '선택 사항, 비워 두면 이름으로 만들어집니다',
+  'sources.idHint': '선택 사항, 비워 두면 자동으로 생성됩니다',
   'sources.feedUrl': '피드 주소',
   'sources.state': '상태',
   'sources.enabled': '사용',

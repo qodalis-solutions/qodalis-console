@@ -142,7 +142,7 @@ const ru: Record<string, string> = {
   'sources.loadFailed': 'Не удалось загрузить источники',
   'sources.name': 'Название',
   'sources.id': 'Id',
-  'sources.idHint': 'Необязательно; если пусто, создаётся из названия',
+  'sources.idHint': 'Необязательно; если пусто, создаётся автоматически',
   'sources.feedUrl': 'Адрес ленты',
   'sources.state': 'Состояние',
   'sources.enabled': 'Включён',

@@ -45,7 +45,7 @@ function DataTableContent<T>({ columns, data, onRowClick, keyExtractor, defaultS
   }
 
   return (
-    <div className={plain ? 'overflow-x-auto' : 'bg-surface border border-border rounded-xl overflow-x-auto'}>
+    <div className={plain ? 'relative overflow-x-auto' : 'relative bg-surface border border-border rounded-xl overflow-x-auto'}>
       <table className="w-full text-sm">
         <thead>
           <tr className="border-b border-border/75">
