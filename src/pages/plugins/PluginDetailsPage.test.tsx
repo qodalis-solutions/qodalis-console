@@ -92,7 +92,7 @@ function stubServer(override?: Handler) {
     if (answer) return answer;
     if (url.endsWith('/plugins/installed')) return json(PACKAGES);
     if (url.endsWith('/plugins')) return json(MODULES);
-    if (url.endsWith('/commands')) return json(COMMANDS);
+    if (url.split('?')[0].endsWith('/commands')) return json(COMMANDS);
     if (url.endsWith('/config')) return json(CONFIG);
     return json({ error: 'not found' }, 404);
   }));
@@ -172,7 +172,7 @@ describe('PluginDetailsPage of a command module', () => {
   });
 
   it('hides the permissions column when no command declares any', async () => {
-    stubServer(url => (url.endsWith('/commands') ? json([{ command: 'weather', description: '', module: 'weather' }]) : undefined));
+    stubServer(url => (url.split('?')[0].endsWith('/commands') ? json([{ command: 'weather', description: '', module: 'weather' }]) : undefined));
     renderAt('/plugins/weather');
     await within(await sectionOf('Commands')).findByRole('link', { name: 'weather' });
     expect(screen.queryByText('Permissions')).toBeNull();
@@ -266,7 +266,7 @@ describe('PluginDetailsPage loading, errors and not found', () => {
     vi.stubGlobal('fetch', vi.fn((input: RequestInfo | URL) => new Promise<Response>(resolve => {
       const url = String(input);
       answers.push(() => resolve(url.endsWith('/plugins/installed') ? json(PACKAGES) : url.endsWith('/plugins') ? json(MODULES)
-        : url.endsWith('/commands') ? json(COMMANDS) : json(CONFIG)));
+        : url.split('?')[0].endsWith('/commands') ? json(COMMANDS) : json(CONFIG)));
     })));
     renderAt('/plugins/weather');
     expect(screen.getByRole('status').textContent).toContain('Loading plugin…');
@@ -297,7 +297,7 @@ describe('PluginDetailsPage loading, errors and not found', () => {
   });
 
   it('shows the commands failure in their section only', async () => {
-    stubServer(url => (url.endsWith('/commands') ? json({ error: 'commands unavailable' }, 500) : undefined));
+    stubServer(url => (url.split('?')[0].endsWith('/commands') ? json({ error: 'commands unavailable' }, 500) : undefined));
     renderAt('/plugins/weather');
     expect((await within(await sectionOf('Commands')).findByRole('alert')).textContent).toContain('commands unavailable');
     expect(screen.getByRole('heading', { name: 'Weather', level: 2 })).toBeTruthy();
@@ -336,7 +336,7 @@ describe('PluginDetailsPage long lists', () => {
   const PERMS = ['weather:read', 'weather:live', 'weather:alerts', 'weather:history', 'weather:admin'];
 
   it("shows three sub-commands and permissions per command, the others in a dialog", async () => {
-    stubServer(url => url.endsWith('/commands')
+    stubServer(url => url.split('?')[0].endsWith('/commands')
       ? json([{ command: 'weather', description: 'Shows the weather', module: 'weather', requiredPermissions: PERMS, processors: SUBS.map(command => ({ command, description: '' })) }])
       : undefined);
     renderAt('/plugins/weather');
@@ -686,5 +686,61 @@ describe('PluginDetailsPage: failed refreshes keep what was loaded', () => {
     await waitFor(() => expect(screen.getAllByText(/boom/).length).toBeGreaterThan(0));
     expect((screen.getByDisplayValue('Paris') as HTMLInputElement).value).toBe('Paris');
     expect(screen.getByRole('heading', { name: 'Weather' })).toBeTruthy();
+  });
+});
+
+describe('PluginDetailsPage commands pagination', () => {
+  const own = (count: number) => Array.from({ length: count }, (_, i) => ({ command: `w${String(i).padStart(3, '0')}`, description: 'd', module: 'weather' }));
+  /** A server that pages (every command over pages of 100) or, with `paged` false, answers the whole list. */
+  const serve = (commands: unknown[], paged = true) => stubServer((url) => {
+    const [path, query = ''] = url.split('?');
+    if (!path.endsWith('/commands')) return undefined;
+    const params = new URLSearchParams(query);
+    if (!paged || !params.get('page')) return json(commands);
+    const page = Number(params.get('page'));
+    const size = Number(params.get('size'));
+    return json({ items: commands.slice((page - 1) * size, page * size), total: commands.length });
+  });
+  const shown = () => screen.queryAllByRole('link', { name: /^w\d{3}$/ }).length;
+
+  it('loads every command over pages of 100, then pages the module’s own in the URL', async () => {
+    const calls = serve([...own(120), { command: 'echo', description: '', module: 'demo' }]);
+    renderAt('/plugins/weather');
+    await screen.findByRole('link', { name: 'w000' });
+    expect(shown()).toBe(20);
+    expect(calls.filter(c => c.includes('/commands?page=')).map(c => c.split('?')[1])).toEqual(['page=1&size=100', 'page=2&size=100']);
+
+    fireEvent.click(screen.getByRole('button', { name: 'Next' }));
+    await waitFor(() => expect(location()).toBe('/plugins/weather?cmdpage=2'));
+    expect(await screen.findByRole('link', { name: 'w020' })).toBeTruthy();
+    expect(screen.queryByRole('link', { name: 'w000' })).toBeNull();
+
+    fireEvent.click(screen.getByRole('combobox', { name: /rows per page/i }));
+    fireEvent.click(await screen.findByRole('option', { name: '50' }));
+    await waitFor(() => expect(location()).toBe('/plugins/weather?cmdsize=50'));
+    await waitFor(() => expect(shown()).toBe(50));
+  });
+
+  it('moves back when the page is past the end', async () => {
+    serve(own(45));
+    renderAt('/plugins/weather?cmdpage=9');
+    await waitFor(() => expect(location()).toBe('/plugins/weather?cmdpage=3'));
+    expect(await screen.findByRole('link', { name: 'w044' })).toBeTruthy();
+    expect(shown()).toBe(5);
+  });
+
+  it('takes an old server’s plain list', async () => {
+    serve(own(45), false);
+    renderAt('/plugins/weather');
+    await screen.findByRole('link', { name: 'w000' });
+    expect(shown()).toBe(20);
+    expect(screen.getByRole('navigation', { name: 'Pages' })).toBeTruthy();
+  });
+
+  it('shows no pager when everything fits', async () => {
+    serve(own(5));
+    renderAt('/plugins/weather');
+    await screen.findByRole('link', { name: 'w004' });
+    expect(screen.queryByRole('navigation', { name: 'Pages' })).toBeNull();
   });
 });

@@ -35,6 +35,8 @@ let notes: Note[];
 let permissions: string[];
 let requests: Array<{ method: string; url: string }>;
 let available: boolean;
+/** The fake server pages like the Node server; false: an older server that ignores `page` and answers every notification. */
+let pages: boolean;
 
 beforeEach(() => {
   localStorage.clear();
@@ -42,6 +44,7 @@ beforeEach(() => {
   setToken('tok');
   FakeWebSocket.install();
   available = true;
+  pages = true;
   permissions = ['*'];
   requests = [];
   notes = [
@@ -67,6 +70,11 @@ beforeEach(() => {
         if (params.get('unread') === 'true') items = items.filter(n => !n.read);
         if (params.get('severity')) items = items.filter(n => n.severity === params.get('severity'));
         if (params.get('limit')) items = items.slice(0, Number(params.get('limit')));
+        if (pages && params.get('page')) {
+          const page = Number(params.get('page'));
+          const size = Number(params.get('size'));
+          return json({ items: items.slice((page - 1) * size, page * size), total: items.length, unreadCount: unread() });
+        }
         return json({ items, unreadCount: unread() });
       }
       case '/api/v1/qcli/notifications/read-all':
@@ -263,5 +271,71 @@ describe('NotificationsPage', () => {
     renderApp('/notifications');
     expect(await screen.findByText('Could not load the notifications')).toBeTruthy();
     expect(screen.getByText(/database down/)).toBeTruthy();
+  });
+
+  describe('pagination', () => {
+    const many = (count: number) => Array.from({ length: count }, (_, i) => note(`m${String(i).padStart(2, '0')}`, { severity: i % 2 ? 'warning' : 'error' }));
+    const lastPage = () => new URLSearchParams(requests.filter(r => r.url.startsWith('/api/v1/qcli/notifications?')).at(-1)!.url.split('?')[1]);
+
+    it('asks for page 1 of 20, moves to page 2 (kept in the URL) and starts again when the size changes', async () => {
+      notes = many(45);
+      renderApp('/notifications');
+      expect(await screen.findAllByTestId('notification-card')).toHaveLength(20);
+      const first = requests.find(r => r.url.includes('page=1'))!;
+      expect(first.url).toContain('size=20');
+
+      fireEvent.click(screen.getByRole('button', { name: 'Next' }));
+      await waitFor(() => expect(location()).toBe('/notifications?page=2'));
+      await waitFor(() => expect(screen.getAllByTestId('notification-card')[0].textContent).toContain('Title m20'));
+      expect(lastPage().get('page')).toBe('2');
+
+      fireEvent.click(screen.getByRole('combobox', { name: /rows per page/i }));
+      fireEvent.click(await screen.findByRole('option', { name: '50' }));
+      await waitFor(() => expect(location()).toBe('/notifications?size=50'));
+      await waitFor(() => expect(screen.getAllByTestId('notification-card')).toHaveLength(45));
+      expect(lastPage().get('size')).toBe('50');
+      expect(lastPage().get('page')).toBe('1');
+    });
+
+    it('sends a filter to the server and goes back to the first page', async () => {
+      notes = many(45);
+      renderApp('/notifications?page=2');
+      await waitFor(() => expect(screen.getAllByTestId('notification-card')[0].textContent).toContain('Title m20'));
+      fireEvent.click(screen.getByRole('button', { name: 'Warning' }));
+      await waitFor(() => expect(location()).toBe('/notifications?severity=warning'));
+      expect(lastPage().get('severity')).toBe('warning');
+      expect(lastPage().get('page')).toBe('1');
+      await waitFor(() => expect(screen.getAllByTestId('notification-card')).toHaveLength(20));
+    });
+
+    it('moves back when the page is past the end', async () => {
+      notes = many(45);
+      renderApp('/notifications?page=9');
+      await waitFor(() => expect(location()).toBe('/notifications?page=3'));
+      await waitFor(() => expect(screen.getAllByTestId('notification-card')).toHaveLength(5));
+    });
+
+    it("pages an old server's whole answer in the browser", async () => {
+      pages = false;
+      notes = many(45);
+      renderApp('/notifications');
+      expect(await screen.findAllByTestId('notification-card')).toHaveLength(20);
+      fireEvent.click(screen.getByRole('button', { name: 'Next' }));
+      await waitFor(() => expect(screen.getAllByTestId('notification-card')[0].textContent).toContain('Title m20'));
+      expect(screen.getByText(/21.+40.+45/)).toBeTruthy();
+    });
+
+    it('shows no pager when everything fits', async () => {
+      renderApp('/notifications');
+      expect(await screen.findAllByTestId('notification-card')).toHaveLength(3);
+      expect(screen.queryByRole('navigation', { name: 'Pages' })).toBeNull();
+    });
+
+    it('shows the pager when it does not fit', async () => {
+      notes = many(45);
+      renderApp('/notifications');
+      await screen.findAllByTestId('notification-card');
+      expect(screen.getByRole('navigation', { name: 'Pages' })).toBeTruthy();
+    });
   });
 });
