@@ -134,6 +134,42 @@ describe('NewTokenModal', () => {
     expect(createButton(dialog).disabled).toBe(true);
   });
 
+  it('Create is disabled while the form is invalid and says why', async () => {
+    stubServer();
+    const dialog = await renderModal();
+    expect(createButton(dialog).disabled).toBe(true);
+    expect(within(dialog).getByTestId('submit-reason').textContent).toBe('Fill in: Name');
+    fireEvent.change(within(dialog).getByLabelText('Name'), { target: { value: 'bad/name' } });
+    fireEvent.blur(within(dialog).getByLabelText('Name'));
+    expect(createButton(dialog).disabled).toBe(true);
+    expect(within(dialog).getByTestId('submit-reason').textContent).toBe('Fix: Name');
+    expect(within(dialog).getByLabelText('Name').getAttribute('aria-invalid')).toBe('true');
+    fireEvent.change(within(dialog).getByLabelText('Name'), { target: { value: 'ci' } });
+    fireEvent.change(within(dialog).getByLabelText('Expires in (days)'), { target: { value: '400' } });
+    expect(createButton(dialog).disabled).toBe(true);
+    expect(within(dialog).getByTestId('submit-reason').textContent).toBe('Fix: Expires in (days)');
+    fireEvent.change(within(dialog).getByLabelText('Expires in (days)'), { target: { value: '' } });
+    expect(within(dialog).getByTestId('submit-reason').textContent).toBe('Fill in: Expires in (days)');
+    fireEvent.change(within(dialog).getByLabelText('Expires in (days)'), { target: { value: '30' } });
+    expect(createButton(dialog).disabled).toBe(false);
+  });
+
+  it('shows a server refusal of a field under it, and other failures in a banner', async () => {
+    stubServer();
+    const base = server;
+    let reply: Response = json({ error: 'name already taken', field: 'name' }, 409);
+    server = (input, init) => (String(input) === '/api/v1/qcli/tokens' && init?.method === 'POST' ? reply : base(input, init));
+    const dialog = await renderModal();
+    fireEvent.change(within(dialog).getByLabelText('Name'), { target: { value: 'ci' } });
+    fireEvent.click(createButton(dialog));
+    const message = await within(dialog).findByText('name already taken');
+    expect(within(dialog).getByLabelText('Name').getAttribute('aria-describedby')).toBe(message.id);
+    reply = json({ error: 'boom' }, 500);
+    fireEvent.change(within(dialog).getByLabelText('Name'), { target: { value: 'ci2' } });
+    fireEvent.click(createButton(dialog));
+    expect(await within(dialog).findByText('The token could not be created: boom')).toBeTruthy();
+  });
+
   it('falls back to the other field when /permissions fails', async () => {
     const posted = stubServer(404);
     const dialog = await renderModal();

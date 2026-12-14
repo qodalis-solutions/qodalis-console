@@ -1,8 +1,7 @@
-import { useState, type FormEvent } from 'react';
-import { Modal, useApi } from '@qodalis/console-kit';
-import { createUser, errorMessage, setPassword, updateUser, type Group, type User } from './api';
+import { FormDialog, FormField, email as emailRule, required, useApi, useForm } from '@qodalis/console-kit';
+import { createUser, setPassword, updateUser, type Group, type User } from './api';
 import { useI18n } from './i18n';
-import { BUTTON, ERROR, INPUT, LABEL, PRIMARY_BUTTON } from './ui';
+import { INPUT, LABEL } from './ui';
 
 interface Props {
   /** The user to edit, or `new` to create one (the page mounts the dialog while open, keyed by it). */
@@ -23,103 +22,83 @@ export default function UserModal({ target, groups, passwords, onClose, onSaved 
   const api = useApi();
   const creating = target === 'new';
   const existing = target === 'new' ? null : target;
-  const [name, setName] = useState(existing?.name ?? '');
-  const [email, setEmail] = useState(existing?.email ?? '');
-  const [chosen, setChosen] = useState<ReadonlySet<string>>(() => new Set(existing?.groups ?? []));
-  const [disabled, setDisabled] = useState(existing?.disabled ?? false);
-  const [password, setPasswordText] = useState('');
-  const [temporary, setTemporary] = useState(true);
-  const [busy, setBusy] = useState(false);
-  const [error, setError] = useState<string | null>(null);
-
-  const toggle = (group: string) => setChosen(prev => {
-    const next = new Set(prev);
-    if (next.has(group)) next.delete(group);
-    else next.add(group);
-    return next;
+  const form = useForm({
+    initial: {
+      name: existing?.name ?? '',
+      email: existing?.email ?? '',
+      groups: [...new Set(existing?.groups ?? [])],
+      disabled: existing?.disabled ?? false,
+      password: '',
+      temporary: true,
+    },
+    rules: { name: required(), email: [required(), emailRule()] },
   });
+  const { values } = form;
 
-  async function submit(e: FormEvent) {
-    e.preventDefault();
-    setBusy(true);
-    setError(null);
+  const toggle = (group: string) => form.setValue('groups', values.groups.includes(group) ? values.groups.filter(g => g !== group) : [...values.groups, group]);
+
+  async function submit(v: typeof values) {
     // Groups the list does not show (a group deleted meanwhile) stay as they were
-    const input = { name: name.trim(), email: email.trim(), groups: [...chosen], disabled };
-    try {
-      if (target === 'new') {
-        const created = await createUser(api, input);
-        if (passwords && password) await setPassword(api, created.id, password, temporary);
-      } else {
-        await updateUser(api, target.id, input);
-      }
-      onSaved();
-    } catch (err) {
-      setError(errorMessage(err));
-    } finally {
-      setBusy(false);
+    const input = { name: v.name.trim(), email: v.email.trim(), groups: v.groups, disabled: v.disabled };
+    if (target === 'new') {
+      const created = await createUser(api, input);
+      if (passwords && v.password) await setPassword(api, created.id, v.password, v.temporary);
+    } else {
+      await updateUser(api, target.id, input);
     }
+    onSaved();
   }
 
   return (
-    <Modal
-      open
+    <FormDialog
       onClose={onClose}
       title={creating ? t('users.newUserTitle') : t('users.editTitle', { name: existing?.name ?? '' })}
-      actions={
-        <>
-          <button type="button" onClick={onClose} className={BUTTON}>{t('users.cancel')}</button>
-          <button type="submit" form="user-form" disabled={busy || !name.trim() || !email.trim()} className={PRIMARY_BUTTON}>
-            {busy ? t('users.saving') : creating ? t('users.create') : t('users.save')}
-          </button>
-        </>
-      }
+      form={form}
+      onSubmit={submit}
+      labels={{ name: t('users.name'), email: t('users.email') }}
+      submitLabel={creating ? t('users.create') : t('users.save')}
+      cancelLabel={t('users.cancel')}
     >
-      <form id="user-form" onSubmit={submit} className="space-y-4">
-        {error && <div role="alert" className={ERROR}>{error}</div>}
-        <div>
-          <label htmlFor="user-name" className={LABEL}>{t('users.name')}</label>
-          <input id="user-name" value={name} onChange={e => setName(e.target.value)} className={INPUT} autoComplete="off" autoFocus />
-        </div>
-        <div>
-          <label htmlFor="user-email" className={LABEL}>{t('users.email')}</label>
-          <input id="user-email" type="email" value={email} onChange={e => setEmail(e.target.value)} className={INPUT} autoComplete="off" />
-        </div>
-        <fieldset>
-          <legend className={LABEL}>{t('users.groups')}</legend>
-          {groups.length === 0 ? (
-            <p className="text-xs text-subtle">{t('users.noGroups')}</p>
-          ) : (
-            <div className="flex flex-wrap gap-x-4 gap-y-2">
-              {groups.map(g => (
-                <label key={g.id} className="inline-flex items-center gap-2 text-sm text-text" title={g.description}>
-                  <input type="checkbox" checked={chosen.has(g.name)} onChange={() => toggle(g.name)} className="accent-primary" />
-                  {g.name}
-                </label>
-              ))}
-            </div>
-          )}
-          {creating && <p className="mt-1 text-[11px] text-subtle">{t('users.groupsDefault')}</p>}
-        </fieldset>
-        <label className="inline-flex items-center gap-2 text-sm text-text">
-          <input type="checkbox" checked={disabled} onChange={e => setDisabled(e.target.checked)} className="accent-primary" />
-          {t('users.disabledLabel')}
-        </label>
-        {creating && passwords && (
-          <div className="space-y-2">
-            <div>
-              <label htmlFor="user-password" className={LABEL}>{t('users.firstPassword')}</label>
-              <input id="user-password" type="password" autoComplete="new-password" value={password} onChange={e => setPasswordText(e.target.value)} className={INPUT} />
-              <p className="mt-1 text-[11px] text-subtle">{t('users.firstPasswordHint')}</p>
-            </div>
-            {password && (
-              <label className="inline-flex items-center gap-2 text-sm text-text">
-                <input type="checkbox" checked={temporary} onChange={e => setTemporary(e.target.checked)} className="accent-primary" />
-                {t('users.temporary')}
+      <FormField form={form} name="name" label={t('users.name')}>
+        {p => <input {...p} className={INPUT} autoComplete="off" autoFocus />}
+      </FormField>
+      <FormField form={form} name="email" label={t('users.email')}>
+        {p => <input {...p} type="email" className={INPUT} autoComplete="off" />}
+      </FormField>
+      <fieldset>
+        <legend className={LABEL}>{t('users.groups')}</legend>
+        {groups.length === 0 ? (
+          <p className="text-xs text-subtle">{t('users.noGroups')}</p>
+        ) : (
+          <div className="flex flex-wrap gap-x-4 gap-y-2">
+            {groups.map(g => (
+              <label key={g.id} className="inline-flex items-center gap-2 text-sm text-text" title={g.description}>
+                <input type="checkbox" checked={values.groups.includes(g.name)} onChange={() => toggle(g.name)} className="accent-primary" />
+                {g.name}
               </label>
-            )}
+            ))}
           </div>
         )}
-      </form>
-    </Modal>
+        {creating && <p className="mt-1 text-[11px] text-subtle">{t('users.groupsDefault')}</p>}
+        {typeof form.visibleError('groups') === 'string' && <p role="alert" className="mt-1 text-xs text-error break-words">{form.visibleError('groups') as string}</p>}
+      </fieldset>
+      <label className="inline-flex items-center gap-2 text-sm text-text">
+        <input type="checkbox" checked={values.disabled} onChange={e => form.setValue('disabled', e.target.checked)} className="accent-primary" />
+        {t('users.disabledLabel')}
+      </label>
+      {creating && passwords && (
+        <div className="space-y-2">
+          <FormField form={form} name="password" label={t('users.firstPassword')} hint={t('users.firstPasswordHint')}>
+            {p => <input {...p} type="password" autoComplete="new-password" className={INPUT} />}
+          </FormField>
+          {values.password && (
+            <label className="inline-flex items-center gap-2 text-sm text-text">
+              <input type="checkbox" checked={values.temporary} onChange={e => form.setValue('temporary', e.target.checked)} className="accent-primary" />
+              {t('users.temporary')}
+            </label>
+          )}
+        </div>
+      )}
+    </FormDialog>
   );
 }

@@ -1,5 +1,5 @@
-import { useState, type FormEvent } from 'react';
-import { ApiError, Modal, SkeletonList, useApi } from '@qodalis/console-kit';
+import { useState } from 'react';
+import { ApiError, FormField, Modal, SkeletonList, SubmitButton, custom, required, useApi, useForm } from '@qodalis/console-kit';
 import { createApiToken, getPermissions, type ApiTokenView, type CliPermission } from './api';
 import { useI18n } from './i18n';
 import PermissionPicker from './PermissionPicker';
@@ -30,21 +30,27 @@ interface Props {
 export default function NewTokenModal({ open, onClose, onCreated, catalog: pageCatalog }: Props) {
   const { t } = useI18n();
   const api = useApi();
-  const [name, setName] = useState('');
-  const [days, setDays] = useState(String(DEFAULT_EXPIRY_DAYS));
-  const [scope, setScope] = useState<Scope>('all');
   const [fetched, setFetched] = useState<Catalog>({ state: 'idle' });
-  const [checked, setChecked] = useState<ReadonlySet<string>>(new Set());
-  const [other, setOther] = useState('');
-  const [busy, setBusy] = useState(false);
-  const [error, setError] = useState<string | null>(null);
   const [created, setCreated] = useState<string | null>(null);
   const [copied, setCopied] = useState(false);
 
-  const nameValid = TOKEN_NAME.test(name);
-  const daysValid = isValidExpiry(days);
-  const selected = scope === 'selected' ? selectedPermissions(checked, other) : [];
-  const scopeValid = scope === 'all' || selected.length > 0;
+  const form = useForm({
+    initial: { name: '', expiresInDays: String(DEFAULT_EXPIRY_DAYS), scope: 'all' as Scope, permissions: [] as string[], other: '' },
+    rules: {
+      name: [required(), custom<string>(value => (TOKEN_NAME.test(value) ? null : t('tokens.nameHint')))],
+      expiresInDays: [
+        required(),
+        custom<string>(value => (isValidExpiry(value) ? null : t('tokens.expiresHint', { min: MIN_EXPIRY_DAYS, max: MAX_EXPIRY_DAYS }))),
+      ],
+      permissions: custom<string[], { scope: Scope; other: string }>((value, values) => (
+        values.scope === 'all' || selectedPermissions(new Set(value), values.other).length > 0 ? null : t('tokens.noneSelected')
+      )),
+    },
+  });
+  const { values } = form;
+  const scope = values.scope;
+  const checked = new Set(values.permissions);
+  const scopeError = form.errors.permissions;
   // The page's list wins until the dialog has fetched its own (only when the page had none)
   const catalog: Catalog = fetched.state !== 'ready' && pageCatalog ? { state: 'ready', entries: pageCatalog } : fetched;
   const entries = catalog.state === 'ready' ? catalog.entries : [];
@@ -60,7 +66,7 @@ export default function NewTokenModal({ open, onClose, onCreated, catalog: pageC
   }
 
   function chooseScope(next: Scope) {
-    setScope(next);
+    form.setValue('scope', next);
     if (next === 'selected' && (catalog.state === 'idle' || catalog.state === 'failed')) void loadCatalog();
   }
 
@@ -69,46 +75,37 @@ export default function NewTokenModal({ open, onClose, onCreated, catalog: pageC
     const next = new Set(checked);
     if (next.has(name)) next.delete(name);
     else next.add(name);
-    setChecked(new Set(entries.map(e => e.name).filter(n => next.has(n))));
+    form.setValue('permissions', entries.map(e => e.name).filter(n => next.has(n)));
   }
 
   function reset() {
-    setName('');
-    setDays(String(DEFAULT_EXPIRY_DAYS));
-    setScope('all');
-    setChecked(new Set());
-    setOther('');
+    form.reset();
     if (fetched.state === 'failed') setFetched({ state: 'idle' });
-    setError(null);
     setCreated(null);
     setCopied(false);
   }
 
   // The token is shown once: only Done closes the dialog then (not Escape or a click outside)
   function close(force = false) {
-    if (busy || (created && !force)) return;
+    if (form.saving || (created && !force)) return;
     reset();
     onClose();
   }
 
-  async function submit(e?: FormEvent) {
-    e?.preventDefault();
-    if (!nameValid || !daysValid || !scopeValid || busy) return;
-    setBusy(true);
-    setError(null);
+  async function submit(v: typeof values) {
     try {
       const res = await createApiToken(api, {
-        name, expiresInDays: Number(days), ...(scope === 'selected' ? { permissions: selected } : {}),
+        name: v.name, expiresInDays: Number(v.expiresInDays), ...(v.scope === 'selected' ? { permissions: selectedPermissions(new Set(v.permissions), v.other) } : {}),
       });
       setCreated(res.token);
       onCreated(res.apiToken);
     } catch (err) {
+      // A refusal naming a field of the form is shown under it
+      if (form.applyServerError(err)) return;
       const message = errorMessage(err);
-      if (err instanceof ApiError && err.status === 501) setError(t('tokens.createUnavailable'));
-      else if (err instanceof ApiError && err.status === 403) setError(t('tokens.createForbidden', { message }));
-      else setError(t('tokens.createFailed', { message }));
-    } finally {
-      setBusy(false);
+      if (err instanceof ApiError && err.status === 501) form.setSubmitError(t('tokens.createUnavailable'));
+      else if (err instanceof ApiError && err.status === 403) form.setSubmitError(t('tokens.createForbidden', { message }));
+      else form.setSubmitError(t('tokens.createFailed', { message }));
     }
   }
 
@@ -158,48 +155,26 @@ export default function NewTokenModal({ open, onClose, onCreated, catalog: pageC
       title={t('tokens.createTitle')}
       actions={
         <>
-          <button type="button" onClick={() => close()} disabled={busy} className={BUTTON}>{t('tokens.cancel')}</button>
-          <button type="submit" form="new-token-form" disabled={busy || !nameValid || !daysValid || !scopeValid} className={PRIMARY_BUTTON}>
-            {busy ? t('tokens.creating') : t('tokens.create')}
-          </button>
+          <button type="button" onClick={() => close()} disabled={form.saving} className={BUTTON}>{t('tokens.cancel')}</button>
+          <SubmitButton
+            form={form}
+            labels={{ name: t('tokens.name'), expiresInDays: t('tokens.expiresInDays'), permissions: t('tokens.scopeLabel') }}
+            savingLabel={t('tokens.creating')}
+            className={PRIMARY_BUTTON}
+          >
+            {t('tokens.create')}
+          </SubmitButton>
         </>
       }
     >
-      <form id="new-token-form" onSubmit={e => void submit(e)} className="space-y-4">
-        <div>
-          <label htmlFor="new-token-name" className="block text-xs text-muted mb-1">{t('tokens.name')}</label>
-          <input
-            id="new-token-name"
-            value={name}
-            onChange={e => setName(e.target.value)}
-            placeholder={t('tokens.namePlaceholder')}
-            maxLength={64}
-            autoFocus
-            autoComplete="off"
-            aria-invalid={name !== '' && !nameValid}
-            className={INPUT}
-          />
-          <p className={`mt-1 text-[11px] ${name !== '' && !nameValid ? 'text-error' : 'text-subtle'}`}>{t('tokens.nameHint')}</p>
-        </div>
-        <div>
-          <label htmlFor="new-token-days" className="block text-xs text-muted mb-1">{t('tokens.expiresInDays')}</label>
-          <input
-            id="new-token-days"
-            type="number"
-            inputMode="numeric"
-            min={MIN_EXPIRY_DAYS}
-            max={MAX_EXPIRY_DAYS}
-            step={1}
-            value={days}
-            onChange={e => setDays(e.target.value)}
-            aria-invalid={!daysValid}
-            className={`${INPUT} max-w-[8rem]`}
-          />
-          <p className={`mt-1 text-[11px] ${daysValid ? 'text-subtle' : 'text-error'}`}>
-            {t('tokens.expiresHint', { min: MIN_EXPIRY_DAYS, max: MAX_EXPIRY_DAYS })}
-          </p>
-        </div>
-        <fieldset aria-describedby={scope === 'selected' && !scopeValid ? 'new-token-none-selected' : undefined}>
+      <form id={form.formId} onSubmit={form.handleSubmit(submit)} noValidate className="space-y-4">
+        <FormField form={form} name="name" label={t('tokens.name')} hint={t('tokens.nameHint')}>
+          {p => <input {...p} placeholder={t('tokens.namePlaceholder')} maxLength={64} autoFocus autoComplete="off" className={INPUT} />}
+        </FormField>
+        <FormField form={form} name="expiresInDays" label={t('tokens.expiresInDays')} hint={t('tokens.expiresHint', { min: MIN_EXPIRY_DAYS, max: MAX_EXPIRY_DAYS })}>
+          {p => <input {...p} type="number" inputMode="numeric" min={MIN_EXPIRY_DAYS} max={MAX_EXPIRY_DAYS} step={1} className={`${INPUT} max-w-[8rem]`} />}
+        </FormField>
+        <fieldset aria-describedby={scope === 'selected' && scopeError !== undefined ? 'new-token-none-selected' : undefined}>
           <legend className="block text-xs text-muted mb-1">{t('tokens.scopeLabel')}</legend>
           <div className="space-y-1.5">
             <div>
@@ -233,15 +208,18 @@ export default function NewTokenModal({ open, onClose, onCreated, catalog: pageC
               {catalog.state === 'failed' && <p role="status" className="text-xs text-warning">{t('tokens.catalogUnavailable')}</p>}
               {catalog.state === 'ready' && entries.length === 0 && <p role="status" className="text-xs text-muted">{t('tokens.catalogEmpty')}</p>}
               {catalog.state !== 'loading' && (
-                <PermissionPicker entries={entries} checked={checked} onToggle={toggle} other={other} onOtherChange={setOther} />
+                <PermissionPicker entries={entries} checked={checked} onToggle={toggle} other={values.other} onOtherChange={v => form.setValue('other', v)} />
               )}
-              {catalog.state !== 'loading' && !scopeValid && (
-                <p id="new-token-none-selected" className="text-[11px] text-error">{t('tokens.noneSelected')}</p>
+              {catalog.state !== 'loading' && scopeError !== undefined && (
+                <p id="new-token-none-selected" className="text-[11px] text-error">{typeof scopeError === 'string' ? scopeError : ''}</p>
               )}
             </div>
           )}
         </fieldset>
-        {error && <p role="alert" className="text-error text-xs break-words">{error}</p>}
+        {typeof form.visibleError('permissions') === 'string' && scopeError === undefined && (
+          <p role="alert" className="text-error text-xs break-words">{form.visibleError('permissions') as string}</p>
+        )}
+        {form.submitError && <p role="alert" className="text-error text-xs break-words">{form.submitError}</p>}
       </form>
     </Modal>
   );
