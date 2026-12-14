@@ -40,6 +40,11 @@ describe('filterJobs', () => {
     expect(filterJobs(jobs, { search: 'alerts', status: 'all', group: '' }).map(j => j.id)).toEqual(['send-alerts']);
   });
 
+  it('compares the group ignoring case, as the servers do', () => {
+    expect(filterJobs([job({ group: 'Rates' })], { search: '', status: 'all', group: 'rates' })).toHaveLength(1);
+    expect(filterJobs(jobs, { search: 'rate', status: 'all', group: 'ALERTS' })).toHaveLength(0);
+  });
+
   it('filters by status, failing last run and group', () => {
     expect(filterJobs(jobs, { search: '', status: 'paused', group: '' }).map(j => j.id)).toEqual(['send-alerts']);
     expect(filterJobs(jobs, { search: '', status: 'failing', group: '' }).map(j => j.id)).toEqual(['cleanup']);

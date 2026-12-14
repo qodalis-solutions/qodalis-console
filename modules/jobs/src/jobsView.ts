@@ -87,6 +87,8 @@ export function runsPageQuery(view: {
   if (view.serverFilters) {
     // `status` means the run's status when a result is picked: a job state cannot go with it
     if (query.status && status !== 'all') return null;
+    // `running` is a job state in the filter but a run status on /executions: the server would read the other one
+    if (status === 'running') return null;
     query.filter = { search, status, tags: [...tags], group };
     return query;
   }
