@@ -23,14 +23,13 @@ import { findPruneJob } from './retention';
 import { JOBS_TABS, activeFilterCount, parseJobsTab, runsPageQuery, statsJobsQuery, wideScreen } from './jobsView';
 import { useRunsPage } from './useRunsPage';
 import { EmptyState, ErrorState, errorText, Skeleton, SkeletonGroup, SkeletonChartCard, SkeletonStatCards, SkeletonTable, usePaging, useQueryPaging, useClampPage, API_PAGE_SIZES, MultiSelect, Select, DeleteIcon, DetailsIcon, RunAgainIcon, useConfirm, clampPage, JOB_STATE_RELOAD_DELAY, useLiveReload, useAsync, useConsole, PageHeader, Badge, DataTable, StatCard, ButtonGroup, Pagination } from '@qodalis/console-kit';
-import { useStoredState } from '@qodalis/console-kit';
+import { SearchBox, useStoredState } from '@qodalis/console-kit';
 import type { RunSummary } from './runDetails';
 import { ColumnChart, type Column, ChartCard, ChartLegend, spreadTicks } from '@qodalis/console-kit';
 
 type KnownJobStatus = (typeof JOB_STATUSES)[number];
 const isKnownStatus = (status: string): status is KnownJobStatus => (JOB_STATUSES as readonly string[]).includes(status);
 
-const CONTROL = 'px-3 py-1.5 text-xs bg-control border border-border/75 rounded-lg text-text focus:outline-none focus:border-primary';
 /** Runs of every job (the filters apply in the page, so changing them needs no reload). */
 const ALL_JOBS = {};
 /** Squares in a job's "last runs" strip. */
@@ -60,8 +59,6 @@ const OUTCOME_VARIANT: Record<Outcome, 'success' | 'error' | 'neutral' | 'info'>
   running: 'info',
 };
 
-/** Typing in the search asks the server once it pauses. */
-const SEARCH_DELAY = 300;
 /** The filters that start the list over from its first page. */
 const FILTER_PARAMS = ['q', 'status', 'group', 'tag'];
 
@@ -71,16 +68,6 @@ const KEY_SEPARATOR = '\u0000';
 function pageQueryOf(key: string): JobsPageQuery {
   const [q, status, tagKey, group, page, size] = key.split(KEY_SEPARATOR);
   return { q, status, tags: tagKey ? tagKey.split('\n') : [], group, page: Number(page), size: Number(size) };
-}
-
-/** Waits for `value` to stop changing. */
-function useSettled<T>(value: T, delay: number): T {
-  const [settled, setSettled] = useState(value);
-  useEffect(() => {
-    const timer = setTimeout(() => setSettled(value), delay);
-    return () => clearTimeout(timer);
-  }, [value, delay]);
-  return settled;
 }
 
 const isRange = (value: string | null): value is RunRange => RUN_RANGES.includes(value as RunRange);
@@ -164,9 +151,8 @@ export default function JobsPage() {
   }, [subscribe]);
   // The table's page: the server filters and pages by name; page and size are kept in the URL
   const jobsPaging = useQueryPaging();
-  const settledSearch = useSettled(search, SEARCH_DELAY);
   // The request is read back from its key, so the hook's closure holds one string
-  const pageKey = [settledSearch, status, tagKey, group, jobsPaging.page + 1, jobsPaging.pageSize].join(KEY_SEPARATOR);
+  const pageKey = [search, status, tagKey, group, jobsPaging.page + 1, jobsPaging.pageSize].join(KEY_SEPARATOR);
   const { data: jobsList, loading, error: pageError, refetch: refetchPage, refresh: refreshPage } = useAsync(
     () => getJobsPage(pageQueryOf(pageKey)),
     [pageKey],
@@ -579,14 +565,7 @@ export default function JobsPage() {
           </button>
           {filtersOpen && (
             <>
-              <input
-                type="search"
-                placeholder={t('jobs.searchJobs')}
-                aria-label={t('jobs.searchJobs')}
-                value={search}
-                onChange={e => setParam('q', e.target.value)}
-                className={`w-full sm:w-56 placeholder-subtle ${CONTROL}`}
-              />
+              <SearchBox value={search} onApply={v => setParam('q', v || null)} label={t('jobs.searchJobs')} inputClassName="!text-xs !rounded-lg !border-border/75" />
               <div className="flex items-center gap-1 flex-wrap" role="group" aria-label={t('jobs.status')}>
                 {/* Every status, also those no job has right now (dimmed), so the filter is always there to see */}
                 {JOB_STATUS_FILTERS.map(s => (

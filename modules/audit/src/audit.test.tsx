@@ -432,7 +432,7 @@ describe('audit server paging', () => {
     await renderPage(pagingServer(many(45)), '/?page=2');
     expect(await screen.findByText('change 20')).toBeTruthy();
     await act(async () => fireEvent.change(screen.getByLabelText('Search the audit log…'), { target: { value: 'user3' } }));
-    expect(dashboard.state.path).toBe('/?q=user3');
+    await waitFor(() => expect(dashboard.state.path).toBe('/?q=user3'));
     await waitFor(() => expect(pageCalls().some(p => p.get('q') === 'user3' && p.get('page') === '1')).toBe(true));
     // A search covers the whole log, not the loaded page: user3, user30..user39 across the pages
     expect(await screen.findByText('change 3')).toBeTruthy();

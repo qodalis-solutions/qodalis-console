@@ -5,14 +5,13 @@ import PageHeader from '../../components/PageHeader';
 import { useApi } from '../../hooks/useApi';
 import { ApiError } from '../../api/client';
 import { getAllCommands, getCommandStats, getCommandsPage } from '../../api/commands';
-import { useDebouncedParam } from '../../hooks/useDebouncedParam';
 import { useClampSearchPage, useSearchPaging } from '../../hooks/useSearchPaging';
 import type { CommandDescriptor, CommandStatsResponse, CommandUsage } from '../../types';
 import { useI18n } from '../../i18n';
 import { pageSlice, shortDuration } from '@qodalis/console-kit';
 import CommandDetails, { AliasChips, PermissionChips } from './CommandDetails';
 import { commandModule, hasCommandDetails, revealsSubCommands } from './commandInfo';
-import { ChartCard, ChartLegend, EmptyState, ErrorState, Pagination, SkeletonChartCard, SkeletonTable } from '@qodalis/console-kit';
+import { ChartCard, ChartLegend, EmptyState, ErrorState, Pagination, SearchBox, SkeletonChartCard, SkeletonTable } from '@qodalis/console-kit';
 
 type CommandSort = 'name' | 'executions' | 'failures';
 
@@ -133,7 +132,7 @@ function CommandRow({ cmd, depth = 0, usage, search = '' }: {
 export default function CommandsPage() {
   const { data: stats, loading: statsLoading, refetch: refetchStats } = useApi(loadUsage, []);
   const [params, setParams] = useSearchParams();
-  const { text: searchText, setText: setSearchText, value: search } = useDebouncedParam('q');
+  const search = params.get('q') ?? '';
   const sort = (['executions', 'failures'] as const).find(s => s === params.get('sort')) ?? 'name';
   const paging = useSearchPaging();
   const { page, pageSize } = paging;
@@ -230,14 +229,7 @@ export default function CommandsPage() {
         )}
 
         <div className="flex flex-wrap items-center gap-3">
-          <input
-            type="search"
-            placeholder={t('commands.searchPlaceholder')}
-            aria-label={t('commands.searchPlaceholder')}
-            value={searchText}
-            onChange={e => setSearchText(e.target.value)}
-            className="w-full max-w-sm px-3 py-2 text-sm bg-control border border-border rounded-lg text-text placeholder-subtle focus:outline-none focus:border-primary/50"
-          />
+          <SearchBox value={search} onApply={v => setParam('q', v || null)} label={t('commands.searchPlaceholder')} className="max-w-sm" inputClassName="!py-2" />
           {usage && (
             <Select
               label={t('commands.sort')}

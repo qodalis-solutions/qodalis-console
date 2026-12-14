@@ -114,7 +114,7 @@ describe('jobs list paging', () => {
     expect(await screen.findByText('Job 21')).toBeTruthy();
 
     fireEvent.change(screen.getByRole('searchbox', { name: /Search jobs/ }), { target: { value: 'job 4' } });
-    expect(server.harness.path).toBe('/?q=job+4');
+    await waitFor(() => expect(server.harness.path).toBe('/?q=job+4'));
     await waitFor(() => expect(server.tableCalls().some(p => p.get('q') === 'job 4' && p.get('page') === '1')).toBe(true));
     expect(await screen.findByText('Job 40')).toBeTruthy();
     // A search covers every job, not the loaded page
