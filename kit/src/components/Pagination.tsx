@@ -9,14 +9,16 @@ interface Props {
   total: number;
   onPage: (page: number) => void;
   onPageSize: (size: number) => void;
+  /** The sizes to pick from (default `PAGE_SIZES`; `API_PAGE_SIZES` for lists the server pages, which refuses more than 100). */
+  sizes?: readonly number[];
 }
 
 const BUTTON = 'px-3 py-1.5 text-xs bg-control hover:bg-control-hover text-text rounded-lg transition-colors disabled:opacity-40';
 
 /** Page controls under a list: rows per page, which rows are shown, previous and next. Nothing for one short page. */
-export default function Pagination({ page, pageSize, total, onPage, onPageSize }: Props) {
+export default function Pagination({ page, pageSize, total, onPage, onPageSize, sizes = PAGE_SIZES }: Props) {
   const { t, formatNumber } = useKitText();
-  if (total <= PAGE_SIZES[0]) return null;
+  if (total <= sizes[0]) return null;
   const current = clampPage(page, total, pageSize);
   const pages = pageCount(total, pageSize);
   const { from, to } = pageRange(current, pageSize, total);
@@ -25,7 +27,7 @@ export default function Pagination({ page, pageSize, total, onPage, onPageSize }
       <label className="flex items-center gap-2">
         {t('rowsPerPage')}
         <Select
-          options={PAGE_SIZES.map(size => ({ value: String(size), label: formatNumber(size) }))}
+          options={sizes.map(size => ({ value: String(size), label: formatNumber(size) }))}
           value={String(pageSize)}
           onChange={size => onPageSize(Number(size))}
           width="auto"

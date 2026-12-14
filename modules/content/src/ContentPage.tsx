@@ -10,6 +10,7 @@ import SourcesTab from './SourcesTab';
 import CommentsTab from './CommentsTab';
 import SettingsTab from './SettingsTab';
 
+const KEEPS_PAGE = ['page', 'size', 'article', 'revpage', 'revsize'];
 const TABS = ['articles', 'sources', 'comments', 'settings'] as const;
 type TabId = (typeof TABS)[number];
 
@@ -29,6 +30,8 @@ export default function ContentPage() {
     (patch: Record<string, string | undefined>) =>
       setParams(prev => {
         const next = new URLSearchParams(prev);
+        // A new filter starts from the first page; opening or closing the editor and paging keep it
+        if (Object.keys(patch).some(key => !KEEPS_PAGE.includes(key))) next.delete('page');
         for (const [key, value] of Object.entries(patch)) {
           if (value) next.set(key, value);
           else next.delete(key);

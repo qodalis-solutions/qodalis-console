@@ -1,6 +1,8 @@
 /** Rows per page a reader can pick. */
 export const PAGE_SIZES = [20, 50, 100, 200] as const;
 export const DEFAULT_PAGE_SIZE = PAGE_SIZES[0];
+/** Rows per page of the plugin APIs that page on the server (`size` 1..100). */
+export const API_PAGE_SIZES = [20, 50, 100] as const;
 
 /** A stored page size, or null when it is not one of `PAGE_SIZES`. */
 export function parsePageSize(value: string): number | null {

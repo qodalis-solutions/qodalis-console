@@ -1,4 +1,4 @@
-import type { ExtensionApi } from '@qodalis/console-kit';
+import { fetchAllPages, type ExtensionApi } from '@qodalis/console-kit';
 
 /**
  * The content plugin's admin API (`/api/v1/qcli/content`, contract: web-cli docs/superpowers/specs/2026-12-14-content-plugin-design.md,
@@ -213,16 +213,29 @@ export const deleteArticle = (api: ExtensionApi, id: string) => api.del<void>(`$
 export const bulkArticles = (api: ExtensionApi, ids: string[], action: BulkArticleAction) =>
   api.post<{ updated: number }>(`${API}/articles/bulk`, { ids, action });
 
-export const getRevisions = (api: ExtensionApi, id: string) => api.get<{ items: RevisionInfo[] }>(`${API}/articles/${enc(id)}/revisions`);
+export interface PageQuery {
+  page?: number;
+  size?: number;
+}
+const pageQs = (q: PageQuery = {}) => {
+  const params = new URLSearchParams();
+  if (q.page) params.set('page', String(q.page));
+  if (q.size) params.set('size', String(q.size));
+  return params.size ? `?${params}` : '';
+};
+
+export const getRevisions = (api: ExtensionApi, id: string, query?: PageQuery) => api.get<Paged<RevisionInfo>>(`${API}/articles/${enc(id)}/revisions${pageQs(query)}`);
 export const getRevision = (api: ExtensionApi, id: string, revision: number) =>
   api.get<RevisionSnapshot>(`${API}/articles/${enc(id)}/revisions/${revision}`);
 export const restoreRevision = (api: ExtensionApi, id: string, revision: number) =>
   api.post<Article>(`${API}/articles/${enc(id)}/revisions/${revision}/restore`);
 
-export const getCategories = (api: ExtensionApi) => api.get<{ items: Category[] }>(`${API}/categories`);
-export const getTaxonomies = (api: ExtensionApi) => api.get<{ items: { key: string; values: { value: string; count: number }[] }[] }>(`${API}/taxonomies`);
+export const getCategories = (api: ExtensionApi, query?: PageQuery) => api.get<Paged<Category>>(`${API}/categories${pageQs(query)}`);
+export const getAllCategories = (api: ExtensionApi) => fetchAllPages(q => getCategories(api, q));
+export const getTaxonomies = (api: ExtensionApi, query?: PageQuery) => api.get<Paged<{ key: string; values: { value: string; count: number }[] }>>(`${API}/taxonomies${pageQs(query)}`);
 
-export const getSources = (api: ExtensionApi) => api.get<{ items: Source[] }>(`${API}/sources`);
+export const getSources = (api: ExtensionApi, query?: PageQuery) => api.get<Paged<Source>>(`${API}/sources${pageQs(query)}`);
+export const getAllSources = (api: ExtensionApi) => fetchAllPages(q => getSources(api, q));
 /** A source as sent: `id` only when the person gave one (the server makes it otherwise). */
 export type SourceInput = Omit<Source, 'id' | 'lastFetchedAt' | 'lastError'> & { id?: string };
 export const createSource = (api: ExtensionApi, input: SourceInput) => api.post<Source>(`${API}/sources`, input);
