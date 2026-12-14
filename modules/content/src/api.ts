@@ -230,10 +230,11 @@ export const updateSource = (api: ExtensionApi, id: string, input: SourceInput) 
 export const deleteSource = (api: ExtensionApi, id: string) => api.del<void>(`${API}/sources/${enc(id)}`);
 export const fetchSource = (api: ExtensionApi, id: string) => api.post<FetchResult>(`${API}/sources/${enc(id)}/fetch`);
 
-export const getComments = (api: ExtensionApi, query: { status?: string; articleId?: string; page?: number; size?: number }) => {
+export const getComments = (api: ExtensionApi, query: { status?: string; articleId?: string; sort?: 'reported' | 'newest'; page?: number; size?: number }) => {
   const params = new URLSearchParams();
   if (query.status) params.set('status', query.status);
   if (query.articleId) params.set('articleId', query.articleId);
+  if (query.sort) params.set('sort', query.sort);
   if (query.page) params.set('page', String(query.page));
   if (query.size) params.set('size', String(query.size));
   return api.get<Paged<AdminComment>>(`${API}/comments${qs(params.toString())}`);

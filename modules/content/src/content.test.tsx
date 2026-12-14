@@ -361,10 +361,11 @@ describe('Comments', () => {
     comment('c3', { body: 'Fine', status: 'approved' }),
   ];
 
-  it('shows the pending queue with the reported comment first, and a link to the article', async () => {
-    await renderPage('/?tab=comments', { comments });
+  it('shows the pending queue as the server orders it (sort=reported), and a link to the article', async () => {
+    const content = await renderPage('/?tab=comments', { comments });
     const rows = await screen.findAllByTestId('comment');
     expect(rows).toHaveLength(2);
+    expect(content.calls.some(c => c.path.includes('/comments?') && c.path.includes('sort=reported') && c.path.includes('status=pending'))).toBe(true);
     expect(within(rows[0]).getByText('Reported one')).toBeTruthy();
     expect(within(rows[0]).getByText('3 reports')).toBeTruthy();
     expect(within(rows[0]).getByText(/^spam/)).toBeTruthy();

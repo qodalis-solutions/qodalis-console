@@ -78,7 +78,8 @@ export function contentServer(options: Options = {}) {
     if (/\/restore$/.test(route)) return json(article('a1', { revision: 4 }));
     if (route === '/comments' && method === 'GET') {
       const status = new URLSearchParams(query).get('status');
-      const items = (options.comments ?? []).filter(c => !status || c.status === status);
+      const sorted = new URLSearchParams(query).get('sort') === 'reported' ? [...(options.comments ?? [])].sort((a, b) => b.reportCount - a.reportCount || (a.createdAt ?? '').localeCompare(b.createdAt ?? '')) : (options.comments ?? []);
+      const items = sorted.filter(c => !status || c.status === status);
       return json({ items, total: items.length });
     }
     if (route === '/comments/bulk') return json({ updated: body.ids.length });

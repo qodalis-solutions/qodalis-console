@@ -1,7 +1,7 @@
-import { useMemo, useState } from 'react';
+import { useState } from 'react';
 import { Badge, EmptyState, ErrorState, Pagination, Select, SkeletonTable, errorText, useApi, useAsync, useConfirm, useConsole, usePaging } from '@qodalis/console-kit';
 import { COMMENT_STATUSES, bulkComments, getComments, type AdminComment, type BulkCommentAction, type CommentStatus } from './api';
-import { moderationOrder, type Abilities } from './contentView';
+import { type Abilities } from './contentView';
 import { useI18n, type MessageKey } from './i18n';
 import { BUTTON, CARD, SelectCheckbox, Toolbar } from './ui';
 import { ExtensionLink } from '@qodalis/console-kit';
@@ -23,12 +23,12 @@ export default function CommentsTab({ params, go, onChanged }: { params: URLSear
   const forArticle = params.get('for') || '';
   const paging = usePaging('qcli_admin_content_comments_page_size', `${status}\n${forArticle}`);
   const list = useAsync(
-    () => getComments(api, { status: status === 'all' ? undefined : status, articleId: forArticle || undefined, page: paging.page + 1, size: paging.pageSize }),
+    () => getComments(api, { status: status === 'all' ? undefined : status, articleId: forArticle || undefined, sort: 'reported', page: paging.page + 1, size: paging.pageSize }),
     [api, status, forArticle, paging.page, paging.pageSize],
   );
   const [picked, setPicked] = useState<Set<string>>(new Set());
   const [busy, setBusy] = useState(false);
-  const rows = useMemo(() => moderationOrder(list.data?.items ?? []), [list.data]);
+  // The server orders the queue: reported comments first, then the oldest
 
   const pickKey = `${status}\n${forArticle}\n${paging.page}`;
   const [pickedFor, setPickedFor] = useState(pickKey);
@@ -65,6 +65,7 @@ export default function CommentsTab({ params, go, onChanged }: { params: URLSear
   };
 
   const actions: BulkCommentAction[] = ['approve', 'spam', 'delete', 'pending'];
+  const rows = list.data?.items ?? [];
   const allPicked = rows.length > 0 && rows.every(r => picked.has(r.id));
 
   return (
