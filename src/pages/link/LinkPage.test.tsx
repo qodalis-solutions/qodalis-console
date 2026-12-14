@@ -114,9 +114,15 @@ describe('LinkPage', () => {
     server(() => json({ error: 'link request not found or expired' }, 404));
     renderPage('/link');
 
-    fireEvent.change(await screen.findByLabelText('Code'), { target: { value: 'nope' } });
-    fireEvent.click(screen.getByRole('button', { name: 'Continue' }));
+    const continueButton = await screen.findByRole('button', { name: 'Continue' });
+    // Nothing typed: Continue is off, and says what is missing
+    expect((continueButton as HTMLButtonElement).disabled).toBe(true);
+    expect(screen.getByTestId('submit-reason').textContent).toContain('Code');
+
+    fireEvent.change(screen.getByLabelText('Code'), { target: { value: 'nope' } });
+    fireEvent.blur(screen.getByLabelText('Code'));
     expect(await screen.findByText(/8 letters and digits/)).toBeTruthy();
+    expect((screen.getByRole('button', { name: 'Continue' }) as HTMLButtonElement).disabled).toBe(true);
 
     fireEvent.change(screen.getByLabelText('Code'), { target: { value: 'wxyz9876' } });
     fireEvent.click(screen.getByRole('button', { name: 'Continue' }));
@@ -157,6 +163,34 @@ describe('LinkPage', () => {
     fireEvent.click(screen.getByRole('button', { name: 'Retry' }));
     fireEvent.click(await screen.findByRole('button', { name: 'Approve' }));
     expect(await screen.findByLabelText('Username')).toBeTruthy();
+  });
+});
+
+describe('link sign-in form', () => {
+  it('keeps Sign in off until both fields are filled, and sends the typed values', async () => {
+    const bodies: unknown[] = [];
+    server((url, init) => {
+      if (url === '/api/v1/qcli/sessions') {
+        bodies.push(JSON.parse(String(init?.body)));
+        return json({ token: 'session-1' }, 201);
+      }
+      return authOf(init) === 'Bearer session-1' ? json(REQUEST) : json({ error: 'unauthorized' }, 401);
+    });
+    renderPage('/link?code=ABCD-2345');
+    const button = await screen.findByRole('button', { name: 'Sign in' }) as HTMLButtonElement;
+    expect(button.disabled).toBe(true);
+    expect(screen.getByTestId('submit-reason').textContent).toBe('Fill in: Username, Password');
+
+    fireEvent.change(screen.getByLabelText('Username'), { target: { value: 'ann' } });
+    expect(button.disabled).toBe(true);
+    expect(screen.getByTestId('submit-reason').textContent).toBe('Fill in: Password');
+    fireEvent.change(screen.getByLabelText('Password'), { target: { value: 'annpass12' } });
+    expect(button.disabled).toBe(false);
+    expect(screen.queryByTestId('submit-reason')).toBeNull();
+
+    fireEvent.click(button);
+    expect(await screen.findByText('Qodalis CLI on Pixel 7')).toBeTruthy();
+    expect(bodies).toEqual([{ username: 'ann', password: 'annpass12' }]);
   });
 });
 

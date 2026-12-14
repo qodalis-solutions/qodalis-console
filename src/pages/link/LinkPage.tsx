@@ -1,4 +1,4 @@
-import { useEffect, useState, type FormEvent, type ReactNode } from 'react';
+import { useEffect, useState, type ReactNode } from 'react';
 import { useSearchParams } from 'react-router';
 import { getToken } from '../../api/client';
 import { decideLink, fetchLinkRequest, normalizeCode, signInForLink, type LinkRequestView } from '../../api/link';
@@ -6,6 +6,7 @@ import { fetchAuthMode, onFragmentToken, PASSWORD_MODE, signInHref, signInLabel,
 import { useI18n } from '../../i18n';
 import AppLogo from '../../components/AppLogo';
 import { useAppName } from '../../hooks/useAppName';
+import { FormField, SubmitButton, useForm, type Rule } from '@qodalis/console-kit';
 
 type State =
   | { step: 'code' }
@@ -16,6 +17,10 @@ type State =
   | { step: 'denied' }
   | { step: 'notFound' }
   | { step: 'error'; message: string };
+
+const FIELD = '[&>label]:text-sm';
+/** Filled in, exactly as typed. */
+const filled = (): Rule<string> => value => (value ? null : { key: 'formRequired' });
 
 const input =
   'w-full px-3 py-2 rounded-lg bg-control border border-border text-heading placeholder-subtle focus:outline-none focus:border-primary';
@@ -156,42 +161,51 @@ export default function LinkPage() {
 
 function CodeForm({ initial = '', onCode }: { initial?: string; onCode: (code: string) => void }) {
   const { t } = useI18n();
-  const [value, setValue] = useState(initial);
-  const [invalid, setInvalid] = useState(!!initial);
-  const submit = (e: FormEvent) => {
-    e.preventDefault();
-    const code = normalizeCode(value);
-    if (code) onCode(code);
-    else setInvalid(true);
+  const form = useForm({
+    initial: { code: initial },
+    rules: {
+      code: [
+        (value: string) => (value.trim() ? null : { key: 'formRequired' as const }),
+        (value: string) => (normalizeCode(value) ? null : t('link.invalidCode')),
+      ],
+    },
+  });
+  // A code in the link that cannot be one: shown flagged right away
+  useEffect(() => {
+    if (initial) form.showAll();
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
+  const save = ({ code }: { code: string }) => {
+    const normalized = normalizeCode(code);
+    if (normalized) onCode(normalized);
   };
   return (
-    <form onSubmit={submit}>
+    <form id={form.formId} onSubmit={form.handleSubmit(save)} noValidate>
       <p className="text-sm text-muted mb-4">{t('link.codeHint')}</p>
-      {invalid && <Alert>{t('link.invalidCode')}</Alert>}
-      <label htmlFor="link-code" className="block text-sm text-muted mb-1">{t('link.code')}</label>
-      <input
-        id="link-code"
-        value={value}
-        onChange={(e) => setValue(e.target.value)}
-        className={`${input} mb-4 font-mono tracking-widest uppercase`}
-        placeholder="ABCD-2345"
-        autoComplete="off"
-        autoFocus
-      />
-      <button type="submit" className={primary} disabled={!value.trim()}>{t('link.continue')}</button>
+      <FormField form={form} name="code" label={t('link.code')} className={`mb-4 ${FIELD}`}>
+        {(p) => (
+          <input
+            {...p}
+            className={`${input} font-mono tracking-widest uppercase aria-[invalid=true]:border-error/60`}
+            placeholder="ABCD-2345"
+            autoComplete="off"
+            autoFocus
+          />
+        )}
+      </FormField>
+      <SubmitButton form={form} labels={{ code: t('link.code') }} className={primary}>{t('link.continue')}</SubmitButton>
     </form>
   );
 }
 
 function SignInForm({ onToken }: { onToken: (token: string) => void }) {
   const { t } = useI18n();
-  const [username, setUsername] = useState('');
-  const [password, setPassword] = useState('');
-  const [busy, setBusy] = useState(false);
+  const form = useForm({
+    initial: { username: '', password: '' },
+    rules: { username: filled(), password: filled() },
+  });
   const [error, setError] = useState(false);
-  const submit = async (e: FormEvent) => {
-    e.preventDefault();
-    setBusy(true);
+  const save = async ({ username, password }: { username: string; password: string }) => {
     setError(false);
     try {
       const token = await signInForLink(username, password);
@@ -199,28 +213,26 @@ function SignInForm({ onToken }: { onToken: (token: string) => void }) {
       else setError(true);
     } catch {
       setError(true);
-    } finally {
-      setBusy(false);
     }
   };
   return (
-    <form onSubmit={submit}>
+    <form id={form.formId} onSubmit={form.handleSubmit(save)} noValidate>
       <p className="text-sm text-muted mb-4">{t('link.signInHint')}</p>
       {error && <Alert>{t('login.invalidCredentials')}</Alert>}
-      <label htmlFor="link-user" className="block text-sm text-muted mb-1">{t('login.username')}</label>
-      <input id="link-user" value={username} onChange={(e) => setUsername(e.target.value)} className={`${input} mb-4`} autoComplete="username" autoFocus />
-      <label htmlFor="link-password" className="block text-sm text-muted mb-1">{t('login.password')}</label>
-      <input
-        id="link-password"
-        type="password"
-        value={password}
-        onChange={(e) => setPassword(e.target.value)}
-        className={`${input} mb-6`}
-        autoComplete="current-password"
-      />
-      <button type="submit" className={primary} disabled={busy || !username || !password}>
-        {busy ? t('login.signingIn') : t('login.signIn')}
-      </button>
+      <FormField form={form} name="username" label={t('login.username')} className={`mb-4 ${FIELD}`}>
+        {(p) => <input {...p} className={`${input} aria-[invalid=true]:border-error/60`} autoComplete="username" autoFocus />}
+      </FormField>
+      <FormField form={form} name="password" label={t('login.password')} className={`mb-6 ${FIELD}`}>
+        {(p) => <input {...p} type="password" className={`${input} aria-[invalid=true]:border-error/60`} autoComplete="current-password" />}
+      </FormField>
+      <SubmitButton
+        form={form}
+        labels={{ username: t('login.username'), password: t('login.password') }}
+        savingLabel={t('login.signingIn')}
+        className={primary}
+      >
+        {t('login.signIn')}
+      </SubmitButton>
     </form>
   );
 }
