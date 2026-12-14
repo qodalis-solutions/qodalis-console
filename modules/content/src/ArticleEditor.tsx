@@ -1,7 +1,7 @@
 import { useCallback, useMemo, useState } from 'react';
-import { Badge, ErrorState, Modal, SkeletonPage, errorText, useAsync, useConfirm, useConsole } from '@qodalis/console-kit';
+import { Badge, ErrorState, Modal, Pagination, SkeletonPage, errorText, useAsync, useClampPage, useConfirm, useConsole, useQueryPaging } from '@qodalis/console-kit';
 import {
-  createArticle, deleteArticle, getArticle, getCategories, getRevision, getRevisions, restoreRevision, updateArticle,
+  createArticle, deleteArticle, getAllCategories, getArticle, getRevision, getRevisions, restoreRevision, updateArticle,
   type Article, type RevisionInfo, type RevisionSnapshot,
 } from './api';
 import { useApi } from '@qodalis/console-kit';
@@ -46,7 +46,7 @@ export default function ArticleEditor({ id, can, onClose, onOpen }: { id: string
   // The article a save or a restore answered with is the new state (no second GET); Reload fetches again
   const [fresh, setFresh] = useState<Article | null>(null);
   const current = fresh ?? loaded.data;
-  const categories = useAsync(() => getCategories(api), [api]);
+  const categories = useAsync(() => getAllCategories(api), [api]);
   // Every load gives the form a fresh start: the key changes when a new article object arrives (Reload, Restore, Save)
   const loadId = current ? loadNumber(current) : 0;
 
@@ -58,7 +58,7 @@ export default function ArticleEditor({ id, can, onClose, onOpen }: { id: string
       key={`${id}:${loadId}`}
       article={current}
       can={can}
-      categories={categories.data?.items ?? []}
+      categories={categories.data ?? []}
       onClose={onClose}
       onOpen={onOpen}
       reload={() => {
@@ -374,7 +374,9 @@ function TermsEditor({ rows, onChange, t }: { rows: TermRow[]; onChange: (rows: 
 function Revisions({ article, can, onRestored, t, formatDate, notify, confirm }: { article: Article; can: Abilities; onRestored: (article: Article) => void } & Pick<BodyProps, 't' | 'formatDate' | 'notify' | 'confirm'>) {
   const api = useApi();
   const [open, setOpen] = useState(false);
-  const list = useAsync(async () => (open ? (await getRevisions(api, article.id)).items : []), [api, article.id, article.revision, open]);
+  const paging = useQueryPaging({ prefix: 'rev' });
+  const list = useAsync(async () => (open ? await getRevisions(api, article.id, { page: paging.page + 1, size: paging.pageSize }) : { items: [], total: 0 }), [api, article.id, article.revision, open, paging.page, paging.pageSize]);
+  useClampPage(paging, open ? list.data?.total : undefined);
   const [viewing, setViewing] = useState<RevisionSnapshot | null>(null);
   const [busy, setBusy] = useState<number | null>(null);
 
@@ -415,7 +417,7 @@ function Revisions({ article, can, onRestored, t, formatDate, notify, confirm }:
         <div className="mt-3">
           {list.loading && !list.data ? <p className="text-xs text-subtle">{t('content.loading')}</p> : list.error ? <p role="alert" className="text-xs text-error">{list.error}</p> : (
             <ul className="divide-y divide-border/60">
-              {[...(list.data ?? [])].sort((a, b) => b.revision - a.revision).map(info => (
+              {(list.data?.items ?? []).map(info => (
                 <li key={info.revision} className="py-2 flex flex-wrap items-center gap-x-3 gap-y-1 text-sm">
                   <span className="font-medium text-heading">#{info.revision}</span>
                   {info.revision === article.revision && <Badge variant="info">{t('content.revisions.current')}</Badge>}
@@ -428,6 +430,7 @@ function Revisions({ article, can, onRestored, t, formatDate, notify, confirm }:
               ))}
             </ul>
           )}
+          <Pagination page={paging.page} pageSize={paging.pageSize} total={list.data?.total ?? 0} onPage={paging.setPage} onPageSize={paging.setPageSize} sizes={paging.sizes} />
         </div>
       )}
       <Modal open={viewing !== null} onClose={() => setViewing(null)} size="lg" title={viewing ? t('content.revisions.viewTitle', { revision: viewing.revision }) : ''} actions={<button type="button" className={BUTTON} onClick={() => setViewing(null)}>{t('content.close')}</button>}>

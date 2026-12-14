@@ -4,16 +4,17 @@ import { cleanup, fireEvent, screen, waitFor, within } from '@testing-library/re
 import { fakeConsole, json, mountExtension } from '@qodalis/console-kit/testing';
 import type { ConsoleExtension } from '@qodalis/console-kit';
 import extension from './index';
-import { article, comment, contentServer, type Options } from './test/fixtures';
+import { article, comment, contentServer, SOURCE, type Options } from './test/fixtures';
 
 const module = extension as ConsoleExtension;
 const ALL = ['content:read', 'content:write', 'content:publish', 'content:sources', 'comments:moderate', 'content:admin'];
 
 let unmount: (() => void) | undefined;
+let fake: ReturnType<typeof fakeConsole>;
 
 async function renderPage(path = '/', options: Options = {}, permissions = ALL) {
   const content = contentServer(options);
-  const fake = fakeConsole('content', { server: content.server, permissions, path });
+  fake = fakeConsole('content', { server: content.server, permissions, path });
   unmount = await mountExtension(module, fake.context);
   return content;
 }
@@ -420,5 +421,95 @@ describe('Settings', () => {
     fireEvent.click(screen.getByRole('button', { name: 'Save' }));
     expect(await screen.findByText('A whole number of at least 1.')).toBeTruthy();
     expect(posts(content, '/settings', 'PUT')).toHaveLength(0);
+  });
+});
+
+describe('Pagination on every list', () => {
+  const many = <T,>(count: number, make: (i: number) => T) => Array.from({ length: count }, (_, i) => make(i + 1));
+  const pageParams = (m: Awaited<ReturnType<typeof renderPage>>, route: string) =>
+    m.calls.filter(c => c.method === 'GET' && c.path.split('?')[0].endsWith(route)).map(c => new URLSearchParams(c.path.split('?')[1] ?? ''));
+
+  it('articles: asks for page 1 of 20, pages on the pager and keeps page and size in the URL', async () => {
+    const m = await renderPage('/', { articles: many(45, i => article(`a${i}`, { title: `Article ${i}` })) });
+    expect(await screen.findByText('Article 1')).toBeTruthy();
+    expect(screen.queryByText('Article 21')).toBeNull();
+    expect(pageParams(m, '/articles')[0].get('page')).toBe('1');
+    expect(pageParams(m, '/articles')[0].get('size')).toBe('20');
+    fireEvent.click(screen.getByRole('button', { name: 'Next' }));
+    expect(await screen.findByText('Article 21')).toBeTruthy();
+    expect(fake.state.path).toBe('/?page=2');
+    expect(pageParams(m, '/articles').pop()!.get('page')).toBe('2');
+    // The sizes offered are the ones the server accepts (at most 100)
+    fireEvent.click(screen.getByRole('combobox', { name: 'Rows per page' }));
+    expect(screen.queryByRole('option', { name: '200' })).toBeNull();
+    fireEvent.click(await screen.findByRole('option', { name: '50' }));
+    await waitFor(() => expect(fake.state.path).toBe('/?size=50'));
+    expect(await screen.findByText('Article 45')).toBeTruthy();
+  });
+
+  it('articles: a link to page 3 opens page 3, and a changed filter goes back to the first page', async () => {
+    const m = await renderPage('/?page=3', { articles: many(45, i => article(`a${i}`, { title: `Article ${i}`, status: i > 40 ? 'published' : 'draft' })) });
+    expect(await screen.findByText('Article 41')).toBeTruthy();
+    expect(pageParams(m, '/articles')[0].get('page')).toBe('3');
+    fireEvent.click(screen.getByRole('combobox', { name: 'Status' }));
+    fireEvent.click(await screen.findByRole('option', { name: /Published/ }));
+    await waitFor(() => expect(fake.state.path).toBe('/?status=published'));
+  });
+
+  it('articles: a page past the end moves back to the last page', async () => {
+    await renderPage('/?page=9', { articles: many(45, i => article(`a${i}`, { title: `Article ${i}` })) });
+    expect(await screen.findByText('Article 41')).toBeTruthy();
+    expect(fake.state.path).toBe('/?page=3');
+  });
+
+  it('comments: pages the queue with page and size in the URL', async () => {
+    const comments = many(30, i => comment(`c${i}`, { body: `Comment ${i}`, createdAt: `2026-12-12T10:${String(i).padStart(2, '0')}:00Z` }));
+    const m = await renderPage('/?tab=comments', { comments });
+    expect(await screen.findByText('Comment 1')).toBeTruthy();
+    expect(screen.queryByText('Comment 21')).toBeNull();
+    expect(pageParams(m, '/comments')[0].get('size')).toBe('20');
+    fireEvent.click(screen.getByRole('button', { name: 'Next' }));
+    expect(await screen.findByText('Comment 21')).toBeTruthy();
+    expect(fake.state.path).toBe('/?tab=comments&page=2');
+  });
+
+  it('sources: pages the list', async () => {
+    const sources = many(25, i => ({ ...SOURCE, id: `s${i}`, name: `Source ${i}` }));
+    const m = await renderPage('/?tab=sources', { sources });
+    expect(await screen.findByText('Source 1')).toBeTruthy();
+    expect(screen.queryByText('Source 21')).toBeNull();
+    fireEvent.click(screen.getByRole('button', { name: 'Next' }));
+    expect(await screen.findByText('Source 21')).toBeTruthy();
+    expect(fake.state.path).toBe('/?tab=sources&page=2');
+    expect(pageParams(m, '/sources').some(p => p.get('page') === '2' && p.get('size') === '20')).toBe(true);
+  });
+
+  it('revisions: pages the list under the editor with its own page and size in the URL', async () => {
+    const revisions = many(25, i => ({ revision: 26 - i, createdAt: '2026-12-10T10:00:00Z', createdBy: 'admin' }));
+    const m = await renderPage('/?article=a1', { revisions });
+    await screen.findByTestId('article-editor');
+    fireEvent.click(screen.getByRole('button', { name: /Revisions/ }));
+    const section = await screen.findByRole('region', { name: 'Revisions' });
+    expect(await within(section).findByText('#25')).toBeTruthy();
+    expect(within(section).queryByText('#5')).toBeNull();
+    fireEvent.click(within(section).getByRole('button', { name: 'Next' }));
+    expect(await within(section).findByText('#5')).toBeTruthy();
+    expect(fake.state.path).toBe('/?article=a1&revpage=2');
+    expect(pageParams(m, '/revisions').pop()!.get('page')).toBe('2');
+  });
+
+  it('categories: the pickers load every page of 100, then show the whole tree', async () => {
+    const categories = many(150, i => ({ id: `c${i}`, parentId: i > 100 ? 'c1' : null, slug: `c${i}`, name: `Category ${String(i).padStart(3, '0')}`, position: i, articleCount: 0 }));
+    const m = await renderPage('/?article=new', { categories });
+    expect(await screen.findByLabelText('Category 150')).toBeTruthy();
+    const pages = pageParams(m, '/categories');
+    expect(pages.map(p => [p.get('page'), p.get('size')])).toEqual([['1', '100'], ['2', '100']]);
+  });
+
+  it('sources for the article filter: every page too', async () => {
+    const sources = many(130, i => ({ ...SOURCE, id: `s${i}`, name: `Source ${i}` }));
+    const m = await renderPage('/', { sources });
+    await screen.findByText('Title a1');
+    await waitFor(() => expect(pageParams(m, '/sources').map(p => p.get('page'))).toEqual(['1', '2']));
   });
 });

@@ -1,6 +1,6 @@
 import { useState } from 'react';
-import { Badge, DataTable, EmptyState, ErrorState, Modal, SkeletonTable, errorText, useApi, useAsync, useConfirm, useConsole } from '@qodalis/console-kit';
-import { createSource, deleteSource, fetchSource, getCategories, getSources, updateSource, type FetchResult, type Source } from './api';
+import { Badge, DataTable, EmptyState, ErrorState, Modal, Pagination, SkeletonTable, errorText, useApi, useAsync, useConfirm, useConsole, useClampPage, useQueryPaging } from '@qodalis/console-kit';
+import { createSource, deleteSource, fetchSource, getAllCategories, getSources, updateSource, type FetchResult, type Source } from './api';
 import { categoryTree, newSourceForm, sourceFormFrom, sourceInputFrom, toggleId, validateSource, type Abilities, type SourceForm, type TermRow } from './contentView';
 import { useI18n, type MessageKey } from './i18n';
 import { ACTIONS_COL, BUTTON, Check, Field, INPUT, MobileMeta, PRIMARY_BUTTON, RowActions, Toolbar, Trunc } from './ui';
@@ -14,8 +14,10 @@ export default function SourcesTab({ can }: { can: Abilities }) {
   const api = useApi();
   const { notify } = useConsole();
   const { confirm, dialog } = useConfirm();
-  const list = useAsync(() => getSources(api), [api]);
-  const categories = useAsync(() => getCategories(api), [api]);
+  const paging = useQueryPaging();
+  const list = useAsync(() => getSources(api, { page: paging.page + 1, size: paging.pageSize }), [api, paging.page, paging.pageSize]);
+  const categories = useAsync(() => getAllCategories(api), [api]);
+  useClampPage(paging, list.data?.total);
   const [target, setTarget] = useState<Target | null>(null);
   const [busy, setBusy] = useState<string | null>(null);
   const [result, setResult] = useState<{ source: Source; result: FetchResult } | null>(null);
@@ -115,11 +117,12 @@ export default function SourcesTab({ can }: { can: Abilities }) {
           },
         ]}
       />
+      <Pagination page={paging.page} pageSize={paging.pageSize} total={list.data.total} onPage={paging.setPage} onPageSize={paging.setPageSize} sizes={paging.sizes} />
       {target && (
         <SourceDialog
           key={target.kind === 'edit' ? target.source.id : '\0new'}
           target={target}
-          categories={categories.data?.items ?? []}
+          categories={categories.data ?? []}
           onClose={() => setTarget(null)}
           onSaved={name => {
             setTarget(null);

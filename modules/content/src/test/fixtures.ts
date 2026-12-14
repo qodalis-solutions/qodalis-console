@@ -27,6 +27,13 @@ export const SETTINGS: ContentSettings = {
   allowGuests: false, autoApproveUsers: false, wordFilter: ['casino'], maxLinks: 2, guestRateLimitPerHour: 5, editWindowMinutes: 15, reportThreshold: 3, defaultCommentsMode: 'open',
 };
 
+/** A page of `items` as the server answers it: `page` (1-based) and `size` (default 20, 1..100) of the query. */
+export function pageOf<T>(items: T[], query: URLSearchParams): { items: T[]; total: number } {
+  const size = Number(query.get('size') ?? 20);
+  const page = Number(query.get('page') ?? 1);
+  return { items: items.slice((page - 1) * size, page * size), total: items.length };
+}
+
 export interface Calls { method: string; path: string; body?: unknown }
 
 export interface Options {
@@ -36,6 +43,8 @@ export interface Options {
   /** Answer to PUT /articles/{id}. */
   onPut?: (id: string, body: Record<string, unknown>) => Response;
   fetchResult?: unknown;
+  categories?: Category[];
+  revisions?: { revision: number; createdAt: string | null; createdBy: string | null }[];
   /** The revision the server holds for a1 while the test runs (GET answers with it). */
   latest?: { revision: number };
 }
@@ -51,8 +60,8 @@ export function contentServer(options: Options = {}) {
     calls.push({ method, path, body });
     const route = pathname.replace('/api/v1/qcli/content', '');
     if (route === '/stats') return json({ articles: { draft: 1, published: 1 }, pendingComments: (options.comments ?? []).filter(c => c.status === 'pending').length, sources: 1, lastImport: null });
-    if (route === '/categories') return json({ items: CATEGORIES });
-    if (route === '/sources' && method === 'GET') return json({ items: options.sources ?? [SOURCE] });
+    if (route === '/categories') return json(pageOf(options.categories ?? CATEGORIES, new URLSearchParams(query)));
+    if (route === '/sources' && method === 'GET') return json(pageOf(options.sources ?? [SOURCE], new URLSearchParams(query)));
     if (route === '/sources' && method === 'POST') return json({ ...SOURCE, ...body, id: body.id ?? 'new' }, 201);
     if (/^\/sources\/[^/]+\/fetch$/.test(route)) return json(options.fetchResult ?? { fetched: 12, added: 3, skipped: 9 });
     if (/^\/sources\/[^/]+$/.test(route) && method === 'PUT') return json({ ...SOURCE, ...body });
@@ -60,8 +69,7 @@ export function contentServer(options: Options = {}) {
     if (route === '/articles' && method === 'GET') {
       const params = new URLSearchParams(query);
       const status = params.get('status');
-      const items = articles.filter(a => !status || a.status === status);
-      return json({ items, total: items.length });
+      return json(pageOf(articles.filter(a => !status || a.status === status), params));
     }
     if (route === '/articles' && method === 'POST') return json(article('new1', { ...body, categories: body.categories ?? [] }), 201);
     if (route === '/articles/bulk') return json({ updated: body.ids.length });
@@ -72,15 +80,14 @@ export function contentServer(options: Options = {}) {
     }
     if (one && method === 'PUT') return options.onPut ? options.onPut(one[1], body) : json({ ...articles.find(a => a.id === one[1]), ...body, revision: (body.revision ?? 1) + 1 });
     if (one && method === 'DELETE') return new Response(null, { status: 204 });
-    if (/^\/articles\/[^/]+\/revisions$/.test(route)) return json({ items: [{ revision: 3, createdAt: '2026-12-10T10:00:00Z', createdBy: 'admin' }, { revision: 2, createdAt: '2026-12-09T10:00:00Z', createdBy: 'ana' }, { revision: 1, createdAt: '2026-12-08T10:00:00Z', createdBy: 'ana' }] });
+    if (/^\/articles\/[^/]+\/revisions$/.test(route)) return json(pageOf(options.revisions ?? [{ revision: 3, createdAt: '2026-12-10T10:00:00Z', createdBy: 'admin' }, { revision: 2, createdAt: '2026-12-09T10:00:00Z', createdBy: 'ana' }, { revision: 1, createdAt: '2026-12-08T10:00:00Z', createdBy: 'ana' }], new URLSearchParams(query)));
     const rev = route.match(/^\/articles\/[^/]+\/revisions\/(\d+)$/);
     if (rev) return json({ revision: Number(rev[1]), snapshot: { title: `Old title ${rev[1]}`, body: 'Old **body**' } });
     if (/\/restore$/.test(route)) return json(article('a1', { revision: 4 }));
     if (route === '/comments' && method === 'GET') {
       const status = new URLSearchParams(query).get('status');
       const sorted = new URLSearchParams(query).get('sort') === 'reported' ? [...(options.comments ?? [])].sort((a, b) => b.reportCount - a.reportCount || (a.createdAt ?? '').localeCompare(b.createdAt ?? '')) : (options.comments ?? []);
-      const items = sorted.filter(c => !status || c.status === status);
-      return json({ items, total: items.length });
+      return json(pageOf(sorted.filter(c => !status || c.status === status), new URLSearchParams(query)));
     }
     if (route === '/comments/bulk') return json({ updated: body.ids.length });
     if (route === '/settings' && method === 'GET') return json(SETTINGS);

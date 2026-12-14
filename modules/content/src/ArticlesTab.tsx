@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useState } from 'react';
-import { Badge, DataTable, EmptyState, ErrorState, Pagination, Select, SkeletonTable, errorText, useAsync, useApi, useConfirm, useConsole, usePaging } from '@qodalis/console-kit';
-import { ARTICLE_KINDS, ARTICLE_STATUSES, bulkArticles, getArticles, getCategories, getSources, getStats, type ArticleSummary, type BulkArticleAction } from './api';
+import { Badge, DataTable, EmptyState, ErrorState, Pagination, Select, SkeletonTable, errorText, useAsync, useApi, useConfirm, useConsole, useClampPage, useQueryPaging } from '@qodalis/console-kit';
+import { ARTICLE_KINDS, ARTICLE_STATUSES, bulkArticles, getAllCategories, getAllSources, getArticles, getStats, type ArticleSummary, type BulkArticleAction } from './api';
 import { bulkArticleActions, categoryTree, statusTone, type Abilities } from './contentView';
 import { useI18n, type MessageKey } from './i18n';
 import { ACTIONS_COL, BUTTON, INPUT, MobileMeta, PRIMARY_BUTTON, RowActions, SelectCheckbox, Toolbar, Trunc, useWide } from './ui';
@@ -38,18 +38,19 @@ export default function ArticlesTab({ params, go, can, onChanged }: { params: UR
   const { confirm, dialog } = useConfirm();
   const filters = useMemo(() => Object.fromEntries(FILTER_KEYS.map(k => [k, params.get(k) ?? ''])) as Record<(typeof FILTER_KEYS)[number], string>, [params]);
   const filterKey = JSON.stringify(filters);
-  const paging = usePaging('qcli_admin_content_page_size', filterKey);
+  const paging = useQueryPaging();
   const [picked, setPicked] = useState<Set<string>>(new Set());
   const [busy, setBusy] = useState(false);
   const wide = useWide();
   const [filtersOpen, setFiltersOpen] = useState(false);
   const stats = useAsync(() => getStats(api), [api]);
-  const categories = useAsync(() => getCategories(api), [api]);
-  const sources = useAsync(async () => (can.sources ? (await getSources(api)).items : []), [api, can.sources]);
+  const categories = useAsync(() => getAllCategories(api), [api]);
+  const sources = useAsync(async () => (can.sources ? await getAllSources(api) : []), [api, can.sources]);
   const list = useAsync(
     () => getArticles(api, { ...filters, sort: filters.sort || '-updatedAt', page: paging.page + 1, size: paging.pageSize }),
     [api, filterKey, paging.page, paging.pageSize],
   );
+  useClampPage(paging, list.data?.total);
   const [pickedFor, setPickedFor] = useState(filterKey);
   if (pickedFor !== filterKey) {
     setPickedFor(filterKey);
@@ -58,8 +59,8 @@ export default function ArticlesTab({ params, go, can, onChanged }: { params: UR
 
   const set = (key: (typeof FILTER_KEYS)[number], value: string) => go({ [key]: value || undefined });
   const rows = list.data?.items ?? [];
-  const tree = useMemo(() => categoryTree(categories.data?.items ?? []), [categories.data]);
-  const categoryName = (id: string) => categories.data?.items.find(c => c.id === id)?.name ?? id;
+  const tree = useMemo(() => categoryTree(categories.data ?? []), [categories.data]);
+  const categoryName = (id: string) => categories.data?.find(c => c.id === id)?.name ?? id;
   const sourceName = (id: string | null) => (id ? sources.data?.find(s => s.id === id)?.name ?? id : '');
   const actions = bulkArticleActions(can);
   const filtered = FILTER_KEYS.some(k => k !== 'sort' && filters[k]);
@@ -217,7 +218,7 @@ export default function ArticlesTab({ params, go, can, onChanged }: { params: UR
               },
             ]}
           />
-          <Pagination page={paging.page} pageSize={paging.pageSize} total={list.data.total} onPage={paging.setPage} onPageSize={paging.setPageSize} />
+          <Pagination page={paging.page} pageSize={paging.pageSize} total={list.data.total} onPage={paging.setPage} onPageSize={paging.setPageSize} sizes={paging.sizes} />
         </>
       )}
       {dialog}

@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { Badge, EmptyState, ErrorState, Pagination, Select, SkeletonTable, errorText, useApi, useAsync, useConfirm, useConsole, usePaging } from '@qodalis/console-kit';
+import { Badge, EmptyState, ErrorState, Pagination, Select, SkeletonTable, errorText, useApi, useAsync, useConfirm, useConsole, useClampPage, useQueryPaging } from '@qodalis/console-kit';
 import { COMMENT_STATUSES, bulkComments, getComments, type AdminComment, type BulkCommentAction, type CommentStatus } from './api';
 import { type Abilities } from './contentView';
 import { useI18n, type MessageKey } from './i18n';
@@ -21,11 +21,12 @@ export default function CommentsTab({ params, go, onChanged }: { params: URLSear
   const { confirm, dialog } = useConfirm();
   const status = params.get('status') || 'pending';
   const forArticle = params.get('for') || '';
-  const paging = usePaging('qcli_admin_content_comments_page_size', `${status}\n${forArticle}`);
+  const paging = useQueryPaging();
   const list = useAsync(
     () => getComments(api, { status: status === 'all' ? undefined : status, articleId: forArticle || undefined, sort: 'reported', page: paging.page + 1, size: paging.pageSize }),
     [api, status, forArticle, paging.page, paging.pageSize],
   );
+  useClampPage(paging, list.data?.total);
   const [picked, setPicked] = useState<Set<string>>(new Set());
   const [busy, setBusy] = useState(false);
   // The server orders the queue: reported comments first, then the oldest
@@ -112,7 +113,7 @@ export default function CommentsTab({ params, go, onChanged }: { params: URLSear
               })} busy={busy} onAct={action => act([c.id], action)} t={t} formatDate={formatDate} />
             ))}
           </ul>
-          <Pagination page={paging.page} pageSize={paging.pageSize} total={list.data.total} onPage={paging.setPage} onPageSize={paging.setPageSize} />
+          <Pagination page={paging.page} pageSize={paging.pageSize} total={list.data.total} onPage={paging.setPage} onPageSize={paging.setPageSize} sizes={paging.sizes} />
         </>
       )}
       {dialog}

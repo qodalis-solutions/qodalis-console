@@ -2,6 +2,8 @@
 
 // Extensions
 export { useQueryParams } from './extension/useQueryParams';
+export { useQueryPaging, useClampPage } from './extension/useQueryPaging';
+export { fetchAllPages } from './extension/fetchAllPages';
 export { ExtensionLink, useExtensionHref } from './extension/ExtensionLink';
 export { MissingServerPlugin, RequireServerPlugin } from './extension/serverPlugin';
 export { isMissingApi, serverPluginMarketplaceHref, watchMissingApi } from './extension/serverPluginApi';
@@ -72,7 +74,7 @@ export type { ConfirmOptions } from './components/useConfirm';
 export { default as DataTable } from './components/DataTable';
 export { sortRows } from './components/sortRows';
 export type { SortState, SortValue } from './components/sortRows';
-export { PAGE_SIZES, DEFAULT_PAGE_SIZE, parsePageSize, pageCount, clampPage, pageRange, pageSlice } from './components/paging';
+export { PAGE_SIZES, API_PAGE_SIZES, DEFAULT_PAGE_SIZE, parsePageSize, pageCount, clampPage, pageRange, pageSlice } from './components/paging';
 export { default as Pagination } from './components/Pagination';
 export { default as DropdownMenu, MENU_SEPARATOR } from './components/DropdownMenu';
 export type { DropdownMenuItem } from './components/DropdownMenu';
