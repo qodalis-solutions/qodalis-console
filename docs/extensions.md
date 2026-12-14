@@ -290,6 +290,14 @@ components from it, so built-in pages and extensions look the same.
   namespace: each extension ships its own messages (plural rules, dates, numbers, relative times, English
   fallback); the Console's own texts stay in the Console and are never shared with plugins.
 
+### Forms
+
+Save buttons are disabled while their form is invalid. Build forms with the kit's `useForm` (rules: `required`, `minLength`,
+`maxLength`, `pattern`, `httpUrl`, `email`, `integer`, `number`, `json`, `custom`; cross-field `validate`), `FormField` (label,
+hint, error once touched or after a save attempt, `aria-invalid`/`aria-describedby`), `SubmitButton` (disabled while invalid
+or saving, with the reason "Fill in: …") and `FormDialog`. A server 400 with `field` shows under that field. Details and an
+example: the kit's README, "Forms".
+
 ## Names before the rename to Qodalis Console
 
 The admin UI was called the dashboard before the rename. The Console uses the new names and accepts the old ones

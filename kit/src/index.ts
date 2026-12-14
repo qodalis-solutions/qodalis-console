@@ -4,6 +4,7 @@
 export { useQueryParams } from './extension/useQueryParams';
 export { useQueryPaging, useClampPage } from './extension/useQueryPaging';
 export { fetchAllPages } from './extension/fetchAllPages';
+export * from './form';
 export { ExtensionLink, useExtensionHref } from './extension/ExtensionLink';
 export { MissingServerPlugin, RequireServerPlugin } from './extension/serverPlugin';
 export { isMissingApi, serverPluginMarketplaceHref, watchMissingApi } from './extension/serverPluginApi';
