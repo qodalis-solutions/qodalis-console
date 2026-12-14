@@ -160,8 +160,9 @@ describe('audit messages', () => {
 
 describe('audit page loading, retry and paging', () => {
   it('shows a skeleton of the statistics, chart, top lists and table until the log arrives', async () => {
-    let answer!: (r: Response) => void;
-    await renderPage(() => new Promise<Response>(r => { answer = r; }));
+    const waiting: Array<(r: Response) => void> = [];
+    const answer = (r: Response) => waiting.forEach(resolve => resolve(r.clone()));
+    await renderPage(() => new Promise<Response>(r => { waiting.push(r); }));
 
     const skeletons = screen.getAllByRole('status');
     expect(skeletons.map(s => s.textContent)).toEqual(['Loading statistics…', 'Loading the audit log…', 'Loading…', 'Loading…', 'Loading…']);
@@ -254,8 +255,9 @@ describe('audit statistics', () => {
   });
 
   it('holds the cards\u2019 place with four skeletons until the log arrives', async () => {
-    let answer!: (r: Response) => void;
-    await renderPage(() => new Promise<Response>(r => { answer = r; }));
+    const waiting: Array<(r: Response) => void> = [];
+    const answer = (r: Response) => waiting.forEach(resolve => resolve(r.clone()));
+    await renderPage(() => new Promise<Response>(r => { waiting.push(r); }));
     const skeleton = screen.getAllByRole('status').find(s => s.textContent === 'Loading statistics…')!;
     expect(skeleton.querySelectorAll('.rounded-xl')).toHaveLength(4);
     expect(skeleton.parentElement!.className).toContain('lg:grid-cols-4');
@@ -291,30 +293,30 @@ describe('audit statistics', () => {
   });
 
   it('follows the filters: the search right away, the user from the server, keeping the cards meanwhile', async () => {
-    let held: ((r: Response) => void) | null = null;
+    const held: Array<() => void> = [];
     let hold = false;
     const server = byActor(STATS_ENTRIES);
-    await renderPage((path, init) => (hold ? new Promise<Response>(r => { held = () => r(server(path, init) as Response); }) : server(path, init)));
+    await renderPage((path, init) => (hold ? new Promise<Response>(r => { held.push(() => r(server(path, init) as Response)); }) : server(path, init)));
     expect((await cards())[0][1]).toBe('8');
 
     // The text search runs over what the server sent
     await act(async () => fireEvent.change(screen.getByLabelText('Search the audit log…'), { target: { value: 'carol' } }));
-    expect(await cards()).toEqual([
+    await waitFor(async () => expect(await cards()).toEqual([
       ['Events', '2', `Last 7 days · ${today(STATS_ENTRIES.filter(e => e.username === 'carol'))} today`],
       ['Active users', '1', 'Most active: root'],
       ['Sign-ins', '0', 'None failed'],
       ['Changes', '2', 'Most frequent: user_created'],
-    ]);
+    ]));
     await act(async () => fireEvent.change(screen.getByLabelText('Search the audit log…'), { target: { value: '' } }));
 
     // The actor filter asks the server again; the old numbers stay until it answers
     hold = true;
     await act(async () => fireEvent.change(screen.getByLabelText('By (user)'), { target: { value: 'bob' } }));
-    await waitFor(() => expect(held).toBeTypeOf('function'));
+    await waitFor(() => expect(held.length).toBeGreaterThan(1));
     expect((await cards())[0][1]).toBe('8');
     expect(screen.queryByText('Loading statistics…')).toBeNull();
 
-    await act(async () => held!(new Response()));
+    await act(async () => held.forEach(release => release()));
     await waitFor(async () => expect(await cards()).toEqual([
       ['Events', '2', `Last 7 days · ${today(STATS_ENTRIES.filter(e => e.actor === 'bob'))} today`],
       ['Active users', '1', 'Most active: bob'],
@@ -326,9 +328,10 @@ describe('audit statistics', () => {
   it('updates live when an entry is recorded, keeping the cards while the log reloads', async () => {
     let entries = STATS_ENTRIES;
     let held: ((r: Response) => void) | null = null;
+    const heldAll: Array<(r: Response) => void> = [];
     const listeners: Array<(event: Record<string, unknown>) => void> = [];
     dashboard = fakeConsole('audit', {
-      server: () => (entries === STATS_ENTRIES ? json(entries) : new Promise<Response>(r => { held = r; })),
+      server: () => (entries === STATS_ENTRIES ? json(entries) : new Promise<Response>(r => { held = r; heldAll.push(r); })),
     });
     dashboard.context.onServerEvent = (pattern, listener) => {
       if (pattern === 'audit:recorded') listeners.push(listener);
@@ -351,7 +354,7 @@ describe('audit statistics', () => {
     expect((await cards())[2]).toEqual(['Sign-ins', '1', '2 failed']);
     expect(screen.queryByText('Loading statistics…')).toBeNull();
 
-    await act(async () => held!(json(entries)));
+    await act(async () => heldAll.forEach(resolve => resolve(json(entries))));
     await waitFor(async () => expect(await cards()).toEqual([
       ['Events', '9', `Last 7 days · ${today(entries)} today`],
       ['Active users', '4', 'Most active: root'],
@@ -382,5 +385,97 @@ describe('audit page long value lists', () => {
     expect(within(dialog).getAllByRole('listitem')).toHaveLength(12);
     fireEvent.change(within(dialog).getByRole('searchbox'), { target: { value: 'l=' } });
     expect(within(dialog).getAllByRole('listitem').map(li => li.textContent)).toEqual(['l=12']);
+  });
+});
+
+describe('audit server paging', () => {
+  const many = (count: number) => Array.from({ length: count }, (_, i) => ({
+    id: `p${i}`, timestamp: NOW - (i + 1) * 1000, event: i % 2 ? 'user_updated' : 'login', username: `user${i}`, actor: 'root', details: `change ${i}`,
+  }));
+  /** The Node server's audit answers: a page as `{ items, total }` (filters and `q` before paging), else the plain list. */
+  const pagingServer = (entries: ReturnType<typeof many>): FakeServer => path => {
+    const q = new URL(path, 'http://x').searchParams;
+    if (!q.has('page')) return json(entries);
+    const needle = (q.get('q') ?? '').toLowerCase();
+    const found = entries
+      .filter(e => !q.get('event') || e.event === q.get('event'))
+      .filter(e => !needle || JSON.stringify(e).toLowerCase().includes(needle));
+    const size = Number(q.get('size')); const page = Number(q.get('page'));
+    return json({ items: found.slice((page - 1) * size, page * size), total: found.length });
+  };
+  const pageCalls = () => dashboard.state.requests.map(r => new URLSearchParams(r.path.split('?')[1] ?? '')).filter(p => p.has('page'));
+
+  it('asks for page 1 of 20, pages on the pager and keeps page and size in the URL', async () => {
+    await renderPage(pagingServer(many(45)));
+    expect(await screen.findByText('change 0')).toBeTruthy();
+    expect(screen.queryByText('change 20')).toBeNull();
+    expect([pageCalls()[0].get('page'), pageCalls()[0].get('size')]).toEqual(['1', '20']);
+    // The statistics ask for the range's newest entries, once, and are not paged
+    expect(dashboard.state.requests.filter(r => !r.path.includes('page=')).length).toBe(1);
+
+    const pager = screen.getByRole('navigation', { name: 'Pages' });
+    expect(pager.textContent).toContain('1–20 of 45');
+    await act(async () => fireEvent.click(within(pager).getByRole('button', { name: 'Next' })));
+    expect(await screen.findByText('change 20')).toBeTruthy();
+    expect(dashboard.state.path).toBe('/?page=2');
+    expect(pageCalls().pop()!.get('page')).toBe('2');
+
+    // The sizes offered are the ones the server accepts (at most 100)
+    fireEvent.click(screen.getByRole('combobox', { name: 'Rows per page' }));
+    expect(screen.queryByRole('option', { name: '200' })).toBeNull();
+    await act(async () => fireEvent.click(screen.getByRole('option', { name: '50' })));
+    await waitFor(() => expect(dashboard.state.path).toBe('/?size=50'));
+    expect(await screen.findByText('change 44')).toBeTruthy();
+  });
+
+  it('sends the text search to the server and starts over from the first page', async () => {
+    await renderPage(pagingServer(many(45)), '/?page=2');
+    expect(await screen.findByText('change 20')).toBeTruthy();
+    await act(async () => fireEvent.change(screen.getByLabelText('Search the audit log…'), { target: { value: 'user3' } }));
+    expect(dashboard.state.path).toBe('/?q=user3');
+    await waitFor(() => expect(pageCalls().some(p => p.get('q') === 'user3' && p.get('page') === '1')).toBe(true));
+    // A search covers the whole log, not the loaded page: user3, user30..user39 across the pages
+    expect(await screen.findByText('change 3')).toBeTruthy();
+    expect(screen.queryByText('change 20')).toBeNull();
+    expect(pageCalls().pop()!.get('size')).toBe('20');
+  });
+
+  it('starts over from the first page when a filter changes', async () => {
+    await renderPage(pagingServer(many(45)), '/?page=2');
+    const table = await screen.findByRole('table');
+    expect(await within(table).findByText('change 20')).toBeTruthy();
+    await act(async () => fireEvent.click(within(table).getAllByTitle('Show only login')[0]));
+    expect(dashboard.state.path).toBe('/?event=login');
+    await waitFor(() => expect(pageCalls().some(p => p.get('event') === 'login' && p.get('page') === '1')).toBe(true));
+  });
+
+  it('moves back to the last page when the page in the URL is past the end', async () => {
+    await renderPage(pagingServer(many(45)), '/?page=9');
+    await waitFor(() => expect(dashboard.state.path).toBe('/?page=3'));
+    expect(await screen.findByText('change 44')).toBeTruthy();
+  });
+
+  it('pages in the browser the plain list of a server that does not page', async () => {
+    await renderPage(() => json(many(45)));
+    expect(await screen.findByText('change 0')).toBeTruthy();
+    expect(screen.queryByText('change 20')).toBeNull();
+    expect(screen.getByRole('navigation', { name: 'Pages' }).textContent).toContain('1–20 of 45');
+    // It still asks for a page, and for the most entries an old server gives at once
+    expect(pageCalls()[0].get('limit')).toBe('1000');
+    await act(async () => fireEvent.click(screen.getByRole('button', { name: 'Next' })));
+    expect(await screen.findByText('change 20')).toBeTruthy();
+  });
+
+  it('searches the plain list of a server that does not page in the browser too', async () => {
+    await renderPage(() => json(many(45)), '/?q=user7');
+    expect(await screen.findByText('change 7')).toBeTruthy();
+    expect(screen.queryByText('change 6')).toBeNull();
+    expect(screen.queryByRole('navigation', { name: 'Pages' })).toBeNull();
+  });
+
+  it('shows no pager when everything fits on a page', async () => {
+    await renderPage(pagingServer(many(5)));
+    expect(await screen.findByText('change 4')).toBeTruthy();
+    expect(screen.queryByRole('navigation', { name: 'Pages' })).toBeNull();
   });
 });

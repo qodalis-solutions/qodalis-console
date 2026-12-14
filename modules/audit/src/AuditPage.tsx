@@ -1,9 +1,9 @@
 import { useEffect, useMemo, useState } from 'react';
 import {
   Badge, ChartCard, ChipList, ChartLegend, ColumnChart, DataTable, ErrorState, PageHeader, Pagination, Select, SkeletonChartCard, SkeletonList,
-  SkeletonStatCards, SkeletonTable, StatCard, spreadTicks, useApi, useAsync, useLiveReload, usePaging, useQueryParams,
+  SkeletonStatCards, SkeletonTable, StatCard, API_PAGE_SIZES, spreadTicks, useApi, useAsync, useClampPage, useLiveReload, useQueryPaging, useQueryParams,
 } from '@qodalis/console-kit';
-import { auditToCsv, formatProperties, getAudit } from './api';
+import { auditToCsv, formatProperties, getAudit, getAuditPage } from './api';
 import type { AuditEntryDto } from './types';
 import { useI18n, type MessageKey } from './i18n';
 import {
@@ -59,8 +59,9 @@ export default function AuditPage() {
   const text = params.get('q') ?? '';
   const range: AuditRange = isRange(params.get('range')) ? params.get('range') as AuditRange : '7d';
   const at = Number(params.get('at')) || null;
-  // Paged by the kit's controls; new filters or a new range go back to the first page
-  const { page, setPage, pageSize, setPageSize } = usePaging('qcli_admin_audit_page_size', [event, actor, user, text, range, at ?? ''].join('\n'));
+  // The server pages the table; page and size are kept in the URL, and a new filter or range goes back to the first page
+  const paging = useQueryPaging();
+  const { page, pageSize, setPage, setPageSize } = paging;
 
   const setParam = (name: string, value: string | null) => {
     setParams(prev => {
@@ -68,6 +69,7 @@ export default function AuditPage() {
       if (value) next.set(name, value);
       else next.delete(name);
       if (name === 'range') next.delete('at');
+      next.delete('page');
       return next;
     });
   };
@@ -75,12 +77,13 @@ export default function AuditPage() {
   const clear = () => {
     setParams(prev => {
       const next = new URLSearchParams(prev);
-      ['event', 'actor', 'user', 'q', 'at'].forEach(name => next.delete(name));
+      ['event', 'actor', 'user', 'q', 'at', 'page'].forEach(name => next.delete(name));
       return next;
     });
   };
 
-  // The server filters by event and user (exactly) and time; the text search runs over what it sent
+  // The charts, statistics and top lists are counted over the newest entries of the range (at most MAX_ENTRIES):
+  // the server filters by event and user (exactly) and time; the text search runs over what it sent
   const serverQuery = useSettled(JSON.stringify({ event, actor, username: user, range }), FILTER_DELAY);
   const { data, loading, error, refetch, refresh } = useAsync(async () => {
     const query = JSON.parse(serverQuery) as { event: string; actor: string; username: string; range: AuditRange };
@@ -95,18 +98,36 @@ export default function AuditPage() {
     return { entries: start !== null ? entries.filter(e => e.timestamp >= start) : entries, loadedAt: now, full: entries.length >= MAX_ENTRIES };
   }, [api, serverQuery]);
 
-  // New entries of the filtered list: reload while the newest page is shown; on later pages the rows would shift
-  // under the reader, so the reload waits until they return to the first page
-  useLiveReload('audit:recorded', refresh, {
-    filter: entry => matchesAuditFilters(entry, { event, actor, user }),
-    paused: page > 0,
-  });
-
   const matching = useMemo(() => (data?.entries ?? []).filter(e => matchesAuditText(e, text)), [data, text]);
   const buckets = useMemo(() => (data ? bucketAudit(matching, range, data.loadedAt) : []), [data, matching, range]);
   const picked = at !== null ? buckets.find(b => b.start === at) ?? null : null;
   const shown = picked ? matching.filter(e => e.timestamp >= picked.start && e.timestamp < picked.end) : matching;
-  const pageEntries = shown.slice(page * pageSize, (page + 1) * pageSize);
+
+  // The table: the server's page of the filtered log (event, actor, user, text, the range or the picked column)
+  const settledText = useSettled(text, FILTER_DELAY);
+  const pickedStart = picked?.start ?? null;
+  const listKey = JSON.stringify([serverQuery, settledText, pickedStart, page, pageSize]);
+  const { data: list, error: listError, refetch: refetchList, refresh: refreshList } = useAsync(async () => {
+    // A picked column is known once the chart is: wait for it
+    if (at !== null && !picked) return null;
+    const query = JSON.parse(serverQuery) as { event: string; actor: string; username: string; range: AuditRange };
+    const from = picked ? picked.start : auditRangeStart(query.range, Date.now());
+    return getAuditPage(api, {
+      event: query.event, actor: query.actor, username: query.username, q: settledText,
+      from: from !== null ? new Date(from).toISOString() : undefined,
+      to: picked ? new Date(picked.end).toISOString() : undefined,
+      page: page + 1, size: pageSize,
+    });
+  }, [api, listKey]);
+  useClampPage(paging, list?.total);
+  // New entries of the filtered list: reload while the newest page is shown; on later pages the rows would shift
+  // under the reader, so the reload waits until they return to the first page
+  useLiveReload('audit:recorded', () => { refresh(); refreshList(); }, {
+    filter: entry => matchesAuditFilters(entry, { event, actor, user }),
+    paused: page > 0,
+  });
+
+  const pageEntries = list?.items ?? [];
   const kindCounts = useMemo(() => {
     const counts: Record<AuditKind, number> = { failure: 0, removal: 0, access: 0, other: 0 };
     matching.forEach(e => counts[auditEntryKind(e)]++);
@@ -227,13 +248,13 @@ export default function AuditPage() {
     <div>
       <PageHeader
         title={t('audit.title')}
-        subtitle={data ? t('audit.subtitleCount', { count: shown.length }) : t('audit.subtitle')}
+        subtitle={data ? t('audit.subtitleCount', { count: list?.total ?? shown.length }) : t('audit.subtitle')}
         actions={
           <>
             <button onClick={exportCsv} disabled={shown.length === 0} className="px-3 py-1.5 text-xs bg-control hover:bg-control-hover text-text rounded-lg transition-colors disabled:opacity-40">
               {t('audit.exportCsv')}
             </button>
-            <button onClick={refetch} className="px-3 py-1.5 text-xs bg-control hover:bg-control-hover text-text rounded-lg transition-colors">
+            <button onClick={() => { refetch(); refetchList(); }} className="px-3 py-1.5 text-xs bg-control hover:bg-control-hover text-text rounded-lg transition-colors">
               {t('audit.refresh')}
             </button>
           </>
@@ -277,7 +298,7 @@ export default function AuditPage() {
             <SkeletonTable rows={6} columns={columns.length} />
           </>
         )}
-        {error && <ErrorState error={error} onRetry={refetch} />}
+        {(error ?? listError) && <ErrorState error={(error ?? listError)!} onRetry={() => { refetch(); refetchList(); }} />}
 
         {data && stats && (
           <>
@@ -343,9 +364,9 @@ export default function AuditPage() {
                 <button onClick={() => setParam('at', null)} className="text-accent hover:underline">{t('audit.clearWindow')}</button>
               </div>
             )}
-            {!error && <DataTable columns={columns} data={pageEntries} keyExtractor={e => e.id} />}
+            {!error && !listError && <DataTable columns={columns} data={pageEntries} keyExtractor={e => e.id} />}
 
-            <Pagination page={page} pageSize={pageSize} total={shown.length} onPage={setPage} onPageSize={setPageSize} />
+            {list && <Pagination page={page} pageSize={pageSize} total={list.total} onPage={setPage} onPageSize={setPageSize} sizes={API_PAGE_SIZES} />}
           </>
         )}
       </div>

@@ -6,7 +6,7 @@ import {
   type PaletteEntry,
 } from '@qodalis/console-kit';
 import { ApiError, bindFetch } from './client';
-import { getJobs, getJobStats, getRecentRuns } from './api';
+import { getAllJobs, getJobStats, getRecentRuns } from './api';
 import { messages } from './messages';
 import {
   RANGE_SPEC,
@@ -45,7 +45,7 @@ async function insights24h(now = Date.now()): Promise<JobInsights> {
 export async function failingJobs(context: ConsoleExtensionContext): Promise<AttentionItem[]> {
   bindFetch(context.fetch);
   const { t, formatNumber } = createTranslations(messages, context.language);
-  const [insights, jobs] = await Promise.all([insights24h(), getJobs().catch(() => [])]);
+  const [insights, jobs] = await Promise.all([insights24h(), getAllJobs().catch(() => [])]);
   const names = new Map(jobs.map(job => [job.id, job.name]));
   return [...insights.jobs.entries()]
     .filter(([, summary]) => summary.successRate !== null && summary.successRate < 1)
@@ -64,7 +64,7 @@ export async function failingJobs(context: ConsoleExtensionContext): Promise<Att
 /** The command palette: every job, to jump to it. */
 export async function jobEntries(context: ConsoleExtensionContext): Promise<PaletteEntry[]> {
   bindFetch(context.fetch);
-  const jobs = await getJobs();
+  const jobs = await getAllJobs();
   return jobs.map(job => ({
     id: job.id,
     label: job.name,

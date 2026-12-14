@@ -1,16 +1,24 @@
 import { useEffect, useState, type ReactNode } from 'react';
-import { getJobExecution } from './api';
-import type { JobExecutionDto } from './types';
+import { getJobRunLogs } from './api';
+import type { JobExecutionDto, JobLogEntry } from './types';
 import { useI18n } from './i18n';
 import { shortDuration } from './jobInsights';
 import { attemptNumber, mergeRun, runLogLine, type RunSummary } from './runDetails';
-import { Modal, MonoPanel } from '@qodalis/console-kit';
+import { API_PAGE_SIZES, DEFAULT_PAGE_SIZE, Modal, MonoPanel, Pagination, useClampPage } from '@qodalis/console-kit';
 
-type Loaded = { run: string; execution: JobExecutionDto | null; failed: string | null };
+type Loaded = {
+  run: string;
+  /** The run, from servers that do not page the log lines yet (they answer the whole run). */
+  execution: JobExecutionDto | null;
+  lines: JobLogEntry[];
+  total: number;
+  failed: string | null;
+};
 
 /**
  * A run's details: status, times, attempt, the full error (lists may carry a shortened one) with a copy button, and
- * its logs. Shows what the table knows at once and fills in from the run (`GET /jobs/{id}/history/{execId}`).
+ * its logs, a page of them at a time (`GET /jobs/{id}/history/{execId}?page=&size=`). Shows what the table knows at
+ * once; servers that do not page the lines yet answer the whole run, which adds its full error.
  */
 export default function RunDetailsModal({ run, onClose, statusBadge, triggerLabel }: {
   run: RunSummary | null;
@@ -22,23 +30,30 @@ export default function RunDetailsModal({ run, onClose, statusBadge, triggerLabe
   const [loaded, setLoaded] = useState<Loaded | null>(null);
   const [copied, setCopied] = useState(false);
   const key = run ? `${run.jobId}/${run.id}` : null;
+  // The log page belongs to the run it was set for: another run starts on its first page
+  const [logPaging, setLogPaging] = useState<{ key: string | null; page: number; size: number }>({ key: null, page: 0, size: DEFAULT_PAGE_SIZE });
+  const page = logPaging.key === key ? logPaging.page : 0;
+  const size = logPaging.size;
+  const setPage = (next: number) => setLogPaging({ key, page: next, size });
+  const setSize = (next: number) => setLogPaging({ key, page: 0, size: next });
 
   useEffect(() => {
     if (!run || !key) return;
     let stale = false;
-    getJobExecution(run.jobId, run.id)
-      .then(execution => { if (!stale) setLoaded({ run: key, execution, failed: null }); })
-      .catch(err => { if (!stale) setLoaded({ run: key, execution: null, failed: err instanceof Error ? err.message : String(err) }); });
+    getJobRunLogs(run.jobId, run.id, { page: page + 1, size })
+      .then(answer => { if (!stale) setLoaded({ run: key, execution: answer.execution ?? null, lines: answer.items, total: answer.total, failed: null }); })
+      .catch(err => { if (!stale) setLoaded({ run: key, execution: null, lines: [], total: 0, failed: err instanceof Error ? err.message : String(err) }); });
     return () => { stale = true; };
     // The run is identified by its key; a re-rendered table passes a new object for the same run
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [key]);
+  }, [key, page, size]);
+  useClampPage({ page, pageSize: size, setPage }, loaded?.run === key && !loaded.failed ? loaded.total : undefined);
 
   if (!run) return null;
   const current = loaded?.run === key ? loaded : null;
   const shown = mergeRun(run, current?.execution ?? null);
   const attempt = attemptNumber(shown.retryAttempt);
-  const logs = current?.execution?.logs ?? [];
+  const logs = current?.lines ?? [];
 
   async function copyError() {
     if (!shown.error) return;
@@ -107,12 +122,15 @@ export default function RunDetailsModal({ run, onClose, statusBadge, triggerLabe
           )}
         </section>
 
-        {current?.execution && (
-          <MonoPanel
-            title={t('jobs.logs')}
-            lines={logs.length > 0 ? logs.map(runLogLine) : [t('jobs.noLogs')]}
-            className="max-h-72"
-          />
+        {current && !current.failed && (
+          <div>
+            <MonoPanel
+              title={t('jobs.logs')}
+              lines={logs.length > 0 ? logs.map(runLogLine) : [t('jobs.noLogs')]}
+              className="max-h-72"
+            />
+            <Pagination page={page} pageSize={size} total={current.total} onPage={setPage} onPageSize={setSize} sizes={API_PAGE_SIZES} />
+          </div>
         )}
       </div>
     </Modal>

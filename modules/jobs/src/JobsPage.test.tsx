@@ -160,7 +160,7 @@ describe('jobs page', () => {
     expect(await screen.findByText('boom')).toBeTruthy();
   });
 
-  it('pages the jobs in the page and the runs on the server, remembering the page size', async () => {
+  it('pages the jobs and the runs on the server, keeping the jobs\' page and size in the URL', async () => {
     const many = Array.from({ length: 45 }, (_, i) => ({ ...jobs[0], id: `many-${i}`, name: `Many ${String(i).padStart(2, '0')}` }));
     const runs = Array.from({ length: 20 }, (_, i) => ({
       id: `r${i}`, jobId: 'many-0', jobName: 'Many 00', status: 'completed', startedAt: new Date(Date.now() - i * 60_000).toISOString(),
@@ -176,12 +176,12 @@ describe('jobs page', () => {
     expect(screen.queryByText('Many 20')).toBeNull();
     expect(screen.getByText('1–20 of 45')).toBeTruthy();
     fireEvent.click(screen.getByRole('button', { name: 'Next' }));
-    expect(screen.getByText('Many 20')).toBeTruthy();
-    expect(screen.queryByText('Many 00')).toBeNull();
+    expect(await screen.findByText('Many 20')).toBeTruthy();
+    expect(server.path).toBe('/?page=2');
     fireEvent.click(screen.getByRole('combobox', { name: 'Rows per page' }));
     fireEvent.click(screen.getByRole('option', { name: '50' }));
-    expect(screen.getByText('Many 44')).toBeTruthy();
-    expect(localStorage.getItem('qcli_admin_jobs_page_size')).toBe('50');
+    expect(await screen.findByText('Many 44')).toBeTruthy();
+    expect(server.path).toBe('/?size=50');
 
     // Runs: the total comes from the server, the next page is asked for by offset
     fireEvent.click(screen.getByRole('tab', { name: /Recent runs/ }));
@@ -226,10 +226,10 @@ describe('jobs page', () => {
     fireEvent.click(button(/Paused/));
     expect(button(/Paused/).getAttribute('aria-pressed')).toBe('true');
     expect(await screen.findByText('Paused job')).toBeTruthy();
-    expect(screen.queryByText('Job 0')).toBeNull();
+    await waitFor(() => expect(screen.queryByText('Job 0')).toBeNull());
     // An empty status can be picked too
     fireEvent.click(button(/Stopped/));
-    expect(screen.queryByText('Paused job')).toBeNull();
+    await waitFor(() => expect(screen.queryByText('Paused job')).toBeNull());
   });
 
   it('filters the recent runs by status with buttons and counts', async () => {
