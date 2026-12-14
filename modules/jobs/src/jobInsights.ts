@@ -68,7 +68,7 @@ export function jobHasTags(job: JobDto, tags: string[]): boolean {
 }
 
 /**
- * Jobs whose name, id, description, group or a tag contain the search (any case), with the status and group asked for
+ * Jobs whose name, id, description, group or a tag contain the search (any case), with the status asked for, the group asked for (any case)
  * and every tag asked for.
  */
 export function filterJobs(jobs: JobDto[], filters: JobFilters): JobDto[] {
@@ -76,7 +76,7 @@ export function filterJobs(jobs: JobDto[], filters: JobFilters): JobDto[] {
   const tags = filters.tags ?? [];
   return jobs.filter(job =>
     matchesJobStatus(job, filters.status)
-    && (!filters.group || (job.group ?? '') === filters.group)
+    && (!filters.group || (job.group ?? '').toLowerCase() === filters.group.toLowerCase())
     && jobHasTags(job, tags)
     && (!search || [job.name, job.id, job.description, job.group, ...(job.tags ?? [])].some(v => v?.toLowerCase().includes(search))),
   );

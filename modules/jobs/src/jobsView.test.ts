@@ -118,6 +118,10 @@ describe('runsPageQuery with server filters', () => {
     expect(runsPageQuery({ ...view, filters: { ...view.filters, status: 'failing' } })).toEqual({ filter: { search: 'm', status: 'failing', tags: ['bank'], group: '' } });
   });
 
+  it('pages the loaded runs for the running job state, which /executions would read as a run status', () => {
+    expect(runsPageQuery({ ...view, filters: { ...view.filters, status: 'running' } })).toBeNull();
+  });
+
   it('still needs a match to ask for', () => {
     expect(runsPageQuery({ ...view, jobIds: [] })).toBeNull();
   });
