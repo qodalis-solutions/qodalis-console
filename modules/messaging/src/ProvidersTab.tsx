@@ -217,7 +217,7 @@ function ProviderDialog({ target, priority, onClose, onSaved }: { target: Target
             return <Check key={field.key} label={label} checked={form.settings[field.key] !== 'false'} onChange={on => set({ settings: { ...form.settings, [field.key]: String(on) } })} />;
           }
           return (
-            <Field key={field.key} label={resecret && field.secret && (stored || broken) ? `${label} *` : label} error={err(field.key)} hint={field.secret ? t('messaging.providers.secretHint') : undefined}>
+            <Field key={field.key} label={resecret && field.secret && (stored || broken) ? `${label} *` : label} error={err(field.key)} hint={field.secret && editing && stored ? t('messaging.providers.secretHint') : undefined}>
               {field.type === 'select' ? (
                 <select value={form.settings[field.key] ?? ''} onChange={e => set({ settings: { ...form.settings, [field.key]: e.target.value } })} className={INPUT}>
                   <option value="">—</option>

@@ -132,8 +132,9 @@ function PasswordSignIn() {
           </div>
         )}
 
-        <label className="block text-sm text-muted mb-1">{t('login.username')}</label>
+        <label htmlFor="login-username" className="block text-sm text-muted mb-1">{t('login.username')}</label>
         <input
+          id="login-username"
           type="text"
           value={username}
           onChange={e => setUsername(e.target.value)}
@@ -142,8 +143,9 @@ function PasswordSignIn() {
           autoFocus
         />
 
-        <label className="block text-sm text-muted mb-1">{t('login.password')}</label>
+        <label htmlFor="login-password" className="block text-sm text-muted mb-1">{t('login.password')}</label>
         <input
+          id="login-password"
           type="password"
           value={password}
           onChange={e => setPassword(e.target.value)}

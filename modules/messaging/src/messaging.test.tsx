@@ -366,6 +366,20 @@ describe('Providers', () => {
     expect(calls(m, 'PUT', '/providers/smtp')[0].body?.settings).toMatchObject({ host: 'other.example.com', password: 'new-pw', user: '' });
   });
 
+  it('says a secret is stored on the server only when the provider has it', async () => {
+    await renderPage('/?tab=providers');
+    fireEvent.click(await screen.findByRole('button', { name: 'Edit smtp' }));
+    const hint = 'Stored on the server; never shown again.';
+    expect(screen.getAllByText(hint)).toHaveLength(1);
+    expect(label('Password').closest('div')?.textContent).toContain(hint);
+    fireEvent.click(screen.getByRole('button', { name: 'Cancel' }));
+    fireEvent.click(await screen.findByRole('button', { name: 'Edit lab' }));
+    expect(screen.queryByText(hint)).toBeNull();
+    fireEvent.click(screen.getByRole('button', { name: 'Cancel' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Add a provider' }));
+    expect(screen.queryByText(hint)).toBeNull();
+  });
+
   it('adds a provider: required fields first, then the secret goes in the request', async () => {
     const m = await renderPage('/?tab=providers');
     fireEvent.click(await screen.findByRole('button', { name: 'Add a provider' }));
