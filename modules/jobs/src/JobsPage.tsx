@@ -19,7 +19,7 @@ import JobActionGroup from './JobActionGroup';
 import type { JobAction } from './jobActions';
 import { tagStyle } from '@qodalis/console-kit';
 import { findPruneJob } from './retention';
-import { JOBS_TABS, activeFilterCount, parseJobsTab, runsPageQuery, wideScreen } from './jobsView';
+import { JOBS_TABS, activeFilterCount, parseJobsTab, runsPageQuery, statsJobsQuery, wideScreen } from './jobsView';
 import { useRunsPage } from './useRunsPage';
 import { EmptyState, ErrorState, errorText, Skeleton, SkeletonGroup, SkeletonChartCard, SkeletonStatCards, SkeletonTable, usePaging, MultiSelect, Select, DeleteIcon, DetailsIcon, RunAgainIcon, useConfirm, clampPage, JOB_STATE_RELOAD_DELAY, useLiveReload, useAsync, useConsole, PageHeader, Badge, DataTable, StatCard, ButtonGroup, Pagination } from '@qodalis/console-kit';
 import { useStoredState } from '@qodalis/console-kit';
@@ -163,7 +163,7 @@ export default function JobsPage() {
   }, [runsReady, filtersSet, filteredJobs]);
 
   // Exact numbers from the server when it counts them (1.0.0-beta.19), otherwise counted from the loaded runs
-  const statsResult = useJobStats(range, useMemo(() => (filtersSet ? filteredJobs.map(j => j.id) : null), [filtersSet, filteredJobs]));
+  const statsResult = useJobStats(range, useMemo(() => statsJobsQuery(filtersSet, filteredJobs.map(j => j.id), jobs.length), [filtersSet, filteredJobs, jobs.length]));
   const fromServer = statsResult.state === 'ready' ? statsResult.insights : null;
   const fromRuns = useMemo(
     () => (statsResult.state !== 'ready' && statsResult.state !== 'loading' && runsReady ? insightsFromRuns(runs, range, runsReady.loadedAt) : null),
@@ -605,7 +605,7 @@ export default function JobsPage() {
 
         {/* Run statistics: only on servers that list runs across jobs */}
         {runsResult.state === 'error' && <ErrorState title={t('jobs.runsError', { message: errorText(runsResult.message) })} onRetry={() => void runsResult.reload()} />}
-        {statsResult.state === 'error' && <ErrorState title={t('jobs.runsError', { message: errorText(statsResult.message) })} />}
+        {statsResult.state === 'error' && <ErrorState title={t('jobs.statsError', { message: errorText(statsResult.message) })} />}
         {statsPending && (
           <div className="grid grid-cols-2 lg:grid-cols-4 gap-4">
             <SkeletonStatCards count={4} inRow />

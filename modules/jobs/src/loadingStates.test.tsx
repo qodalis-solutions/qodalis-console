@@ -5,6 +5,7 @@ import { act, cleanup, fireEvent, screen, waitFor, within } from '@testing-libra
 import type { ConsoleExtension } from '@qodalis/console-kit';
 import extension from './index';
 import { createHarness, json } from './testHarness';
+import { MAX_QUERY_JOBS } from './jobsView';
 
 const job = (id: string, name: string) => ({
   id, name, description: '', group: 'rates', status: 'active', schedule: null, interval: 60_000, enabled: true, lastRunAt: null,
@@ -112,6 +113,23 @@ describe('jobs page', () => {
     await act(async () => fireEvent.click(within(message.closest('[role=alert]') as HTMLElement).getByRole('button', { name: 'Retry' })));
     await waitFor(() => expect(harness!.requests.filter(p => p === '/api/v1/qcli/jobs/executions').length).toBeGreaterThan(calls));
     await waitFor(() => expect(screen.queryByText('Could not load runs: runs table locked')).toBeNull());
+  });
+
+  it('does not put every matching job in the statistics request (414) when a filter matches many jobs', async () => {
+    const many = [
+      ...Array.from({ length: MAX_QUERY_JOBS + 10 }, (_, i) => job(`fetch-${i}`, `Fetch ${i}`)),
+      ...Array.from({ length: 5 }, (_, i) => job(`mail-${i}`, `Mail ${i}`)),
+    ];
+    const urls: string[] = [];
+    await serve(path => (path === '/api/v1/qcli/jobs' ? json(many)
+      : path === '/api/v1/qcli/jobs/executions' ? json({ items: [], total: 0, limit: 100, offset: 0 }) : undefined)).open('/?q=fetch');
+    await screen.findByText('Fetch 0');
+    await waitFor(() => expect(screen.getByText('Success rate')).toBeTruthy());
+    harness!.fetch.mock.calls.forEach(([url]) => urls.push(url));
+    expect(urls.some(url => url.startsWith('/api/v1/qcli/jobs/stats'))).toBe(false);
+    expect(urls.filter(url => url.includes('job='))).toEqual([]);
+    expect(screen.queryByText(/Could not load/)).toBeNull();
+    expect(screen.getByText('Runs')).toBeTruthy();
   });
 
   it('shows a runs chart placeholder on the runs tab while the numbers load', async () => {

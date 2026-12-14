@@ -1,5 +1,5 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
-import { MAX_QUERY_JOBS, activeFilterCount, parseJobsTab, runsPageQuery, wideScreen } from './jobsView';
+import { MAX_QUERY_JOBS, activeFilterCount, parseJobsTab, runsPageQuery, statsJobsQuery, wideScreen } from './jobsView';
 
 const none = { search: '', status: 'all', group: '', tags: [] as string[], range: '24h' as const };
 
@@ -64,5 +64,27 @@ describe('runsPageQuery', () => {
     expect(runsPageQuery({ ...view, filters: { ...view.filters, status: 'failing' }, jobIds: [] })).toBeNull();
     const many = Array.from({ length: MAX_QUERY_JOBS + 1 }, (_, i) => `job-${i}`);
     expect(runsPageQuery({ ...view, filters: { ...view.filters, search: 'job' }, jobIds: many })).toBeNull();
+  });
+});
+
+describe('statsJobsQuery', () => {
+  const ids = (count: number) => Array.from({ length: count }, (_, i) => `job-${i}`);
+
+  it('asks for every job when no filter is set, or the filters match every job', () => {
+    expect(statsJobsQuery(false, ids(3), 3)).toBeNull();
+    expect(statsJobsQuery(true, ids(MAX_QUERY_JOBS + 10), MAX_QUERY_JOBS + 10)).toBeNull();
+  });
+
+  it('asks for the matching jobs by id while they fit in a URL', () => {
+    expect(statsJobsQuery(true, ids(2), 5)).toEqual(['job-0', 'job-1']);
+    expect(statsJobsQuery(true, ids(MAX_QUERY_JOBS), MAX_QUERY_JOBS + 1)).toHaveLength(MAX_QUERY_JOBS);
+  });
+
+  it('leaves the counting to the loaded runs above MAX_QUERY_JOBS jobs', () => {
+    expect(statsJobsQuery(true, ids(MAX_QUERY_JOBS + 1), MAX_QUERY_JOBS + 2)).toBe('loaded');
+  });
+
+  it('keeps an empty match empty, which needs no request', () => {
+    expect(statsJobsQuery(true, [], 5)).toEqual([]);
   });
 });
