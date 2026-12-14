@@ -103,6 +103,7 @@ const es: Record<string, string> = {
   'article.terms': 'Taxonomías',
   'article.termKey': 'Taxonomía',
   'article.termValues': 'Valores, separados por comas',
+  'article.termSuggestions': 'Sugerencias',
   'article.termAdd': 'Añadir una taxonomía',
   'article.termRemove': 'Quitar esta taxonomía',
   'article.seo': 'Búsqueda y compartir (SEO)',

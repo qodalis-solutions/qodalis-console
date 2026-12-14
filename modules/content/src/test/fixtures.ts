@@ -46,6 +46,10 @@ export interface Options {
   onSourcePut?: (id: string, body: Record<string, unknown>) => Response;
   fetchResult?: unknown;
   categories?: Category[];
+  /** Taxonomies: each answers its first 100 values inline, the rest through `/taxonomies/:key/values` */
+  taxonomies?: Record<string, string[]>;
+  /** The taxonomy routes answer 403 */
+  taxonomiesForbidden?: boolean;
   revisions?: { revision: number; createdAt: string | null; createdBy: string | null }[];
   /** The revision the server holds for a1 while the test runs (GET answers with it). */
   latest?: { revision: number };
@@ -62,6 +66,17 @@ export function contentServer(options: Options = {}) {
     calls.push({ method, path, body });
     const route = pathname.replace('/api/v1/qcli/content', '');
     if (route === '/stats') return json({ articles: { draft: 1, published: 1 }, pendingComments: (options.comments ?? []).filter(c => c.status === 'pending').length, sources: 1, lastImport: null });
+    const taxonomies = options.taxonomies ?? { countries: ['MD', 'RO', 'DE'] };
+    if (options.taxonomiesForbidden && route.startsWith('/taxonomies')) return json({ error: 'forbidden' }, 403);
+    if (route === '/taxonomies') {
+      const all = Object.entries(taxonomies).map(([key, values]) => ({ key, valueCount: values.length, values: values.slice(0, 100).map(value => ({ value, count: 1 })) }));
+      return json(pageOf(all, new URLSearchParams(query)));
+    }
+    const taxValues = /^\/taxonomies\/([^/]+)\/values$/.exec(route);
+    if (taxValues) {
+      const values = taxonomies[decodeURIComponent(taxValues[1])];
+      return values ? json({ key: taxValues[1], ...pageOf(values.map(value => ({ value, count: 1 })), new URLSearchParams(query)) }) : json({ error: 'taxonomy not found' }, 404);
+    }
     if (route === '/categories') return json(pageOf(options.categories ?? CATEGORIES, new URLSearchParams(query)));
     if (route === '/sources' && method === 'GET') return json(pageOf(options.sources ?? [SOURCE], new URLSearchParams(query)));
     if (route === '/sources' && method === 'POST') return json({ ...SOURCE, ...body, id: body.id ?? 'new' }, 201);

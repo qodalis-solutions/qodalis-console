@@ -103,6 +103,7 @@ const ru: Record<string, string> = {
   'article.terms': 'Таксономии',
   'article.termKey': 'Таксономия',
   'article.termValues': 'Значения через запятую',
+  'article.termSuggestions': 'Подсказки',
   'article.termAdd': 'Добавить таксономию',
   'article.termRemove': 'Удалить эту таксономию',
   'article.seo': 'Поиск и публикация в соцсетях (SEO)',

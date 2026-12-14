@@ -103,6 +103,7 @@ const en = {
   'article.terms': 'Taxonomies',
   'article.termKey': 'Taxonomy',
   'article.termValues': 'Values, comma separated',
+  'article.termSuggestions': 'Suggestions',
   'article.termAdd': 'Add a taxonomy',
   'article.termRemove': 'Remove this taxonomy',
   'article.seo': 'Search and sharing (SEO)',

@@ -103,6 +103,7 @@ const ko: Record<string, string> = {
   'article.terms': '분류 체계',
   'article.termKey': '분류 체계',
   'article.termValues': '값(쉼표로 구분)',
+  'article.termSuggestions': '추천',
   'article.termAdd': '분류 체계 추가',
   'article.termRemove': '이 분류 체계 제거',
   'article.seo': '검색 및 공유(SEO)',

@@ -103,6 +103,7 @@ const ro: Record<string, string> = {
   'article.terms': 'Taxonomii',
   'article.termKey': 'Taxonomie',
   'article.termValues': 'Valori, separate prin virgulă',
+  'article.termSuggestions': 'Sugestii',
   'article.termAdd': 'Adaugă o taxonomie',
   'article.termRemove': 'Elimină această taxonomie',
   'article.seo': 'Căutare și distribuire (SEO)',

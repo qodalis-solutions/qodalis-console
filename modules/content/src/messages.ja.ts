@@ -103,6 +103,7 @@ const ja: Record<string, string> = {
   'article.terms': 'タクソノミー',
   'article.termKey': 'タクソノミー',
   'article.termValues': '値（カンマ区切り）',
+  'article.termSuggestions': '候補',
   'article.termAdd': 'タクソノミーを追加',
   'article.termRemove': 'このタクソノミーを削除',
   'article.seo': '検索と共有（SEO）',

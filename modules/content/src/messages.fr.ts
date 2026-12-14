@@ -103,6 +103,7 @@ const fr: Record<string, string> = {
   'article.terms': 'Taxonomies',
   'article.termKey': 'Taxonomie',
   'article.termValues': 'Valeurs, séparées par des virgules',
+  'article.termSuggestions': 'Suggestions',
   'article.termAdd': 'Ajouter une taxonomie',
   'article.termRemove': 'Supprimer cette taxonomie',
   'article.seo': 'Recherche et partage (SEO)',

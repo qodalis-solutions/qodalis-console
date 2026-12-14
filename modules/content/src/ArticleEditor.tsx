@@ -1,4 +1,4 @@
-import { useCallback, useMemo, useState } from 'react';
+import { useCallback, useId, useMemo, useState } from 'react';
 import { Badge, ErrorState, FormField, Modal, Pagination, SkeletonPage, SubmitButton, errorText, useAsync, useClampPage, useConfirm, useConsole, useForm, useFormErrorText, useQueryPaging } from '@qodalis/console-kit';
 import {
   createArticle, deleteArticle, getAllCategories, getArticle, getRevision, getRevisions, restoreRevision, updateArticle,
@@ -11,6 +11,9 @@ import {
 } from './contentView';
 import { useI18n, type MessageKey } from './i18n';
 import MarkdownPreview from './MarkdownPreview';
+import { SuggestionList } from './TermSuggestions';
+import { pickValue, suggestValues, useTaxonomies, useTaxonomyValues } from './taxonomySuggest';
+import type { TaxonomySummary } from './api';
 import { BUTTON, CARD, Check, INPUT, PRIMARY_BUTTON, TEXTAREA } from './ui';
 
 const loadNumbers = new WeakMap<Article, number>();
@@ -362,17 +365,37 @@ function Panel({ title, children }: { title: string; children: React.ReactNode }
 /** Custom taxonomies as rows: a key (e.g. `countries`) and its comma separated values. */
 function TermsEditor({ rows, onChange, onBlur, t }: { rows: TermRow[]; onChange: (rows: TermRow[]) => void; onBlur: () => void; t: BodyProps['t'] }) {
   const update = (index: number, patch: Partial<TermRow>) => onChange(rows.map((row, i) => (i === index ? { ...row, ...patch } : row)));
+  const taxonomies = useTaxonomies();
+  const listId = useId();
   return (
     <div className="space-y-2">
       <span className="block text-xs text-muted">{t('content.article.terms')}</span>
+      {/* The existing taxonomies, offered by the browser as the key is typed */}
+      <datalist id={listId}>{taxonomies.map(tx => <option key={tx.key} value={tx.key} />)}</datalist>
       {rows.map((row, index) => (
-        <div key={index} className="grid grid-cols-[1fr_1.4fr_auto] gap-2 items-center">
-          <input aria-label={t('content.article.termKey')} placeholder={t('content.article.termKey')} value={row.key} onChange={e => update(index, { key: e.target.value })} onBlur={onBlur} className={INPUT} autoComplete="off" />
-          <input aria-label={t('content.article.termValues')} placeholder={t('content.article.termValues')} value={row.values} onChange={e => update(index, { values: e.target.value })} onBlur={onBlur} className={INPUT} autoComplete="off" />
-          <button type="button" aria-label={t('content.article.termRemove')} className={BUTTON} onClick={() => onChange(rows.filter((_, i) => i !== index))}>✕</button>
-        </div>
+        <TermRowEditor key={index} row={row} taxonomies={taxonomies} listId={listId} t={t} onBlur={onBlur}
+          onChange={patch => update(index, patch)} onRemove={() => onChange(rows.filter((_, i) => i !== index))} />
       ))}
       <button type="button" className={BUTTON} onClick={() => onChange([...rows, { key: '', values: '' }])}>{t('content.article.termAdd')}</button>
+    </div>
+  );
+}
+
+/** One taxonomy row: the key with the existing keys as suggestions, the values with the values already used under that key. */
+function TermRowEditor({ row, taxonomies, listId, t, onBlur, onChange, onRemove }: { row: TermRow; taxonomies: TaxonomySummary[]; listId: string; t: BodyProps['t']; onBlur: () => void; onChange: (patch: Partial<TermRow>) => void; onRemove: () => void }) {
+  const [focused, setFocused] = useState(false);
+  const known = useTaxonomyValues(row.key, taxonomies);
+  const options = focused ? suggestValues(known, row.values) : [];
+  return (
+    <div className="grid grid-cols-[1fr_1.4fr_auto] gap-2 items-start">
+      <input aria-label={t('content.article.termKey')} placeholder={t('content.article.termKey')} value={row.key} list={listId} onChange={e => onChange({ key: e.target.value })} onBlur={onBlur} className={INPUT} autoComplete="off" />
+      <div className="relative">
+        <input aria-label={t('content.article.termValues')} placeholder={t('content.article.termValues')} value={row.values} onChange={e => onChange({ values: e.target.value })}
+          onFocus={() => setFocused(true)} onBlur={() => { setFocused(false); onBlur(); }} className={INPUT} autoComplete="off" />
+        <SuggestionList id={`${listId}-values`} label={t('content.article.termSuggestions')} options={options} onPick={value => onChange({ values: pickValue(row.values, value) })}
+          className="absolute z-20 left-0 right-0 mt-1 max-h-48 overflow-auto bg-surface border border-border rounded-lg shadow-lg py-1" />
+      </div>
+      <button type="button" aria-label={t('content.article.termRemove')} className={BUTTON} onClick={onRemove}>✕</button>
     </div>
   );
 }
