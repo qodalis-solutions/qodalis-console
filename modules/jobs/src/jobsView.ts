@@ -1,4 +1,4 @@
-import type { JobRunsParams } from './api';
+import type { JobFilterQuery, JobRunsParams } from './api';
 import type { Outcome, RunRange } from './jobInsights';
 
 /** The filters of the jobs page that are set (not their default): search, status, group, each tag and the range. */
@@ -39,9 +39,19 @@ export const MAX_QUERY_JOBS = 50;
  * How the run statistics of the shown jobs are got: from the server for all jobs (`null`), for these jobs (ids), or
  * counted from the loaded runs (`'loaded'`) when the ids would not fit in a URL.
  */
-export function statsJobsQuery(filtersSet: boolean, jobIds: readonly string[], totalJobs: number): string[] | null | 'loaded' {
+export type StatsJobs = string[] | null | 'loaded' | { filter: JobFilterQuery };
+
+export function statsJobsQuery(
+  filtersSet: boolean,
+  jobIds: readonly string[],
+  totalJobs: number,
+  /** The filters, when the server applies them itself: they are sent instead of ids. */
+  serverFilter?: JobFilterQuery,
+): StatsJobs {
   if (!filtersSet) return null;
   if (totalJobs > 0 && jobIds.length === totalJobs) return null;
+  if (jobIds.length === 0) return [];
+  if (serverFilter) return { filter: serverFilter };
   if (jobIds.length > MAX_QUERY_JOBS) return 'loaded';
   return [...jobIds];
 }
@@ -58,6 +68,8 @@ export function runsPageQuery(view: {
   jobIds: readonly string[];
   outcome: Outcome | null;
   windowPicked: boolean;
+  /** Whether the server applies the job filters itself (no id list, so any number of jobs). */
+  serverFilters?: boolean;
 }): Omit<JobRunsParams, 'since' | 'limit' | 'offset'> | null {
   if (view.windowPicked) return null;
   const query: Omit<JobRunsParams, 'since' | 'limit' | 'offset'> = {};
@@ -71,7 +83,14 @@ export function runsPageQuery(view: {
     if (group) query.group = group;
     return query;
   }
-  if (view.jobIds.length === 0 || view.jobIds.length > MAX_QUERY_JOBS) return null;
+  if (view.jobIds.length === 0) return null;
+  if (view.serverFilters) {
+    // `status` means the run's status when a result is picked: a job state cannot go with it
+    if (query.status && status !== 'all') return null;
+    query.filter = { search, status, tags: [...tags], group };
+    return query;
+  }
+  if (view.jobIds.length > MAX_QUERY_JOBS) return null;
   query.jobs = [...view.jobIds];
   return query;
 }

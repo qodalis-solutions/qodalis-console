@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { ApiError } from './client';
 import { getJobStats } from './api';
+import type { StatsJobs } from './jobsView';
 import { RANGE_SPEC, insightsFromRuns, insightsFromStats, rangeSince, rangeUntil, type JobInsights, type RunRange } from './jobInsights';
 import { useLiveReload } from '@qodalis/console-kit';
 
@@ -19,11 +20,13 @@ const FILTER_DELAY = 300;
  * range or jobs change and shortly after any job event. While reloading, the previous numbers stay. Nothing is
  * asked while `enabled` is false, nor for `'loaded'` (too many jobs for the URL: `unavailable`, the runs are counted).
  */
-export function useJobStats(range: RunRange, jobs: string[] | null | 'loaded', enabled = true) {
+export function useJobStats(range: RunRange, jobs: StatsJobs, enabled = true) {
   const [result, setResult] = useState<JobStatsState>({ state: 'loading' });
   const [reloading, setReloading] = useState(false);
   const request = useRef(0);
-  const jobsKey = jobs === 'loaded' ? null : jobs ? jobs.join(',') : null;
+  const filter = jobs && typeof jobs === 'object' && !Array.isArray(jobs) ? jobs.filter : undefined;
+  const filterKey = filter ? JSON.stringify(filter) : null;
+  const jobsKey = jobs === 'loaded' || filter ? null : jobs ? (jobs as string[]).join(',') : null;
   const tooMany = jobs === 'loaded';
 
   const load = useCallback(async () => {
@@ -47,6 +50,7 @@ export function useJobStats(range: RunRange, jobs: string[] | null | 'loaded', e
         until: rangeUntil(range, now),
         buckets: RANGE_SPEC[range].buckets,
         jobs: jobsKey?.split(','),
+        filter: filterKey ? JSON.parse(filterKey) : undefined,
       });
       if (current !== request.current) return;
       if (Array.isArray(response?.buckets) && Array.isArray(response.jobs) && response.totals) {
@@ -61,7 +65,7 @@ export function useJobStats(range: RunRange, jobs: string[] | null | 'loaded', e
     } finally {
       if (current === request.current) setReloading(false);
     }
-  }, [range, jobsKey, tooMany, enabled]);
+  }, [range, jobsKey, filterKey, tooMany, enabled]);
 
   useEffect(() => {
     const timer = setTimeout(load, FILTER_DELAY);

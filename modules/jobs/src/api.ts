@@ -53,12 +53,56 @@ export function updateJob(id: string, update: JobUpdate): Promise<void> {
   return apiFetch<void>(`/api/v1/qcli/jobs/${encodeURIComponent(id)}`, { method: 'PUT', body: JSON.stringify(update) });
 }
 
+/**
+ * Job filters the server applies itself (servers announcing `jobs.filters` in `/capabilities`): instead of the id of
+ * every matching job, which does not fit in a URL when hundreds match.
+ */
+export interface JobFilterQuery {
+  /** Case-insensitive text in the job's id, name, description or group. */
+  search?: string;
+  /** The job state the Console's status filter uses; omitted for `all`. */
+  status?: string;
+  /** Every tag must match. */
+  tags?: string[];
+  group?: string;
+}
+
+/** The filters a server may announce in `/capabilities` (`jobs.filters`). */
+export const JOB_FILTERS = ['search', 'status', 'tag', 'group'] as const;
+
+/** Sets the filter parameters; `skipStatus` leaves the job state out where `status` already means a run's status. */
+export function setJobFilterParams(query: URLSearchParams, filter: JobFilterQuery | undefined, skipStatus = false): void {
+  if (!filter) return;
+  if (filter.search?.trim()) query.set('search', filter.search.trim());
+  if (filter.status && filter.status !== 'all' && !skipStatus) query.set('status', filter.status);
+  filter.tags?.forEach(tag => query.append('tag', tag));
+  if (filter.group) query.set('group', filter.group);
+}
+
+/** The filters the server announces for jobs; none for servers that do not (or that failed to answer). */
+export async function getJobFilterSupport(): Promise<string[]> {
+  try {
+    const caps = await apiFetch<{ jobs?: { filters?: unknown } }>('/api/v1/qcli/capabilities');
+    const filters = caps?.jobs?.filters;
+    return Array.isArray(filters) ? filters.filter((f): f is string => typeof f === 'string') : [];
+  } catch {
+    return [];
+  }
+}
+
+/** Whether the server applies every job filter itself. */
+export function supportsJobFilters(announced: readonly string[]): boolean {
+  return JOB_FILTERS.every(name => announced.includes(name));
+}
+
 export interface JobStatsParams {
   since: string;
   until?: string;
   buckets?: number;
   jobs?: string[];
   group?: string;
+  /** Filters the server applies (instead of `jobs`). */
+  filter?: JobFilterQuery;
 }
 
 /** Run statistics of a range counted by the server over every run (servers since 1.0.0-beta.19). */
@@ -68,6 +112,7 @@ export function getJobStats(params: JobStatsParams): Promise<JobStatsResponse> {
   if (params.buckets !== undefined) query.set('buckets', String(params.buckets));
   if (params.jobs?.length) query.set('job', params.jobs.join(','));
   if (params.group) query.set('group', params.group);
+  setJobFilterParams(query, params.filter);
   return apiFetch<JobStatsResponse>(`/api/v1/qcli/jobs/stats?${query}`);
 }
 
@@ -106,7 +151,10 @@ export interface JobRunsParams {
   /** Only these jobs. */
   jobs?: string[];
   group?: string;
+  /** The run's status. */
   status?: string;
+  /** Job filters the server applies (instead of `jobs`); its `status` is left out when `status` is set. */
+  filter?: JobFilterQuery;
   /** Only runs started since this time (ISO 8601). */
   since?: string;
   limit?: number;
@@ -119,6 +167,7 @@ export function getJobRuns(params: JobRunsParams = {}): Promise<JobRunsResponse>
   if (params.jobs?.length) query.set('job', params.jobs.join(','));
   if (params.group) query.set('group', params.group);
   if (params.status) query.set('status', params.status);
+  setJobFilterParams(query, params.filter, !!params.status);
   if (params.since) query.set('since', params.since);
   if (params.limit !== undefined) query.set('limit', String(params.limit));
   if (params.offset !== undefined) query.set('offset', String(params.offset));
