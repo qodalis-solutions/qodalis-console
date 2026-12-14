@@ -153,7 +153,9 @@ describe('Users page', () => {
     const dialog = screen.getByRole('dialog', { name: 'Set the password of bob' });
     fireEvent.change(within(dialog).getByLabelText('New password'), { target: { value: 'reset-pass-1' } });
     fireEvent.change(within(dialog).getByLabelText('Confirm the new password'), { target: { value: 'reset-pass-2' } });
+    fireEvent.blur(within(dialog).getByLabelText('Confirm the new password'));
     expect(within(dialog).getByText('The passwords do not match.')).toBeTruthy();
+    expect((within(dialog).getByRole('button', { name: 'Set password' }) as HTMLButtonElement).disabled).toBe(true);
     fireEvent.change(within(dialog).getByLabelText('Confirm the new password'), { target: { value: 'reset-pass-1' } });
     fireEvent.click(within(dialog).getByLabelText('Must change it at the next sign-in'));
     fireEvent.click(within(dialog).getByRole('button', { name: 'Set password' }));
@@ -279,6 +281,99 @@ describe('helpers', () => {
     expect(canChangePassword('external', false)).toBe(false);
     expect(canChangePassword('password', true)).toBe(false);
     expect(canChangePassword(undefined, false)).toBe(false);
+  });
+});
+
+describe('users forms: Save follows validity', () => {
+  const button = (root: HTMLElement, name: string) => within(root).getByRole('button', { name }) as HTMLButtonElement;
+
+  it('user dialog: Create stays disabled until name and a valid email are filled, and says why', async () => {
+    const calls: string[] = [];
+    await renderPage('users', usersServer(calls));
+    fireEvent.click(await screen.findByRole('button', { name: 'New user' }));
+    const dialog = screen.getByRole('dialog', { name: 'New user' });
+    expect(button(dialog, 'Create').disabled).toBe(true);
+    expect(within(dialog).getByTestId('submit-reason').textContent).toBe('Fill in: Name, Email');
+    fireEvent.change(within(dialog).getByLabelText('Name'), { target: { value: 'carol' } });
+    fireEvent.change(within(dialog).getByLabelText('Email'), { target: { value: 'not-an-email' } });
+    fireEvent.blur(within(dialog).getByLabelText('Email'));
+    expect(button(dialog, 'Create').disabled).toBe(true);
+    expect(within(dialog).getByTestId('submit-reason').textContent).toBe('Fix: Email');
+    expect(within(dialog).getByRole('alert').textContent).toBeTruthy();
+    fireEvent.change(within(dialog).getByLabelText('Email'), { target: { value: 'carol@example.com' } });
+    expect(button(dialog, 'Create').disabled).toBe(false);
+    expect(calls.filter(c => c.startsWith('POST'))).toHaveLength(0);
+  });
+
+  it('user dialog: a server refusal of a field shows under it', async () => {
+    const base = usersServer([]);
+    await renderPage('users', async (path, init) => (
+      path === '/api/v1/qcli/users' && init?.method === 'POST' ? json({ error: 'email already used', field: 'email' }, 400) : base(path, init)
+    ));
+    fireEvent.click(await screen.findByRole('button', { name: 'New user' }));
+    const dialog = screen.getByRole('dialog', { name: 'New user' });
+    fireEvent.change(within(dialog).getByLabelText('Name'), { target: { value: 'carol' } });
+    fireEvent.change(within(dialog).getByLabelText('Email'), { target: { value: 'carol@example.com' } });
+    fireEvent.click(button(dialog, 'Create'));
+    const message = await within(dialog).findByText('email already used');
+    expect(within(dialog).getByLabelText('Email').getAttribute('aria-describedby')).toBe(message.id);
+  });
+
+  it('group dialog: Create is disabled with a blank name', async () => {
+    const calls: string[] = [];
+    await renderPage('users', usersServer(calls), { path: '/?tab=groups' });
+    fireEvent.click(await screen.findByRole('button', { name: 'New group' }));
+    const dialog = await screen.findByRole('dialog', { name: 'New group' });
+    expect(button(dialog, 'Create').disabled).toBe(true);
+    expect(within(dialog).getByTestId('submit-reason').textContent).toBe('Fill in: Group');
+    fireEvent.change(within(dialog).getByLabelText('Group'), { target: { value: 'dev' } });
+    expect(button(dialog, 'Create').disabled).toBe(false);
+  });
+
+  it('password dialog: disabled until both passwords are filled and equal', async () => {
+    const calls: string[] = [];
+    await renderPage('users', usersServer(calls));
+    fireEvent.click(await screen.findByRole('button', { name: 'Set the password of bob' }));
+    const dialog = screen.getByRole('dialog', { name: 'Set the password of bob' });
+    expect(button(dialog, 'Set password').disabled).toBe(true);
+    expect(within(dialog).getByTestId('submit-reason').textContent).toBe('Fill in: New password, Confirm the new password');
+    fireEvent.change(within(dialog).getByLabelText('New password'), { target: { value: 'abc' } });
+    fireEvent.change(within(dialog).getByLabelText('Confirm the new password'), { target: { value: 'abd' } });
+    expect(within(dialog).getByTestId('submit-reason').textContent).toBe('Fix: Confirm the new password');
+    fireEvent.change(within(dialog).getByLabelText('Confirm the new password'), { target: { value: 'abc' } });
+    expect(button(dialog, 'Set password').disabled).toBe(false);
+    expect(calls.filter(c => c.includes('/password'))).toHaveLength(0);
+  });
+
+  it('account: email Save needs a changed, valid email', async () => {
+    await renderPage('account', usersServer([]));
+    const input = await screen.findByLabelText('Email');
+    const profile = input.closest('section') as HTMLElement;
+    const save = within(profile).getByRole('button', { name: 'Save' }) as HTMLButtonElement;
+    expect(save.disabled).toBe(true);
+    fireEvent.change(input, { target: { value: 'nope' } });
+    expect(save.disabled).toBe(true);
+    expect(within(profile).getByTestId('submit-reason').textContent).toBe('Fix: Email');
+    fireEvent.change(input, { target: { value: '' } });
+    expect(within(profile).getByTestId('submit-reason').textContent).toBe('Fill in: Email');
+    fireEvent.change(input, { target: { value: 'me@example.org' } });
+    expect(save.disabled).toBe(false);
+  });
+
+  it('account: password Save needs all three, equal new and confirm, and a new password different from the current one', async () => {
+    await renderPage('account', usersServer([]));
+    const section = (await screen.findByLabelText('Current password')).closest('section') as HTMLElement;
+    const change = within(section).getByRole('button', { name: 'Change password' }) as HTMLButtonElement;
+    expect(change.disabled).toBe(true);
+    fireEvent.change(screen.getByLabelText('Current password'), { target: { value: 'same-pass-1' } });
+    fireEvent.change(screen.getByLabelText('New password'), { target: { value: 'same-pass-1' } });
+    fireEvent.change(screen.getByLabelText('Confirm the new password'), { target: { value: 'same-pass-1' } });
+    expect(change.disabled).toBe(true);
+    expect(within(section).getByTestId('submit-reason').textContent).toBe('Fix: New password');
+    fireEvent.change(screen.getByLabelText('New password'), { target: { value: 'other-pass-1' } });
+    expect(change.disabled).toBe(true);
+    fireEvent.change(screen.getByLabelText('Confirm the new password'), { target: { value: 'other-pass-1' } });
+    expect(change.disabled).toBe(false);
   });
 });
 

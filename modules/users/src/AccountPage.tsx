@@ -1,11 +1,13 @@
-import { useEffect, useState, type FormEvent } from 'react';
-import { ChipList, ErrorState, PageHeader, SkeletonGroup, Skeleton, useApi, useAsync, useConsole } from '@qodalis/console-kit';
+import { useEffect, useState } from 'react';
+import {
+  ChipList, ErrorState, FormField, PageHeader, SkeletonGroup, Skeleton, SubmitButton, custom, email as emailRule, required, useApi, useAsync, useConsole, useForm,
+} from '@qodalis/console-kit';
 import {
   changeOwnPassword, errorMessage, getAuthMode, getCurrentSession, getPermissionCatalog, updateUser, type CliPermission, type CurrentSession,
 } from './api';
 import { useI18n } from './i18n';
 import { canChangePassword, groupPermissions } from './permissions';
-import { CARD, CHIP, ERROR, INPUT, LABEL, NOTICE, PRIMARY_BUTTON } from './ui';
+import { CARD, CHIP, ERROR, INPUT, NOTICE } from './ui';
 
 /**
  * The signed-in user's own page (`/x/account`, in the account menu): their profile (email editable), their password
@@ -54,23 +56,12 @@ function Profile({ session, onSaved }: { session: CurrentSession; onSaved: () =>
   const api = useApi();
   const { notify } = useConsole();
   const { user } = session;
-  const [email, setEmail] = useState(user.email);
-  const [busy, setBusy] = useState(false);
-  const [error, setError] = useState<string | null>(null);
+  const form = useForm({ initial: { email: user.email }, rules: { email: [required(), emailRule()] } });
 
-  async function save(e: FormEvent) {
-    e.preventDefault();
-    setBusy(true);
-    setError(null);
-    try {
-      await updateUser(api, user.id, { email: email.trim() });
-      notify(t('users.profileSaved'), 'success');
-      onSaved();
-    } catch (err) {
-      setError(errorMessage(err));
-    } finally {
-      setBusy(false);
-    }
+  async function save(v: typeof form.values) {
+    await updateUser(api, user.id, { email: v.email.trim() });
+    notify(t('users.profileSaved'), 'success');
+    onSaved();
   }
 
   return (
@@ -96,15 +87,14 @@ function Profile({ session, onSaved }: { session: CurrentSession; onSaved: () =>
           <dd className="text-text break-all">{user.email || '–'}</dd>
         </dl>
       ) : (
-        <form onSubmit={save} className="space-y-3">
-          {error && <div role="alert" className={ERROR}>{error}</div>}
-          <div>
-            <label htmlFor="account-email" className={LABEL}>{t('users.email')}</label>
-            <input id="account-email" type="email" value={email} onChange={e => setEmail(e.target.value)} className={INPUT} autoComplete="email" />
-          </div>
-          <button type="submit" disabled={busy || !email.trim() || email.trim() === user.email} className={PRIMARY_BUTTON}>
-            {busy ? t('users.saving') : t('users.save')}
-          </button>
+        <form id={form.formId} onSubmit={form.handleSubmit(save)} noValidate className="space-y-3">
+          {form.submitError && <div role="alert" className={ERROR}>{form.submitError}</div>}
+          <FormField form={form} name="email" label={t('users.email')}>
+            {p => <input {...p} type="email" className={INPUT} autoComplete="email" />}
+          </FormField>
+          <SubmitButton form={form} labels={{ email: t('users.email') }} savingLabel={t('users.saving')} disabled={form.values.email.trim() === user.email}>
+            {t('users.save')}
+          </SubmitButton>
         </form>
       )}
     </section>
@@ -115,12 +105,17 @@ function Password({ session, authMode }: { session: CurrentSession; authMode: 'p
   const { t } = useI18n();
   const api = useApi();
   const { notify } = useConsole();
-  const [current, setCurrent] = useState('');
-  const [next, setNext] = useState('');
-  const [confirm, setConfirm] = useState('');
-  const [busy, setBusy] = useState(false);
-  const [error, setError] = useState<string | null>(null);
-  const mismatch = confirm.length > 0 && next !== confirm;
+  const form = useForm({
+    initial: { current: '', next: '', confirm: '' },
+    rules: {
+      current: required(),
+      next: [
+        required(),
+        custom<string, { current: string }>((value, values) => (value === values.current ? t('users.sameAsCurrent') : null)),
+      ],
+      confirm: [required(), custom<string, { next: string }>((value, values) => (value !== values.next ? t('users.passwordsDiffer') : null))],
+    },
+  });
 
   if (!canChangePassword(authMode, session.usersReadOnly)) {
     return (
@@ -131,50 +126,30 @@ function Password({ session, authMode }: { session: CurrentSession; authMode: 'p
     );
   }
 
-  async function submit(e: FormEvent) {
-    e.preventDefault();
-    if (next !== confirm) return;
-    if (next === current) {
-      setError(t('users.sameAsCurrent'));
-      return;
-    }
-    setBusy(true);
-    setError(null);
-    try {
-      await changeOwnPassword(api, session.user.id, current, next);
-      setCurrent('');
-      setNext('');
-      setConfirm('');
-      notify(t('users.passwordChanged'), 'success');
-    } catch (err) {
-      setError(errorMessage(err));
-    } finally {
-      setBusy(false);
-    }
+  async function submit(v: typeof form.values) {
+    await changeOwnPassword(api, session.user.id, v.current, v.next);
+    form.reset();
+    notify(t('users.passwordChanged'), 'success');
   }
 
   return (
     <section className={CARD} aria-labelledby="account-password">
       <h2 id="account-password" className="text-sm font-semibold text-heading mb-1">{t('users.changePassword')}</h2>
       <p className="text-xs text-subtle mb-4">{t('users.changePasswordHint')}</p>
-      <form onSubmit={submit} className="space-y-3">
-        {error && <div role="alert" className={ERROR}>{error}</div>}
-        <div>
-          <label htmlFor="account-current" className={LABEL}>{t('users.currentPassword')}</label>
-          <input id="account-current" type="password" autoComplete="current-password" value={current} onChange={e => setCurrent(e.target.value)} className={INPUT} />
-        </div>
-        <div>
-          <label htmlFor="account-new" className={LABEL}>{t('users.newPassword')}</label>
-          <input id="account-new" type="password" autoComplete="new-password" value={next} onChange={e => setNext(e.target.value)} className={INPUT} />
-        </div>
-        <div>
-          <label htmlFor="account-confirm" className={LABEL}>{t('users.confirmPassword')}</label>
-          <input id="account-confirm" type="password" autoComplete="new-password" value={confirm} onChange={e => setConfirm(e.target.value)} aria-invalid={mismatch} className={INPUT} />
-          {mismatch && <p className="mt-1 text-xs text-error">{t('users.passwordsDiffer')}</p>}
-        </div>
-        <button type="submit" disabled={busy || !current || !next || next !== confirm} className={PRIMARY_BUTTON}>
-          {busy ? t('users.saving') : t('users.changePassword')}
-        </button>
+      <form id={form.formId} onSubmit={form.handleSubmit(submit)} noValidate className="space-y-3">
+        {form.submitError && <div role="alert" className={ERROR}>{form.submitError}</div>}
+        <FormField form={form} name="current" label={t('users.currentPassword')}>
+          {p => <input {...p} type="password" autoComplete="current-password" className={INPUT} />}
+        </FormField>
+        <FormField form={form} name="next" label={t('users.newPassword')}>
+          {p => <input {...p} type="password" autoComplete="new-password" className={INPUT} />}
+        </FormField>
+        <FormField form={form} name="confirm" label={t('users.confirmPassword')}>
+          {p => <input {...p} type="password" autoComplete="new-password" className={INPUT} />}
+        </FormField>
+        <SubmitButton form={form} labels={{ current: t('users.currentPassword'), next: t('users.newPassword'), confirm: t('users.confirmPassword') }} savingLabel={t('users.saving')}>
+          {t('users.changePassword')}
+        </SubmitButton>
       </form>
     </section>
   );
