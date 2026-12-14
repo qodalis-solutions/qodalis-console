@@ -283,7 +283,7 @@ components from it, so built-in pages and extensions look the same.
   variables), `kit/styles.css` (base classes the components need).
 - Hooks shared with the Console: `useAsync(fetcher, deps)` (data, loading, error, refetch, quiet
   refresh), `useLiveReload(patterns, reload, { filter, paused, delay })` on the Console's events,
-  `usePaging`, `useStoredState`; charts: `LineChart`, `ColumnChart`, `ChartCard`, `ChartLegend`.
+  `usePaging`, `useQueryPaging` (page and size kept in the URL, for lists the server pages), `useClampPage`, `fetchAllPages`, `useStoredState`; charts: `LineChart`, `ColumnChart`, `ChartCard`, `ChartLegend`.
 - Types: `ConsoleExtension`, `ConsoleExtensionContext`, `ConsoleExtensionInfo`, `OverviewCard`,
   `AttentionItem`, `PaletteEntry`, `ConsolePluginConfig`, `ConsolePluginConfigEntry`, `ConsoleExtensionConfig`.
 - Texts: `useTranslations(messages)` / `createTranslations(messages, language)` with `defineMessages` per
