@@ -7,7 +7,7 @@ import { useI18n } from './i18n';
 import { readRecentPlaces, withRecentPlace, writeRecentPlaces } from './recentPlaces';
 
 const BUTTON = 'px-3 py-1.5 text-xs bg-control hover:bg-control-hover text-text rounded-lg transition-colors disabled:opacity-40 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/50';
-const PRIMARY_BUTTON = 'px-3 py-2 text-sm font-medium bg-primary hover:bg-primary-hover text-on-primary rounded-lg transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/50';
+const PRIMARY_BUTTON = 'px-3 py-2 text-sm font-medium bg-primary hover:bg-primary-hover text-on-primary rounded-lg transition-colors disabled:opacity-50 disabled:cursor-not-allowed focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/50';
 const INPUT = 'w-full px-3 py-2 text-sm bg-control border border-border rounded-lg text-text placeholder:text-subtle focus:outline-none focus:border-primary/50';
 const CHIP = 'px-2.5 py-1 text-xs rounded-full border border-border bg-control/60 text-text hover:bg-control-hover transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/50';
 const CARD = 'bg-surface border border-border rounded-xl';
@@ -95,7 +95,8 @@ export default function WeatherPage() {
               autoComplete="off"
               className={`${INPUT} sm:flex-1`}
             />
-            <button type="submit" className={PRIMARY_BUTTON}>{t('weather.show')}</button>
+            {/* Blank clears the place, so Show only waits when there is nothing to show or clear */}
+            <button type="submit" disabled={!draft.trim() && !place} className={PRIMARY_BUTTON}>{t('weather.show')}</button>
           </div>
           <p id={`${inputId}-hint`} className="text-[11px] text-subtle">{t('weather.placeHint')}</p>
           {recent.length > 0 && (

@@ -22,6 +22,8 @@ export interface ConfirmDialogProps {
   onCancel: () => void;
   /** Shown under the message (e.g. an error the caller reports itself). */
   error?: ReactNode;
+  /** Keeps the confirm button disabled (the action is not valid yet, e.g. a preview still loading or failed). */
+  confirmDisabled?: boolean;
   /** The caller's own pending state, for actions it tracks itself. */
   busy?: boolean;
   /** Wider than the default `sm` for a long message (e.g. a script to confirm). */
@@ -32,7 +34,7 @@ const BUTTON = 'px-3 py-1.5 text-sm sm:text-xs rounded-lg transition-colors disa
 
 /** A yes/no question in a dialog, replacing `window.confirm`; Cancel has focus first for dangerous actions. */
 export default function ConfirmDialog({
-  open, title, message, confirmLabel, cancelLabel, busyLabel, tone = 'default', onConfirm, onCancel, error, busy = false, size = 'sm',
+  open, title, message, confirmLabel, cancelLabel, busyLabel, tone = 'default', onConfirm, onCancel, error, busy = false, confirmDisabled = false, size = 'sm',
 }: ConfirmDialogProps) {
   const text = useComponentText();
   const [pending, setPending] = useState(false);
@@ -77,7 +79,7 @@ export default function ConfirmDialog({
           ref={confirmRef}
           type="button"
           onClick={() => void confirm()}
-          disabled={working}
+          disabled={working || confirmDisabled}
           aria-busy={working || undefined}
           className={`${BUTTON} ${tone === 'danger' ? 'bg-error/20 hover:bg-error/30 text-error' : 'bg-primary hover:bg-primary-hover text-on-primary'}`}
         >
