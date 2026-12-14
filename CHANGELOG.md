@@ -2,6 +2,10 @@
 
 Notable changes to `@qodalis/console` (before the rename `@qodalis/cli-server-dashboard`), Qodalis Console, the admin UI of the Qodalis CLI servers.
 
+## Unreleased
+
+- **Jobs**: a filter matching more than 50 jobs no longer fails with "414 Request-URI Too Large" (the run statistics are counted from the loaded runs; a filter matching every job asks for all), and a failed statistics request has its own message instead of "Could not load runs".
+
 ## 1.0.0-beta.39
 
 - **Overview**: the stat cards sit in a grid of at most four per row (two below 640 px, three from 640 px, four from 1280 px), skeletons included. Every card opens its page: Uptime the logs, Commands the commands, WS clients the events, and a module's card its page plus the card's `path`. Enter opens a focused card, Ctrl/Cmd+click and middle-click open a new tab, and clicks on buttons, links and inputs inside a card stay the card's own. Built-in cards whose page the user may not open are not clickable. Server information has a Plugins link.

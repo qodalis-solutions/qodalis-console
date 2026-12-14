@@ -32,8 +32,19 @@ export function parseJobsTab(value: string | null): JobsTab {
  * (failed, timed out, error, ...) has none: its runs are paged from the loaded ones, never left out.
  */
 const OUTCOME_STATUS: Record<Outcome, string | null> = { succeeded: 'completed', failed: null, cancelled: 'cancelled', running: 'running' };
-/** Above this many jobs the run list is not asked for by job ids (the query would get too long). */
+/** Above this many jobs the run list and the run statistics are not asked for by job ids (the URL would get too long). */
 export const MAX_QUERY_JOBS = 50;
+
+/**
+ * How the run statistics of the shown jobs are got: from the server for all jobs (`null`), for these jobs (ids), or
+ * counted from the loaded runs (`'loaded'`) when the ids would not fit in a URL.
+ */
+export function statsJobsQuery(filtersSet: boolean, jobIds: readonly string[], totalJobs: number): string[] | null | 'loaded' {
+  if (!filtersSet) return null;
+  if (totalJobs > 0 && jobIds.length === totalJobs) return null;
+  if (jobIds.length > MAX_QUERY_JOBS) return 'loaded';
+  return [...jobIds];
+}
 
 /**
  * The server query of the run list, paged by the server (`GET /jobs/executions` with limit and offset), or null

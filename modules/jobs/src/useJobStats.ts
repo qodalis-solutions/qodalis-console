@@ -6,7 +6,7 @@ import { useLiveReload } from '@qodalis/console-kit';
 
 export type JobStatsState =
   | { state: 'loading' }
-  /** The server has no statistics endpoint (before 1.0.0-beta.19): count loaded runs instead. */
+  /** The server has no statistics endpoint (before 1.0.0-beta.19), or too many jobs to ask for by id: count loaded runs instead. */
   | { state: 'unavailable' }
   | { state: 'error'; message: string }
   | { state: 'ready'; insights: JobInsights };
@@ -17,18 +17,24 @@ const FILTER_DELAY = 300;
 /**
  * The server's run statistics for the range, of the given jobs (all of them when `jobs` is null), reloaded when the
  * range or jobs change and shortly after any job event. While reloading, the previous numbers stay. Nothing is
- * asked while `enabled` is false.
+ * asked while `enabled` is false, nor for `'loaded'` (too many jobs for the URL: `unavailable`, the runs are counted).
  */
-export function useJobStats(range: RunRange, jobs: string[] | null, enabled = true) {
+export function useJobStats(range: RunRange, jobs: string[] | null | 'loaded', enabled = true) {
   const [result, setResult] = useState<JobStatsState>({ state: 'loading' });
   const [reloading, setReloading] = useState(false);
   const request = useRef(0);
-  const jobsKey = jobs ? jobs.join(',') : null;
+  const jobsKey = jobs === 'loaded' ? null : jobs ? jobs.join(',') : null;
+  const tooMany = jobs === 'loaded';
 
   const load = useCallback(async () => {
     if (!enabled) return;
     const current = ++request.current;
     const now = Date.now();
+    if (tooMany) {
+      setReloading(false);
+      setResult({ state: 'unavailable' });
+      return;
+    }
     if (jobsKey === '') {
       // No job matches the filters: nothing to ask
       setResult({ state: 'ready', insights: insightsFromRuns([], range, now) });
@@ -55,7 +61,7 @@ export function useJobStats(range: RunRange, jobs: string[] | null, enabled = tr
     } finally {
       if (current === request.current) setReloading(false);
     }
-  }, [range, jobsKey, enabled]);
+  }, [range, jobsKey, tooMany, enabled]);
 
   useEffect(() => {
     const timer = setTimeout(load, FILTER_DELAY);
