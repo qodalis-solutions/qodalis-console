@@ -4,7 +4,7 @@ Notable changes to `@qodalis/console` (before the rename `@qodalis/cli-server-da
 
 ## Unreleased
 
-- **Jobs**: a filter matching more than 50 jobs no longer fails with "414 Request-URI Too Large" (the run statistics are counted from the loaded runs; a filter matching every job asks for all), and a failed statistics request has its own message instead of "Could not load runs".
+- **Jobs**: a filter matching more than 50 jobs no longer fails with "414 Request-URI Too Large" (the run statistics are counted from the loaded runs; a filter matching every job asks for all; servers that announce `jobs.filters` in `/capabilities` get `search`, `status`, `tag` and `group` instead of job ids, for the statistics and the run list, whatever the number of jobs), and a failed statistics request has its own message instead of "Could not load runs".
 
 ## 1.0.0-beta.39
 

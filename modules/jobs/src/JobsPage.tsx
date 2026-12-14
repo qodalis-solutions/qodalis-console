@@ -11,6 +11,7 @@ import {
 } from './jobInsights';
 import { useJobRuns } from './useJobRuns';
 import { useJobStats } from './useJobStats';
+import { useJobFilterSupport } from './useJobFilterSupport';
 import RunDetailsModal from './RunDetailsModal';
 import JobTags from './JobTags';
 import PruneStatus from './PruneStatus';
@@ -163,7 +164,11 @@ export default function JobsPage() {
   }, [runsReady, filtersSet, filteredJobs]);
 
   // Exact numbers from the server when it counts them (1.0.0-beta.19), otherwise counted from the loaded runs
-  const statsResult = useJobStats(range, useMemo(() => statsJobsQuery(filtersSet, filteredJobs.map(j => j.id), jobs.length), [filtersSet, filteredJobs, jobs.length]));
+  const serverFilters = useJobFilterSupport();
+  const statsResult = useJobStats(range, useMemo(
+    () => statsJobsQuery(filtersSet, filteredJobs.map(j => j.id), jobs.length, serverFilters ? { search, status, tags: selectedTags, group } : undefined),
+    [filtersSet, filteredJobs, jobs.length, serverFilters, search, status, selectedTags, group],
+  ));
   const fromServer = statsResult.state === 'ready' ? statsResult.insights : null;
   const fromRuns = useMemo(
     () => (statsResult.state !== 'ready' && statsResult.state !== 'loading' && runsReady ? insightsFromRuns(runs, range, runsReady.loadedAt) : null),
@@ -189,7 +194,7 @@ export default function JobsPage() {
   const runsPaging = usePaging('qcli_admin_job_runs_page_size', [search, status, group, tagKey, range, outcome ?? '', windowStart ?? ''].join('\n'));
   // The server pages the run list when it can answer the view's query; otherwise the loaded runs are paged here
   const runsQuery = runsReady
-    ? runsPageQuery({ filters: { search, status, group, tags: selectedTags }, jobIds: filteredJobs.map(j => j.id), outcome, windowPicked: windowStart !== null })
+    ? runsPageQuery({ filters: { search, status, group, tags: selectedTags }, jobIds: filteredJobs.map(j => j.id), outcome, windowPicked: windowStart !== null, serverFilters })
     : null;
   const runsPage = useRunsPage(runsQuery, range, runsPaging.page, runsPaging.pageSize);
   const serverRuns = runsPage.state === 'ready' ? runsPage : null;

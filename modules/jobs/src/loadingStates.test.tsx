@@ -6,6 +6,7 @@ import type { ConsoleExtension } from '@qodalis/console-kit';
 import extension from './index';
 import { createHarness, json } from './testHarness';
 import { MAX_QUERY_JOBS } from './jobsView';
+import { resetJobFilterSupport } from './useJobFilterSupport';
 
 const job = (id: string, name: string) => ({
   id, name, description: '', group: 'rates', status: 'active', schedule: null, interval: 60_000, enabled: true, lastRunAt: null,
@@ -37,6 +38,7 @@ function held() {
 }
 
 beforeEach(() => {
+  resetJobFilterSupport();
   localStorage.clear();
 });
 
@@ -130,6 +132,31 @@ describe('jobs page', () => {
     expect(urls.filter(url => url.includes('job='))).toEqual([]);
     expect(screen.queryByText(/Could not load/)).toBeNull();
     expect(screen.getByText('Runs')).toBeTruthy();
+  });
+
+  it('sends the filters instead of job ids when the server applies them, for the statistics and the runs', async () => {
+    const many = [
+      ...Array.from({ length: MAX_QUERY_JOBS + 100 }, (_, i) => job(`fetch-${i}`, `Fetch ${i}`)),
+      job('mail', 'Send mail'),
+    ];
+    const totals = { total: 0, completed: 0, failed: 0, running: 0, cancelled: 0, avgDuration: null };
+    await serve(path => (path === '/api/v1/qcli/jobs' ? json(many)
+      : path === '/api/v1/qcli/capabilities' ? json({ jobs: { filters: ['search', 'status', 'tag', 'group'] } })
+        : path === '/api/v1/qcli/jobs/stats' ? json({ since: '', until: '', bucketMs: 1, buckets: [], totals, jobs: [] })
+          : path === '/api/v1/qcli/jobs/executions' ? json({ items: [], total: 0, limit: 20, offset: 0 }) : undefined)).open('/?q=fetch&tab=runs');
+    await screen.findByText(/Runs/);
+    const urlsOf = (prefix: string) => harness!.fetch.mock.calls.map(([url]) => url).filter(url => url.startsWith(prefix));
+    await waitFor(() => expect(urlsOf('/api/v1/qcli/jobs/stats').length).toBeGreaterThan(0));
+    await waitFor(() => expect(urlsOf('/api/v1/qcli/jobs/executions').length).toBeGreaterThan(0));
+    // The page also loads the newest runs unfiltered (to count from); every request is short and has no id list
+    const all = [...urlsOf('/api/v1/qcli/jobs/stats'), ...urlsOf('/api/v1/qcli/jobs/executions')];
+    for (const url of all) {
+      expect(url).not.toContain('job=');
+      expect(url.length).toBeLessThan(400);
+    }
+    expect(urlsOf('/api/v1/qcli/jobs/stats').every(url => url.includes('search=fetch'))).toBe(true);
+    expect(urlsOf('/api/v1/qcli/jobs/executions').some(url => url.includes('search=fetch'))).toBe(true);
+    expect(screen.queryByText(/Could not load/)).toBeNull();
   });
 
   it('shows a runs chart placeholder on the runs tab while the numbers load', async () => {

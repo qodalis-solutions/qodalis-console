@@ -84,7 +84,41 @@ describe('statsJobsQuery', () => {
     expect(statsJobsQuery(true, ids(MAX_QUERY_JOBS + 1), MAX_QUERY_JOBS + 2)).toBe('loaded');
   });
 
+  it('sends the filters instead of ids when the server applies them, however many jobs match', () => {
+    const filter = { search: 'm', status: 'all', tags: [], group: '' };
+    expect(statsJobsQuery(true, ids(MAX_QUERY_JOBS + 400), MAX_QUERY_JOBS + 480, filter)).toEqual({ filter });
+    expect(statsJobsQuery(true, ids(2), 5, filter)).toEqual({ filter });
+    // Nothing to ask for when no job matches, and all jobs need no filter
+    expect(statsJobsQuery(true, [], 5, filter)).toEqual([]);
+    expect(statsJobsQuery(true, ids(5), 5, filter)).toBeNull();
+    expect(statsJobsQuery(false, ids(5), 5, filter)).toBeNull();
+  });
+
   it('keeps an empty match empty, which needs no request', () => {
     expect(statsJobsQuery(true, [], 5)).toEqual([]);
+  });
+});
+
+describe('runsPageQuery with server filters', () => {
+  const many = Array.from({ length: MAX_QUERY_JOBS + 100 }, (_, i) => `job-${i}`);
+  const view = { filters: { search: 'm', status: 'all', group: '', tags: ['bank'] }, jobIds: many, outcome: null, windowPicked: false, serverFilters: true };
+
+  it('pages the server for any number of matching jobs, without an id list', () => {
+    const query = runsPageQuery(view);
+    expect(query).toEqual({ filter: { search: 'm', status: 'all', tags: ['bank'], group: '' } });
+    expect(query).not.toHaveProperty('jobs');
+  });
+
+  it('adds the picked result as the run status', () => {
+    expect(runsPageQuery({ ...view, outcome: 'succeeded' })).toEqual({ status: 'completed', filter: { search: 'm', status: 'all', tags: ['bank'], group: '' } });
+  });
+
+  it('pages the loaded runs when the job state and a run status would share the `status` parameter', () => {
+    expect(runsPageQuery({ ...view, filters: { ...view.filters, status: 'failing' }, outcome: 'running' })).toBeNull();
+    expect(runsPageQuery({ ...view, filters: { ...view.filters, status: 'failing' } })).toEqual({ filter: { search: 'm', status: 'failing', tags: ['bank'], group: '' } });
+  });
+
+  it('still needs a match to ask for', () => {
+    expect(runsPageQuery({ ...view, jobIds: [] })).toBeNull();
   });
 });
