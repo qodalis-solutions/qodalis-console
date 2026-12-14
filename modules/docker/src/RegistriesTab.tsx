@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { DataTable, EmptyState, ErrorState, FormField, Modal, SkeletonTable, SubmitButton, required, useAsync, useConfirm, useConsole, useForm } from '@qodalis/console-kit';
+import { DataTable, EmptyState, ErrorState, FormField, Modal, Pagination, SkeletonTable, SubmitButton, pageSlice, required, useAsync, useClampPage, useConfirm, useConsole, useForm, useQueryPaging } from '@qodalis/console-kit';
 import { addRegistry, getRegistries, removeRegistry, testRegistry, updateRegistry, type Registry } from './api';
 import { useAction, useApi, useDocker } from './DockerContext';
 import { NONE } from './format';
@@ -16,6 +16,9 @@ export default function RegistriesTab() {
   const { host, can } = useDocker();
   const { notify } = useConsole();
   const list = useAsync(() => getRegistries(api), [api]);
+  // Few by nature and answered whole: paged over the loaded rows
+  const paging = useQueryPaging({ prefix: 'reg' });
+  useClampPage(paging, list.data?.registries.length);
   const { confirm, dialog } = useConfirm();
   const { busy, run } = useAction();
   const [target, setTarget] = useState<Target | null>(null);
@@ -49,7 +52,7 @@ export default function RegistriesTab() {
         </Toolbar>
       )}
       <DataTable
-        data={list.data.registries}
+        data={pageSlice(list.data.registries, paging.page, paging.pageSize)}
         keyExtractor={r => r.server}
         defaultSort={{ key: 'server', direction: 'asc' }}
         emptyMessage={<EmptyState message={can.admin ? `${t('docker.reg.empty')} ${t('docker.reg.emptyHint')}` : t('docker.reg.empty')} />}
@@ -86,6 +89,7 @@ export default function RegistriesTab() {
           },
         ]}
       />
+      <Pagination page={paging.page} pageSize={paging.pageSize} total={list.data.registries.length} onPage={paging.setPage} onPageSize={paging.setPageSize} sizes={paging.sizes} />
       {target && (
         <RegistryDialog
           key={target.kind === 'edit' ? target.registry.server : '\0new'}

@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { DataTable, EmptyState, ErrorState, Select, SkeletonPage, StatCard, formatBytes, useAsync } from '@qodalis/console-kit';
+import { DataTable, EmptyState, ErrorState, Pagination, Select, SkeletonPage, StatCard, formatBytes, useAsync, useClampPage, useQueryPaging } from '@qodalis/console-kit';
 import { getDiskUsage, getEvents, getInfo, type Usage } from './api';
 import { useApi, useDocker } from './DockerContext';
 import { NONE } from './format';
@@ -15,9 +15,11 @@ export default function SystemTab() {
   const api = useApi();
   const { host } = useDocker();
   const [since, setSince] = useState<number>(3600);
+  const paging = useQueryPaging({ prefix: 'ev' });
   const info = useAsync(() => getInfo(api, host), [api, host]);
   const df = useAsync(() => getDiskUsage(api, host), [api, host]);
-  const events = useAsync(() => getEvents(api, host, since), [api, host, since]);
+  const events = useAsync(() => getEvents(api, host, since, { page: paging.page + 1, size: paging.pageSize }), [api, host, since, paging.page, paging.pageSize]);
+  useClampPage(paging, events.data?.total);
   const bytes = (n: number) => formatBytes(n, formatNumber);
 
   if (info.loading && !info.data) return <SkeletonPage label={t('docker.loading')} />;
@@ -71,7 +73,7 @@ export default function SystemTab() {
           <Select
             label={t('docker.sys.period')}
             value={String(since)}
-            onChange={v => setSince(Number(v))}
+            onChange={v => { setSince(Number(v)); paging.setPage(0); }}
             options={SINCE.map(s => ({ value: String(s), label: t(PERIOD[s]) }))}
           />
         </div>
@@ -79,7 +81,7 @@ export default function SystemTab() {
           <ErrorState compact title={t('docker.loadFailed')} error={events.error} onRetry={events.refetch} />
         ) : (
           <DataTable
-            data={events.data?.events ?? []}
+            data={events.data?.items ?? []}
             keyExtractor={e => `${e.time}|${e.type}|${e.action}|${e.id}`}
             emptyMessage={<EmptyState message={events.loading ? t('docker.loading') : t('docker.sys.noEvents')} />}
             columns={[
@@ -90,6 +92,7 @@ export default function SystemTab() {
             ]}
           />
         )}
+        <Pagination page={paging.page} pageSize={paging.pageSize} total={events.data?.total ?? 0} onPage={paging.setPage} onPageSize={paging.setPageSize} sizes={paging.sizes} />
       </section>
     </div>
   );

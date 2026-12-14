@@ -1,6 +1,6 @@
 import { useMemo, useState } from 'react';
 import {
-  Badge, DataTable, EmptyState, ErrorState, SkeletonTable, formatBytes, useAsync, useStoredState,
+  Badge, DataTable, EmptyState, ErrorState, Pagination, SkeletonTable, formatBytes, useAsync, useClampPage, useQueryPaging, useStoredState,
 } from '@qodalis/console-kit';
 import { getContainers, getStats, type Container, type Stats } from './api';
 import BulkBar from './BulkBar';
@@ -8,7 +8,8 @@ import { useContainerActions } from './ContainerActions';
 import ContainerDetail from './ContainerDetail';
 import ContainerForm, { formModeOf } from './ContainerForm';
 import { useApi, useDocker, usePolling, type Go } from './DockerContext';
-import { NONE, filterContainers, healthVariant, portsText, stateVariant } from './format';
+import { NONE, healthVariant, portsText, stateVariant } from './format';
+import { useListSearch } from './listSearch';
 import { useI18n } from './i18n';
 import { INPUT, LINK, MobileMeta, PRIMARY_BUTTON, ACTIONS_COL, RowActions, SelectCheckbox, Toolbar, Trunc } from './ui';
 
@@ -26,19 +27,21 @@ function ContainerList({ go }: { go: Go }) {
   const { t, formatNumber } = useI18n();
   const api = useApi();
   const { host, can } = useDocker();
-  const [query, setQuery] = useStoredState<string>('docker.containers.query', v => v, () => '');
+  const paging = useQueryPaging();
+  const search = useListSearch('docker.containers.query', paging);
   const [showStopped, setShowStopped] = useStoredState<boolean>('docker.containers.showStopped', v => v === 'true', () => true);
-  const list = useAsync(() => getContainers(api, host, { all: true }), [api, host]);
-  // Stats are optional: a failure leaves the CPU and memory cells empty, not the list failed
-  const stats = useAsync(() => getStats(api, host).catch(() => null), [api, host]);
-  usePolling(() => {
-    list.refresh();
-    stats.refresh();
-  }, REFRESH_MS);
+  // The page, then the stats of the containers on it only; stats are optional: a failure leaves the CPU and memory cells empty
+  const list = useAsync(async () => {
+    const result = await getContainers(api, host, { all: showStopped, q: search.q, page: paging.page + 1, size: paging.pageSize });
+    const stats = result.items.length > 0 ? await getStats(api, host, result.items.map(c => c.id)).catch(() => null) : null;
+    return { ...result, stats };
+  }, [api, host, showStopped, search.q, paging.page, paging.pageSize]);
+  useClampPage(paging, list.data?.total);
+  usePolling(list.refresh, REFRESH_MS);
   const { controls, dialog } = useContainerActions(list.refresh);
 
-  const byId = useMemo(() => new Map<string, Stats>((stats.data?.stats ?? []).map(s => [s.id, s])), [stats.data]);
-  const rows = useMemo(() => filterContainers(list.data?.containers ?? [], query, showStopped), [list.data, query, showStopped]);
+  const byId = useMemo(() => new Map<string, Stats>((list.data?.stats?.stats ?? []).map(s => [s.id, s])), [list.data]);
+  const rows = useMemo(() => list.data?.items ?? [], [list.data]);
   // The selection is by id, so the polling refresh keeps it; only the visible rows count
   const [picked, setPicked] = useState<ReadonlySet<string>>(new Set());
   const selected = useMemo(() => rows.filter(c => picked.has(c.id)), [rows, picked]);
@@ -69,15 +72,15 @@ function ContainerList({ go }: { go: Go }) {
           type="search"
           aria-label={t('docker.search')}
           placeholder={t('docker.search')}
-          value={query}
-          onChange={e => setQuery(e.target.value)}
+          value={search.text}
+          onChange={e => search.setText(e.target.value)}
           className={`${INPUT} sm:max-w-xs`}
         />
         <label className="inline-flex items-center gap-2 text-xs text-muted min-h-8">
-          <input type="checkbox" role="switch" checked={showStopped} onChange={e => setShowStopped(e.target.checked)} />
+          <input type="checkbox" role="switch" checked={showStopped} onChange={e => { setShowStopped(e.target.checked); paging.setPage(0); }} />
           {t('docker.showStopped')}
         </label>
-        <span className="text-xs text-subtle ml-auto">{t('docker.containerCount', { count: rows.length })}</span>
+        <span className="text-xs text-subtle ml-auto">{t('docker.containerCount', { count: list.data?.total ?? 0 })}</span>
       </Toolbar>
       {list.error && <ErrorState compact title={t('docker.refreshFailed')} error={list.error} />}
       <BulkBar selected={selected} onClear={() => setPicked(new Set())} onDone={list.refresh} />
@@ -85,7 +88,7 @@ function ContainerList({ go }: { go: Go }) {
         data={rows}
         keyExtractor={c => c.id}
         defaultSort={{ key: 'name', direction: 'asc' }}
-        emptyMessage={<EmptyState message={(list.data?.containers.length ?? 0) === 0 ? t('docker.noContainers') : t('docker.noMatch')} />}
+        emptyMessage={<EmptyState message={!search.q && showStopped ? t('docker.noContainers') : t('docker.noMatch')} />}
         columns={[
           ...(can.manage ? [{
             key: 'select',
@@ -164,6 +167,7 @@ function ContainerList({ go }: { go: Go }) {
           },
         ]}
       />
+      <Pagination page={paging.page} pageSize={paging.pageSize} total={list.data?.total ?? 0} onPage={paging.setPage} onPageSize={paging.setPageSize} sizes={paging.sizes} />
       {dialog}
     </div>
   );

@@ -60,9 +60,9 @@ describe('Containers tab', () => {
     await renderPage();
     await rowOf('old');
     fireEvent.click(screen.getByRole('switch', { name: 'Show stopped' }));
-    expect(screen.queryByText('old')).toBeNull();
+    await waitFor(() => expect(screen.queryByText('old')).toBeNull());
     fireEvent.change(screen.getByRole('searchbox', { name: 'Search containers' }), { target: { value: 'postgres' } });
-    expect(screen.queryByText('web')).toBeNull();
+    await waitFor(() => expect(screen.queryByText('web')).toBeNull());
     expect(screen.getByText('db')).toBeTruthy();
   });
 
@@ -771,7 +771,11 @@ describe('Overview card and the page declaration', () => {
     expect(await screen.findByText('2 / 3')).toBeTruthy();
     expect(screen.getByText('1 unhealthy')).toBeTruthy();
     expect(screen.getByRole('button', { name: /Open the Docker page: 2 of 3 containers running, 1 unhealthy/ })).toBeTruthy();
-    expect(docker.calls.to('GET', '/containers')[0].path).toBe('/api/v1/qcli/docker/containers?all=true');
+    // The total is a count (size 1); the running ones are read for the unhealthy count
+    expect(docker.calls.to('GET', '/containers').map(c => c.path)).toEqual([
+      '/api/v1/qcli/docker/containers?all=true&page=1&size=1',
+      '/api/v1/qcli/docker/containers?all=true&state=running&page=1&size=100',
+    ]);
     fireEvent.click(screen.getByRole('button'));
     expect(card.state.path).toBe('/');
     un();

@@ -1,8 +1,9 @@
-import { useMemo, useState } from 'react';
-import { Badge, DataTable, EmptyState, ErrorState, FormField, Modal, SkeletonTable, SubmitButton, required, useAsync, useConfirm, useConsole, useForm, useStoredState } from '@qodalis/console-kit';
+import { useState } from 'react';
+import { Badge, DataTable, EmptyState, ErrorState, FormField, Modal, Pagination, SkeletonTable, SubmitButton, required, useAsync, useClampPage, useConfirm, useConsole, useForm, useQueryPaging } from '@qodalis/console-kit';
 import { createNetwork, getNetworks, pruneNetworks, removeNetwork, type Network } from './api';
 import { useAction, useApi, useDocker, type Go } from './DockerContext';
 import { NONE } from './format';
+import { useListSearch } from './listSearch';
 import { useI18n, type MessageKey } from './i18n';
 import NetworkDetail from './NetworkDetail';
 import { networkRules } from './rules';
@@ -14,19 +15,17 @@ export default function NetworksTab({ go }: { go?: Go }) {
   const api = useApi();
   const { host, can } = useDocker();
   const { notify } = useConsole();
-  const list = useAsync(() => getNetworks(api, host), [api, host]);
+  const paging = useQueryPaging();
+  const search = useListSearch('docker.networks.query', paging);
+  const list = useAsync(() => getNetworks(api, host, { q: search.q, page: paging.page + 1, size: paging.pageSize }), [api, host, search.q, paging.page, paging.pageSize]);
+  useClampPage(paging, list.data?.total);
   const { confirm, dialog } = useConfirm();
   const { busy, run } = useAction();
   const [creating, setCreating] = useState(false);
   const form = useForm({ initial: { name: '', driver: '', subnet: '', internal: false }, rules: { name: required() } });
-  const [query, setQuery] = useStoredState<string>('docker.networks.query', v => v, () => '');
   const [selected, setSelected] = useState<string | null>(null);
 
-  const all = list.data?.networks;
-  const rows = useMemo(() => {
-    const q = query.trim().toLowerCase();
-    return (all ?? []).filter(n => !q || [n.name, n.driver, n.stack ?? '', ...n.subnets].some(x => x.toLowerCase().includes(q)));
-  }, [all, query]);
+  const rows = list.data?.items ?? [];
 
   const create = async ({ name, driver, subnet, internal }: { name: string; driver: string; subnet: string; internal: boolean }) => {
     const body = { name: name.trim(), ...(driver.trim() ? { driver: driver.trim() } : {}), ...(internal ? { internal: true } : {}), ...(subnet.trim() ? { subnet: subnet.trim() } : {}) };
@@ -70,7 +69,7 @@ export default function NetworksTab({ go }: { go?: Go }) {
     <div className="space-y-3 min-w-0">
       <Toolbar>
         {can.admin && <button type="button" className={PRIMARY_BUTTON} onClick={() => setCreating(true)}>{t('docker.createNetwork')}</button>}
-        <input type="search" aria-label={t('docker.lst.searchNetworks')} placeholder={t('docker.lst.searchNetworks')} value={query} onChange={e => setQuery(e.target.value)} className={`${INPUT} sm:max-w-xs`} autoComplete="off" spellCheck={false} />
+        <input type="search" aria-label={t('docker.lst.searchNetworks')} placeholder={t('docker.lst.searchNetworks')} value={search.text} onChange={e => search.setText(e.target.value)} className={`${INPUT} sm:max-w-xs`} autoComplete="off" spellCheck={false} />
         {can.admin && <button type="button" className={`${BUTTON} ml-auto`} disabled={busy !== null} onClick={prune}>{t('docker.pruneNetworks')}</button>}
       </Toolbar>
       {selected && <NetworkDetail key={selected} id={selected} go={go} onClose={() => setSelected(null)} onChanged={list.refresh} />}
@@ -78,7 +77,7 @@ export default function NetworksTab({ go }: { go?: Go }) {
         data={rows}
         keyExtractor={n => n.id}
         defaultSort={{ key: 'name', direction: 'asc' }}
-        emptyMessage={<EmptyState message={t((all?.length ?? 0) === 0 ? 'docker.noNetworks' : 'docker.lst.noMatch')} />}
+        emptyMessage={<EmptyState message={t(search.q ? 'docker.lst.noMatch' : 'docker.noNetworks')} />}
         columns={[
           {
             key: 'name',
@@ -113,6 +112,7 @@ export default function NetworksTab({ go }: { go?: Go }) {
           },
         ]}
       />
+      <Pagination page={paging.page} pageSize={paging.pageSize} total={list.data.total} onPage={paging.setPage} onPageSize={paging.setPageSize} sizes={paging.sizes} />
       <Modal
         open={creating}
         onClose={() => setCreating(false)}

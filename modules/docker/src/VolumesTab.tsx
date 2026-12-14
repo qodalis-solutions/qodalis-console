@@ -1,8 +1,9 @@
-import { useCallback, useMemo, useState } from 'react';
-import { Badge, DataTable, EmptyState, ErrorState, FormField, Modal, SkeletonTable, SubmitButton, formatBytes, required, useAsync, useConfirm, useConsole, useForm, useStoredState } from '@qodalis/console-kit';
+import { useCallback, useState } from 'react';
+import { Badge, DataTable, EmptyState, ErrorState, FormField, Modal, Pagination, SkeletonTable, SubmitButton, formatBytes, required, useAsync, useClampPage, useConfirm, useConsole, useForm, useQueryPaging } from '@qodalis/console-kit';
 import { createVolume, getVolumes, pruneVolumes, removeVolume, type Volume } from './api';
 import { useAction, useApi, useDocker, type Go } from './DockerContext';
 import { NONE } from './format';
+import { useListSearch } from './listSearch';
 import { useI18n, type MessageKey } from './i18n';
 import { volumeRules } from './rules';
 import VolumeDetail from './VolumeDetail';
@@ -14,21 +15,19 @@ export default function VolumesTab({ go }: { go?: Go }) {
   const api = useApi();
   const { host, can } = useDocker();
   const { notify } = useConsole();
-  const list = useAsync(() => getVolumes(api, host), [api, host]);
+  const paging = useQueryPaging();
+  const search = useListSearch('docker.volumes.query', paging);
+  const list = useAsync(() => getVolumes(api, host, { q: search.q, page: paging.page + 1, size: paging.pageSize }), [api, host, search.q, paging.page, paging.pageSize]);
+  useClampPage(paging, list.data?.total);
   const { confirm, dialog } = useConfirm();
   const { busy, run } = useAction();
   const [creating, setCreating] = useState(false);
   const form = useForm({ initial: { name: '', driver: '' }, rules: { name: required() } });
-  const [query, setQuery] = useStoredState<string>('docker.volumes.query', v => v, () => '');
   const [selected, setSelected] = useState<string | null>(null);
   const [usedBy, setUsedBy] = useState<Record<string, number>>({});
   const onUsedBy = useCallback((volume: string, count: number) => setUsedBy(prev => (prev[volume] === count ? prev : { ...prev, [volume]: count })), []);
 
-  const all = list.data?.volumes;
-  const rows = useMemo(() => {
-    const q = query.trim().toLowerCase();
-    return (all ?? []).filter(v => !q || [v.name, v.driver, v.stack ?? ''].some(x => x.toLowerCase().includes(q)));
-  }, [all, query]);
+  const rows = list.data?.items ?? [];
 
   const create = async ({ name, driver }: { name: string; driver: string }) => {
     if (await run('create', () => createVolume(api, { name: name.trim(), ...(driver.trim() ? { driver: driver.trim() } : {}) }, host), t('docker.created', { name: name.trim() }), form.applyServerError)) {
@@ -71,7 +70,7 @@ export default function VolumesTab({ go }: { go?: Go }) {
     <div className="space-y-3 min-w-0">
       <Toolbar>
         {can.admin && <button type="button" className={PRIMARY_BUTTON} onClick={() => setCreating(true)}>{t('docker.createVolume')}</button>}
-        <input type="search" aria-label={t('docker.lst.searchVolumes')} placeholder={t('docker.lst.searchVolumes')} value={query} onChange={e => setQuery(e.target.value)} className={`${INPUT} sm:max-w-xs`} autoComplete="off" spellCheck={false} />
+        <input type="search" aria-label={t('docker.lst.searchVolumes')} placeholder={t('docker.lst.searchVolumes')} value={search.text} onChange={e => search.setText(e.target.value)} className={`${INPUT} sm:max-w-xs`} autoComplete="off" spellCheck={false} />
         {can.admin && <button type="button" className={`${BUTTON} ml-auto`} disabled={busy !== null} onClick={prune}>{t('docker.pruneVolumes')}</button>}
       </Toolbar>
       {selected && <VolumeDetail key={selected} name={selected} go={go} onClose={() => setSelected(null)} onUsedBy={onUsedBy} />}
@@ -79,7 +78,7 @@ export default function VolumesTab({ go }: { go?: Go }) {
         data={rows}
         keyExtractor={v => v.name}
         defaultSort={{ key: 'name', direction: 'asc' }}
-        emptyMessage={<EmptyState message={t((all?.length ?? 0) === 0 ? 'docker.noVolumes' : 'docker.lst.noMatch')} />}
+        emptyMessage={<EmptyState message={t(search.q ? 'docker.lst.noMatch' : 'docker.noVolumes')} />}
         columns={[
           {
             key: 'name',
@@ -111,6 +110,7 @@ export default function VolumesTab({ go }: { go?: Go }) {
           },
         ]}
       />
+      <Pagination page={paging.page} pageSize={paging.pageSize} total={list.data.total} onPage={paging.setPage} onPageSize={paging.setPageSize} sizes={paging.sizes} />
       <Modal
         open={creating}
         onClose={() => setCreating(false)}

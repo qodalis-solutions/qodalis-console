@@ -83,6 +83,16 @@ export const containerOp = (extra: Partial<Operation> = {}): Operation => ({
   id: 'cop1', kind: 'container-create', title: 'Create web2', state: 'running', startedAt: '2026-12-04T10:00:00Z', progress: null, message: 'creating web2', host: 'local', ...extra,
 });
 
+/** A page of `rows` as the plugin answers one: `page` (1-based) and `size` of the query; without `page` the old `{ host, <key>: rows }`. */
+export function pageOf<T>(host: string, key: string, rows: T[], query: URLSearchParams, oldShape = false): Record<string, unknown> {
+  if (oldShape || !query.get('page')) return { host, [key]: rows };
+  const size = Number(query.get('size') ?? 20);
+  const page = Number(query.get('page'));
+  return { host, items: rows.slice((page - 1) * size, page * size), total: rows.length };
+}
+
+const has = (q: string | null, ...values: Array<string | null | undefined>) => !q?.trim() || values.some(v => v?.toLowerCase().includes(q.trim().toLowerCase()));
+
 export interface Calls {
   list: Array<{ method: string; path: string; body?: unknown }>;
   /** The calls to a route (`GET /containers`) */
@@ -111,6 +121,12 @@ export interface Options {
   registryTestFails?: boolean;
   /** `GET /stacks/:name/logs` */
   stackLogs?: Array<{ container: string; service: string; stream: 'stdout' | 'stderr'; time?: string; text: string }>;
+  images?: Image[];
+  volumes?: Volume[];
+  networks?: Network[];
+  events?: Array<{ time: string; type: string; action: string; id: string; name: string; attributes: Record<string, string> }>;
+  /** A server that does not page yet: the lists answer the old `{ host, <key>: [...] }` and ignore `page`, `size` and `q` */
+  oldServer?: boolean;
   /** Route (`GET /containers`) → answer, tried before the defaults */
   override?: Record<string, (path: string, init?: RequestInit) => Response>;
 }
@@ -135,8 +151,13 @@ export function dockerServer(options: Options = {}): { server: FakeServer; calls
     const find = (ref: string) => containers.find(c => c.id === ref || c.name === ref);
     let m: RegExpMatchArray | null;
     if (key === 'GET /hosts') return json({ hosts: options.hosts ?? [LOCAL], readOnly: options.readOnly ?? false });
-    if (key === 'GET /containers') return json({ host, containers });
-    if (key === 'GET /stats') return json({ host, at: '2026-12-04T10:00:00Z', stats: containers.filter(c => c.state === 'running').map((c, i): Stats => ({ id: c.id, name: c.name, cpuPercent: 1.5 + i, memoryBytes: (64 + i) * 1024 * 1024, memoryLimitBytes: 512 * 1024 * 1024, memoryPercent: 12.5, netRxBytes: 1024, netTxBytes: 2048, blockReadBytes: 0, blockWriteBytes: 4096, pids: 5 })) });
+    const query = url.searchParams;
+    const old = options.oldServer ?? false;
+    if (key === 'GET /containers') {
+      const wanted = containers.filter(c => (query.get('all') !== 'false' || ['running', 'restarting', 'paused'].includes(c.state)) && (!query.get('state') || c.state === query.get('state')) && (!query.get('stack') || c.stack === query.get('stack')) && has(query.get('q'), c.name, c.image, c.id, c.stack, c.status));
+      return json(pageOf(host, 'containers', old ? containers : wanted, query, old));
+    }
+    if (key === 'GET /stats') return json({ host, at: '2026-12-04T10:00:00Z', stats: containers.filter(c => c.state === 'running' && (old || !query.get('ids') || query.get('ids')!.split(',').includes(c.id))).map((c, i): Stats => ({ id: c.id, name: c.name, cpuPercent: 1.5 + i, memoryBytes: (64 + i) * 1024 * 1024, memoryLimitBytes: 512 * 1024 * 1024, memoryPercent: 12.5, netRxBytes: 1024, netTxBytes: 2048, blockReadBytes: 0, blockWriteBytes: 4096, pids: 5 })) });
     if ((m = route.match(/^\/containers\/([^/]+)\/logs$/)) && method === 'GET') {
       return json({ host, lines: options.logs ? options.logs(url.searchParams) : [{ stream: 'stdout', time: '2026-12-04T10:00:01.100Z', text: 'listening on :80' }] });
     }
@@ -187,7 +208,7 @@ export function dockerServer(options: Options = {}): { server: FakeServer; calls
     if ((m = route.match(/^\/admin\/containers\/([^/]+)$/)) && method === 'PUT') return json({ operation: containerOp({ kind: 'container-update', title: `Update ${decodeURIComponent(m[1])}` }) }, 202);
     if ((m = route.match(/^\/admin\/containers\/([^/]+)$/)) && method === 'DELETE') return json({ ok: true });
     if (key === 'POST /exec/web' || (route.startsWith('/exec/') && method === 'POST')) return json({ exitCode: 0, stdout: 'hello\n', stderr: '', truncated: false });
-    if (key === 'GET /images') return json({ host, images: IMAGES });
+    if (key === 'GET /images') return json(pageOf(host, 'images', (options.images ?? IMAGES).filter(i => old || has(query.get('q'), i.id, i.shortId, ...i.tags)), query, old));
     if (key === 'POST /images/pull') return json({ operation: operation() }, 202);
     if (key === 'GET /operations') return json({ operations: options.operations ?? [] });
     if ((m = route.match(/^\/operations\/([^/]+)$/))) return json({ operation: options.operationById ? options.operationById(m[1]) : operation() });
@@ -195,7 +216,7 @@ export function dockerServer(options: Options = {}): { server: FakeServer; calls
     if (key === 'POST /admin/images/prune') return json({ removed: ['sha256:bbb'], reclaimedBytes: 5 * 1024 * 1024 });
     const stacks = options.stacks ?? STACKS;
     if (key === 'GET /compose') return json(options.compose ?? COMPOSE);
-    if (key === 'GET /stacks') return json({ host, stacks });
+    if (key === 'GET /stacks') return json(pageOf(host, 'stacks', stacks.filter(s => old || has(query.get('q'), s.name, ...s.services)), query, old));
     if ((m = route.match(/^\/stacks\/([^/]+)\/logs$/)) && method === 'GET') {
       return json({ host, lines: options.stackLogs ?? [
         { container: 'web', service: 'web', stream: 'stdout', time: '2026-12-04T10:00:01.100Z', text: 'listening on :80' },
@@ -216,7 +237,8 @@ export function dockerServer(options: Options = {}): { server: FakeServer; calls
     }
     if ((m = route.match(/^\/stacks\/([^/]+)\/(start|stop|restart)$/))) return json({ ok: true, results: [{ container: 'web', ok: true }, { container: 'db', ok: true }] });
     if ((m = route.match(/^\/admin\/stacks\/([^/]+)\/down$/))) return json({ ok: true, removedContainers: ['web', 'db'], removedNetworks: ['shop_default'], errors: [] });
-    if (key === 'GET /volumes') return json({ host, volumes: VOLUMES });
+    const volumes = options.volumes ?? VOLUMES;
+    if (key === 'GET /volumes') return json(pageOf(host, 'volumes', volumes.filter(v => old || has(query.get('q'), v.name, v.driver, v.stack)), query, old));
     if ((m = route.match(/^\/volumes\/([^/]+)$/)) && method === 'GET') {
       const volume = VOLUMES.find(v => v.name === decodeURIComponent(m![1]));
       if (!volume) return json({ error: 'no such volume' }, 404);
@@ -224,7 +246,8 @@ export function dockerServer(options: Options = {}): { server: FakeServer; calls
     }
     if (key === 'POST /admin/volumes') return json({ volume: VOLUMES[0] }, 201);
     if ((m = route.match(/^\/admin\/volumes\/([^/]+)$/)) && method === 'DELETE') return json({ ok: true });
-    if (key === 'GET /networks') return json({ host, networks: NETWORKS });
+    const networks = options.networks ?? NETWORKS;
+    if (key === 'GET /networks') return json(pageOf(host, 'networks', networks.filter(n => old || has(query.get('q'), n.name, n.id, n.driver)), query, old));
     if ((m = route.match(/^\/networks\/([^/]+)$/)) && method === 'GET') {
       const network = NETWORKS.find(n => n.id === decodeURIComponent(m![1]) || n.name === decodeURIComponent(m![1]));
       if (!network) return json({ error: 'no such network' }, 404);
@@ -238,7 +261,10 @@ export function dockerServer(options: Options = {}): { server: FakeServer; calls
       const u = (count: number, sizeBytes: number, reclaimableBytes: number) => ({ count, sizeBytes, reclaimableBytes });
       return json({ host, images: u(2, 155 * 1024 * 1024, 5 * 1024 * 1024), containers: u(3, 1024, 0), volumes: u(1, 10 * 1024 * 1024, 0), buildCache: u(0, 0, 0) });
     }
-    if (key === 'GET /events') return json({ host, events: [{ time: '2026-12-04T10:00:00Z', type: 'container', action: 'start', id: 'abc', name: 'web', attributes: {} }] });
+    if (key === 'GET /events') {
+      const events = options.events ?? [{ time: '2026-12-04T10:00:00Z', type: 'container', action: 'start', id: 'abc', name: 'web', attributes: {} }];
+      return json(pageOf(host, 'events', events.filter(e => !query.get('type') || e.type === query.get('type')), query, old));
+    }
     return json({ error: `no route ${key}` }, 404);
   };
   const calls: Calls = {
