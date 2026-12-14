@@ -136,6 +136,34 @@ describe('filesystem page', () => {
     expect(requests.filter((r) => r.path.startsWith('/api/qcli/fs/ls')).length).toBeGreaterThanOrEqual(3);
   });
 
+  it('keeps Create disabled while the folder name is blank, saying why, and enables it once a name is typed', async () => {
+    await mount();
+    await screen.findByText('notes.txt');
+    fireEvent.click(screen.getByText('New Folder'));
+
+    const create = screen.getByRole('button', { name: 'Create' }) as HTMLButtonElement;
+    expect(create.disabled).toBe(true);
+    expect(screen.getByTestId('submit-reason').textContent).toContain('Folder name');
+    fireEvent.change(screen.getByLabelText('Folder name'), { target: { value: '   ' } });
+    expect(create.disabled).toBe(true);
+    fireEvent.change(screen.getByLabelText('Folder name'), { target: { value: 'archive' } });
+    expect(create.disabled).toBe(false);
+    expect(requests.some((r) => r.path === '/api/qcli/fs/mkdir')).toBe(false);
+  });
+
+  it('creates the folder when Enter is pressed in the name field, and shows a refusal in the dialog', async () => {
+    override = (p) => (p === '/api/qcli/fs/mkdir' ? json({ error: 'Path is not allowed' }, 403) : undefined);
+    await mount();
+    await screen.findByText('notes.txt');
+    fireEvent.click(screen.getByText('New Folder'));
+    const input = screen.getByLabelText('Folder name');
+    fireEvent.change(input, { target: { value: 'secret' } });
+    await act(async () => fireEvent.submit(input.closest('form')!));
+    expect(JSON.parse(String(requests.find((r) => r.path === '/api/qcli/fs/mkdir')?.init?.body))).toEqual({ path: '/secret' });
+    expect((await screen.findByRole('alert')).textContent).toContain('Path is not allowed');
+    expect(screen.getByRole('dialog')).toBeTruthy();
+  });
+
   it('lists the folder again when the server reports a change in it', async () => {
     vi.useFakeTimers({ shouldAdvanceTime: true });
     await mount();

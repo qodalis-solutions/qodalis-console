@@ -1,10 +1,10 @@
-import { useState, type FormEvent } from 'react';
+import { useState } from 'react';
 import { formatSpan, updateJob, type JobUpdate } from './api';
 import type { JobDto } from './types';
 import { useI18n } from './i18n';
 import { JOB_OVERLAP_POLICIES } from './messages';
-import { jobUpdateFrom, type JobForm } from './jobForm';
-import { Modal, Select } from '@qodalis/console-kit';
+import { jobFormErrors, jobUpdateFrom, type JobForm } from './jobForm';
+import { FormDialog, FormField, Select, useForm } from '@qodalis/console-kit';
 
 const INPUT = 'w-full px-2.5 py-1.5 text-xs bg-control border border-border rounded-lg text-text placeholder:text-subtle focus:outline-none focus:border-primary';
 
@@ -23,121 +23,105 @@ export default function JobEditModal({ job, onClose, onSaved }: { job: JobDto; o
     overlapPolicy: job.overlapPolicy ?? '',
     maxConcurrentRuns: String(job.maxConcurrentRuns ?? 1),
   };
-  const [form, setForm] = useState<JobForm>(initial);
-  const [saving, setSaving] = useState(false);
-  const [error, setError] = useState<string | null>(null);
-  const set = (field: keyof JobForm) => (e: React.ChangeEvent<HTMLInputElement>) =>
-    setForm(prev => ({ ...prev, [field]: e.target.value }));
+  const [start] = useState(initial);
+  const form = useForm<JobForm>({
+    initial: start,
+    // The checks of `jobUpdateFrom`, per field; a field that did not change is never refused
+    validate: values => {
+      const errors = jobFormErrors(start, values);
+      return Object.fromEntries(Object.entries(errors).map(([name, key]) => [name, t(key)]));
+    },
+  });
 
-  async function save(e?: FormEvent) {
-    e?.preventDefault();
-    const result = jobUpdateFrom(initial, form);
-    if ('error' in result) {
-      setError(t(result.error));
-      return;
-    }
+  async function save(values: JobForm) {
+    const result = jobUpdateFrom(start, values);
+    if ('error' in result) throw new Error(t(result.error));
     if (Object.keys(result.update).length === 0) {
       onClose();
       return;
     }
-    setSaving(true);
-    setError(null);
-    try {
-      await updateJob(job.id, result.update satisfies JobUpdate);
-      onSaved();
-      onClose();
-    } catch (err) {
-      setError(errorText(err));
-    } finally {
-      setSaving(false);
-    }
+    await updateJob(job.id, result.update satisfies JobUpdate);
+    onSaved();
+    onClose();
   }
 
+  const timing = form.values.timing;
+
   return (
-    <Modal
-      open
+    <FormDialog
       onClose={onClose}
       title={t('jobs.editTitle', { name: job.name })}
-      actions={<>
-        <button onClick={onClose} className="px-3 py-1.5 text-xs bg-control hover:bg-control-hover text-text rounded-lg">{t('common.cancel')}</button>
-        <button onClick={() => save()} disabled={saving} className="px-3 py-1.5 text-xs bg-primary text-on-primary rounded-lg disabled:opacity-50">
-          {saving ? t('common.saving') : t('common.save')}
-        </button>
-      </>}
+      form={form}
+      onSubmit={save}
+      labels={{
+        tags: t('jobs.tags'),
+        interval: t('jobs.interval'),
+        schedule: t('jobs.schedule'),
+        maxRetries: t('jobs.maxRetries'),
+        timeout: t('jobs.timeout'),
+        maxConcurrentRuns: t('jobs.maxConcurrentRuns'),
+      }}
+      submitLabel={t('common.save')}
+      cancelLabel={t('common.cancel')}
     >
-      <form onSubmit={save} className="space-y-3">
-        <label className="block text-xs text-muted">
-          {t('jobs.description')}
-          <input className={`mt-1 ${INPUT}`} value={form.description} onChange={set('description')} />
-        </label>
-        <label className="block text-xs text-muted">
-          {t('jobs.group')}
-          <input className={`mt-1 ${INPUT}`} value={form.group} onChange={set('group')} />
-        </label>
-        {/* Servers without job tags send none: no field to edit */}
-        {job.tags !== undefined && job.tags !== null && (
-          <label className="block text-xs text-muted">
-            {t('jobs.tags')}
-            <input className={`mt-1 font-mono ${INPUT}`} placeholder={t('jobs.tagsHint')} value={form.tags} onChange={set('tags')} />
+      <FormField form={form} name="description" label={t('jobs.description')}>
+        {p => <input {...p} className={INPUT} />}
+      </FormField>
+      <FormField form={form} name="group" label={t('jobs.group')}>
+        {p => <input {...p} className={INPUT} />}
+      </FormField>
+      {/* Servers without job tags send none: no field to edit */}
+      {job.tags !== undefined && job.tags !== null && (
+        <FormField form={form} name="tags" label={t('jobs.tags')}>
+          {p => <input {...p} className={`font-mono ${INPUT}`} placeholder={t('jobs.tagsHint')} />}
+        </FormField>
+      )}
+      <fieldset className="text-xs text-muted">
+        <legend>{t('jobs.timing')}</legend>
+        <div className="mt-1 flex gap-4">
+          <label className="flex items-center gap-1.5">
+            <input type="radio" name="timing" value="interval" checked={timing === 'interval'} onChange={() => form.setValue('timing', 'interval')} />
+            {t('jobs.interval')}
           </label>
-        )}
-        <fieldset className="text-xs text-muted">
-          <legend>{t('jobs.timing')}</legend>
-          <div className="mt-1 flex gap-4">
-            <label className="flex items-center gap-1.5">
-              <input type="radio" name="timing" value="interval" checked={form.timing === 'interval'} onChange={set('timing')} />
-              {t('jobs.interval')}
-            </label>
-            <label className="flex items-center gap-1.5">
-              <input type="radio" name="timing" value="schedule" checked={form.timing === 'schedule'} onChange={set('timing')} />
-              {t('jobs.schedule')}
-            </label>
-          </div>
-          {form.timing === 'interval' ? (
-            <input aria-label={t('jobs.interval')} className={`mt-2 font-mono ${INPUT}`} placeholder="30s, 5m, 1h" value={form.interval} onChange={set('interval')} />
-          ) : (
-            <input aria-label={t('jobs.schedule')} className={`mt-2 font-mono ${INPUT}`} placeholder="*/5 * * * *" value={form.schedule} onChange={set('schedule')} />
-          )}
-        </fieldset>
-        <div className="grid grid-cols-2 sm:grid-cols-4 gap-3">
-          <label className="block text-xs text-muted">
-            {t('jobs.maxRetries')}
-            <input type="number" min={0} className={`mt-1 ${INPUT}`} value={form.maxRetries} onChange={set('maxRetries')} />
-          </label>
-          <label className="block text-xs text-muted">
-            {t('jobs.timeout')}
-            <input className={`mt-1 font-mono ${INPUT}`} placeholder="5m" value={form.timeout} onChange={set('timeout')} />
-          </label>
-          <label className="block text-xs text-muted">
-            {t('jobs.overlapPolicy')}
-            <Select
-              className="mt-1"
-              width="full"
-              placeholder="—"
-              options={JOB_OVERLAP_POLICIES.map(p => ({ value: p, label: t(`jobs.overlap_${p}`) }))}
-              value={form.overlapPolicy || null}
-              onChange={p => setForm(prev => ({ ...prev, overlapPolicy: p }))}
-            />
-          </label>
-          <label className="block text-xs text-muted" title={t('jobs.maxConcurrentRunsHint')}>
-            {t('jobs.maxConcurrentRuns')}
-            <input type="number" min={1} step={1} className={`mt-1 ${INPUT}`} value={form.maxConcurrentRuns} onChange={set('maxConcurrentRuns')} />
+          <label className="flex items-center gap-1.5">
+            <input type="radio" name="timing" value="schedule" checked={timing === 'schedule'} onChange={() => form.setValue('timing', 'schedule')} />
+            {t('jobs.schedule')}
           </label>
         </div>
-        {error && <div className="text-error text-xs p-2 bg-error/10 border border-error/20 rounded-lg">{error}</div>}
-        <button type="submit" hidden />
-      </form>
-    </Modal>
+        {timing === 'interval' ? (
+          <FormField form={form} name="interval" label={<span className="sr-only">{t('jobs.interval')}</span>} className="mt-2">
+            {p => <input {...p} className={`font-mono ${INPUT}`} placeholder="30s, 5m, 1h" />}
+          </FormField>
+        ) : (
+          <FormField form={form} name="schedule" label={<span className="sr-only">{t('jobs.schedule')}</span>} className="mt-2">
+            {p => <input {...p} className={`font-mono ${INPUT}`} placeholder="*/5 * * * *" />}
+          </FormField>
+        )}
+      </fieldset>
+      <div className="grid grid-cols-2 sm:grid-cols-4 gap-3">
+        <FormField form={form} name="maxRetries" label={t('jobs.maxRetries')}>
+          {p => <input {...p} type="number" min={0} className={INPUT} />}
+        </FormField>
+        <FormField form={form} name="timeout" label={t('jobs.timeout')}>
+          {p => <input {...p} className={`font-mono ${INPUT}`} placeholder="5m" />}
+        </FormField>
+        <FormField form={form} name="overlapPolicy" label={t('jobs.overlapPolicy')}>
+          {p => (
+            <Select
+              id={p.id}
+              width="full"
+              placeholder="—"
+              options={JOB_OVERLAP_POLICIES.map(policy => ({ value: policy, label: t(`jobs.overlap_${policy}`) }))}
+              value={form.values.overlapPolicy || null}
+              onChange={policy => form.setValue('overlapPolicy', policy)}
+            />
+          )}
+        </FormField>
+        <FormField form={form} name="maxConcurrentRuns" label={t('jobs.maxConcurrentRuns')}>
+          {p => <input {...p} type="number" min={1} step={1} className={INPUT} title={t('jobs.maxConcurrentRunsHint')} />}
+        </FormField>
+      </div>
+    </FormDialog>
   );
 }
 
-/** The server's `{ error }` text when the body is one, otherwise the message. */
-function errorText(err: unknown): string {
-  const message = err instanceof Error ? err.message : String(err);
-  try {
-    const body = JSON.parse(message) as { error?: unknown };
-    return typeof body.error === 'string' ? body.error : message;
-  } catch {
-    return message;
-  }
-}
