@@ -164,7 +164,6 @@ const en = {
   'suppressions.noMatch': 'No suppressed address matches.',
   'suppressions.loadFailed': 'Could not load the suppressions',
   'suppressions.address': 'Address',
-  'suppressions.addressRequired': 'An address is required.',
   'suppressions.reasonCol': 'Reason',
   'suppressions.detail': 'Detail',
   'suppressions.reason.bounce': 'Bounce',

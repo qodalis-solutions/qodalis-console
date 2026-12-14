@@ -164,7 +164,6 @@ const de: Record<string, string> = {
   'suppressions.noMatch': 'Keine gesperrte Adresse passt.',
   'suppressions.loadFailed': 'Die Sperrliste konnte nicht geladen werden',
   'suppressions.address': 'Adresse',
-  'suppressions.addressRequired': 'Eine Adresse ist erforderlich.',
   'suppressions.reasonCol': 'Grund',
   'suppressions.detail': 'Details',
   'suppressions.reason.bounce': 'Abweisung',

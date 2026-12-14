@@ -164,7 +164,6 @@ const pt: Record<string, string> = {
   'suppressions.noMatch': 'Nenhum endereço suprimido corresponde.',
   'suppressions.loadFailed': 'Não foi possível carregar as supressões',
   'suppressions.address': 'Endereço',
-  'suppressions.addressRequired': 'O endereço é obrigatório.',
   'suppressions.reasonCol': 'Motivo',
   'suppressions.detail': 'Detalhe',
   'suppressions.reason.bounce': 'Devolução',

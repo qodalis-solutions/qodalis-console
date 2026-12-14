@@ -195,9 +195,12 @@ describe('Templates', () => {
     await screen.findByTestId('preview');
     fireEvent.change(screen.getByLabelText('Subject'), { target: { value: 'x {{ a | nope }}' } });
     fireEvent.click(screen.getByRole('button', { name: 'Save' }));
-    const alert = await screen.findByTestId('syntax-error');
-    expect(alert.textContent).toContain('Unknown filter');
-    expect(alert.textContent).toContain('Line 1, column 8');
+    // The server names no field: the problem sits on the text, and Save stays off until the text changes
+    const inline = await screen.findByText(/Unknown filter/);
+    expect(inline.textContent).toContain('Line 1, column 8');
+    expect(inline.closest('div')?.querySelector('textarea')).toBe(screen.getByLabelText('Text'));
+    expect((screen.getByRole('button', { name: 'Save' }) as HTMLButtonElement).disabled).toBe(true);
+    expect(screen.getAllByTestId('submit-reason')[0].textContent).toBe('Fix: Text');
   });
 
   it('shows a save refusal under the subject when the server names it', async () => {
@@ -211,6 +214,8 @@ describe('Templates', () => {
     expect(inline.textContent).toContain('Line 1, column 6');
     expect(inline.closest('div')?.querySelector('input')).toBe(screen.getByLabelText('Subject'));
     expect(screen.queryByTestId('syntax-error')).toBeNull();
+    expect((screen.getByRole('button', { name: 'Save' }) as HTMLButtonElement).disabled).toBe(true);
+    expect(screen.getAllByTestId('submit-reason')[0].textContent).toBe('Fix: Subject');
   });
 
   it('links every message a test send created when the server split it', async () => {
@@ -251,6 +256,21 @@ describe('Templates', () => {
     fireEvent.click(screen.getByRole('button', { name: 'Send test' }));
     await waitFor(() => expect(calls(m, 'POST', '/templates/test')).toHaveLength(1));
     expect(calls(m, 'POST', '/templates/test')[0].body).toMatchObject({ key: 'content.comment.pending', channel: 'email', language: 'en', to: 'me@example.com' });
+  });
+
+  it('Send test needs a recipient and valid sample data; invalid sample data does not block Save', async () => {
+    await renderPage('/?edit=content.comment.pending&editChannel=email&editLanguage=ro');
+    await screen.findByTestId('preview');
+    const send = () => screen.getByRole('button', { name: 'Send test' }) as HTMLButtonElement;
+    expect(send().disabled).toBe(true);
+    expect(screen.getByTestId('submit-reason').textContent).toBe('Fill in: Send a test to');
+    fireEvent.change(label('Send a test to'), { target: { value: 'me@example.com' } });
+    expect(send().disabled).toBe(false);
+    fireEvent.change(label('Subject'), { target: { value: 'Nou' } });
+    fireEvent.change(screen.getByLabelText('Sample data (JSON)'), { target: { value: '{oops' } });
+    expect(await screen.findByText(/Not valid JSON/)).toBeTruthy();
+    expect(send().disabled).toBe(true);
+    expect((screen.getByRole('button', { name: 'Save' }) as HTMLButtonElement).disabled).toBe(false);
   });
 
   it('is read-only without messaging:manage reaching it (no Save, no test)', async () => {
@@ -311,13 +331,18 @@ describe('Providers', () => {
     fireEvent.click(within(row).getByRole('button', { name: 'Edit broken' }));
     expect(screen.getByTestId('resecret').textContent).toContain('cannot be read');
     expect(label('API key *')).toBeTruthy();
-    fireEvent.click(screen.getByRole('button', { name: 'Save' }));
-    // Every secret of the provider is asked for again
-    expect(await screen.findAllByText('Check this field.')).toHaveLength(2);
+    // Every secret of the provider is asked for again: Save stays off and says which
+    const save = () => screen.getByRole('button', { name: 'Save' }) as HTMLButtonElement;
+    expect(save().disabled).toBe(true);
+    expect(screen.getByTestId('submit-reason').textContent).toBe('Fill in: API key, Webhook signing secret');
+    fireEvent.blur(label('API key *'));
+    expect(await screen.findAllByText('This field is required')).toHaveLength(1);
     expect(calls(m, 'PUT', '/providers/broken')).toHaveLength(0);
     fireEvent.change(label('Webhook signing secret *'), { target: { value: 'whsec_new' } });
+    expect(save().disabled).toBe(true);
     fireEvent.change(label('API key *'), { target: { value: 're_new' } });
-    fireEvent.click(screen.getByRole('button', { name: 'Save' }));
+    expect(save().disabled).toBe(false);
+    fireEvent.click(save());
     await waitFor(() => expect(calls(m, 'PUT', '/providers/broken')).toHaveLength(1));
     expect(calls(m, 'PUT', '/providers/broken')[0].body?.settings).toMatchObject({ apiKey: 're_new' });
   });
@@ -356,11 +381,12 @@ describe('Providers', () => {
     expect(screen.queryByTestId('resecret')).toBeNull();
     fireEvent.change(label('Host'), { target: { value: 'other.example.com' } });
     expect(screen.getByTestId('resecret').textContent).toContain('enter them again');
-    fireEvent.click(screen.getByRole('button', { name: 'Save' }));
-    expect(await screen.findAllByText('Check this field.')).toHaveLength(1);
+    expect((screen.getByRole('button', { name: 'Save' }) as HTMLButtonElement).disabled).toBe(true);
+    expect(screen.getByTestId('submit-reason').textContent).toBe('Fill in: Password');
     expect(calls(m, 'PUT', '/providers/smtp')).toHaveLength(0);
     fireEvent.change(label('Password *'), { target: { value: 'new-pw' } });
     fireEvent.change(label('User'), { target: { value: '' } });
+    expect((screen.getByRole('button', { name: 'Save' }) as HTMLButtonElement).disabled).toBe(false);
     fireEvent.click(screen.getByRole('button', { name: 'Save' }));
     await waitFor(() => expect(calls(m, 'PUT', '/providers/smtp')).toHaveLength(1));
     expect(calls(m, 'PUT', '/providers/smtp')[0].body?.settings).toMatchObject({ host: 'other.example.com', password: 'new-pw', user: '' });
@@ -383,16 +409,46 @@ describe('Providers', () => {
   it('adds a provider: required fields first, then the secret goes in the request', async () => {
     const m = await renderPage('/?tab=providers');
     fireEvent.click(await screen.findByRole('button', { name: 'Add a provider' }));
-    fireEvent.click(screen.getByRole('button', { name: 'Save' }));
-    expect((await screen.findAllByText('Check this field.')).length).toBeGreaterThan(1);
+    const save = () => screen.getByRole('button', { name: 'Save' }) as HTMLButtonElement;
+    expect(save().disabled).toBe(true);
+    expect(screen.getByTestId('submit-reason').textContent).toBe('Fill in: Name, From address, API key');
+    fireEvent.blur(label('Name'));
+    expect(await screen.findByText('This field is required')).toBeTruthy();
+    fireEvent.change(label('Name'), { target: { value: 'bad name' } });
+    expect(await screen.findByText('Check this field.')).toBeTruthy();
+    expect(save().disabled).toBe(true);
     expect(calls(m, 'POST', '/providers')).toHaveLength(0);
     fireEvent.change(label('Name'), { target: { value: 'backup' } });
     fireEvent.change(label('API key'), { target: { value: 're_secret' } });
     fireEvent.change(label('From address'), { target: { value: 'a@b.c' } });
     expect(label('API key').type).toBe('password');
-    fireEvent.click(screen.getByRole('button', { name: 'Save' }));
+    expect(save().disabled).toBe(false);
+    fireEvent.click(save());
     await waitFor(() => expect(calls(m, 'POST', '/providers')).toHaveLength(1));
     expect(calls(m, 'POST', '/providers')[0].body).toEqual({ id: 'backup', type: 'resend', channels: ['email'], settings: { apiKey: 're_secret', from: 'a@b.c' }, priority: 60, enabled: true });
+  });
+
+  it('needs a whole-number port and shows a server refusal of a setting under it', async () => {
+    const m = await renderPage('/?tab=providers', {
+      onCreateProvider: () => new Response(JSON.stringify({ error: 'Host is not allowed', field: 'settings.host' }), { status: 400, headers: { 'Content-Type': 'application/json' } }),
+    });
+    fireEvent.click(await screen.findByRole('button', { name: 'Add a provider' }));
+    fireEvent.change(label('Type'), { target: { value: 'smtp' } });
+    fireEvent.change(label('Name'), { target: { value: 'office' } });
+    fireEvent.change(label('Host'), { target: { value: 'mail.example.com' } });
+    fireEvent.change(label('From address'), { target: { value: 'a@b.c' } });
+    fireEvent.change(label('Port'), { target: { value: '25x' } });
+    fireEvent.blur(label('Port'));
+    expect(await screen.findByText('Enter a whole number')).toBeTruthy();
+    const save = () => screen.getByRole('button', { name: 'Save' }) as HTMLButtonElement;
+    expect(save().disabled).toBe(true);
+    expect(screen.getByTestId('submit-reason').textContent).toBe('Fix: Port');
+    fireEvent.change(label('Port'), { target: { value: '587' } });
+    expect(save().disabled).toBe(false);
+    fireEvent.click(save());
+    const refusal = await screen.findByText('Host is not allowed');
+    expect(refusal.closest('div')?.querySelector('input')).toBe(label('Host'));
+    expect(calls(m, 'POST', '/providers')[0].body?.settings).toMatchObject({ host: 'mail.example.com', port: 587 });
   });
 
   it('edits without the secret: the masked value is only a placeholder and the secret is not sent unless typed', async () => {
@@ -425,9 +481,14 @@ describe('Suppressions', () => {
     await waitFor(() => expect(m.calls.some(c => c.path.includes('suppressions?') && c.path.includes('q=bounced'))).toBe(true));
 
     fireEvent.click(screen.getByRole('button', { name: 'Add an address' }));
-    fireEvent.click(within(await screen.findByRole('dialog')).getByRole('button', { name: 'Add an address' }));
-    expect(await screen.findByText('An address is required.')).toBeTruthy();
+    const add = () => within(screen.getByRole('dialog')).getByRole('button', { name: 'Add an address' }) as HTMLButtonElement;
+    await screen.findByRole('dialog');
+    expect(add().disabled).toBe(true);
+    expect(screen.getByTestId('submit-reason').textContent).toBe('Fill in: Address');
+    fireEvent.blur(label('Address'));
+    expect(await screen.findByText('This field is required')).toBeTruthy();
     fireEvent.change(label('Address'), { target: { value: 'spam@example.com' } });
+    expect(add().disabled).toBe(false);
     fireEvent.click(within(screen.getByRole('dialog')).getByRole('button', { name: 'Add an address' }));
     await waitFor(() => expect(calls(m, 'POST', '/suppressions')).toHaveLength(1));
     expect(calls(m, 'POST', '/suppressions')[0].body).toEqual({ channel: 'email', address: 'spam@example.com', reason: 'manual' });

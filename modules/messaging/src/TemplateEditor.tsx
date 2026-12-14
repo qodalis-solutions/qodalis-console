@@ -1,10 +1,10 @@
 import { useEffect, useMemo, useState } from 'react';
-import { Badge, ErrorState, ExtensionLink, SkeletonPage, errorText, useApi, useAsync, useConfirm, useConsole } from '@qodalis/console-kit';
+import { Badge, ErrorState, ExtensionLink, FormField, SkeletonPage, SubmitButton, custom, errorText, required, useApi, useAsync, useConfirm, useConsole, useForm } from '@qodalis/console-kit';
 import { previewTemplate, resetTemplate, saveTemplate, testTemplate, getTemplate, type Channel, type Rendered, type Template } from './api';
 import { parseJson, sampleData, syntaxProblem, type Abilities, type SyntaxProblem } from './messagingView';
 import { useI18n, type MessageKey } from './i18n';
 import HtmlFrame from './HtmlFrame';
-import { BUTTON, CARD, Field, INPUT, PRIMARY_BUTTON, TEXTAREA } from './ui';
+import { BUTTON, CARD, INPUT, TEXTAREA } from './ui';
 
 interface Ref { key: string; channel: Channel; language: string }
 
@@ -25,20 +25,36 @@ function EditorBody({ template, can, onClose, reload }: { template: Template; ca
   const { confirm, dialog } = useConfirm();
   const ref: Ref = { key: template.key, channel: template.channel, language: template.language };
   const email = template.channel === 'email';
-  const [source, setSource] = useState({ subject: template.subject ?? '', text: template.text ?? '', html: template.html ?? '' });
-  const [dataText, setDataText] = useState(() => JSON.stringify(sampleData(template.subject, template.text, template.html), null, 2));
-  const [saving, setSaving] = useState(false);
   const [problem, setProblem] = useState<SyntaxProblem | null>(null);
   const [rendered, setRendered] = useState<Rendered | null>(null);
   const [previewError, setPreviewError] = useState<string | null>(null);
-  const [testTo, setTestTo] = useState('');
-  const [sending, setSending] = useState(false);
   const [sentIds, setSentIds] = useState<string[]>([]);
-  const dirty = source.subject !== (template.subject ?? '') || source.text !== (template.text ?? '') || source.html !== (template.html ?? '');
-  const data = useMemo(() => parseJson(dataText), [dataText]);
-  const fieldProblem = (field: 'subject' | 'text' | 'html'): string | null =>
-    problem?.field === field ? `${problem.message}${problem.line !== undefined ? ` — ${t('messaging.editor.position', { line: problem.line, column: problem.column ?? 1 })}` : ''}` : null;
-  const set = (k: keyof typeof source, v: string) => setSource(prev => ({ ...prev, [k]: v }));
+  const [initial] = useState(() => ({ subject: template.subject ?? '', text: template.text ?? '', html: template.html ?? '' }));
+  const problemText = (p: SyntaxProblem) => `${p.message}${p.line !== undefined ? ` — ${t('messaging.editor.position', { line: p.line, column: p.column ?? 1 })}` : ''}`;
+  // A syntax error the preview or the save reported stops saving until the text changes: on the field the server named, else on the text
+  const form = useForm({
+    initial,
+    validate: () => (problem ? { [problem.field ?? 'text']: problemText(problem) } : {}),
+  });
+  const source = form.values;
+  // The test send: the recipient is required and the sample data must be JSON (the data does not block Save)
+  const testForm = useForm({
+    initial: { to: '', data: JSON.stringify(sampleData(template.subject, template.text, template.html), null, 2) },
+    rules: {
+      to: required(),
+      data: custom<string>(value => {
+        const parsed = parseJson(value);
+        return parsed.ok ? null : t('messaging.editor.invalidJson', { message: parsed.message });
+      }),
+    },
+  });
+  const data = useMemo(() => parseJson(testForm.values.data), [testForm.values.data]);
+  const dirty = form.dirty;
+  const showAll = form.showAll;
+  // A reported problem is shown at once, not only after the field loses focus
+  useEffect(() => {
+    if (problem) showAll();
+  }, [problem, showAll]);
 
   // The preview follows the text, 400 ms after typing stops; a syntax error shows with its position
   const dataKey = data.ok ? JSON.stringify(data.value) : null;
@@ -66,7 +82,6 @@ function EditorBody({ template, can, onClose, reload }: { template: Template; ca
   }, [api, source, dataKey, template.channel, template.language]);
 
   const save = async () => {
-    setSaving(true);
     try {
       await saveTemplate(api, ref, source);
       notify(t('messaging.editor.saved'), 'success');
@@ -75,8 +90,6 @@ function EditorBody({ template, can, onClose, reload }: { template: Template; ca
       const syntax = syntaxProblem(err, source);
       if (syntax) setProblem(syntax);
       else notify(errorText(err), 'error');
-    } finally {
-      setSaving(false);
     }
   };
 
@@ -98,17 +111,14 @@ function EditorBody({ template, can, onClose, reload }: { template: Template; ca
       },
     });
 
-  const sendTest = async () => {
+  const sendTest = async ({ to }: { to: string }) => {
     if (!data.ok) return;
-    setSending(true);
     try {
-      const { id, ids } = await testTemplate(api, { ...ref, data: data.value, to: testTo.trim() });
+      const { id, ids } = await testTemplate(api, { ...ref, data: data.value, to: to.trim() });
       setSentIds(ids && ids.length > 0 ? ids : [id]);
       notify(t('messaging.editor.testQueued', { id }), 'success');
     } catch (err) {
       notify(errorText(err), 'error');
-    } finally {
-      setSending(false);
     }
   };
 
@@ -122,30 +132,22 @@ function EditorBody({ template, can, onClose, reload }: { template: Template; ca
         <span className="text-xs text-subtle">v{template.version}{template.updatedAt ? ` · ${formatDate(template.updatedAt)}` : ''}</span>
         <div className="ml-auto flex flex-wrap gap-2">
           {can.manage && !template.isDefault && <button type="button" className={BUTTON} onClick={reset}>{t('messaging.editor.reset')}</button>}
-          {can.manage && <button type="button" className={PRIMARY_BUTTON} disabled={saving || !dirty} onClick={() => void save()}>{saving ? t('messaging.saving') : t('messaging.save')}</button>}
+          {can.manage && <SubmitButton form={form} requireDirty savingLabel={t('messaging.saving')} labels={{ subject: t('messaging.editor.subject'), text: t('messaging.editor.text'), html: t('messaging.editor.html') }}>{t('messaging.save')}</SubmitButton>}
         </div>
       </div>
 
-      {problem && !problem.field && (
-        <div role="alert" data-testid="syntax-error" className="rounded-xl border border-error/30 bg-error/[0.06] p-3 text-sm">
-          <p className="font-medium text-error">{t('messaging.editor.syntaxError')}</p>
-          <p className="text-text break-words">{problem.message}</p>
-          {problem.line !== undefined && <p className="text-xs text-muted">{t('messaging.editor.position', { line: problem.line, column: problem.column ?? 1 })}</p>}
-        </div>
-      )}
-
       <div className="grid gap-4 lg:grid-cols-2">
-        <div className="space-y-3 min-w-0">
-          {email && <Field label={t('messaging.editor.subject')} error={fieldProblem('subject')}><input value={source.subject} onChange={e => set('subject', e.target.value)} className={INPUT} disabled={!can.manage} autoComplete="off" /></Field>}
-          <Field label={t('messaging.editor.text')} error={fieldProblem('text')}><textarea value={source.text} onChange={e => set('text', e.target.value)} rows={email ? 8 : 12} className={`${TEXTAREA} resize-y`} disabled={!can.manage} spellCheck={false} /></Field>
-          {email && <Field label={t('messaging.editor.html')} error={fieldProblem('html')}><textarea value={source.html} onChange={e => set('html', e.target.value)} rows={12} className={`${TEXTAREA} resize-y`} disabled={!can.manage} spellCheck={false} /></Field>}
+        <form id={form.formId} onSubmit={form.handleSubmit(save)} noValidate className="space-y-3 min-w-0">
+          {email && <FormField form={form} name="subject" label={t('messaging.editor.subject')}>{f => <input {...f} className={INPUT} disabled={!can.manage} autoComplete="off" />}</FormField>}
+          <FormField form={form} name="text" label={t('messaging.editor.text')}>{f => <textarea {...f} rows={email ? 8 : 12} className={`${TEXTAREA} resize-y`} disabled={!can.manage} spellCheck={false} />}</FormField>
+          {email && <FormField form={form} name="html" label={t('messaging.editor.html')}>{f => <textarea {...f} rows={12} className={`${TEXTAREA} resize-y`} disabled={!can.manage} spellCheck={false} />}</FormField>}
           <p className="text-xs text-subtle">{t('messaging.editor.syntaxHint')}</p>
-        </div>
+        </form>
 
         <div className="space-y-3 min-w-0">
-          <Field label={t('messaging.editor.sampleData')} error={data.ok ? null : t('messaging.editor.invalidJson', { message: data.message })}>
-            <textarea value={dataText} onChange={e => setDataText(e.target.value)} rows={6} className={`${TEXTAREA} resize-y`} spellCheck={false} />
-          </Field>
+          <FormField form={testForm} name="data" label={t('messaging.editor.sampleData')}>
+            {f => <textarea {...f} onChange={e => { testForm.touch('data'); f.onChange(e); }} rows={6} className={`${TEXTAREA} resize-y`} spellCheck={false} />}
+          </FormField>
           <section className={`${CARD} p-3 space-y-3`} aria-label={t('messaging.editor.preview')}>
             <h4 className="text-sm font-medium text-heading">{t('messaging.editor.preview')}</h4>
             {previewError && <p role="alert" className="text-xs text-error break-words">{previewError}</p>}
@@ -160,10 +162,10 @@ function EditorBody({ template, can, onClose, reload }: { template: Template; ca
           {can.manage && (
             <section className={`${CARD} p-3 space-y-2`} aria-label={t('messaging.editor.test')}>
               <h4 className="text-sm font-medium text-heading">{t('messaging.editor.test')}</h4>
-              <div className="flex flex-wrap items-end gap-2">
-                <Field label={t('messaging.editor.testTo')} className="flex-1 min-w-[12rem]"><input value={testTo} onChange={e => setTestTo(e.target.value)} className={INPUT} autoComplete="off" /></Field>
-                <button type="button" className={BUTTON} disabled={sending || !testTo.trim() || !data.ok || dirty} onClick={() => void sendTest()}>{t('messaging.editor.sendTest')}</button>
-              </div>
+              <form id={testForm.formId} onSubmit={testForm.handleSubmit(sendTest)} noValidate className="flex flex-wrap items-end gap-2">
+                <FormField form={testForm} name="to" label={t('messaging.editor.testTo')} className="flex-1 min-w-[12rem]">{f => <input {...f} className={INPUT} autoComplete="off" />}</FormField>
+                <SubmitButton form={testForm} className={BUTTON} disabled={dirty || !data.ok} savingLabel={t('messaging.editor.sendTest')} labels={{ to: t('messaging.editor.testTo') }}>{t('messaging.editor.sendTest')}</SubmitButton>
+              </form>
               {dirty && <p className="text-xs text-subtle">{t('messaging.editor.saveFirst')}</p>}
               {sentIds.length > 0 && (
                 <ul className="text-xs space-y-1" data-testid="test-ids">

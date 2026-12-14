@@ -164,7 +164,6 @@ const ru: Record<string, string> = {
   'suppressions.noMatch': 'Нет подходящих заблокированных адресов.',
   'suppressions.loadFailed': 'Не удалось загрузить список блокировок',
   'suppressions.address': 'Адрес',
-  'suppressions.addressRequired': 'Укажите адрес.',
   'suppressions.reasonCol': 'Причина',
   'suppressions.detail': 'Подробности',
   'suppressions.reason.bounce': 'Отклонение',
