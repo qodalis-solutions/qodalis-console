@@ -110,6 +110,17 @@ describe('WeatherPage', () => {
     expect(screen.getByRole('button', { name: 'Show the weather in Paris' }).getAttribute('aria-current')).toBe('true');
   });
 
+  it('keeps Show disabled while the field is empty and no place is set, and enables it when typing', async () => {
+    await renderPage(weatherServer());
+    await screen.findByRole('region', { name: 'Now: London, United Kingdom' });
+    const show = screen.getByRole('button', { name: 'Show' }) as HTMLButtonElement;
+    expect(show.disabled).toBe(true);
+    fireEvent.change(screen.getByLabelText('Place'), { target: { value: 'Oslo' } });
+    expect(show.disabled).toBe(false);
+    fireEvent.change(screen.getByLabelText('Place'), { target: { value: '  ' } });
+    expect(show.disabled).toBe(true);
+  });
+
   it('opens a recent place from its chip; an emptied field shows the default location again', async () => {
     writeRecentPlaces(['Oslo', 'Paris']);
     await renderPage(weatherServer(), { path: '/?place=Paris' });

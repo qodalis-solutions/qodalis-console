@@ -125,8 +125,11 @@ describe('data explorer page', () => {
     expect(within(nav).getByText('Export allowed')).toBeTruthy();
     expect(within(nav).getByText('Writes allowed')).toBeTruthy();
 
+    // Nothing to run until there is a query
+    expect((screen.getByRole('button', { name: 'Run' }) as HTMLButtonElement).disabled).toBe(true);
     fireEvent.click(screen.getByRole('combobox', { name: 'Templates' }));
     fireEvent.click(screen.getByRole('option', { name: /list_tables/ }));
+    expect((screen.getByRole('button', { name: 'Run' }) as HTMLButtonElement).disabled).toBe(false);
     fireEvent.click(screen.getByRole('button', { name: 'Run' }));
 
     expect(await screen.findByText('orders')).toBeTruthy();

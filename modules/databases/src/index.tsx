@@ -297,6 +297,8 @@ function RunDialog({ database, run, problems, onClose, onDone }: {
       confirmLabel={run?.direction === 'down' ? t('databases.rollBack') : t('databases.apply')}
       tone={run?.direction === 'down' ? 'danger' : 'default'}
       size="lg"
+      // Nothing to apply until the dry run produced its SQL (a failed or empty preview is no valid target)
+      confirmDisabled={!run || run.sql === null || !!run.sqlError}
       onCancel={onClose}
       onConfirm={async () => {
         if (!run) return;

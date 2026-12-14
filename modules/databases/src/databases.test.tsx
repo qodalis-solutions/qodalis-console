@@ -187,6 +187,31 @@ describe('databases page', () => {
     expect(JSON.parse(String(post?.init?.body))).toEqual({ to: 'ef:20260102000000_CreateTags', force: false });
   });
 
+  it('keeps Apply disabled while the SQL preview loads and when it failed', async () => {
+    path = '/db/main/migrations';
+    let release!: () => void;
+    override = p => p.startsWith('/api/v1/qcli/databases/main/migrations/sql')
+      ? new Promise<Response>(resolve => { release = () => resolve(json({ sql: 'CREATE TABLE "Tags" ();' })); })
+      : undefined;
+    await mount();
+    await screen.findByText('ef:20260102000000_CreateTags');
+    await act(async () => fireEvent.click(screen.getByText('Migrate to here')));
+    expect((screen.getByRole('button', { name: 'Apply' }) as HTMLButtonElement).disabled).toBe(true);
+    await act(async () => release());
+    await screen.findByText(/CREATE TABLE "Tags"/);
+    expect((screen.getByRole('button', { name: 'Apply' }) as HTMLButtonElement).disabled).toBe(false);
+  });
+
+  it('keeps Apply disabled when the preview of the SQL failed', async () => {
+    path = '/db/main/migrations';
+    override = p => (p.startsWith('/api/v1/qcli/databases/main/migrations/sql') ? json({ error: 'cannot script' }, 500) : undefined);
+    await mount();
+    await screen.findByText('ef:20260102000000_CreateTags');
+    await act(async () => fireEvent.click(screen.getByText('Migrate to here')));
+    await screen.findByText('cannot script');
+    expect((screen.getByRole('button', { name: 'Apply' }) as HTMLButtonElement).disabled).toBe(true);
+  });
+
   it('hides the actions without databases:migrate', async () => {
     permissions = ['databases:read'];
     path = '/db/main/migrations';

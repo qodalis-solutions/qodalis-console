@@ -100,6 +100,7 @@ function FilesystemPage() {
   const [deleteError, setDeleteError] = useState<string | null>(null);
 
   const fileInputRef = useRef<HTMLInputElement>(null);
+  const [pendingFile, setPendingFile] = useState<File | null>(null);
   const [uploading, setUploading] = useState(false);
   const [uploadError, setUploadError] = useState<string | null>(null);
 
@@ -182,19 +183,20 @@ function FilesystemPage() {
     }
   }
 
-  async function handleUpload(e: React.ChangeEvent<HTMLInputElement>) {
-    const file = e.target.files?.[0];
-    if (!file) return;
+  async function handleUpload() {
+    const file = pendingFile;
+    if (!file || uploading) return;
     setUploading(true);
     setUploadError(null);
     try {
       await uploadFile(fetch, currentPath, file);
       await refreshCurrentDir();
+      setPendingFile(null);
+      if (fileInputRef.current) fileInputRef.current.value = '';
     } catch (err) {
       setUploadError(err instanceof Error ? err.message : t('filesystem.uploadFailed'));
     } finally {
       setUploading(false);
-      if (fileInputRef.current) fileInputRef.current.value = '';
     }
   }
 
@@ -297,12 +299,14 @@ function FilesystemPage() {
             <input
               ref={fileInputRef}
               type="file"
-              className="hidden"
-              onChange={handleUpload}
+              aria-label={t('filesystem.upload')}
+              disabled={uploading}
+              className="max-w-[12rem] text-xs text-muted file:mr-2 file:px-2 file:py-1 file:text-xs file:rounded-lg file:border-0 file:bg-control file:text-text"
+              onChange={e => { setPendingFile(e.target.files?.[0] ?? null); setUploadError(null); }}
             />
             <button
-              onClick={() => fileInputRef.current?.click()}
-              disabled={uploading}
+              onClick={() => void handleUpload()}
+              disabled={uploading || !pendingFile}
               className="px-3 py-1.5 text-xs bg-primary/20 hover:bg-primary/30 text-accent rounded-lg transition-colors disabled:opacity-50"
             >
               {uploading ? t('filesystem.uploading') : t('filesystem.upload')}

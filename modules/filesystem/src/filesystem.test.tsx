@@ -151,6 +151,20 @@ describe('filesystem page', () => {
     expect(requests.some((r) => r.path === '/api/qcli/fs/mkdir')).toBe(false);
   });
 
+  it('keeps Upload disabled until a file is chosen, then uploads it and disables it again', async () => {
+    await mount();
+    await screen.findByText('notes.txt');
+    const upload = screen.getByRole('button', { name: 'Upload' }) as HTMLButtonElement;
+    expect(upload.disabled).toBe(true);
+    const input = screen.getByLabelText('Upload') as HTMLInputElement;
+    fireEvent.change(input, { target: { files: [new File(['EUR,1'], 'rates.csv')] } });
+    expect(upload.disabled).toBe(false);
+    expect(requests.some((r) => r.path === '/api/qcli/fs/upload')).toBe(false);
+    await act(async () => fireEvent.click(upload));
+    await waitFor(() => expect(requests.some((r) => r.path === '/api/qcli/fs/upload')).toBe(true));
+    await waitFor(() => expect((screen.getByRole('button', { name: 'Upload' }) as HTMLButtonElement).disabled).toBe(true));
+  });
+
   it('creates the folder when Enter is pressed in the name field, and shows a refusal in the dialog', async () => {
     override = (p) => (p === '/api/qcli/fs/mkdir' ? json({ error: 'Path is not allowed' }, 403) : undefined);
     await mount();
