@@ -26,6 +26,7 @@ export const PROVIDERS: Provider[] = [
   { id: 'lab', type: 'smtp', channels: ['sms'], settings: { host: 'lab.local', port: 25, security: 'none', from: 'lab@example.com', rejectUnauthorized: false }, priority: 5, enabled: true },
   { id: 'capture', type: 'capture', channels: ['email'], settings: {}, priority: 30, enabled: true, readOnly: true },
   { id: 'telegram', type: 'telegram', channels: ['chat'], settings: { botToken: '••••1234' }, priority: 10, enabled: false },
+  { id: 'broken', type: 'resend', channels: ['push'], settings: { apiKey: null, from: 'x@example.com' }, priority: 50, enabled: true, error: 'secret cannot be decrypted; enter it again' },
 ];
 
 export const SUPPRESSIONS: Suppression[] = [
@@ -74,7 +75,12 @@ export function messagingServer(options: Options = {}) {
       const found = messages.find(m => m.id === one[1]);
       return found ? json(found) : json({ error: 'not found' }, 404);
     }
-    if (/^\/messages\/[^/]+\/(retry|cancel)$/.test(route)) return json({ ok: true });
+    const act = route.match(/^\/messages\/([^/]+)\/(retry|cancel)$/);
+    if (act) {
+      const found = messages.find(m => m.id === act[1])!;
+      const status = act[2] === 'retry' ? 'queued' : 'cancelled';
+      return json({ ...found, status, error: null, events: [...found.events, { status, at: '2026-12-14T10:00:00Z', detail: act[2] }] });
+    }
     if (route === '/templates' && method === 'GET') return json({ items: templates });
     if (route === '/templates/preview') {
       const source = (body?.source ?? {}) as { subject?: string; text?: string; html?: string };

@@ -138,6 +138,8 @@ const pt: Record<string, string> = {
   'providers.secretHint': 'Guardado no servidor; nunca volta a ser mostrado.',
   'providers.keepSecret': 'deixe vazio para o manter',
   'providers.endpointChanged': 'Você alterou o destino de conexão deste provedor, então o servidor descarta os segredos guardados: informe-os de novo (marcados com *).',
+  'providers.error': 'Erro',
+  'providers.secretBroken': 'Um segredo guardado não pode ser lido: informe os segredos (marcados com *) de novo.',
   'providers.field.url': 'URL',
   'providers.field.secret': 'Segredo de assinatura',
   'providers.field.host': 'Host',

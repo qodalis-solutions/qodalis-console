@@ -138,6 +138,8 @@ const en = {
   'providers.secretHint': 'Stored on the server; never shown again.',
   'providers.keepSecret': 'leave empty to keep it',
   'providers.endpointChanged': 'You changed where this provider connects, so the server drops its stored secrets: enter them again (marked *).',
+  'providers.error': 'Error',
+  'providers.secretBroken': 'A stored secret cannot be read: enter the secrets (marked *) again.',
   'providers.field.url': 'URL',
   'providers.field.secret': 'Signing secret',
   'providers.field.host': 'Host',

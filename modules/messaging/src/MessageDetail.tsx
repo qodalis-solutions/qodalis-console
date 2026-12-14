@@ -1,6 +1,6 @@
 import { useState } from 'react';
 import { Badge, ErrorState, SkeletonPage, errorText, useApi, useAsync, useConfirm, useConsole, useLiveReload } from '@qodalis/console-kit';
-import { STATUS_EVENT, cancelMessage, getMessage, retryMessage } from './api';
+import { STATUS_EVENT, cancelMessage, getMessage, retryMessage, type Message } from './api';
 import { STATUS_VARIANT, canCancel, canRetry, type Abilities } from './messagingView';
 import { useI18n, type MessageKey } from './i18n';
 import HtmlFrame from './HtmlFrame';
@@ -13,12 +13,14 @@ export default function MessageDetail({ id, can, onClose }: { id: string; can: A
   const { notify } = useConsole();
   const { confirm, dialog } = useConfirm();
   const message = useAsync(() => getMessage(api, id), [api, id]);
+  // Retry and Cancel answer with the updated message: shown until a newer load replaces it (no second GET)
+  const [updated, setUpdated] = useState<{ base: Message | null; message: Message } | null>(null);
   useLiveReload(STATUS_EVENT, message.refresh, { delay: LIVE_DELAY, filter: e => e.id === id });
   const [view, setView] = useState<'html' | 'text'>('html');
   const [busy, setBusy] = useState(false);
 
   if (message.loading && !message.data) return <SkeletonPage label={t('messaging.loading')} />;
-  const m = message.data;
+  const m = updated && updated.base === message.data ? updated.message : message.data;
   if (!m) return <ErrorState title={t('messaging.detail.loadFailed')} error={message.error} onRetry={message.refetch} />;
 
   const content = m.rendered ?? { subject: m.subject, text: m.text ?? null, html: m.html ?? null };
@@ -29,9 +31,10 @@ export default function MessageDetail({ id, can, onClose }: { id: string; can: A
   const act = async (kind: 'retry' | 'cancel') => {
     setBusy(true);
     try {
-      await (kind === 'retry' ? retryMessage(api, m.id) : cancelMessage(api, m.id));
+      const next = await (kind === 'retry' ? retryMessage(api, m.id) : cancelMessage(api, m.id));
       notify(t(kind === 'retry' ? 'messaging.detail.retried' : 'messaging.detail.cancelled'), 'success');
-      message.refresh();
+      if (next && typeof next === 'object' && Array.isArray(next.events)) setUpdated({ base: message.data, message: next });
+      else message.refresh();
     } catch (err) {
       notify(errorText(err), 'error');
     } finally {

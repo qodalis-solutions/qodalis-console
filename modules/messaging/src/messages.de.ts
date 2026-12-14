@@ -138,6 +138,8 @@ const de: Record<string, string> = {
   'providers.secretHint': 'Auf dem Server gespeichert; wird nie wieder angezeigt.',
   'providers.keepSecret': 'leer lassen, um es zu behalten',
   'providers.endpointChanged': 'Du hast geändert, wohin sich dieser Anbieter verbindet; der Server verwirft daher die gespeicherten Geheimnisse: gib sie erneut ein (mit * markiert).',
+  'providers.error': 'Fehler',
+  'providers.secretBroken': 'Ein gespeichertes Geheimnis ist nicht lesbar: gib die Geheimnisse (mit * markiert) erneut ein.',
   'providers.field.url': 'URL',
   'providers.field.secret': 'Signaturschlüssel',
   'providers.field.host': 'Host',

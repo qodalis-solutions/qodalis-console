@@ -184,13 +184,13 @@ export function endpointChanged(form: ProviderForm, original: Provider): boolean
 
 /** What stops saving a provider form. */
 export function validateProvider(form: ProviderForm, editing: boolean, original?: Provider): string[] {
-  const resecret = !!original && endpointChanged(form, original);
+  const resecret = !!original && (endpointChanged(form, original) || !!original.error);
   const problems: string[] = [];
   if (!editing && !/^[A-Za-z0-9._-]{1,64}$/.test(form.id.trim())) problems.push('id');
   if (form.channels.length === 0) problems.push('channels');
   for (const field of PROVIDER_TYPES[form.type]?.fields ?? []) {
     if (field.required && !form.settings[field.key]?.trim() && !(editing && field.secret)) problems.push(field.key);
-    else if (resecret && field.secret && !form.settings[field.key]?.trim() && original?.settings?.[field.key]) problems.push(field.key);
+    else if (resecret && field.secret && !form.settings[field.key]?.trim() && (original?.settings?.[field.key] || original?.error)) problems.push(field.key);
     if (field.type === 'number' && form.settings[field.key]?.trim() && !/^\d+$/.test(form.settings[field.key].trim())) problems.push(field.key);
   }
   return problems;

@@ -138,6 +138,8 @@ const fr: Record<string, string> = {
   'providers.secretHint': 'Stocké sur le serveur ; jamais affiché de nouveau.',
   'providers.keepSecret': 'laisser vide pour le conserver',
   'providers.endpointChanged': 'Vous avez changé l’adresse de connexion de ce fournisseur : le serveur supprime ses secrets enregistrés, saisissez-les à nouveau (marqués *).',
+  'providers.error': 'Erreur',
+  'providers.secretBroken': 'Un secret enregistré est illisible : saisissez à nouveau les secrets (marqués *).',
   'providers.field.url': 'URL',
   'providers.field.secret': 'Secret de signature',
   'providers.field.host': 'Hôte',

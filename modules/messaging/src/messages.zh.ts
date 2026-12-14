@@ -138,6 +138,8 @@ const zh: Record<string, string> = {
   'providers.secretHint': '保存在服务器上，不会再次显示。',
   'providers.keepSecret': '留空以保持不变',
   'providers.endpointChanged': '你更改了此提供商的连接目标，服务器会丢弃已保存的密钥：请重新输入（标有 *）。',
+  'providers.error': '错误',
+  'providers.secretBroken': '无法读取已保存的密钥：请重新输入密钥（标有 *）。',
   'providers.field.url': 'URL',
   'providers.field.secret': '签名密钥',
   'providers.field.host': '主机',
