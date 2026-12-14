@@ -69,7 +69,7 @@ The context (`useConsole()`):
 | `openSocket(path, params)` (optional member; call it through `useOpenSocket()`) | opens a WebSocket to a server path with a single-use ticket, see below |
 | `extension`, `apiBase`, `consoleVersion` (also `dashboardVersion`, deprecated), `apiVersion` | the registration, the server's URL, versions |
 
-Hooks and helpers the Console's own pages use: `useAsync`, `usePaging`, `useStoredState`, `useQueryParams` (the
+Hooks and helpers the Console's own pages use: `useAsync`, `usePaging`, `useQueryPaging`, `useClampPage`, `fetchAllPages`, `useStoredState`, `useQueryParams` (the
 page's query string), `useLiveReload`, `ExtensionLink`/`useExtensionHref` (links below `/x/<id>`), `formatBytes`,
 `shortDuration`, `tagStyle`, and the charts (`LineChart`, `ColumnChart`, `ChartCard`).
 
