@@ -39,6 +39,11 @@ const SOURCES = [
 
 const json = (body: unknown, status = 200) => new Response(JSON.stringify(body), { status, headers: { 'Content-Type': 'application/json' } });
 
+const table = (name: string) => ({ name, type: 'table', columns: [{ name: 'id', type: 'INTEGER', nullable: false, primaryKey: true }] });
+let tables = [table('users')];
+/** An older server: answers the whole schema as `{ source, tables }` whatever the query. */
+let oldSchema = false;
+
 let fetcher: (path: string, init?: RequestInit) => Promise<Response>;
 let host: HTMLDivElement;
 let unmount: (() => void) | void;
@@ -50,7 +55,14 @@ function server(execute: (body: { source: string; query: string }) => Response |
     const url = String(input);
     if (url.endsWith('/data-explorer/sources')) return json(SOURCES);
     if (url.includes('/data-explorer/schema')) {
-      return json({ source: 'demo-sqlite', tables: [{ name: 'users', type: 'table', columns: [{ name: 'id', type: 'INTEGER', nullable: false, primaryKey: true }] }] });
+      if (oldSchema) return json({ source: 'demo-sqlite', tables });
+      // Like the Node server: q filters on the table name, by name, then the page
+      const query = new URL(url, 'http://host').searchParams;
+      const q = (query.get('q') ?? '').toLowerCase();
+      const size = Number(query.get('size') ?? 20);
+      const page = Number(query.get('page') ?? 1);
+      const found = tables.filter(t => t.name.toLowerCase().includes(q)).sort((a, b) => a.name.localeCompare(b.name));
+      return json({ source: 'demo-sqlite', items: found.slice((page - 1) * size, page * size), total: found.length });
     }
     if (url.endsWith('/data-explorer/execute')) return execute(JSON.parse(String(init?.body)));
     return json({ error: 'not found' }, 404);
@@ -96,6 +108,8 @@ async function renderPage() {
 }
 
 beforeEach(() => {
+  tables = [table('users')];
+  oldSchema = false;
   editorProps.length = 0;
   path = '/';
   pathListeners = new Set();
@@ -333,7 +347,8 @@ describe('data explorer loading and failures', () => {
     let answer!: (r: Response) => void;
     let calls = 0;
     serverWith(url => {
-      if (!url.includes('/data-explorer/schema')) return undefined;
+      // The panel's page (the editor's completion loads pages of 100)
+      if (!url.includes('/data-explorer/schema') || !url.includes('size=20')) return undefined;
       calls++;
       return calls === 1 ? new Promise<Response>(r => { answer = r; }) : undefined;
     });
@@ -364,5 +379,159 @@ describe('data explorer loading and failures', () => {
 
     await act(async () => answer(json({ success: true, source: 'demo-sqlite', executionTime: 1, columns: ['n'], rows: [[1]], rowCount: 1, truncated: false, error: null })));
     expect(await screen.findByRole('button', { name: 'Run' })).toBeTruthy();
+  });
+});
+
+describe('data explorer pagination', () => {
+  const schemaCalls = () => (fetcher as unknown as ReturnType<typeof vi.fn>).mock.calls.map(c => String(c[0])).filter(u => u.includes('/data-explorer/schema') && u.includes('size=20'));
+  const names = (from: number, to: number) => Array.from({ length: to - from }, (_, i) => `table_${String(from + i).padStart(2, '0')}`);
+
+  async function openSchema() {
+    await renderPage();
+    await screen.findByLabelText('Query');
+    fireEvent.click(screen.getByRole('button', { name: 'Schema' }));
+  }
+
+  it('asks the first page of tables, pages with Next and keeps the page in the URL', async () => {
+    tables = names(0, 45).map(table);
+    server(() => json({}));
+    await openSchema();
+    expect(await screen.findByText('table_00')).toBeTruthy();
+    expect(schemaCalls()[0]).toContain('page=1&size=20');
+    expect(screen.queryByText('table_20')).toBeNull();
+
+    fireEvent.click(screen.getByRole('button', { name: 'Next' }));
+    expect(await screen.findByText('table_20')).toBeTruthy();
+    expect(path).toContain('schemapage=2');
+    expect(schemaCalls().at(-1)).toContain('page=2&size=20');
+  });
+
+  it('goes back to the first page when the page size changes', async () => {
+    tables = names(0, 45).map(table);
+    path = '/?schemapage=2';
+    server(() => json({}));
+    await openSchema();
+    expect(await screen.findByText('table_20')).toBeTruthy();
+    fireEvent.click(screen.getByRole('combobox', { name: /rows per page/i }));
+    fireEvent.click(await screen.findByRole('option', { name: '50' }));
+    await waitFor(() => expect(path).toContain('schemasize=50'));
+    expect(path).not.toContain('schemapage');
+    expect(await screen.findByText('table_44')).toBeTruthy();
+  });
+
+  it('filters the tables on the server and returns to the first page', async () => {
+    tables = names(0, 45).map(table);
+    path = '/?schemapage=2';
+    server(() => json({}));
+    await openSchema();
+    await screen.findByText('table_20');
+    vi.useFakeTimers({ shouldAdvanceTime: true });
+    try {
+      fireEvent.change(screen.getByRole('searchbox', { name: 'Filter tables…' }), { target: { value: 'table_4' } });
+      await act(async () => { await vi.advanceTimersByTimeAsync(350); });
+    } finally {
+      vi.useRealTimers();
+    }
+    await waitFor(() => expect(schemaCalls().at(-1)).toContain('q=table_4'));
+    expect(schemaCalls().at(-1)).toContain('page=1');
+    expect(path).toContain('schemaq=table_4');
+    expect(path).not.toContain('schemapage');
+    expect(await screen.findByText('table_40')).toBeTruthy();
+    expect(screen.queryByText('table_10')).toBeNull();
+  });
+
+  it('moves back when the page is past the end', async () => {
+    tables = names(0, 45).map(table);
+    path = '/?schemapage=9';
+    server(() => json({}));
+    await openSchema();
+    expect(await screen.findByText('table_40')).toBeTruthy();
+    expect(path).toContain('schemapage=3');
+  });
+
+  it('pages and filters the whole schema of an older server in the browser', async () => {
+    tables = names(0, 45).map(table);
+    oldSchema = true;
+    server(() => json({}));
+    await openSchema();
+    expect(await screen.findByText('table_00')).toBeTruthy();
+    expect(screen.queryByText('table_20')).toBeNull();
+    fireEvent.click(screen.getByRole('button', { name: 'Next' }));
+    expect(await screen.findByText('table_20')).toBeTruthy();
+  });
+
+  it('shows no pager when the tables fit one page', async () => {
+    server(() => json({}));
+    await openSchema();
+    await screen.findByText('users');
+    expect(screen.queryByRole('button', { name: 'Next' })).toBeNull();
+  });
+
+  it('loads every table of the source for the editor completion, in pages of 100', async () => {
+    tables = names(0, 130).map(table);
+    server(() => json({}));
+    await renderPage();
+    await screen.findByLabelText('Query');
+    await waitFor(() => expect(Object.keys(editorProps[editorProps.length - 1].schema ?? {})).toHaveLength(130));
+  });
+
+  describe('result rows', () => {
+    const many = (n: number) => json({ success: true, source: 'demo-sqlite', executionTime: 1, columns: ['n'], rows: Array.from({ length: n }, (_, i) => [`row-${String(i).padStart(2, '0')}`]), rowCount: n, truncated: false, error: null });
+
+    async function runQuery() {
+      fireEvent.change(await screen.findByLabelText('Query'), { target: { value: 'SELECT n FROM t' } });
+      fireEvent.click(screen.getByRole('button', { name: 'Run' }));
+      await screen.findByText('row-00');
+    }
+
+    it('pages the loaded rows in the browser and keeps the page in the URL', async () => {
+      server(() => many(45));
+      await renderPage();
+      await runQuery();
+      expect(screen.queryByText('row-20')).toBeNull();
+      fireEvent.click(screen.getByRole('button', { name: 'Next' }));
+      expect(await screen.findByText('row-20')).toBeTruthy();
+      expect(screen.queryByText('row-00')).toBeNull();
+      expect(path).toContain('rowspage=2');
+    });
+
+    it('goes back to the first page when the page size changes', async () => {
+      server(() => many(45));
+      await renderPage();
+      await runQuery();
+      fireEvent.click(screen.getByRole('button', { name: 'Next' }));
+      await screen.findByText('row-20');
+      fireEvent.click(screen.getByRole('combobox', { name: /rows per page/i }));
+      fireEvent.click(await screen.findByRole('option', { name: '50' }));
+      await waitFor(() => expect(path).toContain('rowssize=50'));
+      expect(path).not.toContain('rowspage');
+      expect(await screen.findByText('row-44')).toBeTruthy();
+    });
+
+    it('starts a new result on its first page', async () => {
+      server(() => many(45));
+      await renderPage();
+      await runQuery();
+      fireEvent.click(screen.getByRole('button', { name: 'Next' }));
+      await screen.findByText('row-20');
+      fireEvent.click(screen.getByRole('button', { name: 'Run' }));
+      await waitFor(() => expect(path).not.toContain('rowspage'));
+      expect(await screen.findByText('row-00')).toBeTruthy();
+    });
+
+    it('moves back when the page is past the end, and shows no pager when the rows fit', async () => {
+      path = '/?rowspage=9';
+      server(() => many(45));
+      await renderPage();
+      fireEvent.change(await screen.findByLabelText('Query'), { target: { value: 'SELECT n FROM t' } });
+      fireEvent.click(screen.getByRole('button', { name: 'Run' }));
+      // A new result opens on its first page
+      expect(await screen.findByText('row-00')).toBeTruthy();
+
+      server(() => many(5));
+      fireEvent.click(screen.getByRole('button', { name: 'Run' }));
+      await waitFor(() => expect(screen.queryByText('row-20')).toBeNull());
+      expect(screen.queryByRole('button', { name: 'Next' })).toBeNull();
+    });
   });
 });

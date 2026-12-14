@@ -4,6 +4,7 @@ import { defineMessages } from '@qodalis/console-kit';
 const databases = defineMessages({
   en: {
     title: 'Databases',
+    search: 'Search…',
     subtitle: "The server's databases: size, load and migrations",
     database: 'Database',
     dialect: 'Dialect',
@@ -113,6 +114,7 @@ const databases = defineMessages({
   },
   es: {
     title: 'Bases de datos',
+    search: 'Buscar…',
     subtitle: 'Las bases de datos del servidor: tamaño, carga y migraciones',
     database: 'Base de datos',
     dialect: 'Dialecto',
@@ -222,6 +224,7 @@ const databases = defineMessages({
   },
   fr: {
     title: 'Bases de données',
+    search: 'Rechercher…',
     subtitle: 'Les bases de données du serveur : taille, charge et migrations',
     database: 'Base de données',
     dialect: 'Dialecte',
@@ -331,6 +334,7 @@ const databases = defineMessages({
   },
   de: {
     title: 'Datenbanken',
+    search: 'Suchen…',
     subtitle: 'Die Datenbanken des Servers: Größe, Last und Migrationen',
     database: 'Datenbank',
     dialect: 'Dialekt',
@@ -440,6 +444,7 @@ const databases = defineMessages({
   },
   pt: {
     title: 'Bancos de dados',
+    search: 'Pesquisar…',
     subtitle: 'Os bancos de dados do servidor: tamanho, carga e migrações',
     database: 'Base de dados',
     dialect: 'Dialeto',
@@ -549,6 +554,7 @@ const databases = defineMessages({
   },
   it: {
     title: 'Database',
+    search: 'Cerca…',
     subtitle: 'I database del server: dimensione, carico e migrazioni',
     database: 'Database',
     dialect: 'Dialetto',
@@ -658,6 +664,7 @@ const databases = defineMessages({
   },
   ja: {
     title: 'データベース',
+    search: '検索…',
     subtitle: 'サーバーのデータベース: サイズ、負荷、マイグレーション',
     database: 'データベース',
     dialect: '方言',
@@ -762,6 +769,7 @@ const databases = defineMessages({
   },
   ko: {
     title: '데이터베이스',
+    search: '검색…',
     subtitle: '서버의 데이터베이스: 크기, 부하, 마이그레이션',
     database: '데이터베이스',
     dialect: '방언',
@@ -866,6 +874,7 @@ const databases = defineMessages({
   },
   zh: {
     title: '数据库',
+    search: '搜索…',
     subtitle: '服务器的数据库：大小、负载和迁移',
     database: '数据库',
     dialect: '方言',
@@ -970,6 +979,7 @@ const databases = defineMessages({
   },
   ru: {
     title: 'Базы данных',
+    search: 'Поиск…',
     subtitle: 'Базы данных сервера: размер, нагрузка и миграции',
     database: 'База данных',
     dialect: 'Диалект',
@@ -1087,6 +1097,7 @@ const databases = defineMessages({
   },
   ro: {
     title: 'Baze de date',
+    search: 'Caută…',
     subtitle: 'Bazele de date ale serverului: dimensiune, încărcare și migrări',
     database: 'Bază de date',
     dialect: 'Dialect',

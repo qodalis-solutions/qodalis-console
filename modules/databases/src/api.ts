@@ -1,3 +1,5 @@
+import { pageOrSlice } from '@qodalis/console-kit';
+
 /** The databases plugin's API (`/api/v1/qcli/databases`), the same on the three servers. */
 export const API = '/api/v1/qcli/databases';
 
@@ -71,6 +73,77 @@ export interface RunsPage {
 }
 
 export const enc = encodeURIComponent;
+
+export const MIGRATION_STATUSES: readonly MigrationStatus[] = ['applied', 'pending', 'changed', 'missing', 'failed'];
+
+/** One page of a database's migrations, with what the server says of the database itself. */
+export interface MigrationsPage {
+  name: string;
+  dialect: string;
+  sources: string[];
+  items: MigrationState[];
+  total: number;
+}
+
+/** What `getMigrationsPage` asks: `page` is 1-based, `size` 1..100. */
+export interface MigrationsQuery {
+  page: number;
+  size: number;
+  status?: MigrationStatus | '';
+  q?: string;
+}
+
+const compareIds = (a: MigrationState, b: MigrationState) => (a.id < b.id ? -1 : a.id > b.id ? 1 : 0);
+
+/** The migrations that fit the filters, by id: `status`, and `q` over the id and the name. */
+function filterMigrations(list: readonly MigrationState[], { status, q }: Pick<MigrationsQuery, 'status' | 'q'>): MigrationState[] {
+  const needle = q?.trim().toLowerCase() ?? '';
+  return list
+    .filter((m) => (!status || m.status === status) && (!needle || m.id.toLowerCase().includes(needle) || m.name.toLowerCase().includes(needle)))
+    .sort(compareIds);
+}
+
+/**
+ * One page of the migrations, by id, filtered by `status` and `q` on the server. A server that does not page yet answers
+ * every migration as `{ migrations }`: it is filtered and cut to the page here.
+ */
+export async function getMigrationsPage(api: { get<T>(path: string): Promise<T> }, database: string, query: MigrationsQuery): Promise<MigrationsPage> {
+  const params = new URLSearchParams({ page: String(query.page), size: String(query.size) });
+  if (query.status) params.set('status', query.status);
+  if (query.q?.trim()) params.set('q', query.q.trim());
+  const res = await api.get<{ name?: string; dialect?: string; sources?: string[]; items?: unknown; total?: unknown; migrations?: MigrationState[] }>(
+    `${API}/${enc(database)}/migrations?${params}`,
+  );
+  const head = { name: res.name ?? database, dialect: res.dialect ?? '', sources: res.sources ?? [] };
+  if (Array.isArray(res.items) && typeof res.total === 'number') return { ...head, ...pageOrSlice<MigrationState>(res, query.page, query.size) };
+  return { ...head, ...pageOrSlice<MigrationState>(filterMigrations(res.migrations ?? [], query), query.page, query.size) };
+}
+
+/** How many migrations are in each status, what the database is, and the last one applied (`source:id`). */
+export interface MigrationsOverview {
+  dialect: string;
+  sources: string[];
+  counts: Record<MigrationStatus, number>;
+  /** The last migration applied or changed: "roll back to here" is offered for every other one. */
+  lastDone?: string;
+}
+
+/** The counts per status (one row of each, only `total` is read) and the last applied migration, without loading the list. */
+export async function getMigrationsOverview(api: { get<T>(path: string): Promise<T> }, database: string): Promise<MigrationsOverview> {
+  const first = await Promise.all(MIGRATION_STATUSES.map((status) => getMigrationsPage(api, database, { page: 1, size: 1, status })));
+  const counts = Object.fromEntries(MIGRATION_STATUSES.map((status, i) => [status, first[i].total])) as Record<MigrationStatus, number>;
+  const lasts = await Promise.all(
+    (['applied', 'changed'] as const).filter((status) => counts[status] > 0).map((status) => getMigrationsPage(api, database, { page: counts[status], size: 1, status })),
+  );
+  const done = lasts.flatMap((p) => p.items).sort(compareIds);
+  const last = done[done.length - 1];
+  return { dialect: first[0].dialect, sources: first[0].sources, counts, ...(last ? { lastDone: qualified(last) } : {}) };
+}
+
+/** One page of the run history, newest first (an older server's whole list is cut to the page here). */
+export async function getRunsPage(api: { get<T>(path: string): Promise<T> }, database: string, page: number, size: number): Promise<RunsPage> {
+  return pageOrSlice<Run>(await api.get<unknown>(`${API}/${enc(database)}/migrations/runs?page=${page}&size=${size}`), page, size, (a: { items?: Run[] }) => a.items ?? []);
+}
 
 /** What a run would target: the migration as `source:id` (ids may repeat across sources). */
 export const qualified = (m: Pick<MigrationState, 'source' | 'id'>) => `${m.source}:${m.id}`;

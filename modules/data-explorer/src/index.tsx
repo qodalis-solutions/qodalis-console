@@ -1,12 +1,12 @@
 import './styles.css';
-import { Suspense, lazy, useEffect, useMemo, useState, type KeyboardEvent } from 'react';
+import { Suspense, lazy, useEffect, useMemo, useState, type KeyboardEvent, type ReactNode } from 'react';
 import {
-  Badge, ErrorBoundary, ErrorState, PageHeader, Select, Skeleton, SkeletonGroup, SkeletonList, Spinner, defineExtension, useAsync, useConsole,
-  serverPluginMarketplaceHref, useTranslations,
+  Badge, ErrorBoundary, ErrorState, PageHeader, Pagination, Select, Skeleton, SkeletonGroup, SkeletonList, Spinner, defineExtension, pageSlice,
+  useAsync, useClampPage, useConsole, useQueryPaging, useQueryParams, serverPluginMarketplaceHref, useTranslations,
 } from '@qodalis/console-kit';
 import {
-  executeDataExplorerQuery, getDataExplorerSchema, getDataExplorerSources,
-  type DataExplorerSchema, type DataExplorerSource, type QueryOutcome,
+  executeDataExplorerQuery, getDataExplorerSchema, getDataExplorerSchemaPage, getDataExplorerSources,
+  type DataExplorerResult, type DataExplorerSchema, type DataExplorerSource, type QueryOutcome,
 } from './api';
 import { messages } from './messages';
 import { tableQuery, toResultTable } from './resultTable';
@@ -27,6 +27,7 @@ export function sourceOf(path: string): string | null {
 
 const PRIMARY_BUTTON = 'px-4 py-1.5 text-xs font-medium bg-primary hover:bg-primary-hover text-on-primary rounded-lg transition-colors disabled:opacity-40';
 
+/** The whole schema of a SQL source, loaded for the editor's completion (the panel pages its own view). */
 type SchemaState = { status: 'loading' } | { status: 'loaded'; schema: DataExplorerSchema | null } | { status: 'error'; message: string };
 
 function SourceBadges({ source }: { source: DataExplorerSource }) {
@@ -64,51 +65,102 @@ function ExplorerSkeleton({ label }: { label: string }) {
   );
 }
 
-function SchemaPanel({ state, language, dialect, onPick, onRetry }: {
-  state: SchemaState;
-  language: string;
-  dialect: SqlDialectName;
-  onPick: (query: string) => void;
-  onRetry: () => void;
-}) {
-  const { t } = useI18n();
-  if (state.status === 'loading') return <SkeletonList items={5} label={t('dataExplorer.schemaLoading')} />;
-  if (state.status === 'error') return <ErrorState compact title={t('dataExplorer.schemaError', { message: state.message })} onRetry={onRetry} />;
-  if (!state.schema) return <div className="text-xs text-subtle">{t('dataExplorer.schemaUnsupported')}</div>;
-  if (state.schema.tables.length === 0) return <div className="text-xs text-subtle">{t('dataExplorer.schemaEmpty')}</div>;
+/** A filter box that applies its text 300 ms after typing stops. */
+function FilterBox({ value, onApply, label }: { value: string; onApply: (value: string) => void; label: string }) {
+  const [text, setText] = useState(value);
+  const [seen, setSeen] = useState(value);
+  if (seen !== value) {
+    setSeen(value);
+    setText(value);
+  }
+  useEffect(() => {
+    if (text === value) return;
+    const timer = setTimeout(() => onApply(text), 300);
+    return () => clearTimeout(timer);
+  }, [text, value, onApply]);
   return (
-    <ul className="space-y-1 max-h-80 overflow-y-auto pr-1">
-      {state.schema.tables.map(table => {
-        const query = tableQuery(language, table.name, dialect);
-        return (
-          <li key={table.name}>
-            <details className="group">
-              <summary className="cursor-pointer text-xs flex items-center gap-1.5 text-text hover:text-accent">
-                <span className="font-mono truncate">{table.name}</span>
-                <span className="text-subtle">{table.type}</span>
-              </summary>
-              <ul className="ml-3 mt-1 mb-2 space-y-0.5">
-                {table.columns.map(col => (
-                  <li key={col.name} className="text-[11px] font-mono flex gap-2">
-                    <span className={col.primaryKey ? 'text-accent' : 'text-text'} title={col.primaryKey ? t('dataExplorer.primaryKey') : undefined}>
-                      {col.primaryKey ? '🔑 ' : ''}{col.name}
-                    </span>
-                    <span className="text-subtle">{col.type}{col.nullable ? '?' : ''}</span>
-                  </li>
-                ))}
-                {query && (
-                  <li>
-                    <button type="button" onClick={() => onPick(query)} className="text-[11px] text-accent hover:underline">
-                      {t('dataExplorer.useTable')}
-                    </button>
-                  </li>
-                )}
-              </ul>
-            </details>
-          </li>
-        );
-      })}
-    </ul>
+    <input
+      type="search"
+      aria-label={label}
+      placeholder={label}
+      value={text}
+      onChange={e => setText(e.target.value)}
+      autoComplete="off"
+      className="w-full mb-2 px-2 py-1 text-xs bg-control border border-border rounded-lg text-text placeholder:text-subtle focus:outline-none focus:border-primary/50"
+    />
+  );
+}
+
+/**
+ * The source's tables, one page at a time from the server (`?schemapage=`, `?schemasize=`), with a box that filters on the
+ * table name (`?schemaq=`); each table brings its columns.
+ */
+function SchemaPanel({ source, language, dialect, onPick }: { source: string; language: string; dialect: SqlDialectName; onPick: (query: string) => void }) {
+  const { t } = useI18n();
+  const { fetch } = useConsole();
+  const paging = useQueryPaging({ prefix: 'schema' });
+  const [params, setParams] = useQueryParams();
+  const q = params.get('schemaq') ?? '';
+  const applyQ = (value: string) =>
+    setParams(prev => {
+      const out = new URLSearchParams(prev);
+      out.delete('schemapage');
+      if (value) out.set('schemaq', value);
+      else out.delete('schemaq');
+      return out;
+    });
+  const page = useAsync(
+    () => getDataExplorerSchemaPage(fetch, source, { page: paging.page + 1, size: paging.pageSize, q }),
+    [fetch, source, paging.page, paging.pageSize, q],
+  );
+  useClampPage(paging, page.data?.total);
+
+  const filter = <FilterBox value={q} onApply={applyQ} label={t('dataExplorer.filterTables')} />;
+  if (page.error) return <ErrorState compact title={t('dataExplorer.schemaError', { message: page.error })} onRetry={page.refetch} />;
+  if (page.loading && !page.data) return <SkeletonList items={5} label={t('dataExplorer.schemaLoading')} />;
+  if (!page.data) return <div className="text-xs text-subtle">{t('dataExplorer.schemaUnsupported')}</div>;
+  const tables = page.data.items;
+  return (
+    <>
+      {filter}
+      {tables.length === 0 ? (
+        <div className="text-xs text-subtle">{t('dataExplorer.schemaEmpty')}</div>
+      ) : (
+        <ul className="space-y-1 max-h-80 overflow-y-auto pr-1">
+          {tables.map(table => {
+            const query = tableQuery(language, table.name, dialect);
+            return (
+              <li key={table.name}>
+                <details className="group">
+                  <summary className="cursor-pointer text-xs flex items-center gap-1.5 text-text hover:text-accent">
+                    <span className="font-mono truncate">{table.name}</span>
+                    <span className="text-subtle">{table.type}</span>
+                  </summary>
+                  <ul className="ml-3 mt-1 mb-2 space-y-0.5">
+                    {table.columns.map(col => (
+                      <li key={col.name} className="text-[11px] font-mono flex gap-2">
+                        <span className={col.primaryKey ? 'text-accent' : 'text-text'} title={col.primaryKey ? t('dataExplorer.primaryKey') : undefined}>
+                          {col.primaryKey ? '🔑 ' : ''}{col.name}
+                        </span>
+                        <span className="text-subtle">{col.type}{col.nullable ? '?' : ''}</span>
+                      </li>
+                    ))}
+                    {query && (
+                      <li>
+                        <button type="button" onClick={() => onPick(query)} className="text-[11px] text-accent hover:underline">
+                          {t('dataExplorer.useTable')}
+                        </button>
+                      </li>
+                    )}
+                  </ul>
+                </details>
+              </li>
+            );
+          })}
+        </ul>
+      )}
+      <Pagination page={paging.page} pageSize={paging.pageSize} total={page.data.total} onPage={paging.setPage} onPageSize={paging.setPageSize} sizes={paging.sizes} />
+    </>
   );
 }
 
@@ -126,7 +178,7 @@ function ExecutedQuery({ query, onUse }: { query: string; onUse: (query: string)
 }
 
 function ResultView({ outcome, onUseQuery }: { outcome: QueryOutcome; onUseQuery: (query: string) => void }) {
-  const { t, formatNumber } = useI18n();
+  const { t } = useI18n();
 
   const executed = outcome.kind === 'rows' ? outcome.result.executedQuery : outcome.executedQuery;
   const note = executed ? <ExecutedQuery query={executed} onUse={onUseQuery} /> : null;
@@ -158,8 +210,21 @@ function ResultView({ outcome, onUseQuery }: { outcome: QueryOutcome; onUseQuery
     );
   }
 
-  const { result } = outcome;
+  return <ResultRows result={outcome.result} note={note} />;
+}
+
+/** The rows of a result, one page at a time over the rows the server sent (it caps them), the page in the URL (`?rowspage=`). */
+function ResultRows({ result, note }: { result: DataExplorerResult; note: ReactNode }) {
+  const { t, formatNumber } = useI18n();
   const table = toResultTable(result);
+  const paging = useQueryPaging({ prefix: 'rows' });
+  useClampPage(paging, table.rows.length);
+  // A new result starts on its first page
+  useEffect(() => {
+    if (paging.page > 0) paging.setPage(0);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [result]);
+  const rows = pageSlice(table.rows, paging.page, paging.pageSize);
   return (
     <div className="space-y-2">
       {note}
@@ -182,7 +247,7 @@ function ResultView({ outcome, onUseQuery }: { outcome: QueryOutcome; onUseQuery
               </tr>
             </thead>
             <tbody>
-              {table.rows.map((row, i) => (
+              {rows.map((row, i) => (
                 <tr key={i} className="border-b border-border/50 last:border-0 hover:bg-control/40">
                   {row.map((cell, j) => (
                     <td key={j} className={`px-3 py-1.5 font-mono whitespace-nowrap max-w-[24rem] truncate ${cell === 'NULL' ? 'text-subtle italic' : 'text-text'}`} title={cell}>
@@ -195,6 +260,7 @@ function ResultView({ outcome, onUseQuery }: { outcome: QueryOutcome; onUseQuery
           </table>
         </div>
       )}
+      <Pagination page={paging.page} pageSize={paging.pageSize} total={table.rows.length} onPage={paging.setPage} onPageSize={paging.setPageSize} sizes={paging.sizes} />
     </div>
   );
 }
@@ -237,17 +303,9 @@ function DataExplorerPage() {
     }
   }
 
-  function toggleSchema() {
-    const open = !schemaOpen;
-    setSchemaOpen(open);
-    if (open && selected && (!schema || schema.status === 'error')) void loadSchema(selected.name);
-  }
+  const toggleSchema = () => setSchemaOpen(open => !open);
 
-  function pickSource(source: DataExplorerSource) {
-    select(source.name);
-    const known = schemas[source.name];
-    if (schemaOpen && (!known || known.status === 'error')) void loadSchema(source.name);
-  }
+  const pickSource = (source: DataExplorerSource) => select(source.name);
 
   // SQL sources load their schema up front: the editor completes table and column names from it
   useEffect(() => {
@@ -371,7 +429,7 @@ function DataExplorerPage() {
                   {schemaOpen && (
                     <div className="bg-control/40 border border-border/75 rounded-lg p-3">
                       <div className="text-[10px] text-subtle uppercase tracking-wider font-medium mb-2">{t('dataExplorer.schema')}</div>
-                      <SchemaPanel state={schema ?? { status: 'loading' }} language={selected.language} dialect={dialect} onPick={setQuery} onRetry={() => void loadSchema(selected.name)} />
+                      <SchemaPanel key={selected.name} source={selected.name} language={selected.language} dialect={dialect} onPick={setQuery} />
                     </div>
                   )}
                 </div>

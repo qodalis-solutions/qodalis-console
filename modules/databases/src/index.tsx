@@ -13,6 +13,7 @@ import {
   Modal,
   PageHeader,
   Pagination,
+  Select,
   SkeletonChartCard,
   SkeletonStatCards,
   SkeletonTable,
@@ -22,28 +23,34 @@ import {
   createTranslations,
   defineExtension,
   useApi,
+  useClampPage,
   useConsole,
+  useQueryPaging,
+  useQueryParams,
   useServerEvents,
   useTranslations,
   type AttentionItem,
+  type ExtensionApi,
 } from '@qodalis/console-kit';
 import { messages } from './messages';
 import {
   API,
+  MIGRATION_STATUSES,
   databasesTotals,
   enc,
   formatBytes,
+  getMigrationsOverview,
+  getMigrationsPage,
+  getRunsPage,
   qualified,
   rate,
   runDuration,
-  type DatabaseDetail,
   type DatabaseStats,
   type DatabaseSummary,
   type MigrationState,
   type MigrationStatus,
   type Run,
   type RunSummary,
-  type RunsPage,
 } from './api';
 import { SERVER_PLUGIN } from './serverPlugin';
 
@@ -89,20 +96,25 @@ function triggerLabel(t: T, trigger: string): string {
 }
 
 /**
- * Loads `url` now, when it changes, and after a migration run (`databases:migration-run`). Only the latest request's
- * answer is kept (a slow answer for a previous page never replaces the current one); the last value stays while the
- * next loads (`loading`).
+ * Runs `load` now, when `key` changes (`null`: not now, the last value stays), and after a migration run
+ * (`databases:migration-run`). Only the latest request's answer is kept (a slow answer for a previous page never
+ * replaces the current one); the last value stays while the next loads (`loading`).
  */
-function useLoad<V>(url: string) {
+function useLoader<V>(key: string | null, load: (api: ExtensionApi) => Promise<V>) {
   const api = useApi();
   const [value, setValue] = useState<V | null>(null);
   const [error, setError] = useState<string | null>(null);
-  const [loading, setLoading] = useState(true);
+  const [loading, setLoading] = useState(key !== null);
   const request = useRef(0);
+  const loadRef = useRef(load);
+  useEffect(() => {
+    loadRef.current = load;
+  });
   const reload = useCallback(() => {
     const current = ++request.current;
+    if (key === null) return;
     setLoading(true);
-    api.get<V>(url).then(
+    loadRef.current(api).then(
       (v) => {
         if (current !== request.current) return;
         setValue(v);
@@ -115,7 +127,7 @@ function useLoad<V>(url: string) {
         setLoading(false);
       },
     );
-  }, [api, url]);
+  }, [api, key]);
   useEffect(() => {
     // The request settles after this effect; its answer is set from the callbacks
     // eslint-disable-next-line react-hooks/set-state-in-effect
@@ -123,6 +135,37 @@ function useLoad<V>(url: string) {
   }, [reload]);
   useServerEvents('databases:migration-run', reload);
   return { value, error, loading, reload };
+}
+
+/** Loads the answer of `GET url`, as `useLoader`. */
+function useLoad<V>(url: string | null) {
+  return useLoader<V>(url, (api) => api.get<V>(url!));
+}
+
+/** A search box that applies its text 300 ms after typing stops. */
+function SearchBox({ value, onApply, label }: { value: string; onApply: (value: string) => void; label: string }) {
+  const [text, setText] = useState(value);
+  const [seen, setSeen] = useState(value);
+  if (seen !== value) {
+    setSeen(value);
+    setText(value);
+  }
+  useEffect(() => {
+    if (text === value) return;
+    const timer = setTimeout(() => onApply(text), 300);
+    return () => clearTimeout(timer);
+  }, [text, value, onApply]);
+  return (
+    <input
+      type="search"
+      aria-label={label}
+      placeholder={label}
+      value={text}
+      onChange={(e) => setText(e.target.value)}
+      autoComplete="off"
+      className="w-full sm:w-56 px-3 py-1.5 text-xs bg-control border border-border rounded-lg text-text placeholder-subtle focus:outline-none focus:border-primary/50"
+    />
+  );
 }
 
 function Failure({ error, onRetry }: { error: string; onRetry: () => void }) {
@@ -171,6 +214,9 @@ function DatabaseList() {
   const { t, formatNumber, formatRelative } = useI18n();
   const { value: overview, error, reload } = useLoad<{ databases: DatabaseSummary[] }>(API);
   const value = overview?.databases ?? null;
+  // The list is short, so it is cut to pages here (after the reader's sort); the pager shows only past one page
+  const paging = useQueryPaging();
+  useClampPage(paging, value?.length);
 
   return (
     <>
@@ -188,6 +234,7 @@ function DatabaseList() {
         {value && value.length > 0 && (
           <DataTable
             data={value}
+            page={{ index: paging.page, size: paging.pageSize }}
             keyExtractor={(d) => d.name}
             onRowClick={(d) => navigate(`/db/${enc(d.name)}`)}
             columns={[
@@ -241,6 +288,9 @@ function DatabaseList() {
               },
             ]}
           />
+        )}
+        {value && (
+          <Pagination page={paging.page} pageSize={paging.pageSize} total={value.length} onPage={paging.setPage} onPageSize={paging.setPageSize} sizes={paging.sizes} />
         )}
       </div>
     </>
@@ -539,17 +589,39 @@ function Database({ name, tab }: { name: string; tab: Tab }) {
   const api = useApi();
   const { navigate, hasPermission, notify } = useConsole();
   const { t, formatNumber, formatDate } = useI18n();
-  const [page, setPage] = useState(0);
-  const [pageSize, setPageSize] = useState(20);
+  // The page, its size and the migrations' filters live in the URL (`?page=2&size=50&status=pending&q=tags`)
+  const paging = useQueryPaging();
+  const [params, setParams] = useQueryParams();
+  const q = params.get('q') ?? '';
+  const statusParam = params.get('status') ?? '';
+  const status = MIGRATION_STATUSES.find((s) => s === statusParam) ?? '';
+  const filter = (patch: { q?: string; status?: string }) =>
+    setParams((prev) => {
+      const out = new URLSearchParams(prev);
+      out.delete('page');
+      for (const [key, value] of Object.entries(patch)) {
+        if (value) out.set(key, value);
+        else out.delete(key);
+      }
+      return out;
+    });
   const [pending, setPending] = useState<PendingRun | null>(null);
   const [details, setDetails] = useState<Run | null>(null);
   const canRun = hasPermission(RUN_PERMISSION);
 
-  const detail = useLoad<DatabaseDetail>(`${API}/${enc(name)}/migrations`);
-  const runs = useLoad<RunsPage>(`${API}/${enc(name)}/migrations/runs?page=${page + 1}&size=${pageSize}`);
+  // What the header, the cards and the actions need without the whole list: counts per status, the last applied one
+  const detail = useLoader(`overview:${name}`, (api) => getMigrationsOverview(api, name));
+  const listKey = tab === 'migrations' ? JSON.stringify([name, paging.page, paging.pageSize, status, q]) : null;
+  const migrations = useLoader(listKey, (api) => getMigrationsPage(api, name, { page: paging.page + 1, size: paging.pageSize, status, q }));
+  // The runs tab pages the history; the other tabs only need its size for the tab's count
+  const runsKey = tab === 'runs' ? `${name}:${paging.page}:${paging.pageSize}` : `${name}:count`;
+  const runs = useLoader(runsKey, (api) => (tab === 'runs' ? getRunsPage(api, name, paging.page + 1, paging.pageSize) : getRunsPage(api, name, 1, 1)));
+  useClampPage(paging, tab === 'migrations' ? migrations.value?.total : tab === 'runs' ? runs.value?.total : undefined);
 
-  const migrations = detail.value?.migrations ?? [];
-  const count = (...statuses: MigrationStatus[]) => migrations.filter((m) => statuses.includes(m.status)).length;
+  const rows = migrations.value?.items ?? [];
+  const counts = detail.value?.counts;
+  const count = (...statuses: MigrationStatus[]) => statuses.reduce((n, s) => n + (counts?.[s] ?? 0), 0);
+  const migrationCount = count(...MIGRATION_STATUSES);
   const problems = count('changed', 'missing') > 0;
 
   const open = (direction: 'up' | 'down', to?: string) => {
@@ -565,13 +637,14 @@ function Database({ name, tab }: { name: string; tab: Tab }) {
   const done = (run: Run) => {
     setPending(null);
     detail.reload();
+    migrations.reload();
     runs.reload();
     if (run.status === 'failed') notify(t('databases.runFailed', { error: run.error ?? '' }), 'error');
     else notify(t(run.direction === 'up' ? 'databases.appliedCount' : 'databases.rolledBackCount', { count: run.applied.length }), 'success');
   };
 
-  /** The migration applied just before `index` (what "roll back to here" keeps), or `base`. */
-  const isLastApplied = (index: number) => !migrations.slice(index + 1).some((m) => m.status === 'applied' || m.status === 'changed');
+  /** The last migration applied (what "roll back to here" would keep): rolling back to it does nothing. */
+  const isLastApplied = (m: MigrationState) => detail.value?.lastDone === qualified(m);
 
   const tabs = (
     <div role="tablist" aria-label={name} className="flex items-center gap-1 border-b border-border/75">
@@ -589,7 +662,7 @@ function Database({ name, tab }: { name: string; tab: Tab }) {
           {key === 'overview' ? t('databases.tabOverview') : key === 'migrations' ? t('databases.tabMigrations') : t('databases.tabRuns')}{' '}
           {key !== 'overview' && (
             <span className="text-xs tabular-nums text-subtle">
-              {key === 'migrations' ? formatNumber(migrations.length) : runs.value ? formatNumber(runs.value.total) : ''}
+              {key === 'migrations' ? (counts ? formatNumber(migrationCount) : '') : runs.value ? formatNumber(runs.value.total) : ''}
             </span>
           )}
         </button>
@@ -611,7 +684,7 @@ function Database({ name, tab }: { name: string; tab: Tab }) {
             <button type="button" className={BUTTON} onClick={() => navigate('/')}>
               ← {t('databases.back')}
             </button>
-            {canRun && migrations.length > 0 && (
+            {canRun && migrationCount > 0 && (
               <button type="button" className={PRIMARY_BUTTON} disabled={count('pending', 'failed') === 0} onClick={() => open('up')}>
                 {t('databases.applyPending')}
               </button>
@@ -634,13 +707,26 @@ function Database({ name, tab }: { name: string; tab: Tab }) {
 
         {tab === 'overview' && <DatabaseOverview name={name} />}
 
-        {tab === 'migrations' && !detail.value && !detail.error && <SkeletonTable rows={6} columns={6} label={t('databases.loading')} />}
-        {tab === 'migrations' && detail.value && (
-          migrations.length === 0 ? (
+        {tab === 'migrations' && migrations.error && <Failure error={migrations.error} onRetry={migrations.reload} />}
+        {tab === 'migrations' && !migrations.value && !migrations.error && <SkeletonTable rows={6} columns={6} label={t('databases.loading')} />}
+        {tab === 'migrations' && migrations.value && (
+          migrationCount === 0 && !q && !status ? (
             <EmptyState className="bg-surface border border-border rounded-xl" message={t('databases.noMigrations')} />
           ) : (
+            <div className={migrations.loading ? 'opacity-60 transition-opacity' : 'transition-opacity'} aria-busy={migrations.loading}>
+            <div className="flex flex-wrap items-center gap-2 mb-3">
+              <SearchBox value={q} onApply={(value) => filter({ q: value })} label={t('databases.search')} />
+              <Select
+                label={t('databases.status')}
+                placeholder={t('databases.status')}
+                options={MIGRATION_STATUSES.map((value) => ({ value, label: statusLabel(t, value) }))}
+                value={status || null}
+                onChange={(value) => filter({ status: value })}
+                onClear={() => filter({ status: '' })}
+              />
+            </div>
             <DataTable
-              data={migrations}
+              data={rows}
               keyExtractor={(m) => qualified(m)}
               columns={[
                 {
@@ -675,7 +761,6 @@ function Database({ name, tab }: { name: string; tab: Tab }) {
                         key: 'actions',
                         header: '',
                         render: (m: MigrationState) => {
-                          const index = migrations.indexOf(m);
                           if (m.status === 'pending' || m.status === 'failed') {
                             return (
                               <button type="button" className={LINK_BUTTON} onClick={() => open('up', qualified(m))}>
@@ -683,7 +768,7 @@ function Database({ name, tab }: { name: string; tab: Tab }) {
                               </button>
                             );
                           }
-                          if ((m.status === 'applied' || m.status === 'changed') && !isLastApplied(index)) {
+                          if ((m.status === 'applied' || m.status === 'changed') && !isLastApplied(m)) {
                             return (
                               <button type="button" className={LINK_BUTTON} onClick={() => open('down', qualified(m))}>
                                 {t('databases.rollBackTo')}
@@ -697,6 +782,8 @@ function Database({ name, tab }: { name: string; tab: Tab }) {
                   : []),
               ]}
             />
+            <Pagination page={paging.page} pageSize={paging.pageSize} total={migrations.value.total} onPage={paging.setPage} onPageSize={paging.setPageSize} sizes={paging.sizes} />
+            </div>
           )
         )}
         {tab === 'migrations' && canRun && count('applied', 'changed') > 0 && (
@@ -739,16 +826,7 @@ function Database({ name, tab }: { name: string; tab: Tab }) {
                   },
                 ]}
               />
-              <Pagination
-                page={page}
-                pageSize={pageSize}
-                total={runs.value.total}
-                onPage={setPage}
-                onPageSize={(size) => {
-                  setPageSize(size);
-                  setPage(0);
-                }}
-              />
+              <Pagination page={paging.page} pageSize={paging.pageSize} total={runs.value.total} onPage={paging.setPage} onPageSize={paging.setPageSize} sizes={paging.sizes} />
             </div>
           )
         )}

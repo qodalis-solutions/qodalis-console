@@ -25,6 +25,24 @@ const DETAIL = {
     { source: 'ef', id: '20260102000000_CreateTags', name: 'CreateTags', status: 'pending', hasDown: true },
   ],
 };
+/** The migrations the fake server holds (DETAIL's, unless a test sets more). */
+let migrationList: typeof DETAIL.migrations;
+/** An older server: answers every migration as `{ migrations }`, whatever the query. */
+let oldServer = false;
+const isMigrationsList = (p: string) => /^\/api\/v1\/qcli\/databases\/main\/migrations(\?|$)/.test(p);
+/** Like the Node server: `status` and `q` (id, name) filter, by id, then the page. */
+function migrationsAnswer(p: string) {
+  if (oldServer) return { ...DETAIL, migrations: migrationList };
+  const query = new URL(p, 'http://host').searchParams;
+  const q = (query.get('q') ?? '').toLowerCase();
+  const status = query.get('status');
+  const size = Number(query.get('size') ?? 20);
+  const page = Number(query.get('page') ?? 1);
+  const found = migrationList
+    .filter((m) => (!status || m.status === status) && (!q || m.id.toLowerCase().includes(q) || m.name.toLowerCase().includes(q)))
+    .sort((a, b) => (a.id < b.id ? -1 : a.id > b.id ? 1 : 0));
+  return { name: DETAIL.name, dialect: DETAIL.dialect, sources: DETAIL.sources, items: found.slice((page - 1) * size, page * size), total: found.length };
+}
 let statsCalls = 0;
 const stats = () => {
   statsCalls++;
@@ -68,7 +86,7 @@ function context(): ConsoleExtensionContext {
       if (answer) return answer;
       if (p === '/api/v1/qcli/databases') return json(DATABASES);
       if (p === '/api/v1/qcli/databases/main/stats') return json(stats());
-      if (p === '/api/v1/qcli/databases/main/migrations') return json(DETAIL);
+      if (isMigrationsList(p)) return json(migrationsAnswer(p));
       if (p.startsWith('/api/v1/qcli/databases/main/migrations/runs')) return json({ items: [RUN], total: 1 });
       if (p.startsWith('/api/v1/qcli/databases/main/migrations/sql')) return json({ sql: '-- ef:20260102000000_CreateTags CreateTags (up)\nCREATE TABLE "Tags" ();' });
       if (p === '/api/v1/qcli/databases/main/migrations/up') return json(RUN);
@@ -109,6 +127,8 @@ async function mount() {
 }
 
 beforeEach(() => {
+  migrationList = DETAIL.migrations;
+  oldServer = false;
   requests = [];
   statsCalls = 0;
   path = '/';
@@ -315,7 +335,7 @@ describe('databases loading and failures', () => {
 
   it('shows a migrations table skeleton until the migrations arrive', async () => {
     let answer!: (r: Response) => void;
-    override = p => (p === '/api/v1/qcli/databases/main/migrations' ? new Promise<Response>(r => { answer = r; }) : undefined);
+    override = p => (isMigrationsList(p) && p.includes('page=1&size=20') ? new Promise<Response>(r => { answer = r; }) : undefined);
     path = '/db/main/migrations';
     await mount();
 
@@ -323,7 +343,7 @@ describe('databases loading and failures', () => {
     const skeleton = screen.getAllByRole('status').find(s => s.querySelectorAll(':scope > div').length === 7)!;
     expect(skeleton.querySelectorAll(':scope > div')[1].children).toHaveLength(6);
 
-    await act(async () => answer(json(DETAIL)));
+    await act(async () => answer(json(migrationsAnswer('/api/v1/qcli/databases/main/migrations?page=1&size=20'))));
     expect(await screen.findByText('CreateTags')).toBeTruthy();
   });
 
@@ -481,5 +501,143 @@ describe('databases statistics', () => {
     const section = await screen.findByRole('region', { name: 'Statistici' });
     expect(within(section).getByText('Dimensiune totală')).toBeTruthy();
     expect(within(section).getByText('În 1 bază de date')).toBeTruthy();
+  });
+});
+
+describe('databases pagination', () => {
+  const migration = (i: number, status = 'applied') => ({
+    source: 'ef', id: `2026${String(i).padStart(4, '0')}_Step${i}`, name: `Step${i}`, status, hasDown: true,
+    ...(status === 'applied' ? { appliedAt: '2026-11-23T10:00:00.000Z', durationMs: 5, appliedBy: 'root' } : {}),
+  });
+  // 45 migrations: 40 applied, 5 pending
+  const many = () => Array.from({ length: 45 }, (_, i) => migration(i + 1, i < 40 ? 'applied' : 'pending'));
+  const lists = () => requests.map((r) => r.path).filter((p) => isMigrationsList(p) && p.includes('size=20') && !p.includes('status='));
+  const last = () => lists().at(-1)!;
+
+  it('asks the first page, pages with Next and keeps the page in the URL', async () => {
+    migrationList = many();
+    path = '/db/main/migrations';
+    await mount();
+    expect(await screen.findByText('ef:20260001_Step1')).toBeTruthy();
+    expect(lists()[0]).toBe('/api/v1/qcli/databases/main/migrations?page=1&size=20');
+    expect(screen.queryByText('ef:20260021_Step21')).toBeNull();
+
+    await act(async () => fireEvent.click(screen.getByRole('button', { name: 'Next' })));
+    expect(await screen.findByText('ef:20260021_Step21')).toBeTruthy();
+    expect(path).toContain('page=2');
+    expect(last()).toContain('page=2&size=20');
+  });
+
+  it('counts every status without the list, and offers "roll back to here" for all but the last applied', async () => {
+    migrationList = many();
+    path = '/db/main/migrations';
+    await mount();
+    await screen.findByText('ef:20260001_Step1');
+    // The cards come from the counts, not from the loaded page
+    await waitFor(() => expect(screen.getByText('40')).toBeTruthy());
+    expect(screen.getByText('5')).toBeTruthy();
+    expect(screen.getAllByText('Roll back to here')).toHaveLength(20);
+    // The last applied one (Step40) is on page 2: no roll back offered there
+    await act(async () => fireEvent.click(screen.getByRole('button', { name: 'Next' })));
+    await screen.findByText('ef:20260021_Step21');
+    expect(screen.getAllByText('Roll back to here')).toHaveLength(19);
+  });
+
+  it('goes back to the first page when the page size changes', async () => {
+    migrationList = many();
+    path = '/db/main/migrations?page=2';
+    await mount();
+    await screen.findByText('ef:20260021_Step21');
+    await act(async () => fireEvent.click(screen.getByRole('combobox', { name: /rows per page/i })));
+    await act(async () => fireEvent.click(await screen.findByRole('option', { name: '50' })));
+    await waitFor(() => expect(path).toContain('size=50'));
+    expect(path).not.toContain('page=');
+    expect(await screen.findByText('ef:20260045_Step45')).toBeTruthy();
+  });
+
+  it('sends the search as q and the status filter to the server, and returns to the first page', async () => {
+    migrationList = many();
+    path = '/db/main/migrations?page=2';
+    await mount();
+    await screen.findByText('ef:20260021_Step21');
+    vi.useFakeTimers({ shouldAdvanceTime: true });
+    try {
+      fireEvent.change(screen.getByRole('searchbox', { name: 'Search…' }), { target: { value: 'Step4' } });
+      await act(async () => { await vi.advanceTimersByTimeAsync(350); });
+    } finally {
+      vi.useRealTimers();
+    }
+    await waitFor(() => expect(path).toContain('q=Step4'));
+    expect(path).not.toContain('page=');
+    expect(requests.some((r) => r.path.includes('page=1&size=20&q=Step4'))).toBe(true);
+    expect(await screen.findByText('ef:20260045_Step45')).toBeTruthy();
+    expect(screen.queryByText('ef:20260001_Step1')).toBeNull();
+
+    await act(async () => fireEvent.click(screen.getByRole('combobox', { name: 'Status' })));
+    await act(async () => fireEvent.click(await screen.findByRole('option', { name: 'Pending' })));
+    await waitFor(() => expect(path).toContain('status=pending'));
+    expect(requests.some((r) => r.path.includes('page=1&size=20&status=pending&q=Step4'))).toBe(true);
+    expect(await screen.findByText('ef:20260041_Step41')).toBeTruthy();
+    expect(screen.queryByText('ef:20260040_Step40')).toBeNull();
+  });
+
+  it('moves back when the page is past the end', async () => {
+    migrationList = many();
+    path = '/db/main/migrations?page=9';
+    await mount();
+    expect(await screen.findByText('ef:20260041_Step41')).toBeTruthy();
+    expect(path).toContain('page=3');
+  });
+
+  it('filters, orders and pages the migrations of an older server in the browser', async () => {
+    migrationList = many().reverse();
+    oldServer = true;
+    path = '/db/main/migrations';
+    await mount();
+    expect(await screen.findByText('ef:20260001_Step1')).toBeTruthy();
+    expect(screen.queryByText('ef:20260021_Step21')).toBeNull();
+    await act(async () => fireEvent.click(screen.getByRole('button', { name: 'Next' })));
+    expect(await screen.findByText('ef:20260021_Step21')).toBeTruthy();
+    // The counts came from the same whole answer
+    expect(screen.getAllByText('Roll back to here')).toHaveLength(19);
+  });
+
+  it('shows no pager when the migrations fit one page', async () => {
+    path = '/db/main/migrations';
+    await mount();
+    await screen.findByText('ef:20260102000000_CreateTags');
+    expect(screen.queryByRole('button', { name: 'Next' })).toBeNull();
+  });
+
+  it('pages the run history with the page in the URL', async () => {
+    const runsOf = (p: string) => {
+      const query = new URL(p, 'http://host').searchParams;
+      const size = Number(query.get('size')); const page = Number(query.get('page'));
+      const all = Array.from({ length: 45 }, (_, i) => ({ ...RUN, id: `run-${String(i).padStart(2, '0')}`, trigger: 'api', actor: `user${i}` }));
+      return json({ items: all.slice((page - 1) * size, page * size), total: all.length });
+    };
+    override = (p) => (p.startsWith('/api/v1/qcli/databases/main/migrations/runs') ? runsOf(p) : undefined);
+    path = '/db/main/runs';
+    await mount();
+    expect(await screen.findByText('user0')).toBeTruthy();
+    expect(requests.some((r) => r.path === '/api/v1/qcli/databases/main/migrations/runs?page=1&size=20')).toBe(true);
+    await act(async () => fireEvent.click(screen.getByRole('button', { name: 'Next' })));
+    expect(await screen.findByText('user20')).toBeTruthy();
+    expect(path).toContain('page=2');
+    await act(async () => fireEvent.click(screen.getByRole('combobox', { name: /rows per page/i })));
+    await act(async () => fireEvent.click(await screen.findByRole('option', { name: '50' })));
+    await waitFor(() => expect(path).toContain('size=50'));
+    expect(path).not.toContain('page=');
+  });
+
+  it('pages the databases list in the browser, only past one page', async () => {
+    const dbs = Array.from({ length: 25 }, (_, i) => ({ ...DATABASES.databases[1], name: `db-${String(i).padStart(2, '0')}`, error: undefined }));
+    override = (p) => (p === '/api/v1/qcli/databases' ? json({ databases: dbs }) : undefined);
+    await mount();
+    expect(await screen.findByText('db-00')).toBeTruthy();
+    expect(screen.queryByText('db-20')).toBeNull();
+    await act(async () => fireEvent.click(screen.getByRole('button', { name: 'Next' })));
+    expect(await screen.findByText('db-20')).toBeTruthy();
+    expect(path).toContain('page=2');
   });
 });
