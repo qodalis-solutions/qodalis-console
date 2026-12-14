@@ -232,7 +232,18 @@ export const restoreRevision = (api: ExtensionApi, id: string, revision: number)
 
 export const getCategories = (api: ExtensionApi, query?: PageQuery) => api.get<Paged<Category>>(`${API}/categories${pageQs(query)}`);
 export const getAllCategories = (api: ExtensionApi) => fetchAllPages(q => getCategories(api, q));
-export const getTaxonomies = (api: ExtensionApi, query?: PageQuery) => api.get<Paged<{ key: string; values: { value: string; count: number }[] }>>(`${API}/taxonomies${pageQs(query)}`);
+export interface TaxonomySummary {
+  key: string;
+  valueCount: number;
+  /** The first 100 values; `getTaxonomyValues` pages through all of them. */
+  values: { value: string; count: number }[];
+}
+export const getTaxonomies = (api: ExtensionApi, query?: PageQuery) => api.get<Paged<TaxonomySummary>>(`${API}/taxonomies${pageQs(query)}`);
+export const getAllTaxonomies = (api: ExtensionApi) => fetchAllPages(q => getTaxonomies(api, q));
+export const getTaxonomyValues = (api: ExtensionApi, key: string, query?: PageQuery) =>
+  api.get<Paged<{ value: string; count: number }> & { key: string }>(`${API}/taxonomies/${enc(key)}/values${pageQs(query)}`);
+/** Every value of one taxonomy (pages of 100, at most 20 pages), for the suggestions of the editor. */
+export const getAllTaxonomyValues = (api: ExtensionApi, key: string) => fetchAllPages(q => getTaxonomyValues(api, key, q), 20);
 
 export const getSources = (api: ExtensionApi, query?: PageQuery) => api.get<Paged<Source>>(`${API}/sources${pageQs(query)}`);
 export const getAllSources = (api: ExtensionApi) => fetchAllPages(q => getSources(api, q));

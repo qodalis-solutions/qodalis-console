@@ -577,3 +577,52 @@ describe('Pagination on every list', () => {
     await waitFor(() => expect(pageParams(m, '/sources').map(p => p.get('page'))).toEqual(['1', '2']));
   });
 });
+
+describe('Taxonomy suggestions in the article editor', () => {
+  const rowInputs = () => ({ key: screen.getByLabelText('Taxonomy') as HTMLInputElement, values: screen.getByLabelText('Values, comma separated') as HTMLInputElement });
+
+  it('offers the existing taxonomy keys for the key input', async () => {
+    await renderPage('/?article=new', { taxonomies: { countries: ['MD'], currencies: ['EUR'] } });
+    fireEvent.click(await screen.findByRole('button', { name: 'Add a taxonomy' }));
+    const list = document.getElementById(rowInputs().key.getAttribute('list')!) as HTMLDataListElement;
+    await waitFor(() => expect([...list.options].map(o => o.value)).toEqual(['countries', 'currencies']));
+  });
+
+  it('suggests the values used under the key, filtered by what is typed after the last comma, and picks one', async () => {
+    await renderPage('/?article=new', { taxonomies: { countries: ['MD', 'RO', 'DE', 'MX'] } });
+    fireEvent.click(await screen.findByRole('button', { name: 'Add a taxonomy' }));
+    fireEvent.change(rowInputs().key, { target: { value: 'countries' } });
+    fireEvent.focus(rowInputs().values);
+    const all = await screen.findByRole('listbox', { name: 'Suggestions' });
+    expect(within(all).getAllByRole('option').map(o => o.textContent)).toEqual(['MD', 'RO', 'DE', 'MX']);
+    fireEvent.change(rowInputs().values, { target: { value: 'RO, m' } });
+    const filtered = screen.getByRole('listbox', { name: 'Suggestions' });
+    expect(within(filtered).getAllByRole('option').map(o => o.textContent)).toEqual(['MD', 'MX']);
+    fireEvent.mouseDown(within(filtered).getByRole('button', { name: 'MD' }));
+    expect(rowInputs().values.value).toBe('RO, MD, ');
+    // MD and RO are chosen already: not offered again
+    expect(within(screen.getByRole('listbox', { name: 'Suggestions' })).getAllByRole('option').map(o => o.textContent)).toEqual(['DE', 'MX']);
+  });
+
+  it('reads the values beyond the first 100 from the values endpoint, page by page', async () => {
+    const values = Array.from({ length: 150 }, (_, i) => `V${String(i).padStart(3, '0')}`);
+    const m = await renderPage('/?article=new', { taxonomies: { big: values } });
+    fireEvent.click(await screen.findByRole('button', { name: 'Add a taxonomy' }));
+    fireEvent.change(rowInputs().key, { target: { value: 'big' } });
+    fireEvent.focus(rowInputs().values);
+    fireEvent.change(rowInputs().values, { target: { value: 'v14' } });
+    await waitFor(() => expect(m.calls.some(c => c.path.includes('/taxonomies/big/values'))).toBe(true));
+    await waitFor(() => expect(within(screen.getByRole('listbox', { name: 'Suggestions' })).getAllByRole('option').map(o => o.textContent)).toEqual(
+      ['V140', 'V141', 'V142', 'V143', 'V144', 'V145', 'V146', 'V147']));
+    const pages = m.calls.filter(c => c.path.includes('/taxonomies/big/values')).map(c => new URLSearchParams(c.path.split('?')[1]).get('page'));
+    expect(pages).toEqual(['1', '2']);
+  });
+
+  it('offers nothing for an unknown key, and the editor still works when the taxonomies cannot be read', async () => {
+    await renderPage('/?article=new', { taxonomiesForbidden: true });
+    fireEvent.click(await screen.findByRole('button', { name: 'Add a taxonomy' }));
+    fireEvent.change(rowInputs().key, { target: { value: 'nothing' } });
+    fireEvent.focus(rowInputs().values);
+    expect(screen.queryByRole('listbox')).toBeNull();
+  });
+});

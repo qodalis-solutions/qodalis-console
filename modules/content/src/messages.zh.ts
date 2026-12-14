@@ -103,6 +103,7 @@ const zh: Record<string, string> = {
   'article.terms': '分类法',
   'article.termKey': '分类法',
   'article.termValues': '值，用逗号分隔',
+  'article.termSuggestions': '建议',
   'article.termAdd': '添加分类法',
   'article.termRemove': '移除此分类法',
   'article.seo': '搜索与分享（SEO）',
