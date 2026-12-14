@@ -864,6 +864,7 @@ describe('Marketplace plugin settings', () => {
     const install = await confirmButton(dialog, 'Install');
     expect(install).toHaveProperty('disabled', true);
     expect(install.getAttribute('aria-describedby')).toBeTruthy();
+    expect(install.title).toMatch(/^(Fix|Fill in): /);
     fireEvent.click(install);
     expect(requests('POST', `${API}/installed`)).toHaveLength(0);
 
