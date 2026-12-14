@@ -446,9 +446,11 @@ describe('Stacks: compose', () => {
   it('validates the name of a new stack', async () => {
     const docker = await renderPage({}, stacksTab);
     await newStackForm('Bad Name', 'services: {}');
+    fireEvent.blur(screen.getByLabelText('Stack name'));
     expect(screen.getByText(/Use lowercase letters, digits/)).toBeTruthy();
     expect((screen.getByRole('button', { name: 'Save' }) as HTMLButtonElement).disabled).toBe(true);
     typeInto('Stack name', 'shop');
+    fireEvent.blur(screen.getByLabelText('Stack name'));
     expect(screen.getByText('A stack with this name already exists.')).toBeTruthy();
     expect((screen.getByRole('button', { name: 'Save and deploy' }) as HTMLButtonElement).disabled).toBe(true);
     typeInto('Stack name', 'good-name_1');

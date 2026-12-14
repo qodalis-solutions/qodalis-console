@@ -1,5 +1,5 @@
 import { useCallback, useMemo, useState } from 'react';
-import { Badge, DataTable, EmptyState, ErrorState, Modal, SkeletonTable, formatBytes, useAsync, useConfirm, useConsole, useStoredState } from '@qodalis/console-kit';
+import { Badge, DataTable, EmptyState, ErrorState, FormField, Modal, SkeletonTable, SubmitButton, formatBytes, required, useAsync, useConfirm, useConsole, useForm, useStoredState } from '@qodalis/console-kit';
 import { createVolume, getVolumes, pruneVolumes, removeVolume, type Volume } from './api';
 import { useAction, useApi, useDocker, type Go } from './DockerContext';
 import { NONE } from './format';
@@ -18,8 +18,7 @@ export default function VolumesTab({ go }: { go?: Go }) {
   const { confirm, dialog } = useConfirm();
   const { busy, run } = useAction();
   const [creating, setCreating] = useState(false);
-  const [name, setName] = useState('');
-  const [driver, setDriver] = useState('');
+  const form = useForm({ initial: { name: '', driver: '' }, rules: { name: required() } });
   const [query, setQuery] = useStoredState<string>('docker.volumes.query', v => v, () => '');
   const [selected, setSelected] = useState<string | null>(null);
   const [usedBy, setUsedBy] = useState<Record<string, number>>({});
@@ -31,12 +30,10 @@ export default function VolumesTab({ go }: { go?: Go }) {
     return (all ?? []).filter(v => !q || [v.name, v.driver, v.stack ?? ''].some(x => x.toLowerCase().includes(q)));
   }, [all, query]);
 
-  const create = async (e: React.FormEvent) => {
-    e.preventDefault();
+  const create = async ({ name, driver }: { name: string; driver: string }) => {
     if (await run('create', () => createVolume(api, { name: name.trim(), ...(driver.trim() ? { driver: driver.trim() } : {}) }, host), t('docker.created', { name: name.trim() }))) {
       setCreating(false);
-      setName('');
-      setDriver('');
+      form.reset();
       list.refresh();
     }
   };
@@ -121,19 +118,17 @@ export default function VolumesTab({ go }: { go?: Go }) {
         actions={
           <>
             <button type="button" className={BUTTON} onClick={() => setCreating(false)}>{t('docker.cancel')}</button>
-            <button type="submit" form="docker-volume-form" className={PRIMARY_BUTTON} disabled={busy !== null || !name.trim()}>{t('docker.create')}</button>
+            <SubmitButton form={form} labels={{ name: t('docker.col.name') }} className={PRIMARY_BUTTON} disabled={busy !== null}>{t('docker.create')}</SubmitButton>
           </>
         }
       >
-        <form id="docker-volume-form" onSubmit={create} className="space-y-3">
-          <label className="block text-xs text-muted space-y-1">
-            {t('docker.col.name')}
-            <input value={name} onChange={e => setName(e.target.value)} className={INPUT} autoFocus autoComplete="off" required />
-          </label>
-          <label className="block text-xs text-muted space-y-1">
-            {t('docker.col.driver')}
-            <input value={driver} onChange={e => setDriver(e.target.value)} placeholder={t('docker.eg', { value: 'local' })} className={INPUT} autoComplete="off" />
-          </label>
+        <form id={form.formId} onSubmit={form.handleSubmit(create)} noValidate className="space-y-3">
+          <FormField form={form} name="name" label={t('docker.col.name')}>
+            {p => <input {...p} className={INPUT} autoFocus autoComplete="off" />}
+          </FormField>
+          <FormField form={form} name="driver" label={t('docker.col.driver')}>
+            {p => <input {...p} placeholder={t('docker.eg', { value: 'local' })} className={INPUT} autoComplete="off" />}
+          </FormField>
         </form>
       </Modal>
       {dialog}

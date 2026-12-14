@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useState } from 'react';
-import { ErrorState, SkeletonPage, errorText, useAsync, useConfirm } from '@qodalis/console-kit';
+import { ErrorState, SkeletonPage, SubmitButton, useAsync, useConfirm, useForm, type FormError } from '@qodalis/console-kit';
 import {
   createContainer, getCompose, getContainerSpec, getImages, getNetworks, getVolumes, updateContainer,
   type ContainerSpec, type PullPolicy,
@@ -15,6 +15,17 @@ import { imageName } from './format';
 import { useI18n } from './i18n';
 import { OperationsPanel, useOperations } from './operations';
 import { BUTTON, INPUT, PRIMARY_BUTTON } from './ui';
+
+/** The form's values: the container fields plus the text of the JSON view (the other view of the same spec). */
+type Values = { [K in keyof Form]: Form[K] } & { json: string };
+
+/** The field an issue belongs to (its path's root; the healthcheck's fields are `hc*`), so the form knows which fields are invalid. */
+const fieldOf = (path: string, view: 'form' | 'json'): keyof Values => {
+  if (view === 'json') return 'json';
+  const root = path.split('.')[0];
+  if (root === 'healthcheck') return 'hcTest';
+  return root in emptyForm() ? (root as keyof Values) : 'name';
+};
 
 export type FormMode = 'create' | 'edit' | 'duplicate';
 
@@ -92,58 +103,67 @@ function FormBody({ mode, id, go, back, loaded, allowPrivileged, bindMounts, vol
   const issueText = useIssueText();
   const { confirm, dialog } = useConfirm();
   const editing = mode === 'edit';
-  const [form, setForm] = useState<Form>(loaded.form);
   const [pull, setPull] = useState<PullPolicy>('missing');
   const [start, setStart] = useState(true);
   const [view, setView] = useState<'form' | 'json'>('form');
-  const [json, setJson] = useState('');
   const [jsonError, setJsonError] = useState<string | null>(null);
-  const [error, setError] = useState<string | null>(null);
-  const [busy, setBusy] = useState(false);
   const [opId, setOpId] = useState<string | null>(null);
-  const [imageTouched, setImageTouched] = useState(false);
   const { operations, track } = useOperations(['container-create', 'container-update'], () => undefined);
   const op = operations.find(o => o.id === opId);
-  const running = busy || op?.state === 'running';
   const context = useMemo(() => ({ allowPrivileged, bindMounts, original: loaded.original }), [allowPrivileged, bindMounts, loaded.original]);
 
-  const patch: Patch = (key, value) => setForm(f => ({ ...f, [key]: value }));
-
   /** The spec to send and what is wrong with it, from the form or from the JSON text. */
-  const build = (): { spec: ContainerSpec | null; issues: SpecIssue[] } => {
+  const build = (values: Values): { spec: ContainerSpec | null; issues: SpecIssue[] } => {
     if (view === 'form') {
-      const { spec, issues } = formToSpec(form, { original: loaded.original, edit: editing });
+      const { spec, issues } = formToSpec(values, { original: loaded.original, edit: editing });
       return { spec, issues: [...issues, ...validateSpec(spec, context)] };
     }
     try {
-      const parsed: unknown = JSON.parse(json);
+      const parsed: unknown = JSON.parse(values.json);
       if (typeof parsed !== 'object' || parsed === null || Array.isArray(parsed)) throw new Error(t('docker.form.jsonObject'));
       return { spec: parsed as ContainerSpec, issues: validateSpec(parsed as ContainerSpec, context) };
     } catch (e) {
       return { spec: null, issues: [{ path: 'json', code: 'invalidJson', params: { name: e instanceof Error ? e.message : String(e) } }] };
     }
   };
-  const { spec: current, issues: allIssues } = useMemo(() => build(), [view, form, json, context, loaded.original, editing]); // eslint-disable-line react-hooks/exhaustive-deps
-  // An empty image is only reported once the person has been in the field
-  const issues = imageTouched ? allIssues : allIssues.filter(i => i.code !== 'imageRequired');
+  const initial = useMemo<Values>(() => ({ ...loaded.form, json: '' }), [loaded.form]);
+  // Every rule of `validateSpec` (and the unreadable values of `formToSpec`), by the field it is about: the first issue is the field's error
+  const form = useForm<Values>({
+    initial,
+    validate: values => {
+      const out: Partial<Record<keyof Values, FormError>> = {};
+      for (const issue of build(values).issues) {
+        const key = fieldOf(issue.path, view);
+        out[key] ??= issue.code === 'imageRequired' ? { key: 'formRequired' } : issueText(issue);
+      }
+      return out;
+    },
+  });
+  const { spec: current, issues: allIssues } = useMemo(() => build(form.values), [form.values, view, context, loaded.original, editing]); // eslint-disable-line react-hooks/exhaustive-deps
+  const running = form.saving || op?.state === 'running';
+  // An empty image is only reported once the person has been in the field (or tried to save)
+  const issues = form.touched.has('image') || form.submitted ? allIssues : allIssues.filter(i => i.code !== 'imageRequired');
   const first = (path: string) => {
     const issue = issues.find(i => i.path === path);
     return issue ? issueText(issue) : undefined;
   };
+  // A server refusal that names one of the fields (400 `{ error, field }`)
+  const serverErrors = (Object.keys(form.values) as (keyof Values)[]).flatMap(name => (form.errors[name] === undefined ? [form.visibleError(name)] : [])).filter(Boolean) as string[];
+  const patch: Patch = (key, value) => form.setValue(key, value as Values[typeof key]);
 
   const toJson = () => {
-    setJson(JSON.stringify(formToSpec(form, { original: loaded.original, edit: editing }).spec, null, 2));
+    form.setValue('json', JSON.stringify(formToSpec(form.values, { original: loaded.original, edit: editing }).spec, null, 2));
     setJsonError(null);
     setView('json');
   };
   const toForm = () => {
     try {
-      const parsed: unknown = JSON.parse(json);
+      const parsed: unknown = JSON.parse(form.values.json);
       if (typeof parsed !== 'object' || parsed === null || Array.isArray(parsed)) throw new Error(t('docker.form.jsonObject'));
       const unknown = Object.keys(parsed).filter(k => !SPEC_FIELDS.has(k));
       if (unknown.length) throw new Error(t('docker.form.err.unknownField', { name: unknown.join(', ') }));
       const spec = parsed as ContainerSpec;
-      setForm({ ...specToForm({ ...spec, image: typeof spec.image === 'string' ? spec.image : '' }, { duplicate: mode === 'duplicate' }) });
+      form.setValues(specToForm({ ...spec, image: typeof spec.image === 'string' ? spec.image : '' }, { duplicate: mode === 'duplicate' }));
       setJsonError(null);
       setView('form');
     } catch (e) {
@@ -152,20 +172,21 @@ function FormBody({ mode, id, go, back, loaded, allowPrivileged, bindMounts, vol
   };
 
   const save = async () => {
-    setError(null);
-    if (!current || allIssues.length > 0) return;
+    if (!current) return;
+    const { operation } = editing && id ? await updateContainer(api, id, { spec: current, pull }, host) : await createContainer(api, { spec: current, start, pull }, host);
+    track(operation);
+    setOpId(operation.id);
+  };
+
+  const submit = async (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!form.valid || form.saving) {
+      form.showAll();
+      return;
+    }
     // A container of a stack the Console does not manage: the next `compose up` of the stack undoes the change
     if (editing && loaded.warning && !(await confirm({ title: t('docker.ctn.warningTitle', { name: loaded.original?.name ?? id ?? '' }), message: loaded.warning, confirmLabel: t('docker.form.saveChanges'), tone: 'danger' }))) return;
-    setBusy(true);
-    try {
-      const { operation } = editing && id ? await updateContainer(api, id, { spec: current, pull }, host) : await createContainer(api, { spec: current, start, pull }, host);
-      track(operation);
-      setOpId(operation.id);
-    } catch (e) {
-      setError(errorText(e));
-    } finally {
-      setBusy(false);
-    }
+    await form.handleSubmit(save)();
   };
 
   // The operation ended: open the resulting container (a failed one stays here with its error)
@@ -190,14 +211,7 @@ function FormBody({ mode, id, go, back, loaded, allowPrivileged, bindMounts, vol
   );
 
   return (
-    <form
-      className="space-y-4"
-      noValidate
-      onSubmit={e => {
-        e.preventDefault();
-        void save();
-      }}
-    >
+    <form id={form.formId} className="space-y-4" noValidate onSubmit={e => void submit(e)}>
       <datalist id="docker-list-volumes">{volumeNames.map(n => <option key={n} value={n} />)}</datalist>
       <datalist id="docker-list-networks">{['bridge', 'host', 'none', ...networkNames.filter(n => !['bridge', 'host', 'none'].includes(n))].map(n => <option key={n} value={n} />)}</datalist>
       <datalist id="docker-list-images">{imageNames.map(n => <option key={n} value={n} />)}</datalist>
@@ -222,8 +236,8 @@ function FormBody({ mode, id, go, back, loaded, allowPrivileged, bindMounts, vol
           <label className="block text-xs text-muted space-y-1">
             {t('docker.form.json')}
             <textarea
-              value={json}
-              onChange={e => setJson(e.target.value)}
+              value={form.values.json}
+              onChange={e => form.setValue('json', e.target.value)}
               spellCheck={false}
               autoCapitalize="off"
               autoCorrect="off"
@@ -236,19 +250,20 @@ function FormBody({ mode, id, go, back, loaded, allowPrivileged, bindMounts, vol
       ) : (
         <>
           <Issues issues={issues} roots={[...new Set(issues.map(i => i.path.split('.')[0]).filter(r => !SECTION_ROOTS.has(r)))]} />
-          <GeneralSection form={form} patch={patch} editing={editing} first={first} imageList="docker-list-images" runOptions={runOptions} onImageBlur={() => setImageTouched(true)} issues={issues} />
-          <PortsSection form={form} patch={patch} issues={issues} />
-          <EnvSection form={form} patch={patch} issues={issues} />
-          <VolumesSection form={form} patch={patch} issues={issues} bindMounts={bindMounts} />
-          <NetworkSection form={form} patch={patch} issues={issues} />
-          <RestartSection form={form} patch={patch} issues={issues} first={first} />
-          <HealthSection form={form} patch={patch} issues={issues} />
-          <AdvancedSection form={form} patch={patch} issues={issues} first={first} />
-          <SecuritySection form={form} patch={patch} issues={issues} allowPrivileged={allowPrivileged} />
+          <GeneralSection form={form.values} patch={patch} editing={editing} first={first} imageList="docker-list-images" runOptions={runOptions} onImageBlur={() => form.touch('image')} issues={issues} />
+          <PortsSection form={form.values} patch={patch} issues={issues} />
+          <EnvSection form={form.values} patch={patch} issues={issues} />
+          <VolumesSection form={form.values} patch={patch} issues={issues} bindMounts={bindMounts} />
+          <NetworkSection form={form.values} patch={patch} issues={issues} />
+          <RestartSection form={form.values} patch={patch} issues={issues} first={first} />
+          <HealthSection form={form.values} patch={patch} issues={issues} />
+          <AdvancedSection form={form.values} patch={patch} issues={issues} first={first} />
+          <SecuritySection form={form.values} patch={patch} issues={issues} allowPrivileged={allowPrivileged} />
         </>
       )}
 
-      {error && <pre role="alert" className="m-0 p-2 rounded-lg bg-control text-xs font-mono text-error whitespace-pre-wrap break-words max-h-48 overflow-auto">{error}</pre>}
+      {serverErrors.length > 0 && <ul role="alert" className="space-y-0.5 text-xs text-error">{serverErrors.map((m, n) => <li key={n}>{m}</li>)}</ul>}
+      {form.submitError && <pre role="alert" className="m-0 p-2 rounded-lg bg-control text-xs font-mono text-error whitespace-pre-wrap break-words max-h-48 overflow-auto">{form.submitError}</pre>}
       <OperationsPanel operations={op ? [op] : []} />
       {op?.state === 'failed' && op.result && (
         <button type="button" className={BUTTON} onClick={() => go({ form: undefined, container: op.result?.container.id, view: undefined })}>
@@ -257,9 +272,9 @@ function FormBody({ mode, id, go, back, loaded, allowPrivileged, bindMounts, vol
       )}
 
       <div className="flex flex-wrap items-center gap-2">
-        <button type="submit" className={PRIMARY_BUTTON} disabled={running || allIssues.length > 0}>
+        <SubmitButton form={form} labels={LABELS(t)} className={PRIMARY_BUTTON} disabled={running} savingLabel={t('docker.saving')}>
           {running ? t('docker.saving') : editing ? t('docker.form.saveChanges') : t('docker.form.create')}
-        </button>
+        </SubmitButton>
         <button type="button" className={BUTTON} disabled={running} onClick={() => go({ form: undefined, container: mode === 'create' ? undefined : id ?? undefined })}>{t('docker.cancel')}</button>
         {issues.length > 0 && <span className="text-xs text-error">{t('docker.form.fixIssues', { count: issues.length })}</span>}
       </div>
@@ -267,6 +282,11 @@ function FormBody({ mode, id, go, back, loaded, allowPrivileged, bindMounts, vol
     </form>
   );
 }
+
+/** Visible names of the fields that can stop a save, for the button's reason ("Fill in: Image"). */
+const LABELS = (t: ReturnType<typeof useI18n>['t']): Partial<Record<keyof Values, string>> => ({
+  image: t('docker.form.image'), name: t('docker.col.name'), workdir: t('docker.form.workdir'), ports: t('docker.form.section.ports'), json: t('docker.form.json'),
+});
 
 /** Roots of issue paths a section shows itself (the rest is listed at the top of the form). */
 const SECTION_ROOTS = new Set([

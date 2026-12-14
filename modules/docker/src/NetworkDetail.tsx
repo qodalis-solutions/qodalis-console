@@ -1,5 +1,4 @@
-import { useState } from 'react';
-import { Badge, ErrorState, useAsync, useConfirm } from '@qodalis/console-kit';
+import { Badge, ErrorState, FormField, SubmitButton, required, useAsync, useConfirm, useForm } from '@qodalis/console-kit';
 import { connectNetwork, disconnectNetwork, getContainers, getNetwork } from './api';
 import { useAction, useApi, useDocker, type Go } from './DockerContext';
 import { NONE } from './format';
@@ -17,13 +16,13 @@ export default function NetworkDetail({ id, go, onClose, onChanged }: { id: stri
   const all = useAsync(() => (can.admin ? getContainers(api, host, { all: true }) : Promise.resolve(null)), [api, host, can.admin]);
   const { confirm, dialog } = useConfirm();
   const { busy, run } = useAction();
-  const [container, setContainer] = useState('');
-  const [alias, setAlias] = useState('');
   const network = detail.data?.network;
   const attached = detail.data?.containers ?? [];
 
   const candidates = (all.data?.containers ?? []).filter(c => !attached.some(a => a.id === c.id));
   const rules = network ? networkRules(network, attached.length) : undefined;
+  // When the network does not take connections the rule's reason is the button's title, so no container is asked for
+  const form = useForm({ initial: { container: '', alias: '' }, rules: { container: rules?.connect.enabled ? required() : [] } });
   const why = (rule?: { why?: { key: string; params?: Record<string, string | number> } }) => (rule?.why ? t(rule.why.key as MessageKey, rule.why.params) : undefined);
 
   const changed = () => {
@@ -31,14 +30,12 @@ export default function NetworkDetail({ id, go, onClose, onChanged }: { id: stri
     onChanged();
   };
 
-  const connect = async (e: React.FormEvent) => {
-    e.preventDefault();
+  const connect = async ({ container, alias }: { container: string; alias: string }) => {
     const target = candidates.find(c => c.id === container);
     if (!network || !target) return;
     const aliases = alias.split(',').map(a => a.trim()).filter(Boolean);
     if (await run('connect', () => connectNetwork(api, network.id, { container: target.id, ...(aliases.length ? { aliases } : {}) }, host), t('docker.lst.connected', { container: target.name, network: network.name }))) {
-      setContainer('');
-      setAlias('');
+      form.reset();
       changed();
     }
   };
@@ -107,19 +104,19 @@ export default function NetworkDetail({ id, go, onClose, onChanged }: { id: stri
             )}
           </div>
           {can.admin && (
-            <form onSubmit={connect} className="flex flex-wrap items-end gap-2" aria-label={t('docker.lst.connectContainer')}>
-              <label className="text-xs text-muted space-y-1 min-w-[10rem] flex-1 sm:max-w-xs">
-                {t('docker.lst.selectContainer')}
-                <select className={INPUT} value={container} onChange={e => setContainer(e.target.value)} disabled={!rules?.connect.enabled || candidates.length === 0} title={why(rules?.connect) ?? (candidates.length === 0 && all.data ? t('docker.lst.noneToConnect') : undefined)}>
-                  <option value="">{t('docker.lst.choose')}</option>
-                  {candidates.map(c => <option key={c.id} value={c.id}>{c.name}</option>)}
-                </select>
-              </label>
-              <label className="text-xs text-muted space-y-1 min-w-[8rem] flex-1 sm:max-w-[14rem]">
-                {t('docker.lst.alias')}
-                <input className={INPUT} value={alias} onChange={e => setAlias(e.target.value)} autoComplete="off" spellCheck={false} disabled={!rules?.connect.enabled} />
-              </label>
-              <button type="submit" className={PRIMARY_BUTTON} title={why(rules?.connect)} disabled={!rules?.connect.enabled || !container || busy !== null}>{t('docker.lst.connect')}</button>
+            <form id={form.formId} onSubmit={form.handleSubmit(connect)} noValidate className="flex flex-wrap items-end gap-2" aria-label={t('docker.lst.connectContainer')}>
+              <FormField form={form} name="container" label={t('docker.lst.selectContainer')} className="min-w-[10rem] flex-1 sm:max-w-xs">
+                {p => (
+                  <select {...p} className={INPUT} disabled={!rules?.connect.enabled || candidates.length === 0} title={why(rules?.connect) ?? (candidates.length === 0 && all.data ? t('docker.lst.noneToConnect') : undefined)}>
+                    <option value="">{t('docker.lst.choose')}</option>
+                    {candidates.map(c => <option key={c.id} value={c.id}>{c.name}</option>)}
+                  </select>
+                )}
+              </FormField>
+              <FormField form={form} name="alias" label={t('docker.lst.alias')} className="min-w-[8rem] flex-1 sm:max-w-[14rem]">
+                {p => <input {...p} className={INPUT} autoComplete="off" spellCheck={false} disabled={!rules?.connect.enabled} />}
+              </FormField>
+              <SubmitButton form={form} labels={{ container: t('docker.lst.selectContainer') }} className={PRIMARY_BUTTON} title={why(rules?.connect)} disabled={!rules?.connect.enabled || busy !== null}>{t('docker.lst.connect')}</SubmitButton>
             </form>
           )}
         </>

@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { Badge, ErrorState, Spinner, errorText } from '@qodalis/console-kit';
+import { Badge, ErrorState, Spinner, SubmitButton, errorText, required, useForm } from '@qodalis/console-kit';
 import { execCommand, type ExecResult } from './api';
 import { useApi, useDocker } from './DockerContext';
 import { splitCommand } from './format';
@@ -11,17 +11,14 @@ export default function RunCommand({ id, running }: { id: string; running: boole
   const { t } = useI18n();
   const api = useApi();
   const { host } = useDocker();
-  const [command, setCommand] = useState('');
-  const [user, setUser] = useState('');
-  const [workdir, setWorkdir] = useState('');
+  const form = useForm({ initial: { command: '', user: '', workdir: '' }, rules: { command: required() } });
   const [busy, setBusy] = useState(false);
   const [result, setResult] = useState<ExecResult | null>(null);
   const [error, setError] = useState<string | null>(null);
 
-  const argv = splitCommand(command);
-
-  const run = async (e: React.FormEvent) => {
-    e.preventDefault();
+  // The request runs outside the form's own save (which would swap the button for "Saving"): the button shows the spinner
+  const run = async ({ command, user, workdir }: { command: string; user: string; workdir: string }) => {
+    const argv = splitCommand(command);
     if (argv.length === 0 || busy) return;
     setBusy(true);
     setError(null);
@@ -38,24 +35,23 @@ export default function RunCommand({ id, running }: { id: string; running: boole
   return (
     <div className="space-y-3">
       {!running && <p className="text-sm text-warning">{t('docker.run.notRunning')}</p>}
-      <form onSubmit={run} className="space-y-2">
+      <form id={form.formId} onSubmit={form.handleSubmit(values => void run(values))} noValidate className="space-y-2">
         <div className="flex flex-col sm:flex-row gap-2">
           <input
+            {...form.field('command')}
             aria-label={t('docker.run.command')}
             placeholder={t('docker.run.placeholder')}
-            value={command}
-            onChange={e => setCommand(e.target.value)}
             className={`${INPUT} font-mono sm:flex-1`}
             autoComplete="off"
             spellCheck={false}
           />
-          <button type="submit" className={PRIMARY_BUTTON} disabled={busy || !running || argv.length === 0}>
+          <SubmitButton form={form} labels={{ command: t('docker.run.command') }} className={PRIMARY_BUTTON} disabled={busy || !running}>
             {busy ? <Spinner /> : t('docker.run.run')}
-          </button>
+          </SubmitButton>
         </div>
         <div className="flex flex-col sm:flex-row gap-2">
-          <input aria-label={t('docker.run.user')} placeholder={t('docker.run.user')} value={user} onChange={e => setUser(e.target.value)} className={`${INPUT} sm:max-w-[12rem]`} />
-          <input aria-label={t('docker.run.workdir')} placeholder={t('docker.run.workdir')} value={workdir} onChange={e => setWorkdir(e.target.value)} className={`${INPUT} sm:max-w-xs`} />
+          <input {...form.field('user')} aria-label={t('docker.run.user')} placeholder={t('docker.run.user')} className={`${INPUT} sm:max-w-[12rem]`} />
+          <input {...form.field('workdir')} aria-label={t('docker.run.workdir')} placeholder={t('docker.run.workdir')} className={`${INPUT} sm:max-w-xs`} />
         </div>
       </form>
       <p className="text-[11px] text-subtle">{t('docker.run.hint')}</p>
