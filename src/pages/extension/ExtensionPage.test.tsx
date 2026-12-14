@@ -269,6 +269,40 @@ describe('extension page loading', () => {
   });
 });
 
+describe('extension page layout while the module appears', () => {
+  it('stacks the skeleton and the module in one grid cell and lets clicks through, so the first click on the page is not lost', async () => {
+    let mounted!: () => void;
+    const clicked = vi.fn();
+    vi.mocked(loadExtension).mockResolvedValue({
+      mount: el => {
+        const button = document.createElement('button');
+        button.textContent = 'New article';
+        button.onclick = clicked;
+        el.appendChild(button);
+        mounted();
+        // The skeleton stays until the host has set its state: the module is already on screen
+        return new Promise<void>(() => {});
+      },
+    });
+    const seen = new Promise<void>(resolve => { mounted = resolve; });
+    renderPage('/x/hello');
+    await seen;
+    const skeleton = await screen.findByTestId('extension-skeleton');
+    const target = document.querySelector('[data-extension="hello"]') as HTMLElement;
+    // Same cell: the module does not sit below the skeleton, so nothing moves when the skeleton goes
+    expect(skeleton.parentElement).toBe(target.parentElement);
+    expect(skeleton.parentElement!.className).toContain('grid');
+    for (const el of [skeleton, target]) {
+      expect(el.className).toContain('col-start-1');
+      expect(el.className).toContain('row-start-1');
+    }
+    // The overlay does not take the click
+    expect(skeleton.className).toContain('pointer-events-none');
+    fireEvent.click(screen.getByRole('button', { name: 'New article' }));
+    expect(clicked).toHaveBeenCalledTimes(1);
+  });
+});
+
 describe('extensions built against the kit before the rename to Qodalis Console', () => {
   it('mounts a plain module reading context.dashboardVersion', async () => {
     const seen: DashboardExtensionContext[] = [];

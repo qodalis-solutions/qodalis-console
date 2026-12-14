@@ -105,7 +105,13 @@ function ExtensionHost({ extension }: { extension: ConsoleExtensionInfo }) {
 
   return (
     <>
-      {state.status === 'loading' && <PageSkeleton label={t('extensions.loading', { title })} />}
+      {/* The skeleton and the module share one grid cell: the page does not jump up when the skeleton goes, and a click on the module below it is not lost */}
+      <div className="grid">
+      {state.status === 'loading' && (
+        <div data-testid="extension-skeleton" className="col-start-1 row-start-1 z-10 bg-background pointer-events-none">
+          <PageSkeleton label={t('extensions.loading', { title })} />
+        </div>
+      )}
       {state.status === 'error' && (
         <div role="alert" className="mx-auto max-w-xl my-12 rounded-xl border border-error/30 bg-error/10 p-6 text-center">
           <h1 className="text-lg font-semibold text-heading">{t('extensions.failed', { title })}</h1>
@@ -123,7 +129,8 @@ function ExtensionHost({ extension }: { extension: ConsoleExtensionInfo }) {
           </button>
         </div>
       )}
-      <div ref={element} hidden={state.status === 'error'} data-extension={extension.id} />
+      <div ref={element} hidden={state.status === 'error'} data-extension={extension.id} className="col-start-1 row-start-1 min-w-0" />
+      </div>
       {overlays}
     </>
   );
