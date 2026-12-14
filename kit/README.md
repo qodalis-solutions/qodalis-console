@@ -168,6 +168,53 @@ on Consoles before settings, so call it as `context.onConfigChange?.(...)`).
 - When the Console cannot read the settings, the plugin still mounts, with `config: {}`, and the user sees a notice:
   fall back to your defaults for every key (`config.x ?? default`), as above.
 
+## Forms: a Save that is disabled while the form is invalid
+
+Every form of the Console uses the kit's form layer, so Save is disabled until the values are valid and says why.
+
+```tsx
+import { FormDialog, FormField, httpUrl, minLength, required, useForm } from '@qodalis/console-kit';
+
+function AddSource({ onClose }: { onClose: () => void }) {
+  const api = useApi();
+  const form = useForm({
+    initial: { name: '', feedUrl: '', interval: '60' },
+    rules: { name: [required(), minLength(2)], feedUrl: [required(), httpUrl()], interval: integer({ min: 1 }) },
+  });
+  return (
+    <FormDialog
+      title="Add a source" form={form} onClose={onClose} submitLabel="Save"
+      labels={{ name: 'Name', feedUrl: 'Feed address', interval: 'Interval' }}
+      onSubmit={async v => { await api.post('/sources', v); onClose(); }}
+    >
+      <FormField form={form} name="name" label="Name" required>{p => <input {...p} className="…" />}</FormField>
+      <FormField form={form} name="feedUrl" label="Feed address" required>{p => <input {...p} className="…" />}</FormField>
+      <FormField form={form} name="interval" label="Interval (minutes)">{p => <input {...p} inputMode="numeric" className="…" />}</FormField>
+    </FormDialog>
+  );
+}
+```
+
+- **`useForm({ initial, rules, validate? })`**: values, `errors`, `valid`, `invalidFields`, `dirty`, `touched`, `submitted`, `saving`,
+  `reset(next?)`, `field(name)` (the props of an input: `id`, `value`, `onChange` taking an event or a value, `onBlur`,
+  `aria-invalid`, `aria-describedby`), and `handleSubmit(save)` for the `<form onSubmit>`. `rules` are per field (a rule or a
+  list, the first problem wins); `validate(values)` returns cross-field problems by field name.
+- **Rules**: `required()`, `checked()`, `minLength(n)`, `maxLength(n)`, `pattern(regex, message?)`, `httpUrl()`, `email()`,
+  `integer({ min, max })`, `number({ min, max })`, `json()` and `custom((value, values) => message | null)`. Every rule except
+  `required` and `checked` accepts a blank value, so optional fields stay valid when empty. A rule returns a built-in message
+  (translated in the 11 languages of the kit) or your own text.
+- **`FormField`** ties the label to the input (`htmlFor`), shows the hint, and shows the error under the input once the field
+  is touched, after a save attempt, or when the server refused it (`role="alert"`, `aria-invalid`, `aria-describedby`).
+- **`SubmitButton`** (`form`, `labels`, `requireDirty?`, `disabled?`) is disabled while the form is invalid or saving, and
+  tells why as its tooltip and to screen readers ("Fill in: Name · Fix: Feed address"; `labels` name the fields).
+- **`FormDialog`** is a `Modal` with the form, Cancel and the `SubmitButton`; `onSubmit` runs when valid, the dialog closes
+  when you call `onClose`.
+- **Server errors**: a 400/409/422 `{ error, field }` from the save is shown under the field it names (`terms.countries`
+  belongs to `terms`) until that field changes, and does not make the form invalid; any other failure is `form.submitError`
+  (shown by `FormDialog`). `form.applyServerError(error)` does the same by hand and returns whether a field took it.
+- A form that is not in a dialog: `<form id={form.formId} onSubmit={form.handleSubmit(save)} noValidate>` and a
+  `SubmitButton` anywhere (it uses the `form` attribute).
+
 ## Tests
 
 `@qodalis/console-kit/testing` mounts a page with a fake context whose `fetch` answers from a function
