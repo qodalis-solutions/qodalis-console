@@ -68,7 +68,9 @@ export interface MessageQuery {
   to?: string;
   template?: string;
   tag?: string;
-  from?: string;
+  /** ISO times: messages created from `since` until `until`. */
+  since?: string;
+  until?: string;
   page?: number;
   size?: number;
 }
@@ -155,7 +157,7 @@ const qs = (params: URLSearchParams) => (params.size ? `?${params}` : '');
 
 export function messageQueryString(query: MessageQuery): string {
   const params = new URLSearchParams();
-  for (const key of ['status', 'channel', 'to', 'template', 'tag', 'from'] as const) {
+  for (const key of ['status', 'channel', 'to', 'template', 'tag', 'since', 'until'] as const) {
     const value = query[key]?.trim();
     if (value) params.set(key, value);
   }
@@ -184,7 +186,7 @@ export const testTemplate = (api: ExtensionApi, body: { key: string; channel: Ch
 
 export const getProviders = (api: ExtensionApi) => api.get<{ items: Provider[] }>(`${API}/providers`);
 export const createProvider = (api: ExtensionApi, body: ProviderInput) => api.post<Provider>(`${API}/providers`, body);
-export const updateProvider = (api: ExtensionApi, id: string, body: ProviderInput) => api.put<Provider>(`${API}/providers/${enc(id)}`, body);
+export const updateProvider = (api: ExtensionApi, id: string, body: Partial<ProviderInput>) => api.put<Provider>(`${API}/providers/${enc(id)}`, body);
 export const deleteProvider = (api: ExtensionApi, id: string) => api.del<void>(`${API}/providers/${enc(id)}`);
 export const testProvider = (api: ExtensionApi, id: string) => api.post<{ ok?: boolean; message?: string }>(`${API}/providers/${enc(id)}/test`);
 

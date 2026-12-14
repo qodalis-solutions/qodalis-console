@@ -78,6 +78,14 @@ describe('Log and statistics', () => {
     await waitFor(() => expect(m.calls.some(c => c.path.includes('to=x%40'))).toBe(true));
   });
 
+  it('filters by since and until dates (the end of the day included)', async () => {
+    const m = await renderPage();
+    await screen.findByText('user-m1@example.com');
+    fireEvent.change(screen.getByLabelText('From date'), { target: { value: '2026-12-01' } });
+    fireEvent.change(screen.getByLabelText('Until date'), { target: { value: '2026-12-02' } });
+    await waitFor(() => expect(m.calls.some(c => c.path.includes('/messages?') && c.path.includes(`since=${encodeURIComponent(new Date('2026-12-01T00:00:00').toISOString())}`) && c.path.includes(`until=${encodeURIComponent(new Date('2026-12-03T00:00:00').toISOString())}`))).toBe(true));
+  });
+
   it('reloads the log and the tiles when a message changes status', async () => {
     const m = await renderPage();
     await screen.findByText('user-m1@example.com');
@@ -172,7 +180,7 @@ describe('Templates', () => {
 
   it('shows the position of a syntax error the save refuses', async () => {
     await renderPage('/?edit=content.comment.pending&editChannel=email&editLanguage=ro', {
-      onSaveTemplate: () => new Response(JSON.stringify({ error: 'Unknown filter', position: { line: 1, column: 8 } }), { status: 400, headers: { 'Content-Type': 'application/json' } }),
+      onSaveTemplate: () => new Response(JSON.stringify({ error: 'Unknown filter', position: 7, line: 1, column: 8 }), { status: 400, headers: { 'Content-Type': 'application/json' } }),
     });
     await screen.findByTestId('preview');
     fireEvent.change(screen.getByLabelText('Subject'), { target: { value: 'x {{ a | nope }}' } });
@@ -239,10 +247,9 @@ describe('Providers', () => {
     const m = await renderPage('/?tab=providers');
     fireEvent.click(await screen.findByRole('button', { name: 'Move smtp up' }));
     await waitFor(() => expect(calls(m, 'PUT', '/providers/smtp')).toHaveLength(1));
-    expect(calls(m, 'PUT', '/providers/smtp')[0].body).toMatchObject({ priority: 10 });
-    expect(calls(m, 'PUT', '/providers/resend')[0].body).toMatchObject({ priority: 20 });
-    // Secrets are not sent when the order changes
-    expect(calls(m, 'PUT', '/providers/smtp')[0].body?.settings).toEqual({});
+    // A reorder sends the priority only: stored secrets and settings stay as they are
+    expect(calls(m, 'PUT', '/providers/smtp')[0].body).toEqual({ priority: 10 });
+    expect(calls(m, 'PUT', '/providers/resend')[0].body).toEqual({ priority: 20 });
   });
 
   it('tests a provider and shows the result', async () => {

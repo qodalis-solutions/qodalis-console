@@ -47,7 +47,7 @@ export default function ProvidersTab() {
       for (const change of moveProvider(providers, p.id, channel, direction)) {
         const target = providers.find(x => x.id === change.id)!;
         if (target.readOnly) continue;
-        await updateProvider(api, target.id, { type: target.type, channels: target.channels, settings: {}, priority: change.priority, enabled: target.enabled });
+        await updateProvider(api, target.id, { priority: change.priority });
       }
       list.refresh();
     });

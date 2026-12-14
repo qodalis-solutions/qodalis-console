@@ -31,11 +31,10 @@ describe('sample data and JSON', () => {
 });
 
 describe('syntax problems', () => {
-  it('turns a 400 position (offset or line and column) into a line and column', () => {
+  it('prefers the line and column of the server, and falls back to the offset', () => {
     expect(lineColumn('ab\ncd{{', 5)).toEqual({ line: 2, column: 3 });
+    expect(syntaxProblem(new ApiError(400, 'Unclosed', { error: 'Unclosed {{#if}}', position: 5, line: 7, column: 2 }), 'ab\ncd{{#if x}}')).toEqual({ message: 'Unclosed {{#if}}', line: 7, column: 2 });
     expect(syntaxProblem(new ApiError(400, 'Unclosed', { error: 'Unclosed {{#if}}', position: 5 }), 'ab\ncd{{#if x}}')).toEqual({ message: 'Unclosed {{#if}}', line: 2, column: 3 });
-    expect(syntaxProblem(new ApiError(400, 'bad', { error: 'bad', position: { line: 4, column: 9 } }))).toEqual({ message: 'bad', line: 4, column: 9 });
-    expect(syntaxProblem(new ApiError(400, 'bad', { error: 'bad', position: { offset: 3 } }), 'a\nbcd')).toEqual({ message: 'bad', line: 2, column: 2 });
     expect(syntaxProblem(new ApiError(400, 'plain', { error: 'plain' }))).toEqual({ message: 'plain', line: undefined, column: undefined });
     expect(syntaxProblem(new ApiError(500, 'boom'))).toBeNull();
   });
@@ -89,6 +88,7 @@ describe('ranges', () => {
     expect(rangeSince('24h', Date.parse('2026-12-14T12:00:00Z'))).toBe('2026-12-13T12:00:00.000Z');
     expect(rangeSince('7d', Date.parse('2026-12-14T12:00:00Z'))).toBe('2026-12-07T12:00:00.000Z');
     expect(fromDate('2026-12-14')).toBe(new Date('2026-12-14T00:00:00').toISOString());
+    expect(fromDate('2026-12-14', true)).toBe(new Date('2026-12-15T00:00:00').toISOString());
     expect(fromDate('')).toBeUndefined();
   });
 });

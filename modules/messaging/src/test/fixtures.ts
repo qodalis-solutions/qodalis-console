@@ -75,7 +75,7 @@ export function messagingServer(options: Options = {}) {
     if (route === '/templates' && method === 'GET') return json({ items: templates });
     if (route === '/templates/preview') {
       const source = (body?.source ?? {}) as { subject?: string; text?: string; html?: string };
-      if ((source.text ?? '').includes('{{#if') && !(source.text ?? '').includes('{{/if}}')) return json({ error: 'Unclosed {{#if}}', position: (source.text ?? '').indexOf('{{#if') }, 400);
+      if ((source.text ?? '').includes('{{#if') && !(source.text ?? '').includes('{{/if}}')) return json({ error: 'Unclosed {{#if}}', position: (source.text ?? '').indexOf('{{#if'), line: (source.text ?? '').slice(0, (source.text ?? '').indexOf('{{#if')).split('\n').length, column: (source.text ?? '').slice(0, (source.text ?? '').indexOf('{{#if')).split('\n').pop()!.length + 1 }, 400);
       const data = (body?.data ?? {}) as Record<string, string>;
       const render = (s?: string) => (s ?? '').replace(/\{\{\s*(\w+)\s*\}\}/g, (_m, k: string) => String(data[k] ?? ''));
       return json({ subject: render(source.subject), text: render(source.text), html: render(source.html) || null });
