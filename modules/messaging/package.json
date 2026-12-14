@@ -1,0 +1,43 @@
+{
+  "name": "@qodalis/console-module-messaging",
+  "version": "1.0.0-beta.39",
+  "description": "Messaging page of Qodalis Console, the Qodalis CLI servers' admin UI: the delivery log with each message's timeline, templates with a live preview and test send, providers with failover order, the suppression list, the capture inbox and delivery statistics. A Console extension the servers' messaging plugins embed",
+  "license": "MIT",
+  "private": false,
+  "type": "module",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/qodalis-solutions/qodalis-console.git",
+    "directory": "modules/messaging"
+  },
+  "keywords": [
+    "qodalis",
+    "qodalis-cli",
+    "qodalis-console",
+    "console",
+    "messaging",
+    "email",
+    "templates"
+  ],
+  "files": [
+    "dist"
+  ],
+  "exports": {
+    "./extension.js": "./dist/extension.js",
+    "./extension.css": "./dist/extension.css",
+    "./package.json": "./package.json"
+  },
+  "scripts": {
+    "build": "vite build"
+  },
+  "devDependencies": {
+    "@qodalis/console-kit": "1.0.0-beta.39"
+  },
+  "qodalis": {
+    "serverPackages": {
+      "node": "@qodalis/cli-server-plugin-messaging",
+      "python": "qodalis-cli-server-plugin-messaging",
+      "dotnet": "Qodalis.Cli.Plugin.Messaging"
+    }
+  }
+}
