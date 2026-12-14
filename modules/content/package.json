@@ -1,0 +1,43 @@
+{
+  "name": "@qodalis/console-module-content",
+  "version": "1.0.0-beta.39",
+  "description": "Content page of Qodalis Console, the Qodalis CLI servers' admin UI: articles and news links (editor with markdown preview, revisions, scheduling), feed importer sources, comment moderation and the moderation settings. A Console extension the servers' content plugins embed",
+  "license": "MIT",
+  "private": false,
+  "type": "module",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/qodalis-solutions/qodalis-console.git",
+    "directory": "modules/content"
+  },
+  "keywords": [
+    "qodalis",
+    "qodalis-cli",
+    "qodalis-console",
+    "console",
+    "content",
+    "articles",
+    "comments"
+  ],
+  "files": [
+    "dist"
+  ],
+  "exports": {
+    "./extension.js": "./dist/extension.js",
+    "./extension.css": "./dist/extension.css",
+    "./package.json": "./package.json"
+  },
+  "scripts": {
+    "build": "vite build"
+  },
+  "devDependencies": {
+    "@qodalis/console-kit": "1.0.0-beta.39"
+  },
+  "qodalis": {
+    "serverPackages": {
+      "node": "@qodalis/cli-server-plugin-content",
+      "python": "qodalis-cli-server-plugin-content",
+      "dotnet": "Qodalis.Cli.Plugin.Content"
+    }
+  }
+}

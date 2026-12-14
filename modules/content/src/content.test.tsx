@@ -1,0 +1,360 @@
+// @vitest-environment jsdom
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { cleanup, fireEvent, screen, waitFor, within } from '@testing-library/react';
+import { fakeConsole, json, mountExtension } from '@qodalis/console-kit/testing';
+import type { ConsoleExtension } from '@qodalis/console-kit';
+import extension from './index';
+import { article, comment, contentServer, type Options } from './test/fixtures';
+
+const module = extension as ConsoleExtension;
+const ALL = ['content:read', 'content:write', 'content:publish', 'content:sources', 'comments:moderate', 'content:admin'];
+
+let unmount: (() => void) | undefined;
+
+async function renderPage(path = '/', options: Options = {}, permissions = ALL) {
+  const content = contentServer(options);
+  const fake = fakeConsole('content', { server: content.server, permissions, path });
+  unmount = await mountExtension(module, fake.context);
+  return content;
+}
+
+beforeEach(() => localStorage.clear());
+afterEach(() => {
+  unmount?.();
+  unmount = undefined;
+  cleanup();
+  vi.restoreAllMocks();
+});
+
+const label = (name: string) => screen.getByLabelText(name) as HTMLInputElement;
+const posts = (content: Awaited<ReturnType<typeof renderPage>>, suffix: string, method = 'POST') =>
+  content.calls.filter(c => c.method === method && c.path.endsWith(suffix));
+
+describe('tabs and permissions', () => {
+  it('shows every tab to an admin and only Articles to a reader', async () => {
+    await renderPage();
+    for (const tab of ['Articles', 'Sources', 'Comments', 'Settings']) expect(await screen.findByRole('tab', { name: new RegExp(tab) })).toBeTruthy();
+    unmount?.();
+    cleanup();
+    await renderPage('/?tab=settings', {}, ['content:read']);
+    await screen.findByRole('tab', { name: 'Articles' });
+    expect(screen.queryByRole('tab', { name: 'Settings' })).toBeNull();
+    expect(screen.queryByRole('tab', { name: 'Sources' })).toBeNull();
+    // ?tab=settings falls back to Articles without content:admin
+    expect(screen.getByRole('tab', { name: 'Articles' }).getAttribute('aria-selected')).toBe('true');
+    expect(screen.queryByRole('button', { name: 'New article' })).toBeNull();
+  });
+
+  it('counts the comments waiting for approval on the tab', async () => {
+    await renderPage('/', { comments: [comment('c1'), comment('c2'), comment('c3', { status: 'approved' })] });
+    expect(await screen.findByRole('tab', { name: 'Comments (2)' })).toBeTruthy();
+  });
+});
+
+describe('Articles', () => {
+  it('lists the articles with status and kind, and filters through the query', async () => {
+    const content = await renderPage();
+    expect(await screen.findByText('Title a1')).toBeTruthy();
+    expect(screen.getByText('Title a2')).toBeTruthy();
+    expect(screen.getAllByText('News link').length).toBeGreaterThan(0);
+    fireEvent.click(screen.getByRole('combobox', { name: 'Status' }));
+    fireEvent.click(await screen.findByRole('option', { name: /Published/ }));
+    await waitFor(() => expect(content.calls.some(c => c.path.includes('/articles?') && c.path.includes('status=published'))).toBe(true));
+    await waitFor(() => expect(screen.queryByText('Title a2')).toBeNull());
+  });
+
+  it('searches the articles after typing stops', async () => {
+    const content = await renderPage();
+    await screen.findByText('Title a1');
+    fireEvent.change(screen.getByRole('searchbox', { name: 'Search' }), { target: { value: 'rates' } });
+    await waitFor(() => expect(content.calls.some(c => c.path.includes('q=rates'))).toBe(true));
+  });
+
+  it('runs a bulk action on the ticked articles', async () => {
+    const content = await renderPage();
+    await screen.findByText('Title a1');
+    fireEvent.click(screen.getByLabelText('Select Title a1'));
+    fireEvent.click(screen.getByLabelText('Select Title a2'));
+    const bar = screen.getByRole('toolbar', { name: 'Actions for the selected items' });
+    expect(within(bar).getByText('2 selected')).toBeTruthy();
+    fireEvent.click(within(bar).getByRole('button', { name: 'Archive' }));
+    await waitFor(() => expect(posts(content, '/articles/bulk')[0]?.body).toEqual({ ids: ['a1', 'a2'], action: 'archive' }));
+    await waitFor(() => expect(screen.queryByRole('toolbar', { name: 'Actions for the selected items' })).toBeNull());
+  });
+
+  it('asks before deleting in bulk', async () => {
+    const content = await renderPage();
+    await screen.findByText('Title a1');
+    fireEvent.click(screen.getByLabelText('Select Title a1'));
+    fireEvent.click(within(screen.getByRole('toolbar', { name: 'Actions for the selected items' })).getByRole('button', { name: 'Delete' }));
+    expect(posts(content, '/articles/bulk')).toHaveLength(0);
+    const dialog = await screen.findByRole('dialog');
+    fireEvent.click(within(dialog).getByRole('button', { name: 'Delete' }));
+    await waitFor(() => expect(posts(content, '/articles/bulk')[0]?.body).toEqual({ ids: ['a1'], action: 'delete' }));
+  });
+
+  it('offers only the bulk actions the permissions allow', async () => {
+    await renderPage('/', {}, ['content:read', 'content:write']);
+    await screen.findByText('Title a1');
+    fireEvent.click(screen.getByLabelText('Select Title a1'));
+    const bar = screen.getByRole('toolbar', { name: 'Actions for the selected items' });
+    expect(within(bar).queryByRole('button', { name: 'Publish' })).toBeNull();
+    expect(within(bar).queryByRole('button', { name: 'Delete' })).toBeNull();
+    expect(within(bar).getByRole('button', { name: 'Hide' })).toBeTruthy();
+  });
+});
+
+describe('Editor', () => {
+  it('creates an article: validates, then posts the fields', async () => {
+    const content = await renderPage('/?article=new');
+    await screen.findByTestId('article-editor');
+    fireEvent.click(screen.getByRole('button', { name: 'Save' }));
+    expect(await screen.findByText('A title is required.')).toBeTruthy();
+    expect(posts(content, '/articles')).toHaveLength(0);
+
+    fireEvent.change(label('Title'), { target: { value: 'Rates outlook' } });
+    fireEvent.change(label('Tags'), { target: { value: 'ECB, Rates' } });
+    fireEvent.change(label('Body (markdown)'), { target: { value: '# Hi' } });
+    fireEvent.click(await screen.findByLabelText('ECB'));
+    fireEvent.click(screen.getByRole('button', { name: 'Add a taxonomy' }));
+    fireEvent.change(screen.getByLabelText('Taxonomy'), { target: { value: 'countries' } });
+    fireEvent.change(screen.getByLabelText('Values, comma separated'), { target: { value: 'MD, RO' } });
+    fireEvent.click(screen.getByRole('button', { name: 'Save' }));
+    await waitFor(() => expect(posts(content, '/articles')).toHaveLength(1));
+    const body = posts(content, '/articles')[0].body as Record<string, unknown>;
+    expect(body).toMatchObject({ kind: 'article', title: 'Rates outlook', body: '# Hi', tags: ['ecb', 'rates'], categories: ['c2'], terms: { countries: ['MD', 'RO'] }, status: 'draft' });
+    expect(body).not.toHaveProperty('revision');
+    expect(body).not.toHaveProperty('slug');
+  });
+
+  it('shows the markdown preview beside the text', async () => {
+    await renderPage('/?article=a1');
+    await screen.findByTestId('article-editor');
+    expect(screen.queryByTestId('markdown-preview')).toBeNull();
+    fireEvent.click(screen.getByRole('button', { name: 'Preview' }));
+    const preview = await screen.findByTestId('markdown-preview');
+    expect(within(preview).getByRole('heading', { name: 'Heading a1' })).toBeTruthy();
+    expect(within(preview).getByText('bold').tagName).toBe('STRONG');
+  });
+
+  it('renders no raw HTML and no image from another host in the preview', async () => {
+    await renderPage('/?article=a1', { articles: [article('a1', { body: '<script>window.__x=1</script>\n\n![logo](https://x.example/l.png)\n\n[home](javascript:alert(1))' })] });
+    await screen.findByTestId('article-editor');
+    fireEvent.click(screen.getByRole('button', { name: 'Preview' }));
+    const preview = await screen.findByTestId('markdown-preview');
+    expect(preview.querySelector('script, img')).toBeNull();
+    expect(within(preview).getByRole('link', { name: 'logo' }).getAttribute('href')).toBe('https://x.example/l.png');
+    expect(preview.querySelector('a[href^="javascript"]')).toBeNull();
+  });
+
+  it('saves with the revision the edit started from', async () => {
+    const content = await renderPage('/?article=a1');
+    await screen.findByTestId('article-editor');
+    fireEvent.change(label('Title'), { target: { value: 'New title' } });
+    fireEvent.click(screen.getByRole('button', { name: 'Save' }));
+    await waitFor(() => expect(content.calls.some(c => c.method === 'PUT')).toBe(true));
+    expect(content.calls.find(c => c.method === 'PUT')?.body).toMatchObject({ title: 'New title', revision: 3 });
+  });
+
+  it('offers Reload or Keep my edits on a stale revision, and keeps the edits on top of the latest', async () => {
+    const latest = { revision: 3 };
+    const content = await renderPage('/?article=a1', {
+      latest,
+      onPut: (_id, body) => ((body.revision as number) < latest.revision ? json({ error: 'The article changed', field: 'revision' }, 409) : json(article('a1', { revision: latest.revision + 1 }))),
+    });
+    await screen.findByTestId('article-editor');
+    latest.revision = 5; // someone saved twice since this edit started
+    fireEvent.change(label('Title'), { target: { value: 'Mine' } });
+    fireEvent.click(screen.getByRole('button', { name: 'Save' }));
+    const alert = await screen.findByTestId('stale-revision');
+    expect(within(alert).getByRole('button', { name: 'Reload' })).toBeTruthy();
+    fireEvent.click(within(alert).getByRole('button', { name: 'Keep my edits' }));
+    await waitFor(() => expect(screen.queryByTestId('stale-revision')).toBeNull());
+    expect(label('Title').value).toBe('Mine');
+    // Saving again goes on top of revision 5
+    fireEvent.click(screen.getByRole('button', { name: 'Save' }));
+    await waitFor(() => expect(content.calls.filter(c => c.method === 'PUT')).toHaveLength(2));
+    expect(content.calls.filter(c => c.method === 'PUT')[1].body).toMatchObject({ title: 'Mine', revision: 5 });
+  });
+
+  it('Reload drops the edits and shows the latest version', async () => {
+    const latest = { revision: 3 };
+    await renderPage('/?article=a1', { latest, onPut: () => json({ error: 'The article changed', field: 'revision' }, 409) });
+    await screen.findByTestId('article-editor');
+    fireEvent.change(label('Title'), { target: { value: 'Mine' } });
+    fireEvent.click(screen.getByRole('button', { name: 'Save' }));
+    fireEvent.click(within(await screen.findByTestId('stale-revision')).getByRole('button', { name: 'Reload' }));
+    await waitFor(() => expect(label('Title').value).toBe('Title a1'));
+  });
+
+  it('marks the slug when it is taken, without the stale-revision prompt', async () => {
+    await renderPage('/?article=a1', { onPut: () => json({ error: 'slug taken', field: 'slug' }, 409) });
+    await screen.findByTestId('article-editor');
+    fireEvent.change(label('Slug'), { target: { value: 'other' } });
+    fireEvent.click(screen.getByRole('button', { name: 'Save' }));
+    expect(await screen.findByText('This slug is taken by another article.')).toBeTruthy();
+    expect(screen.queryByTestId('stale-revision')).toBeNull();
+  });
+
+  it('lists the revisions, shows one and restores it with content:publish', async () => {
+    const content = await renderPage('/?article=a1');
+    await screen.findByTestId('article-editor');
+    fireEvent.click(screen.getByRole('button', { name: /Revisions/ }));
+    const section = await screen.findByRole('region', { name: 'Revisions' });
+    expect(await within(section).findByText('#2')).toBeTruthy();
+    expect(within(section).getByText('Current')).toBeTruthy();
+    // The current revision cannot be restored
+    expect(within(section).getAllByRole('button', { name: 'Restore' })).toHaveLength(2);
+    fireEvent.click(within(section).getAllByRole('button', { name: 'View' })[1]);
+    expect(await screen.findByText('Old title 2')).toBeTruthy();
+    fireEvent.click(within(screen.getByRole('dialog')).getAllByRole('button', { name: 'Close' })[0]);
+    await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull());
+    fireEvent.click(within(section).getAllByRole('button', { name: 'Restore' })[0]);
+    const dialog = await screen.findByRole('dialog');
+    fireEvent.click(within(dialog).getByRole('button', { name: 'Restore' }));
+    await waitFor(() => expect(posts(content, '/revisions/2/restore')).toHaveLength(1));
+  });
+
+  it('hides Restore without content:publish, and makes the form read-only without content:write', async () => {
+    await renderPage('/?article=a1', {}, ['content:read']);
+    await screen.findByTestId('article-editor');
+    expect(screen.queryByRole('button', { name: 'Save' })).toBeNull();
+    expect(label('Title').closest('fieldset')?.disabled).toBe(true);
+    fireEvent.click(screen.getByRole('button', { name: /Revisions/ }));
+    await screen.findByText('#2');
+    expect(screen.queryByRole('button', { name: 'Restore' })).toBeNull();
+  });
+
+  it('schedules: the publish time appears and is required', async () => {
+    const content = await renderPage('/?article=new');
+    await screen.findByTestId('article-editor');
+    fireEvent.change(label('Title'), { target: { value: 'Later' } });
+    fireEvent.change(label('Status'), { target: { value: 'scheduled' } });
+    fireEvent.click(screen.getByRole('button', { name: 'Save' }));
+    expect(await screen.findByText('Pick the time to publish at.')).toBeTruthy();
+    fireEvent.change(label('Publish at'), { target: { value: '2026-12-20T10:00' } });
+    fireEvent.click(screen.getByRole('button', { name: 'Save' }));
+    await waitFor(() => expect(posts(content, '/articles')).toHaveLength(1));
+    expect((posts(content, '/articles')[0].body as { publishAt: string }).publishAt).toBe(new Date('2026-12-20T10:00').toISOString());
+  });
+
+  it('a news link asks for its address instead of a body', async () => {
+    await renderPage('/?article=a2');
+    await screen.findByTestId('article-editor');
+    expect(label('Link to the story').value).toBe('https://x.example/story');
+    expect(screen.queryByLabelText('Body (markdown)')).toBeNull();
+  });
+
+  it('deletes after a confirmation (content:admin)', async () => {
+    const content = await renderPage('/?article=a1');
+    await screen.findByTestId('article-editor');
+    fireEvent.click(screen.getByRole('button', { name: 'Delete' }));
+    fireEvent.click(within(await screen.findByRole('dialog')).getByRole('button', { name: 'Delete' }));
+    await waitFor(() => expect(content.calls.some(c => c.method === 'DELETE' && c.path.endsWith('/articles/a1'))).toBe(true));
+  });
+});
+
+describe('Sources', () => {
+  it('lists the sources, fetches now and shows the result', async () => {
+    const content = await renderPage('/?tab=sources');
+    expect(await screen.findByText('ECB news')).toBeTruthy();
+    fireEvent.click(screen.getByRole('button', { name: 'Fetch now ECB news' }));
+    const result = await screen.findByTestId('fetch-result');
+    expect(result.textContent).toContain('Items in the feed: 12. New: 3. Skipped (already known): 9.');
+    expect(posts(content, '/sources/ecb/fetch')).toHaveLength(1);
+  });
+
+  it('shows the error a fetch reports', async () => {
+    await renderPage('/?tab=sources', { fetchResult: { fetched: 0, added: 0, skipped: 0, error: 'HTTP 503' } });
+    fireEvent.click(await screen.findByRole('button', { name: 'Fetch now ECB news' }));
+    expect((await screen.findByTestId('fetch-result')).textContent).toContain('The fetch failed: HTTP 503');
+  });
+
+  it('adds a source with the form', async () => {
+    const content = await renderPage('/?tab=sources');
+    fireEvent.click(await screen.findByRole('button', { name: 'Add a source' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Save' }));
+    expect(await screen.findByText('A name is required.')).toBeTruthy();
+    fireEvent.change(label('Name'), { target: { value: 'Fed' } });
+    fireEvent.change(label('Feed address'), { target: { value: 'https://fed.example/feed' } });
+    fireEvent.click(screen.getByRole('button', { name: 'Save' }));
+    await waitFor(() => expect(posts(content, '/sources')).toHaveLength(1));
+    expect(posts(content, '/sources')[0].body).toMatchObject({ name: 'Fed', feedUrl: 'https://fed.example/feed', enabled: true, requireApproval: true, intervalMinutes: 60, summaryLength: 300 });
+  });
+
+  it('edits a source, keeping its fields', async () => {
+    const content = await renderPage('/?tab=sources');
+    fireEvent.click(await screen.findByRole('button', { name: 'Edit ECB news' }));
+    expect(label('Feed address').value).toBe('https://ecb.example/rss');
+    fireEvent.change(label('Fetch every (minutes)'), { target: { value: '15' } });
+    fireEvent.click(screen.getByRole('button', { name: 'Save' }));
+    await waitFor(() => expect(posts(content, '/sources/ecb', 'PUT')).toHaveLength(1));
+    expect(posts(content, '/sources/ecb', 'PUT')[0].body).toMatchObject({ intervalMinutes: 15, terms: { currencies: ['EUR'] }, categories: ['c1'] });
+  });
+});
+
+describe('Comments', () => {
+  const comments = [
+    comment('c1', { body: 'Buy now', createdAt: '2026-12-12T10:00:00Z' }),
+    comment('c2', { body: 'Reported one', createdAt: '2026-12-13T10:00:00Z', reportCount: 3, reports: [{ reason: 'spam', createdAt: null }] }),
+    comment('c3', { body: 'Fine', status: 'approved' }),
+  ];
+
+  it('shows the pending queue with the reported comment first, and a link to the article', async () => {
+    await renderPage('/?tab=comments', { comments });
+    const rows = await screen.findAllByTestId('comment');
+    expect(rows).toHaveLength(2);
+    expect(within(rows[0]).getByText('Reported one')).toBeTruthy();
+    expect(within(rows[0]).getByText('3 reports')).toBeTruthy();
+    expect(within(rows[0]).getByText(/^spam/)).toBeTruthy();
+    expect(within(rows[1]).getByRole('link', { name: 'On “Title a1”' }).getAttribute('href')).toContain('?article=a1');
+  });
+
+  it('moderates one comment and a selection', async () => {
+    const content = await renderPage('/?tab=comments', { comments });
+    const rows = await screen.findAllByTestId('comment');
+    fireEvent.click(within(rows[1]).getByRole('button', { name: 'Approve' }));
+    await waitFor(() => expect(posts(content, '/comments/bulk')[0]?.body).toEqual({ ids: ['c1'], action: 'approve' }));
+    fireEvent.click(screen.getByLabelText('Select all'));
+    const bar = await screen.findByRole('toolbar', { name: 'Actions for the selected items' });
+    fireEvent.click(within(bar).getByRole('button', { name: 'Spam' }));
+    await waitFor(() => expect(posts(content, '/comments/bulk').pop()?.body).toEqual({ ids: ['c2', 'c1'], action: 'spam' }));
+  });
+
+  it('asks before deleting comments', async () => {
+    const content = await renderPage('/?tab=comments', { comments });
+    const rows = await screen.findAllByTestId('comment');
+    fireEvent.click(within(rows[0]).getByRole('button', { name: 'Delete' }));
+    expect(posts(content, '/comments/bulk')).toHaveLength(0);
+    fireEvent.click(within(await screen.findByRole('dialog')).getByRole('button', { name: 'Delete' }));
+    await waitFor(() => expect(posts(content, '/comments/bulk')[0]?.body).toEqual({ ids: ['c2'], action: 'delete' }));
+  });
+
+  it('says when nothing waits for approval', async () => {
+    await renderPage('/?tab=comments', { comments: [] });
+    expect(await screen.findByText('No comment is waiting for approval.')).toBeTruthy();
+  });
+});
+
+describe('Settings', () => {
+  it('loads the settings and saves the edited ones', async () => {
+    const content = await renderPage('/?tab=settings');
+    expect(((await screen.findByLabelText('Word filter')) as HTMLTextAreaElement).value).toBe('casino');
+    fireEvent.click(screen.getByLabelText('Allow guests to comment'));
+    fireEvent.change(screen.getByLabelText('Word filter'), { target: { value: 'casino\nviagra, crypto' } });
+    fireEvent.change(screen.getByLabelText('Links allowed in a comment'), { target: { value: '0' } });
+    fireEvent.click(screen.getByRole('button', { name: 'Save' }));
+    await waitFor(() => expect(posts(content, '/settings', 'PUT')).toHaveLength(1));
+    expect(posts(content, '/settings', 'PUT')[0].body).toEqual({
+      allowGuests: true, autoApproveUsers: false, wordFilter: ['casino', 'viagra', 'crypto'], maxLinks: 0, guestRateLimitPerHour: 5, editWindowMinutes: 15, reportThreshold: 3, defaultCommentsMode: 'open',
+    });
+  });
+
+  it('refuses a number below its minimum', async () => {
+    const content = await renderPage('/?tab=settings');
+    fireEvent.change(await screen.findByLabelText('Guest comments per hour'), { target: { value: '0' } });
+    fireEvent.click(screen.getByRole('button', { name: 'Save' }));
+    expect(await screen.findByText('A whole number of at least 1.')).toBeTruthy();
+    expect(posts(content, '/settings', 'PUT')).toHaveLength(0);
+  });
+});
