@@ -23,6 +23,7 @@ export const TEMPLATES: Template[] = [
 export const PROVIDERS: Provider[] = [
   { id: 'resend', type: 'resend', channels: ['email'], settings: { apiKey: '••••abcd', from: 'no-reply@example.com', webhookSecret: '••••wxyz' }, priority: 10, enabled: true },
   { id: 'smtp', type: 'smtp', channels: ['email'], settings: { host: 'mail.example.com', port: 587, security: 'starttls', user: 'bot', password: '••••9999', from: 'bot@example.com' }, priority: 20, enabled: true },
+  { id: 'lab', type: 'smtp', channels: ['sms'], settings: { host: 'lab.local', port: 25, security: 'none', from: 'lab@example.com', rejectUnauthorized: false }, priority: 5, enabled: true },
   { id: 'capture', type: 'capture', channels: ['email'], settings: {}, priority: 30, enabled: true, readOnly: true },
   { id: 'telegram', type: 'telegram', channels: ['chat'], settings: { botToken: '••••1234' }, priority: 10, enabled: false },
 ];
