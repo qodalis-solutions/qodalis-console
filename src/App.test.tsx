@@ -307,11 +307,14 @@ describe('a password that must be changed first', () => {
     expect(screen.queryByRole('navigation')).toBeNull();
     fireEvent.change(screen.getByLabelText('New password'), { target: { value: 'temp-pass-1' } });
     fireEvent.change(screen.getByLabelText('Confirm the new password'), { target: { value: 'temp-pass-1' } });
-    fireEvent.click(screen.getByRole('button', { name: 'Set password and continue' }));
+    // The same password as the current one: Save is disabled and the field says why
+    fireEvent.blur(screen.getByLabelText('New password'));
     expect(await screen.findByText('Choose a password different from the current one.')).toBeTruthy();
+    expect((screen.getByRole('button', { name: 'Set password and continue' }) as HTMLButtonElement).disabled).toBe(true);
 
     fireEvent.change(screen.getByLabelText('New password'), { target: { value: 'my-own-pass-1' } });
     fireEvent.change(screen.getByLabelText('Confirm the new password'), { target: { value: 'my-own-pass-2' } });
+    fireEvent.blur(screen.getByLabelText('Confirm the new password'));
     expect(screen.getByText('The passwords do not match.')).toBeTruthy();
     expect((screen.getByRole('button', { name: 'Set password and continue' }) as HTMLButtonElement).disabled).toBe(true);
     fireEvent.change(screen.getByLabelText('Confirm the new password'), { target: { value: 'my-own-pass-1' } });
