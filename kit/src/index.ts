@@ -5,6 +5,7 @@ export { useQueryParams } from './extension/useQueryParams';
 export { useQueryPaging, useClampPage } from './extension/useQueryPaging';
 export { fetchAllPages } from './extension/fetchAllPages';
 export { pageOrSlice, type PagedAnswer } from './extension/localPage';
+export { default as SearchBox } from './components/SearchBox';
 export * from './form';
 export { ExtensionLink, useExtensionHref } from './extension/ExtensionLink';
 export { MissingServerPlugin, RequireServerPlugin } from './extension/serverPlugin';
