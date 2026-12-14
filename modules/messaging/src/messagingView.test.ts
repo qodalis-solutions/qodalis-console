@@ -67,7 +67,7 @@ describe('providers', () => {
     expect(moveProvider([{ ...PROVIDERS[0], readOnly: true }, PROVIDERS[1]], 'smtp', 'email', -1)).toEqual([{ id: 'smtp', priority: 9 }]);
     const equal = [{ ...PROVIDERS[0], priority: 10 }, { ...PROVIDERS[1], priority: 10 }];
     expect(moveProvider(equal, 'smtp', 'email', -1)).toEqual([{ id: 'smtp', priority: 9 }]);
-    expect(nextPriority(PROVIDERS)).toBe(40);
+    expect(nextPriority(PROVIDERS)).toBe(60);
   });
 
   it('never prefills a secret and sends only what was typed', () => {
@@ -115,6 +115,13 @@ describe('providers', () => {
     expect(providerFormFrom(PROVIDERS[1]).settings.rejectUnauthorized).toBe('true');
     expect(providerInput(providerFormFrom(PROVIDERS[1]), 20, true).settings.rejectUnauthorized).toBe(true);
     expect([certificateUnverified(stored), certificateUnverified(PROVIDERS[1]), certificateUnverified(PROVIDERS[0])]).toEqual([true, false, false]);
+  });
+
+  it('asks for every secret again when the server says a stored one cannot be decrypted', () => {
+    const broken = PROVIDERS.find(p => p.id === 'broken')!;
+    const form = providerFormFrom(broken);
+    expect(validateProvider(form, true, broken)).toEqual(['apiKey', 'webhookSecret']);
+    expect(validateProvider({ ...form, settings: { ...form.settings, apiKey: 'k', webhookSecret: 'w' } }, true, broken)).toEqual([]);
   });
 
   it('accepts the server\'s provider ids', () => {

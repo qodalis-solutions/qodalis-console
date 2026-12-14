@@ -138,6 +138,8 @@ const ja: Record<string, string> = {
   'providers.secretHint': 'サーバーに保存され、再表示されません。',
   'providers.keepSecret': '変更しない場合は空のままにしてください',
   'providers.endpointChanged': 'このプロバイダーの接続先を変更したため、保存済みのシークレットは破棄されます。もう一度入力してください（*が付いた項目）。',
+  'providers.error': 'エラー',
+  'providers.secretBroken': '保存済みのシークレットを読み取れません。もう一度入力してください（*が付いた項目）。',
   'providers.field.url': 'URL',
   'providers.field.secret': '署名シークレット',
   'providers.field.host': 'ホスト',

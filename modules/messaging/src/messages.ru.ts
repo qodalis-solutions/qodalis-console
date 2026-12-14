@@ -138,6 +138,8 @@ const ru: Record<string, string> = {
   'providers.secretHint': 'Хранится на сервере и больше не показывается.',
   'providers.keepSecret': 'оставьте пустым, чтобы сохранить',
   'providers.endpointChanged': 'Вы изменили адрес подключения этого провайдера, поэтому сервер удаляет сохранённые секреты: введите их заново (отмечены *).',
+  'providers.error': 'Ошибка',
+  'providers.secretBroken': 'Сохранённый секрет не читается: введите секреты (отмечены *) заново.',
   'providers.field.url': 'URL',
   'providers.field.secret': 'Секрет подписи',
   'providers.field.host': 'Хост',

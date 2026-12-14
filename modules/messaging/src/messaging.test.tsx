@@ -118,8 +118,16 @@ describe('Message detail', () => {
     const m = await renderPage('/?message=m2');
     expect(await screen.findByText('recipient rejected')).toBeTruthy();
     expect(screen.queryByRole('button', { name: 'Cancel sending' })).toBeNull();
+    const gets = () => m.calls.filter(c => c.method === 'GET' && c.path.endsWith('/messages/m2')).length;
+    const before = gets();
     fireEvent.click(screen.getByRole('button', { name: 'Retry' }));
     await waitFor(() => expect(calls(m, 'POST', '/messages/m2/retry')).toHaveLength(1));
+    // The answer is the new state: queued, the retry event on the timeline, no second GET
+    await waitFor(() => expect(within(screen.getByTestId('timeline')).getAllByRole('listitem')).toHaveLength(5));
+    expect(screen.queryByText('recipient rejected')).toBeNull();
+    expect(screen.queryByRole('button', { name: 'Retry' })).toBeNull();
+    expect(screen.getByRole('button', { name: 'Cancel sending' })).toBeTruthy();
+    expect(gets()).toBe(before);
     unmount?.();
     cleanup();
     const q = await renderPage('/?message=m3');
@@ -293,6 +301,25 @@ describe('Providers', () => {
     expect(calls(m, 'POST', '/providers')[0].body?.settings).toMatchObject({ host: 'mail.example.com', rejectUnauthorized: true });
   });
 
+  it('shows a provider error as a badge and asks for its secrets again on edit', async () => {
+    const m = await renderPage('/?tab=providers');
+    const row = await screen.findByTestId('provider-push-broken');
+    expect(within(row).getByText('Error')).toBeTruthy();
+    expect(screen.getByTestId('provider-error-broken').textContent).toBe('secret cannot be decrypted; enter it again');
+    fireEvent.click(within(row).getByRole('button', { name: 'Edit broken' }));
+    expect(screen.getByTestId('resecret').textContent).toContain('cannot be read');
+    expect(label('API key *')).toBeTruthy();
+    fireEvent.click(screen.getByRole('button', { name: 'Save' }));
+    // Every secret of the provider is asked for again
+    expect(await screen.findAllByText('Check this field.')).toHaveLength(2);
+    expect(calls(m, 'PUT', '/providers/broken')).toHaveLength(0);
+    fireEvent.change(label('Webhook signing secret *'), { target: { value: 'whsec_new' } });
+    fireEvent.change(label('API key *'), { target: { value: 're_new' } });
+    fireEvent.click(screen.getByRole('button', { name: 'Save' }));
+    await waitFor(() => expect(calls(m, 'PUT', '/providers/broken')).toHaveLength(1));
+    expect(calls(m, 'PUT', '/providers/broken')[0].body?.settings).toMatchObject({ apiKey: 're_new' });
+  });
+
   it('moves a provider up: the two swap priorities', async () => {
     const m = await renderPage('/?tab=providers');
     fireEvent.click(await screen.findByRole('button', { name: 'Move smtp up' }));
@@ -349,7 +376,7 @@ describe('Providers', () => {
     expect(label('API key').type).toBe('password');
     fireEvent.click(screen.getByRole('button', { name: 'Save' }));
     await waitFor(() => expect(calls(m, 'POST', '/providers')).toHaveLength(1));
-    expect(calls(m, 'POST', '/providers')[0].body).toEqual({ id: 'backup', type: 'resend', channels: ['email'], settings: { apiKey: 're_secret', from: 'a@b.c' }, priority: 40, enabled: true });
+    expect(calls(m, 'POST', '/providers')[0].body).toEqual({ id: 'backup', type: 'resend', channels: ['email'], settings: { apiKey: 're_secret', from: 'a@b.c' }, priority: 60, enabled: true });
   });
 
   it('edits without the secret: the masked value is only a placeholder and the secret is not sent unless typed', async () => {

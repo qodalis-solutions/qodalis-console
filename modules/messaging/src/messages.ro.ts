@@ -138,6 +138,8 @@ const ro: Record<string, string> = {
   'providers.secretHint': 'Stocat pe server; nu mai este afișat niciodată.',
   'providers.keepSecret': 'lăsați gol pentru a-l păstra',
   'providers.endpointChanged': 'Ai schimbat unde se conectează acest furnizor, deci serverul șterge secretele salvate: introdu-le din nou (marcate cu *).',
+  'providers.error': 'Eroare',
+  'providers.secretBroken': 'Un secret salvat nu poate fi citit: introdu din nou secretele (marcate cu *).',
   'providers.field.url': 'URL',
   'providers.field.secret': 'Secret de semnare',
   'providers.field.host': 'Gazdă',

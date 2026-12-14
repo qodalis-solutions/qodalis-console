@@ -138,6 +138,8 @@ const ko: Record<string, string> = {
   'providers.secretHint': '서버에 저장되며 다시 표시되지 않습니다.',
   'providers.keepSecret': '유지하려면 비워 두세요',
   'providers.endpointChanged': '이 제공자의 연결 대상을 변경했으므로 서버가 저장된 비밀 값을 삭제합니다. 다시 입력하세요(* 표시).',
+  'providers.error': '오류',
+  'providers.secretBroken': '저장된 비밀 값을 읽을 수 없습니다. 비밀 값(* 표시)을 다시 입력하세요.',
   'providers.field.url': 'URL',
   'providers.field.secret': '서명 시크릿',
   'providers.field.host': '호스트',

@@ -124,6 +124,8 @@ export interface Provider {
   enabled: boolean;
   /** Added in code: shown, tested, not edited. */
   readOnly?: boolean;
+  /** Set when the stored settings cannot be used, e.g. a secret that cannot be decrypted: enter it again. */
+  error?: string | null;
 }
 
 export interface ProviderInput {
@@ -171,8 +173,8 @@ export const getMessages = (api: ExtensionApi, query: MessageQuery) => {
   return api.get<Paged<MessageSummary>>(`${API}/messages${q ? `?${q}` : ''}`);
 };
 export const getMessage = (api: ExtensionApi, id: string) => api.get<Message>(`${API}/messages/${enc(id)}`);
-export const retryMessage = (api: ExtensionApi, id: string) => api.post<unknown>(`${API}/messages/${enc(id)}/retry`);
-export const cancelMessage = (api: ExtensionApi, id: string) => api.post<unknown>(`${API}/messages/${enc(id)}/cancel`);
+export const retryMessage = (api: ExtensionApi, id: string) => api.post<Message>(`${API}/messages/${enc(id)}/retry`);
+export const cancelMessage = (api: ExtensionApi, id: string) => api.post<Message>(`${API}/messages/${enc(id)}/cancel`);
 export const getStats = (api: ExtensionApi, since?: string) => api.get<Stats>(`${API}/stats${since ? `?since=${enc(since)}` : ''}`);
 
 const templatePath = (t: Pick<Template, 'key' | 'channel' | 'language'>) => `${API}/templates/${enc(t.key)}/${enc(t.channel)}/${enc(t.language)}`;
