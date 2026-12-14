@@ -1,11 +1,11 @@
 import { useEffect, useMemo, useState } from 'react';
 import {
+  SearchBox,
   Badge, ButtonGroup, ChipList, ConfirmDialog, DataTable, DeleteIcon, Pagination, useApi, useAsync, useClampPage, useConsole, useLiveReload, useQueryPaging, useQueryParams,
   ErrorState, SkeletonTable, type AsyncResult,
 } from '@qodalis/console-kit';
 import { deleteGroup, errorMessage, getGroupsPage, getPermissionCatalog, type CliPermission, type Group } from './api';
 import { useI18n } from './i18n';
-import SearchBox from './SearchBox';
 import { useGo } from './useGo';
 import GroupModal from './GroupModal';
 import { EditIcon } from './icons';
@@ -132,7 +132,7 @@ export default function GroupsTab({ server, source }: { server: ServerState; sou
   return (
     <div className="space-y-4">
       <div className="flex flex-wrap items-center gap-2">
-        <SearchBox value={query} onApply={v => go({ q: v.trim() || undefined })} label={t('users.searchGroups')} />
+        <SearchBox value={query} onApply={v => go({ q: v.trim() || undefined })} label={t('users.searchGroups')} className="sm:!w-auto max-w-xs" />
         <span className="text-xs text-subtle">{data ? t('users.groupCount', { count: data.total }) : ''}</span>
         <span className="flex-1" />
         <button onClick={() => { refetch(); source.refetch(); }} className={BUTTON}>{t('users.refresh')}</button>

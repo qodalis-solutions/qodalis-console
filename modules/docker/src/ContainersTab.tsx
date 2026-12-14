@@ -1,6 +1,6 @@
 import { useMemo, useState } from 'react';
 import {
-  Badge, DataTable, EmptyState, ErrorState, Pagination, SkeletonTable, formatBytes, useAsync, useClampPage, useQueryPaging, useStoredState,
+  Badge, SearchBox, DataTable, EmptyState, ErrorState, Pagination, SkeletonTable, formatBytes, useAsync, useClampPage, useQueryPaging, useStoredState,
 } from '@qodalis/console-kit';
 import { getContainers, getStats, type Container, type Stats } from './api';
 import BulkBar from './BulkBar';
@@ -11,7 +11,7 @@ import { useApi, useDocker, usePolling, type Go } from './DockerContext';
 import { NONE, healthVariant, portsText, stateVariant } from './format';
 import { useListSearch } from './listSearch';
 import { useI18n } from './i18n';
-import { INPUT, LINK, MobileMeta, PRIMARY_BUTTON, ACTIONS_COL, RowActions, SelectCheckbox, Toolbar, Trunc } from './ui';
+import { LINK, MobileMeta, PRIMARY_BUTTON, ACTIONS_COL, RowActions, SelectCheckbox, Toolbar, Trunc } from './ui';
 
 const REFRESH_MS = 5000;
 
@@ -68,14 +68,7 @@ function ContainerList({ go }: { go: Go }) {
     <div className="space-y-3">
       <Toolbar>
         {can.admin && <button type="button" className={PRIMARY_BUTTON} onClick={() => go({ form: 'new' })}>{t('docker.form.new')}</button>}
-        <input
-          type="search"
-          aria-label={t('docker.search')}
-          placeholder={t('docker.search')}
-          value={search.text}
-          onChange={e => search.setText(e.target.value)}
-          className={`${INPUT} sm:max-w-xs`}
-        />
+        <SearchBox value={search.q} onApply={search.setQ} label={t('docker.search')} className="sm:!w-auto sm:max-w-xs" />
         <label className="inline-flex items-center gap-2 text-xs text-muted min-h-8">
           <input type="checkbox" role="switch" checked={showStopped} onChange={e => { setShowStopped(e.target.checked); paging.setPage(0); }} />
           {t('docker.showStopped')}

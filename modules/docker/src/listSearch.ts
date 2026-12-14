@@ -1,24 +1,15 @@
-import { useEffect, useRef, useState } from 'react';
 import { useStoredState } from '@qodalis/console-kit';
 
 /**
- * A list's search box for a server-side search: the text is remembered (as the boxes always were) and sent to the server
- * as `q` 300 ms after typing stops; a new `q` goes back to the first page (`paging.setPage(0)` drops `page` from the URL).
+ * A list's search for a server-side search: the applied text is remembered (as the boxes always were) and sent to the
+ * server as `q`; a new `q` goes back to the first page (`paging.setPage(0)` drops `page` from the URL). Used with the
+ * kit's `SearchBox`: `<SearchBox value={search.q} onApply={search.setQ} label=... />`.
  */
 export function useListSearch(storageKey: string, paging: { setPage: (page: number) => void }) {
-  const [text, setText] = useStoredState<string>(storageKey, v => v, () => '');
-  const [applied, setApplied] = useState(text);
-  const back = useRef(paging.setPage);
-  useEffect(() => {
-    back.current = paging.setPage;
-  });
-  useEffect(() => {
-    if (text === applied) return;
-    const timer = setTimeout(() => {
-      setApplied(text);
-      back.current(0);
-    }, 300);
-    return () => clearTimeout(timer);
-  }, [text, applied]);
-  return { text, setText, q: applied.trim() };
+  const [q, store] = useStoredState<string>(storageKey, v => v, () => '');
+  const setQ = (value: string) => {
+    store(value);
+    paging.setPage(0);
+  };
+  return { q: q.trim(), setQ };
 }

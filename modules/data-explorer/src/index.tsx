@@ -1,6 +1,7 @@
 import './styles.css';
 import { Suspense, lazy, useEffect, useMemo, useState, type KeyboardEvent, type ReactNode } from 'react';
 import {
+  SearchBox,
   Badge, ErrorBoundary, ErrorState, PageHeader, Pagination, Select, Skeleton, SkeletonGroup, SkeletonList, Spinner, defineExtension, pageSlice,
   useAsync, useClampPage, useConsole, useQueryPaging, useQueryParams, serverPluginMarketplaceHref, useTranslations,
 } from '@qodalis/console-kit';
@@ -65,32 +66,6 @@ function ExplorerSkeleton({ label }: { label: string }) {
   );
 }
 
-/** A filter box that applies its text 300 ms after typing stops. */
-function FilterBox({ value, onApply, label }: { value: string; onApply: (value: string) => void; label: string }) {
-  const [text, setText] = useState(value);
-  const [seen, setSeen] = useState(value);
-  if (seen !== value) {
-    setSeen(value);
-    setText(value);
-  }
-  useEffect(() => {
-    if (text === value) return;
-    const timer = setTimeout(() => onApply(text), 300);
-    return () => clearTimeout(timer);
-  }, [text, value, onApply]);
-  return (
-    <input
-      type="search"
-      aria-label={label}
-      placeholder={label}
-      value={text}
-      onChange={e => setText(e.target.value)}
-      autoComplete="off"
-      className="w-full mb-2 px-2 py-1 text-xs bg-control border border-border rounded-lg text-text placeholder:text-subtle focus:outline-none focus:border-primary/50"
-    />
-  );
-}
-
 /**
  * The source's tables, one page at a time from the server (`?schemapage=`, `?schemasize=`), with a box that filters on the
  * table name (`?schemaq=`); each table brings its columns.
@@ -115,7 +90,7 @@ function SchemaPanel({ source, language, dialect, onPick }: { source: string; la
   );
   useClampPage(paging, page.data?.total);
 
-  const filter = <FilterBox value={q} onApply={applyQ} label={t('dataExplorer.filterTables')} />;
+  const filter = <SearchBox value={q} onApply={applyQ} label={t('dataExplorer.filterTables')} className="sm:!w-full mb-2" inputClassName="!py-1 !text-xs" />;
   if (page.error) return <ErrorState compact title={t('dataExplorer.schemaError', { message: page.error })} onRetry={page.refetch} />;
   if (page.loading && !page.data) return <SkeletonList items={5} label={t('dataExplorer.schemaLoading')} />;
   if (!page.data) return <div className="text-xs text-subtle">{t('dataExplorer.schemaUnsupported')}</div>;

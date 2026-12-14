@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import {
+  SearchBox,
   Badge, ButtonGroup, ChipList, ConfirmDialog, DataTable, EmptyState, ErrorState, PageHeader, Pagination, RevokeIcon, SkeletonTable, Tooltip, useApi, useAsync, useClampPage, useConsole, useQueryPaging, useQueryParams,
 } from '@qodalis/console-kit';
 import NewTokenModal from './NewTokenModal';
@@ -8,24 +9,7 @@ import { useI18n } from './i18n';
 import { errorMessage, isLinkedTerminal, linkedClient, tokenState } from './tokenInfo';
 
 const BUTTON = 'px-3 py-1.5 text-xs bg-control hover:bg-control-hover text-text rounded-lg transition-colors disabled:opacity-40';
-const INPUT = 'w-full px-3 py-2 text-sm bg-control border border-border rounded-lg text-text placeholder:text-subtle focus:outline-none focus:border-primary/50';
 const PRIMARY_BUTTON = 'px-3 py-1.5 text-xs font-medium bg-primary hover:bg-primary-hover text-on-primary rounded-lg transition-colors';
-
-/** A search box that applies its text to the page's query 300 ms after typing stops. */
-function SearchBox({ value, onApply, label }: { value: string; onApply: (value: string) => void; label: string }) {
-  const [text, setText] = useState(value);
-  const [seen, setSeen] = useState(value);
-  if (seen !== value) {
-    setSeen(value);
-    setText(value);
-  }
-  useEffect(() => {
-    if (text === value) return;
-    const timer = setTimeout(() => onApply(text), 300);
-    return () => clearTimeout(timer);
-  }, [text, value, onApply]);
-  return <input type="search" value={text} onChange={e => setText(e.target.value)} placeholder={label} aria-label={label} className={`${INPUT} max-w-xs`} autoComplete="off" />;
-}
 
 /** API tokens of the signed-in user (or of everyone): terminals linked to the server, MCP clients, CI, scripts. */
 export default function TokensPage() {
@@ -215,7 +199,7 @@ export default function TokensPage() {
         subtitle={data ? t('tokens.subtitle', { count: total }) + (linked ? ` · ${t('tokens.linkedCount', { count: linked })}` : '') : t('tokens.loadingPage')}
         actions={
           <>
-            <SearchBox value={query} onApply={v => setQuery(v.trim())} label={t('tokens.search')} />
+            <SearchBox value={query} onApply={v => setQuery(v.trim())} label={t('tokens.search')} className="sm:!w-auto max-w-xs" />
             {canReadAll && (
               <label className="inline-flex items-center gap-2 text-xs text-muted">
                 <input type="checkbox" checked={all} onChange={e => setAll(e.target.checked)} className="accent-primary" />

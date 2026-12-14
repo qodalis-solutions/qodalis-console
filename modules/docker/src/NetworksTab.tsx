@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { Badge, DataTable, EmptyState, ErrorState, FormField, Modal, Pagination, SkeletonTable, SubmitButton, required, useAsync, useClampPage, useConfirm, useConsole, useForm, useQueryPaging } from '@qodalis/console-kit';
+import { Badge, SearchBox, DataTable, EmptyState, ErrorState, FormField, Modal, Pagination, SkeletonTable, SubmitButton, required, useAsync, useClampPage, useConfirm, useConsole, useForm, useQueryPaging } from '@qodalis/console-kit';
 import { createNetwork, getNetworks, pruneNetworks, removeNetwork, type Network } from './api';
 import { useAction, useApi, useDocker, type Go } from './DockerContext';
 import { NONE } from './format';
@@ -69,7 +69,7 @@ export default function NetworksTab({ go }: { go?: Go }) {
     <div className="space-y-3 min-w-0">
       <Toolbar>
         {can.admin && <button type="button" className={PRIMARY_BUTTON} onClick={() => setCreating(true)}>{t('docker.createNetwork')}</button>}
-        <input type="search" aria-label={t('docker.lst.searchNetworks')} placeholder={t('docker.lst.searchNetworks')} value={search.text} onChange={e => search.setText(e.target.value)} className={`${INPUT} sm:max-w-xs`} autoComplete="off" spellCheck={false} />
+        <SearchBox value={search.q} onApply={search.setQ} label={t('docker.lst.searchNetworks')} className="sm:!w-auto sm:max-w-xs" />
         {can.admin && <button type="button" className={`${BUTTON} ml-auto`} disabled={busy !== null} onClick={prune}>{t('docker.pruneNetworks')}</button>}
       </Toolbar>
       {selected && <NetworkDetail key={selected} id={selected} go={go} onClose={() => setSelected(null)} onChanged={list.refresh} />}

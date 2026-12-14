@@ -1,6 +1,7 @@
 import './styles.css';
 import { useCallback, useEffect, useRef, useState, type ReactNode } from 'react';
 import {
+  SearchBox,
   ApiError,
   Badge,
   ChartCard,
@@ -140,32 +141,6 @@ function useLoader<V>(key: string | null, load: (api: ExtensionApi) => Promise<V
 /** Loads the answer of `GET url`, as `useLoader`. */
 function useLoad<V>(url: string | null) {
   return useLoader<V>(url, (api) => api.get<V>(url!));
-}
-
-/** A search box that applies its text 300 ms after typing stops. */
-function SearchBox({ value, onApply, label }: { value: string; onApply: (value: string) => void; label: string }) {
-  const [text, setText] = useState(value);
-  const [seen, setSeen] = useState(value);
-  if (seen !== value) {
-    setSeen(value);
-    setText(value);
-  }
-  useEffect(() => {
-    if (text === value) return;
-    const timer = setTimeout(() => onApply(text), 300);
-    return () => clearTimeout(timer);
-  }, [text, value, onApply]);
-  return (
-    <input
-      type="search"
-      aria-label={label}
-      placeholder={label}
-      value={text}
-      onChange={(e) => setText(e.target.value)}
-      autoComplete="off"
-      className="w-full sm:w-56 px-3 py-1.5 text-xs bg-control border border-border rounded-lg text-text placeholder-subtle focus:outline-none focus:border-primary/50"
-    />
-  );
 }
 
 function Failure({ error, onRetry }: { error: string; onRetry: () => void }) {
@@ -715,7 +690,7 @@ function Database({ name, tab }: { name: string; tab: Tab }) {
           ) : (
             <div className={migrations.loading ? 'opacity-60 transition-opacity' : 'transition-opacity'} aria-busy={migrations.loading}>
             <div className="flex flex-wrap items-center gap-2 mb-3">
-              <SearchBox value={q} onApply={(value) => filter({ q: value })} label={t('databases.search')} />
+              <SearchBox value={q} onApply={(value) => filter({ q: value })} label={t('databases.search')} inputClassName="!text-xs" />
               <Select
                 label={t('databases.status')}
                 placeholder={t('databases.status')}

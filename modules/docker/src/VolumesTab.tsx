@@ -1,5 +1,5 @@
 import { useCallback, useState } from 'react';
-import { Badge, DataTable, EmptyState, ErrorState, FormField, Modal, Pagination, SkeletonTable, SubmitButton, formatBytes, required, useAsync, useClampPage, useConfirm, useConsole, useForm, useQueryPaging } from '@qodalis/console-kit';
+import { Badge, SearchBox, DataTable, EmptyState, ErrorState, FormField, Modal, Pagination, SkeletonTable, SubmitButton, formatBytes, required, useAsync, useClampPage, useConfirm, useConsole, useForm, useQueryPaging } from '@qodalis/console-kit';
 import { createVolume, getVolumes, pruneVolumes, removeVolume, type Volume } from './api';
 import { useAction, useApi, useDocker, type Go } from './DockerContext';
 import { NONE } from './format';
@@ -70,7 +70,7 @@ export default function VolumesTab({ go }: { go?: Go }) {
     <div className="space-y-3 min-w-0">
       <Toolbar>
         {can.admin && <button type="button" className={PRIMARY_BUTTON} onClick={() => setCreating(true)}>{t('docker.createVolume')}</button>}
-        <input type="search" aria-label={t('docker.lst.searchVolumes')} placeholder={t('docker.lst.searchVolumes')} value={search.text} onChange={e => search.setText(e.target.value)} className={`${INPUT} sm:max-w-xs`} autoComplete="off" spellCheck={false} />
+        <SearchBox value={search.q} onApply={search.setQ} label={t('docker.lst.searchVolumes')} className="sm:!w-auto sm:max-w-xs" />
         {can.admin && <button type="button" className={`${BUTTON} ml-auto`} disabled={busy !== null} onClick={prune}>{t('docker.pruneVolumes')}</button>}
       </Toolbar>
       {selected && <VolumeDetail key={selected} name={selected} go={go} onClose={() => setSelected(null)} onUsedBy={onUsedBy} />}

@@ -1,11 +1,11 @@
 import { useState } from 'react';
 import {
+  SearchBox,
   Badge, ButtonGroup, ConfirmDialog, DataTable, Pagination, RevokeIcon, useApi, useAsync, useClampPage, useConsole, useLiveReload, useQueryPaging, useQueryParams,
   ErrorState, SkeletonTable,
 } from '@qodalis/console-kit';
 import { errorMessage, getSessionsPage, revokeSession, type Session } from './api';
 import { useI18n } from './i18n';
-import SearchBox from './SearchBox';
 import { useGo } from './useGo';
 import { BUTTON, NOTICE } from './ui';
 
@@ -126,7 +126,7 @@ export default function SessionsTab() {
   return (
     <div className="space-y-4">
       <div className="flex flex-wrap items-center gap-2">
-        <SearchBox value={query} onApply={v => go({ q: v.trim() || undefined })} label={t('users.searchSessions')} />
+        <SearchBox value={query} onApply={v => go({ q: v.trim() || undefined })} label={t('users.searchSessions')} className="sm:!w-auto max-w-xs" />
         <span className="text-xs text-subtle">{data ? t('users.sessionCount', { count: data.total }) : ''}</span>
         <span className="flex-1" />
         <button onClick={refetch} className={BUTTON}>{t('users.refresh')}</button>
