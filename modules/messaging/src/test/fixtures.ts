@@ -42,6 +42,8 @@ export interface Calls { method: string; path: string; body?: Record<string, unk
 export interface Options {
   messages?: Message[];
   /** Answer for PUT /templates/... */
+  /** Ids a test send answers with (a push or chat test split per recipient). */
+  testIds?: string[];
   onSaveTemplate?: (body: Record<string, unknown>) => Response;
 }
 
@@ -75,12 +77,12 @@ export function messagingServer(options: Options = {}) {
     if (route === '/templates' && method === 'GET') return json({ items: templates });
     if (route === '/templates/preview') {
       const source = (body?.source ?? {}) as { subject?: string; text?: string; html?: string };
-      if ((source.text ?? '').includes('{{#if') && !(source.text ?? '').includes('{{/if}}')) return json({ error: 'Unclosed {{#if}}', position: (source.text ?? '').indexOf('{{#if'), line: (source.text ?? '').slice(0, (source.text ?? '').indexOf('{{#if')).split('\n').length, column: (source.text ?? '').slice(0, (source.text ?? '').indexOf('{{#if')).split('\n').pop()!.length + 1 }, 400);
+      if ((source.text ?? '').includes('{{#if') && !(source.text ?? '').includes('{{/if}}')) return json({ error: 'Unclosed {{#if}}', field: 'text', position: (source.text ?? '').indexOf('{{#if'), line: (source.text ?? '').slice(0, (source.text ?? '').indexOf('{{#if')).split('\n').length, column: (source.text ?? '').slice(0, (source.text ?? '').indexOf('{{#if')).split('\n').pop()!.length + 1 }, 400);
       const data = (body?.data ?? {}) as Record<string, string>;
       const render = (s?: string) => (s ?? '').replace(/\{\{\s*(\w+)\s*\}\}/g, (_m, k: string) => String(data[k] ?? ''));
       return json({ subject: render(source.subject), text: render(source.text), html: render(source.html) || null });
     }
-    if (route === '/templates/test') return json({ id: 'test-1' });
+    if (route === '/templates/test') return json(options.testIds ? { id: options.testIds[0], ids: options.testIds } : { id: 'test-1' });
     const tpl = route.match(/^\/templates\/([^/]+)\/([^/]+)\/([^/]+)$/);
     if (tpl) {
       const found = templates.find(t => t.key === decodeURIComponent(tpl[1]) && t.channel === tpl[2] && t.language === tpl[3]);
@@ -92,7 +94,7 @@ export function messagingServer(options: Options = {}) {
     if (route === '/providers' && method === 'GET') return json({ items: providers });
     if (route === '/providers' && method === 'POST') return json({ ...body, settings: {} }, 201);
     const prov = route.match(/^\/providers\/([^/]+)(\/test)?$/);
-    if (prov?.[2]) return json({ ok: prov[1] !== 'smtp', message: 'connection refused' });
+    if (prov?.[2]) return json({ ok: prov[1] !== 'smtp', ...(prov[1] === 'smtp' ? { error: 'connection refused' } : {}) });
     if (prov && method === 'PUT') {
       providers = providers.map(p => (p.id === prov[1] ? { ...p, ...(body as object) } as Provider : p));
       return json({});
