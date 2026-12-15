@@ -322,6 +322,19 @@ export function getJobRuns(params: JobRunsParams = {}): Promise<JobRunsResponse>
 /** One page of runs; `paged` is false when the server does not page them (the page was asked for by limit and offset). */
 export interface JobRunsPage extends PagedAnswer<JobRunDto> {
   paged: boolean;
+  /** Runs per run status for the same filters without the status one (`{ completed: 3, failed: 1 }`), when the server counts them. */
+  byStatus?: Record<string, number>;
+}
+
+/** The `byStatus` of an answer: numeric values only; undefined when there is none. */
+function readByStatus(answer: unknown): Record<string, number> | undefined {
+  const raw = (answer as { byStatus?: unknown } | null)?.byStatus;
+  if (!raw || typeof raw !== 'object' || Array.isArray(raw)) return undefined;
+  const counts: Record<string, number> = {};
+  for (const [key, value] of Object.entries(raw)) {
+    if (typeof value === 'number' && Number.isFinite(value) && value >= 0) counts[key] = value;
+  }
+  return Object.keys(counts).length > 0 ? counts : undefined;
 }
 
 /**
@@ -339,7 +352,8 @@ export async function getJobRunsPage(params: Omit<JobRunsParams, 'limit' | 'offs
     if (!(old && typeof old.limit === 'number')) {
       const paged = isPaged(answer);
       if (paged || Array.isArray(answer) || Array.isArray((answer as { items?: unknown } | null)?.items)) {
-        return { ...pageOrSlice<JobRunDto>(answer, page, size, (a: { items?: JobRunDto[] } | null) => a?.items ?? []), paged };
+        const byStatus = paged ? readByStatus(answer) : undefined;
+        return { ...pageOrSlice<JobRunDto>(answer, page, size, (a: { items?: JobRunDto[] } | null) => a?.items ?? []), paged, ...(byStatus ? { byStatus } : {}) };
       }
       throw new ApiError(404, 'Not a run list');
     }

@@ -9,12 +9,24 @@ export type RunsPageState =
   | { state: 'loading' }
   | { state: 'error'; message: string }
   /** `paged`: the server pages the runs itself (`page`/`size`); false when it was asked by limit and offset. */
-  | { state: 'ready'; items: JobRunDto[]; total: number; paged: boolean };
+  | { state: 'ready'; items: JobRunDto[]; total: number; paged: boolean; byStatus?: Record<string, number> };
 
 /** The runs between these times (ms since the epoch; the end is exclusive): a picked column of the chart. */
 export interface RunWindow {
   start: number;
   end: number;
+}
+
+/** The request of the run list: the tab's query with `since` (the range) or the picked window's `since` and `until`. */
+export function runsRequest(query: Omit<JobRunsParams, 'since' | 'until' | 'limit' | 'offset'>, range: RunRange, span: RunWindow | null = null): JobRunsParams {
+  const params: JobRunsParams = { ...query };
+  if (span) {
+    params.since = new Date(span.start).toISOString();
+    params.until = new Date(span.end).toISOString();
+  } else {
+    params.since = rangeSince(range, Date.now());
+  }
+  return params;
 }
 
 /**
@@ -38,16 +50,10 @@ export function useRunsPage(query: Omit<JobRunsParams, 'since' | 'until' | 'limi
     }
     setResult(prev => (prev.state === 'ready' ? prev : { state: 'loading' }));
     try {
-      const params: JobRunsParams = { ...JSON.parse(key) };
-      if (windowStart !== null && windowEnd !== null) {
-        params.since = new Date(windowStart).toISOString();
-        params.until = new Date(windowEnd).toISOString();
-      } else {
-        params.since = rangeSince(range, Date.now());
-      }
+      const params = runsRequest(JSON.parse(key), range, windowStart !== null && windowEnd !== null ? { start: windowStart, end: windowEnd } : null);
       const answer = await getJobRunsPage(params, page + 1, pageSize, legacy.current);
       legacy.current = !answer.paged;
-      if (current === request.current) setResult({ state: 'ready', items: answer.items, total: answer.total, paged: answer.paged });
+      if (current === request.current) setResult({ state: 'ready', items: answer.items, total: answer.total, paged: answer.paged, ...(answer.byStatus ? { byStatus: answer.byStatus } : {}) });
     } catch (err) {
       if (current === request.current) setResult({ state: 'error', message: err instanceof Error ? err.message : String(err) });
     }

@@ -34,20 +34,30 @@ interface Opts {
   execs?: Record<string, unknown>[];
   /** Answer the executions the old way (`{ items, total, limit, offset }`, `page` ignored). */
   oldExecs?: boolean;
+  /** Leave `byStatus` out of the paged executions (a server that does not count them yet). */
+  noByStatus?: boolean;
   /** Answer `/jobs/facets` with this error status (500, 401...) until `state.facetsStatus` is cleared. */
   facetsStatus?: number;
 }
 
 /** A server that pages like the Node server does: page and size, q/status/tag/group before paging, by name. */
-function pagingServer({ jobs = [], unpaged = false, noFacets = false, runs = [], lines = [], execs, oldExecs = false, facetsStatus }: Opts = {}) {
+function pagingServer({ jobs = [], unpaged = false, noFacets = false, runs = [], lines = [], execs, oldExecs = false, noByStatus = false, facetsStatus }: Opts = {}) {
   const control = { facetsStatus };
+  const deletedRuns: string[] = [];
+  const failDelete: { at: number | null } = { at: null };
   const harness = createHarness();
   const calls: string[] = [];
-  harness.fetch.mockImplementation(async (path: string) => {
+  harness.fetch.mockImplementation(async (path: string, init?: RequestInit) => {
     calls.push(path);
     const url = new URL(path, 'http://x');
     harness.requests.push(url.pathname);
     const q = url.searchParams;
+    if (init?.method === 'DELETE' && /\/jobs\/[^/]+\/history\/[^/]+$/.test(url.pathname)) {
+      calls.push(`DELETE ${url.pathname}`);
+      if (failDelete.at !== null && deletedRuns.length >= failDelete.at) return json({ error: 'boom' }, 500);
+      deletedRuns.push(url.pathname.split('/').pop()!);
+      return json({});
+    }
     if (url.pathname === '/api/v1/qcli/jobs/stats') {
       const hour = 3_600_000;
       return json({
@@ -107,16 +117,20 @@ function pagingServer({ jobs = [], unpaged = false, noFacets = false, runs = [],
       const ids = new Set(owners.map(j => j.id));
       const since = q.get('since') ? Date.parse(q.get('since')!) : -Infinity;
       const until = q.get('until') ? Date.parse(q.get('until')!) : Infinity;
-      const found = execs
+      // The counts per status are those of the same filters without the status one
+      const matching = execs
+        .filter(r => !deletedRuns.includes(String(r.id)))
         .filter(r => ids.has(String(r.jobId)))
-        .filter(r => stateFilter || !q.get('status') || r.status === q.get('status'))
         .filter(r => Date.parse(String(r.startedAt)) >= since && Date.parse(String(r.startedAt)) < until);
+      const found = matching.filter(r => stateFilter || !q.get('status') || r.status === q.get('status'));
+      const byStatus: Record<string, number> = {};
+      for (const r of matching) byStatus[String(r.status)] = (byStatus[String(r.status)] ?? 0) + 1;
       if (oldExecs || !q.has('page')) {
         const limit = Number(q.get('limit') ?? 20);
         const offset = Number(q.get('offset') ?? 0);
         return json({ items: found.slice(offset, offset + limit), total: found.length, limit, offset });
       }
-      return json(pageOf(found, q));
+      return json(noByStatus ? pageOf(found, q) : { ...pageOf(found, q), byStatus });
     }
     if (/^\/api\/v1\/qcli\/jobs\/[^/]+$/.test(url.pathname) && jobs.some(j => url.pathname.endsWith(`/${j.id}`))) {
       return json(jobs.find(j => url.pathname.endsWith(`/${j.id}`)));
@@ -137,7 +151,7 @@ function pagingServer({ jobs = [], unpaged = false, noFacets = false, runs = [],
   const tableCalls = () => jobsCalls().filter(p => p.get('size') !== '100' && p.get('size') !== '1');
   const facetCalls = () => calls.filter(c => c.startsWith('/api/v1/qcli/jobs/facets')).map(c => new URLSearchParams(c.split('?')[1] ?? ''));
   const fullLoads = () => jobsCalls().filter(p => p.get('size') === '100');
-  return { harness, calls, jobsCalls, tableCalls, facetCalls, fullLoads, state: control };
+  return { harness, calls, jobsCalls, tableCalls, facetCalls, fullLoads, state: control, deletedRuns, failDelete };
 }
 
 let current: ReturnType<typeof createHarness> | undefined;
@@ -503,6 +517,93 @@ describe('recent runs tab paging', () => {
   });
 });
 
+describe('recent runs tab: delete listed and result counts', () => {
+  const jobs = many(3);
+  const run = (i: number, status: string) => ({
+    id: `x${i}`, jobId: `job-${(i % 3) + 1}`, jobName: `Job 0${(i % 3) + 1}`, status,
+    startedAt: new Date(Date.now() - (i + 1) * 1000).toISOString(), completedAt: null, duration: 5, error: null, logCount: 0,
+  });
+  const execs = Array.from({ length: 250 }, (_, i) => run(i, 'completed'));
+  const deleteCalls = (server: ReturnType<typeof pagingServer>) => server.calls.filter(c => c.startsWith('DELETE '));
+  const collect = (server: ReturnType<typeof pagingServer>) =>
+    server.calls.filter(c => c.startsWith('/api/v1/qcli/jobs/executions?') && c.includes('size=100')).map(c => new URLSearchParams(c.split('?')[1]));
+  const deleteButton = () => screen.findByRole('button', { name: /Delete listed runs \(/ });
+
+  it('deletes every matching run across pages after a confirmation with the total', async () => {
+    const server = pagingServer({ jobs, execs });
+    await open(server, '/?tab=runs&q=job&result=succeeded');
+    const button = await deleteButton();
+    expect(button.textContent).toContain('(250)');
+    fireEvent.click(button);
+    const dialog = await screen.findByRole('dialog', { name: 'Delete runs?' });
+    expect(within(dialog).getByText('Delete the listed runs and their logs? (250)')).toBeTruthy();
+    expect(deleteCalls(server)).toHaveLength(0);
+    fireEvent.click(within(dialog).getByRole('button', { name: /Delete listed runs/ }));
+    await waitFor(() => expect(deleteCalls(server)).toHaveLength(250), { timeout: 5000 });
+    // The matching runs were paged through with the tab's filters, 100 at a time
+    const pages = collect(server);
+    expect(pages.slice(0, 3).map(p => p.get('page'))).toEqual(['1', '2', '3']);
+    expect(pages[0].get('search') ?? pages[0].get('q')).toBe('job');
+    expect(pages[0].get('status')).toBe('completed');
+    expect(new Set(deleteCalls(server)).size).toBe(250);
+    expect(server.deletedRuns).toHaveLength(250);
+  });
+
+  it('deletes nothing when the confirmation is cancelled', async () => {
+    const server = pagingServer({ jobs, execs });
+    await open(server, '/?tab=runs&q=job&result=succeeded');
+    fireEvent.click(await deleteButton());
+    const dialog = await screen.findByRole('dialog', { name: 'Delete runs?' });
+    fireEvent.click(within(dialog).getByRole('button', { name: 'Cancel' }));
+    await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull());
+    expect(deleteCalls(server)).toHaveLength(0);
+    expect(collect(server)).toHaveLength(0);
+  });
+
+  it('reports a failure part-way and stops', async () => {
+    const server = pagingServer({ jobs, execs });
+    server.failDelete.at = 130;
+    await open(server, '/?tab=runs&q=job&result=succeeded');
+    fireEvent.click(await deleteButton());
+    const dialog = await screen.findByRole('dialog', { name: 'Delete runs?' });
+    fireEvent.click(within(dialog).getByRole('button', { name: /Delete listed runs/ }));
+    await waitFor(() => expect(server.deletedRuns).toHaveLength(130), { timeout: 5000 });
+    expect(await screen.findByText(/boom/)).toBeTruthy();
+    expect(screen.getByText('Runs deleted: 130')).toBeTruthy();
+    expect(deleteCalls(server)).toHaveLength(131);
+  });
+
+  it('shows the count of every result from the server\'s byStatus', async () => {
+    const mixed = [...Array.from({ length: 30 }, (_, i) => run(i, 'completed')), ...Array.from({ length: 5 }, (_, i) => run(100 + i, 'failed')),
+      ...Array.from({ length: 3 }, (_, i) => run(200 + i, 'timed_out')), ...Array.from({ length: 2 }, (_, i) => run(300 + i, 'cancelled'))];
+    const server = pagingServer({ jobs, execs: mixed });
+    await open(server, '/?tab=runs&q=job');
+    const group = (await screen.findByRole('button', { name: /^Succeeded/ })).parentElement!;
+    await waitFor(() => expect(within(group).getByRole('button', { name: /^All 40$/ })).toBeTruthy());
+    expect(within(group).getByRole('button', { name: /^Succeeded 30$/ })).toBeTruthy();
+    // Failed adds up every status the UI reads as a failure
+    expect(within(group).getByRole('button', { name: /^Failed 8$/ })).toBeTruthy();
+    expect(within(group).getByRole('button', { name: /^Cancelled 2$/ })).toBeTruthy();
+    expect(within(group).getByRole('button', { name: /^Running 0$/ })).toBeTruthy();
+    // Picking a result keeps the counts of the others
+    fireEvent.click(within(group).getByRole('button', { name: /^Succeeded/ }));
+    await waitFor(() => expect(server.harness.path).toContain('result=succeeded'));
+    await waitFor(() => expect(pagedFor(server).pop()!.get('status')).toBe('completed'));
+    expect(within(screen.getByRole('button', { name: /^Succeeded/ }).parentElement!).getByRole('button', { name: /^Failed 8$/ })).toBeTruthy();
+  });
+
+  it('shows no counts with filters set when the server sends no byStatus', async () => {
+    const server = pagingServer({ jobs, execs: execs.slice(0, 30), noByStatus: true });
+    await open(server, '/?tab=runs&q=job');
+    const group = (await screen.findByRole('button', { name: /^Succeeded/ })).parentElement!;
+    await screen.findByText('1–20 of 30');
+    expect(within(group).getByRole('button', { name: /^Succeeded$/ })).toBeTruthy();
+  });
+});
+
+const pagedFor = (server: ReturnType<typeof pagingServer>) =>
+  server.calls.filter(c => c.startsWith('/api/v1/qcli/jobs/executions?') && c.includes('page=')).map(c => new URLSearchParams(c.split('?')[1]));
+
 describe('job runs page api', () => {
   const page = (rows: number) => Array.from({ length: rows }, (_, i) => ({ id: `r${i}`, jobId: 'a', jobName: 'A', status: 'completed', startedAt: '2026-12-15T10:00:00Z' }));
   const answering = (answer: (query: URLSearchParams) => unknown) => {
@@ -527,6 +628,13 @@ describe('job runs page api', () => {
     await getJobRunsPage({}, 1, 20, true);
     expect(calls).toHaveLength(3);
     expect(calls[2].has('page')).toBe(false);
+  });
+
+  it('reads byStatus defensively: numbers only', async () => {
+    answering(() => ({ items: page(1), total: 5, byStatus: { completed: 3, failed: 'x', cancelled: null, running: 2 } }));
+    expect((await getJobRunsPage({}, 1, 20)).byStatus).toEqual({ completed: 3, running: 2 });
+    answering(() => ({ items: page(1), total: 5 }));
+    expect((await getJobRunsPage({}, 1, 20)).byStatus).toBeUndefined();
   });
 
   it('cuts an answer without a total to the page', async () => {
