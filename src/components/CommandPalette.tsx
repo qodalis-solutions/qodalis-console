@@ -67,7 +67,7 @@ export default function CommandPalette() {
   // What modules are asked to search for: the text once typing paused (empty while the palette is closed)
   const [settledQuery, setSettledQuery] = useState('');
   useEffect(() => {
-    if (!open) { setSettledQuery(''); return; }
+    if (!open) return;
     const timer = setTimeout(() => setSettledQuery(query.trim()), 250);
     return () => clearTimeout(timer);
   }, [open, query]);
@@ -76,6 +76,7 @@ export default function CommandPalette() {
 
   const show = () => {
     setQuery('');
+    setSettledQuery('');
     setActive(0);
     setOpen(true);
   };
@@ -85,7 +86,7 @@ export default function CommandPalette() {
       if ((e.metaKey || e.ctrlKey) && !e.altKey && e.key.toLowerCase() === 'k') {
         e.preventDefault();
         setOpen(wasOpen => {
-          if (!wasOpen) { setQuery(''); setActive(0); }
+          if (!wasOpen) { setQuery(''); setSettledQuery(''); setActive(0); }
           return !wasOpen;
         });
       }
