@@ -5,7 +5,7 @@ import { act, cleanup, fireEvent, screen, waitFor, within } from '@testing-libra
 import type { ConsoleExtension } from '@qodalis/console-kit';
 import extension from './index';
 import { createHarness, json } from './testHarness';
-import { getAllJobs, getJobsPage } from './api';
+import { getAllJobs, getJobRunsPage, getJobsPage } from './api';
 import { bindFetch } from './client';
 import { resetJobFilterSupport } from './useJobFilterSupport';
 
@@ -30,12 +30,16 @@ interface Opts {
   noFacets?: boolean;
   runs?: Record<string, unknown>[];
   lines?: Record<string, unknown>[];
+  /** The runs across jobs (`/jobs/executions`), newest first, with `jobId` and `jobName`. */
+  execs?: Record<string, unknown>[];
+  /** Answer the executions the old way (`{ items, total, limit, offset }`, `page` ignored). */
+  oldExecs?: boolean;
   /** Answer `/jobs/facets` with this error status (500, 401...) until `state.facetsStatus` is cleared. */
   facetsStatus?: number;
 }
 
 /** A server that pages like the Node server does: page and size, q/status/tag/group before paging, by name. */
-function pagingServer({ jobs = [], unpaged = false, noFacets = false, runs = [], lines = [], facetsStatus }: Opts = {}) {
+function pagingServer({ jobs = [], unpaged = false, noFacets = false, runs = [], lines = [], execs, oldExecs = false, facetsStatus }: Opts = {}) {
   const control = { facetsStatus };
   const harness = createHarness();
   const calls: string[] = [];
@@ -88,6 +92,34 @@ function pagingServer({ jobs = [], unpaged = false, noFacets = false, runs = [],
         .filter(j => tags.every(tag => j.tags.includes(tag)))
         .sort((a, b) => a.name.localeCompare(b.name));
       return json(pageOf(found, q));
+    }
+    if (url.pathname === '/api/v1/qcli/jobs/executions' && execs) {
+      // Like the Node server: `status` is a job state or a run status; search/q, group and tag pick jobs; since is inclusive, until exclusive
+      const needle = (q.get('q') ?? q.get('search') ?? '').toLowerCase();
+      const wanted = q.get('job')?.split(',');
+      const stateFilter = ['active', 'paused', 'stopped', 'failing'].includes(q.get('status') ?? '') ? q.get('status') : null;
+      const owners = jobs
+        .filter(j => !wanted || wanted.includes(j.id))
+        .filter(j => !needle || [j.id, j.name, j.group].some(v => v.toLowerCase().includes(needle)))
+        .filter(j => !q.get('group') || j.group === q.get('group'))
+        .filter(j => q.getAll('tag').every(tag => j.tags.includes(tag)))
+        .filter(j => !stateFilter || j.status === stateFilter);
+      const ids = new Set(owners.map(j => j.id));
+      const since = q.get('since') ? Date.parse(q.get('since')!) : -Infinity;
+      const until = q.get('until') ? Date.parse(q.get('until')!) : Infinity;
+      const found = execs
+        .filter(r => ids.has(String(r.jobId)))
+        .filter(r => stateFilter || !q.get('status') || r.status === q.get('status'))
+        .filter(r => Date.parse(String(r.startedAt)) >= since && Date.parse(String(r.startedAt)) < until);
+      if (oldExecs || !q.has('page')) {
+        const limit = Number(q.get('limit') ?? 20);
+        const offset = Number(q.get('offset') ?? 0);
+        return json({ items: found.slice(offset, offset + limit), total: found.length, limit, offset });
+      }
+      return json(pageOf(found, q));
+    }
+    if (/^\/api\/v1\/qcli\/jobs\/[^/]+$/.test(url.pathname) && jobs.some(j => url.pathname.endsWith(`/${j.id}`))) {
+      return json(jobs.find(j => url.pathname.endsWith(`/${j.id}`)));
     }
     if (url.pathname === '/api/v1/qcli/jobs/job-1') return json(job(1));
     if (url.pathname === '/api/v1/qcli/jobs/job-1/history') {
@@ -277,8 +309,8 @@ describe('jobs facets', () => {
     expect(server.fullLoads()).toHaveLength(0);
   });
 
-  it('loads every job for the runs view, which filters and acts per job', async () => {
-    const server = pagingServer({ jobs });
+  it('loads every job for the runs view of a server that does not page the runs', async () => {
+    const server = pagingServer({ jobs, execs: [], oldExecs: true });
     await open(server, '/?tab=runs');
     await waitFor(() => expect(server.fullLoads().length).toBeGreaterThan(0));
   });
@@ -364,5 +396,142 @@ describe('job runs and logs paging', () => {
     fireEvent.click(screen.getAllByRole('button', { name: 'Next' })[1]);
     expect(await screen.findByText(/log line 20\b/)).toBeTruthy();
     expect(logCalls().pop()).toMatch(/history\/r0\?page=2&size=20$/);
+  });
+});
+
+describe('recent runs tab paging', () => {
+  const jobs = many(3);
+  const minute = 60_000;
+  const execs = Array.from({ length: 45 }, (_, i) => ({
+    id: `x${i}`, jobId: `job-${(i % 3) + 1}`, jobName: `Job 0${(i % 3) + 1}`, status: i < 4 ? 'failed' : 'completed',
+    startedAt: new Date(Date.now() - (i + 1) * minute).toISOString(), completedAt: null, duration: 5, error: i < 4 ? `boom ${i}` : null, logCount: 0,
+  }));
+  /** The paged requests for the run list (the chart's recent runs are asked for by limit and offset). */
+  const pagedRuns = (server: ReturnType<typeof pagingServer>) =>
+    server.calls.filter(c => c.startsWith('/api/v1/qcli/jobs/executions?') && c.includes('page=')).map(c => new URLSearchParams(c.split('?')[1]));
+  const jobFetches = (server: ReturnType<typeof pagingServer>, id: string) => server.calls.filter(c => c === `/api/v1/qcli/jobs/${id}`);
+
+  it('asks for page 1 of 20, pages in the URL and never loads every job', async () => {
+    const server = pagingServer({ jobs, execs });
+    await open(server, '/?tab=runs');
+    expect(await screen.findByText('1–20 of 45')).toBeTruthy();
+    const first = pagedRuns(server)[0];
+    expect([first.get('page'), first.get('size')]).toEqual(['1', '20']);
+    expect(first.get('since')).toBeTruthy();
+    // The job's name comes from the run itself
+    expect(screen.getAllByText('Job 01').length).toBeGreaterThan(0);
+
+    fireEvent.click(screen.getByRole('button', { name: 'Next' }));
+    expect(await screen.findByText('21–40 of 45')).toBeTruthy();
+    expect(server.harness.path).toBe('/?tab=runs&runpage=2');
+    expect(pagedRuns(server).pop()!.get('page')).toBe('2');
+
+    fireEvent.click(screen.getByRole('combobox', { name: 'Rows per page' }));
+    fireEvent.click(await screen.findByRole('option', { name: '50' }));
+    await waitFor(() => expect(server.harness.path).toBe('/?tab=runs&runsize=50'));
+    await waitFor(() => expect(pagedRuns(server).pop()!.get('size')).toBe('50'));
+    expect(server.fullLoads()).toHaveLength(0);
+  });
+
+  it('sends the search and the result to the server and starts over from the first page', async () => {
+    const server = pagingServer({ jobs, execs });
+    await open(server, '/?tab=runs&q=job-2&runpage=2');
+    await waitFor(() => expect(pagedRuns(server).some(p => p.get('search') === 'job-2' && p.get('page') === '2')).toBe(true));
+    expect(server.fullLoads()).toHaveLength(0);
+
+    fireEvent.click(await screen.findByRole('button', { name: /Succeeded/ }));
+    await waitFor(() => expect(server.harness.path).toBe('/?tab=runs&q=job-2&result=succeeded'));
+    const last = pagedRuns(server).pop()!;
+    expect([last.get('search'), last.get('status'), last.get('page')]).toEqual(['job-2', 'completed', '1']);
+  });
+
+  it('sends the status, group and tags of the filters to the server', async () => {
+    const server = pagingServer({ jobs, execs });
+    await open(server, '/?tab=runs&status=active&group=mail&tag=bank');
+    await waitFor(() => expect(pagedRuns(server).some(p =>
+      p.get('status') === 'active' && p.get('group') === 'mail' && p.getAll('tag').join() === 'bank')).toBe(true));
+    expect(server.fullLoads()).toHaveLength(0);
+  });
+
+  it('asks for a picked chart column with since and until', async () => {
+    const server = pagingServer({ jobs, execs });
+    const hour = 3_600_000;
+    const start = Math.floor(Date.now() / hour) * hour;
+    await open(server, `/?tab=runs&at=${start}`);
+    await waitFor(() => expect(pagedRuns(server).some(p => p.has('until'))).toBe(true));
+    const windowed = pagedRuns(server).pop()!;
+    expect([Date.parse(windowed.get('since')!), Date.parse(windowed.get('until')!)]).toEqual([start, start + hour]);
+    expect(server.fullLoads()).toHaveLength(0);
+  });
+
+  it('loads every job for the Failed result, which has no run status of its own', async () => {
+    const server = pagingServer({ jobs, execs });
+    await open(server, '/?tab=runs&result=failed');
+    // A failed result has no run status of its own: the runs are paged here with every job loaded
+    await waitFor(() => expect(server.fullLoads().length).toBeGreaterThan(0));
+  });
+
+  it('runs a failed run\'s job again, fetching the job on demand once', async () => {
+    const failed = execs.map((r, i) => ({ ...r, jobId: 'job-1', jobName: 'Job 01', status: i < 4 ? 'failed' : 'completed' }));
+    const server = pagingServer({ jobs, execs: failed });
+    await open(server, '/?tab=runs');
+    expect(await screen.findByText('1–20 of 45')).toBeTruthy();
+    expect(jobFetches(server, 'job-1')).toHaveLength(0);
+    const again = screen.getAllByRole('button', { name: /Run again/ });
+    fireEvent.click(again[0]);
+    await waitFor(() => expect(server.calls.filter(c => c === '/api/v1/qcli/jobs/job-1/trigger')).toHaveLength(1));
+    fireEvent.click(screen.getAllByRole('button', { name: /Run again/ })[1]);
+    await waitFor(() => expect(server.calls.filter(c => c === '/api/v1/qcli/jobs/job-1/trigger')).toHaveLength(2));
+    expect(jobFetches(server, 'job-1')).toHaveLength(1);
+    expect(server.fullLoads()).toHaveLength(0);
+  });
+
+  it('falls back to limit and offset, with every job loaded, on a server that does not page the runs', async () => {
+    const server = pagingServer({ jobs, execs, oldExecs: true });
+    await open(server, '/?tab=runs');
+    expect(await screen.findByText('1–20 of 45')).toBeTruthy();
+    await waitFor(() => expect(server.fullLoads().length).toBeGreaterThan(0));
+    fireEvent.click(screen.getByRole('button', { name: 'Next' }));
+    await waitFor(() => expect(server.calls.some(c => c.startsWith('/api/v1/qcli/jobs/executions?') && c.includes('limit=20') && c.includes('offset=20'))).toBe(true));
+  });
+
+  it('shows no pager when the runs fit on a page', async () => {
+    const server = pagingServer({ jobs, execs: execs.slice(0, 5) });
+    await open(server, '/?tab=runs');
+    expect((await screen.findAllByText('Job 01')).length).toBeGreaterThan(0);
+    expect(screen.queryByRole('button', { name: 'Next' })).toBeNull();
+  });
+});
+
+describe('job runs page api', () => {
+  const page = (rows: number) => Array.from({ length: rows }, (_, i) => ({ id: `r${i}`, jobId: 'a', jobName: 'A', status: 'completed', startedAt: '2026-12-15T10:00:00Z' }));
+  const answering = (answer: (query: URLSearchParams) => unknown) => {
+    const calls: URLSearchParams[] = [];
+    bindFetch(async (path: string) => { const q = new URL(path, 'http://x').searchParams; calls.push(q); return json(answer(q)); });
+    return calls;
+  };
+
+  it('reads a paged answer as it is', async () => {
+    const calls = answering(() => ({ items: page(3), total: 43 }));
+    const result = await getJobRunsPage({ since: 'S', until: 'U' }, 2, 20);
+    expect([result.paged, result.total, result.items.length]).toEqual([true, 43, 3]);
+    expect(Object.fromEntries(calls[0])).toEqual({ since: 'S', until: 'U', page: '2', size: '20' });
+  });
+
+  it('asks again by limit and offset when the server answers the old shape', async () => {
+    const calls = answering(q => (q.has('page') ? { items: page(20), total: 90, limit: 20, offset: 0 } : { items: page(20), total: 90, limit: 20, offset: 40 }));
+    const result = await getJobRunsPage({}, 3, 20);
+    expect(result.paged).toBe(false);
+    expect([calls[1].get('limit'), calls[1].get('offset')]).toEqual(['20', '40']);
+    // Told the server is old, it is not asked for `page` again
+    await getJobRunsPage({}, 1, 20, true);
+    expect(calls).toHaveLength(3);
+    expect(calls[2].has('page')).toBe(false);
+  });
+
+  it('cuts an answer without a total to the page', async () => {
+    answering(() => page(45));
+    const result = await getJobRunsPage({}, 3, 20);
+    expect([result.paged, result.total, result.items.length]).toEqual([false, 45, 5]);
   });
 });

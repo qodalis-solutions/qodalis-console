@@ -22,7 +22,7 @@ import { tagStyle } from '@qodalis/console-kit';
 import { PRUNE_JOB_ID, findPruneJob } from './retention';
 import { JOBS_TABS, activeFilterCount, parseJobsTab, runsPageQuery, statsJobsQuery, wideScreen } from './jobsView';
 import { useRunsPage } from './useRunsPage';
-import { EmptyState, ErrorState, errorText, Skeleton, SkeletonGroup, SkeletonChartCard, SkeletonStatCards, SkeletonTable, usePaging, useQueryPaging, useClampPage, API_PAGE_SIZES, MultiSelect, Select, DeleteIcon, DetailsIcon, RunAgainIcon, useConfirm, clampPage, JOB_STATE_RELOAD_DELAY, useLiveReload, useAsync, useConsole, PageHeader, Badge, DataTable, StatCard, ButtonGroup, Pagination } from '@qodalis/console-kit';
+import { EmptyState, ErrorState, errorText, Skeleton, SkeletonGroup, SkeletonChartCard, SkeletonStatCards, SkeletonTable, useQueryPaging, useClampPage, API_PAGE_SIZES, MultiSelect, Select, DeleteIcon, DetailsIcon, RunAgainIcon, useConfirm, clampPage, JOB_STATE_RELOAD_DELAY, useLiveReload, useAsync, useConsole, PageHeader, Badge, DataTable, StatCard, ButtonGroup, Pagination } from '@qodalis/console-kit';
 import { SearchBox, useStoredState } from '@qodalis/console-kit';
 import type { RunSummary } from './runDetails';
 import { ColumnChart, type Column, ChartCard, ChartLegend, spreadTicks } from '@qodalis/console-kit';
@@ -61,6 +61,8 @@ const OUTCOME_VARIANT: Record<Outcome, 'success' | 'error' | 'neutral' | 'info'>
 
 /** The filters that start the list over from its first page. */
 const FILTER_PARAMS = ['q', 'status', 'group', 'tag'];
+/** The runs tab's own filters and page: a change of any of them starts its list over. */
+const RUNS_RESET_PARAMS = [...FILTER_PARAMS, 'range', 'result', 'at'];
 
 const KEY_SEPARATOR = '\u0000';
 
@@ -116,6 +118,7 @@ export default function JobsPage() {
       if (name === 'range') next.delete('at');
       // A new filter starts the list over
       if (FILTER_PARAMS.includes(name)) next.delete('page');
+      if (RUNS_RESET_PARAMS.includes(name)) next.delete('runpage');
       return next;
     }, { replace: true });
   };
@@ -125,6 +128,7 @@ export default function JobsPage() {
     next.delete('tag');
     picked.forEach(tag => next.append('tag', tag));
     next.delete('page');
+    next.delete('runpage');
     return next;
   }, { replace: true });
   // Open or folded, remembered per viewer; folded by default on small screens
@@ -132,7 +136,7 @@ export default function JobsPage() {
   const filtersSet = !!search || status !== 'all' || !!group || selectedTags.length > 0;
   const clearFilters = () => setParams(prev => {
     const next = new URLSearchParams(prev);
-    [...FILTER_PARAMS, 'page'].forEach(name => next.delete(name));
+    [...FILTER_PARAMS, 'page', 'runpage'].forEach(name => next.delete(name));
     return next;
   }, { replace: true });
 
@@ -175,10 +179,20 @@ export default function JobsPage() {
   const facetsMode = facetsKnown === true;
   const serverFilters = useJobFilterSupportState();
   const [statsFallback, setStatsFallback] = useState(false);
-  // Every job is needed by servers without facets, by the runs view (per-job actions, filters by job) and by the run
-  // numbers counted in the page; otherwise the page, the counts and the choices come from the server's answers
+  // Every job is needed by servers without facets, by the runs view of servers that do not page the runs (per-job
+  // actions, filters by job) and by the run numbers counted in the page; otherwise the page, the counts and the choices come from the server's answers
   // (a failing facets request is an error to show, not a reason to load every job: only a 404/405 sets `facetsKnown` to false)
-  const needFull = facetsKnown !== null && serverFilters !== null && (!facetsMode || tab === 'runs' || !serverFilters || statsFallback);
+  // The runs tab does not need them when the server pages the runs and applies the job filters: the rows carry their job's
+  // name, a job is fetched when an action needs it, and the filters go to the server
+  const [runsLegacy, setRunsLegacy] = useState(false);
+  const pagedRunsQuery = useMemo(
+    () => (serverFilters === true && !runsLegacy
+      ? runsPageQuery({ filters: { search, status, group, tags: [...selectedTags] }, jobIds: [], outcome, windowPicked: windowStart !== null, serverFilters: true, paged: true })
+      : null),
+    [serverFilters, runsLegacy, search, status, group, selectedTags, outcome, windowStart],
+  );
+  const needFull = facetsKnown !== null && serverFilters !== null
+    && (!facetsMode || (tab === 'runs' && pagedRunsQuery === null) || !serverFilters || statsFallback);
   const { data, error: allError, refetch: refetchAll, refresh: refreshAll } = useAsync(
     () => (needFull ? getAllJobs() : Promise.resolve<JobDto[]>([])),
     [needFull],
@@ -278,18 +292,21 @@ export default function JobsPage() {
     return time >= selectedBucket.start && time < selectedBucket.end;
   });
 
-  // The run list is paged too; a new filter or range goes back to its first page
-  const runsPaging = usePaging('qcli_admin_job_runs_page_size', [search, status, group, tagKey, range, outcome ?? '', windowStart ?? ''].join('\n'));
+  // The run list is paged too (`runpage`, `runsize` in the URL; a new filter, range or result drops `runpage`)
+  const runsPaging = useQueryPaging({ prefix: 'run' });
   // The server pages the run list when it can answer the view's query; otherwise the loaded runs are paged here
   const runsQuery = runsReady
-    ? runsPageQuery({ filters: { search, status, group, tags: selectedTags }, jobIds: filteredJobs.map(j => j.id), outcome, windowPicked: windowStart !== null, serverFilters: serverFilters === true })
+    ? pagedRunsQuery ?? runsPageQuery({ filters: { search, status, group, tags: selectedTags }, jobIds: filteredJobs.map(j => j.id), outcome, windowPicked: windowStart !== null, serverFilters: serverFilters === true })
     : null;
-  const runsPage = useRunsPage(runsQuery, range, runsPaging.page, runsPaging.pageSize);
+  // A picked column is asked for with `since` and `until`; a column of another range (a stale link) shows every run
+  const runsWindow = pagedRunsQuery && selectedBucket ? { start: selectedBucket.start, end: selectedBucket.end } : null;
+  const runsPage = useRunsPage(runsQuery, range, runsPaging.page, runsPaging.pageSize, runsWindow);
   const serverRuns = runsPage.state === 'ready' ? runsPage : null;
+  // A server that ignored `page`: from now on the runs are asked for by limit and offset, with every job loaded
+  if (serverRuns && !serverRuns.paged && !runsLegacy) setRunsLegacy(true);
   const runsTotal = runsQuery ? serverRuns?.total ?? null : listedRuns.length;
   // Runs deleted under the last page: step back onto the new last one
-  const lastRunsPage = serverRuns ? clampPage(runsPaging.page, serverRuns.total, runsPaging.pageSize) : runsPaging.page;
-  if (lastRunsPage !== runsPaging.page) runsPaging.setPage(lastRunsPage);
+  useClampPage(runsPaging, runsReady ? runsTotal ?? undefined : undefined);
   // The rows of the page, with the status the live events brought since they were loaded
   const liveJobs = useMemo(() => new Map(jobs.map(j => [j.id, j])), [jobs]);
   const pageJobs = useMemo(() => (jobsList?.items ?? []).map(j => {
@@ -333,7 +350,22 @@ export default function JobsPage() {
   const pruneJob = useMemo(() => findPruneJob(jobs) ?? prunePicked, [jobs, prunePicked]);
   const statusLabel = (status: string) => (isKnownStatus(status) ? t(`jobs.status_${status}`) : status);
   const triggerLabel = (type: string) => ((JOB_TRIGGER_TYPES as readonly string[]).includes(type) ? t(`jobs.trigger_${type as (typeof JOB_TRIGGER_TYPES)[number]}`) : type);
-  const jobOf = (jobId: string) => jobs.find(j => j.id === jobId);
+  // Jobs fetched for a run's action, once each (the runs tab of a paged server loads no job list)
+  const jobFetches = useRef(new Map<string, Promise<JobDto | null>>());
+  const [fetchedJobs, setFetchedJobs] = useState<Record<string, JobDto | null>>({});
+  const jobOf = (jobId: string): JobDto | null | undefined => jobs.find(j => j.id === jobId) ?? fetchedJobs[jobId];
+  async function ensureJob(jobId: string): Promise<JobDto | null | undefined> {
+    const known = jobOf(jobId);
+    if (known !== undefined || allLoaded) return known;
+    let pending = jobFetches.current.get(jobId);
+    if (!pending) {
+      pending = getJob(jobId)
+        .then(job => (job && !Array.isArray(job) && job.id === jobId ? job : null), () => null)
+        .then(job => { setFetchedJobs(prev => ({ ...prev, [jobId]: job })); return job; });
+      jobFetches.current.set(jobId, pending);
+    }
+    return pending;
+  }
   const canDelete = (run: JobRunDto) => run.status !== 'running' && offers(jobOf(run.jobId), 'delete-runs');
   const canRunAgain = (run: JobRunDto) => outcomeOf(run.status) === 'failed' && offers(jobOf(run.jobId), 'trigger');
 
@@ -352,6 +384,7 @@ export default function JobsPage() {
     setNotice(null);
     setRerunning(run.id);
     try {
+      if (!offers(await ensureJob(run.jobId), 'trigger')) throw new Error(t('jobs.actionFailed'));
       await triggerJob(run.jobId);
       setNotice(t('jobs.runAgainStarted', { job: run.jobName || run.jobId }));
       refetch();
@@ -370,6 +403,7 @@ export default function JobsPage() {
     let deleted = 0;
     try {
       for (const run of toDelete) {
+        if (!offers(await ensureJob(run.jobId), 'delete-runs')) throw new Error(t('jobs.actionFailed'));
         await deleteJobRun(run.jobId, run.id);
         deleted++;
       }
@@ -585,7 +619,9 @@ export default function JobsPage() {
       ),
     },
   ];
-  const deletableListed = listedRuns.filter(canDelete);
+  // Without the job list the loaded runs cannot be narrowed by the filters: the rows of the page are the ones listed
+  const jobsMissing = filtersSet && !allLoaded;
+  const deletableListed = (jobsMissing && serverRuns ? serverRuns.items : listedRuns).filter(canDelete);
 
   // Counted from loaded runs, and not all of them could be loaded
   const filterCount = activeFilterCount({ search, status, group, tags: selectedTags, range });
@@ -593,14 +629,14 @@ export default function JobsPage() {
   const listTruncated = runsReady && runsReady.total > runsReady.runs.length;
   // Runs per result for the status buttons: only when every run of the view is loaded, so the numbers are whole
   const outcomeCounts = useMemo(() => {
-    if (!runsReady || listTruncated) return null;
+    if (!runsReady || listTruncated || jobsMissing) return null;
     const inWindow = selectedBucket
       ? runs.filter(r => { const time = Date.parse(r.startedAt); return time >= selectedBucket.start && time < selectedBucket.end; })
       : runs;
     const counts: Record<'all' | Outcome, number> = { all: inWindow.length, succeeded: 0, failed: 0, cancelled: 0, running: 0 };
     for (const r of inWindow) counts[outcomeOf(r.status)]++;
     return counts;
-  }, [runsReady, listTruncated, runs, selectedBucket]);
+  }, [runsReady, listTruncated, jobsMissing, runs, selectedBucket]);
 
   return (
     <div>
@@ -882,6 +918,7 @@ export default function JobsPage() {
                   total={runsTotal}
                   onPage={runsPaging.setPage}
                   onPageSize={runsPaging.setPageSize}
+                  sizes={API_PAGE_SIZES}
                 />
               </>
             )}
