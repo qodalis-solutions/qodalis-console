@@ -1,9 +1,9 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import {
   SearchBox, Badge, ChartCard, ChipList, ChartLegend, ColumnChart, DataTable, ErrorState, PageHeader, Pagination, Select, SkeletonChartCard, SkeletonList,
-  SkeletonStatCards, SkeletonTable, StatCard, API_PAGE_SIZES, spreadTicks, useApi, useAsync, useClampPage, useLiveReload, useQueryPaging, useQueryParams,
+  SkeletonStatCards, SkeletonTable, StatCard, API_PAGE_SIZES, spreadTicks, errorText, useApi, useAsync, useConsole, useClampPage, useLiveReload, useQueryPaging, useQueryParams,
 } from '@qodalis/console-kit';
-import { auditToCsv, formatProperties, getAudit, getAuditPage, getAuditStats, type AuditStatsAnswer } from './api';
+import { auditToCsv, formatProperties, getAllAuditEntries, getAudit, getAuditPage, getAuditStats, type AuditStatsAnswer } from './api';
 import type { AuditEntryDto } from './types';
 import { useI18n, type MessageKey } from './i18n';
 import {
@@ -82,6 +82,14 @@ function useSettled<T>(value: T, delay: number): T {
 export default function AuditPage() {
   const { t, formatDate, formatNumber } = useI18n();
   const api = useApi();
+  const { notify } = useConsole();
+  const [exporting, setExporting] = useState<{ done: number; total: number } | null>(null);
+  const exportRunning = useRef(false);
+  const mounted = useRef(true);
+  useEffect(() => {
+    mounted.current = true;
+    return () => { mounted.current = false; };
+  }, []);
   const [params, setParams] = useQueryParams();
   const event = params.get('event') ?? '';
   const actor = params.get('actor') ?? '';
@@ -180,17 +188,20 @@ export default function AuditPage() {
   // The table: the server's page of the filtered log (event, actor, user, text, the range or the picked column)
   const pickedStart = picked?.start ?? null;
   const listKey = JSON.stringify([serverQuery, text, pickedStart, page, pageSize]);
-  const { data: list, error: listError, refetch: refetchList, refresh: refreshList } = useAsync(async () => {
-    // A picked column is known once the chart is: wait for it
-    if (at !== null && !picked) return null;
+  /** The filters of the table's request (without the page): what the export covers too. */
+  function filteredQuery() {
     const query = JSON.parse(serverQuery) as { event: string; actor: string; username: string; range: AuditRange };
     const from = picked ? picked.start : auditRangeStart(query.range, Date.now());
-    return getAuditPage(api, {
+    return {
       event: query.event, actor: query.actor, username: query.username, q: text,
       from: from !== null ? new Date(from).toISOString() : undefined,
       to: picked ? new Date(picked.end).toISOString() : undefined,
-      page: page + 1, size: pageSize,
-    });
+    };
+  }
+  const { data: list, error: listError, refetch: refetchList, refresh: refreshList } = useAsync(async () => {
+    // A picked column is known once the chart is: wait for it
+    if (at !== null && !picked) return null;
+    return getAuditPage(api, { ...filteredQuery(), page: page + 1, size: pageSize });
   }, [api, listKey]);
   useClampPage(paging, list?.total);
   // New entries of the filtered list: reload while the newest page is shown; on later pages the rows would shift
@@ -233,14 +244,39 @@ export default function AuditPage() {
   const tick = (time: number) => formatDate(time, daily ? { month: 'short', day: 'numeric' } : range === '7d' ? { weekday: 'short', hour: '2-digit' } : { hour: '2-digit', minute: '2-digit' });
   const span = (start: number, end: number) => `${formatDate(start, { month: 'short', day: 'numeric', hour: '2-digit', minute: '2-digit' })} – ${formatDate(end, daily ? { month: 'short', day: 'numeric', hour: '2-digit', minute: '2-digit' } : { hour: '2-digit', minute: '2-digit' })}`;
 
-  function exportCsv() {
-    const blob = new Blob([auditToCsv(statsData ? pageEntries : shown)], { type: 'text/csv;charset=utf-8' });
+  function download(entries: AuditEntryDto[]) {
+    const blob = new Blob([auditToCsv(entries)], { type: 'text/csv;charset=utf-8' });
     const url = URL.createObjectURL(blob);
     const a = document.createElement('a');
     a.href = url;
     a.download = `audit-${new Date().toISOString().slice(0, 19).replace(/[:.]/g, '-')}.csv`;
     a.click();
     URL.revokeObjectURL(url);
+  }
+
+  /** The whole filtered log, page by page; a server without the stats (entries loaded here) exports those. */
+  async function exportCsv() {
+    if (exportRunning.current) return;
+    if (!statsData) { download(shown); return; }
+    exportRunning.current = true;
+    setExporting({ done: 0, total: list?.total ?? 0 });
+    try {
+      const result = await getAllAuditEntries(
+        api, filteredQuery(),
+        (done, total) => { if (mounted.current) setExporting({ done, total }); },
+        () => !mounted.current,
+      );
+      if (!result) return;
+      download(result.entries);
+      if (result.total > result.entries.length) {
+        notify(t('audit.exportCapped', { shown: formatNumber(result.entries.length), total: formatNumber(result.total) }), 'info');
+      }
+    } catch (err) {
+      if (mounted.current) notify(errorText(err), 'error');
+    } finally {
+      exportRunning.current = false;
+      if (mounted.current) setExporting(null);
+    }
   }
 
   const columns = [
@@ -342,8 +378,8 @@ export default function AuditPage() {
         subtitle={data ? t('audit.subtitleCount', { count: list?.total ?? statsData?.total ?? shown.length }) : t('audit.subtitle')}
         actions={
           <>
-            <button onClick={exportCsv} disabled={(statsData ? pageEntries : shown).length === 0} className="px-3 py-1.5 text-xs bg-control hover:bg-control-hover text-text rounded-lg transition-colors disabled:opacity-40">
-              {t('audit.exportCsv')}
+            <button onClick={exportCsv} disabled={!!exporting || (statsData ? pageEntries : shown).length === 0} aria-busy={!!exporting} className="px-3 py-1.5 text-xs bg-control hover:bg-control-hover text-text rounded-lg transition-colors disabled:opacity-40">
+              {exporting ? t('audit.exporting', { done: formatNumber(exporting.done), total: formatNumber(exporting.total) }) : t('audit.exportCsv')}
             </button>
             <button onClick={() => { refetch(); refetchList(); }} className="px-3 py-1.5 text-xs bg-control hover:bg-control-hover text-text rounded-lg transition-colors">
               {t('audit.refresh')}

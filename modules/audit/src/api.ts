@@ -61,6 +61,36 @@ export async function getAuditPage(api: ExtensionApi, query: AuditPageQuery): Pr
   return pageOrSlice<AuditEntryDto>(rows, page, size);
 }
 
+/** The CSV export pages the filtered log in requests of `size` and stops at `cap` rows (a mutable object so tests can lower it). */
+export const EXPORT = { size: 100, cap: 50_000 };
+
+export interface AuditExportResult {
+  entries: AuditEntryDto[];
+  /** What the filters match; above `entries.length` when the export was capped. */
+  total: number;
+}
+
+/**
+ * Every entry of the filtered log, newest first, page by page (at most `EXPORT.cap`). `onProgress` gets the rows loaded
+ * so far and the number to load; `cancelled` is checked between the pages.
+ */
+export async function getAllAuditEntries(
+  api: ExtensionApi, query: Omit<AuditPageQuery, 'page' | 'size'>,
+  onProgress: (done: number, total: number) => void, cancelled: () => boolean,
+): Promise<AuditExportResult | null> {
+  const entries: AuditEntryDto[] = [];
+  let total = Infinity;
+  for (let page = 1; entries.length < Math.min(total, EXPORT.cap); page++) {
+    const answer = await getAuditPage(api, { ...query, page, size: EXPORT.size });
+    if (cancelled()) return null;
+    total = answer.total;
+    entries.push(...answer.items);
+    onProgress(Math.min(entries.length, EXPORT.cap), Math.min(total, EXPORT.cap));
+    if (answer.items.length === 0) break;
+  }
+  return { entries: entries.slice(0, EXPORT.cap), total: Number.isFinite(total) ? total : entries.length };
+}
+
 export interface AuditStatsQuery {
   /** The range, ISO 8601: `from` inclusive, `to` exclusive. */
   from: string;
