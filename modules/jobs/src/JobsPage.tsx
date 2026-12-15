@@ -177,7 +177,8 @@ export default function JobsPage() {
   const [statsFallback, setStatsFallback] = useState(false);
   // Every job is needed by servers without facets, by the runs view (per-job actions, filters by job) and by the run
   // numbers counted in the page; otherwise the page, the counts and the choices come from the server's answers
-  const needFull = (facetsKnown !== null || !!facetsError) && serverFilters !== null && (!facetsMode || tab === 'runs' || !serverFilters || statsFallback);
+  // (a failing facets request is an error to show, not a reason to load every job: only a 404/405 sets `facetsKnown` to false)
+  const needFull = facetsKnown !== null && serverFilters !== null && (!facetsMode || tab === 'runs' || !serverFilters || statsFallback);
   const { data, error: allError, refetch: refetchAll, refresh: refreshAll } = useAsync(
     () => (needFull ? getAllJobs() : Promise.resolve<JobDto[]>([])),
     [needFull],

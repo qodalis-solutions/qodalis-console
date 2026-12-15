@@ -6,7 +6,7 @@ import {
   type PaletteEntry,
 } from '@qodalis/console-kit';
 import { ApiError, bindFetch } from './client';
-import { getAllJobs, getJob, getJobStats, getRecentRuns } from './api';
+import { getJob, getJobsPage, getJobStats, getRecentRuns } from './api';
 import { messages } from './messages';
 import {
   RANGE_SPEC,
@@ -66,11 +66,18 @@ export async function failingJobs(context: ConsoleExtensionContext): Promise<Att
     }));
 }
 
-/** The command palette: every job, to jump to it. */
-export async function jobEntries(context: ConsoleExtensionContext): Promise<PaletteEntry[]> {
+/** Jobs the palette lists: a first page for an empty query, the server's best matches for typed text. */
+const PALETTE_JOBS = 10;
+
+/**
+ * The command palette: the jobs to jump to. Typed text is searched on the server (`?q=&page=1&size=10`), never by
+ * loading every job; an empty query lists the first page. `query` is the second argument the palette passes to
+ * providers that search (the core palette does not pass it yet and asks with the empty query).
+ */
+export async function jobEntries(context: ConsoleExtensionContext, query = ''): Promise<PaletteEntry[]> {
   bindFetch(context.fetch);
-  const jobs = await getAllJobs();
-  return jobs.map(job => ({
+  const items = await getJobsPage({ page: 1, size: PALETTE_JOBS, q: query.trim() || undefined }).then(page => page.items, () => []);
+  return items.map(job => ({
     id: job.id,
     label: job.name,
     hint: [job.group, job.id].filter(Boolean).join(' · '),

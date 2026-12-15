@@ -30,10 +30,13 @@ interface Opts {
   noFacets?: boolean;
   runs?: Record<string, unknown>[];
   lines?: Record<string, unknown>[];
+  /** Answer `/jobs/facets` with this error status (500, 401...) until `state.facetsStatus` is cleared. */
+  facetsStatus?: number;
 }
 
 /** A server that pages like the Node server does: page and size, q/status/tag/group before paging, by name. */
-function pagingServer({ jobs = [], unpaged = false, noFacets = false, runs = [], lines = [] }: Opts = {}) {
+function pagingServer({ jobs = [], unpaged = false, noFacets = false, runs = [], lines = [], facetsStatus }: Opts = {}) {
+  const control = { facetsStatus };
   const harness = createHarness();
   const calls: string[] = [];
   harness.fetch.mockImplementation(async (path: string) => {
@@ -54,6 +57,7 @@ function pagingServer({ jobs = [], unpaged = false, noFacets = false, runs = [],
     if (url.pathname === '/api/v1/qcli/capabilities') return json({ jobs: { filters: ['search', 'status', 'tag', 'group'] } });
     if (url.pathname === '/api/v1/qcli/jobs/facets') {
       if (noFacets) return json({ error: 'not found' }, 404);
+      if (control.facetsStatus) return json({ error: 'boom' }, control.facetsStatus);
       // Each facet applies every filter but its own, like the Node server
       const needle = (q.get('q') ?? '').toLowerCase();
       const state = q.get('status');
@@ -101,7 +105,7 @@ function pagingServer({ jobs = [], unpaged = false, noFacets = false, runs = [],
   const tableCalls = () => jobsCalls().filter(p => p.get('size') !== '100' && p.get('size') !== '1');
   const facetCalls = () => calls.filter(c => c.startsWith('/api/v1/qcli/jobs/facets')).map(c => new URLSearchParams(c.split('?')[1] ?? ''));
   const fullLoads = () => jobsCalls().filter(p => p.get('size') === '100');
-  return { harness, calls, jobsCalls, tableCalls, facetCalls, fullLoads };
+  return { harness, calls, jobsCalls, tableCalls, facetCalls, fullLoads, state: control };
 }
 
 let current: ReturnType<typeof createHarness> | undefined;
@@ -250,6 +254,27 @@ describe('jobs facets', () => {
     fireEvent.click(screen.getByRole('button', { name: /^Paused/ }));
     await waitFor(() => expect(server.harness.path).toContain('status=paused'));
     expect(server.facetCalls().length).toBe(asked);
+  });
+
+  it.each([500, 401])('shows the error state, without loading every job, when the facets fail with %i', async (status) => {
+    const server = pagingServer({ jobs, facetsStatus: status });
+    await open(server);
+    expect(await screen.findByRole('button', { name: /Retry/i })).toBeTruthy();
+    await new Promise(resolve => setTimeout(resolve, 50));
+    expect(server.fullLoads()).toHaveLength(0);
+  });
+
+  it('asks the facets again on Retry and then shows the page', async () => {
+    const server = pagingServer({ jobs, facetsStatus: 500 });
+    await open(server);
+    const retry = await screen.findByRole('button', { name: /Retry/i });
+    const asked = server.facetCalls().length;
+    server.state.facetsStatus = undefined;
+    fireEvent.click(retry);
+    await waitFor(() => expect(server.facetCalls().length).toBeGreaterThan(asked));
+    await waitFor(() => expect(screen.getByRole('button', { name: /^Paused/ }).textContent).toContain('2'));
+    expect(screen.queryByRole('button', { name: /Retry/i })).toBeNull();
+    expect(server.fullLoads()).toHaveLength(0);
   });
 
   it('loads every job for the runs view, which filters and acts per job', async () => {
