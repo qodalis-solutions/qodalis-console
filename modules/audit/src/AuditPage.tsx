@@ -126,10 +126,14 @@ export default function AuditPage() {
   // over what it sent
   const serverQuery = useSettled(JSON.stringify({ event, actor, username: user, range }), FILTER_DELAY);
   // One clock per query: the statistics and the table ask for the same range (`from`/`to`), so their totals agree.
-  // It restarts on a new filter and on every reload (`renewClock`, called before the loads start).
+  // It restarts on a new filter and on every reload (`renewClock`, called before the loads start); read in the loads.
   const clock = useRef({ key: '', now: 0 });
-  if (clock.current.key !== `${serverQuery}|${text}`) clock.current = { key: `${serverQuery}|${text}`, now: Date.now() };
-  const renewClock = () => { clock.current = { ...clock.current, now: Date.now() }; };
+  const clockKey = `${serverQuery}|${text}`;
+  const clockNow = () => {
+    if (clock.current.key !== clockKey) clock.current = { key: clockKey, now: Date.now() };
+    return clock.current.now;
+  };
+  const renewClock = () => { clock.current = { key: '', now: 0 }; };
   // Set once the server answered 404: the next loads count the entries here without asking again
   const statsMissing = useRef(false);
   const [legacy, setLegacy] = useState(false);
@@ -170,7 +174,7 @@ export default function AuditPage() {
 
   const { data, loading, error, refetch, refresh } = useAsync<StatsLoad | EntriesLoad>(async () => {
     const query = JSON.parse(serverQuery) as { event: string; actor: string; username: string; range: AuditRange };
-    const now = clock.current.now;
+    const now = clockNow();
     if (!statsMissing.current) {
       const stats = await loadStats(query, now);
       if (stats) return stats;
@@ -204,7 +208,7 @@ export default function AuditPage() {
   function filteredQuery() {
     const query = JSON.parse(serverQuery) as { event: string; actor: string; username: string; range: AuditRange };
     // The same window as the statistics' (`all` time has no bounds)
-    const window = query.range === 'all' ? null : auditBucketWindow(query.range, clock.current.now);
+    const window = query.range === 'all' ? null : auditBucketWindow(query.range, clockNow());
     const from = picked ? picked.start : window?.from;
     const to = picked ? picked.end : window?.to;
     return {
