@@ -76,7 +76,8 @@ describe('audit page', () => {
     expect(screen.getByText('Most frequent events')).toBeTruthy();
     expect(screen.getByText('3 entries · who did what, and when')).toBeTruthy();
     // The default range asks the server from 7 days back
-    expect(dashboard.state.requests[0].path).toMatch(/^\/api\/v1\/qcli\/audit\?from=.+&limit=1000$/);
+    expect(dashboard.state.requests[0].path).toMatch(/^\/api\/v1\/qcli\/audit\/stats\?/);
+    expect(dashboard.state.requests.some(r => /^\/api\/v1\/qcli\/audit\?from=.+&limit=1000$/.test(r.path))).toBe(true);
   });
 
   it('searches from the page’s query (?q=), as the command palette opens it', async () => {
@@ -138,7 +139,7 @@ describe('audit page (from the dashboard)', () => {
 
     // The range's entries, as many as the server sends at once
     const paths = () => dashboard.state.requests.map(r => r.path);
-    expect(paths().find(u => u.startsWith('/api/v1/qcli/audit'))).toMatch(/^\/api\/v1\/qcli\/audit\?from=[^&]+&limit=1000$/);
+    expect(paths().find(u => u.startsWith('/api/v1/qcli/audit?') && u.includes('limit=1000') && !u.includes('page='))).toMatch(/^\/api\/v1\/qcli\/audit\?from=[^&]+&limit=1000$/);
 
     await act(async () => fireEvent.change(screen.getByLabelText('By (user)'), { target: { value: ' admin@example.com ' } }));
     await waitFor(() => expect(paths().some(u => u.startsWith('/api/v1/qcli/audit?actor=admin%40example.com&from='))).toBe(true));
@@ -161,8 +162,9 @@ describe('audit messages', () => {
 describe('audit page loading, retry and paging', () => {
   it('shows a skeleton of the statistics, chart, top lists and table until the log arrives', async () => {
     const waiting: Array<(r: Response) => void> = [];
-    const answer = (r: Response) => waiting.forEach(resolve => resolve(r.clone()));
-    await renderPage(() => new Promise<Response>(r => { waiting.push(r); }));
+    let answered: Response | null = null;
+    const answer = (r: Response) => { answered = r; waiting.forEach(resolve => resolve(r.clone())); };
+    await renderPage(() => (answered ? Promise.resolve(answered.clone()) : new Promise<Response>(r => { waiting.push(r); })));
 
     const skeletons = screen.getAllByRole('status');
     expect(skeletons.map(s => s.textContent)).toEqual(['Loading statistics…', 'Loading the audit log…', 'Loading…', 'Loading…', 'Loading…']);
@@ -256,8 +258,9 @@ describe('audit statistics', () => {
 
   it('holds the cards\u2019 place with four skeletons until the log arrives', async () => {
     const waiting: Array<(r: Response) => void> = [];
-    const answer = (r: Response) => waiting.forEach(resolve => resolve(r.clone()));
-    await renderPage(() => new Promise<Response>(r => { waiting.push(r); }));
+    let answered: Response | null = null;
+    const answer = (r: Response) => { answered = r; waiting.forEach(resolve => resolve(r.clone())); };
+    await renderPage(() => (answered ? Promise.resolve(answered.clone()) : new Promise<Response>(r => { waiting.push(r); })));
     const skeleton = screen.getAllByRole('status').find(s => s.textContent === 'Loading statistics…')!;
     expect(skeleton.querySelectorAll('.rounded-xl')).toHaveLength(4);
     expect(skeleton.parentElement!.className).toContain('lg:grid-cols-4');
@@ -411,7 +414,7 @@ describe('audit server paging', () => {
     expect(screen.queryByText('change 20')).toBeNull();
     expect([pageCalls()[0].get('page'), pageCalls()[0].get('size')]).toEqual(['1', '20']);
     // The statistics ask for the range's newest entries, once, and are not paged
-    expect(dashboard.state.requests.filter(r => !r.path.includes('page=')).length).toBe(1);
+    expect(dashboard.state.requests.filter(r => !r.path.includes('page=') && !r.path.includes('/stats')).length).toBe(1);
 
     const pager = screen.getByRole('navigation', { name: 'Pages' });
     expect(pager.textContent).toContain('1–20 of 45');
@@ -477,5 +480,209 @@ describe('audit server paging', () => {
     await renderPage(pagingServer(many(5)));
     expect(await screen.findByText('change 4')).toBeTruthy();
     expect(screen.queryByRole('navigation', { name: 'Pages' })).toBeNull();
+  });
+});
+
+describe('audit statistics from the server', () => {
+  const MIN = 60_000;
+  const LOG = [
+    { id: 'a1', timestamp: NOW - 1 * MIN, event: 'login', username: 'alice', actor: 'alice' },
+    { id: 'a2', timestamp: NOW - 2 * MIN, event: 'login_failed', username: 'bob', actor: 'bob' },
+    { id: 'a3', timestamp: NOW - 3 * MIN, event: 'login_failed', username: 'bob', actor: 'bob' },
+    { id: 'a4', timestamp: NOW - 4 * MIN, event: 'user_created', username: 'carol', actor: 'root' },
+    { id: 'a5', timestamp: NOW - 5 * MIN, event: 'user_updated', username: 'carol', actor: 'root' },
+    { id: 'a6', timestamp: NOW - 6 * MIN, event: 'user_updated', username: 'dave', actor: 'root' },
+    { id: 'a7', timestamp: NOW - 2 * 24 * 60 * MIN, event: 'config.update', username: '', actor: 'alice' },
+  ];
+  type Log = typeof LOG;
+
+  /** The Node server's `/audit/stats` and paged `/audit`: filters and `q` first, then counted over the whole range. */
+  const statsServer = (log: Log, { actors = true, answerStats = true }: { actors?: boolean; answerStats?: boolean } = {}): FakeServer => path => {
+    const url = new URL(path, 'http://x');
+    const q = url.searchParams;
+    const found = log
+      .filter(e => !q.get('event') || e.event === q.get('event'))
+      .filter(e => !q.get('actor') || e.actor === q.get('actor'))
+      .filter(e => !q.get('username') || e.username === q.get('username'))
+      .filter(e => !q.get('q') || JSON.stringify(e).toLowerCase().includes(q.get('q')!.toLowerCase()))
+      .filter(e => !q.get('from') || e.timestamp >= Date.parse(q.get('from')!))
+      .filter(e => !q.get('to') || e.timestamp < Date.parse(q.get('to')!));
+    if (url.pathname.endsWith('/stats')) {
+      if (!answerStats) return json({ error: 'not found' }, 404);
+      const from = Date.parse(q.get('from')!);
+      const to = Date.parse(q.get('to')!);
+      const n = Number(q.get('buckets'));
+      const size = Math.floor((to - from) / n);
+      const counts = new Array<number>(n).fill(0);
+      found.forEach(e => { counts[Math.min(n - 1, Math.floor((e.timestamp - from) / size))]++; });
+      const tally = (key: 'event' | 'actor') => {
+        const map = new Map<string, number>();
+        found.forEach(e => e[key] && map.set(e[key], (map.get(e[key]) ?? 0) + 1));
+        return [...map].map(([name, count]) => ({ [key]: name, count })).sort((a, b) => b.count - a.count || String(Object.values(a)[0]).localeCompare(String(Object.values(b)[0])));
+      };
+      return json({
+        total: found.length,
+        buckets: counts.map((count, i) => ({ start: new Date(from + i * size).toISOString(), end: new Date(i === n - 1 ? to : from + (i + 1) * size).toISOString(), count })),
+        byEvent: tally('event'),
+        ...(actors ? { actors: new Set(found.map(e => e.actor)).size, byActor: tally('actor') } : {}),
+      });
+    }
+    if (!q.has('page')) return json(found);
+    const size = Number(q.get('size')); const page = Number(q.get('page'));
+    return json({ items: found.slice((page - 1) * size, page * size), total: found.length });
+  };
+
+  const calls = (needle: string) => dashboard.state.requests.filter(r => r.path.includes(needle));
+  const statsCalls = () => calls('/audit/stats').map(r => new URLSearchParams(r.path.split('?')[1]));
+  /** The big (non-stats) load of the newest 1000 entries. */
+  const bigLoads = () => dashboard.state.requests.filter(r => r.path.includes('limit=1000') && !r.path.includes('page=') && !r.path.includes('/stats'));
+  async function cards() {
+    const section = await screen.findByRole('region', { name: 'Statistics' });
+    return [...section.children].map(card => [...card.children].map(line => line.textContent));
+  }
+  const midnight = () => new Date(Date.now()).setHours(0, 0, 0, 0);
+  const todayCount = (log: Log) => log.filter(e => e.timestamp >= midnight()).length;
+
+  it('draws the chart, cards and top lists from one stats answer, without loading the newest 1000 entries', async () => {
+    await renderPage(statsServer(LOG));
+    expect(await cards()).toEqual([
+      ['Events', '7', `Last 7 days · ${todayCount(LOG)} today`],
+      ['Active users', '3', 'Most active: root'],
+      ['Sign-ins', '1', '2 failed'],
+      ['Changes', '4', 'Most frequent: user_updated'],
+    ]);
+    // No "+" and no "latest 1000" note: the figures count the whole range
+    expect(screen.getByText('Entries over time · click a column to list its entries')).toBeTruthy();
+    expect(screen.queryByText(/latest 1[,.]?000/)).toBeNull();
+    const events = screen.getByText('Most frequent events').parentElement!;
+    expect([...events.querySelectorAll('li')].map(li => li.textContent)).toEqual(['login_failed2', 'user_updated2', 'config.update1', 'login1', 'user_created1']);
+    const actors = screen.getByText('Most active users').parentElement!;
+    expect([...actors.querySelectorAll('li')].map(li => li.textContent)).toEqual(['root3', 'alice2', 'bob2']);
+
+    // One range request (28 columns) and one for today (1), and no load of the newest entries
+    await waitFor(() => expect(statsCalls()).toHaveLength(2));
+    expect(statsCalls().map(p => p.get('buckets')).sort()).toEqual(['1', '28']);
+    expect(bigLoads()).toHaveLength(0);
+    const today = statsCalls().find(p => p.get('buckets') === '1')!;
+    expect(Date.parse(today.get('from')!)).toBe(midnight());
+  });
+
+  it('keeps the actors card out, with three cards and one top list, when the answer has no actors', async () => {
+    await renderPage(statsServer(LOG, { actors: false }));
+    expect(await cards()).toEqual([
+      ['Events', '7', `Last 7 days · ${todayCount(LOG)} today`],
+      ['Sign-ins', '1', '2 failed'],
+      ['Changes', '4', 'Most frequent: user_updated'],
+    ]);
+    expect(screen.queryByText('Most active users')).toBeNull();
+    expect(screen.getByText('Most frequent events')).toBeTruthy();
+    expect(screen.getByRole('region', { name: 'Statistics' }).className).toContain('sm:grid-cols-3');
+  });
+
+  it('asks the server once per filter change, with the filters, and shows the filtered figures', async () => {
+    await renderPage(statsServer(LOG));
+    await cards();
+    await waitFor(() => expect(statsCalls()).toHaveLength(2));
+    await act(async () => fireEvent.change(screen.getByLabelText('By (user)'), { target: { value: 'bob' } }));
+    await waitFor(() => expect(statsCalls()).toHaveLength(4));
+    expect(statsCalls().slice(2).every(p => p.get('actor') === 'bob')).toBe(true);
+    await waitFor(async () => expect(await cards()).toEqual([
+      ['Events', '2', `Last 7 days · ${todayCount(LOG.filter(e => e.actor === 'bob'))} today`],
+      ['Active users', '1', 'Most active: bob'],
+      ['Sign-ins', '0', '2 failed'],
+      ['Changes', '0', 'No changes'],
+    ]));
+    expect(bigLoads()).toHaveLength(0);
+
+    // The text search is a server filter too
+    await act(async () => fireEvent.change(screen.getByLabelText('Search the audit log…'), { target: { value: 'user3' } }));
+    await waitFor(() => expect(statsCalls().some(p => p.get('q') === 'user3')).toBe(true));
+    expect(statsCalls().filter(p => p.get('q') === 'user3')).toHaveLength(2);
+  });
+
+  it('counts the whole range of "all" from the log’s oldest entry', async () => {
+    await renderPage(statsServer(LOG), '/?range=all');
+    expect((await cards())[0][1]).toBe('7');
+    const main = statsCalls().find(p => p.get('buckets') === '30')!;
+    expect(Date.parse(main.get('from')!)).toBe(LOG[LOG.length - 1].timestamp);
+    expect(bigLoads()).toHaveLength(0);
+  });
+
+  it('picking a column lists that column’s entries in the table', async () => {
+    // jsdom has no layout: give the chart a width so it draws its columns
+    const width = vi.spyOn(HTMLElement.prototype, 'clientWidth', 'get').mockReturnValue(800);
+    try {
+      await pickColumn();
+    } finally {
+      width.mockRestore();
+    }
+  });
+
+  async function pickColumn() {
+    await renderPage(statsServer(LOG));
+    await cards();
+    const group = await screen.findByRole('group', { name: 'Activity' });
+    const columns = within(group).getAllByRole('button');
+    expect(columns).toHaveLength(28);
+    // The column of the entries recorded a few minutes ago holds the last ones of the 7 days
+    const column = columns.filter(c => /: [1-9]\d*$/.test(c.getAttribute('aria-label')!)).pop()!;
+    await act(async () => fireEvent.click(column));
+    await waitFor(() => expect(dashboard.state.path).toMatch(/^\/\?at=\d+$/));
+    const at = Number(new URLSearchParams(dashboard.state.path.split('?')[1]).get('at'));
+    await waitFor(() => expect(calls('/audit?').some(r => {
+      const p = new URLSearchParams(r.path.split('?')[1]);
+      return p.has('page') && Date.parse(p.get('from')!) === at && p.has('to');
+    })).toBe(true));
+    // The cards and the chart keep counting the range
+    expect((await cards())[0][1]).toBe('7');
+  }
+
+  it('reloads the statistics once on a recorded entry', async () => {
+    const listeners: Array<(event: Record<string, unknown>) => void> = [];
+    dashboard = fakeConsole('audit', { server: statsServer(LOG) });
+    dashboard.context.onServerEvent = (pattern, listener) => {
+      if (pattern === 'audit:recorded') listeners.push(listener);
+      return () => {};
+    };
+    unmount = await mountExtension(extension as ConsoleExtension, dashboard.context);
+    await cards();
+    await waitFor(() => expect(statsCalls()).toHaveLength(2));
+
+    vi.useFakeTimers();
+    try {
+      act(() => listeners.forEach(l => l({ type: 'audit:recorded', id: 'x', timestamp: Date.now(), event: 'login', username: 'eve', actor: 'eve' })));
+      await act(async () => { vi.advanceTimersByTime(2000); });
+    } finally {
+      vi.useRealTimers();
+    }
+    await waitFor(() => expect(statsCalls()).toHaveLength(4));
+    expect(bigLoads()).toHaveLength(0);
+  });
+
+  describe('without /audit/stats (404)', () => {
+    it('counts the newest 1000 entries here, as before, and probes the endpoint only once', async () => {
+      await renderPage(statsServer(LOG, { answerStats: false }));
+      expect(await cards()).toEqual([
+        ['Events', '7', `Last 7 days · ${todayCount(LOG)} today`],
+        ['Active users', '3', 'Most active: root'],
+        ['Sign-ins', '1', '2 failed'],
+        ['Changes', '4', 'Most frequent: user_updated'],
+      ]);
+      expect(screen.getByText('Entries over time by kind · click a column to list its entries')).toBeTruthy();
+      expect(bigLoads()).toHaveLength(1);
+      expect(bigLoads()[0].path).toMatch(/limit=1000$/);
+
+      await act(async () => fireEvent.change(screen.getByLabelText('By (user)'), { target: { value: 'bob' } }));
+      await waitFor(() => expect(bigLoads()).toHaveLength(2));
+      expect(calls('/audit/stats')).toHaveLength(2);
+      await waitFor(async () => expect((await cards())[0][1]).toBe('2'));
+    });
+
+    it('marks a full load as a lower bound with the latest-entries note', async () => {
+      const many = Array.from({ length: 1000 }, (_, i) => ({ id: `m${i}`, timestamp: NOW - i * 1000, event: 'login', username: 'u', actor: 'u' }));
+      await renderPage(statsServer(many, { answerStats: false }));
+      expect((await cards())[0][1]).toBe('1,000+');
+      expect(screen.getByText(/the latest 1,000 entries/)).toBeTruthy();
+    });
   });
 });

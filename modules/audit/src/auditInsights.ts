@@ -160,3 +160,39 @@ export function auditStats(entries: AuditEntryDto[], now: number): AuditStats {
     topChange: topValues(changes, e => e.event, 1)[0]?.value,
   };
 }
+
+/**
+ * The columns of a fixed range as the server's statistics cut them: `from`/`to` (ms) and the column count, aligned to
+ * whole column sizes so the columns keep their start while time passes (the picked column stays in the URL).
+ */
+export function auditBucketWindow(range: Exclude<AuditRange, 'all'>, now: number): { from: number; to: number; buckets: number } {
+  const { span, buckets } = RANGE_SPEC[range];
+  const size = span / buckets;
+  const to = (Math.floor(now / size) + 1) * size;
+  return { from: to - span, to, buckets };
+}
+
+/** The columns of `all` time: 30 equal ones from the oldest entry on, as {@link bucketAudit} cuts them. */
+export function auditAllWindow(first: number, now: number): { from: number; to: number; buckets: number } {
+  const buckets = 30;
+  const size = Math.max(60_000, Math.ceil((now - first + 1) / buckets));
+  return { from: first, to: first + size * buckets, buckets };
+}
+
+/** The statistics cards' figures that the events counted by name give: the same classification as {@link auditStats}. */
+export function auditStatsOfEvents(byEvent: { event: string; count: number }[]): Pick<AuditStats, 'signIns' | 'failedSignIns' | 'changes' | 'topChange'> {
+  let signIns = 0;
+  let failedSignIns = 0;
+  let changes = 0;
+  let topChange: { event: string; count: number } | undefined;
+  for (const { event, count } of byEvent) {
+    if (isSignIn(event)) {
+      if (auditKind(event) === 'failure') failedSignIns += count;
+      else signIns += count;
+    } else if (isChange(event)) {
+      changes += count;
+      if (!topChange || count > topChange.count || (count === topChange.count && event.localeCompare(topChange.event) < 0)) topChange = { event, count };
+    }
+  }
+  return { signIns, failedSignIns, changes, topChange: topChange?.event };
+}
