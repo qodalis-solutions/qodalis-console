@@ -107,8 +107,9 @@ export async function getJobFacetsWithAll(query: JobFacetsQuery = {}): Promise<J
 }
 
 /**
- * Every job (pages of 100), only where it cannot be avoided: the command palette, the runs view's per-job actions and
- * filters, and servers without `/jobs/facets`, whose pickers and counts are read from the full list.
+ * Every job (pages of 100), only where it cannot be avoided: the jobs page on servers without `/jobs/facets` or the job
+ * filters (pickers, counts) or whose run statistics fail, and its runs tab on servers that do not page the runs
+ * (`/jobs/executions?page=`) or apply the job filters themselves.
  */
 export function getAllJobs(): Promise<JobDto[]> {
   return fetchAllPages(({ page, size }) => getJobsPage({ page, size }));
@@ -292,22 +293,59 @@ export interface JobRunsParams {
   filter?: JobFilterQuery;
   /** Only runs started since this time (ISO 8601). */
   since?: string;
+  /** Only runs started before this time (ISO 8601; paged servers). */
+  until?: string;
   limit?: number;
   offset?: number;
 }
 
-/** Runs across jobs, newest first (`GET /jobs/executions`, servers since 1.0.0-beta.15). */
-export function getJobRuns(params: JobRunsParams = {}): Promise<JobRunsResponse> {
+function runsSearch(params: JobRunsParams): URLSearchParams {
   const query = new URLSearchParams();
   if (params.jobs?.length) query.set('job', params.jobs.join(','));
   if (params.group) query.set('group', params.group);
   if (params.status) query.set('status', params.status);
   setJobFilterParams(query, params.filter, !!params.status);
   if (params.since) query.set('since', params.since);
+  if (params.until) query.set('until', params.until);
+  return query;
+}
+
+/** Runs across jobs, newest first (`GET /jobs/executions`, servers since 1.0.0-beta.15). */
+export function getJobRuns(params: JobRunsParams = {}): Promise<JobRunsResponse> {
+  const query = runsSearch(params);
   if (params.limit !== undefined) query.set('limit', String(params.limit));
   if (params.offset !== undefined) query.set('offset', String(params.offset));
   const qs = query.toString();
   return apiFetch<JobRunsResponse>(`/api/v1/qcli/jobs/executions${qs ? `?${qs}` : ''}`);
+}
+
+/** One page of runs; `paged` is false when the server does not page them (the page was asked for by limit and offset). */
+export interface JobRunsPage extends PagedAnswer<JobRunDto> {
+  paged: boolean;
+}
+
+/**
+ * One page of the runs across jobs (`GET /jobs/executions?page=&size=`, answering `{ items, total }` with the items
+ * carrying `jobId` and `jobName`). A server that ignores `page` answers the old `{ items, total, limit, offset }`
+ * for its default limit: the page is asked for again by limit and offset, and `legacy` skips the first try next time.
+ */
+export async function getJobRunsPage(params: Omit<JobRunsParams, 'limit' | 'offset'>, page: number, size: number, legacy = false): Promise<JobRunsPage> {
+  if (!legacy) {
+    const query = runsSearch(params);
+    query.set('page', String(page));
+    query.set('size', String(size));
+    const answer = await apiFetch<unknown>(`/api/v1/qcli/jobs/executions?${query}`);
+    const old = answer as { limit?: unknown } | null;
+    if (!(old && typeof old.limit === 'number')) {
+      const paged = isPaged(answer);
+      if (paged || Array.isArray(answer) || Array.isArray((answer as { items?: unknown } | null)?.items)) {
+        return { ...pageOrSlice<JobRunDto>(answer, page, size, (a: { items?: JobRunDto[] } | null) => a?.items ?? []), paged };
+      }
+      throw new ApiError(404, 'Not a run list');
+    }
+  }
+  const { items, total } = await getJobRuns({ ...params, limit: size, offset: (page - 1) * size });
+  return { items, total, paged: false };
 }
 
 /** The servers return at most this many runs per request. */

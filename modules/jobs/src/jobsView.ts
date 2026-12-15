@@ -70,9 +70,14 @@ export function runsPageQuery(view: {
   windowPicked: boolean;
   /** Whether the server applies the job filters itself (no id list, so any number of jobs). */
   serverFilters?: boolean;
-}): Omit<JobRunsParams, 'since' | 'limit' | 'offset'> | null {
-  if (view.windowPicked) return null;
-  const query: Omit<JobRunsParams, 'since' | 'limit' | 'offset'> = {};
+  /**
+   * The server pages the runs (`page`/`size`, `until`) and applies the job filters: no job ids are needed (the jobs
+   * need not be loaded) and a picked window is asked for with `since` and `until`.
+   */
+  paged?: boolean;
+}): Omit<JobRunsParams, 'since' | 'until' | 'limit' | 'offset'> | null {
+  if (view.windowPicked && !view.paged) return null;
+  const query: Omit<JobRunsParams, 'since' | 'until' | 'limit' | 'offset'> = {};
   if (view.outcome) {
     const status = OUTCOME_STATUS[view.outcome];
     if (!status) return null;
@@ -83,7 +88,8 @@ export function runsPageQuery(view: {
     if (group) query.group = group;
     return query;
   }
-  if (view.jobIds.length === 0) return null;
+  if (view.paged && !view.serverFilters) return null;
+  if (view.jobIds.length === 0 && !view.paged) return null;
   if (view.serverFilters) {
     // `status` means the run's status when a result is picked: a job state cannot go with it
     if (query.status && status !== 'all') return null;
