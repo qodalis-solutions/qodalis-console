@@ -497,7 +497,7 @@ describe('audit statistics from the server', () => {
   type Log = typeof LOG;
 
   /** The Node server's `/audit/stats` and paged `/audit`: filters and `q` first, then counted over the whole range. */
-  const statsServer = (log: Log, { actors = true, answerStats = true }: { actors?: boolean; answerStats?: boolean } = {}): FakeServer => path => {
+  const statsServer = (log: Log, { actors = true, answerStats = true, byEvent = true, oldest = true }: { actors?: boolean; answerStats?: boolean; byEvent?: boolean; oldest?: boolean } = {}): FakeServer => path => {
     const url = new URL(path, 'http://x');
     const q = url.searchParams;
     const found = log
@@ -514,7 +514,12 @@ describe('audit statistics from the server', () => {
       const n = Number(q.get('buckets'));
       const size = Math.floor((to - from) / n);
       const counts = new Array<number>(n).fill(0);
-      found.forEach(e => { counts[Math.min(n - 1, Math.floor((e.timestamp - from) / size))]++; });
+      const events = Array.from({ length: n }, () => new Map<string, number>());
+      found.forEach(e => {
+        const i = Math.min(n - 1, Math.floor((e.timestamp - from) / size));
+        counts[i]++;
+        events[i].set(e.event, (events[i].get(e.event) ?? 0) + 1);
+      });
       const tally = (key: 'event' | 'actor') => {
         const map = new Map<string, number>();
         found.forEach(e => e[key] && map.set(e[key], (map.get(e[key]) ?? 0) + 1));
@@ -522,8 +527,11 @@ describe('audit statistics from the server', () => {
       };
       return json({
         total: found.length,
-        buckets: counts.map((count, i) => ({ start: new Date(from + i * size).toISOString(), end: new Date(i === n - 1 ? to : from + (i + 1) * size).toISOString(), count })),
+        buckets: counts.map((count, i) => ({ start: new Date(from + i * size).toISOString(), end: new Date(i === n - 1 ? to : from + (i + 1) * size).toISOString(), count,
+          ...(byEvent ? { byEvent: [...events[i]].map(([event, c]) => ({ event, count: c })).sort((a, b) => b.count - a.count || a.event.localeCompare(b.event)) } : {}),
+        })),
         byEvent: tally('event'),
+        ...(oldest ? { oldest: found.length ? Math.min(...found.map(e => e.timestamp)) : null, newest: found.length ? Math.max(...found.map(e => e.timestamp)) : null } : {}),
         ...(actors ? { actors: new Set(found.map(e => e.actor)).size, byActor: tally('actor') } : {}),
       });
     }
@@ -552,7 +560,7 @@ describe('audit statistics from the server', () => {
       ['Changes', '4', 'Most frequent: user_updated'],
     ]);
     // No "+" and no "latest 1000" note: the figures count the whole range
-    expect(screen.getByText('Entries over time · click a column to list its entries')).toBeTruthy();
+    expect(screen.getByText('Entries over time by kind · click a column to list its entries')).toBeTruthy();
     expect(screen.queryByText(/latest 1[,.]?000/)).toBeNull();
     const events = screen.getByText('Most frequent events').parentElement!;
     expect([...events.querySelectorAll('li')].map(li => li.textContent)).toEqual(['login_failed2', 'user_updated2', 'config.update1', 'login1', 'user_created1']);
@@ -606,6 +614,59 @@ describe('audit statistics from the server', () => {
     const main = statsCalls().find(p => p.get('buckets') === '30')!;
     expect(Date.parse(main.get('from')!)).toBe(LOG[LOG.length - 1].timestamp);
     expect(bigLoads()).toHaveLength(0);
+    // The oldest entry comes with the first stats answer: no page request for it
+    expect(calls('page=')).toHaveLength(1);
+    expect(calls('page=')[0].path).not.toContain('size=1&');
+    expect(statsCalls().filter(p => p.get('buckets') === '1')).toHaveLength(2);
+  });
+
+  it('falls back to a page request for the oldest entry when the stats answer has no `oldest`', async () => {
+    await renderPage(statsServer(LOG, { oldest: false }), '/?range=all');
+    expect((await cards())[0][1]).toBe('7');
+    const main = statsCalls().find(p => p.get('buckets') === '30')!;
+    expect(Date.parse(main.get('from')!)).toBe(LOG[LOG.length - 1].timestamp);
+    expect(calls('page=7&size=1')).toHaveLength(1);
+  });
+
+  describe('columns split by kind', () => {
+    const withWidth = async (run: () => Promise<void>) => {
+      const width = vi.spyOn(HTMLElement.prototype, 'clientWidth', 'get').mockReturnValue(800);
+      try { await run(); } finally { width.mockRestore(); }
+    };
+    const columnLabels = async () => {
+      const group = await screen.findByRole('group', { name: 'Activity' });
+      return within(group).getAllByRole('button').map(c => c.getAttribute('aria-label')!);
+    };
+
+    it('shows failures in the column labels, kind counts in the legend and the by-kind note', async () => {
+      await withWidth(async () => {
+        await renderPage(statsServer(LOG));
+        await cards();
+        const labels = await columnLabels();
+        expect(labels).toHaveLength(28);
+        // login_failed x2 (failure), login + user_created (access), user_updated x2 (other): one column or a few
+        const failures = labels.map(l => /entries (\d+), failures (\d+)$/.exec(l)).filter(Boolean).map(m => Number(m![2]));
+        expect(failures).toHaveLength(28);
+        expect(failures.reduce((a, b) => a + b, 0)).toBe(2);
+        expect(screen.getByText('Entries over time by kind · click a column to list its entries')).toBeTruthy();
+        const legend = screen.getByText('Failures').closest('li, div')!.parentElement!.textContent!;
+        expect(legend).toMatch(/Failures\s*2/);
+        expect(legend).toMatch(/Sign-ins and creations\s*2/);
+        expect(legend).toMatch(/Other\s*3/);
+        expect(legend).toMatch(/Removals\s*0/);
+      });
+    });
+
+    it('keeps single-colour columns and the total note when the answer has no byEvent', async () => {
+      await withWidth(async () => {
+        await renderPage(statsServer(LOG, { byEvent: false }));
+        await cards();
+        const labels = await columnLabels();
+        expect(labels.every(l => !/failures/i.test(l))).toBe(true);
+        expect(labels.some(l => /: [1-9]\d*$/.test(l))).toBe(true);
+        expect(screen.getByText('Entries over time · click a column to list its entries')).toBeTruthy();
+      });
+    });
   });
 
   it('picking a column lists that column’s entries in the table', async () => {
@@ -625,7 +686,7 @@ describe('audit statistics from the server', () => {
     const columns = within(group).getAllByRole('button');
     expect(columns).toHaveLength(28);
     // The column of the entries recorded a few minutes ago holds the last ones of the 7 days
-    const column = columns.filter(c => /: [1-9]\d*$/.test(c.getAttribute('aria-label')!)).pop()!;
+    const column = columns.filter(c => /: (entries [1-9]\d*, failures \d+|[1-9]\d*)$/.test(c.getAttribute('aria-label')!)).pop()!;
     await act(async () => fireEvent.click(column));
     await waitFor(() => expect(dashboard.state.path).toMatch(/^\/\?at=\d+$/));
     const at = Number(new URLSearchParams(dashboard.state.path.split('?')[1]).get('at'));

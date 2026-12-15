@@ -107,12 +107,16 @@ export interface AuditStatsQuery {
 /** What `GET /audit/stats` answers: counted over the whole range in the store, not over a page of entries. */
 export interface AuditStatsAnswer {
   total: number;
-  buckets: { start: string; end: string; count: number }[];
+  /** `byEvent`: the column's events, most first (servers since the stats endpoint split its columns by event). */
+  buckets: { start: string; end: string; count: number; byEvent?: { event: string; count: number }[] }[];
   byEvent: { event: string; count: number }[];
   /** Distinct actors (servers since the stats endpoint got them). */
   actors?: number;
   /** The most active actors, most first (top 20). */
   byActor?: { actor: string; count: number }[];
+  /** Time (ms) of the oldest and the newest matching entry, null when none match (servers since the stats endpoint got them). */
+  oldest?: number | null;
+  newest?: number | null;
 }
 
 /**

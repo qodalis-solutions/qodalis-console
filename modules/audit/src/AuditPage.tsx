@@ -7,7 +7,7 @@ import { auditToCsv, formatProperties, getAllAuditEntries, getAudit, getAuditPag
 import type { AuditEntryDto } from './types';
 import { useI18n, type MessageKey } from './i18n';
 import {
-  AUDIT_KINDS, AUDIT_KIND_COLORS, AUDIT_RANGES, auditAllWindow, auditBucketWindow, auditEntryKind, auditRangeStart, auditStats, auditStatsOfEvents,
+  AUDIT_KINDS, AUDIT_KIND_COLORS, AUDIT_RANGES, auditAllWindow, auditBucketWindow, auditEntryKind, auditKindCounts, auditRangeStart, auditStats, auditStatsOfEvents,
   bucketAudit, matchesAuditFilters, matchesAuditText, topValues,
   type AuditKind, type AuditRange, type AuditStats,
 } from './auditInsights';
@@ -45,7 +45,7 @@ interface StatsLoad {
   loadedAt: number;
   total: number;
   today: number;
-  buckets: { start: number; end: number; count: number }[];
+  buckets: { start: number; end: number; count: number; counts?: Record<AuditKind, number> }[];
   byEvent: AuditStatsAnswer['byEvent'];
   actors?: number;
   byActor?: AuditStatsAnswer['byActor'];
@@ -137,9 +137,13 @@ export default function AuditPage() {
       const count = await getAuditStats(api, { ...filters, from: iso(0), to: iso(now + 1), buckets: 1 });
       if (!count) return null;
       if (count.total === 0) return { mode: 'stats', loadedAt: now, total: 0, today: 0, buckets: [], byEvent: [], actors: count.actors, byActor: count.byActor };
-      // The log is newest first: its last entry is the oldest
-      const oldest = await getAuditPage(api, { ...filters, to: iso(now + 1), page: count.total, size: 1 });
-      window = auditAllWindow(oldest.items[0]?.timestamp ?? now - 30 * 60_000, now);
+      let oldest = typeof count.oldest === 'number' ? count.oldest : undefined;
+      if (oldest === undefined) {
+        // A server that does not answer the oldest entry: the log is newest first, so its last entry is the oldest
+        const last = await getAuditPage(api, { ...filters, to: iso(now + 1), page: count.total, size: 1 });
+        oldest = last.items[0]?.timestamp;
+      }
+      window = auditAllWindow(oldest ?? now - 30 * 60_000, now);
     } else {
       window = auditBucketWindow(query.range, now);
     }
@@ -151,7 +155,10 @@ export default function AuditPage() {
     if (!stats) return null;
     return {
       mode: 'stats', loadedAt: now, total: stats.total, today: today?.total ?? 0,
-      buckets: stats.buckets.map(b => ({ start: Date.parse(b.start), end: Date.parse(b.end), count: b.count })),
+      buckets: stats.buckets.map(b => ({
+        start: Date.parse(b.start), end: Date.parse(b.end), count: b.count,
+        counts: Array.isArray(b.byEvent) ? auditKindCounts(b.byEvent) : undefined,
+      })),
       byEvent: stats.byEvent, actors: stats.actors, byActor: stats.byActor,
     };
   }
@@ -179,7 +186,7 @@ export default function AuditPage() {
   const entryData = data?.mode === 'entries' ? data : null;
   const matching = useMemo(() => (entryData?.entries ?? []).filter(e => matchesAuditText(e, text)), [entryData, text]);
   const buckets = useMemo<ChartBucket[]>(() => {
-    if (statsData) return statsData.buckets.map(b => ({ start: b.start, end: b.end, total: b.count }));
+    if (statsData) return statsData.buckets.map(b => ({ start: b.start, end: b.end, total: b.count, counts: b.counts }));
     return entryData ? bucketAudit(matching, range, entryData.loadedAt) : [];
   }, [statsData, entryData, matching, range]);
   const picked = at !== null ? buckets.find(b => b.start === at) ?? null : null;
@@ -212,11 +219,14 @@ export default function AuditPage() {
   });
 
   const pageEntries = list?.items ?? [];
+  // Split by kind when the entries were counted here or every column of the server's answer came with its events
+  const splitByKind = !statsData || (buckets.length > 0 && buckets.every(b => b.counts));
   const kindCounts = useMemo(() => {
     const counts: Record<AuditKind, number> = { failure: 0, removal: 0, access: 0, other: 0 };
-    matching.forEach(e => counts[auditEntryKind(e)]++);
+    if (statsData) buckets.forEach(b => b.counts && AUDIT_KINDS.forEach(k => { counts[k] += b.counts![k]; }));
+    else matching.forEach(e => counts[auditEntryKind(e)]++);
     return counts;
-  }, [matching]);
+  }, [statsData, buckets, matching]);
   const topEvents = useMemo(
     () => (statsData ? statsData.byEvent.slice(0, 5).map(e => ({ value: e.event, count: e.count })) : topValues(matching, e => e.event)),
     [statsData, matching],
@@ -456,11 +466,11 @@ export default function AuditPage() {
 
             <ChartCard
               title={t('audit.activity')}
-              note={statsData ? t('audit.activityNoteTotal') : <>
+              note={!splitByKind ? t('audit.activityNoteTotal') : <>
                 {t('audit.activityNote')}
                 {entryData?.full && <> · {t('audit.latestOnly', { shown: formatNumber(MAX_ENTRIES) })}</>}
               </>}
-              legend={statsData
+              legend={!splitByKind
                 ? <ChartLegend items={[{ label: t('audit.statsEvents'), color: 'var(--qcli-primary)', value: formatNumber(statsData.total) }]} />
                 : <ChartLegend items={AUDIT_KINDS.map(k => ({ label: t(KIND_LABELS[k]), color: AUDIT_KIND_COLORS[k], value: formatNumber(kindCounts[k]) }))} />}
             >
