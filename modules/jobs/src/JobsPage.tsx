@@ -1,7 +1,7 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { Link } from './Link';
 import { useNavigate, useSearchParams } from './router';
-import { getAllJobs, getJob, getJobFacetsWithAll, getJobsCount, getJobsPage, type JobFacetsQuery, type JobsPageQuery, triggerJob, pauseJob, resumeJob, stopJob, cancelJob, deleteJobRun, offers, formatSpan } from './api';
+import { getAllJobs, getJob, getJobFacetsWithAll, getJobsCount, getJobsPage, type JobFacetsQuery, type JobsPageQuery, triggerJob, pauseJob, resumeJob, stopJob, cancelJob, deleteJobRun, getJobRunsPage, offers, formatSpan } from './api';
 import type { JobDto, JobRunDto } from './types';
 import { useI18n } from './i18n';
 import { JOB_STATUSES, JOB_TRIGGER_TYPES } from './messages';
@@ -21,7 +21,7 @@ import type { JobAction } from './jobActions';
 import { tagStyle } from '@qodalis/console-kit';
 import { PRUNE_JOB_ID, findPruneJob } from './retention';
 import { JOBS_TABS, activeFilterCount, parseJobsTab, runsPageQuery, statsJobsQuery, wideScreen } from './jobsView';
-import { useRunsPage } from './useRunsPage';
+import { runsRequest, useRunsPage } from './useRunsPage';
 import { EmptyState, ErrorState, errorText, Skeleton, SkeletonGroup, SkeletonChartCard, SkeletonStatCards, SkeletonTable, useQueryPaging, useClampPage, API_PAGE_SIZES, MultiSelect, Select, DeleteIcon, DetailsIcon, RunAgainIcon, useConfirm, clampPage, JOB_STATE_RELOAD_DELAY, useLiveReload, useAsync, useConsole, PageHeader, Badge, DataTable, StatCard, ButtonGroup, Pagination } from '@qodalis/console-kit';
 import { SearchBox, useStoredState } from '@qodalis/console-kit';
 import type { RunSummary } from './runDetails';
@@ -416,6 +416,44 @@ export default function JobsPage() {
     }
   }
 
+  /** The most runs "delete listed" collects from the server at once. */
+  const MAX_DELETE_LISTED = 5000;
+  /**
+   * Deletes every run matching the tab's filters, not only the page shown: the matching runs are paged through
+   * (100 at a time, at most `MAX_DELETE_LISTED`), then deleted as the listed ones are.
+   */
+  async function deleteMatching() {
+    if (!runsQuery) return;
+    setActionError(null);
+    setNotice(null);
+    setDeleting(true);
+    let collected: JobRunDto[];
+    try {
+      const params = runsRequest(runsQuery, range, runsWindow);
+      const found: JobRunDto[] = [];
+      let total = Infinity;
+      for (let page = 1; found.length < Math.min(total, MAX_DELETE_LISTED); page++) {
+        const answer = await getJobRunsPage(params, page, 100, runsLegacy);
+        total = answer.total;
+        if (answer.items.length === 0) break;
+        found.push(...answer.items);
+      }
+      collected = found.slice(0, MAX_DELETE_LISTED).filter(run => run.status !== 'running');
+      // A job that does not allow deleting its runs keeps them
+      const allowed = new Map<string, boolean>();
+      for (const run of collected) {
+        if (!allowed.has(run.jobId)) allowed.set(run.jobId, offers(await ensureJob(run.jobId), 'delete-runs'));
+      }
+      collected = collected.filter(run => allowed.get(run.jobId));
+    } catch (err) {
+      setActionError(err instanceof Error ? err.message : t('jobs.actionFailed'));
+      setDeleting(false);
+      return;
+    }
+    setDeleting(false);
+    await deleteRuns(collected);
+  }
+
   function handleDeleteRun(e: React.MouseEvent, run: JobRunDto) {
     e.stopPropagation();
     void confirm({
@@ -621,14 +659,27 @@ export default function JobsPage() {
   ];
   // Without the job list the loaded runs cannot be narrowed by the filters: the rows of the page are the ones listed
   const jobsMissing = filtersSet && !allLoaded;
-  const deletableListed = (jobsMissing && serverRuns ? serverRuns.items : listedRuns).filter(canDelete);
+  const deletableListed = listedRuns.filter(canDelete);
+  // Without the job list the filters are the server's: every run matching them is deleted, not the rows of the page
+  const deleteAllMatching = jobsMissing && serverRuns !== null && runsQuery !== null;
+  const deleteCount = deleteAllMatching ? (outcome === 'running' ? 0 : serverRuns.total) : deletableListed.length;
 
   // Counted from loaded runs, and not all of them could be loaded
   const filterCount = activeFilterCount({ search, status, group, tags: selectedTags, range });
   const truncated = !fromServer && runsReady && runsReady.total > runsReady.runs.length;
   const listTruncated = runsReady && runsReady.total > runsReady.runs.length;
   // Runs per result for the status buttons: only when every run of the view is loaded, so the numbers are whole
+  const serverByStatus = pagedRunsQuery && runsQuery === pagedRunsQuery ? serverRuns?.byStatus : undefined;
   const outcomeCounts = useMemo(() => {
+    // The server counts the runs per status for the same filters but the result: every status of an outcome adds up
+    if (serverByStatus) {
+      const counts: Record<'all' | Outcome, number> = { all: 0, succeeded: 0, failed: 0, cancelled: 0, running: 0 };
+      for (const [status, n] of Object.entries(serverByStatus)) {
+        counts[outcomeOf(status)] += n;
+        counts.all += n;
+      }
+      return counts;
+    }
     if (!runsReady || listTruncated || jobsMissing) return null;
     const inWindow = selectedBucket
       ? runs.filter(r => { const time = Date.parse(r.startedAt); return time >= selectedBucket.start && time < selectedBucket.end; })
@@ -636,7 +687,7 @@ export default function JobsPage() {
     const counts: Record<'all' | Outcome, number> = { all: inWindow.length, succeeded: 0, failed: 0, cancelled: 0, running: 0 };
     for (const r of inWindow) counts[outcomeOf(r.status)]++;
     return counts;
-  }, [runsReady, listTruncated, jobsMissing, runs, selectedBucket]);
+  }, [serverByStatus, runsReady, listTruncated, jobsMissing, runs, selectedBucket]);
 
   return (
     <div>
@@ -868,9 +919,22 @@ export default function JobsPage() {
                   })}
                 </div>
                 {/* Only with a result or a column picked, so a click never clears every run of every job */}
-                {(outcome || selectedBucket) && deletableListed.length > 0 && (
+                {(outcome || selectedBucket) && deleteCount > 0 && (
                   <button
                     onClick={() => {
+                      if (deleteAllMatching) {
+                        const capped = deleteCount > MAX_DELETE_LISTED;
+                        void confirm({
+                          title: t('jobs.deleteRunsTitle'),
+                          message: capped
+                            ? t('jobs.deleteListedCapped', { count: MAX_DELETE_LISTED, total: deleteCount })
+                            : t('jobs.deleteListedConfirm', { count: deleteCount }),
+                          confirmLabel: t('jobs.deleteListed', { count: Math.min(deleteCount, MAX_DELETE_LISTED) }),
+                          tone: 'danger',
+                          onConfirm: deleteMatching,
+                        });
+                        return;
+                      }
                       const listed = deletableListed;
                       void confirm({
                         title: t('jobs.deleteRunsTitle'),
@@ -883,7 +947,7 @@ export default function JobsPage() {
                     disabled={deleting}
                     className="px-3 py-1.5 text-xs bg-error/10 hover:bg-error/20 text-error border border-error/30 rounded-lg transition-colors disabled:opacity-50"
                   >
-                    {t('jobs.deleteListed', { count: deletableListed.length })}
+                    {t('jobs.deleteListed', { count: deleteAllMatching ? Math.min(deleteCount, MAX_DELETE_LISTED) : deletableListed.length })}
                   </button>
                 )}
               </div>
