@@ -239,7 +239,11 @@ export interface ConsoleExtension {
     /** Cards and attention items for the Console's Overview (registered with `widgets: ["overview"]`). */
     overview?: ConsoleOverview;
     /** Entries for the command palette, asked each time it opens (registered with `widgets: ["palette"]`). */
-    palette?(context: ConsoleExtensionContext): Promise<PaletteEntry[]>;
+    /**
+     * `query` is the text typed in the palette (settled 250 ms after the last key; empty when it opens): a module that
+     * lists many things searches its server for it instead of loading them all. It is asked again when the text changes.
+     */
+    palette?(context: ConsoleExtensionContext, query: string): Promise<PaletteEntry[]>;
     /**
      * Inputs for the Config page by `editor` hint (`{ cron: mountCronEditor }`), used for every entry with that hint
      * (registered with `widgets: ["config"]`).

@@ -31,18 +31,18 @@ const THEME_ITEMS: Record<ThemeChoice, { label: MessageKey; icon: string }> = {
 };
 
 /** Asks one module for its palette entries (when the palette opens) and reports them up. */
-function ModuleEntries({ loaded, onEntries }: { loaded: LoadedExtension; onEntries: (id: string, entries: PaletteEntry[]) => void }) {
+function ModuleEntries({ loaded, query, onEntries }: { loaded: LoadedExtension; query: string; onEntries: (id: string, entries: PaletteEntry[]) => void }) {
   const { context } = useExtensionHost(loaded.extension, '/');
   const palette = loaded.module.palette;
   useEffect(() => {
     if (!palette) return;
     let cancelled = false;
-    palette(context).then(
+    palette(context, query).then(
       entries => { if (!cancelled) onEntries(loaded.extension.id, Array.isArray(entries) ? entries : []); },
       () => { if (!cancelled) onEntries(loaded.extension.id, []); },
     );
     return () => { cancelled = true; };
-  }, [palette, context, loaded.extension.id, onEntries]);
+  }, [palette, context, query, loaded.extension.id, onEntries]);
   return null;
 }
 
@@ -64,6 +64,13 @@ export default function CommandPalette() {
   const paletteModules = useExtensionModules('palette', open);
   // The commands the server found for the text it was asked about; the answer of an older text shows nothing
   const [found, setFound] = useState<{ text: string; items: CommandDescriptor[] }>({ text: '', items: [] });
+  // What modules are asked to search for: the text once typing paused (empty while the palette is closed)
+  const [settledQuery, setSettledQuery] = useState('');
+  useEffect(() => {
+    if (!open) { setSettledQuery(''); return; }
+    const timer = setTimeout(() => setSettledQuery(query.trim()), 250);
+    return () => clearTimeout(timer);
+  }, [open, query]);
   const inputRef = useRef<HTMLInputElement>(null);
   const listRef = useRef<HTMLUListElement>(null);
 
@@ -185,7 +192,7 @@ export default function CommandPalette() {
 
   return (
     <div className="fixed inset-0 z-50 flex items-start justify-center bg-overlay pt-[12vh]" onClick={() => setOpen(false)}>
-      {paletteModules.map(loaded => <ModuleEntries key={loaded.extension.id} loaded={loaded} onEntries={onEntries} />)}
+      {paletteModules.map(loaded => <ModuleEntries key={loaded.extension.id} loaded={loaded} query={settledQuery} onEntries={onEntries} />)}
       <div
         role="dialog"
         aria-modal="true"
