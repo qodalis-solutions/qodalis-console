@@ -1,6 +1,7 @@
 import { FormDialog, FormField, email as emailRule, required, useApi, useForm } from '@qodalis/console-kit';
 import { createUser, setPassword, updateUser, type Group, type User } from './api';
 import { useI18n } from './i18n';
+import { nameRules } from './nameRule';
 import { INPUT, LABEL } from './ui';
 
 interface Props {
@@ -31,7 +32,7 @@ export default function UserModal({ target, groups, passwords, onClose, onSaved 
       password: '',
       temporary: true,
     },
-    rules: { name: required(), email: [required(), emailRule()] },
+    rules: { name: nameRules(t('users.nameInvalid')), email: [required(), emailRule()] },
   });
   const { values } = form;
 

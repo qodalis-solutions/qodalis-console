@@ -551,6 +551,18 @@ describe('audit statistics from the server', () => {
   const midnight = () => new Date(Date.now()).setHours(0, 0, 0, 0);
   const todayCount = (log: Log) => log.filter(e => e.timestamp >= midnight()).length;
 
+  it('asks for the table and the statistics with the same from and to', async () => {
+    await renderPage(statsServer(LOG));
+    await cards();
+    await waitFor(() => expect(calls('/audit?').some(r => r.path.includes('page='))).toBe(true));
+    const range = (p: URLSearchParams) => [p.get('from'), p.get('to')];
+    const table = new URLSearchParams(calls('/audit?').find(r => r.path.includes('page='))!.path.split('?')[1]);
+    const stats = statsCalls()[0];
+    expect(range(table)).toEqual(range(stats));
+    // The hour-rounded window of the statistics, not "now minus 7 days"
+    expect(Date.parse(stats.get('to')!) % 3_600_000).toBe(0);
+  });
+
   it('draws the chart, cards and top lists from one stats answer, without loading the newest 1000 entries', async () => {
     await renderPage(statsServer(LOG));
     expect(await cards()).toEqual([

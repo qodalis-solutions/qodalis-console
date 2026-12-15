@@ -352,6 +352,36 @@ describe('users forms: Save follows validity', () => {
     expect(button(dialog, 'Create').disabled).toBe(false);
   });
 
+  it('user dialog: an invalid name keeps Create disabled and says why', async () => {
+    await renderPage('users', usersServer([]));
+    fireEvent.click(await screen.findByRole('button', { name: 'New user' }));
+    const dialog = screen.getByRole('dialog', { name: 'New user' });
+    fireEvent.change(within(dialog).getByLabelText('Email'), { target: { value: 'carol@example.com' } });
+    for (const bad of ['car ol', '-carol', 'carol!', 'a'.repeat(65)]) {
+      fireEvent.change(within(dialog).getByLabelText('Name'), { target: { value: bad } });
+      fireEvent.blur(within(dialog).getByLabelText('Name'));
+      expect(button(dialog, 'Create').disabled).toBe(true);
+      expect(within(dialog).getByRole('alert').textContent).toBe(messages.users.en.nameInvalid);
+    }
+    for (const good of ['carol', 'c.arol_1@x-y', 'a'.repeat(64)]) {
+      fireEvent.change(within(dialog).getByLabelText('Name'), { target: { value: good } });
+      expect(button(dialog, 'Create').disabled).toBe(false);
+    }
+  });
+
+  it('group dialog: an invalid name keeps Create disabled and says why', async () => {
+    await renderPage('users', usersServer([]), { path: '/?tab=groups' });
+    fireEvent.click(await screen.findByRole('button', { name: 'New group' }));
+    const dialog = await screen.findByRole('dialog', { name: 'New group' });
+    const input = within(dialog).getByLabelText('Group');
+    fireEvent.change(input, { target: { value: 'my group' } });
+    fireEvent.blur(input);
+    expect(button(dialog, 'Create').disabled).toBe(true);
+    expect(within(dialog).getByRole('alert').textContent).toBe(messages.users.en.nameInvalid);
+    fireEvent.change(input, { target: { value: 'ops.team' } });
+    expect(button(dialog, 'Create').disabled).toBe(false);
+  });
+
   it('password dialog: disabled until both passwords are filled and equal', async () => {
     const calls: string[] = [];
     await renderPage('users', usersServer(calls));
