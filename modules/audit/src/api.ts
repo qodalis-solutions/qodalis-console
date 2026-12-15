@@ -1,4 +1,4 @@
-import { pageOrSlice, type ExtensionApi, type PagedAnswer } from '@qodalis/console-kit';
+import { ApiError, pageOrSlice, type ExtensionApi, type PagedAnswer } from '@qodalis/console-kit';
 import { matchesAuditText } from './auditInsights';
 import type { AuditEntryDto } from './types';
 
@@ -59,6 +59,49 @@ export async function getAuditPage(api: ExtensionApi, query: AuditPageQuery): Pr
   const rows = (answer as AuditEntryDto[]).filter(e =>
     (start === null || e.timestamp >= start) && (end === null || e.timestamp < end) && (!q || matchesAuditText(e, q)));
   return pageOrSlice<AuditEntryDto>(rows, page, size);
+}
+
+export interface AuditStatsQuery {
+  /** The range, ISO 8601: `from` inclusive, `to` exclusive. */
+  from: string;
+  to: string;
+  /** Columns the range is cut into (1..200). */
+  buckets: number;
+  event?: string;
+  username?: string;
+  actor?: string;
+  /** Text in the entry's event, users, target, details or values. */
+  q?: string;
+}
+
+/** What `GET /audit/stats` answers: counted over the whole range in the store, not over a page of entries. */
+export interface AuditStatsAnswer {
+  total: number;
+  buckets: { start: string; end: string; count: number }[];
+  byEvent: { event: string; count: number }[];
+  /** Distinct actors (servers since the stats endpoint got them). */
+  actors?: number;
+  /** The most active actors, most first (top 20). */
+  byActor?: { actor: string; count: number }[];
+}
+
+/**
+ * Statistics of the filtered log over a range (`GET /audit/stats`), or null when the server does not have the
+ * endpoint (404, 405, or an answer that is not statistics): the caller counts the newest entries itself.
+ */
+export async function getAuditStats(api: ExtensionApi, query: AuditStatsQuery): Promise<AuditStatsAnswer | null> {
+  const params = new URLSearchParams();
+  for (const [key, value] of Object.entries(query)) {
+    if (value !== undefined && value !== '') params.set(key, String(value).trim());
+  }
+  try {
+    const answer = await api.get<Partial<AuditStatsAnswer> | null>(`${API}/stats?${params}`);
+    if (!answer || typeof answer.total !== 'number' || !Array.isArray(answer.buckets) || !Array.isArray(answer.byEvent)) return null;
+    return answer as AuditStatsAnswer;
+  } catch (err) {
+    if (err instanceof ApiError && (err.status === 404 || err.status === 405)) return null;
+    throw err;
+  }
 }
 
 /** A property bag as short `key=value` pairs (objects as JSON). */

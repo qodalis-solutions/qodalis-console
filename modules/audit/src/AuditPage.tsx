@@ -1,14 +1,15 @@
-import { useEffect, useMemo, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import {
   SearchBox, Badge, ChartCard, ChipList, ChartLegend, ColumnChart, DataTable, ErrorState, PageHeader, Pagination, Select, SkeletonChartCard, SkeletonList,
   SkeletonStatCards, SkeletonTable, StatCard, API_PAGE_SIZES, spreadTicks, useApi, useAsync, useClampPage, useLiveReload, useQueryPaging, useQueryParams,
 } from '@qodalis/console-kit';
-import { auditToCsv, formatProperties, getAudit, getAuditPage } from './api';
+import { auditToCsv, formatProperties, getAudit, getAuditPage, getAuditStats, type AuditStatsAnswer } from './api';
 import type { AuditEntryDto } from './types';
 import { useI18n, type MessageKey } from './i18n';
 import {
-  AUDIT_KINDS, AUDIT_KIND_COLORS, AUDIT_RANGES, auditEntryKind, auditRangeStart, auditStats, bucketAudit, matchesAuditFilters, matchesAuditText, topValues,
-  type AuditKind, type AuditRange,
+  AUDIT_KINDS, AUDIT_KIND_COLORS, AUDIT_RANGES, auditAllWindow, auditBucketWindow, auditEntryKind, auditRangeStart, auditStats, auditStatsOfEvents,
+  bucketAudit, matchesAuditFilters, matchesAuditText, topValues,
+  type AuditKind, type AuditRange, type AuditStats,
 } from './auditInsights';
 import AuditEventFacts from './AuditEventFacts';
 import { DETAILED_EVENTS } from './auditEventDetails';
@@ -35,6 +36,35 @@ const KIND_LABELS: Record<AuditKind, MessageKey> = {
 const INPUT = 'px-2.5 py-1.5 text-xs bg-control border border-border rounded-lg text-text placeholder:text-subtle w-40 focus:outline-none focus:border-primary';
 
 const STATS_GRID = 'grid grid-cols-2 lg:grid-cols-4 gap-4';
+/** Without the actors card (a server that does not count them). */
+const STATS_GRID_THREE = 'grid grid-cols-1 sm:grid-cols-3 gap-4';
+
+/** The server's statistics of the filtered log, with the entries recorded today. */
+interface StatsLoad {
+  mode: 'stats';
+  loadedAt: number;
+  total: number;
+  today: number;
+  buckets: { start: number; end: number; count: number }[];
+  byEvent: AuditStatsAnswer['byEvent'];
+  actors?: number;
+  byActor?: AuditStatsAnswer['byActor'];
+}
+/** The newest entries of the range, counted here (servers without `/audit/stats`). */
+interface EntriesLoad {
+  mode: 'entries';
+  entries: AuditEntryDto[];
+  loadedAt: number;
+  full: boolean;
+}
+/** A chart column; `counts` by kind only when the entries were counted here. */
+interface ChartBucket {
+  start: number;
+  end: number;
+  total: number;
+  counts?: Record<AuditKind, number>;
+}
+type CardStats = Omit<AuditStats, 'actors'> & { actors?: number };
 
 const isRange = (value: string | null): value is AuditRange => AUDIT_RANGES.includes(value as AuditRange);
 
@@ -82,12 +112,51 @@ export default function AuditPage() {
     });
   };
 
-  // The charts, statistics and top lists are counted over the newest entries of the range (at most MAX_ENTRIES):
-  // the server filters by event and user (exactly) and time; the text search runs over what it sent
+  // The charts, statistics and top lists come from the server's statistics (`/audit/stats`, counted over the whole
+  // range, filtered by event, user, actor and text). A server without them: counted here over the newest entries of
+  // the range (at most MAX_ENTRIES): the server filters by event and user (exactly) and time; the text search runs
+  // over what it sent
   const serverQuery = useSettled(JSON.stringify({ event, actor, username: user, range }), FILTER_DELAY);
-  const { data, loading, error, refetch, refresh } = useAsync(async () => {
+  // Set once the server answered 404: the next loads count the entries here without asking again
+  const statsMissing = useRef(false);
+  const [legacy, setLegacy] = useState(false);
+  /** Statistics of the range from the server; null when it has none. `all` time starts at the log's oldest entry. */
+  async function loadStats(query: { event: string; actor: string; username: string; range: AuditRange }, now: number): Promise<StatsLoad | null> {
+    const filters = { event: query.event, actor: query.actor, username: query.username, q: text };
+    const iso = (time: number) => new Date(time).toISOString();
+    let window: { from: number; to: number; buckets: number };
+    if (query.range === 'all') {
+      const count = await getAuditStats(api, { ...filters, from: iso(0), to: iso(now + 1), buckets: 1 });
+      if (!count) return null;
+      if (count.total === 0) return { mode: 'stats', loadedAt: now, total: 0, today: 0, buckets: [], byEvent: [], actors: count.actors, byActor: count.byActor };
+      // The log is newest first: its last entry is the oldest
+      const oldest = await getAuditPage(api, { ...filters, to: iso(now + 1), page: count.total, size: 1 });
+      window = auditAllWindow(oldest.items[0]?.timestamp ?? now - 30 * 60_000, now);
+    } else {
+      window = auditBucketWindow(query.range, now);
+    }
+    const midnight = new Date(now).setHours(0, 0, 0, 0);
+    const [stats, today] = await Promise.all([
+      getAuditStats(api, { ...filters, from: iso(window.from), to: iso(window.to), buckets: window.buckets }),
+      getAuditStats(api, { ...filters, from: iso(Math.min(midnight, now - 1)), to: iso(now), buckets: 1 }),
+    ]);
+    if (!stats) return null;
+    return {
+      mode: 'stats', loadedAt: now, total: stats.total, today: today?.total ?? 0,
+      buckets: stats.buckets.map(b => ({ start: Date.parse(b.start), end: Date.parse(b.end), count: b.count })),
+      byEvent: stats.byEvent, actors: stats.actors, byActor: stats.byActor,
+    };
+  }
+
+  const { data, loading, error, refetch, refresh } = useAsync<StatsLoad | EntriesLoad>(async () => {
     const query = JSON.parse(serverQuery) as { event: string; actor: string; username: string; range: AuditRange };
     const now = Date.now();
+    if (!statsMissing.current) {
+      const stats = await loadStats(query, now);
+      if (stats) return stats;
+      statsMissing.current = true;
+      setLegacy(true);
+    }
     const start = auditRangeStart(query.range, now);
     const entries = await getAudit(api, {
       event: query.event, actor: query.actor, username: query.username,
@@ -95,11 +164,16 @@ export default function AuditPage() {
       limit: MAX_ENTRIES,
     });
     // Servers before 1.0.0-beta.19 ignore `from`
-    return { entries: start !== null ? entries.filter(e => e.timestamp >= start) : entries, loadedAt: now, full: entries.length >= MAX_ENTRIES };
-  }, [api, serverQuery]);
+    return { mode: 'entries', entries: start !== null ? entries.filter(e => e.timestamp >= start) : entries, loadedAt: now, full: entries.length >= MAX_ENTRIES };
+  }, [api, serverQuery, legacy ? '' : text]);
 
-  const matching = useMemo(() => (data?.entries ?? []).filter(e => matchesAuditText(e, text)), [data, text]);
-  const buckets = useMemo(() => (data ? bucketAudit(matching, range, data.loadedAt) : []), [data, matching, range]);
+  const statsData = data?.mode === 'stats' ? data : null;
+  const entryData = data?.mode === 'entries' ? data : null;
+  const matching = useMemo(() => (entryData?.entries ?? []).filter(e => matchesAuditText(e, text)), [entryData, text]);
+  const buckets = useMemo<ChartBucket[]>(() => {
+    if (statsData) return statsData.buckets.map(b => ({ start: b.start, end: b.end, total: b.count }));
+    return entryData ? bucketAudit(matching, range, entryData.loadedAt) : [];
+  }, [statsData, entryData, matching, range]);
   const picked = at !== null ? buckets.find(b => b.start === at) ?? null : null;
   const shown = picked ? matching.filter(e => e.timestamp >= picked.start && e.timestamp < picked.end) : matching;
 
@@ -132,17 +206,35 @@ export default function AuditPage() {
     matching.forEach(e => counts[auditEntryKind(e)]++);
     return counts;
   }, [matching]);
-  const topEvents = useMemo(() => topValues(matching, e => e.event), [matching]);
-  const topActors = useMemo(() => topValues(matching, e => e.actor), [matching]);
-  const stats = useMemo(() => (data ? auditStats(matching, data.loadedAt) : null), [data, matching]);
-  const knownEvents = useMemo(() => [...new Set((data?.entries ?? []).map(e => e.event))].sort(), [data]);
+  const topEvents = useMemo(
+    () => (statsData ? statsData.byEvent.slice(0, 5).map(e => ({ value: e.event, count: e.count })) : topValues(matching, e => e.event)),
+    [statsData, matching],
+  );
+  // Statistics from the server list the actors only when it counts them
+  const topActors = useMemo(() => {
+    if (!statsData) return topValues(matching, e => e.actor);
+    return statsData.byActor ? statsData.byActor.slice(0, 5).map(a => ({ value: a.actor, count: a.count })) : null;
+  }, [statsData, matching]);
+  const stats = useMemo<CardStats | null>(() => {
+    if (statsData) {
+      return {
+        events: statsData.total, today: statsData.today, actors: statsData.actors, topActor: statsData.byActor?.[0]?.actor,
+        ...auditStatsOfEvents(statsData.byEvent),
+      };
+    }
+    return entryData ? auditStats(matching, entryData.loadedAt) : null;
+  }, [statsData, entryData, matching]);
+  const knownEvents = useMemo(
+    () => [...new Set(statsData ? statsData.byEvent.map(e => e.event) : (entryData?.entries ?? []).map(e => e.event))].sort(),
+    [statsData, entryData],
+  );
 
   const daily = range === '30d' || range === 'all';
   const tick = (time: number) => formatDate(time, daily ? { month: 'short', day: 'numeric' } : range === '7d' ? { weekday: 'short', hour: '2-digit' } : { hour: '2-digit', minute: '2-digit' });
   const span = (start: number, end: number) => `${formatDate(start, { month: 'short', day: 'numeric', hour: '2-digit', minute: '2-digit' })} – ${formatDate(end, daily ? { month: 'short', day: 'numeric', hour: '2-digit', minute: '2-digit' } : { hour: '2-digit', minute: '2-digit' })}`;
 
   function exportCsv() {
-    const blob = new Blob([auditToCsv(shown)], { type: 'text/csv;charset=utf-8' });
+    const blob = new Blob([auditToCsv(statsData ? pageEntries : shown)], { type: 'text/csv;charset=utf-8' });
     const url = URL.createObjectURL(blob);
     const a = document.createElement('a');
     a.href = url;
@@ -247,10 +339,10 @@ export default function AuditPage() {
     <div>
       <PageHeader
         title={t('audit.title')}
-        subtitle={data ? t('audit.subtitleCount', { count: list?.total ?? shown.length }) : t('audit.subtitle')}
+        subtitle={data ? t('audit.subtitleCount', { count: list?.total ?? statsData?.total ?? shown.length }) : t('audit.subtitle')}
         actions={
           <>
-            <button onClick={exportCsv} disabled={shown.length === 0} className="px-3 py-1.5 text-xs bg-control hover:bg-control-hover text-text rounded-lg transition-colors disabled:opacity-40">
+            <button onClick={exportCsv} disabled={(statsData ? pageEntries : shown).length === 0} className="px-3 py-1.5 text-xs bg-control hover:bg-control-hover text-text rounded-lg transition-colors disabled:opacity-40">
               {t('audit.exportCsv')}
             </button>
             <button onClick={() => { refetch(); refetchList(); }} className="px-3 py-1.5 text-xs bg-control hover:bg-control-hover text-text rounded-lg transition-colors">
@@ -300,17 +392,19 @@ export default function AuditPage() {
 
         {data && stats && (
           <>
-            <section aria-label={t('audit.statistics')} className={STATS_GRID}>
+            <section aria-label={t('audit.statistics')} className={stats.actors === undefined ? STATS_GRID_THREE : STATS_GRID}>
               <StatCard
                 label={t('audit.statsEvents')}
-                value={`${formatNumber(stats.events)}${data.full ? '+' : ''}`}
+                value={`${formatNumber(stats.events)}${entryData?.full ? '+' : ''}`}
                 sub={t('audit.statsEventsSub', { range: t(`audit.range_${range}`), today: formatNumber(stats.today) })}
               />
-              <StatCard
-                label={t('audit.statsActors')}
-                value={formatNumber(stats.actors)}
-                sub={stats.topActor ? t('audit.statsTopActor', { name: stats.topActor }) : t('audit.statsNone')}
-              />
+              {stats.actors !== undefined && (
+                <StatCard
+                  label={t('audit.statsActors')}
+                  value={formatNumber(stats.actors)}
+                  sub={stats.topActor ? t('audit.statsTopActor', { name: stats.topActor }) : t('audit.statsNone')}
+                />
+              )}
               <StatCard
                 label={t('audit.statsSignIns')}
                 value={formatNumber(stats.signIns)}
@@ -326,20 +420,35 @@ export default function AuditPage() {
 
             <ChartCard
               title={t('audit.activity')}
-              note={<>
+              note={statsData ? t('audit.activityNoteTotal') : <>
                 {t('audit.activityNote')}
-                {data.full && <> · {t('audit.latestOnly', { shown: formatNumber(MAX_ENTRIES) })}</>}
+                {entryData?.full && <> · {t('audit.latestOnly', { shown: formatNumber(MAX_ENTRIES) })}</>}
               </>}
-              legend={<ChartLegend items={AUDIT_KINDS.map(k => ({ label: t(KIND_LABELS[k]), color: AUDIT_KIND_COLORS[k], value: formatNumber(kindCounts[k]) }))} />}
+              legend={statsData
+                ? <ChartLegend items={[{ label: t('audit.statsEvents'), color: 'var(--qcli-primary)', value: formatNumber(statsData.total) }]} />
+                : <ChartLegend items={AUDIT_KINDS.map(k => ({ label: t(KIND_LABELS[k]), color: AUDIT_KIND_COLORS[k], value: formatNumber(kindCounts[k]) }))} />}
             >
               <ColumnChart
-                columns={buckets.map(b => ({
-                  key: String(b.start),
-                  segments: AUDIT_KINDS.map(k => ({ key: k, value: b.counts[k], color: AUDIT_KIND_COLORS[k] })),
-                  title: span(b.start, b.end),
-                  rows: AUDIT_KINDS.filter(k => b.counts[k] > 0).map(k => ({ label: t(KIND_LABELS[k]), value: formatNumber(b.counts[k]), color: AUDIT_KIND_COLORS[k] })),
-                  ariaLabel: t('audit.columnAria', { time: span(b.start, b.end), total: b.total, failures: b.counts.failure }),
-                }))}
+                columns={buckets.map(b => {
+                  const counts = b.counts;
+                  // From the server's statistics a column is one total; counted here it is split by kind
+                  if (!counts) {
+                    return {
+                      key: String(b.start),
+                      segments: [{ key: 'events', value: b.total, color: 'var(--qcli-primary)' }],
+                      title: span(b.start, b.end),
+                      rows: b.total > 0 ? [{ label: t('audit.statsEvents'), value: formatNumber(b.total), color: 'var(--qcli-primary)' }] : [],
+                      ariaLabel: `${span(b.start, b.end)}: ${b.total}`,
+                    };
+                  }
+                  return {
+                    key: String(b.start),
+                    segments: AUDIT_KINDS.map(k => ({ key: k, value: counts[k], color: AUDIT_KIND_COLORS[k] })),
+                    title: span(b.start, b.end),
+                    rows: AUDIT_KINDS.filter(k => counts[k] > 0).map(k => ({ label: t(KIND_LABELS[k]), value: formatNumber(counts[k]), color: AUDIT_KIND_COLORS[k] })),
+                    ariaLabel: t('audit.columnAria', { time: span(b.start, b.end), total: b.total, failures: counts.failure }),
+                  };
+                })}
                 xTicks={spreadTicks(buckets.length, 6).map(i => ({ index: i, label: tick(buckets[i].start) }))}
                 formatValue={v => formatNumber(v, { notation: 'compact' })}
                 integer
@@ -351,9 +460,9 @@ export default function AuditPage() {
               />
             </ChartCard>
 
-            <div className="grid grid-cols-1 lg:grid-cols-2 gap-4">
+            <div className={`grid grid-cols-1 gap-4 ${topActors ? 'lg:grid-cols-2' : ''}`}>
               {topList(t('audit.topEvents'), topEvents, 'event')}
-              {topList(t('audit.topActors'), topActors, 'actor')}
+              {topActors && topList(t('audit.topActors'), topActors, 'actor')}
             </div>
 
             {picked && (
