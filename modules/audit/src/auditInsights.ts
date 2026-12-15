@@ -196,3 +196,10 @@ export function auditStatsOfEvents(byEvent: { event: string; count: number }[]):
   }
   return { signIns, failedSignIns, changes, topChange: topChange?.event };
 }
+
+/** A column's events counted by name, as kinds: what {@link bucketAudit} does per entry, here per event name. */
+export function auditKindCounts(byEvent: { event: string; count: number }[]): Record<AuditKind, number> {
+  const counts: Record<AuditKind, number> = { failure: 0, removal: 0, access: 0, other: 0 };
+  for (const { event, count } of byEvent) counts[auditKind(event)] += count;
+  return counts;
+}
