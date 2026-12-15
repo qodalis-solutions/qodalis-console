@@ -100,11 +100,39 @@ describe('overview', () => {
 });
 
 describe('palette', () => {
-  it('lists every job, with its group and id', async () => {
+  const askedJobs = (harness: ReturnType<typeof createHarness>) =>
+    harness.fetch.mock.calls.map(([path]: [string]) => String(path)).filter(path => path.startsWith('/api/v1/qcli/jobs?')).map(path => new URLSearchParams(path.split('?')[1]));
+
+  it('lists the first page of jobs for an empty query, with their group and id', async () => {
     const harness = createHarness(ROUTES);
     const entries = await module.palette!(harness.context());
     expect(entries[0]).toEqual({ id: 'fetch', label: 'Fetch rates', hint: 'rates · fetch', icon: '⏱', path: '/fetch' });
     expect(entries).toHaveLength(3);
+    const [asked] = askedJobs(harness);
+    expect(asked.get('page')).toBe('1');
+    expect(asked.get('size')).toBe('10');
+    expect(asked.has('q')).toBe(false);
+    expect(askedJobs(harness).every(p => p.get('size') !== '100')).toBe(true);
+  });
+
+  it('searches the typed text on the server', async () => {
+    const harness = createHarness({ ...ROUTES, '/api/v1/qcli/jobs': { items: [job('mail', 'Send mail', 'mail')], total: 1 } });
+    const entries = await (module.palette as (c: unknown, q: string) => Promise<unknown[]>)(harness.context(), '  mail ');
+    expect(entries).toEqual([{ id: 'mail', label: 'Send mail', hint: 'mail · mail', icon: '⏱', path: '/mail' }]);
+    const [asked] = askedJobs(harness);
+    expect([asked.get('q'), asked.get('page'), asked.get('size')]).toEqual(['mail', '1', '10']);
+  });
+
+  it('cuts an old server\'s unpaged answer to 10 entries', async () => {
+    const many = Array.from({ length: 15 }, (_, i) => job(`j${String(i).padStart(2, '0')}`, `Job ${String(i).padStart(2, '0')}`));
+    const harness = createHarness({ ...ROUTES, '/api/v1/qcli/jobs': many });
+    expect(await module.palette!(harness.context())).toHaveLength(10);
+  });
+
+  it('lists nothing when the request fails', async () => {
+    const harness = createHarness(ROUTES);
+    harness.fetch.mockImplementation(async () => new Response('boom', { status: 500 }));
+    expect(await module.palette!(harness.context())).toEqual([]);
   });
 });
 
