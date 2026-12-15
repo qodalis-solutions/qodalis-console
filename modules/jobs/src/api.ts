@@ -42,7 +42,74 @@ export async function getJobsPage(query: JobsPageQuery): Promise<PagedAnswer<Job
   return pageOrSlice<JobDto>(rows, query.page, query.size);
 }
 
-/** Every job (pages of 100), for the filters' choices, counts and the palette: the scheduler's jobs are few. */
+/** What the jobs facets are asked for: the list's own filters (`GET /jobs/facets`). */
+export interface JobFacetsQuery {
+  q?: string;
+  /** The job state; omitted for `all`. */
+  status?: string;
+  tags?: string[];
+  group?: string;
+}
+
+/** The counts behind the filters' choices, for the current search and filters; each facet leaves out its own filter. */
+export interface JobFacets {
+  /** Jobs matching every filter. */
+  total: number;
+  byStatus: Record<'active' | 'running' | 'paused' | 'stopped' | 'failing', number>;
+  tags: { tag: string; count: number }[];
+  groups: { group: string; count: number }[];
+}
+
+const FACET_STATUSES = ['active', 'running', 'paused', 'stopped', 'failing'] as const;
+
+function readFacets(answer: unknown): JobFacets | null {
+  const a = answer as Partial<JobFacets> | null;
+  if (!a || Array.isArray(a) || typeof a.total !== 'number' || !a.byStatus || typeof a.byStatus !== 'object') return null;
+  return {
+    total: a.total,
+    byStatus: Object.fromEntries(FACET_STATUSES.map(s => [s, Number((a.byStatus as Record<string, unknown>)[s]) || 0])) as JobFacets['byStatus'],
+    tags: Array.isArray(a.tags) ? a.tags.filter(t => typeof t?.tag === 'string') : [],
+    groups: Array.isArray(a.groups) ? a.groups.filter(g => typeof g?.group === 'string') : [],
+  };
+}
+
+/**
+ * Counts for the jobs page's pickers (`GET /jobs/facets`): null on a server without it (404 or 405), which then
+ * answers the jobs page's pickers from the full list instead.
+ */
+export async function getJobFacets(query: JobFacetsQuery = {}): Promise<JobFacets | null> {
+  const params = new URLSearchParams();
+  if (query.q?.trim()) params.set('q', query.q.trim());
+  if (query.status && query.status !== 'all') params.set('status', query.status);
+  query.tags?.forEach(tag => params.append('tag', tag));
+  if (query.group) params.set('group', query.group);
+  const qs = params.toString();
+  try {
+    return readFacets(await apiFetch<unknown>(`/api/v1/qcli/jobs/facets${qs ? `?${qs}` : ''}`));
+  } catch (err) {
+    if (err instanceof ApiError && (err.status === 404 || err.status === 405)) return null;
+    throw err;
+  }
+}
+
+/** The facets and how many jobs the search and the other filters match whatever the status (the "all" button). */
+export interface JobFacetsWithAll extends JobFacets {
+  all: number;
+}
+
+export async function getJobFacetsWithAll(query: JobFacetsQuery = {}): Promise<JobFacetsWithAll | null> {
+  const facets = await getJobFacets(query);
+  if (!facets) return null;
+  if (!query.status || query.status === 'all') return { ...facets, all: facets.total };
+  // `total` applies the status too: asked again without it for the count of every status
+  const every = await getJobFacets({ ...query, status: undefined });
+  return { ...facets, all: every?.total ?? facets.total };
+}
+
+/**
+ * Every job (pages of 100), only where it cannot be avoided: the command palette, the runs view's per-job actions and
+ * filters, and servers without `/jobs/facets`, whose pickers and counts are read from the full list.
+ */
 export function getAllJobs(): Promise<JobDto[]> {
   return fetchAllPages(({ page, size }) => getJobsPage({ page, size }));
 }

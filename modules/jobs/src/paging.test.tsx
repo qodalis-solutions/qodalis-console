@@ -26,12 +26,14 @@ interface Opts {
   jobs?: ReturnType<typeof job>[];
   /** Answer the list the old way (every job, no paging). */
   unpaged?: boolean;
+  /** A server without `/jobs/facets` (404): the page counts and picks from every job. */
+  noFacets?: boolean;
   runs?: Record<string, unknown>[];
   lines?: Record<string, unknown>[];
 }
 
 /** A server that pages like the Node server does: page and size, q/status/tag/group before paging, by name. */
-function pagingServer({ jobs = [], unpaged = false, runs = [], lines = [] }: Opts = {}) {
+function pagingServer({ jobs = [], unpaged = false, noFacets = false, runs = [], lines = [] }: Opts = {}) {
   const harness = createHarness();
   const calls: string[] = [];
   harness.fetch.mockImplementation(async (path: string) => {
@@ -39,6 +41,38 @@ function pagingServer({ jobs = [], unpaged = false, runs = [], lines = [] }: Opt
     const url = new URL(path, 'http://x');
     harness.requests.push(url.pathname);
     const q = url.searchParams;
+    if (url.pathname === '/api/v1/qcli/jobs/stats') {
+      const hour = 3_600_000;
+      return json({
+        bucketMs: hour,
+        buckets: Array.from({ length: 24 }, (_, i) => ({ start: new Date(Math.floor(Date.now() / hour) * hour - (23 - i) * hour).toISOString(), succeeded: 0, failed: 0, cancelled: 0, running: 0 })),
+        totals: { total: 0, succeeded: 0, failed: 0, cancelled: 0, running: 0, successRate: null, avgDuration: null, p95Duration: null, maxDuration: null, lastFailureAt: null },
+        jobs: [],
+      });
+    }
+    // Like the Node server: the job filters are announced, so the runs and stats take them as query parameters
+    if (url.pathname === '/api/v1/qcli/capabilities') return json({ jobs: { filters: ['search', 'status', 'tag', 'group'] } });
+    if (url.pathname === '/api/v1/qcli/jobs/facets') {
+      if (noFacets) return json({ error: 'not found' }, 404);
+      // Each facet applies every filter but its own, like the Node server
+      const needle = (q.get('q') ?? '').toLowerCase();
+      const state = q.get('status');
+      const group = q.get('group');
+      const tags = q.getAll('tag');
+      const pick = (use: { state?: boolean; group?: boolean; tags?: boolean }) => jobs
+        .filter(j => !needle || [j.id, j.name, j.group].some(v => v.toLowerCase().includes(needle)))
+        .filter(j => !use.state || !state || j.status === state)
+        .filter(j => !use.group || !group || j.group === group)
+        .filter(j => !use.tags || tags.every(tag => j.tags.includes(tag)));
+      const tally = (names: string[]) => [...new Set(names)].sort().map(name => [name, names.filter(n => n === name).length] as const);
+      const forStatus = pick({ group: true, tags: true });
+      return json({
+        total: pick({ state: true, group: true, tags: true }).length,
+        byStatus: Object.fromEntries(['active', 'running', 'paused', 'stopped', 'failing'].map(st => [st, forStatus.filter(j => j.status === st).length])),
+        tags: tally(pick({ state: true, group: true }).flatMap(j => j.tags)).map(([tag, count]) => ({ tag, count })),
+        groups: tally(pick({ state: true, tags: true }).map(j => j.group)).map(([group, count]) => ({ group, count })),
+      });
+    }
     if (url.pathname === '/api/v1/qcli/jobs') {
       if (unpaged || !q.has('page')) return json(jobs);
       const needle = (q.get('q') ?? '').toLowerCase();
@@ -64,8 +98,10 @@ function pagingServer({ jobs = [], unpaged = false, runs = [], lines = [] }: Opt
   });
   const jobsCalls = () => calls.filter(c => c.startsWith('/api/v1/qcli/jobs?')).map(c => new URLSearchParams(c.split('?')[1]));
   // The table's requests; the filters' choices and counts read every job in pages of 100
-  const tableCalls = () => jobsCalls().filter(p => p.get('size') !== '100');
-  return { harness, calls, jobsCalls, tableCalls };
+  const tableCalls = () => jobsCalls().filter(p => p.get('size') !== '100' && p.get('size') !== '1');
+  const facetCalls = () => calls.filter(c => c.startsWith('/api/v1/qcli/jobs/facets')).map(c => new URLSearchParams(c.split('?')[1] ?? ''));
+  const fullLoads = () => jobsCalls().filter(p => p.get('size') === '100');
+  return { harness, calls, jobsCalls, tableCalls, facetCalls, fullLoads };
 }
 
 let current: ReturnType<typeof createHarness> | undefined;
@@ -157,6 +193,69 @@ describe('jobs list paging', () => {
     await open(server);
     expect(await screen.findByText('Job 05')).toBeTruthy();
     expect(screen.queryByRole('navigation', { name: 'Pages' })).toBeNull();
+  });
+});
+
+describe('jobs facets', () => {
+  const jobs = [
+    job(1, { status: 'active' }), job(2, { status: 'paused' }), job(3, { status: 'active', tags: ['bank', 'daily'] }),
+    job(4, { status: 'stopped', group: 'rates' }), job(5, { status: 'paused', group: 'ops', tags: ['ops'] }),
+  ];
+
+  it('takes the counts and the pickers from the facets and never loads every job', async () => {
+    const server = pagingServer({ jobs });
+    await open(server);
+    expect(await screen.findByText('Job 01')).toBeTruthy();
+    // The status buttons show the facets' counts
+    await waitFor(() => expect(screen.getByRole('button', { name: /^Paused/ }).textContent).toContain('2'));
+    expect(screen.getByRole('button', { name: /^All/ }).textContent).toContain('5');
+    expect(screen.getByRole('button', { name: /^Stopped/ }).textContent).toContain('1');
+    // The pickers list what the facets answered
+    fireEvent.click(screen.getByRole('combobox', { name: 'Group' }));
+    expect(screen.getAllByRole('option').map(o => o.textContent)).toEqual(['All groups', 'mail', 'ops', 'rates']);
+    fireEvent.keyDown(document.activeElement ?? document.body, { key: 'Escape' });
+    expect(server.fullLoads()).toHaveLength(0);
+    expect(server.facetCalls().length).toBeGreaterThan(0);
+  });
+
+  it('reloads the facets for the search and the filters', async () => {
+    const server = pagingServer({ jobs });
+    await open(server);
+    await waitFor(() => expect(screen.getByRole('button', { name: /^Paused/ }).textContent).toContain('2'));
+
+    fireEvent.change(screen.getByRole('searchbox', { name: /Search jobs/ }), { target: { value: 'job 05' } });
+    await waitFor(() => expect(server.facetCalls().some(p => p.get('q') === 'job 05')).toBe(true));
+    await waitFor(() => expect(screen.getByRole('button', { name: /^All/ }).textContent).toContain('1'));
+    expect(screen.getByRole('button', { name: /^Paused/ }).textContent).toContain('1');
+    expect(screen.getByRole('button', { name: /^Stopped/ }).textContent).toContain('0');
+
+    // A status filter keeps the other statuses' counts and asks for the total of every status
+    fireEvent.click(screen.getByRole('button', { name: /^Paused/ }));
+    await waitFor(() => expect(server.facetCalls().some(p => p.get('status') === 'paused')).toBe(true));
+    expect(server.facetCalls().some(p => !p.has('status') && p.get('q') === 'job 05')).toBe(true);
+    expect(server.fullLoads()).toHaveLength(0);
+  });
+
+  it('falls back to counting every job on a server without facets', async () => {
+    const server = pagingServer({ jobs, noFacets: true });
+    await open(server);
+    expect(await screen.findByText('Job 01')).toBeTruthy();
+    await waitFor(() => expect(server.fullLoads().length).toBeGreaterThan(0));
+    await waitFor(() => expect(screen.getByRole('button', { name: /^Paused/ }).textContent).toContain('2'));
+    fireEvent.click(screen.getByRole('combobox', { name: 'Group' }));
+    expect(screen.getAllByRole('option').map(o => o.textContent)).toEqual(['All groups', 'mail', 'ops', 'rates']);
+    // Asked once, not again on every change
+    const asked = server.facetCalls().length;
+    fireEvent.keyDown(document.activeElement ?? document.body, { key: 'Escape' });
+    fireEvent.click(screen.getByRole('button', { name: /^Paused/ }));
+    await waitFor(() => expect(server.harness.path).toContain('status=paused'));
+    expect(server.facetCalls().length).toBe(asked);
+  });
+
+  it('loads every job for the runs view, which filters and acts per job', async () => {
+    const server = pagingServer({ jobs });
+    await open(server, '/?tab=runs');
+    await waitFor(() => expect(server.fullLoads().length).toBeGreaterThan(0));
   });
 });
 

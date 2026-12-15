@@ -14,9 +14,9 @@ export function resetJobFilterSupport(): void {
   announced = null;
 }
 
-/** Whether the server applies the job filters (search, status, tag, group) itself; false until it has answered. */
-export function useJobFilterSupport(): boolean {
-  const [supported, setSupported] = useState(false);
+/** Whether the server applies the job filters (search, status, tag, group) itself; null until it has answered. */
+export function useJobFilterSupportState(): boolean | null {
+  const [supported, setSupported] = useState<boolean | null>(null);
   useEffect(() => {
     let live = true;
     void loadAnnounced().then(filters => {
@@ -27,4 +27,9 @@ export function useJobFilterSupport(): boolean {
     };
   }, []);
   return supported;
+}
+
+/** Whether the server applies the job filters itself; false until it has answered. */
+export function useJobFilterSupport(): boolean {
+  return useJobFilterSupportState() === true;
 }

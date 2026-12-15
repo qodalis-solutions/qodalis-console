@@ -1,7 +1,7 @@
-import { useEffect, useMemo, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import { Link } from './Link';
 import { useNavigate, useSearchParams } from './router';
-import { getAllJobs, getJobsPage, type JobsPageQuery, triggerJob, pauseJob, resumeJob, stopJob, cancelJob, deleteJobRun, offers, formatSpan } from './api';
+import { getAllJobs, getJob, getJobFacetsWithAll, getJobsCount, getJobsPage, type JobFacetsQuery, type JobsPageQuery, triggerJob, pauseJob, resumeJob, stopJob, cancelJob, deleteJobRun, offers, formatSpan } from './api';
 import type { JobDto, JobRunDto } from './types';
 import { useI18n } from './i18n';
 import { JOB_STATUSES, JOB_TRIGGER_TYPES } from './messages';
@@ -11,7 +11,7 @@ import {
 } from './jobInsights';
 import { useJobRuns } from './useJobRuns';
 import { useJobStats } from './useJobStats';
-import { useJobFilterSupport } from './useJobFilterSupport';
+import { useJobFilterSupportState } from './useJobFilterSupport';
 import RunDetailsModal from './RunDetailsModal';
 import JobTags from './JobTags';
 import PruneStatus from './PruneStatus';
@@ -19,7 +19,7 @@ import RunStrip from './RunStrip';
 import JobActionGroup from './JobActionGroup';
 import type { JobAction } from './jobActions';
 import { tagStyle } from '@qodalis/console-kit';
-import { findPruneJob } from './retention';
+import { PRUNE_JOB_ID, findPruneJob } from './retention';
 import { JOBS_TABS, activeFilterCount, parseJobsTab, runsPageQuery, statsJobsQuery, wideScreen } from './jobsView';
 import { useRunsPage } from './useRunsPage';
 import { EmptyState, ErrorState, errorText, Skeleton, SkeletonGroup, SkeletonChartCard, SkeletonStatCards, SkeletonTable, usePaging, useQueryPaging, useClampPage, API_PAGE_SIZES, MultiSelect, Select, DeleteIcon, DetailsIcon, RunAgainIcon, useConfirm, clampPage, JOB_STATE_RELOAD_DELAY, useLiveReload, useAsync, useConsole, PageHeader, Badge, DataTable, StatCard, ButtonGroup, Pagination } from '@qodalis/console-kit';
@@ -64,6 +64,12 @@ const FILTER_PARAMS = ['q', 'status', 'group', 'tag'];
 
 const KEY_SEPARATOR = '\u0000';
 
+/** The request a key of the facets stands for (search, status, tags, group). */
+function facetQueryOf(key: string): JobFacetsQuery {
+  const [q, status, tagKey, group] = key.split(KEY_SEPARATOR);
+  return { q, status, tags: tagKey ? tagKey.split('\n') : [], group };
+}
+
 /** The request a key of the jobs table stands for (search, status, tags, group, page, size). */
 function pageQueryOf(key: string): JobsPageQuery {
   const [q, status, tagKey, group, page, size] = key.split(KEY_SEPARATOR);
@@ -78,8 +84,7 @@ export default function JobsPage() {
   const navigate = useNavigate();
   const { t, formatDate, formatRelative, formatNumber } = useI18n();
   const { confirm, dialog } = useConfirm();
-  // Every job, for the filters' choices, the counts and the run queries; the table asks the server for its page below
-  const { data, error: allError, refetch: refetchAll, refresh: refreshAll } = useAsync(getAllJobs, []);
+  // Every job, loaded only where nothing smaller answers (see `needFull` below); the table asks the server for its page
   const [jobs, setJobs] = useState<JobDto[]>([]);
   const [actionError, setActionError] = useState<string | null>(null);
   const [notice, setNotice] = useState<string | null>(null);
@@ -131,12 +136,8 @@ export default function JobsPage() {
     return next;
   }, { replace: true });
 
-  // A (re)fetched list replaces the WebSocket-updated one
-  const [jobsFor, setJobsFor] = useState(data);
-  if (jobsFor !== data) {
-    setJobsFor(data);
-    if (data) setJobs(data);
-  }
+  /** Status the live events brought for the rows of the page, until the page is loaded again. */
+  const [patches, setPatches] = useState<Record<string, string>>({});
 
   // Paused, resumed and stopped carry the job's new status: show it at once, before the reload below
   useEffect(() => {
@@ -145,6 +146,7 @@ export default function JobsPage() {
       const status = event.status as string | undefined;
       if (jobId && status) {
         setJobs(prev => prev.map(j => j.id === jobId ? { ...j, status } : j));
+        setPatches(prev => ({ ...prev, [jobId]: status }));
       }
     });
     return unsub;
@@ -158,10 +160,54 @@ export default function JobsPage() {
     [pageKey],
   );
   useClampPage(jobsPaging, jobsList?.total);
-  const error = pageError ?? allError;
-  const refetch = () => { refetchAll(); refetchPage(); };
+
+  // The filters' choices and counts for the current search and filters, from the server (`/jobs/facets`)
+  const facetKey = [search, status, tagKey, group].join(KEY_SEPARATOR);
+  // Whether the server has the facets: unknown until the first answer, then kept (a server without them is not asked again)
+  const [facetsKnown, setFacetsKnown] = useState<boolean | null>(null);
+  const noFacets = useRef(false);
+  useEffect(() => { noFacets.current = facetsKnown === false; }, [facetsKnown]);
+  const { data: facets, loading: facetsLoading, error: facetsError, refetch: refetchFacets, refresh: refreshFacets } = useAsync(
+    () => (noFacets.current ? Promise.resolve(null) : getJobFacetsWithAll(facetQueryOf(facetKey))),
+    [facetKey],
+  );
+  if (!facetsLoading && facetsKnown !== (facets !== null) && !facetsError) setFacetsKnown(facets !== null);
+  const facetsMode = facetsKnown === true;
+  const serverFilters = useJobFilterSupportState();
+  const [statsFallback, setStatsFallback] = useState(false);
+  // Every job is needed by servers without facets, by the runs view (per-job actions, filters by job) and by the run
+  // numbers counted in the page; otherwise the page, the counts and the choices come from the server's answers
+  const needFull = (facetsKnown !== null || !!facetsError) && serverFilters !== null && (!facetsMode || tab === 'runs' || !serverFilters || statsFallback);
+  const { data, error: allError, refetch: refetchAll, refresh: refreshAll } = useAsync(
+    () => (needFull ? getAllJobs() : Promise.resolve<JobDto[]>([])),
+    [needFull],
+  );
+  // A (re)fetched list replaces the WebSocket-updated one
+  const [jobsFor, setJobsFor] = useState(data);
+  if (jobsFor !== data) {
+    setJobsFor(data);
+    if (data) setJobs(data);
+  }
+  const [patchesFor, setPatchesFor] = useState(jobsList);
+  if (patchesFor !== jobsList) {
+    setPatchesFor(jobsList);
+    setPatches({});
+  }
+  // The built-in prune job, for its status line: asked for by id when the jobs are not all loaded
+  const { data: prunePicked, refresh: refreshPrune } = useAsync(
+    async () => {
+      if (!facetsMode || needFull) return null;
+      const job = await getJob(PRUNE_JOB_ID).catch(() => null);
+      return job && !Array.isArray(job) && job.id === PRUNE_JOB_ID ? job : null;
+    },
+    [facetsMode, needFull],
+  );
+  // Jobs in all, for the subtitle (the facets count the filtered ones)
+  const { data: jobsCount, refresh: refreshCount } = useAsync(() => (facetsMode ? getJobsCount() : Promise.resolve(null)), [facetsMode]);
+  const error = pageError ?? allError ?? facetsError;
+  const refetch = () => { refetchAll(); refetchPage(); refetchFacets(); };
   // Any job event can change the list (next run, current run, options); the runs and stats reload themselves
-  useLiveReload('job:*', () => { refreshAll(); refreshPage(); }, { delay: JOB_STATE_RELOAD_DELAY });
+  useLiveReload('job:*', () => { refreshAll(); refreshPage(); refreshFacets(); refreshPrune(); refreshCount(); }, { delay: JOB_STATE_RELOAD_DELAY });
 
   const runsResult = useJobRuns(ALL_JOBS, range);
   const runsReady = runsResult.state === 'ready' ? runsResult : null;
@@ -170,15 +216,23 @@ export default function JobsPage() {
     () => filterJobs(jobs, { search, status, group, tags: selectedTags }),
     [jobs, search, status, group, selectedTags],
   );
-  const groups = useMemo(() => jobGroups(jobs), [jobs]);
+  const groups = useMemo(() => {
+    if (!facetsMode) return jobGroups(jobs);
+    const names = (facets?.groups ?? []).map(g => g.group);
+    return group && !names.some(n => n.toLowerCase() === group.toLowerCase()) ? [...names, group] : names;
+  }, [facetsMode, facets, jobs, group]);
   // Tags of the jobs plus the selected ones (a tag no job has any more stays removable)
   const tags = useMemo(() => {
-    const all = jobTags(jobs);
+    const all = facetsMode ? (facets?.tags ?? []).map(f => f.tag) : jobTags(jobs);
     const missing = selectedTags.filter(s => !all.some(t => t.toLowerCase() === s.toLowerCase()));
     return [...all, ...missing];
-  }, [jobs, selectedTags]);
+  }, [facetsMode, facets, jobs, selectedTags]);
   const isTagSelected = (tag: string) => selectedTags.some(s => s.toLowerCase() === tag.toLowerCase());
-  const statusCounts = useMemo(() => countByStatus(jobs), [jobs]);
+  const statusCounts = useMemo(
+    () => (facets ? { all: facets.all, ...facets.byStatus } as Record<JobStatusFilter, number> : countByStatus(jobs)),
+    [facets, jobs],
+  );
+  const totalJobs = facetsMode ? jobsCount ?? 0 : jobs.length;
 
   // Runs of the jobs shown: the filters scope the stats, the chart and the run list alike
   const runs = useMemo(() => {
@@ -189,15 +243,24 @@ export default function JobsPage() {
   }, [runsReady, filtersSet, filteredJobs]);
 
   // Exact numbers from the server when it counts them (1.0.0-beta.19), otherwise counted from the loaded runs
-  const serverFilters = useJobFilterSupport();
+  const allLoaded = needFull && data !== null;
   const statsResult = useJobStats(range, useMemo(
-    () => statsJobsQuery(filtersSet, filteredJobs.map(j => j.id), jobs.length, serverFilters ? { search, status, tags: selectedTags, group } : undefined),
-    [filtersSet, filteredJobs, jobs.length, serverFilters, search, status, selectedTags, group],
+    () => {
+      // The server applies the filters and the facets know how many jobs match: no job ids needed
+      if (facetsMode && !allLoaded && serverFilters && facets) {
+        if (!filtersSet) return null;
+        return facets.total === 0 ? [] : { filter: { search, status, tags: selectedTags, group } };
+      }
+      return statsJobsQuery(filtersSet, filteredJobs.map(j => j.id), jobs.length, serverFilters ? { search, status, tags: selectedTags, group } : undefined);
+    },
+    [facetsMode, allLoaded, facets, filtersSet, filteredJobs, jobs.length, serverFilters, search, status, selectedTags, group],
   ));
+  const statsUnavailable = statsResult.state === 'unavailable' || statsResult.state === 'error';
+  if (statsUnavailable !== statsFallback) setStatsFallback(statsUnavailable);
   const fromServer = statsResult.state === 'ready' ? statsResult.insights : null;
   const fromRuns = useMemo(
-    () => (statsResult.state !== 'ready' && statsResult.state !== 'loading' && runsReady ? insightsFromRuns(runs, range, runsReady.loadedAt) : null),
-    [statsResult.state, runsReady, runs, range],
+    () => (statsResult.state !== 'ready' && statsResult.state !== 'loading' && runsReady && (!facetsMode || allLoaded) ? insightsFromRuns(runs, range, runsReady.loadedAt) : null),
+    [statsResult.state, runsReady, runs, range, facetsMode, allLoaded],
   );
   const insights = fromServer ?? fromRuns;
   // The run numbers are on their way (not on servers without runs, nor after a failure)
@@ -218,7 +281,7 @@ export default function JobsPage() {
   const runsPaging = usePaging('qcli_admin_job_runs_page_size', [search, status, group, tagKey, range, outcome ?? '', windowStart ?? ''].join('\n'));
   // The server pages the run list when it can answer the view's query; otherwise the loaded runs are paged here
   const runsQuery = runsReady
-    ? runsPageQuery({ filters: { search, status, group, tags: selectedTags }, jobIds: filteredJobs.map(j => j.id), outcome, windowPicked: windowStart !== null, serverFilters })
+    ? runsPageQuery({ filters: { search, status, group, tags: selectedTags }, jobIds: filteredJobs.map(j => j.id), outcome, windowPicked: windowStart !== null, serverFilters: serverFilters === true })
     : null;
   const runsPage = useRunsPage(runsQuery, range, runsPaging.page, runsPaging.pageSize);
   const serverRuns = runsPage.state === 'ready' ? runsPage : null;
@@ -228,7 +291,10 @@ export default function JobsPage() {
   if (lastRunsPage !== runsPaging.page) runsPaging.setPage(lastRunsPage);
   // The rows of the page, with the status the live events brought since they were loaded
   const liveJobs = useMemo(() => new Map(jobs.map(j => [j.id, j])), [jobs]);
-  const pageJobs = useMemo(() => (jobsList?.items ?? []).map(j => liveJobs.get(j.id) ?? j), [jobsList, liveJobs]);
+  const pageJobs = useMemo(() => (jobsList?.items ?? []).map(j => {
+    const live = liveJobs.get(j.id) ?? j;
+    return patches[j.id] ? { ...live, status: patches[j.id] } : live;
+  }), [jobsList, liveJobs, patches]);
 
   function handleAction(e: React.MouseEvent, jobId: string, action: JobAction) {
     e.stopPropagation();
@@ -263,7 +329,7 @@ export default function JobsPage() {
     }
   }
 
-  const pruneJob = useMemo(() => findPruneJob(jobs), [jobs]);
+  const pruneJob = useMemo(() => findPruneJob(jobs) ?? prunePicked, [jobs, prunePicked]);
   const statusLabel = (status: string) => (isKnownStatus(status) ? t(`jobs.status_${status}`) : status);
   const triggerLabel = (type: string) => ((JOB_TRIGGER_TYPES as readonly string[]).includes(type) ? t(`jobs.trigger_${type as (typeof JOB_TRIGGER_TYPES)[number]}`) : type);
   const jobOf = (jobId: string) => jobs.find(j => j.id === jobId);
@@ -539,7 +605,7 @@ export default function JobsPage() {
     <div>
       <PageHeader
         title={t('nav.jobs')}
-        subtitle={jobs.length ? t('jobs.subtitle', { count: jobs.length }) : t('jobs.subtitleEmpty')}
+        subtitle={totalJobs ? t('jobs.subtitle', { count: totalJobs }) : t('jobs.subtitleEmpty')}
         actions={
           <button
             onClick={() => { refetch(); runsResult.reload(); statsResult.reload(); }}

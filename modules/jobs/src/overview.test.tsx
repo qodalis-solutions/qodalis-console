@@ -27,6 +27,8 @@ const STATS = {
 };
 const ROUTES = {
   '/api/v1/qcli/jobs': [job('fetch', 'Fetch rates'), job('mail', 'Send mail', 'mail'), job('sync', 'Sync')],
+  '/api/v1/qcli/jobs/fetch': job('fetch', 'Fetch rates'),
+  '/api/v1/qcli/jobs/sync': job('sync', 'Sync'),
   '/api/v1/qcli/jobs/stats': STATS,
 };
 
@@ -86,6 +88,7 @@ describe('overview', () => {
   it('counts the runs itself on servers without statistics', async () => {
     const harness = createHarness({
       '/api/v1/qcli/jobs': [job('fetch', 'Fetch rates')],
+      '/api/v1/qcli/jobs/fetch': job('fetch', 'Fetch rates'),
       '/api/v1/qcli/jobs/executions': {
         items: [{ id: 'r1', jobId: 'fetch', jobName: 'Fetch rates', status: 'failed', startedAt: new Date(now - 60_000).toISOString(), completedAt: null, duration: 5, error: 'x' }],
         total: 1, limit: 100, offset: 0,
