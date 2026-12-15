@@ -202,6 +202,10 @@ export async function getJobFilterSupport(): Promise<string[]> {
   }
 }
 
+/** The names the server announces for the runs list besides the job filters. */
+export const RUN_FILTER_JOB_STATE = 'jobState';
+export const RUN_FILTER_RUN_STATUS = 'runStatus';
+
 /** Whether the server applies every job filter itself. */
 export function supportsJobFilters(announced: readonly string[]): boolean {
   return JOB_FILTERS.every(name => announced.includes(name));
@@ -291,6 +295,8 @@ export interface JobRunsParams {
   status?: string;
   /** Run statuses (`completed`, `failed`, `timed_out`...), one parameter each; paged servers with `runStatus` only. */
   runStatus?: string[];
+  /** The job's state (servers announcing `jobState`): always a job state, so `running` is unambiguous and `status` stays a run status. */
+  jobState?: string;
   /** Job filters the server applies (instead of `jobs`); its `status` is left out when `status` is set. */
   filter?: JobFilterQuery;
   /** Only runs started since this time (ISO 8601). */
@@ -306,6 +312,7 @@ function runsSearch(params: JobRunsParams): URLSearchParams {
   if (params.jobs?.length) query.set('job', params.jobs.join(','));
   if (params.group) query.set('group', params.group);
   if (params.status) query.set('status', params.status);
+  if (params.jobState) query.set('jobState', params.jobState);
   params.runStatus?.forEach(s => query.append('runStatus', s));
   setJobFilterParams(query, params.filter, !!params.status);
   if (params.since) query.set('since', params.since);

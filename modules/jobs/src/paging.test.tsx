@@ -38,12 +38,16 @@ interface Opts {
   noByStatus?: boolean;
   /** A paged server from before `runStatus`: the parameter is ignored (every run of the other filters comes back). */
   noRunStatus?: boolean;
+  /** Announce `runStatus` in the capabilities (default true). */
+  runStatusFilter?: boolean;
+  /** Announce `jobState` in the capabilities (the executions then read it as the job's state, like the Node server). */
+  jobStateFilter?: boolean;
   /** Answer `/jobs/facets` with this error status (500, 401...) until `state.facetsStatus` is cleared. */
   facetsStatus?: number;
 }
 
 /** A server that pages like the Node server does: page and size, q/status/tag/group before paging, by name. */
-function pagingServer({ jobs = [], unpaged = false, noFacets = false, runs = [], lines = [], execs, oldExecs = false, noByStatus = false, noRunStatus = false, facetsStatus }: Opts = {}) {
+function pagingServer({ jobs = [], unpaged = false, noFacets = false, runs = [], lines = [], execs, oldExecs = false, noByStatus = false, noRunStatus = false, runStatusFilter = true, jobStateFilter = false, facetsStatus }: Opts = {}) {
   const control = { facetsStatus };
   const deletedRuns: string[] = [];
   const failDelete: { at: number | null } = { at: null };
@@ -70,7 +74,7 @@ function pagingServer({ jobs = [], unpaged = false, noFacets = false, runs = [],
       });
     }
     // Like the Node server: the job filters are announced, so the runs and stats take them as query parameters
-    if (url.pathname === '/api/v1/qcli/capabilities') return json({ jobs: { filters: ['search', 'status', 'tag', 'group'] } });
+    if (url.pathname === '/api/v1/qcli/capabilities') return json({ jobs: { filters: ['search', 'status', 'tag', 'group', ...(runStatusFilter ? ['runStatus'] : []), ...(jobStateFilter ? ['jobState'] : [])] } });
     if (url.pathname === '/api/v1/qcli/jobs/facets') {
       if (noFacets) return json({ error: 'not found' }, 404);
       if (control.facetsStatus) return json({ error: 'boom' }, control.facetsStatus);
@@ -109,7 +113,10 @@ function pagingServer({ jobs = [], unpaged = false, noFacets = false, runs = [],
       // Like the Node server: `runStatus` (repeatable or comma-separated) is a run status; `status` is a job state or a run status; search/q, group and tag pick jobs; since is inclusive, until exclusive
       const needle = (q.get('q') ?? q.get('search') ?? '').toLowerCase();
       const wanted = q.get('job')?.split(',');
-      const stateFilter = ['active', 'paused', 'stopped', 'failing'].includes(q.get('status') ?? '') ? q.get('status') : null;
+      // With jobState (announced) it is always the job's state and `status` only a run status; without, a state word in `status` is one
+      const jobState = jobStateFilter ? q.get('jobState') : null;
+      if (jobState && !['all', 'active', 'running', 'paused', 'stopped', 'failing'].includes(jobState)) return json({ error: 'jobState', field: 'jobState' }, 400);
+      const stateFilter = jobState ? (jobState === 'all' ? null : jobState) : ['active', 'paused', 'stopped', 'failing'].includes(q.get('status') ?? '') ? q.get('status') : null;
       const owners = jobs
         .filter(j => !wanted || wanted.includes(j.id))
         .filter(j => !needle || [j.id, j.name, j.group].some(v => v.toLowerCase().includes(needle)))
@@ -126,7 +133,7 @@ function pagingServer({ jobs = [], unpaged = false, noFacets = false, runs = [],
         .filter(r => Date.parse(String(r.startedAt)) >= since && Date.parse(String(r.startedAt)) < until);
       const runStatuses = noRunStatus ? [] : q.getAll('runStatus').flatMap(v => v.split(','));
       const found = matching
-        .filter(r => stateFilter || !q.get('status') || r.status === q.get('status'))
+        .filter(r => (stateFilter && !jobState) || !q.get('status') || r.status === q.get('status'))
         .filter(r => runStatuses.length === 0 || runStatuses.includes(String(r.status)));
       const byStatus: Record<string, number> = {};
       for (const r of matching) byStatus[String(r.status)] = (byStatus[String(r.status)] ?? 0) + 1;
@@ -521,6 +528,51 @@ describe('recent runs tab paging', () => {
     await open(server, '/?tab=runs&status=running');
     await waitFor(() => expect(server.fullLoads().length).toBeGreaterThan(0));
     expect(pagedRuns(server).some(p => p.get('status') === 'running')).toBe(false);
+  });
+
+  describe('announced filters', () => {
+    const running = [job(1, { status: 'running' }), job(2), job(3)];
+
+    it('pages the running job state on the server with jobState, loading no job, when jobState is announced', async () => {
+      const server = pagingServer({ jobs: running, execs: withTimeouts, jobStateFilter: true });
+      await open(server, '/?tab=runs&status=running');
+      await waitFor(() => expect(pagedRuns(server).some(p => p.get('jobState') === 'running')).toBe(true));
+      expect(pagedRuns(server).some(p => p.get('status') === 'running')).toBe(false);
+      // Only job-1 runs: its runs are every third of the list
+      await waitFor(() => expect(screen.getAllByText('Job 01').length).toBeGreaterThan(0));
+      expect(screen.queryByText('Job 02')).toBeNull();
+      expect(server.fullLoads()).toHaveLength(0);
+    });
+
+    it('sends jobState and runStatus together for a job state and a result', async () => {
+      const server = pagingServer({ jobs: jobsWithState, execs: withTimeouts, jobStateFilter: true });
+      await open(server, '/?tab=runs&status=failing&result=failed');
+      await waitFor(() => expect(pagedRuns(server).some(p => p.get('jobState') === 'failing' && p.get('status') === null && p.getAll('runStatus').join() === 'failed,timed_out')).toBe(true));
+      await waitFor(() => expect(screen.getAllByText('timed out')).toHaveLength(1));
+      expect(server.fullLoads()).toHaveLength(0);
+    });
+
+    it('sends the job state as status without the jobState announcement, even when runStatus is announced', async () => {
+      const server = pagingServer({ jobs: jobsWithState, execs: withTimeouts });
+      await open(server, '/?tab=runs&status=failing&result=failed');
+      await waitFor(() => expect(pagedRuns(server).some(p => p.get('status') === 'failing' && p.getAll('runStatus').length === 2)).toBe(true));
+      expect(pagedRuns(server).every(p => p.get('jobState') === null)).toBe(true);
+    });
+
+    it('sends the result as a status, with every job loaded, when runStatus is not announced', async () => {
+      const server = pagingServer({ jobs, execs: withTimeouts, runStatusFilter: false });
+      await open(server, '/?tab=runs&result=failed');
+      await waitFor(() => expect(server.fullLoads().length).toBeGreaterThan(0));
+      await waitFor(() => expect(screen.getAllByText('timed out')).toHaveLength(2));
+      expect(pagedRuns(server).every(p => p.getAll('runStatus').length === 0)).toBe(true);
+    });
+
+    it('uses runStatus and jobState when the server announces both', async () => {
+      const server = pagingServer({ jobs: jobsWithState, execs: withTimeouts, jobStateFilter: true });
+      await open(server, '/?tab=runs&result=succeeded');
+      await waitFor(() => expect(pagedRuns(server).some(p => p.getAll('runStatus').join() === 'completed')).toBe(true));
+      expect(server.fullLoads()).toHaveLength(0);
+    });
   });
 
   it('falls back to the status and every job for a paged server that ignores runStatus', async () => {
