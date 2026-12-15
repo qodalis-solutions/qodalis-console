@@ -6,7 +6,7 @@ import {
   type PaletteEntry,
 } from '@qodalis/console-kit';
 import { ApiError, bindFetch } from './client';
-import { getAllJobs, getJobStats, getRecentRuns } from './api';
+import { getAllJobs, getJob, getJobStats, getRecentRuns } from './api';
 import { messages } from './messages';
 import {
   RANGE_SPEC,
@@ -45,12 +45,17 @@ async function insights24h(now = Date.now()): Promise<JobInsights> {
 export async function failingJobs(context: ConsoleExtensionContext): Promise<AttentionItem[]> {
   bindFetch(context.fetch);
   const { t, formatNumber } = createTranslations(messages, context.language);
-  const [insights, jobs] = await Promise.all([insights24h(), getAllJobs().catch(() => [])]);
-  const names = new Map(jobs.map(job => [job.id, job.name]));
-  return [...insights.jobs.entries()]
+  const insights = await insights24h();
+  const worst = [...insights.jobs.entries()]
     .filter(([, summary]) => summary.successRate !== null && summary.successRate < 1)
     .sort(([, a], [, b]) => (a.successRate ?? 1) - (b.successRate ?? 1))
-    .slice(0, MAX_FAILING)
+    .slice(0, MAX_FAILING);
+  // Only the names of the few listed jobs, not the whole job list
+  const names = new Map(await Promise.all(worst.map(async ([jobId]) => {
+    const job = await getJob(jobId).catch(() => null);
+    return [jobId, job && !Array.isArray(job) && typeof job.name === 'string' ? job.name : undefined] as const;
+  })));
+  return worst
     .map(([jobId, summary]) => ({
       id: jobId,
       level: 'error' as const,
