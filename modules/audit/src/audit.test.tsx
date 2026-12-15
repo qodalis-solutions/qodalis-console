@@ -1,9 +1,9 @@
 // @vitest-environment jsdom
-import { afterEach, describe, expect, it, vi } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { act, cleanup, fireEvent, screen, waitFor, within } from '@testing-library/react';
 import { LOCALES, createApi, type ConsoleExtension } from '@qodalis/console-kit';
 import extension from './index';
-import { formatProperties, getAudit } from './api';
+import { EXPORT, formatProperties, getAudit } from './api';
 import { messages } from './messages';
 import { fakeConsole, json, mountExtension, type FakeServer } from '@qodalis/console-kit/testing';
 
@@ -684,5 +684,129 @@ describe('audit statistics from the server', () => {
       expect((await cards())[0][1]).toBe('1,000+');
       expect(screen.getByText(/the latest 1,000 entries/)).toBeTruthy();
     });
+  });
+});
+
+describe('audit CSV export of the whole filtered log', () => {
+  const many = (count: number) => Array.from({ length: count }, (_, i) => ({
+    id: `e${i}`, timestamp: NOW - (i + 1) * 1000, event: i % 2 ? 'user_updated' : 'login', username: `user${i}`, actor: 'root', details: `change ${i}`,
+  }));
+  type Row = ReturnType<typeof many>[number];
+  const statsAnswer = (total: number) => json({
+    total, today: 0, buckets: [{ start: new Date(NOW - 3600_000).toISOString(), end: new Date(NOW).toISOString(), count: total }], byEvent: [{ event: 'login', count: total }],
+  });
+  /** Stats plus the Node server's paged list; `failPage` answers that page with a 500. */
+  const server = (entries: Row[], { total = entries.length, failPage = 0 }: { total?: number; failPage?: number } = {}): FakeServer => path => {
+    const url = new URL(path, 'http://x');
+    const q = url.searchParams;
+    if (url.pathname.endsWith('/stats')) return statsAnswer(entries.length);
+    if (!q.has('page')) return json(entries);
+    const size = Number(q.get('size')); const page = Number(q.get('page'));
+    if (page === failPage) return json({ error: 'disk on fire' }, 500);
+    return json({ items: entries.slice((page - 1) * size, page * size), total });
+  };
+  const pageCalls = () => dashboard.state.requests.map(r => new URLSearchParams(r.path.split('?')[1] ?? '')).filter(p => p.has('page'));
+  let blobs: Blob[];
+  const originalCreate = URL.createObjectURL;
+  const originalRevoke = URL.revokeObjectURL;
+  const click = vi.spyOn(HTMLAnchorElement.prototype, 'click').mockImplementation(() => {});
+  beforeEach(() => {
+    blobs = [];
+    URL.createObjectURL = (b: Blob | MediaSource) => { blobs.push(b as Blob); return 'blob:x'; };
+    URL.revokeObjectURL = () => {};
+    click.mockClear();
+  });
+  afterEach(() => {
+    URL.createObjectURL = originalCreate;
+    URL.revokeObjectURL = originalRevoke;
+    EXPORT.cap = 50_000;
+  });
+  const readBlob = (b: Blob) => new Promise<string>(resolve => { const r = new FileReader(); r.onload = () => resolve(String(r.result)); r.readAsText(b); });
+  const exportButton = () => screen.getByRole('button', { name: /^(Export CSV|Exporting)/ });
+
+  it('exports every page of the filters, not only the table\u2019s page', async () => {
+    await renderPage(server(many(250)), '/?event=login&q=change');
+    expect(await screen.findByText('change 0')).toBeTruthy();
+    const before = pageCalls().length;
+    await act(async () => fireEvent.click(exportButton()));
+    await waitFor(() => expect(blobs).toHaveLength(1));
+    const calls = pageCalls().slice(before);
+    expect(calls.map(c => [c.get('page'), c.get('size')])).toEqual([['1', '100'], ['2', '100'], ['3', '100']]);
+    expect(calls.every(c => c.get('event') === 'login' && c.get('q') === 'change' && c.has('from'))).toBe(true);
+    const csv = await readBlob(blobs[0]);
+    expect(csv.trim().split('\r\n')).toHaveLength(251);
+    expect(click).toHaveBeenCalledTimes(1);
+    expect(dashboard.state.notices).toEqual([]);
+    await waitFor(() => expect((exportButton() as HTMLButtonElement).disabled).toBe(false));
+  });
+
+  it('shows the progress on the disabled button and ignores a second click', async () => {
+    const release: Array<() => void> = [];
+    const inner = server(many(250));
+    await renderPage(path => {
+      if (new URL(path, 'http://x').searchParams.get('size') === '100') return new Promise<Response>(r => release.push(() => r(inner(path) as Response)));
+      return inner(path);
+    });
+    expect(await screen.findByText('change 0')).toBeTruthy();
+    await act(async () => fireEvent.click(exportButton()));
+    expect(exportButton().textContent).toBe('Exporting… 0 / 250');
+    expect((exportButton() as HTMLButtonElement).disabled).toBe(true);
+    await act(async () => fireEvent.click(exportButton()));
+    expect(release).toHaveLength(1);
+    await act(async () => release.shift()!());
+    await waitFor(() => expect(exportButton().textContent).toBe('Exporting… 100 / 250'));
+    await act(async () => release.shift()!());
+    await waitFor(() => expect(release).toHaveLength(1));
+    await act(async () => release.shift()!());
+    await waitFor(() => expect(blobs).toHaveLength(1));
+    expect(pageCalls().filter(c => c.get('size') === '100')).toHaveLength(3);
+  });
+
+  it('caps the export at the newest rows and says so', async () => {
+    EXPORT.cap = 250;
+    await renderPage(server(many(300), { total: 60_000 }));
+    expect(await screen.findByText('change 0')).toBeTruthy();
+    const before = pageCalls().length;
+    await act(async () => fireEvent.click(exportButton()));
+    await waitFor(() => expect(blobs).toHaveLength(1));
+    expect(pageCalls().length - before).toBe(3);
+    expect((await readBlob(blobs[0])).trim().split('\r\n')).toHaveLength(251);
+    expect(dashboard.state.notices).toEqual([{ message: 'Exported the newest 250 of 60,000 entries', kind: 'info' }]);
+  });
+
+  it('notifies the error and downloads nothing when a page fails', async () => {
+    await renderPage(server(many(250), { failPage: 2 }));
+    expect(await screen.findByText('change 0')).toBeTruthy();
+    await act(async () => fireEvent.click(exportButton()));
+    await waitFor(() => expect(dashboard.state.notices.length).toBe(1));
+    expect(dashboard.state.notices[0].kind).toBe('error');
+    expect(blobs).toHaveLength(0);
+    expect(click).not.toHaveBeenCalled();
+    await waitFor(() => expect((exportButton() as HTMLButtonElement).disabled).toBe(false));
+  });
+
+  it('exports the loaded filtered entries of a server without statistics', async () => {
+    await renderPage(path => (new URL(path, 'http://x').pathname.endsWith('/stats') ? json({ error: 'nf' }, 404) : json(many(45))));
+    expect(await screen.findByText('change 0')).toBeTruthy();
+    const before = pageCalls().length;
+    await act(async () => fireEvent.click(exportButton()));
+    await waitFor(() => expect(blobs).toHaveLength(1));
+    expect(pageCalls().length).toBe(before);
+    expect((await readBlob(blobs[0])).trim().split('\r\n')).toHaveLength(46);
+  });
+
+  it('stops without downloading when the page unmounts during the export', async () => {
+    const release: Array<() => void> = [];
+    const inner = server(many(250));
+    await renderPage(path => {
+      if (new URL(path, 'http://x').searchParams.get('size') === '100') return new Promise<Response>(r => release.push(() => r(inner(path) as Response)));
+      return inner(path);
+    });
+    expect(await screen.findByText('change 0')).toBeTruthy();
+    await act(async () => fireEvent.click(exportButton()));
+    unmount?.(); unmount = undefined;
+    await act(async () => release.shift()!());
+    expect(pageCalls().filter(c => c.get('size') === '100')).toHaveLength(1);
+    expect(blobs).toHaveLength(0);
   });
 });
