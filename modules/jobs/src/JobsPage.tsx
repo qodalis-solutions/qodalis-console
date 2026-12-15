@@ -185,11 +185,13 @@ export default function JobsPage() {
   // The runs tab does not need them when the server pages the runs and applies the job filters: the rows carry their job's
   // name, a job is fetched when an action needs it, and the filters go to the server
   const [runsLegacy, setRunsLegacy] = useState(false);
+  // A paged server that ignored `runStatus`: the result goes as `status` again (and the jobs load where that cannot)
+  const [runStatusIgnored, setRunStatusIgnored] = useState(false);
   const pagedRunsQuery = useMemo(
     () => (serverFilters === true && !runsLegacy
-      ? runsPageQuery({ filters: { search, status, group, tags: [...selectedTags] }, jobIds: [], outcome, windowPicked: windowStart !== null, serverFilters: true, paged: true })
+      ? runsPageQuery({ filters: { search, status, group, tags: [...selectedTags] }, jobIds: [], outcome, windowPicked: windowStart !== null, serverFilters: true, paged: true, runStatus: !runStatusIgnored })
       : null),
-    [serverFilters, runsLegacy, search, status, group, selectedTags, outcome, windowStart],
+    [serverFilters, runsLegacy, runStatusIgnored, search, status, group, selectedTags, outcome, windowStart],
   );
   const needFull = facetsKnown !== null && serverFilters !== null
     && (!facetsMode || (tab === 'runs' && pagedRunsQuery === null) || !serverFilters || statsFallback);
@@ -304,6 +306,7 @@ export default function JobsPage() {
   const serverRuns = runsPage.state === 'ready' ? runsPage : null;
   // A server that ignored `page`: from now on the runs are asked for by limit and offset, with every job loaded
   if (serverRuns && !serverRuns.paged && !runsLegacy) setRunsLegacy(true);
+  if (serverRuns?.runStatusIgnored && !runStatusIgnored) setRunStatusIgnored(true);
   const runsTotal = runsQuery ? serverRuns?.total ?? null : listedRuns.length;
   // Runs deleted under the last page: step back onto the new last one
   useClampPage(runsPaging, runsReady ? runsTotal ?? undefined : undefined);

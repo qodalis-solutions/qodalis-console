@@ -9,7 +9,7 @@ export type RunsPageState =
   | { state: 'loading' }
   | { state: 'error'; message: string }
   /** `paged`: the server pages the runs itself (`page`/`size`); false when it was asked by limit and offset. */
-  | { state: 'ready'; items: JobRunDto[]; total: number; paged: boolean; byStatus?: Record<string, number> };
+  | { state: 'ready'; items: JobRunDto[]; total: number; paged: boolean; byStatus?: Record<string, number>; runStatusIgnored?: true };
 
 /** The runs between these times (ms since the epoch; the end is exclusive): a picked column of the chart. */
 export interface RunWindow {
@@ -53,7 +53,7 @@ export function useRunsPage(query: Omit<JobRunsParams, 'since' | 'until' | 'limi
       const params = runsRequest(JSON.parse(key), range, windowStart !== null && windowEnd !== null ? { start: windowStart, end: windowEnd } : null);
       const answer = await getJobRunsPage(params, page + 1, pageSize, legacy.current);
       legacy.current = !answer.paged;
-      if (current === request.current) setResult({ state: 'ready', items: answer.items, total: answer.total, paged: answer.paged, ...(answer.byStatus ? { byStatus: answer.byStatus } : {}) });
+      if (current === request.current) setResult({ state: 'ready', items: answer.items, total: answer.total, paged: answer.paged, ...(answer.byStatus ? { byStatus: answer.byStatus } : {}), ...(answer.runStatusIgnored ? { runStatusIgnored: true as const } : {}) });
     } catch (err) {
       if (current === request.current) setResult({ state: 'error', message: err instanceof Error ? err.message : String(err) });
     }

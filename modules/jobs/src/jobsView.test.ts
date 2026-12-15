@@ -99,6 +99,34 @@ describe('statsJobsQuery', () => {
   });
 });
 
+describe('runsPageQuery with runStatus', () => {
+  const view = { filters: { search: 'm', status: 'all', group: '', tags: ['bank'] }, jobIds: [] as string[], outcome: null, windowPicked: false, serverFilters: true, paged: true, runStatus: true };
+  const filter = (status = 'all') => ({ search: 'm', status, tags: ['bank'], group: '' });
+
+  it('sends each result as run statuses, Failed with timed out', () => {
+    expect(runsPageQuery({ ...view, outcome: 'succeeded' })).toEqual({ runStatus: ['completed'], filter: filter() });
+    expect(runsPageQuery({ ...view, outcome: 'failed' })).toEqual({ runStatus: ['failed', 'timed_out'], filter: filter() });
+    expect(runsPageQuery({ ...view, outcome: 'cancelled' })).toEqual({ runStatus: ['cancelled'], filter: filter() });
+    expect(runsPageQuery({ ...view, outcome: 'running' })).toEqual({ runStatus: ['running'], filter: filter() });
+    expect(runsPageQuery({ ...view, filters: { ...view.filters, search: '', tags: [] }, outcome: 'failed' })).toEqual({ runStatus: ['failed', 'timed_out'] });
+  });
+
+  it('keeps a job state as the status next to a result', () => {
+    expect(runsPageQuery({ ...view, filters: { ...view.filters, status: 'failing' }, outcome: 'failed' })).toEqual({ runStatus: ['failed', 'timed_out'], filter: filter('failing') });
+    expect(runsPageQuery({ ...view, filters: { ...view.filters, status: 'failing' }, outcome: 'running' })).toEqual({ runStatus: ['running'], filter: filter('failing') });
+  });
+
+  it('still leaves the running job state to the page, which the server reads as a run status', () => {
+    expect(runsPageQuery({ ...view, filters: { ...view.filters, status: 'running' } })).toBeNull();
+  });
+
+  it('is the old mapping without runStatus', () => {
+    expect(runsPageQuery({ ...view, runStatus: false, outcome: 'failed' })).toBeNull();
+    expect(runsPageQuery({ ...view, runStatus: false, outcome: 'succeeded' })).toEqual({ status: 'completed', filter: filter() });
+    expect(runsPageQuery({ ...view, runStatus: false, filters: { ...view.filters, status: 'failing' }, outcome: 'running' })).toBeNull();
+  });
+});
+
 describe('runsPageQuery with server filters', () => {
   const many = Array.from({ length: MAX_QUERY_JOBS + 100 }, (_, i) => `job-${i}`);
   const view = { filters: { search: 'm', status: 'all', group: '', tags: ['bank'] }, jobIds: many, outcome: null, windowPicked: false, serverFilters: true };
