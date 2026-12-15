@@ -1,6 +1,7 @@
 import { FormDialog, FormField, required, useApi, useForm } from '@qodalis/console-kit';
 import { createGroup, updateGroup, type CliPermission, type Group } from './api';
 import { useI18n } from './i18n';
+import { nameRules } from './nameRule';
 import { groupPermissions, parsePermissions } from './permissions';
 import { INPUT, LABEL } from './ui';
 
@@ -29,7 +30,7 @@ export default function GroupModal({ target, catalog, onClose, onSaved }: Props)
       // Wildcards (`*`, `jobs:*`) and permissions the catalog does not list go in the field
       other: initial.filter(p => !known.has(p.toLowerCase())).join(', '),
     },
-    rules: { name: required() },
+    rules: { name: creating ? nameRules(t('users.nameInvalid')) : required() },
   });
   const { values } = form;
 

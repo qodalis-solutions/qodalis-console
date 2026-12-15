@@ -125,6 +125,11 @@ export default function AuditPage() {
   // the range (at most MAX_ENTRIES): the server filters by event and user (exactly) and time; the text search runs
   // over what it sent
   const serverQuery = useSettled(JSON.stringify({ event, actor, username: user, range }), FILTER_DELAY);
+  // One clock per query: the statistics and the table ask for the same range (`from`/`to`), so their totals agree.
+  // It restarts on a new filter and on every reload (`renewClock`, called before the loads start).
+  const clock = useRef({ key: '', now: 0 });
+  if (clock.current.key !== `${serverQuery}|${text}`) clock.current = { key: `${serverQuery}|${text}`, now: Date.now() };
+  const renewClock = () => { clock.current = { ...clock.current, now: Date.now() }; };
   // Set once the server answered 404: the next loads count the entries here without asking again
   const statsMissing = useRef(false);
   const [legacy, setLegacy] = useState(false);
@@ -165,7 +170,7 @@ export default function AuditPage() {
 
   const { data, loading, error, refetch, refresh } = useAsync<StatsLoad | EntriesLoad>(async () => {
     const query = JSON.parse(serverQuery) as { event: string; actor: string; username: string; range: AuditRange };
-    const now = Date.now();
+    const now = clock.current.now;
     if (!statsMissing.current) {
       const stats = await loadStats(query, now);
       if (stats) return stats;
@@ -198,11 +203,14 @@ export default function AuditPage() {
   /** The filters of the table's request (without the page): what the export covers too. */
   function filteredQuery() {
     const query = JSON.parse(serverQuery) as { event: string; actor: string; username: string; range: AuditRange };
-    const from = picked ? picked.start : auditRangeStart(query.range, Date.now());
+    // The same window as the statistics' (`all` time has no bounds)
+    const window = query.range === 'all' ? null : auditBucketWindow(query.range, clock.current.now);
+    const from = picked ? picked.start : window?.from;
+    const to = picked ? picked.end : window?.to;
     return {
       event: query.event, actor: query.actor, username: query.username, q: text,
-      from: from !== null ? new Date(from).toISOString() : undefined,
-      to: picked ? new Date(picked.end).toISOString() : undefined,
+      from: from !== undefined ? new Date(from).toISOString() : undefined,
+      to: to !== undefined ? new Date(to).toISOString() : undefined,
     };
   }
   const { data: list, error: listError, refetch: refetchList, refresh: refreshList } = useAsync(async () => {
@@ -213,7 +221,7 @@ export default function AuditPage() {
   useClampPage(paging, list?.total);
   // New entries of the filtered list: reload while the newest page is shown; on later pages the rows would shift
   // under the reader, so the reload waits until they return to the first page
-  useLiveReload('audit:recorded', () => { refresh(); refreshList(); }, {
+  useLiveReload('audit:recorded', () => { renewClock(); refresh(); refreshList(); }, {
     filter: entry => matchesAuditFilters(entry, { event, actor, user }),
     paused: page > 0,
   });
@@ -391,7 +399,7 @@ export default function AuditPage() {
             <button onClick={exportCsv} disabled={!!exporting || (statsData ? pageEntries : shown).length === 0} aria-busy={!!exporting} className="px-3 py-1.5 text-xs bg-control hover:bg-control-hover text-text rounded-lg transition-colors disabled:opacity-40">
               {exporting ? t('audit.exporting', { done: formatNumber(exporting.done), total: formatNumber(exporting.total) }) : t('audit.exportCsv')}
             </button>
-            <button onClick={() => { refetch(); refetchList(); }} className="px-3 py-1.5 text-xs bg-control hover:bg-control-hover text-text rounded-lg transition-colors">
+            <button onClick={() => { renewClock(); refetch(); refetchList(); }} className="px-3 py-1.5 text-xs bg-control hover:bg-control-hover text-text rounded-lg transition-colors">
               {t('audit.refresh')}
             </button>
           </>
@@ -434,7 +442,7 @@ export default function AuditPage() {
             <SkeletonTable rows={6} columns={columns.length} />
           </>
         )}
-        {(error ?? listError) && <ErrorState error={(error ?? listError)!} onRetry={() => { refetch(); refetchList(); }} />}
+        {(error ?? listError) && <ErrorState error={(error ?? listError)!} onRetry={() => { renewClock(); refetch(); refetchList(); }} />}
 
         {data && stats && (
           <>
