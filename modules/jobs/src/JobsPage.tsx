@@ -11,7 +11,7 @@ import {
 } from './jobInsights';
 import { useJobRuns } from './useJobRuns';
 import { useJobStats } from './useJobStats';
-import { useJobFilterSupportState } from './useJobFilterSupport';
+import { useJobAnnouncements } from './useJobFilterSupport';
 import RunDetailsModal from './RunDetailsModal';
 import JobTags from './JobTags';
 import PruneStatus from './PruneStatus';
@@ -177,7 +177,10 @@ export default function JobsPage() {
   );
   if (!facetsLoading && facetsKnown !== (facets !== null) && !facetsError) setFacetsKnown(facets !== null);
   const facetsMode = facetsKnown === true;
-  const serverFilters = useJobFilterSupportState();
+  const announced = useJobAnnouncements();
+  const serverFilters = announced === null ? null : announced.filters;
+  const announcesRunStatus = announced?.runStatus === true;
+  const announcesJobState = announced?.jobState === true;
   const [statsFallback, setStatsFallback] = useState(false);
   // Every job is needed by servers without facets, by the runs view of servers that do not page the runs (per-job
   // actions, filters by job) and by the run numbers counted in the page; otherwise the page, the counts and the choices come from the server's answers
@@ -189,9 +192,9 @@ export default function JobsPage() {
   const [runStatusIgnored, setRunStatusIgnored] = useState(false);
   const pagedRunsQuery = useMemo(
     () => (serverFilters === true && !runsLegacy
-      ? runsPageQuery({ filters: { search, status, group, tags: [...selectedTags] }, jobIds: [], outcome, windowPicked: windowStart !== null, serverFilters: true, paged: true, runStatus: !runStatusIgnored })
+      ? runsPageQuery({ filters: { search, status, group, tags: [...selectedTags] }, jobIds: [], outcome, windowPicked: windowStart !== null, serverFilters: true, paged: true, runStatus: announcesRunStatus && !runStatusIgnored, jobState: announcesJobState })
       : null),
-    [serverFilters, runsLegacy, runStatusIgnored, search, status, group, selectedTags, outcome, windowStart],
+    [serverFilters, announcesRunStatus, announcesJobState, runsLegacy, runStatusIgnored, search, status, group, selectedTags, outcome, windowStart],
   );
   const needFull = facetsKnown !== null && serverFilters !== null
     && (!facetsMode || (tab === 'runs' && pagedRunsQuery === null) || !serverFilters || statsFallback);

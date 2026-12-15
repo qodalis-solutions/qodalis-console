@@ -120,6 +120,15 @@ describe('runsPageQuery with runStatus', () => {
     expect(runsPageQuery({ ...view, filters: { ...view.filters, status: 'running' } })).toBeNull();
   });
 
+  it('sends a job state as jobState when the server announces it, running too, next to any result', () => {
+    const state = (status: string) => ({ ...view, jobState: true, filters: { ...view.filters, status } });
+    const plain = { search: 'm', status: 'all', tags: ['bank'], group: '' };
+    expect(runsPageQuery(state('running'))).toEqual({ jobState: 'running', filter: plain });
+    expect(runsPageQuery({ ...state('failing'), outcome: 'failed' })).toEqual({ jobState: 'failing', runStatus: ['failed', 'timed_out'], filter: plain });
+    expect(runsPageQuery({ ...state('running'), runStatus: false, outcome: 'succeeded' })).toEqual({ jobState: 'running', status: 'completed', filter: plain });
+    expect(runsPageQuery({ ...view, jobState: true })).toEqual({ filter: plain });
+  });
+
   it('is the old mapping without runStatus', () => {
     expect(runsPageQuery({ ...view, runStatus: false, outcome: 'failed' })).toBeNull();
     expect(runsPageQuery({ ...view, runStatus: false, outcome: 'succeeded' })).toEqual({ status: 'completed', filter: filter() });

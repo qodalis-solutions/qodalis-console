@@ -82,6 +82,11 @@ export function runsPageQuery(view: {
    * one that does not: the result is the `status` again, with its limits.
    */
   runStatus?: boolean;
+  /**
+   * The paged server announces `jobState`: the job state goes as `jobState` (so `running` is a job state, and `status`
+   * is only a run status). False for one that does not: it goes in the filter as `status`, `running` stays with the page.
+   */
+  jobState?: boolean;
 }): Omit<JobRunsParams, 'since' | 'until' | 'limit' | 'offset'> | null {
   if (view.windowPicked && !view.paged) return null;
   const query: Omit<JobRunsParams, 'since' | 'until' | 'limit' | 'offset'> = {};
@@ -99,8 +104,14 @@ export function runsPageQuery(view: {
     if (group) query.group = group;
     return query;
   }
+  const jobStateParam = !!view.paged && !!view.jobState && !!view.serverFilters;
   if (view.paged && !view.serverFilters) return null;
   if (view.jobIds.length === 0 && !view.paged) return null;
+  if (jobStateParam) {
+    if (status !== 'all') query.jobState = status;
+    query.filter = { search, status: 'all', tags: [...tags], group };
+    return query;
+  }
   if (view.serverFilters) {
     // `status` means the run's status when a result is picked (without `runStatus`): a job state cannot go with it
     if (query.status && status !== 'all') return null;
