@@ -287,8 +287,10 @@ export interface JobRunsParams {
   /** Only these jobs. */
   jobs?: string[];
   group?: string;
-  /** The run's status. */
+  /** The run's status (servers without `runStatus`; paged servers read `status` as a job state or a run status). */
   status?: string;
+  /** Run statuses (`completed`, `failed`, `timed_out`...), one parameter each; paged servers with `runStatus` only. */
+  runStatus?: string[];
   /** Job filters the server applies (instead of `jobs`); its `status` is left out when `status` is set. */
   filter?: JobFilterQuery;
   /** Only runs started since this time (ISO 8601). */
@@ -304,6 +306,7 @@ function runsSearch(params: JobRunsParams): URLSearchParams {
   if (params.jobs?.length) query.set('job', params.jobs.join(','));
   if (params.group) query.set('group', params.group);
   if (params.status) query.set('status', params.status);
+  params.runStatus?.forEach(s => query.append('runStatus', s));
   setJobFilterParams(query, params.filter, !!params.status);
   if (params.since) query.set('since', params.since);
   if (params.until) query.set('until', params.until);
@@ -324,6 +327,8 @@ export interface JobRunsPage extends PagedAnswer<JobRunDto> {
   paged: boolean;
   /** Runs per run status for the same filters without the status one (`{ completed: 3, failed: 1 }`), when the server counts them. */
   byStatus?: Record<string, number>;
+  /** The server answered a `runStatus` request with runs outside it (and sent no `byStatus`): it does not know the parameter. */
+  runStatusIgnored?: true;
 }
 
 /** The `byStatus` of an answer: numeric values only; undefined when there is none. */
@@ -353,7 +358,11 @@ export async function getJobRunsPage(params: Omit<JobRunsParams, 'limit' | 'offs
       const paged = isPaged(answer);
       if (paged || Array.isArray(answer) || Array.isArray((answer as { items?: unknown } | null)?.items)) {
         const byStatus = paged ? readByStatus(answer) : undefined;
-        return { ...pageOrSlice<JobRunDto>(answer, page, size, (a: { items?: JobRunDto[] } | null) => a?.items ?? []), paged, ...(byStatus ? { byStatus } : {}) };
+        const result = pageOrSlice<JobRunDto>(answer, page, size, (a: { items?: JobRunDto[] } | null) => a?.items ?? []);
+        // A server that counts per status knows `runStatus`; one that does not may have ignored it: check the rows it sent
+        const wanted = params.runStatus?.map(s => s.toLowerCase()) ?? [];
+        const ignored = paged && !byStatus && wanted.length > 0 && result.items.some(r => !wanted.includes(String(r.status).toLowerCase()));
+        return { ...result, paged, ...(byStatus ? { byStatus } : {}), ...(ignored ? { runStatusIgnored: true as const } : {}) };
       }
       throw new ApiError(404, 'Not a run list');
     }

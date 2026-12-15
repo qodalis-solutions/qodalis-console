@@ -36,12 +36,14 @@ interface Opts {
   oldExecs?: boolean;
   /** Leave `byStatus` out of the paged executions (a server that does not count them yet). */
   noByStatus?: boolean;
+  /** A paged server from before `runStatus`: the parameter is ignored (every run of the other filters comes back). */
+  noRunStatus?: boolean;
   /** Answer `/jobs/facets` with this error status (500, 401...) until `state.facetsStatus` is cleared. */
   facetsStatus?: number;
 }
 
 /** A server that pages like the Node server does: page and size, q/status/tag/group before paging, by name. */
-function pagingServer({ jobs = [], unpaged = false, noFacets = false, runs = [], lines = [], execs, oldExecs = false, noByStatus = false, facetsStatus }: Opts = {}) {
+function pagingServer({ jobs = [], unpaged = false, noFacets = false, runs = [], lines = [], execs, oldExecs = false, noByStatus = false, noRunStatus = false, facetsStatus }: Opts = {}) {
   const control = { facetsStatus };
   const deletedRuns: string[] = [];
   const failDelete: { at: number | null } = { at: null };
@@ -104,7 +106,7 @@ function pagingServer({ jobs = [], unpaged = false, noFacets = false, runs = [],
       return json(pageOf(found, q));
     }
     if (url.pathname === '/api/v1/qcli/jobs/executions' && execs) {
-      // Like the Node server: `status` is a job state or a run status; search/q, group and tag pick jobs; since is inclusive, until exclusive
+      // Like the Node server: `runStatus` (repeatable or comma-separated) is a run status; `status` is a job state or a run status; search/q, group and tag pick jobs; since is inclusive, until exclusive
       const needle = (q.get('q') ?? q.get('search') ?? '').toLowerCase();
       const wanted = q.get('job')?.split(',');
       const stateFilter = ['active', 'paused', 'stopped', 'failing'].includes(q.get('status') ?? '') ? q.get('status') : null;
@@ -122,7 +124,10 @@ function pagingServer({ jobs = [], unpaged = false, noFacets = false, runs = [],
         .filter(r => !deletedRuns.includes(String(r.id)))
         .filter(r => ids.has(String(r.jobId)))
         .filter(r => Date.parse(String(r.startedAt)) >= since && Date.parse(String(r.startedAt)) < until);
-      const found = matching.filter(r => stateFilter || !q.get('status') || r.status === q.get('status'));
+      const runStatuses = noRunStatus ? [] : q.getAll('runStatus').flatMap(v => v.split(','));
+      const found = matching
+        .filter(r => stateFilter || !q.get('status') || r.status === q.get('status'))
+        .filter(r => runStatuses.length === 0 || runStatuses.includes(String(r.status)));
       const byStatus: Record<string, number> = {};
       for (const r of matching) byStatus[String(r.status)] = (byStatus[String(r.status)] ?? 0) + 1;
       if (oldExecs || !q.has('page')) {
@@ -456,7 +461,7 @@ describe('recent runs tab paging', () => {
     fireEvent.click(await screen.findByRole('button', { name: /Succeeded/ }));
     await waitFor(() => expect(server.harness.path).toBe('/?tab=runs&q=job-2&result=succeeded'));
     const last = pagedRuns(server).pop()!;
-    expect([last.get('search'), last.get('status'), last.get('page')]).toEqual(['job-2', 'completed', '1']);
+    expect([last.get('search'), last.getAll('runStatus'), last.has('status'), last.get('page')]).toEqual(['job-2', ['completed'], false, '1']);
   });
 
   it('sends the status, group and tags of the filters to the server', async () => {
@@ -478,11 +483,69 @@ describe('recent runs tab paging', () => {
     expect(server.fullLoads()).toHaveLength(0);
   });
 
-  it('loads every job for the Failed result, which has no run status of its own', async () => {
-    const server = pagingServer({ jobs, execs });
+  // 4 failed, 2 timed out, the rest completed
+  const withTimeouts = execs.map((r, i) => (i >= 4 && i < 6 ? { ...r, status: 'timed_out', error: 'slow' } : r));
+  const jobsWithState = [job(1), job(2, { status: 'failing' }), job(3)];
+
+  it('pages the Failed result on the server as run statuses, without loading any job', async () => {
+    const server = pagingServer({ jobs, execs: withTimeouts });
     await open(server, '/?tab=runs&result=failed');
-    // A failed result has no run status of its own: the runs are paged here with every job loaded
+    await waitFor(() => expect(screen.getAllByText('timed out')).toHaveLength(2));
+    expect(screen.getAllByText('failed')).toHaveLength(4);
+    expect(screen.queryByText('completed')).toBeNull();
+    const first = pagedRuns(server)[0];
+    expect([first.getAll('runStatus'), first.has('status'), first.get('page'), first.get('size')]).toEqual([['failed', 'timed_out'], false, '1', '20']);
+    expect(server.fullLoads()).toHaveLength(0);
+  });
+
+  it('sends a job state as status and the result as run statuses, together, without loading any job', async () => {
+    const server = pagingServer({ jobs: jobsWithState, execs: withTimeouts });
+    await open(server, '/?tab=runs&status=failing&result=failed');
+    await waitFor(() => expect(pagedRuns(server).some(p => p.get('status') === 'failing' && p.getAll('runStatus').join() === 'failed,timed_out')).toBe(true));
+    // Only job-2 is failing: its runs are the 2nd, 5th, ... of the three jobs
+    await waitFor(() => expect(screen.getAllByText('timed out')).toHaveLength(1));
+    expect(screen.getAllByText('failed')).toHaveLength(1);
+    expect(server.fullLoads()).toHaveLength(0);
+  });
+
+  it('keeps the results\' counts when a result is picked with a job state', async () => {
+    const server = pagingServer({ jobs: jobsWithState, execs: withTimeouts });
+    await open(server, '/?tab=runs&status=failing&result=succeeded');
+    const group = (await screen.findByRole('button', { name: /^Succeeded/ })).parentElement!;
+    await waitFor(() => expect(within(group).getByRole('button', { name: /^Failed 2$/ })).toBeTruthy());
+    expect(server.fullLoads()).toHaveLength(0);
+  });
+
+  it('still loads every job for the running job state, which /executions reads as a run status', async () => {
+    const server = pagingServer({ jobs: [job(1, { status: 'running' }), job(2), job(3)], execs: withTimeouts });
+    await open(server, '/?tab=runs&status=running');
     await waitFor(() => expect(server.fullLoads().length).toBeGreaterThan(0));
+    expect(pagedRuns(server).some(p => p.get('status') === 'running')).toBe(false);
+  });
+
+  it('falls back to the status and every job for a paged server that ignores runStatus', async () => {
+    const server = pagingServer({ jobs, execs: withTimeouts, noRunStatus: true, noByStatus: true });
+    await open(server, '/?tab=runs&result=failed');
+    // The first answer carried runs of every status: the Failed result is paged here from every job's runs
+    await waitFor(() => expect(server.fullLoads().length).toBeGreaterThan(0));
+    await waitFor(() => expect(screen.getAllByText('timed out')).toHaveLength(2));
+    expect(screen.getAllByText('failed')).toHaveLength(4);
+    expect(pagedRuns(server)[0].getAll('runStatus')).toEqual(['failed', 'timed_out']);
+  });
+
+  it('keeps a result as status on a paged server that ignores runStatus', async () => {
+    const server = pagingServer({ jobs, execs: withTimeouts, noRunStatus: true, noByStatus: true });
+    await open(server, '/?tab=runs&result=succeeded');
+    await waitFor(() => expect(pagedRuns(server).some(p => p.get('status') === 'completed')).toBe(true));
+    expect(await screen.findByText('1–20 of 39')).toBeTruthy();
+  });
+
+  it('loads every job for the Failed result on a server that does not page the runs', async () => {
+    const server = pagingServer({ jobs, execs: withTimeouts, oldExecs: true });
+    await open(server, '/?tab=runs&result=failed');
+    await waitFor(() => expect(server.fullLoads().length).toBeGreaterThan(0));
+    await waitFor(() => expect(screen.getAllByText('timed out')).toHaveLength(2));
+    expect(screen.getAllByText('failed')).toHaveLength(4);
   });
 
   it('runs a failed run\'s job again, fetching the job on demand once', async () => {
@@ -544,7 +607,7 @@ describe('recent runs tab: delete listed and result counts', () => {
     const pages = collect(server);
     expect(pages.slice(0, 3).map(p => p.get('page'))).toEqual(['1', '2', '3']);
     expect(pages[0].get('search') ?? pages[0].get('q')).toBe('job');
-    expect(pages[0].get('status')).toBe('completed');
+    expect(pages[0].getAll('runStatus')).toEqual(['completed']);
     expect(new Set(deleteCalls(server)).size).toBe(250);
     expect(server.deletedRuns).toHaveLength(250);
   });
@@ -588,7 +651,7 @@ describe('recent runs tab: delete listed and result counts', () => {
     // Picking a result keeps the counts of the others
     fireEvent.click(within(group).getByRole('button', { name: /^Succeeded/ }));
     await waitFor(() => expect(server.harness.path).toContain('result=succeeded'));
-    await waitFor(() => expect(pagedFor(server).pop()!.get('status')).toBe('completed'));
+    await waitFor(() => expect(pagedFor(server).pop()!.getAll('runStatus')).toEqual(['completed']));
     expect(within(screen.getByRole('button', { name: /^Succeeded/ }).parentElement!).getByRole('button', { name: /^Failed 8$/ })).toBeTruthy();
   });
 
