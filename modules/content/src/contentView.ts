@@ -282,7 +282,7 @@ export type SourceForm = {
   group: string;
 };
 
-export const SOURCE_GROUP_PATTERN = /^[A-Za-z0-9_-]{1,64}$/;
+export const SOURCE_GROUP_PATTERN = /^[A-Za-z0-9_.-]{1,64}$/;
 export const SOURCE_COLOR_PATTERN = /^#[0-9a-fA-F]{6}$/;
 
 /** The lines of a one-per-line textarea, trimmed, blanks dropped. */

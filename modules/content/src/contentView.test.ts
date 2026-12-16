@@ -177,8 +177,9 @@ describe('source import options', () => {
     expect(problemsOf(rules, { ...base, color: '#abc' })).toEqual({ color: 'color!' });
     expect(problemsOf(rules, { ...base, website: 'ftp://x' })).toEqual({ website: { key: 'formUrl' } });
     expect(problemsOf(rules, { ...base, website: 'https://x.example/' + 'a'.repeat(300) })).toEqual({ website: { key: 'formTooLong', params: { max: 300 } } });
-    expect(problemsOf(rules, { ...base, group: 'a.b' })).toEqual({ group: 'group!' });
-    expect(problemsOf(rules, { ...base, group: 'a_b-1' })).toEqual({});
+    expect(problemsOf(rules, { ...base, group: 'a b' })).toEqual({ group: 'group!' });
+    expect(problemsOf(rules, { ...base, group: 'a/b' })).toEqual({ group: 'group!' });
+    expect(problemsOf(rules, { ...base, group: 'a.b_c-1' })).toEqual({});
     expect(problemsOf(rules, { ...base, group: 'a'.repeat(65) })).toEqual({ group: 'group!' });
     expect(problemsOf(rules, { ...base, excludeUrlPatterns: Array(21).fill('x').join('\n') })).toEqual({ excludeUrlPatterns: 'patterns!' });
     expect(problemsOf(rules, { ...base, excludeUrlPatterns: 'x'.repeat(201) })).toEqual({ excludeUrlPatterns: 'patterns!' });
