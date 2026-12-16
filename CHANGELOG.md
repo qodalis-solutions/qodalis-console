@@ -2,6 +2,10 @@
 
 Notable changes to `@qodalis/console` (before the rename `@qodalis/cli-server-dashboard`), Qodalis Console, the admin UI of the Qodalis CLI servers.
 
+## 1.0.0-beta.41
+
+- **Content**: the source form edits the servers' new import options (1.0.0-beta.44, spec web-cli `docs/superpowers/specs/2026-12-16-content-import-options-design.md`): URL patterns to skip (one per line), maximum age in days, short name, colour, website and group (language variants of one publication), checked like the other fields with Save disabled while invalid. Sources and articles show the source's short name in its colour. Texts in the 11 languages.
+
 ## 1.0.0-beta.40
 
 - **Pagination on every list**: users, sessions, groups, tokens, filesystem listings, data explorer tables and rows, database migrations, Docker containers, images, volumes, networks, stacks and events, jobs, job history and run log lines, audit, notifications, connected clients and commands page on the server (`page`, `size`, `{ items, total }`), with the page and size in the URL; bounded lists (plugin cards, updates, dependencies, config entries, Docker registries) use the same pager in the browser. Servers before 1.0.0-beta.43 answer without paging and get the same pager over the loaded rows (`pageOrSlice`).
