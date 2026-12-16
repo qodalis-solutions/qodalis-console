@@ -1,6 +1,6 @@
 {
   "name": "@qodalis/console-module-content",
-  "version": "1.0.0-beta.40",
+  "version": "1.0.0-beta.41",
   "description": "Content page of Qodalis Console, the Qodalis CLI servers' admin UI: articles and news links (editor with markdown preview, revisions, scheduling), feed importer sources, comment moderation and the moderation settings. A Console extension the servers' content plugins embed",
   "license": "MIT",
   "private": false,
@@ -31,7 +31,7 @@
     "build": "vite build"
   },
   "devDependencies": {
-    "@qodalis/console-kit": "1.0.0-beta.40"
+    "@qodalis/console-kit": "1.0.0-beta.41"
   },
   "qodalis": {
     "serverPackages": {
