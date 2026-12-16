@@ -19,7 +19,9 @@ Tabs (`?tab=`), each shown only with its permission; the editor opens in the pag
   409 on the slug marks the slug. **Revisions** lists them with View and Restore (`content:publish`). Without
   `content:write` the form is read-only; statuses that publish need `content:publish`.
 - **Sources** (`content:sources`): the feed importer sources: add, edit, enable or disable, **Fetch now** (shows fetched,
-  added and skipped, or the error), the last fetch and last error; delete needs `content:admin`.
+  added and skipped, or the error), the last fetch and last error; delete needs `content:admin`. The form also edits the import options: URL patterns to skip
+  (one per line), the maximum age in days, a short name with a `#rrggbb` colour (shown as a badge in the sources list and
+  on imported articles), the website and the group of language variants. Save stays disabled while a field is invalid.
 - **Comments** (`comments:moderate`): the queue of comments waiting for approval (`?status=` picks another status or
   `all`, `?for=<articleId>` one article's), reported ones first, bulk and per-comment Approve, Spam, Delete (asks) and
   Back to pending, with a link to the article.

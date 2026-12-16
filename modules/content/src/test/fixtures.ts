@@ -15,7 +15,7 @@ export const CATEGORIES: Category[] = [
 
 export const SOURCE: Source = {
   id: 'ecb', name: 'ECB news', feedUrl: 'https://ecb.example/rss', enabled: true, requireApproval: true, summaryLength: 300, allowImages: false,
-  language: 'en', terms: { currencies: ['EUR'] }, categories: ['c1'], intervalMinutes: 60, lastFetchedAt: '2026-12-13T08:00:00Z', lastError: null,
+  language: 'en', terms: { currencies: ['EUR'] }, categories: ['c1'], intervalMinutes: 60, excludeUrlPatterns: [], maxAgeDays: null, shortName: null, color: null, website: null, group: null, lastFetchedAt: '2026-12-13T08:00:00Z', lastError: null,
 };
 
 export const comment = (id: string, extra: Partial<AdminComment> = {}): AdminComment => ({

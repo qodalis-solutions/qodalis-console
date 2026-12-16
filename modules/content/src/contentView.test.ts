@@ -2,9 +2,9 @@ import { describe, expect, it } from 'vitest';
 import { ApiError, type FormRules } from '@qodalis/console-kit';
 import {
   abilities, bulkArticleActions, categoryTree, conflictKind, formFromArticle, fromLocalInput, inputFromForm, isDirty, newForm, newSourceForm, parseList,
-  rowsToTerms, settableStatuses, slugify, sourceInputFrom, toLocalInput, articleRules, sourceRules,
+  rowsToTerms, settableStatuses, slugify, sourceFormFrom, sourceInputFrom, toLocalInput, articleRules, sourceRules,
 } from './contentView';
-import { article, CATEGORIES } from './test/fixtures';
+import { article, CATEGORIES, SOURCE } from './test/fixtures';
 
 /** The field -> problem map the rules give a form (what `useForm` computes). */
 function problemsOf<F extends Record<string, unknown>>(rules: FormRules<F>, values: F): Partial<Record<keyof F, unknown>> {
@@ -141,12 +141,46 @@ describe('categories', () => {
 
 describe('sources', () => {
   it('validates and builds the request, the id only when creating and given', () => {
-    const rules = sourceRules({ terms: 'terms!' });
+    const rules = sourceRules({ terms: 'terms!', patterns: 'patterns!', color: 'color!', group: 'group!' });
     expect(problemsOf(rules, newSourceForm())).toEqual({ name: REQUIRED, feedUrl: REQUIRED });
     const form = { ...newSourceForm(), id: ' ecb ', name: ' ECB ', feedUrl: 'https://ecb.example/rss', intervalMinutes: '30', terms: [{ key: 'currencies', values: 'EUR' }] };
     expect(problemsOf(rules, form)).toEqual({});
     expect(sourceInputFrom(form, true)).toMatchObject({ id: 'ecb', name: 'ECB', intervalMinutes: 30, summaryLength: 300, language: null, terms: { currencies: ['EUR'] } });
     expect(sourceInputFrom(form, false)).not.toHaveProperty('id');
+    expect(sourceInputFrom(form, false)).toMatchObject({ excludeUrlPatterns: [], maxAgeDays: null, shortName: null, color: null, website: null, group: null });
     expect(problemsOf(rules, { ...form, intervalMinutes: '0', summaryLength: 'x' })).toEqual({ summaryLength: { key: 'formInteger' }, intervalMinutes: { key: 'formMin', params: { min: 1 } } });
+  });
+});
+
+describe('source import options', () => {
+  const rules = sourceRules({ terms: 'terms!', patterns: 'patterns!', color: 'color!', group: 'group!' });
+  const base = { ...newSourceForm(), name: 'N', feedUrl: 'https://a.example/rss' };
+
+  it('builds the new fields', () => {
+    const form = { ...base, excludeUrlPatterns: ' /video/ \n\n/Live\r\n', maxAgeDays: '30', shortName: ' BNM ', color: '#1A73e8', website: ' https://bnm.example ', group: 'bnm' };
+    expect(problemsOf(rules, form)).toEqual({});
+    expect(sourceInputFrom(form, false)).toMatchObject({ excludeUrlPatterns: ['/video/', '/Live'], maxAgeDays: 30, shortName: 'BNM', color: '#1A73e8', website: 'https://bnm.example', group: 'bnm' });
+  });
+
+  it('reads them back from a source', () => {
+    const f = sourceFormFrom({ ...SOURCE, excludeUrlPatterns: ['a', 'b'], maxAgeDays: 7, shortName: 'E', color: '#000000', website: 'https://e.example', group: 'g' });
+    expect(f).toMatchObject({ excludeUrlPatterns: 'a\nb', maxAgeDays: '7', shortName: 'E', color: '#000000', website: 'https://e.example', group: 'g' });
+    expect(sourceFormFrom(SOURCE)).toMatchObject({ excludeUrlPatterns: '', maxAgeDays: '', shortName: '', color: '', website: '', group: '' });
+  });
+
+  it('rejects out-of-range and malformed values', () => {
+    expect(problemsOf(rules, { ...base, maxAgeDays: '0' })).toEqual({ maxAgeDays: { key: 'formMin', params: { min: 1 } } });
+    expect(problemsOf(rules, { ...base, maxAgeDays: '3651' })).toEqual({ maxAgeDays: { key: 'formMax', params: { max: 3650 } } });
+    expect(problemsOf(rules, { ...base, maxAgeDays: '1.5' })).toEqual({ maxAgeDays: { key: 'formInteger' } });
+    expect(problemsOf(rules, { ...base, shortName: 'x'.repeat(33) })).toEqual({ shortName: { key: 'formTooLong', params: { max: 32 } } });
+    expect(problemsOf(rules, { ...base, color: 'red' })).toEqual({ color: 'color!' });
+    expect(problemsOf(rules, { ...base, color: '#abc' })).toEqual({ color: 'color!' });
+    expect(problemsOf(rules, { ...base, website: 'ftp://x' })).toEqual({ website: { key: 'formUrl' } });
+    expect(problemsOf(rules, { ...base, website: 'https://x.example/' + 'a'.repeat(300) })).toEqual({ website: { key: 'formTooLong', params: { max: 300 } } });
+    expect(problemsOf(rules, { ...base, group: '-bad' })).toEqual({ group: 'group!' });
+    expect(problemsOf(rules, { ...base, group: 'a'.repeat(65) })).toEqual({ group: 'group!' });
+    expect(problemsOf(rules, { ...base, excludeUrlPatterns: Array(21).fill('x').join('\n') })).toEqual({ excludeUrlPatterns: 'patterns!' });
+    expect(problemsOf(rules, { ...base, excludeUrlPatterns: 'x'.repeat(201) })).toEqual({ excludeUrlPatterns: 'patterns!' });
+    expect(problemsOf(rules, { ...base, excludeUrlPatterns: Array(20).fill('x'.repeat(200)).join('\n') })).toEqual({});
   });
 });
