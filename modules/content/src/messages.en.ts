@@ -165,7 +165,7 @@ const en = {
   'sources.colorHint': 'As #rrggbb, e.g. #1a73e8',
   'sources.website': 'Website',
   'sources.group': 'Group',
-  'sources.groupHint': 'Sources of one publication in several languages share a group (letters, digits, . . _ -)',
+  'sources.groupHint': 'Sources of one publication in several languages share a group (letters, digits, . _ -)',
   'sources.problem.patterns': 'Up to 20 lines of 200 characters each.',
   'sources.problem.color': 'Use #rrggbb, for example #1a73e8.',
   'sources.problem.group': 'Use letters, digits, dots, hyphens and underscores (up to 64 characters).',
