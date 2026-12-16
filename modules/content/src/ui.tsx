@@ -119,3 +119,19 @@ export function Check({ label, checked, onChange, disabled = false }: { label: s
     </label>
   );
 }
+
+const HEX = /^#[0-9a-fA-F]{6}$/;
+
+/** A source's short name as a pill in its colour (a neutral pill when the colour is missing or not `#rrggbb`). */
+export function SourceBadge({ name, color }: { name: string; color?: string | null }) {
+  const tint = color && HEX.test(color) ? color : null;
+  return (
+    <span
+      data-testid="source-badge"
+      className={`inline-flex items-center px-2 py-0.5 ml-2 rounded-full text-[11px] font-medium border align-middle ${tint ? '' : 'bg-subtle/15 text-muted border-subtle/30'}`}
+      style={tint ? { color: tint, borderColor: `${tint}66`, backgroundColor: `${tint}22` } : undefined}
+    >
+      {name}
+    </span>
+  );
+}

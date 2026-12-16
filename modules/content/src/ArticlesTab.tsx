@@ -3,7 +3,7 @@ import { Badge, SearchBox, DataTable, EmptyState, ErrorState, Pagination, Select
 import { ARTICLE_KINDS, ARTICLE_STATUSES, bulkArticles, getAllCategories, getAllSources, getArticles, getStats, type ArticleSummary, type BulkArticleAction } from './api';
 import { bulkArticleActions, categoryTree, statusTone, type Abilities } from './contentView';
 import { useI18n, type MessageKey } from './i18n';
-import { ACTIONS_COL, BUTTON, MobileMeta, PRIMARY_BUTTON, RowActions, SelectCheckbox, Toolbar, Trunc, useWide } from './ui';
+import { ACTIONS_COL, BUTTON, MobileMeta, PRIMARY_BUTTON, RowActions, SelectCheckbox, SourceBadge, Toolbar, Trunc, useWide } from './ui';
 
 export type Go = (patch: Record<string, string | undefined>) => void;
 
@@ -185,7 +185,12 @@ export default function ArticlesTab({ params, go, can, onChanged }: { params: UR
                 key: 'source',
                 header: t('content.col.source'),
                 className: 'hidden lg:table-cell',
-                render: a => <Trunc text={a.sourceId ? sourceName(a.sourceId) : a.categories.map(categoryName).join(', ') || NONE} className="text-xs text-muted" max="max-w-[10rem]" />,
+                render: a => (
+                  <span className="inline-flex items-center">
+                    {a.source?.shortName && <SourceBadge name={a.source.shortName} color={a.source.color} />}
+                    <Trunc text={a.sourceId ? (a.source?.shortName ? '' : sourceName(a.sourceId)) : a.categories.map(categoryName).join(', ') || NONE} className="text-xs text-muted" max="max-w-[10rem]" />
+                  </span>
+                ),
               },
               { key: 'comments', header: t('content.col.comments'), className: 'hidden md:table-cell', render: a => <span className="text-xs text-muted">{a.commentCount}</span> },
               { key: 'updated', header: t('content.col.updated'), className: 'hidden lg:table-cell', render: a => <span className="text-xs text-muted whitespace-nowrap">{a.updatedAt ? formatDate(a.updatedAt) : NONE}</span> },

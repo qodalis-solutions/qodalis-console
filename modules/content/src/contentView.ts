@@ -1,4 +1,4 @@
-import { custom, httpUrl, integer, pattern, required, type FormError, type FormRules, type Rule } from '@qodalis/console-kit';
+import { custom, httpUrl, integer, maxLength, pattern, required, type FormError, type FormRules, type Rule } from '@qodalis/console-kit';
 import type {
   Article, ArticleInput, ArticleKind, ArticleStatus, ArticleSummary, BulkArticleAction, Category, CommentsMode, Source, SourceInput, Terms,
 } from './api';
@@ -273,10 +273,23 @@ export type SourceForm = {
   terms: TermRow[];
   categories: string[];
   intervalMinutes: string;
+  /** One URL fragment per line. */
+  excludeUrlPatterns: string;
+  maxAgeDays: string;
+  shortName: string;
+  color: string;
+  website: string;
+  group: string;
 };
 
+export const SOURCE_GROUP_PATTERN = /^[A-Za-z0-9][A-Za-z0-9._-]{0,63}$/;
+export const SOURCE_COLOR_PATTERN = /^#[0-9a-fA-F]{6}$/;
+
+/** The lines of a one-per-line textarea, trimmed, blanks dropped. */
+export const parseLines = (text: string): string[] => text.split(/\r?\n/).map(l => l.trim()).filter(Boolean);
+
 export function newSourceForm(): SourceForm {
-  return { id: '', name: '', feedUrl: '', enabled: true, requireApproval: true, summaryLength: '300', allowImages: false, language: '', terms: [], categories: [], intervalMinutes: '60' };
+  return { id: '', name: '', feedUrl: '', enabled: true, requireApproval: true, summaryLength: '300', allowImages: false, language: '', terms: [], categories: [], intervalMinutes: '60', excludeUrlPatterns: '', maxAgeDays: '', shortName: '', color: '', website: '', group: '' };
 }
 
 export function sourceFormFrom(source: Source): SourceForm {
@@ -292,12 +305,27 @@ export function sourceFormFrom(source: Source): SourceForm {
     terms: termsToRows(source.terms),
     categories: source.categories ?? [],
     intervalMinutes: String(source.intervalMinutes),
+    excludeUrlPatterns: (source.excludeUrlPatterns ?? []).join('\n'),
+    maxAgeDays: source.maxAgeDays == null ? '' : String(source.maxAgeDays),
+    shortName: source.shortName ?? '',
+    color: source.color ?? '',
+    website: source.website ?? '',
+    group: source.group ?? '',
   };
 }
 
 /** The rules that stop saving a source: a name, an http(s) feed address, whole numbers of at least 1, a key for every taxonomy row with values. */
-export function sourceRules(messages: { terms: string }): FormRules<SourceForm> {
+export function sourceRules(messages: { terms: string; patterns: string; color: string; group: string }): FormRules<SourceForm> {
   return {
+    excludeUrlPatterns: custom<string, SourceForm>(text => {
+      const lines = parseLines(text);
+      return lines.length > 20 || lines.some(l => l.length > 200) ? messages.patterns : null;
+    }),
+    maxAgeDays: integer({ min: 1, max: 3650 }),
+    shortName: maxLength(32),
+    color: pattern(SOURCE_COLOR_PATTERN, messages.color),
+    website: [maxLength(300), custom<string, SourceForm>((value, form) => (value.trim() ? httpUrl<SourceForm>()(value, form) : null))],
+    group: pattern(SOURCE_GROUP_PATTERN, messages.group),
     name: required(),
     feedUrl: [required(), httpUrl()],
     intervalMinutes: [required(), integer({ min: 1 })],
@@ -318,6 +346,12 @@ export function sourceInputFrom(form: SourceForm, creating: boolean): SourceInpu
     terms: rowsToTerms(form.terms),
     categories: form.categories,
     intervalMinutes: Number(form.intervalMinutes),
+    excludeUrlPatterns: parseLines(form.excludeUrlPatterns),
+    maxAgeDays: form.maxAgeDays.trim() ? Number(form.maxAgeDays) : null,
+    shortName: form.shortName.trim() || null,
+    color: form.color.trim() || null,
+    website: form.website.trim() || null,
+    group: form.group.trim() || null,
   };
   if (creating && form.id.trim()) input.id = form.id.trim();
   return input;

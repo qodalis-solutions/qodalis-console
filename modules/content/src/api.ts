@@ -19,6 +19,14 @@ export type CommentStatus = (typeof COMMENT_STATUSES)[number];
 
 export type Terms = Record<string, string[]>;
 
+export interface ArticleSource {
+  id: string;
+  name: string;
+  shortName: string | null;
+  color: string | null;
+  website: string | null;
+}
+
 export interface ArticleSummary {
   id: string;
   kind: ArticleKind;
@@ -31,6 +39,8 @@ export interface ArticleSummary {
   publishAt: string | null;
   updatedAt: string | null;
   sourceId: string | null;
+  /** The importing source's display data, null for articles without one (or a deleted source). */
+  source?: ArticleSource | null;
   sourceUrl: string | null;
   coverUrl: string | null;
   commentCount: number;
@@ -113,6 +123,16 @@ export interface Source {
   /** Category ids. */
   categories: string[];
   intervalMinutes: number;
+  /** Items whose link contains any entry (case-insensitive) are skipped. */
+  excludeUrlPatterns: string[];
+  /** Items older than this many days are skipped; null = no limit. */
+  maxAgeDays: number | null;
+  shortName: string | null;
+  /** `#rrggbb`. */
+  color: string | null;
+  website: string | null;
+  /** Sources with the same group are language variants of one publication. */
+  group: string | null;
   lastFetchedAt: string | null;
   lastError: string | null;
 }

@@ -3,7 +3,7 @@ import { Badge, DataTable, EmptyState, ErrorState, FormDialog, FormField, Modal,
 import { createSource, deleteSource, fetchSource, getAllCategories, getSources, updateSource, type FetchResult, type Source } from './api';
 import { categoryTree, newSourceForm, sourceFormFrom, sourceInputFrom, sourceRules, toggleId, type Abilities, type SourceForm, type TermRow } from './contentView';
 import { useI18n } from './i18n';
-import { ACTIONS_COL, BUTTON, Check, INPUT, MobileMeta, PRIMARY_BUTTON, RowActions, Toolbar, Trunc } from './ui';
+import { ACTIONS_COL, BUTTON, Check, INPUT, MobileMeta, PRIMARY_BUTTON, RowActions, SourceBadge, TEXTAREA, Toolbar, Trunc } from './ui';
 
 const NONE = '—';
 type Target = { kind: 'add' } | { kind: 'edit'; source: Source };
@@ -84,7 +84,10 @@ export default function SourcesTab({ can }: { can: Abilities }) {
             header: t('content.sources.name'),
             render: s => (
               <div className="min-w-0">
-                <div className="font-medium text-heading truncate max-w-[16rem]">{s.name}</div>
+                <div className="font-medium text-heading truncate max-w-[16rem]">
+                  {s.name}
+                  {s.shortName && <SourceBadge name={s.shortName} color={s.color} />}
+                </div>
                 <Trunc text={s.feedUrl} className="text-xs text-subtle font-mono" max="max-w-[16rem] xl:max-w-[26rem]" />
                 <MobileMeta>
                   <Badge variant={s.enabled ? 'success' : 'neutral'}>{s.enabled ? t('content.sources.enabled') : t('content.sources.disabled')}</Badge>
@@ -153,7 +156,7 @@ function SourceDialog({ target, categories, onClose, onSaved }: { target: Target
   const { t } = useI18n();
   const api = useApi();
   const editing = target.kind === 'edit' ? target.source : null;
-  const form = useForm<SourceForm>({ initial: editing ? sourceFormFrom(editing) : newSourceForm(), rules: sourceRules({ terms: t('content.article.problem.terms') }) });
+  const form = useForm<SourceForm>({ initial: editing ? sourceFormFrom(editing) : newSourceForm(), rules: sourceRules({ terms: t('content.article.problem.terms'), patterns: t('content.sources.problem.patterns'), color: t('content.sources.problem.color'), group: t('content.sources.problem.group') }) });
   const formText = useFormErrorText();
   const values = form.values;
   const tree = categoryTree(categories);
@@ -164,6 +167,12 @@ function SourceDialog({ target, categories, onClose, onSaved }: { target: Target
     intervalMinutes: t('content.sources.intervalMinutes'),
     summaryLength: t('content.sources.summaryLength'),
     terms: t('content.sources.terms'),
+    excludeUrlPatterns: t('content.sources.excludeUrlPatterns'),
+    maxAgeDays: t('content.sources.maxAgeDays'),
+    shortName: t('content.sources.shortName'),
+    color: t('content.sources.color'),
+    website: t('content.sources.website'),
+    group: t('content.sources.group'),
   };
 
   const save = async (v: SourceForm) => {
@@ -209,6 +218,28 @@ function SourceDialog({ target, categories, onClose, onSaved }: { target: Target
           {p => <input {...p} className={INPUT} placeholder="en" autoComplete="off" />}
         </FormField>
       </div>
+      <div className="grid gap-3 sm:grid-cols-2">
+        <FormField form={form} name="shortName" label={t('content.sources.shortName')}>
+          {p => <input {...p} className={INPUT} maxLength={32} autoComplete="off" />}
+        </FormField>
+        <FormField form={form} name="color" label={t('content.sources.color')} hint={t('content.sources.colorHint')}>
+          {p => <input {...p} className={INPUT} placeholder="#1a73e8" autoComplete="off" />}
+        </FormField>
+      </div>
+      <div className="grid gap-3 sm:grid-cols-2">
+        <FormField form={form} name="website" label={t('content.sources.website')}>
+          {p => <input {...p} className={INPUT} placeholder="https://" inputMode="url" autoComplete="off" />}
+        </FormField>
+        <FormField form={form} name="group" label={t('content.sources.group')} hint={t('content.sources.groupHint')}>
+          {p => <input {...p} className={INPUT} autoComplete="off" />}
+        </FormField>
+      </div>
+      <FormField form={form} name="maxAgeDays" label={t('content.sources.maxAgeDays')} hint={t('content.sources.maxAgeDaysHint')}>
+        {p => <input {...p} className={INPUT} inputMode="numeric" />}
+      </FormField>
+      <FormField form={form} name="excludeUrlPatterns" label={t('content.sources.excludeUrlPatterns')} hint={t('content.sources.excludeUrlPatternsHint')}>
+        {p => <textarea {...p} className={TEXTAREA} rows={3} spellCheck={false} />}
+      </FormField>
       <div className="flex flex-wrap gap-x-6">
         <Check label={t('content.sources.enabled')} checked={values.enabled} onChange={on => form.setValue('enabled', on)} />
         <Check label={t('content.sources.requireApproval')} checked={values.requireApproval} onChange={on => form.setValue('requireApproval', on)} />

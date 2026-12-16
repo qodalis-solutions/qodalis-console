@@ -405,6 +405,43 @@ describe('Sources', () => {
   });
 });
 
+describe('Source import options', () => {
+  it('saves the new fields and blocks Save while one is invalid', async () => {
+    const content = await renderPage('/?tab=sources');
+    fireEvent.click(await screen.findByRole('button', { name: 'Edit ECB news' }));
+    fireEvent.change(label('Color'), { target: { value: 'red' } });
+    expect((screen.getByRole('button', { name: 'Save' }) as HTMLButtonElement).disabled).toBe(true);
+    expect(screen.getByTestId('submit-reason').textContent).toBe('Fix: Color');
+    fireEvent.change(label('Color'), { target: { value: '#1a73e8' } });
+    fireEvent.change(label('Skip items older than (days)'), { target: { value: '0' } });
+    expect((screen.getByRole('button', { name: 'Save' }) as HTMLButtonElement).disabled).toBe(true);
+    fireEvent.change(label('Skip items older than (days)'), { target: { value: '30' } });
+    fireEvent.change(label('Short name'), { target: { value: 'ECB' } });
+    fireEvent.change(label('Website'), { target: { value: 'https://ecb.example' } });
+    fireEvent.change(label('Group'), { target: { value: 'ecb' } });
+    fireEvent.change(label('Skip items whose link contains'), { target: { value: '/video/\n/Live' } });
+    expect((screen.getByRole('button', { name: 'Save' }) as HTMLButtonElement).disabled).toBe(false);
+    fireEvent.click(screen.getByRole('button', { name: 'Save' }));
+    await waitFor(() => expect(posts(content, '/sources/ecb', 'PUT')).toHaveLength(1));
+    expect(posts(content, '/sources/ecb', 'PUT')[0].body).toMatchObject({
+      color: '#1a73e8', maxAgeDays: 30, shortName: 'ECB', website: 'https://ecb.example', group: 'ecb', excludeUrlPatterns: ['/video/', '/Live'],
+    });
+  });
+
+  it('shows the short name with its colour in the sources list', async () => {
+    await renderPage('/?tab=sources', { sources: [{ ...SOURCE, shortName: 'ECB', color: '#1a73e8' }] });
+    const badge = await screen.findByTestId('source-badge');
+    expect(badge.textContent).toBe('ECB');
+    expect((badge as HTMLElement).style.color).not.toBe('');
+  });
+
+  it('shows the source badge in the articles list', async () => {
+    await renderPage('/', { articles: [article('a1', { status: 'published', sourceId: 'ecb', source: { id: 'ecb', name: 'ECB news', shortName: 'ECB', color: '#1a73e8', website: null } })] });
+    const badge = await screen.findByTestId('source-badge');
+    expect(badge.textContent).toBe('ECB');
+  });
+});
+
 describe('Source dialog server errors', () => {
   it('shows a server 400 under the field it names, until the field changes', async () => {
     await renderPage('/?tab=sources', { onSourcePut: () => json({ error: 'Feed not reachable', field: 'feedUrl' }, 400) });
