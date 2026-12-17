@@ -23,8 +23,17 @@ export const JOBS_SOURCE = 'jobs';
 /** The id of the jobs module. */
 export const JOBS_MODULE = 'jobs';
 
-/** True for an absolute URL (`https://…`), as the server's attention `path` may be. */
-export const isExternalPath = (path: string) => /^[a-z][a-z0-9+.-]*:\/\//i.test(path);
+/** True for an absolute http(s) URL, as the server's attention `path` may be (no other scheme is ever a link). */
+export const isExternalPath = (path: string) => /^https?:\/\/[^\s]/i.test(path);
+
+/** True for a Console path: starts with one `/` (a `//host` or `/\\host` path would leave the Console). */
+export const isConsolePath = (path: string) => path.startsWith('/') && !/^\/[/\\]/.test(path);
+
+/** The time of an ISO 8601 text, -Infinity when absent or not a date (untimed items go last). */
+const timeOf = (time?: string) => {
+  const t = time ? Date.parse(time) : NaN;
+  return Number.isNaN(t) ? Number.NEGATIVE_INFINITY : t;
+};
 
 /**
  * The modules' items and the server's merged: errors first, then newest first. When the server reports items of the
@@ -61,12 +70,13 @@ export function mergeAttention(
         detail: item.detail ?? undefined,
         count: item.count ?? undefined,
         time: item.time ?? undefined,
-        // A path that is neither a Console path nor a URL is not a link
-        href: item.path && (external || item.path.startsWith('/')) ? item.path : undefined,
+        // A path that is neither a Console path nor an http(s) URL is not a link
+        href: item.path && (external || isConsolePath(item.path)) ? item.path : undefined,
         external,
         origin: item.source,
       };
     }),
   ];
-  return rows.sort((a, b) => (a.level === b.level ? (b.time ?? '').localeCompare(a.time ?? '') : a.level === 'error' ? -1 : 1));
+  // The servers write times in different ISO 8601 forms (`Z`, `+00:00`, 3 or 7 decimals): compare instants, not text
+  return rows.sort((a, b) => (a.level === b.level ? timeOf(b.time) - timeOf(a.time) || 0 : a.level === 'error' ? -1 : 1));
 }
