@@ -45,7 +45,6 @@ export default defineMessages({
     serviceLastFailure: 'Last failure {time}',
     serviceFailures24h: '{failures} of {checks} failed in 24 h',
     serviceNoFailures24h: 'No failures in 24 h',
-    openLink: 'Open link',
   },
   es: {
     subtitle: 'Estado y actividad del servidor de un vistazo', uptime: 'Tiempo activo', since: 'Desde {date}',
@@ -78,7 +77,6 @@ export default defineMessages({
     serviceLastFailure: 'Último fallo {time}',
     serviceFailures24h: '{failures} de {checks} fallaron en 24 h',
     serviceNoFailures24h: 'Sin fallos en 24 h',
-    openLink: 'Abrir enlace',
   },
   fr: {
     subtitle: 'État et activité du serveur en un coup d’œil', uptime: 'Disponibilité', since: 'Depuis le {date}',
@@ -111,7 +109,6 @@ export default defineMessages({
     serviceLastFailure: 'Dernier échec {time}',
     serviceFailures24h: '{failures} sur {checks} en échec en 24 h',
     serviceNoFailures24h: 'Aucun échec en 24 h',
-    openLink: 'Ouvrir le lien',
   },
   de: {
     subtitle: 'Serverzustand und Aktivität auf einen Blick', uptime: 'Laufzeit', since: 'Seit {date}',
@@ -144,7 +141,6 @@ export default defineMessages({
     serviceLastFailure: 'Letzter Fehler {time}',
     serviceFailures24h: '{failures} von {checks} in 24 h fehlgeschlagen',
     serviceNoFailures24h: 'Keine Fehler in 24 h',
-    openLink: 'Link öffnen',
   },
   pt: {
     subtitle: 'Saúde e atividade do servidor em um relance', uptime: 'Tempo ativo', since: 'Desde {date}',
@@ -177,7 +173,6 @@ export default defineMessages({
     serviceLastFailure: 'Última falha {time}',
     serviceFailures24h: '{failures} de {checks} falharam em 24 h',
     serviceNoFailures24h: 'Sem falhas em 24 h',
-    openLink: 'Abrir link',
   },
   it: {
     subtitle: 'Stato e attività del server a colpo d’occhio', uptime: 'Tempo di attività', since: 'Dal {date}',
@@ -210,7 +205,6 @@ export default defineMessages({
     serviceLastFailure: 'Ultimo errore {time}',
     serviceFailures24h: '{failures} su {checks} falliti in 24 h',
     serviceNoFailures24h: 'Nessun errore in 24 h',
-    openLink: 'Apri il link',
   },
   ja: {
     subtitle: 'サーバーの状態とアクティビティをひと目で確認', uptime: '稼働時間', since: '{date} から',
@@ -243,7 +237,6 @@ export default defineMessages({
     serviceLastFailure: '最後の失敗 {time}',
     serviceFailures24h: '24時間で{checks}件中{failures}件が失敗',
     serviceNoFailures24h: '24時間で失敗なし',
-    openLink: 'リンクを開く',
   },
   ko: {
     subtitle: '서버 상태와 활동을 한눈에 확인', uptime: '가동 시간', since: '{date}부터',
@@ -276,7 +269,6 @@ export default defineMessages({
     serviceLastFailure: '마지막 실패 {time}',
     serviceFailures24h: '24시간 동안 {checks}건 중 {failures}건 실패',
     serviceNoFailures24h: '24시간 동안 실패 없음',
-    openLink: '링크 열기',
   },
   zh: {
     subtitle: '一览服务器运行状况与活动', uptime: '运行时间', since: '自 {date} 起',
@@ -309,7 +301,6 @@ export default defineMessages({
     serviceLastFailure: '上次失败 {time}',
     serviceFailures24h: '24 小时内 {checks} 次中失败 {failures} 次',
     serviceNoFailures24h: '24 小时内无失败',
-    openLink: '打开链接',
   },
   ru: {
     subtitle: 'Состояние и активность сервера с первого взгляда', uptime: 'Время работы', since: 'С {date}',
@@ -342,7 +333,6 @@ export default defineMessages({
     serviceLastFailure: 'Последний сбой {time}',
     serviceFailures24h: '{failures} из {checks} с ошибкой за 24 ч',
     serviceNoFailures24h: 'Нет сбоев за 24 ч',
-    openLink: 'Открыть ссылку',
   },
   ro: {
     subtitle: 'Starea și activitatea serverului dintr-o privire',
@@ -386,6 +376,5 @@ export default defineMessages({
     serviceLastFailure: 'Ultima eroare {time}',
     serviceFailures24h: '{failures} din {checks} au eșuat în 24 h',
     serviceNoFailures24h: 'Nicio eroare în 24 h',
-    openLink: 'Deschide linkul',
   },
 });
