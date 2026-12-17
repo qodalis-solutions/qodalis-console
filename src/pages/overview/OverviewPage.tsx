@@ -8,7 +8,7 @@ import MonoPanel from '../../components/MonoPanel';
 import { useApi } from '../../hooks/useApi';
 import { useWebSocket } from '../../context/WebSocketContext';
 import { useRestart } from '../../context/RestartContext';
-import { getStatus } from '../../api/status';
+import { getAttention, getStatus } from '../../api/status';
 import { getCapabilities } from '../../api/status';
 import type { CapabilitiesResponse } from '../../types';
 import { getLogs } from '../../api/logs';
@@ -19,6 +19,8 @@ import { eventText } from '../events/eventSummary';
 import { extensionPath, extensionTitle } from '../../components/navItems';
 import { useVisibleNavItems } from '../../hooks/useVisibleNavItems';
 import ClickableCard from './ClickableCard';
+import { AppCard, ServicesCard } from './ServerHealthCards';
+import { mergeAttention } from './attention';
 import { cardsOf, ExtensionCard, PendingModuleCards, useModuleAttention, useOverviewModulesState } from './OverviewExtensions';
 
 /**
@@ -57,6 +59,10 @@ export default function OverviewPage() {
   // Cards and attention items of the plugins' modules (widgets: ["overview"])
   const { modules, loading: modulesLoading, pending: pendingModules } = useOverviewModulesState();
   const { items: moduleAttention, collectors, pending: attentionPending } = useModuleAttention(modules);
+
+  // The server's own items (servers since 1.0.0-beta.49): absent on older servers
+  const { data: serverAttention, loading: serverAttentionLoading } = useApi(() => getAttention().catch(() => null), []);
+  const attentionRows = mergeAttention(moduleAttention, serverAttention, extension => extensionTitle(extension, locale), extensionPath);
 
   const [historyMinutes, setHistoryMinutes] = useState<(typeof HISTORY_RANGES)[number]>(60);
   const { history, failed: historyFailed } = useStatusHistory(historyMinutes);
@@ -210,6 +216,9 @@ export default function OverviewPage() {
         </div>
         </ErrorBoundary>
 
+        <AppCard app={status?.app} />
+        <ServicesCard />
+
         {/* Resources over time: its place is held (same height) until the first samples arrive */}
         {!history && !historyFailed && <ResourcesSkeleton />}
         {history && history.samples.length > 0 && (
@@ -265,35 +274,44 @@ export default function OverviewPage() {
         )}
 
         {/* Needs attention */}
-        <ErrorBoundary label={t('overview.attention')} resetKeys={[moduleAttention, errorLogs]}>
+        <ErrorBoundary label={t('overview.attention')} resetKeys={[attentionRows, errorLogs]}>
           <section className="bg-surface border border-border rounded-xl overflow-hidden">
             <div className="px-4 py-3 border-b border-border/75">
               <span className="text-sm font-medium text-heading">{t('overview.attention')}</span>
             </div>
-            {moduleAttention.length === 0 && recentErrors.length === 0 && (errorLogsLoading || modulesLoading || attentionPending) ? (
+            {attentionRows.length === 0 && recentErrors.length === 0 && (errorLogsLoading || modulesLoading || attentionPending || serverAttentionLoading) ? (
               <SkeletonList items={2} className="px-4 py-3.5" />
-            ) : moduleAttention.length === 0 && recentErrors.length === 0 ? (
+            ) : attentionRows.length === 0 && recentErrors.length === 0 ? (
               <div className="px-4 py-4 text-sm text-success flex items-center gap-2">
                 <span aria-hidden>✓</span>{t('overview.allClear')}
               </div>
             ) : (
               <ul className="divide-y divide-border/50">
-                {moduleAttention.slice(0, 10).map(item => (
-                  <li key={`${item.extension.id}:${item.id}`}>
-                    <Link
-                      to={`${extensionPath(item.extension.id)}${item.path ?? ''}`}
-                      className="flex items-center gap-3 px-4 py-2.5 hover:bg-control text-sm"
-                    >
-                      <span className={`w-2 h-2 rounded-full shrink-0 ${item.level === 'error' ? 'bg-error' : 'bg-warning'}`} aria-hidden />
-                      <span className="text-text truncate">{item.title}</span>
-                      {item.detail && <span className={`text-xs truncate ${item.level === 'error' ? 'text-error' : 'text-warning'}`}>{item.detail}</span>}
+                {attentionRows.slice(0, 10).map(row => {
+                  const className = 'flex items-center gap-3 px-4 py-2.5 hover:bg-control text-sm min-w-0';
+                  const content = (
+                    <>
+                      <span className={`w-2 h-2 rounded-full shrink-0 ${row.level === 'error' ? 'bg-error' : 'bg-warning'}`} aria-hidden />
+                      <span className="text-text truncate">{row.title}{row.count && row.count > 1 ? ` (${formatNumber(row.count)})` : ''}</span>
+                      {row.detail && <span className={`text-xs truncate ${row.level === 'error' ? 'text-error' : 'text-warning'}`}>{row.detail}</span>}
                       <span className="ml-auto text-xs text-subtle whitespace-nowrap">
-                        {extensionTitle(item.extension, locale)}
-                        {item.time ? ` · ${formatDate(item.time, { hour: '2-digit', minute: '2-digit' })}` : ''}
+                        {row.origin}
+                        {row.time ? ` · ${formatDate(row.time, { hour: '2-digit', minute: '2-digit' })}` : ''}
                       </span>
-                    </Link>
-                  </li>
-                ))}
+                    </>
+                  );
+                  return (
+                    <li key={row.key}>
+                      {!row.href ? (
+                        <div className={className}>{content}</div>
+                      ) : row.external ? (
+                        <a href={row.href} target="_blank" rel="noopener noreferrer" className={className}>{content}</a>
+                      ) : (
+                        <Link to={row.href} className={className}>{content}</Link>
+                      )}
+                    </li>
+                  );
+                })}
                 {recentErrors.map((entry, i) => (
                   <li key={`${entry.timestamp}-${i}`}>
                     <Link to={entryLogsPath(entry)} className="flex items-center gap-3 px-4 py-2.5 hover:bg-control text-sm">

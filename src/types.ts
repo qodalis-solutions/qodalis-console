@@ -37,6 +37,47 @@ export interface ServerStatusResponse {
   registeredJobs: number;
   os: string;                     // e.g. "linux", "win32", "darwin"
   enabledFeatures?: string[];     // e.g. ["jobs", "filesystem"]
+  /** The hosted app (servers since 1.0.0-beta.49); absent on older servers. */
+  app?: AppInfo | null;
+}
+
+/** `app` of GET /api/v1/qcli/status. */
+export interface AppInfo {
+  name: string | null;
+  version: string | null;
+  /** ISO 8601 */
+  builtAt: string | null;
+  /** ISO 8601, the process start */
+  startedAt: string | null;
+}
+
+/** One outside service of GET /api/v1/qcli/status/services. */
+export interface ServiceHealth {
+  id: string;
+  name: string;
+  description?: string | null;
+  state: 'ok' | 'failing' | 'unknown';
+  lastOkAt?: string | null;
+  lastFailureAt?: string | null;
+  lastError?: string | null;
+  failuresInRow?: number;
+  checks24h?: number;
+  failures24h?: number;
+}
+
+/** One item of GET /api/v1/qcli/attention. */
+export interface ServerAttentionItem {
+  id: string;
+  level: 'error' | 'warning';
+  title: string;
+  detail?: string | null;
+  count?: number | null;
+  /** ISO 8601 */
+  time?: string | null;
+  /** A Console path (starts with `/`) or an absolute URL. */
+  path?: string | null;
+  /** The contributor's name, e.g. `jobs`. */
+  source: string;
 }
 
 // GET /api/v1/qcli/plugins

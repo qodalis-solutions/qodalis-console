@@ -342,3 +342,72 @@ describe('Overview cards', () => {
     expect(link.getAttribute('href')).toBe('/plugins');
   });
 });
+
+describe('Overview server health', () => {
+  const APP = { name: 'RateBell', version: '1.7.0', builtAt: '2026-12-16T10:00:00.000Z', startedAt: '2026-11-25T09:00:00.000Z' };
+  const SERVICES = [
+    { id: 'mail', name: 'Mail', state: 'failing', lastOkAt: '2026-12-17T08:00:00.000Z', lastFailureAt: '2026-12-17T09:00:00.000Z', lastError: 'SMTP refused', failuresInRow: 3, checks24h: 10, failures24h: 4 },
+    { id: 'push', name: 'Push', state: 'ok', lastOkAt: '2026-12-17T09:30:00.000Z', checks24h: 20, failures24h: 0 },
+  ];
+
+  it('shows the App card and the Outside services card', async () => {
+    answers['/api/v1/qcli/status'] = () => json({ ...STATUS, app: APP });
+    answers['/api/v1/qcli/status/services'] = () => json({ items: SERVICES });
+    renderOverview();
+
+    const app = await screen.findByTestId('app-card');
+    expect(within(app).getByText('RateBell')).toBeTruthy();
+    expect(within(app).getByText('1.7.0')).toBeTruthy();
+    const services = await screen.findByTestId('services-card');
+    const mail = within(services).getByText('Mail').closest('li')!;
+    expect(within(mail).getByText('Failing')).toBeTruthy();
+    expect(within(mail).getByText('4 of 10 failed in 24 h')).toBeTruthy();
+    expect(within(mail).getByText('SMTP refused')).toBeTruthy();
+    expect(within(services).getByText('Push').closest('li')!.textContent).toContain('No failures in 24 h');
+  });
+
+  it('hides both cards on an older server and when the registry is empty', async () => {
+    renderOverview();
+    expect(await screen.findByText(ALL_CLEAR)).toBeTruthy();
+    expect(screen.queryByTestId('app-card')).toBeNull();
+    expect(screen.queryByTestId('services-card')).toBeNull();
+    cleanup();
+
+    answers['/api/v1/qcli/status/services'] = () => json({ items: [] });
+    renderOverview();
+    expect(await screen.findByText(ALL_CLEAR)).toBeTruthy();
+    expect(screen.queryByTestId('services-card')).toBeNull();
+  });
+
+  it("lists the server's attention items; absolute URLs open in a new tab", async () => {
+    answers['/api/v1/qcli/attention'] = () => json({ generatedAt: '', items: [
+      { id: 'mail', level: 'error', title: 'Mail failing', detail: 'SMTP refused', source: 'services', path: 'https://status.example.com/mail' },
+      { id: 'job-1', level: 'warning', title: 'Sync rates', count: 3, source: 'jobs', path: '/x/jobs/job-1' },
+    ] });
+    renderOverview();
+
+    const link = (await within(await screen.findByText('Needs attention').then(el => el.closest('section')!)).findByText('Mail failing')).closest('a')!;
+    expect(link.getAttribute('href')).toBe('https://status.example.com/mail');
+    expect(link.getAttribute('target')).toBe('_blank');
+    const job = within(attention()).getByText(/Sync rates/).closest('a')!;
+    expect(job.getAttribute('href')).toBe('/x/jobs/job-1');
+    expect(job.getAttribute('target')).toBeNull();
+    expect(within(attention()).queryByText(ALL_CLEAR)).toBeNull();
+  });
+
+  it("drops the jobs module's item when the server reports jobs items", async () => {
+    const module: ConsoleExtension = {
+      mount: () => {},
+      overview: { attention: async () => [{ id: 'job-1', level: 'error', title: 'Module job item' }] },
+    };
+    answers['/api/v1/qcli/console/extensions'] = () => json({ extensions: [JOBS] });
+    answers['/api/v1/qcli/attention'] = () => json({ generatedAt: '', items: [{ id: 'job-1', level: 'warning', title: 'Server job item', source: 'jobs' }] });
+    vi.mocked(loadExtension).mockResolvedValue(module);
+    renderOverview();
+
+    expect(await screen.findByText('Server job item')).toBeTruthy();
+    await waitFor(() => expect(vi.mocked(loadExtension)).toHaveBeenCalled());
+    await new Promise(resolve => setTimeout(resolve, 50));
+    expect(screen.queryByText('Module job item')).toBeNull();
+  });
+});
