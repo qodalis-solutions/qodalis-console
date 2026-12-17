@@ -20,6 +20,7 @@ import { extensionPath, extensionTitle } from '../../components/navItems';
 import { useVisibleNavItems } from '../../hooks/useVisibleNavItems';
 import ClickableCard from './ClickableCard';
 import { AppCard, ServicesCard } from './ServerHealthCards';
+import { usePolled } from './usePolled';
 import { mergeAttention } from './attention';
 import { cardsOf, ExtensionCard, PendingModuleCards, useModuleAttention, useOverviewModulesState } from './OverviewExtensions';
 
@@ -61,7 +62,7 @@ export default function OverviewPage() {
   const { items: moduleAttention, collectors, pending: attentionPending } = useModuleAttention(modules);
 
   // The server's own items (servers since 1.0.0-beta.49): absent on older servers
-  const { data: serverAttention, loading: serverAttentionLoading } = useApi(() => getAttention().catch(() => null), []);
+  const { data: serverAttention, loading: serverAttentionLoading } = usePolled(getAttention);
   const attentionRows = mergeAttention(moduleAttention, serverAttention, extension => extensionTitle(extension, locale), extensionPath);
 
   const [historyMinutes, setHistoryMinutes] = useState<(typeof HISTORY_RANGES)[number]>(60);

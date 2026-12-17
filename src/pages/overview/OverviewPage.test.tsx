@@ -411,3 +411,27 @@ describe('Overview server health', () => {
     expect(screen.queryByText('Module job item')).toBeNull();
   });
 });
+
+describe('Overview server health refresh', () => {
+  it('asks /attention and /status/services again every minute and shows the new state', async () => {
+    let attentionTitle = 'First problem';
+    let state = 'ok';
+    answers['/api/v1/qcli/attention'] = () => json({ generatedAt: '', items: [{ id: 'a', level: 'error', title: attentionTitle, source: 'x' }] });
+    answers['/api/v1/qcli/status/services'] = () => json({ items: [{ id: 'mail', name: 'Mail', state }] });
+    vi.useFakeTimers({ shouldAdvanceTime: true });
+    try {
+      renderOverview();
+      expect(await screen.findByText('First problem')).toBeTruthy();
+      expect(within(await screen.findByTestId('services-card')).getByText('Working')).toBeTruthy();
+
+      attentionTitle = 'Second problem';
+      state = 'failing';
+      await act(async () => { await vi.advanceTimersByTimeAsync(60_000); });
+      expect(await screen.findByText('Second problem')).toBeTruthy();
+      expect(screen.queryByText('First problem')).toBeNull();
+      expect(within(screen.getByTestId('services-card')).getAllByText('Failing').length).toBeGreaterThan(0);
+    } finally {
+      vi.useRealTimers();
+    }
+  });
+});

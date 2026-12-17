@@ -1,4 +1,4 @@
-import { useApi } from '../../hooks/useApi';
+import { usePolled } from './usePolled';
 import { getServiceHealth } from '../../api/status';
 import { useI18n } from '../../i18n';
 import type { AppInfo, ServiceHealth } from '../../types';
@@ -36,7 +36,7 @@ export function AppCard({ app }: { app?: AppInfo | null }) {
 /** The outside services with their state. Hidden when the registry is empty or the server has none (404). */
 export function ServicesCard() {
   const { t, formatDate, formatNumber } = useI18n();
-  const { data: services } = useApi(() => getServiceHealth().catch(() => null), []);
+  const { data: services } = usePolled(getServiceHealth);
   if (!services || services.length === 0) return null;
   const stateLabel = { ok: t('overview.serviceOk'), failing: t('overview.serviceFailing'), unknown: t('overview.serviceUnknown') };
   const when = (iso: string) => formatDate(iso, { dateStyle: 'short', timeStyle: 'short' });
