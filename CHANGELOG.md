@@ -2,6 +2,11 @@
 
 Notable changes to `@qodalis/console` (before the rename `@qodalis/cli-server-dashboard`), Qodalis Console, the admin UI of the Qodalis CLI servers.
 
+## 1.0.0-beta.42
+
+- **Overview**: an **App** card (name, version, built, started) and an **Outside services** card (each service's state, last OK, last failure with its error, failures in 24 hours) from servers 1.0.0-beta.49 (spec web-cli `docs/superpowers/specs/2026-12-17-server-health-design.md`); **Needs attention** also lists the server's own items (`/attention`: failing outside services, failing jobs, items from the host), refreshed every minute, without listing failing jobs twice. Older servers show neither. Texts in the 11 languages.
+- Links in attention items open only Console pages and http(s) addresses.
+
 ## 1.0.0-beta.41
 
 - **Content**: the source form edits the servers' new import options (1.0.0-beta.44, spec web-cli `docs/superpowers/specs/2026-12-16-content-import-options-design.md`): URL patterns to skip (one per line), maximum age in days, short name, colour, website and group (language variants of one publication), checked like the other fields with Save disabled while invalid. Sources and articles show the source's short name in its colour. Texts in the 11 languages.
