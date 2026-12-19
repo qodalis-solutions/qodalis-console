@@ -219,6 +219,23 @@ describe('viewer', () => {
     expect(calls(r, 'POST', '/sales/run')).toHaveLength(1);
   });
 
+  it('a stat with a currencyColumn takes the currency of the first row, and the block format wins over the column format', async () => {
+    const r = await renderPage('/sales', {
+      runEdit: run => {
+        const daily = run.datasets.daily;
+        const columns = daily.columns.map(c => (c.key === 'revenue' ? { ...c, currency: undefined, currencyColumn: 'currency' } : c)).concat({ key: 'currency', type: 'string' });
+        const codes = ['SEK', 'USD', 'USD'];
+        return { ...run, datasets: { ...run.datasets, daily: { ...daily, columns, rows: daily.rows.map((row, i) => [...row, codes[i]]) } } };
+      },
+    });
+    await screen.findByText('Sign-ups per day');
+    const text = screen.getByTestId('stat-value').textContent ?? '';
+    expect(text).toContain('SEK');
+    expect(text).not.toContain('USD');
+    expect(text).not.toContain('€');
+    expect(r.calls.some(c => c.method === 'POST' && c.path.endsWith('/run'))).toBe(true);
+  });
+
   it('shows a failing block with its error while the others render', async () => {
     await renderPage('/sales', { failDatasets: ['plans'] });
     await screen.findByText('Sign-ups per day');
