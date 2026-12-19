@@ -28,18 +28,6 @@ export interface ApiTokenUsage {
   days: { date: string; requests: number }[];
 }
 
-/** A permission the server, its plugins or the host application declare (`GET /api/v1/qcli/permissions`). */
-export interface CliPermission {
-  /** A concrete permission (`files:read`): lower case, no wildcard. */
-  name: string;
-  /** One line, as the server words it (not translated). */
-  description: string;
-  /** Heading the entry is listed under (`Files`, `Jobs`, …). */
-  group: string;
-  /** `cli`: the server's routes; `host`: the host application's own API (host tokens only). */
-  surface: 'cli' | 'host';
-}
-
 export const API = '/api/v1/qcli/tokens';
 
 export interface TokensQuery {
@@ -109,13 +97,4 @@ export interface CreateApiTokenResponse {
  */
 export function createApiToken(api: ExtensionApi, request: CreateApiTokenRequest): Promise<CreateApiTokenResponse> {
   return api.post<CreateApiTokenResponse>(API, request);
-}
-
-/**
- * The permissions the signed-in user holds, in the server's order; every catalog entry with `all` (needs
- * `users:read`). Servers before 1.0.0-beta.29 answer 404. Quiet: only descriptions depend on it, so a 401 here is
- * no reason to sign out.
- */
-export function getPermissions(api: ExtensionApi, all = false): Promise<CliPermission[]> {
-  return api.get<CliPermission[]>(all ? '/api/v1/qcli/permissions?all=true' : '/api/v1/qcli/permissions', { quiet: true });
 }

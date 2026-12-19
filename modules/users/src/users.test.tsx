@@ -2,12 +2,12 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { act, cleanup, fireEvent, screen, waitFor, within } from '@testing-library/react';
 import { LOCALES, type ConsoleExtension } from '@qodalis/console-kit';
-import { fakeConsole, json, mountExtension, chooseOptions, type FakeServer } from '@qodalis/console-kit/testing';
+import { fakeConsole, json, mountExtension, chooseOption, chooseOptions, closeSelect, selectedText, type FakeServer } from '@qodalis/console-kit/testing';
 import extension from './index';
 import { messages } from './messages';
 import { matchesUser } from './api';
 import { clientName } from './SessionsTab';
-import { canChangePassword, parsePermissions } from './permissions';
+import { canChangePassword } from './permissions';
 import { userStats } from './stats';
 
 const NOW = Date.now();
@@ -201,7 +201,7 @@ describe('Users page', () => {
     expect(screen.queryByRole('tab', { name: 'Sessions' })).toBeNull();
   });
 
-  it('edits a group’s permissions: the catalog’s as checkboxes, the others typed', async () => {
+  it('edits a group’s permissions: picked from the catalog, unknown and wildcard ones kept as chips', async () => {
     const calls: string[] = [];
     await renderPage('users', usersServer(calls), { path: '/?tab=groups' });
 
@@ -212,12 +212,17 @@ describe('Users page', () => {
     fireEvent.click(screen.getByRole('button', { name: 'Edit ops' }));
 
     const dialog = await screen.findByRole('dialog', { name: 'Edit ops' });
-    expect((within(dialog).getByLabelText(/^jobs:read/) as HTMLInputElement).checked).toBe(true);
-    expect((within(dialog).getByLabelText('Other permissions') as HTMLTextAreaElement).value).toBe('deploy:run');
-    fireEvent.click(within(dialog).getByLabelText(/^jobs:run/));
+    expect(within(dialog).queryByRole('checkbox')).toBeNull();
+    expect(within(dialog).queryByLabelText('Other permissions')).toBeNull();
+    await waitFor(() => expect(selectedText('Permissions')).toEqual(['See jobs', 'deploy:run']));
+    await chooseOption('Permissions', 'Run jobs');
+    // A wildcard is typed in the same field
+    fireEvent.change(screen.getByRole('combobox', { name: 'Search…' }), { target: { value: 'commands:*' } });
+    fireEvent.click(screen.getByRole('option', { name: /Add/ }));
+    await closeSelect('Permissions');
     fireEvent.click(within(dialog).getByRole('button', { name: 'Save' }));
 
-    await waitFor(() => expect(calls).toContain('PUT /api/v1/qcli/groups/ops {"description":"","permissions":["jobs:read","jobs:run","deploy:run"]}'));
+    await waitFor(() => expect(calls).toContain('PUT /api/v1/qcli/groups/ops {"description":"","permissions":["jobs:read","deploy:run","jobs:run","commands:*"]}'));
   });
 
   it('lists sessions and signs one out, not this one', async () => {
@@ -291,11 +296,10 @@ describe('helpers', () => {
     expect(matchesUser(alice, 'bob')).toBe(false);
   });
 
-  it('name clients and parse typed permissions', () => {
+  it('name clients', () => {
     expect(clientName('Mozilla/5.0 (Linux; Android 14) Chrome/131.0 Mobile Safari/537.36')).toBe('Chrome · Android');
     expect(clientName('python-requests/2.31')).toBe('python-requests');
     expect(clientName(undefined)).toBe('');
-    expect(parsePermissions(' Jobs:*, deploy:run  jobs:* ')).toEqual(['jobs:*', 'deploy:run']);
   });
 
   it('allow a password change only with the dashboard’s own sign-in and users kept by the server', () => {

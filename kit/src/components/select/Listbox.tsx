@@ -63,7 +63,7 @@ const actionButton = 'px-2 py-1 min-h-9 sm:min-h-0 rounded text-xs text-muted en
 export function Listbox<V extends string>({
   options, label, id, placeholder, searchable, disabled = false, size = 'sm', width = 'responsive', className = '',
   multiple, selected, onSelect, onSelectMany, onClear, maxChips = 2, max,
-  loading = false, onSearch, onCreate, invalid, 'aria-invalid': ariaInvalid, 'aria-describedby': describedBy, name, onBlur, required,
+  loading = false, onSearch, onCreate, isCreatable, invalid, 'aria-invalid': ariaInvalid, 'aria-describedby': describedBy, name, onBlur, required,
 }: ListboxProps<V>) {
   const text = useComponentText();
   const phone = useIsPhone();
@@ -94,7 +94,7 @@ export function Listbox<V extends string>({
 
   const folded = fold(query.trim());
   const shown = useMemo(() => (remote ? entries : filterEntries(entries, folded)), [entries, folded, remote]);
-  const canCreate = (raw: string, f: string) => !!onCreate && raw.trim() !== '' && !entries.some(e => fold(e.option.label.trim()) === f);
+  const canCreate = (raw: string, f: string) => !!onCreate && raw.trim() !== '' && !entries.some(e => fold(e.option.label.trim()) === f) && (!isCreatable || isCreatable(raw.trim()));
   const hasCreate = canCreate(query, folded);
   const navCount = shown.length + (hasCreate ? 1 : 0);
   const flags = useMemo(

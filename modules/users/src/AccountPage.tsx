@@ -1,9 +1,8 @@
-import { useEffect, useState } from 'react';
 import {
-  ChipList, ErrorState, FormField, PageHeader, SkeletonGroup, Skeleton, SubmitButton, custom, email as emailRule, required, useApi, useAsync, useConsole, useForm,
+  ChipList, ErrorState, FormField, PageHeader, SkeletonGroup, Skeleton, SubmitButton, custom, email as emailRule, required, useApi, useAsync, useConsole, useForm, usePermissionCatalog,
 } from '@qodalis/console-kit';
 import {
-  changeOwnPassword, errorMessage, getAuthMode, getCurrentSession, getPermissionCatalog, updateUser, type CliPermission, type CurrentSession,
+  changeOwnPassword, errorMessage, getAuthMode, getCurrentSession, updateUser, type CurrentSession,
 } from './api';
 import { useI18n } from './i18n';
 import { canChangePassword, groupPermissions } from './permissions';
@@ -157,16 +156,9 @@ function Password({ session, authMode }: { session: CurrentSession; authMode: 'p
 
 function Permissions({ session }: { session: CurrentSession }) {
   const { t } = useI18n();
-  const api = useApi();
   // The server's list of what this user holds, with descriptions; servers without it: the session's names
-  const [held, setHeld] = useState<CliPermission[] | null>(null);
-  useEffect(() => {
-    let active = true;
-    getPermissionCatalog(api)
-      .then(entries => { if (active) setHeld(entries); })
-      .catch(() => {});
-    return () => { active = false; };
-  }, [api]);
+  const { entries, available } = usePermissionCatalog();
+  const held = available ? entries : null;
 
   const everything = session.permissions.includes('*');
   return (

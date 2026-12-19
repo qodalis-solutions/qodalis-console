@@ -7,6 +7,8 @@ export interface SelectOption<V extends string = string> {
   description?: string;
   /** Shown before the label (a color dot, an icon). */
   icon?: ReactNode;
+  /** Shows `description` in a monospace font (a technical name under a human label). */
+  mono?: boolean;
   disabled?: boolean;
 }
 
@@ -50,6 +52,8 @@ export interface BaseProps<V extends string> {
   onSearch?: (text: string) => void;
   /** Makes it creatable: typing text no option is named like adds an "Add “text”" row. Return the new value to pick it. */
   onCreate?: (text: string) => V | void;
+  /** With `onCreate`: text this refuses gets no "Add" row (the text is trimmed first). */
+  isCreatable?: (text: string) => boolean;
   /** Red border and `aria-invalid`. */
   invalid?: boolean;
   'aria-invalid'?: boolean | 'true' | 'false';

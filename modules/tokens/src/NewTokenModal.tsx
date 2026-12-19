@@ -1,10 +1,9 @@
 import { useState } from 'react';
-import { ApiError, FormField, Modal, SkeletonList, SubmitButton, custom, required, useApi, useForm } from '@qodalis/console-kit';
-import { createApiToken, getPermissions, type ApiTokenView, type CliPermission } from './api';
+import { ApiError, FormField, Modal, PermissionMultiSelect, SubmitButton, custom, required, useApi, useForm } from '@qodalis/console-kit';
+import { createApiToken, type ApiTokenView } from './api';
 import { useI18n } from './i18n';
-import PermissionPicker from './PermissionPicker';
 import {
-  DEFAULT_EXPIRY_DAYS, MAX_EXPIRY_DAYS, MIN_EXPIRY_DAYS, TOKEN_NAME, errorMessage, isValidExpiry, selectedPermissions,
+  DEFAULT_EXPIRY_DAYS, MAX_EXPIRY_DAYS, MIN_EXPIRY_DAYS, TOKEN_NAME, errorMessage, isValidExpiry,
 } from './tokenInfo';
 
 const BUTTON = 'px-3 py-1.5 text-xs bg-control hover:bg-control-hover text-text rounded-lg transition-colors disabled:opacity-40';
@@ -14,73 +13,43 @@ const INPUT = 'w-full px-3 py-2 text-sm bg-control border border-border rounded-
 /** `all`: unscoped (every permission the owner has, now and later); `selected`: the picked ones. */
 type Scope = 'all' | 'selected';
 
-/** The server's permission list: fetched on the first switch to Selected; `failed` on servers without it. */
-type Catalog = { state: 'idle' | 'loading' | 'failed' } | { state: 'ready'; entries: CliPermission[] };
-
 interface Props {
   open: boolean;
   onClose: () => void;
   /** A token was created: refresh the list. */
   onCreated: (token: ApiTokenView) => void;
-  /** The server's permissions when the page already has them (the dialog then does not fetch them). */
-  catalog?: CliPermission[];
 }
 
 /** `POST /api/v1/qcli/tokens`: name, expiry and permissions (everything, or picked from the server's list); then the token, shown once. */
-export default function NewTokenModal({ open, onClose, onCreated, catalog: pageCatalog }: Props) {
+export default function NewTokenModal({ open, onClose, onCreated }: Props) {
   const { t } = useI18n();
   const api = useApi();
-  const [fetched, setFetched] = useState<Catalog>({ state: 'idle' });
   const [created, setCreated] = useState<string | null>(null);
   const [copied, setCopied] = useState(false);
 
   const form = useForm({
-    initial: { name: '', expiresInDays: String(DEFAULT_EXPIRY_DAYS), scope: 'all' as Scope, permissions: [] as string[], other: '' },
+    initial: { name: '', expiresInDays: String(DEFAULT_EXPIRY_DAYS), scope: 'all' as Scope, permissions: [] as string[] },
     rules: {
       name: [required(), custom<string>(value => (TOKEN_NAME.test(value) ? null : t('tokens.nameHint')))],
       expiresInDays: [
         required(),
         custom<string>(value => (isValidExpiry(value) ? null : t('tokens.expiresHint', { min: MIN_EXPIRY_DAYS, max: MAX_EXPIRY_DAYS }))),
       ],
-      permissions: custom<string[], { scope: Scope; other: string }>((value, values) => (
-        values.scope === 'all' || selectedPermissions(new Set(value), values.other).length > 0 ? null : t('tokens.noneSelected')
+      permissions: custom<string[], { scope: Scope }>((value, values) => (
+        values.scope === 'all' || value.length > 0 ? null : t('tokens.noneSelected')
       )),
     },
   });
   const { values } = form;
   const scope = values.scope;
-  const checked = new Set(values.permissions);
   const scopeError = form.errors.permissions;
-  // The page's list wins until the dialog has fetched its own (only when the page had none)
-  const catalog: Catalog = fetched.state !== 'ready' && pageCatalog ? { state: 'ready', entries: pageCatalog } : fetched;
-  const entries = catalog.state === 'ready' ? catalog.entries : [];
-
-  async function loadCatalog() {
-    setFetched({ state: 'loading' });
-    try {
-      setFetched({ state: 'ready', entries: await getPermissions(api) });
-    } catch {
-      // Servers before 1.0.0-beta.29 do not list their permissions: the other field still works
-      setFetched({ state: 'failed' });
-    }
-  }
 
   function chooseScope(next: Scope) {
     form.setValue('scope', next);
-    if (next === 'selected' && (catalog.state === 'idle' || catalog.state === 'failed')) void loadCatalog();
-  }
-
-  // The set follows the catalog's order, so the token lists its permissions as the server does
-  function toggle(name: string) {
-    const next = new Set(checked);
-    if (next.has(name)) next.delete(name);
-    else next.add(name);
-    form.setValue('permissions', entries.map(e => e.name).filter(n => next.has(n)));
   }
 
   function reset() {
     form.reset();
-    if (fetched.state === 'failed') setFetched({ state: 'idle' });
     setCreated(null);
     setCopied(false);
   }
@@ -95,7 +64,7 @@ export default function NewTokenModal({ open, onClose, onCreated, catalog: pageC
   async function submit(v: typeof values) {
     try {
       const res = await createApiToken(api, {
-        name: v.name, expiresInDays: Number(v.expiresInDays), ...(v.scope === 'selected' ? { permissions: selectedPermissions(new Set(v.permissions), v.other) } : {}),
+        name: v.name, expiresInDays: Number(v.expiresInDays), ...(v.scope === 'selected' ? { permissions: [...new Set(v.permissions)] } : {}),
       });
       setCreated(res.token);
       onCreated(res.apiToken);
@@ -204,13 +173,16 @@ export default function NewTokenModal({ open, onClose, onCreated, catalog: pageC
           </div>
           {scope === 'selected' && (
             <div className="mt-3 space-y-2">
-              {catalog.state === 'loading' && <SkeletonList items={4} label={t('tokens.loadingPage')} />}
-              {catalog.state === 'failed' && <p role="status" className="text-xs text-warning">{t('tokens.catalogUnavailable')}</p>}
-              {catalog.state === 'ready' && entries.length === 0 && <p role="status" className="text-xs text-muted">{t('tokens.catalogEmpty')}</p>}
-              {catalog.state !== 'loading' && (
-                <PermissionPicker entries={entries} checked={checked} onToggle={toggle} other={values.other} onOtherChange={v => form.setValue('other', v)} />
-              )}
-              {catalog.state !== 'loading' && scopeError !== undefined && (
+              <PermissionMultiSelect
+                label={t('tokens.scopeLabel')}
+                size="md"
+                width="full"
+                clearable
+                value={values.permissions}
+                onChange={v => form.setValue('permissions', v)}
+                invalid={scopeError !== undefined}
+              />
+              {scopeError !== undefined && (
                 <p id="new-token-none-selected" className="text-[11px] text-error">{typeof scopeError === 'string' ? scopeError : ''}</p>
               )}
             </div>

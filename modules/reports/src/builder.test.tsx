@@ -36,9 +36,16 @@ afterEach(() => {
   vi.restoreAllMocks();
 });
 
-async function renderBuilder(path: string, options: Options = {}, permissions = ['*']) {
+const PERMISSION_CATALOG = [
+  { name: 'reports:read', description: 'See reports', group: 'Reports', surface: 'cli' },
+  { name: 'jobs:read', description: 'See jobs and their runs', group: 'Jobs', surface: 'cli' },
+];
+
+async function renderBuilder(path: string, options: Options = {}, permissions = ['*'], catalog: Response | null = null) {
   const reports = reportsServer(options);
-  fake = fakeConsole('reports', { server: reports.server, permissions, path });
+  // The permission catalog (users plugin) is answered here; without one the route is not found, as on a server without it
+  const server: typeof reports.server = (p, init) => (p.startsWith('/api/v1/qcli/permissions') ? (catalog?.clone() ?? json({ error: 'Not Found' }, 404)) : reports.server(p, init));
+  fake = fakeConsole('reports', { server, permissions, path });
   unmount = await mountExtension(module, fake.context);
   return reports;
 }
@@ -104,6 +111,25 @@ describe('builder: validation and saving', () => {
     });
     expect('version' in body).toBe(false);
     await waitFor(() => expect(fake.state.path).toBe('/weekly.users'));
+  });
+
+  it('picks the required permission from the server’s catalog, and can clear it', async () => {
+    await renderBuilder('/new', {}, ['*'], json(PERMISSION_CATALOG));
+    await screen.findByRole('heading', { name: 'New report' });
+    expect(fake.state.requests.some(r => r.path === '/api/v1/qcli/permissions?all=true')).toBe(true);
+    await pick('Required permission', /See jobs and their runs/);
+    expect(screen.getByRole('combobox', { name: 'Required permission' }).textContent).toContain('See jobs and their runs');
+    fireEvent.click(screen.getByRole('button', { name: 'Clear' }));
+    expect(screen.getByRole('combobox', { name: 'Required permission' }).textContent).not.toContain('See jobs');
+  });
+
+  it('types the required permission when the server lists none (404)', async () => {
+    await renderBuilder('/new');
+    await screen.findByRole('heading', { name: 'New report' });
+    fireEvent.click(screen.getByRole('combobox', { name: 'Required permission' }));
+    fireEvent.change(screen.getByRole('combobox', { name: 'Search…' }), { target: { value: 'deploy:run' } });
+    fireEvent.click(screen.getByRole('option', { name: /Add/ }));
+    expect(screen.getByRole('combobox', { name: 'Required permission' }).textContent).toContain('deploy:run');
   });
 
   it('shows an id that is taken, and any other refusal of the server', async () => {

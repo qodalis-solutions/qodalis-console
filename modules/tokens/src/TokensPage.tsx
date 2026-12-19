@@ -1,10 +1,10 @@
-import { useCallback, useEffect, useMemo, useState } from 'react';
+import { useCallback, useMemo, useState } from 'react';
 import {
   SearchBox,
-  Badge, ButtonGroup, ChipList, ConfirmDialog, DataTable, EmptyState, ErrorState, PageHeader, Pagination, RevokeIcon, SkeletonTable, Tooltip, useApi, useAsync, useClampPage, useConsole, useQueryPaging, useQueryParams,
+  Badge, ButtonGroup, ChipList, ConfirmDialog, DataTable, EmptyState, ErrorState, PageHeader, Pagination, RevokeIcon, SkeletonTable, Tooltip, useApi, useAsync, useClampPage, useConsole, usePermissionCatalog, useQueryPaging, useQueryParams,
 } from '@qodalis/console-kit';
 import NewTokenModal from './NewTokenModal';
-import { getApiTokens, getPermissions, revokeApiToken, type ApiTokenView, type CliPermission } from './api';
+import { getApiTokens, revokeApiToken, type ApiTokenView } from './api';
 import { useI18n } from './i18n';
 import { errorMessage, isLinkedTerminal, linkedClient, tokenState } from './tokenInfo';
 
@@ -32,18 +32,9 @@ export default function TokensPage() {
   const [busy, setBusy] = useState(false);
   const [revokeError, setRevokeError] = useState<string | null>(null);
   const [creating, setCreating] = useState(false);
-  // The server's permissions: descriptions for the chips, and the new-token dialog's list. Servers before
-  // 1.0.0-beta.29 have none (chips stay plain)
-  const [catalog, setCatalog] = useState<CliPermission[] | undefined>(undefined);
-  const descriptions = useMemo(() => new Map((catalog ?? []).map(e => [e.name.toLowerCase(), e.description])), [catalog]);
-
-  useEffect(() => {
-    let active = true;
-    getPermissions(api)
-      .then(entries => { if (active) setCatalog(entries); })
-      .catch(() => {});
-    return () => { active = false; };
-  }, [api]);
+  // The server's permissions: descriptions for the chips. Servers before 1.0.0-beta.29 have none (chips stay plain)
+  const { entries: catalog } = usePermissionCatalog();
+  const descriptions = useMemo(() => new Map(catalog.map(e => [e.name.toLowerCase(), e.description])), [catalog]);
 
   const tokens = data?.list.items ?? [];
   const total = data?.list.total ?? 0;
@@ -224,7 +215,7 @@ export default function TokensPage() {
         {data && <Pagination page={paging.page} pageSize={paging.pageSize} total={total} onPage={paging.setPage} onPageSize={paging.setPageSize} sizes={paging.sizes} />}
       </div>
 
-      <NewTokenModal open={creating} onClose={() => setCreating(false)} onCreated={() => refresh()} catalog={catalog} />
+      <NewTokenModal open={creating} onClose={() => setCreating(false)} onCreated={() => refresh()} />
 
       <ConfirmDialog
         open={revoking !== null}

@@ -1,11 +1,10 @@
 // @vitest-environment jsdom
 import { afterEach, describe, expect, it } from 'vitest';
-import { cleanup, fireEvent, screen, within } from '@testing-library/react';
+import { act, cleanup, fireEvent, screen, waitFor, within } from '@testing-library/react';
 import { LOCALES, defineExtension } from '@qodalis/console-kit';
 import NewTokenModal from './NewTokenModal';
 import { messages } from './messages';
-import type { CliPermission } from './api';
-import { fakeConsole, json, mountExtension, type FakeServer } from '@qodalis/console-kit/testing';
+import { chooseOption, chooseOptions, fakeConsole, json, mountExtension, selectedText, type FakeServer } from '@qodalis/console-kit/testing';
 
 const tokenMessages = messages.tokens;
 
@@ -39,16 +38,17 @@ function stubServer(permissionsStatus = 200, catalog: unknown[] = CATALOG) {
   return posted;
 }
 
-async function renderModal(catalog?: typeof CATALOG) {
+async function renderModal() {
   unmount?.();
   dashboard = fakeConsole('tokens', { server: (path, init) => server(path, init) });
   const extension = defineExtension(() => (
-    <NewTokenModal open onClose={() => {}} onCreated={() => {}} catalog={catalog as CliPermission[] | undefined} />
+    <NewTokenModal open onClose={() => {}} onCreated={() => {}} />
   ));
   unmount = await mountExtension(extension, dashboard.context);
   return screen.getByRole('dialog', { name: 'New API token' });
 }
 
+const requestsFor = (part: string) => dashboard.state.requests.filter(r => r.path.includes(part)).length;
 const permissionRequests = () => dashboard.state.requests.filter(r => r.path.includes('/permissions'));
 
 function createButton(dialog: HTMLElement) {
@@ -80,40 +80,25 @@ describe('NewTokenModal', () => {
     expect(permissionRequests()).toHaveLength(0);
   });
 
-  it('creates a token with the selected permissions', async () => {
+  it('creates a token with the selected permissions, picked from the catalog or added by hand', async () => {
     const posted = stubServer();
     const dialog = await renderModal();
     fireEvent.change(within(dialog).getByLabelText('Name'), { target: { value: 'deploy' } });
     fireEvent.click(within(dialog).getByRole('radio', { name: 'Selected' }));
+    await screen.findByRole('combobox', { name: 'Permissions' });
+    expect(within(dialog).queryByRole('checkbox')).toBeNull();
 
-    expect(await within(dialog).findByRole('heading', { name: 'Files' })).toBeTruthy();
-    expect(within(dialog).getByRole('heading', { name: 'Jobs' })).toBeTruthy();
-    expect(within(dialog).getByRole('heading', { name: 'Rates' })).toBeTruthy();
-    expect(within(dialog).getByText('Official exchange rates')).toBeTruthy();
+    fireEvent.click(screen.getByRole('combobox', { name: 'Permissions' }));
+    expect((await screen.findAllByRole('group')).filter(g => g.getAttribute('aria-labelledby')).map(g => document.getElementById(g.getAttribute('aria-labelledby') as string)?.textContent)).toEqual(['Files', 'Jobs', 'Rates']);
+    expect(screen.getByText('Official exchange rates')).toBeTruthy();
+    expect(screen.getByText('rates:read').className).toContain('font-mono');
+    await chooseOptions('Permissions', ['List, read and download files', 'Official exchange rates']);
+    expect(selectedText('Permissions')).toEqual(['List, read and download files', 'Official exchange rates']);
 
-    fireEvent.click(within(dialog).getByLabelText('files:read'));
-    fireEvent.click(within(dialog).getByLabelText('rates:read'));
-    fireEvent.change(within(dialog).getByLabelText('Other permissions'), { target: { value: 'deploy:run' } });
+    fireEvent.click(screen.getByRole('combobox', { name: 'Permissions' }));
+    fireEvent.change(screen.getByRole('combobox', { name: 'Permissions: Search…' }), { target: { value: 'deploy:run' } });
+    fireEvent.click(screen.getByRole('option', { name: /Add/ }));
     expect(await create(posted, dialog)).toEqual({ name: 'deploy', expiresInDays: 90, permissions: ['files:read', 'rates:read', 'deploy:run'] });
-  });
-
-  it('picking equals typing', async () => {
-    const posted = stubServer();
-    let dialog = await renderModal();
-    fireEvent.change(within(dialog).getByLabelText('Name'), { target: { value: 'ci' } });
-    fireEvent.click(within(dialog).getByRole('radio', { name: 'Selected' }));
-    fireEvent.click(await within(dialog).findByLabelText('jobs:read'));
-    fireEvent.click(within(dialog).getByLabelText('files:read'));
-    const picked = await create(posted, dialog);
-    dialog = await renderModal();
-    fireEvent.change(within(dialog).getByLabelText('Name'), { target: { value: 'ci' } });
-    fireEvent.click(within(dialog).getByRole('radio', { name: 'Selected' }));
-    await within(dialog).findByLabelText('files:read');
-    fireEvent.change(within(dialog).getByLabelText('Other permissions'), { target: { value: 'files:read jobs:read' } });
-    const typed = await create(posted, dialog);
-
-    expect(picked).toEqual({ name: 'ci', expiresInDays: 90, permissions: ['files:read', 'jobs:read'] });
-    expect(typed).toEqual(picked);
   });
 
   it('Selected with nothing chosen disables Create', async () => {
@@ -122,15 +107,18 @@ describe('NewTokenModal', () => {
     fireEvent.change(within(dialog).getByLabelText('Name'), { target: { value: 'ci' } });
     expect(createButton(dialog).disabled).toBe(false);
     fireEvent.click(within(dialog).getByRole('radio', { name: 'Selected' }));
-    await within(dialog).findByLabelText('files:read');
 
     expect(createButton(dialog).disabled).toBe(true);
     const none = within(dialog).getByText('Select at least one permission, or choose Everything I can do.');
     expect(none.id).toBeTruthy();
     expect(within(dialog).getByRole('group', { name: 'Permissions' }).getAttribute('aria-describedby')).toContain(none.id);
-    fireEvent.click(within(dialog).getByLabelText('files:read'));
+    expect(screen.getByRole('combobox', { name: 'Permissions' }).getAttribute('aria-invalid')).toBe('true');
+    await screen.findByRole('combobox', { name: 'Permissions' });
+    await waitFor(() => expect(requestsFor('/permissions')).toBe(1));
+    await act(async () => {});
+    await chooseOption('Permissions', 'List, read and download files');
     expect(createButton(dialog).disabled).toBe(false);
-    fireEvent.click(within(dialog).getByLabelText('files:read'));
+    fireEvent.click(screen.getByRole('button', { name: 'Remove List, read and download files' }));
     expect(createButton(dialog).disabled).toBe(true);
   });
 
@@ -170,45 +158,36 @@ describe('NewTokenModal', () => {
     expect(await within(dialog).findByText('The token could not be created: boom')).toBeTruthy();
   });
 
-  it('falls back to the other field when /permissions fails', async () => {
+  it('falls back to typing when /permissions fails', async () => {
     const posted = stubServer(404);
     const dialog = await renderModal();
     fireEvent.change(within(dialog).getByLabelText('Name'), { target: { value: 'ci' } });
     fireEvent.click(within(dialog).getByRole('radio', { name: 'Selected' }));
 
-    expect(await within(dialog).findByText('This server does not list its permissions; type them below.')).toBeTruthy();
-    expect(within(dialog).queryByRole('checkbox')).toBeNull();
-    fireEvent.change(within(dialog).getByLabelText('Other permissions'), { target: { value: 'commands:execute, files:read' } });
+    const select = await screen.findByRole('combobox', { name: 'Permissions' });
+    await waitFor(() => expect(select.textContent).toContain('Type a permission'));
+    fireEvent.click(select);
+    for (const text of ['commands:execute', 'files:read']) {
+      fireEvent.change(screen.getByRole('combobox', { name: 'Permissions: Search…' }), { target: { value: text } });
+      fireEvent.click(screen.getByRole('option', { name: /Add/ }));
+    }
     expect(await create(posted, dialog)).toEqual({ name: 'ci', expiresInDays: 90, permissions: ['commands:execute', 'files:read'] });
   });
 
-  it('uses the page’s catalog instead of fetching it again', async () => {
+  it('offers no "Add" row for text that is not a permission name', async () => {
     stubServer();
-    const dialog = await renderModal(CATALOG.slice(0, 1));
-    fireEvent.click(within(dialog).getByRole('radio', { name: 'Selected' }));
-    expect(within(dialog).getByLabelText('files:read')).toBeTruthy();
-    expect(within(dialog).queryByLabelText('jobs:read')).toBeNull();
-    expect(dashboard.state.requests).toHaveLength(0);
-  });
-
-  it('explains an empty list and keeps the other field', async () => {
-    const posted = stubServer(200, []);
     const dialog = await renderModal();
-    fireEvent.change(within(dialog).getByLabelText('Name'), { target: { value: 'ci' } });
     fireEvent.click(within(dialog).getByRole('radio', { name: 'Selected' }));
-
-    expect(await within(dialog).findByText('This server lists no permissions for your account; type them below.')).toBeTruthy();
-    expect(within(dialog).queryByText('This server does not list its permissions; type them below.')).toBeNull();
-    fireEvent.change(within(dialog).getByLabelText('Other permissions'), { target: { value: 'deploy:run' } });
-    expect(await create(posted, dialog)).toEqual({ name: 'ci', expiresInDays: 90, permissions: ['deploy:run'] });
+    fireEvent.click(await screen.findByRole('combobox', { name: 'Permissions' }));
+    fireEvent.change(screen.getByRole('combobox', { name: 'Permissions: Search…' }), { target: { value: 'Deploy Run!' } });
+    expect(screen.queryByRole('option', { name: /Add/ })).toBeNull();
   });
 
   it('has the new texts in every language', () => {
     const keys = [
-      'scopeLabel', 'scopeAll', 'scopeAllHint', 'scopeSelected', 'otherPermissions', 'otherHint',
-      'catalogUnavailable', 'catalogEmpty', 'noneSelected', 'hostToken', 'hostTokenHint',
+      'scopeLabel', 'scopeAll', 'scopeAllHint', 'scopeSelected', 'noneSelected', 'hostToken', 'hostTokenHint',
     ] as const;
-    const sentences = ['scopeAllHint', 'otherHint', 'catalogUnavailable', 'catalogEmpty', 'noneSelected', 'hostTokenHint'] as const;
+    const sentences = ['scopeAllHint', 'noneSelected', 'hostTokenHint'] as const;
     const en = tokenMessages.en as Record<string, string>;
     for (const { code } of LOCALES) {
       const messages = tokenMessages[code] as Partial<Record<string, string>> | undefined;
@@ -221,20 +200,18 @@ describe('NewTokenModal', () => {
 });
 
 describe('NewTokenModal catalog loading', () => {
-  it('shows a list skeleton while the permission catalog loads, then the permissions', async () => {
+  it('shows a loading row in the list while the permission catalog loads, then the permissions', async () => {
     let answer!: (r: Response) => void;
     stubServer();
     const base = server;
     server = (input, init) => (String(input).startsWith('/api/v1/qcli/permissions') ? new Promise<Response>(r => { answer = r; }) : base(input, init));
     const dialog = await renderModal();
     fireEvent.click(within(dialog).getByRole('radio', { name: 'Selected' }));
-
-    const skeleton = within(dialog).getByRole('status');
-    expect(skeleton.textContent).toBe('Loading…');
-    expect(skeleton.querySelectorAll('[aria-hidden="true"]')).toHaveLength(8);
+    fireEvent.click(screen.getByRole('combobox', { name: 'Permissions' }));
+    expect(screen.getByRole('status').textContent).toContain('Loading');
 
     answer(json(CATALOG));
-    expect(await within(dialog).findByText('files:read')).toBeTruthy();
-    expect(within(dialog).queryByText('Loading…')).toBeNull();
+    expect(await screen.findByText('files:read')).toBeTruthy();
+    expect(screen.queryByRole('status')).toBeNull();
   });
 });

@@ -69,7 +69,7 @@ function Row({ id, option, index, active, selected, disabled, multiple, q, onHov
       <span className="min-w-0 flex-1">
         <span data-option-label className="block truncate" title={option.label}><Highlight text={option.label} q={q} /></span>
         {option.description && (
-          <span className="block truncate text-[11px] font-normal text-subtle" title={option.description}><Highlight text={option.description} q={q} /></span>
+          <span className={`block truncate text-[11px] font-normal text-subtle${option.mono ? ' font-mono' : ''}`} title={option.description}><Highlight text={option.description} q={q} /></span>
         )}
       </span>
     </div>
