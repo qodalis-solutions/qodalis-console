@@ -1,3 +1,4 @@
+/* eslint-disable @typescript-eslint/no-explicit-any -- request bodies of the fake server are read loosely by the tests */
 import { json, type FakeServer } from '@qodalis/console-kit/testing';
 import type { ReportChartData } from '@qodalis/console-kit';
 import type { ReportDefinition, ReportRun, ReportsCapabilities, ReportSummary, RunSummary, Schedule } from '../api';
@@ -94,7 +95,7 @@ export interface Options {
   preview?: (body: Record<string, any>) => Response;
   sources?: unknown;
   schema?: unknown;
-  compile?: { sql: string; parameters: unknown };
+  compile?: { sql: string; parameters: unknown } | Response;
   export?: Response;
 }
 
@@ -116,7 +117,7 @@ export function reportsServer(options: Options = {}) {
     if (route === '/sources') return json(options.sources ?? [{ name: 'main', language: 'sql', dialect: 'postgres', builder: true }, { name: 'legacy', language: 'sql', builder: false }]);
     const schema = /^\/sources\/([^/]+)\/schema$/.exec(route);
     if (schema) return json(options.schema ?? { source: schema[1], tables: [{ name: 'users', type: 'table', columns: [{ name: 'id', type: 'integer' }, { name: 'created_at', type: 'timestamp' }, { name: 'plan', type: 'text' }] }, { name: 'orders', type: 'table', columns: [{ name: 'id', type: 'integer' }, { name: 'user_id', type: 'integer' }, { name: 'total', type: 'numeric' }] }] });
-    if (route === '/compile') return json(options.compile ?? { sql: 'SELECT "t0"."plan", COUNT(*) AS "count" FROM "users" AS "t0" WHERE "t0"."plan" = @p0 GROUP BY "t0"."plan"', parameters: { p0: 'pro' } });
+    if (route === '/compile') return options.compile instanceof Response ? options.compile : json(options.compile ?? { sql: 'SELECT "t0"."plan", COUNT(*) AS "count" FROM "users" AS "t0" WHERE "t0"."plan" = @p0 GROUP BY "t0"."plan"', parameters: { p0: 'pro' } });
     if (route === '/preview') {
       if (options.preview) return options.preview(body!);
       const def = body!.definition as ReportDefinition;

@@ -4,7 +4,7 @@ import { cleanup, fireEvent, screen, waitFor, within } from '@testing-library/re
 import { fakeConsole, json, mountExtension } from '@qodalis/console-kit/testing';
 import type { ConsoleExtension, SqlEditorProps } from '@qodalis/console-kit';
 import extension from './index';
-import { CODE_REPORT, SALES, SCHEDULE, summary, reportsServer, type Options } from './test/fixtures';
+import { SALES, SCHEDULE, summary, reportsServer, type Options } from './test/fixtures';
 
 // CodeMirror is covered by the kit's tests: here the editor is a text area
 vi.mock('@qodalis/console-kit', async importOriginal => ({
@@ -152,7 +152,7 @@ describe('viewer', () => {
     await screen.findByText('Sign-ups per day');
     const run = calls(r, 'POST', '/sales/run');
     expect(run).toHaveLength(1);
-    expect(run[0].body).toEqual({ params: { range: 'last-30-days', vat: false }, timeZone: expect.any(String) });
+    expect(run[0].body).toEqual({ params: { range: 'last-30-days', plan: null, countries: null, limit: null, vat: false }, timeZone: expect.any(String) });
     // stat with its change, chart, donut, table with totals, text
     expect(screen.getByTestId('stat-value').textContent).toBe('€430.50');
     expect(screen.getByTestId('stat-change').textContent).toContain('+23%');
@@ -202,7 +202,7 @@ describe('viewer', () => {
   it('opens a share link with its parameters and runs them', async () => {
     const r = await renderPage('/sales?p.range=2026-01-01..2026-02-01&p.plan=free&p.countries=MD&p.countries=RO');
     await screen.findByText('Sign-ups per day');
-    expect(calls(r, 'POST', '/sales/run')[0].body?.params).toEqual({ range: { from: '2026-01-01', to: '2026-02-01' }, plan: 'free', countries: ['MD', 'RO'], vat: false });
+    expect(calls(r, 'POST', '/sales/run')[0].body?.params).toEqual({ range: { from: '2026-01-01', to: '2026-02-02' }, plan: 'free', countries: ['MD', 'RO'], limit: null, vat: false });
     // The custom range shows its two dates
     expect((screen.getByLabelText('Period: From') as HTMLInputElement).value).toBe('2026-01-01');
     expect((screen.getByLabelText('Period: To') as HTMLInputElement).value).toBe('2026-02-01');
@@ -250,7 +250,7 @@ describe('viewer', () => {
     const call = r.calls.find(c => c.path.includes('/sales/export?'))!;
     const query = new URLSearchParams(call.path.split('?')[1]);
     expect(query.get('format')).toBe('csv');
-    expect(JSON.parse(query.get('params')!)).toEqual({ range: 'last-30-days', vat: false });
+    expect(JSON.parse(query.get('params')!)).toEqual({ range: 'last-30-days', plan: null, countries: null, limit: null, vat: false });
     expect(query.get('timeZone')).toBeTruthy();
     expect(create).toHaveBeenCalledTimes(1);
     await waitFor(() => expect(fake.state.notices.some(n => n.message === 'Saved sales-2026-03-04-1000.csv')).toBe(true));
@@ -394,7 +394,7 @@ describe('pinning', () => {
     expect(screen.getAllByRole('button', { name: 'Pin to Overview' })).toHaveLength(3);
     fireEvent.click(within(document.querySelector('[data-block="revenue"]') as HTMLElement).getByRole('button', { name: 'Pin to Overview' }));
     expect(within(document.querySelector('[data-block="revenue"]') as HTMLElement).getByRole('button', { name: 'Unpin' }).getAttribute('aria-pressed')).toBe('true');
-    expect(JSON.parse(localStorage.getItem('qcli.reports.pins.1')!)).toEqual([{ reportId: 'sales', blockId: 'revenue', params: { range: 'last-30-days', vat: false } }]);
+    expect(JSON.parse(localStorage.getItem('qcli.reports.pins.1')!)).toEqual([{ reportId: 'sales', blockId: 'revenue', params: { range: 'last-30-days', plan: null, countries: null, limit: null, vat: false } }]);
     expect(r.calls.length).toBeGreaterThan(0);
 
     unmount?.();
@@ -408,7 +408,7 @@ describe('pinning', () => {
     await screen.findByTestId('stat-value');
     const run = card.calls.filter(c => c.path.endsWith('/sales/run'));
     expect(run).toHaveLength(1);
-    expect(run[0].body?.params).toEqual({ range: 'last-30-days', vat: false });
+    expect(run[0].body?.params).toEqual({ range: 'last-30-days', plan: null, countries: null, limit: null, vat: false });
     expect(document.querySelector('[data-series="signups"]')).toBeNull();
     // Unpinning from the card removes it
     fireEvent.click(screen.getByRole('button', { name: 'Unpin' }));
@@ -474,7 +474,7 @@ describe('schedules tab', () => {
     fireEvent.click(save);
     await waitFor(() => expect(calls(r, 'POST', '/sales/schedules')).toHaveLength(1));
     const body = calls(r, 'POST', '/sales/schedules')[0].body!;
-    expect(body).toMatchObject({ name: 'Monday report', cron: '30 9 * * 1', formats: ['pdf'], delivery: null, enabled: true, params: { range: 'last-30-days', vat: false } });
+    expect(body).toMatchObject({ name: 'Monday report', cron: '30 9 * * 1', formats: ['pdf'], delivery: null, enabled: true, params: { range: 'last-30-days', plan: null, countries: null, limit: null, vat: false } });
     expect(typeof body.timeZone).toBe('string');
   });
 
