@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { Badge, EmptyState, ErrorState, FormDialog, FormField, Pagination, SkeletonTable, errorText, useApi, useAsync, useClampPage, useConfirm, useConsole, useForm, useFormErrorText, useQueryPaging, type FormState } from '@qodalis/console-kit';
+import { Badge, EmptyState, ErrorState, FormDialog, FormField, Pagination, SelectField, SkeletonTable, errorText, useApi, useAsync, useClampPage, useConfirm, useConsole, useForm, useFormErrorText, useQueryPaging, type FormState } from '@qodalis/console-kit';
 import { CHANNELS, createProvider, deleteProvider, getAllProviders, testProvider, updateProvider, type Channel, type Provider } from './api';
 import { PROVIDER_TYPES, certificateUnverified, defaultSettings, endpointChanged, failoverOrder, isMasked, moveProvider, newProviderForm, nextPriority, providerFormFrom, providerInput, validateProvider, type ProviderForm } from './messagingView';
 import { useI18n, type MessageKey } from './i18n';
@@ -209,6 +209,8 @@ function ProviderDialog({ target, priority, onClose, onSaved }: { target: Target
   const resecret = !!editing && (broken || endpointChanged(current, editing));
   const spec = PROVIDER_TYPES[values.type];
 
+  // The index signature of ProviderValues is `unknown`, which hides its text fields from SelectField's key type
+  const textForm = form as unknown as FormState<Record<string, string>>;
   const changeType = (type: string) => form.setValues({ type, channels: PROVIDER_TYPES[type].channels.slice(0, 1), ...blankSettings(), ...defaultSettings(type) });
   const setSetting = (key: string, value: string) => form.setValue(key, value);
 
@@ -239,13 +241,7 @@ function ProviderDialog({ target, priority, onClose, onSaved }: { target: Target
       cancelLabel={t('messaging.cancel')}
     >
       <div className="grid gap-3 sm:grid-cols-2">
-        <FormField form={form} name="type" label={t('messaging.providers.type')}>
-          {p => (
-            <select {...p} onChange={e => changeType(e.target.value)} className={INPUT} disabled={!!editing}>
-              {Object.keys(PROVIDER_TYPES).map(type => <option key={type} value={type}>{type}</option>)}
-            </select>
-          )}
-        </FormField>
+        <SelectField form={textForm} name="type" label={t('messaging.providers.type')} disabled={!!editing} onValueChange={changeType} options={Object.keys(PROVIDER_TYPES).map(type => ({ value: type, label: type }))} />
         {!editing && (
           <FormField form={form} name="id" label={t('messaging.providers.id')} hint={t('messaging.providers.idHint')}>
             {p => <input {...p} className={INPUT} autoComplete="off" autoFocus />}
@@ -278,18 +274,17 @@ function ProviderDialog({ target, priority, onClose, onSaved }: { target: Target
           return <Check key={field.key} label={label} checked={values[field.key] !== 'false'} onChange={on => setSetting(field.key, String(on))} />;
         }
         return (
+          field.type === 'select' ? (
+            <SelectField key={field.key} form={textForm} name={field.key} label={label} hint={field.secret && editing && stored ? t('messaging.providers.secretHint') : undefined} options={[{ value: '', label: '—' }, ...field.options!.map(o => ({ value: o, label: o }))]} />
+          ) : (
           <FormField key={field.key} form={form} name={field.key} label={label} required={resecret && !!field.secret && (!!stored || broken)} hint={field.secret && editing && stored ? t('messaging.providers.secretHint') : undefined}>
-            {p => field.type === 'select' ? (
-              <select {...p} className={INPUT}>
-                <option value="">—</option>
-                {field.options!.map(o => <option key={o} value={o}>{o}</option>)}
-              </select>
-            ) : field.type === 'textarea' ? (
+            {p => field.type === 'textarea' ? (
               <textarea {...p} rows={4} className={TEXTAREA} placeholder={placeholder} autoComplete="off" spellCheck={false} />
             ) : (
               <input {...p} type={field.secret ? 'password' : 'text'} className={INPUT} placeholder={placeholder} autoComplete={field.secret ? 'new-password' : 'off'} inputMode={field.type === 'number' ? 'numeric' : undefined} />
             )}
           </FormField>
+          )
         );
       })}
       <Check label={t('messaging.providers.enabled')} checked={values.enabled} onChange={on => form.setValue('enabled', on)} />

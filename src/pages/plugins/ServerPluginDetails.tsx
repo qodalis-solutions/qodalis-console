@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useState } from 'react';
-import { ChipList, ErrorState, Modal, Spinner } from '@qodalis/console-kit';
+import { ChipList, ErrorState, Modal, Select, Spinner } from '@qodalis/console-kit';
 import { SERVER_PLATFORMS, getServerPlugin, installCommand } from '../../api/serverMarketplace';
 import { useApi } from '../../hooks/useApi';
 import { useI18n } from '../../i18n';
@@ -108,16 +108,10 @@ function DependenciesOfVersion({ versions }: { versions: ServerPluginVersion[] }
     <Section title={t('dependencies.sectionTitle')}>
       <div className="space-y-2">
         {versions.length > 1 && (
-          <label className="flex items-center gap-2 text-xs text-subtle">
-            {t('dependencies.ofVersion')}
-            <select
-              value={version.version}
-              onChange={e => setChosen(e.target.value)}
-              className="px-2 py-1 text-xs bg-control border border-border rounded-md text-text font-mono focus:outline-none focus-visible:ring-2 focus-visible:ring-primary/60"
-            >
-              {versions.map(v => <option key={v.version} value={v.version}>v{v.version}</option>)}
-            </select>
-          </label>
+          <div className="flex items-center gap-2 text-xs text-subtle">
+            <span>{t('dependencies.ofVersion')}</span>
+            <Select label={t('dependencies.ofVersion')} width="auto" value={version.version} onChange={setChosen} options={versions.map(v => ({ value: v.version, label: `v${v.version}` }))} />
+          </div>
         )}
         <VersionDependencies version={version} />
       </div>

@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useState } from 'react';
-import { ErrorState, SkeletonPage, SubmitButton, useAsync, useConfirm, useForm, type FormError } from '@qodalis/console-kit';
+import { ErrorState, Select, SkeletonPage, SubmitButton, useAsync, useConfirm, useForm, type FormError } from '@qodalis/console-kit';
 import {
   createContainer, getCompose, getContainerSpec, getAllImages, getAllNetworks, getAllVolumes, updateContainer,
   type ContainerSpec, type PullPolicy,
@@ -334,11 +334,11 @@ function PortsSection({ form, patch, issues }: SectionProps) {
             <Cell label={`${t('docker.form.port.ip')} ${n}`} placeholder={t('docker.form.port.ip')} value={row.ip} onChange={ip => change({ ip })} mono />
             <Cell label={`${t('docker.form.port.public')} ${n}`} placeholder={t('docker.form.port.public')} value={row.public} onChange={v => change({ public: v })} mono className="w-28" />
             <Cell label={`${t('docker.form.port.private')} ${n}`} placeholder={t('docker.form.port.private')} value={row.private} onChange={v => change({ private: v })} mono className="w-28" />
-            <select aria-label={`${t('docker.form.port.type')} ${n}`} value={row.type} onChange={e => change({ type: e.target.value as 'tcp' | 'udp' | 'sctp' })} className={`${INPUT} w-24`}>
-              <option value="tcp">tcp</option>
-              <option value="udp">udp</option>
-              <option value="sctp">sctp</option>
-            </select>
+            <Select label={`${t('docker.form.port.type')} ${n}`} size="md" width="auto" value={row.type} onChange={type => change({ type })} options={[
+              { value: 'tcp', label: 'tcp' },
+              { value: 'udp', label: 'udp' },
+              { value: 'sctp', label: 'sctp' },
+            ]} />
           </>
         )}
       />
@@ -393,11 +393,11 @@ function VolumesSection({ form, patch, issues, bindMounts }: SectionProps & { bi
         addLabel={t('docker.form.addMount')}
         render={(row, change, n) => (
           <>
-            <select aria-label={`${t('docker.form.mount.type')} ${n}`} value={row.type} onChange={e => change({ type: e.target.value as typeof row.type })} className={`${INPUT} w-28`}>
-              <option value="volume">{t('docker.form.mount.volume')}</option>
-              <option value="bind">{t('docker.form.mount.bind')}</option>
-              <option value="tmpfs">tmpfs</option>
-            </select>
+            <Select label={`${t('docker.form.mount.type')} ${n}`} size="md" width="auto" value={row.type} onChange={type => change({ type })} options={[
+              { value: 'volume' as const, label: t('docker.form.mount.volume') },
+              { value: 'bind' as const, label: t('docker.form.mount.bind') },
+              { value: 'tmpfs' as const, label: 'tmpfs' },
+            ]} />
             {row.type !== 'tmpfs' && (
               <Cell
                 label={`${t('docker.col.source')} ${n}`}

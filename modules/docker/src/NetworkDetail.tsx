@@ -1,4 +1,4 @@
-import { Badge, ErrorState, FormField, SubmitButton, required, useAsync, useConfirm, useForm } from '@qodalis/console-kit';
+import { Badge, ErrorState, FormField, SelectField, SubmitButton, required, useAsync, useConfirm, useForm } from '@qodalis/console-kit';
 import { connectNetwork, disconnectNetwork, getAllContainers, getNetwork } from './api';
 import { useAction, useApi, useDocker, type Go } from './DockerContext';
 import { NONE } from './format';
@@ -105,14 +105,16 @@ export default function NetworkDetail({ id, go, onClose, onChanged }: { id: stri
           </div>
           {can.admin && (
             <form id={form.formId} onSubmit={form.handleSubmit(connect)} noValidate className="flex flex-wrap items-end gap-2" aria-label={t('docker.lst.connectContainer')}>
-              <FormField form={form} name="container" label={t('docker.lst.selectContainer')} className="min-w-[10rem] flex-1 sm:max-w-xs">
-                {p => (
-                  <select {...p} className={INPUT} disabled={!rules?.connect.enabled || candidates.length === 0} title={why(rules?.connect) ?? (candidates.length === 0 && all.data ? t('docker.lst.noneToConnect') : undefined)}>
-                    <option value="">{t('docker.lst.choose')}</option>
-                    {candidates.map(c => <option key={c.id} value={c.id}>{c.name}</option>)}
-                  </select>
-                )}
-              </FormField>
+              <div className="min-w-[10rem] flex-1 sm:max-w-xs" title={why(rules?.connect) ?? (candidates.length === 0 && all.data ? t('docker.lst.noneToConnect') : undefined)}>
+                <SelectField
+                  form={form}
+                  name="container"
+                  label={t('docker.lst.selectContainer')}
+                  placeholder={t('docker.lst.choose')}
+                  disabled={!rules?.connect.enabled || candidates.length === 0}
+                  options={candidates.map(c => ({ value: c.id, label: c.name }))}
+                />
+              </div>
               <FormField form={form} name="alias" label={t('docker.lst.alias')} className="min-w-[8rem] flex-1 sm:max-w-[14rem]">
                 {p => <input {...p} className={INPUT} autoComplete="off" spellCheck={false} disabled={!rules?.connect.enabled} />}
               </FormField>

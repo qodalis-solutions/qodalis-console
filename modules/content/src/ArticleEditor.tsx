@@ -1,5 +1,5 @@
 import { useCallback, useId, useMemo, useState } from 'react';
-import { Badge, ErrorState, FormField, Modal, Pagination, SkeletonPage, SubmitButton, errorText, useAsync, useClampPage, useConfirm, useConsole, useForm, useFormErrorText, useQueryPaging } from '@qodalis/console-kit';
+import { Badge, ErrorState, FormField, Modal, SelectField, Pagination, SkeletonPage, SubmitButton, errorText, useAsync, useClampPage, useConfirm, useConsole, useForm, useFormErrorText, useQueryPaging } from '@qodalis/console-kit';
 import {
   createArticle, deleteArticle, getAllCategories, getArticle, getRevision, getRevisions, restoreRevision, updateArticle,
   type Article, type RevisionInfo, type RevisionSnapshot,
@@ -216,14 +216,10 @@ function EditorBody({ article, can, categories, onClose, onOpen, reload, onSaved
             <FormField form={form} name="title" label={t('content.article.title')}>
               {p => <input {...p} className={INPUT} autoComplete="off" />}
             </FormField>
-            <FormField form={form} name="kind" label={t('content.article.kind')}>
-              {p => (
-                <select {...p} className={INPUT} disabled={!!article}>
-                  <option value="article">{t('content.kind.article')}</option>
-                  <option value="link">{t('content.kind.link')}</option>
-                </select>
-              )}
-            </FormField>
+            <SelectField form={form} name="kind" label={t('content.article.kind')} disabled={!!article} options={[
+              { value: 'article', label: t('content.kind.article') },
+              { value: 'link', label: t('content.kind.link') },
+            ]} />
           </div>
           <FormField form={form} name="slug" label={t('content.article.slug')} hint={values.slug ? undefined : t('content.article.slugHint', { slug: slugify(values.title) || '…' })}>
             {p => <input {...p} className={INPUT} autoComplete="off" placeholder={slugify(values.title)} />}
@@ -277,29 +273,19 @@ function EditorBody({ article, can, categories, onClose, onOpen, reload, onSaved
 
         <aside className="space-y-4 min-w-0">
           <Panel title={t('content.article.publishing')}>
-            <FormField form={form} name="status" label={t('content.article.status')}>
-              {p => (
-                <select {...p} className={INPUT}>
-                  {statuses.map(s => <option key={s} value={s}>{t(`content.status.${s}` as MessageKey)}</option>)}
-                </select>
-              )}
-            </FormField>
+            <SelectField form={form} name="status" label={t('content.article.status')} options={statuses.map(s => ({ value: s, label: t(`content.status.${s}` as MessageKey) }))} />
             {values.status === 'scheduled' && (
               <FormField form={form} name="publishAt" label={t('content.article.publishAt')}>
                 {p => <input {...p} type="datetime-local" className={INPUT} />}
               </FormField>
             )}
             {article?.publishedAt && <p className="text-xs text-subtle">{t('content.article.publishedAt', { date: formatDate(article.publishedAt) })}</p>}
-            <FormField form={form} name="commentsMode" label={t('content.article.commentsMode')}>
-              {p => (
-                <select {...p} className={INPUT}>
-                  {values.commentsMode === '' && <option value="">{t('content.commentsMode.default')}</option>}
-                  <option value="open">{t('content.commentsMode.open')}</option>
-                  <option value="closed">{t('content.commentsMode.closed')}</option>
-                  <option value="hidden">{t('content.commentsMode.hidden')}</option>
-                </select>
-              )}
-            </FormField>
+            <SelectField form={form} name="commentsMode" label={t('content.article.commentsMode')} options={[
+              ...(values.commentsMode === '' ? [{ value: '', label: t('content.commentsMode.default') }] : []),
+              { value: 'open', label: t('content.commentsMode.open') },
+              { value: 'closed', label: t('content.commentsMode.closed') },
+              { value: 'hidden', label: t('content.commentsMode.hidden') },
+            ]} placeholder={t('content.commentsMode.default')} />
             <FormField form={form} name="language" label={t('content.article.language')} hint={t('content.article.languageHint')}>
               {p => <input {...p} className={INPUT} placeholder="en" autoComplete="off" />}
             </FormField>

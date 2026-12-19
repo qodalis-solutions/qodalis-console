@@ -1,7 +1,7 @@
 // @vitest-environment jsdom
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { cleanup, fireEvent, screen, waitFor, within } from '@testing-library/react';
-import { fakeConsole, json, mountExtension } from '@qodalis/console-kit/testing';
+import { fakeConsole, json, mountExtension, chooseOption, selectedText } from '@qodalis/console-kit/testing';
 import type { ConsoleExtension } from '@qodalis/console-kit';
 import extension from './index';
 import { article, comment, contentServer, SOURCE, type Options } from './test/fixtures';
@@ -156,7 +156,7 @@ describe('Editor', () => {
     const content = await renderPage('/?article=new');
     await screen.findByTestId('article-editor');
     fireEvent.change(label('Title'), { target: { value: 'T' } });
-    fireEvent.change(label('Comments'), { target: { value: 'closed' } });
+    await chooseOption('Comments', 'Closed');
     fireEvent.click(screen.getByRole('button', { name: 'Save' }));
     await waitFor(() => expect(posts(content, '/articles')).toHaveLength(1));
     expect(posts(content, '/articles')[0].body).toMatchObject({ commentsMode: 'closed' });
@@ -295,7 +295,7 @@ describe('Editor', () => {
     const content = await renderPage('/?article=new');
     await screen.findByTestId('article-editor');
     fireEvent.change(label('Title'), { target: { value: 'Later' } });
-    fireEvent.change(label('Status'), { target: { value: 'scheduled' } });
+    await chooseOption('Status', 'Scheduled');
     expect((screen.getByRole('button', { name: 'Save' }) as HTMLButtonElement).disabled).toBe(true);
     expect(screen.getByTestId('submit-reason').textContent).toBe('Fill in: Publish at');
     fireEvent.blur(label('Publish at'));
@@ -329,7 +329,7 @@ describe('Editor', () => {
     fireEvent.change(screen.getByLabelText('Taxonomy'), { target: { value: 'countries' } });
     expect(save().disabled).toBe(false);
 
-    fireEvent.change(label('Kind'), { target: { value: 'link' } });
+    await chooseOption('Kind', 'News link');
     expect(save().disabled).toBe(true);
     expect(screen.getByTestId('submit-reason').textContent).toBe('Fill in: Link to the story');
     fireEvent.change(label('Link to the story'), { target: { value: 'ftp://x' } });
@@ -512,6 +512,16 @@ describe('Settings', () => {
     expect(posts(content, '/settings', 'PUT')[0].body).toEqual({
       allowGuests: true, autoApproveUsers: false, wordFilter: ['casino', 'viagra', 'crypto'], maxLinks: 0, guestRateLimitPerHour: 5, editWindowMinutes: 15, reportThreshold: 3, defaultCommentsMode: 'open',
     });
+  });
+
+  it('saves the default comments mode chosen in the select', async () => {
+    const content = await renderPage('/?tab=settings');
+    await screen.findByLabelText('Word filter');
+    await chooseOption('Comments of new articles', 'Hidden');
+    expect(selectedText('Comments of new articles')).toEqual(['Hidden']);
+    fireEvent.click(screen.getByRole('button', { name: 'Save' }));
+    await waitFor(() => expect(posts(content, '/settings', 'PUT')).toHaveLength(1));
+    expect(posts(content, '/settings', 'PUT')[0].body).toMatchObject({ defaultCommentsMode: 'hidden' });
   });
 
   it('refuses a number below its minimum', async () => {

@@ -1,4 +1,4 @@
-import { FormDialog, FormField, email as emailRule, required, useApi, useForm } from '@qodalis/console-kit';
+import { FormDialog, FormField, MultiSelectField, email as emailRule, required, useApi, useForm } from '@qodalis/console-kit';
 import { createUser, setPassword, updateUser, type Group, type User } from './api';
 import { useI18n } from './i18n';
 import { nameRules } from './nameRule';
@@ -36,8 +36,6 @@ export default function UserModal({ target, groups, passwords, onClose, onSaved 
   });
   const { values } = form;
 
-  const toggle = (group: string) => form.setValue('groups', values.groups.includes(group) ? values.groups.filter(g => g !== group) : [...values.groups, group]);
-
   async function submit(v: typeof values) {
     // Groups the list does not show (a group deleted meanwhile) stay as they were
     const input = { name: v.name.trim(), email: v.email.trim(), groups: v.groups, disabled: v.disabled };
@@ -66,23 +64,20 @@ export default function UserModal({ target, groups, passwords, onClose, onSaved 
       <FormField form={form} name="email" label={t('users.email')}>
         {p => <input {...p} type="email" className={INPUT} autoComplete="off" />}
       </FormField>
-      <fieldset>
-        <legend className={LABEL}>{t('users.groups')}</legend>
-        {groups.length === 0 ? (
+      {groups.length === 0 ? (
+        <div>
+          <span className={LABEL}>{t('users.groups')}</span>
           <p className="text-xs text-subtle">{t('users.noGroups')}</p>
-        ) : (
-          <div className="flex flex-wrap gap-x-4 gap-y-2">
-            {groups.map(g => (
-              <label key={g.id} className="inline-flex items-center gap-2 text-sm text-text" title={g.description}>
-                <input type="checkbox" checked={values.groups.includes(g.name)} onChange={() => toggle(g.name)} className="accent-primary" />
-                {g.name}
-              </label>
-            ))}
-          </div>
-        )}
-        {creating && <p className="mt-1 text-[11px] text-subtle">{t('users.groupsDefault')}</p>}
-        {typeof form.visibleError('groups') === 'string' && <p role="alert" className="mt-1 text-xs text-error break-words">{form.visibleError('groups') as string}</p>}
-      </fieldset>
+        </div>
+      ) : (
+        <MultiSelectField
+          form={form}
+          name="groups"
+          label={t('users.groups')}
+          hint={creating ? t('users.groupsDefault') : undefined}
+          options={groups.map(g => ({ value: g.name, label: g.name, description: g.description || undefined }))}
+        />
+      )}
       <label className="inline-flex items-center gap-2 text-sm text-text">
         <input type="checkbox" checked={values.disabled} onChange={e => form.setValue('disabled', e.target.checked)} className="accent-primary" />
         {t('users.disabledLabel')}

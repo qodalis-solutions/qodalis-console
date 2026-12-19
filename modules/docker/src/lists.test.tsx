@@ -2,7 +2,7 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { cleanup, fireEvent, screen, waitFor, within } from '@testing-library/react';
 import type { ConsoleExtension } from '@qodalis/console-kit';
-import { fakeConsole, json, mountExtension } from '@qodalis/console-kit/testing';
+import { fakeConsole, json, mountExtension, chooseOption } from '@qodalis/console-kit/testing';
 import extension from './index';
 import { registryOf } from './ImagesTab';
 import { IMAGES, NETWORKS, OLD, VOLUMES, WEB, dockerServer, type Options } from './test/fixtures';
@@ -204,9 +204,11 @@ describe('Networks', () => {
     const panel = await panelOf('shop_default');
     await within(panel).findByText('172.20.0.2');
     const select = within(panel).getByRole('combobox', { name: 'Container' });
-    await waitFor(() => expect(within(select).queryByRole('option', { name: 'old' })).toBeTruthy());
-    expect(within(select).queryByRole('option', { name: 'web' })).toBeNull();
-    fireEvent.change(select, { target: { value: OLD.id } });
+    await waitFor(() => expect((select as HTMLButtonElement).disabled).toBe(false));
+    fireEvent.click(select);
+    expect(screen.queryByRole('option', { name: 'old' })).toBeTruthy();
+    expect(screen.queryByRole('option', { name: 'web' })).toBeNull();
+    await chooseOption('Container', 'old');
     fireEvent.change(within(panel).getByRole('textbox', { name: 'Alias (optional)' }), { target: { value: 'cache, store' } });
     fireEvent.click(within(panel).getByRole('button', { name: 'Connect' }));
     await waitFor(() => expect(docker.calls.to('POST', '/admin/networks/n2/connect')).toHaveLength(1));
