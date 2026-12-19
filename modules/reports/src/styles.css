@@ -1,0 +1,21 @@
+@tailwind components;
+@tailwind utilities;
+
+/* Rendered markdown of a text block (raw HTML is never rendered) */
+.qcli-extension .reports-preview { font-size: 0.875rem; line-height: 1.6; color: var(--qcli-text); overflow-wrap: anywhere; }
+.qcli-extension .reports-preview > * + * { margin-top: 0.75rem; }
+.qcli-extension .reports-preview h1, .qcli-extension .reports-preview h2, .qcli-extension .reports-preview h3, .qcli-extension .reports-preview h4 { color: var(--qcli-heading); font-weight: 600; line-height: 1.3; }
+.qcli-extension .reports-preview h1 { font-size: 1.5rem; }
+.qcli-extension .reports-preview h2 { font-size: 1.25rem; }
+.qcli-extension .reports-preview h3 { font-size: 1.1rem; }
+.qcli-extension .reports-preview a { color: var(--qcli-accent); text-decoration: underline; }
+.qcli-extension .reports-preview ul { list-style: disc; padding-left: 1.5rem; }
+.qcli-extension .reports-preview ol { list-style: decimal; padding-left: 1.5rem; }
+.qcli-extension .reports-preview blockquote { border-left: 3px solid var(--qcli-border); padding-left: 0.75rem; color: var(--qcli-muted); }
+.qcli-extension .reports-preview code { font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; font-size: 0.8em; background: var(--qcli-control); padding: 0.1rem 0.3rem; border-radius: 0.25rem; }
+.qcli-extension .reports-preview pre { background: var(--qcli-control); padding: 0.75rem; border-radius: 0.5rem; overflow-x: auto; }
+.qcli-extension .reports-preview pre code { background: none; padding: 0; }
+.qcli-extension .reports-preview hr { border-color: var(--qcli-border); }
+.qcli-extension .reports-preview .reports-table { overflow-x: auto; }
+.qcli-extension .reports-preview table { border-collapse: collapse; }
+.qcli-extension .reports-preview th, .qcli-extension .reports-preview td { border: 1px solid var(--qcli-border); padding: 0.25rem 0.5rem; }
