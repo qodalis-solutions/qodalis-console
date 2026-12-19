@@ -82,4 +82,10 @@ export interface MultiSelectProps<V extends string> extends BaseProps<V> {
   maxChips?: number;
   /** At most this many values; at the limit the other options are disabled and a hint is shown. */
   max?: number;
+  /**
+   * With `onCreate`: pasting text with several parts into the search field picks or creates one value per part
+   * (trimmed, no empties or duplicates; an option named like a part is picked, not created). Default
+   * `/[,;\n\r]+/`; `false` turns it off.
+   */
+  splitOnPaste?: RegExp | false;
 }

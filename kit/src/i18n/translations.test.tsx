@@ -35,7 +35,7 @@ describe('translations', () => {
   });
 
   it('has the select and list-count texts in every language', () => {
-    const keys = ['selectAll', 'selectNone', 'selectDone', 'selectRemove', 'selectAdd', 'selectMax', 'selectLoading', 'formMinCount', 'formMaxCount'];
+    const keys = ['selectAll', 'selectNone', 'selectKeys', 'selectDone', 'selectRemove', 'selectAdd', 'selectMax', 'selectLoading', 'formMinCount', 'formMaxCount'];
     for (const { code } of LOCALES) {
       const table = (kitMessages as Record<string, Record<string, string>>)[code];
       for (const key of keys) expect(table?.[key], `${code}.${key}`).toBeTruthy();

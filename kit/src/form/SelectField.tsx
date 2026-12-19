@@ -21,6 +21,10 @@ interface CommonProps {
   width?: SelectWidth;
   disabled?: boolean;
   onCreate?: (text: string) => string | void;
+  /** With `onCreate`: text this refuses gets no "Add" row. */
+  isCreatable?: (text: string) => boolean;
+  /** MultiSelectField: how pasted text is split into values (see `MultiSelect`). */
+  splitOnPaste?: RegExp | false;
   loading?: boolean;
   onSearch?: (text: string) => void;
 }
