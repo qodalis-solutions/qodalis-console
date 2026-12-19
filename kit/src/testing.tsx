@@ -2,7 +2,7 @@
  * Test helpers for Console extensions (`@qodalis/console-kit/testing`): a fake Console context and
  * mounting into the document, for tests with @testing-library/react and a DOM (jsdom).
  */
-import { act } from '@testing-library/react';
+import { act, fireEvent, screen, within } from '@testing-library/react';
 import type { ConsoleExtension, ConsoleExtensionConfig, ConsoleExtensionContext, SocketParams } from './extension/types';
 import { matchesEventPattern } from './hooks/liveReload';
 
@@ -210,3 +210,50 @@ export async function mountExtension(extension: ConsoleExtension, context: Conso
 
 /** @deprecated Use {@link fakeConsole} (the same helper, from before the rename to Qodalis Console). */
 export const fakeDashboard = fakeConsole;
+
+type Matcher = string | RegExp;
+
+const matches = (actual: string, wanted: Matcher) => (typeof wanted === 'string' ? actual.trim() === wanted : wanted.test(actual));
+
+/** The trigger of the Select or MultiSelect with this accessible name (the search field inside its list is skipped). */
+function selectTrigger(label: Matcher): HTMLElement {
+  const found = screen.getAllByRole('combobox', { name: label }).filter(el => el.getAttribute('aria-haspopup') === 'listbox');
+  if (found.length === 0) throw new Error(`No select named ${String(label)}`);
+  return found[0];
+}
+
+/**
+ * Picks an option of the Select or MultiSelect with this accessible name (opens it first), matching the option's
+ * label. A Select closes after the pick; a MultiSelect stays open (see {@link closeSelect}).
+ */
+export async function chooseOption(label: Matcher, optionText: Matcher): Promise<void> {
+  const trigger = selectTrigger(label);
+  if (trigger.getAttribute('aria-expanded') !== 'true') fireEvent.click(trigger);
+  const list = document.getElementById(trigger.getAttribute('aria-controls') ?? '');
+  if (!list) throw new Error(`The select ${String(label)} did not open`);
+  const option = within(list).getAllByRole('option').find(o => matches(o.querySelector('[data-option-label]')?.textContent ?? o.textContent ?? '', optionText));
+  if (!option) throw new Error(`No option ${String(optionText)} in ${String(label)}`);
+  fireEvent.click(option);
+  await act(async () => {});
+}
+
+/** Closes an open Select or MultiSelect with Escape (the first press clears its search text, if any). */
+export async function closeSelect(label: Matcher): Promise<void> {
+  const trigger = selectTrigger(label);
+  for (let n = 0; n < 2 && trigger.getAttribute('aria-expanded') === 'true'; n++) {
+    fireEvent.keyDown(document.activeElement ?? trigger, { key: 'Escape' });
+  }
+  await act(async () => {});
+}
+
+/** Picks several options of a MultiSelect, then closes it. */
+export async function chooseOptions(label: Matcher, optionTexts: readonly Matcher[]): Promise<void> {
+  for (const text of optionTexts) await chooseOption(label, text);
+  await closeSelect(label);
+}
+
+/** The shown selection of a Select (its label) or MultiSelect (its chips), in display order. */
+export function selectedText(label: Matcher): string[] {
+  const root = selectTrigger(label).closest('[data-select-root]');
+  return Array.from(root?.querySelectorAll('[data-select-value]') ?? []).map(el => el.textContent ?? '');
+}

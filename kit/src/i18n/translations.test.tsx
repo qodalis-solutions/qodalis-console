@@ -4,6 +4,8 @@ import { renderHook } from '@testing-library/react';
 import type { ReactNode } from 'react';
 import { KitProvider } from './text';
 import { defineMessages } from './locales';
+import kitMessages from './messages';
+import { LOCALES } from './locales';
 import { createTranslations, useTranslations } from './translations';
 
 const messages = {
@@ -30,5 +32,19 @@ describe('translations', () => {
     const { result } = renderHook(() => useTranslations(messages), { wrapper });
     expect(result.current.locale).toBe('de');
     expect(result.current.t('billing.title')).toBe('Abrechnung');
+  });
+
+  it('has the select and list-count texts in every language', () => {
+    const keys = ['selectAll', 'selectNone', 'selectDone', 'selectRemove', 'selectAdd', 'selectMax', 'selectLoading', 'formMinCount', 'formMaxCount'];
+    for (const { code } of LOCALES) {
+      const table = (kitMessages as Record<string, Record<string, string>>)[code];
+      for (const key of keys) expect(table?.[key], `${code}.${key}`).toBeTruthy();
+      // Placeholders survive translation
+      expect(table.selectRemove).toContain('{label}');
+      expect(table.selectAdd).toContain('{text}');
+      expect(table.selectMax).toContain('{max}');
+      expect(table.formMinCount).toContain('{min}');
+      expect(table.formMaxCount).toContain('{max}');
+    }
   });
 });

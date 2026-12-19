@@ -122,8 +122,8 @@ describe('Select', () => {
     expect(screen.getByText('No matches')).toBeTruthy();
   });
 
-  it('turns on the search by itself for more than 10 options', () => {
-    const many = Array.from({ length: 12 }, (_, i) => ({ value: `v${i}`, label: `Item ${i}` }));
+  it('turns on the search by itself for more than 7 options', () => {
+    const many = Array.from({ length: 8 }, (_, i) => ({ value: `v${i}`, label: `Item ${i}` }));
     render(<Controlled options={many} />);
     fireEvent.click(combobox());
     expect(screen.getByRole('combobox', { name: 'Fruit: Search…' })).toBeTruthy();
