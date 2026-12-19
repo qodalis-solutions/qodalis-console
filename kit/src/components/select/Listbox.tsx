@@ -162,6 +162,13 @@ export function Listbox<V extends string>({
     if (open && withSearch) search.current?.focus();
   }, [open, withSearch]);
 
+  // Server-side results arrived for typed text
+  const [seenEntries, setSeenEntries] = useState(entries);
+  if (seenEntries !== entries) {
+    setSeenEntries(entries);
+    if (open && remote && query.trim()) setActive(startAt(entries, query));
+  }
+
   // The active option stays in view
   useEffect(() => {
     if (!open || active < 0) return;
@@ -245,13 +252,23 @@ export function Listbox<V extends string>({
     flushSearch();
   }
 
+  // Where the highlight starts for typed text: a creatable list with server-side results has not got the results of this
+  // text yet, so Enter adds the text unless an option is named like it; otherwise the first enabled option
+  function startAt(list: Entry<V>[], q: string): number {
+    const f = fold(q.trim());
+    const addRow = canCreate(q, f);
+    if (remote && addRow) {
+      const exact = list.findIndex(e => !isDisabled(e.option) && (fold(e.option.label.trim()) === f || fold(e.option.value) === f));
+      return exact >= 0 ? exact : list.length;
+    }
+    const first = firstEnabled(list.map(e => isDisabled(e.option)));
+    return first >= 0 ? first : addRow ? list.length : -1;
+  }
+
   function changeQuery(q: string) {
     setQuery(q);
     const f = fold(q.trim());
-    const list = remote ? entries : filterEntries(entries, f);
-    const first = firstEnabled(list.map(e => isDisabled(e.option)));
-    const addRow = canCreate(q, f);
-    setActive(first >= 0 ? first : addRow ? list.length : -1);
+    setActive(startAt(remote ? entries : filterEntries(entries, f), q));
     if (onSearch) {
       clearTimeout(searchTimer.current);
       searchTimer.current = setTimeout(() => {

@@ -1,7 +1,7 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import {
   SearchBox, Badge, ChartCard, ChipList, ChartLegend, ColumnChart, DataTable, ErrorState, PageHeader, Pagination, Select, SkeletonChartCard, SkeletonList,
-  SkeletonStatCards, SkeletonTable, StatCard, API_PAGE_SIZES, spreadTicks, errorText, useApi, useAsync, useConsole, useClampPage, useLiveReload, useQueryPaging, useQueryParams,
+  SkeletonStatCards, SkeletonTable, StatCard, API_PAGE_SIZES, spreadTicks, errorText, useApi, useAsync, useConsole, useClampPage, useLiveReload, useQueryPaging, useQueryParams, useUserOptions,
 } from '@qodalis/console-kit';
 import { auditToCsv, formatProperties, getAllAuditEntries, getAudit, getAuditPage, getAuditStats, type AuditStatsAnswer } from './api';
 import type { AuditEntryDto } from './types';
@@ -83,6 +83,7 @@ export default function AuditPage() {
   const { t, formatDate, formatNumber } = useI18n();
   const api = useApi();
   const { notify } = useConsole();
+  const users = useUserOptions();
   const [exporting, setExporting] = useState<{ done: number; total: number } | null>(null);
   const exportRunning = useRef(false);
   const mounted = useRef(true);
@@ -417,8 +418,22 @@ export default function AuditPage() {
           <datalist id="audit-events">{knownEvents.map(name => <option key={name} value={name} />)}</datalist>
           <input aria-label={t('audit.filterActor')} placeholder={t('audit.filterActor')} className={INPUT}
             value={actor} onChange={e => setParam('actor', e.target.value || null)} />
-          <input aria-label={t('audit.filterUser')} placeholder={t('audit.filterUser')} className={INPUT}
-            value={user} onChange={e => setParam('user', e.target.value || null)} />
+          {users.available ? (
+            // The users plugin's users; the same name goes to the server as the typed text did
+            <Select
+              label={t('audit.filterUser')}
+              placeholder={t('audit.filterUser')}
+              options={users.options}
+              value={user || null}
+              onChange={name => setParam('user', name)}
+              onClear={() => setParam('user', null)}
+              onSearch={users.onSearch}
+              loading={users.loading}
+            />
+          ) : (
+            <input aria-label={t('audit.filterUser')} placeholder={t('audit.filterUser')} className={INPUT}
+              value={user} onChange={e => setParam('user', e.target.value || null)} />
+          )}
           <Select
             label={t('audit.range')}
             options={AUDIT_RANGES.map(r => ({ value: r, label: t(`audit.range_${r}`) }))}

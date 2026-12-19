@@ -5,7 +5,7 @@ import { LOCALES, createApi, type ConsoleExtension } from '@qodalis/console-kit'
 import extension from './index';
 import { EXPORT, formatProperties, getAudit } from './api';
 import { messages } from './messages';
-import { fakeConsole, json, mountExtension, type FakeServer } from '@qodalis/console-kit/testing';
+import { chooseOption, fakeConsole, json, mountExtension, selectedText, type FakeServer } from '@qodalis/console-kit/testing';
 
 const NOW = Date.now();
 const ENTRIES = [
@@ -17,6 +17,8 @@ const ENTRIES = [
 
 let unmount: (() => void) | undefined;
 let dashboard: ReturnType<typeof fakeConsole>;
+/** The audit log's requests: the user filter's own list of users is left out. */
+const auditRequests = () => dashboard.state.requests.filter(r => !r.path.startsWith('/api/v1/qcli/users'));
 
 async function renderPage(server: FakeServer, path = '/') {
   dashboard = fakeConsole('audit', { server, path });
@@ -76,8 +78,8 @@ describe('audit page', () => {
     expect(screen.getByText('Most frequent events')).toBeTruthy();
     expect(screen.getByText('3 entries · who did what, and when')).toBeTruthy();
     // The default range asks the server from 7 days back
-    expect(dashboard.state.requests[0].path).toMatch(/^\/api\/v1\/qcli\/audit\/stats\?/);
-    expect(dashboard.state.requests.some(r => /^\/api\/v1\/qcli\/audit\?from=.+&limit=1000$/.test(r.path))).toBe(true);
+    expect(auditRequests()[0].path).toMatch(/^\/api\/v1\/qcli\/audit\/stats\?/);
+    expect(auditRequests().some(r => /^\/api\/v1\/qcli\/audit\?from=.+&limit=1000$/.test(r.path))).toBe(true);
   });
 
   it('searches from the page’s query (?q=), as the command palette opens it', async () => {
@@ -88,12 +90,30 @@ describe('audit page', () => {
     expect((screen.getByLabelText('Search the audit log…') as HTMLInputElement).value).toBe('carol');
   });
 
+  it('picks the user filter from the users plugin and sends the same name as typed text did', async () => {
+    const USERS = [{ name: 'bob', email: 'bob@x.io' }, { name: 'carol', email: 'carol@x.io' }];
+    await renderPage(path => (path.startsWith('/api/v1/qcli/users') ? json({ items: USERS, total: 2 }) : json(ENTRIES)));
+    await screen.findByRole('table');
+    await chooseOption('About (user)', 'carol');
+    expect(dashboard.state.path).toBe('/?user=carol');
+    await waitFor(() => expect(auditRequests().some(r => /[?&]username=carol/.test(r.path))).toBe(true));
+    expect(selectedText('About (user)')).toEqual(['carol']);
+  });
+
+  it('keeps the text input for the user filter without the users plugin', async () => {
+    await renderPage(path => (path.startsWith('/api/v1/qcli/users') ? json({ error: 'Not Found' }, 404) : json(ENTRIES)));
+    await screen.findByRole('table');
+    const input = await screen.findByRole('textbox', { name: 'About (user)' });
+    fireEvent.change(input, { target: { value: 'dan' } });
+    expect(dashboard.state.path).toBe('/?user=dan');
+  });
+
   it('keeps the filters in the query and asks the server for the event', async () => {
     await renderPage(() => json(ENTRIES));
     const table = await screen.findByRole('table');
     await act(async () => fireEvent.click(within(table).getByTitle('Show only login_failed')));
     expect(dashboard.state.path).toBe('/?event=login_failed');
-    await waitFor(() => expect(dashboard.state.requests.some(r => r.path.includes('event=login_failed'))).toBe(true));
+    await waitFor(() => expect(auditRequests().some(r => r.path.includes('event=login_failed'))).toBe(true));
 
     await act(async () => fireEvent.click(screen.getByText('Clear')));
     expect(dashboard.state.path).toBe('/');
@@ -138,7 +158,7 @@ describe('audit page (from the dashboard)', () => {
     expect(screen.getByText('Activity')).toBeTruthy();
 
     // The range's entries, as many as the server sends at once
-    const paths = () => dashboard.state.requests.map(r => r.path);
+    const paths = () => auditRequests().map(r => r.path);
     expect(paths().find(u => u.startsWith('/api/v1/qcli/audit?') && u.includes('limit=1000') && !u.includes('page='))).toMatch(/^\/api\/v1\/qcli\/audit\?from=[^&]+&limit=1000$/);
 
     await act(async () => fireEvent.change(screen.getByLabelText('By (user)'), { target: { value: ' admin@example.com ' } }));
@@ -406,7 +426,7 @@ describe('audit server paging', () => {
     const size = Number(q.get('size')); const page = Number(q.get('page'));
     return json({ items: found.slice((page - 1) * size, page * size), total: found.length });
   };
-  const pageCalls = () => dashboard.state.requests.map(r => new URLSearchParams(r.path.split('?')[1] ?? '')).filter(p => p.has('page'));
+  const pageCalls = () => auditRequests().map(r => new URLSearchParams(r.path.split('?')[1] ?? '')).filter(p => p.has('page'));
 
   it('asks for page 1 of 20, pages on the pager and keeps page and size in the URL', async () => {
     await renderPage(pagingServer(many(45)));
@@ -414,7 +434,7 @@ describe('audit server paging', () => {
     expect(screen.queryByText('change 20')).toBeNull();
     expect([pageCalls()[0].get('page'), pageCalls()[0].get('size')]).toEqual(['1', '20']);
     // The statistics ask for the range's newest entries, once, and are not paged
-    expect(dashboard.state.requests.filter(r => !r.path.includes('page=') && !r.path.includes('/stats')).length).toBe(1);
+    expect(auditRequests().filter(r => !r.path.includes('page=') && !r.path.includes('/stats')).length).toBe(1);
 
     const pager = screen.getByRole('navigation', { name: 'Pages' });
     expect(pager.textContent).toContain('1–20 of 45');
@@ -540,10 +560,10 @@ describe('audit statistics from the server', () => {
     return json({ items: found.slice((page - 1) * size, page * size), total: found.length });
   };
 
-  const calls = (needle: string) => dashboard.state.requests.filter(r => r.path.includes(needle));
+  const calls = (needle: string) => auditRequests().filter(r => r.path.includes(needle));
   const statsCalls = () => calls('/audit/stats').map(r => new URLSearchParams(r.path.split('?')[1]));
   /** The big (non-stats) load of the newest 1000 entries. */
-  const bigLoads = () => dashboard.state.requests.filter(r => r.path.includes('limit=1000') && !r.path.includes('page=') && !r.path.includes('/stats'));
+  const bigLoads = () => auditRequests().filter(r => r.path.includes('limit=1000') && !r.path.includes('page=') && !r.path.includes('/stats'));
   async function cards() {
     const section = await screen.findByRole('region', { name: 'Statistics' });
     return [...section.children].map(card => [...card.children].map(line => line.textContent));
@@ -778,7 +798,7 @@ describe('audit CSV export of the whole filtered log', () => {
     if (page === failPage) return json({ error: 'disk on fire' }, 500);
     return json({ items: entries.slice((page - 1) * size, page * size), total });
   };
-  const pageCalls = () => dashboard.state.requests.map(r => new URLSearchParams(r.path.split('?')[1] ?? '')).filter(p => p.has('page'));
+  const pageCalls = () => auditRequests().map(r => new URLSearchParams(r.path.split('?')[1] ?? '')).filter(p => p.has('page'));
   let blobs: Blob[];
   const originalCreate = URL.createObjectURL;
   const originalRevoke = URL.revokeObjectURL;

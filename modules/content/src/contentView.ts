@@ -56,7 +56,20 @@ export function parseList(text: string, lower = false): string[] {
   return out;
 }
 
-/** The editor's fields as the person edits them (text, not lists). */
+/** Picked values as the server stores them: trimmed, without empties or repeats (case-insensitive); a name keeps its commas. */
+export function cleanList(values: readonly string[], lower = false): string[] {
+  const seen = new Set<string>();
+  const out: string[] = [];
+  for (const raw of values) {
+    const value = lower ? raw.trim().toLowerCase() : raw.trim();
+    if (!value || seen.has(value.toLowerCase())) continue;
+    seen.add(value.toLowerCase());
+    out.push(value);
+  }
+  return out;
+}
+
+/** The editor's fields as the person edits them (authors, tags and categories picked; the rest text). */
 export type ArticleForm = {
   kind: ArticleKind;
   title: string;
@@ -66,7 +79,7 @@ export type ArticleForm = {
   sourceUrl: string;
   coverUrl: string;
   language: string;
-  authors: string;
+  authors: string[];
   status: ArticleStatus;
   /** `datetime-local` value (the viewer's time zone). */
   publishAt: string;
@@ -77,7 +90,7 @@ export type ArticleForm = {
   /** Empty on a new article until the person picks one: the server's default applies. */
   commentsMode: CommentsMode | '';
   categories: string[];
-  tags: string;
+  tags: string[];
   terms: TermRow[];
 };
 
@@ -88,8 +101,8 @@ export interface TermRow {
 
 export function newForm(commentsMode: CommentsMode | '' = ''): ArticleForm {
   return {
-    kind: 'article', title: '', slug: '', excerpt: '', body: '', sourceUrl: '', coverUrl: '', language: '', authors: '', status: 'draft', publishAt: '',
-    metaTitle: '', metaDescription: '', canonicalUrl: '', ogImageUrl: '', commentsMode, categories: [], tags: '', terms: [],
+    kind: 'article', title: '', slug: '', excerpt: '', body: '', sourceUrl: '', coverUrl: '', language: '', authors: [], status: 'draft', publishAt: '',
+    metaTitle: '', metaDescription: '', canonicalUrl: '', ogImageUrl: '', commentsMode, categories: [], tags: [], terms: [],
   };
 }
 
@@ -138,7 +151,7 @@ export function formFromArticle(article: Article | (Partial<ArticleInput> & Reco
     sourceUrl: a.sourceUrl ?? '',
     coverUrl: a.coverUrl ?? '',
     language: a.language ?? '',
-    authors: (a.authors ?? []).join(', '),
+    authors: [...(a.authors ?? [])],
     status: a.status ?? 'draft',
     publishAt: toLocalInput(a.publishAt),
     metaTitle: a.metaTitle ?? '',
@@ -146,7 +159,7 @@ export function formFromArticle(article: Article | (Partial<ArticleInput> & Reco
     canonicalUrl: a.canonicalUrl ?? '',
     ogImageUrl: a.ogImageUrl ?? '',
     categories: a.categories ?? [],
-    tags: (a.tags ?? []).join(', '),
+    tags: [...(a.tags ?? [])],
     terms: termsToRows(a.terms),
   };
 }
@@ -183,7 +196,7 @@ export function inputFromForm(form: ArticleForm, revision?: number): ArticleInpu
     excerpt: form.excerpt.trim(),
     coverUrl: form.coverUrl.trim(),
     language: form.language.trim(),
-    authors: parseList(form.authors),
+    authors: cleanList(form.authors),
     status: form.status,
     publishAt: form.status === 'scheduled' ? fromLocalInput(form.publishAt) : null,
     metaTitle: form.metaTitle.trim(),
@@ -191,7 +204,7 @@ export function inputFromForm(form: ArticleForm, revision?: number): ArticleInpu
     canonicalUrl: form.canonicalUrl.trim(),
     ogImageUrl: form.ogImageUrl.trim(),
     categories: form.categories,
-    tags: parseList(form.tags, true),
+    tags: cleanList(form.tags, true),
     terms: rowsToTerms(form.terms),
   };
   if (form.commentsMode) input.commentsMode = form.commentsMode;
