@@ -1,0 +1,42 @@
+{
+  "name": "@qodalis/console-module-reports",
+  "version": "1.0.0-beta.42",
+  "description": "Reports page of Qodalis Console, the Qodalis CLI servers' admin UI: define a report once (datasets, parameters, charts, stats, tables), view it, export it and schedule it. A Console extension the servers' reports plugins embed",
+  "license": "MIT",
+  "private": false,
+  "type": "module",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/qodalis-solutions/qodalis-console.git",
+    "directory": "modules/reports"
+  },
+  "keywords": [
+    "qodalis",
+    "qodalis-cli",
+    "qodalis-console",
+    "console",
+    "reports",
+    "charts"
+  ],
+  "files": [
+    "dist"
+  ],
+  "exports": {
+    "./extension.js": "./dist/extension.js",
+    "./extension.css": "./dist/extension.css",
+    "./package.json": "./package.json"
+  },
+  "scripts": {
+    "build": "vite build"
+  },
+  "devDependencies": {
+    "@qodalis/console-kit": "1.0.0-beta.42"
+  },
+  "qodalis": {
+    "serverPackages": {
+      "node": "@qodalis/cli-server-plugin-reports",
+      "python": "qodalis-cli-server-plugin-reports",
+      "dotnet": "Qodalis.Cli.Plugin.Reports"
+    }
+  }
+}
