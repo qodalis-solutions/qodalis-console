@@ -1,15 +1,15 @@
 // @vitest-environment jsdom
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { act, fireEvent, screen, waitFor, within } from '@testing-library/react';
-import { LOCALES, type ConsoleExtension, type ConsoleExtensionContext } from '@qodalis/console-kit';
+import { LOCALES, type ConsoleExtension, type ConsoleExtensionContext, type SqlEditorProps } from '@qodalis/console-kit';
 import extension, { sourceOf } from './index';
 import { messages } from './messages';
-import type { SqlEditorProps } from './SqlEditor';
 
-// CodeMirror is covered by SqlEditor.test.tsx; here the lazy editor is a text area that records its props
+// CodeMirror is covered by the kit's SqlEditor.test.tsx; here the editor is a text area that records its props
 const editorProps: SqlEditorProps[] = [];
-vi.mock('./SqlEditor', () => ({
-  default: (props: SqlEditorProps) => {
+vi.mock('@qodalis/console-kit', async importOriginal => ({
+  ...(await importOriginal<typeof import('@qodalis/console-kit')>()),
+  SqlEditor: (props: SqlEditorProps) => {
     editorProps.push(props);
     return (
       <textarea
@@ -33,6 +33,7 @@ const SOURCES = [
     parameters: [],
     readOnly: true,
     canExport: true,
+    dialect: 'sqlite',
   },
   { name: 'cache', description: 'Redis', language: 'redis', defaultOutputFormat: 'json', templates: [], parameters: [], readOnly: false },
 ];
@@ -50,7 +51,7 @@ let unmount: (() => void) | void;
 let path: string;
 let pathListeners: Set<(p: string) => void>;
 
-function server(execute: (body: { source: string; query: string }) => Response | Promise<Response>) {
+function server(execute: (body: { source: string; query: string; parameters?: Record<string, unknown> }) => Response | Promise<Response>) {
   const fetchMock = vi.fn(async (input: string, init?: RequestInit) => {
     const url = String(input);
     if (url.endsWith('/data-explorer/sources')) return json(SOURCES);
@@ -151,6 +152,58 @@ describe('data explorer page', () => {
     expect(screen.getByText('7 ms')).toBeTruthy();
     expect(screen.getByText('Truncated')).toBeTruthy();
     expect(queries).toEqual(["SELECT name FROM sqlite_master WHERE type='table';"]);
+  });
+
+  it('shows the dialect of a source and sends typed parameters of the panel', async () => {
+    const bodies: { query: string; parameters?: Record<string, unknown> }[] = [];
+    server(body => {
+      bodies.push(body);
+      return json({ success: true, source: body.source, executionTime: 1, columns: ['n'], rows: [[1]], rowCount: 1, truncated: false, error: null });
+    });
+    await renderPage();
+    const nav = await screen.findByRole('navigation', { name: 'Sources' });
+    expect(within(nav).getByText('sqlite')).toBeTruthy();
+
+    fireEvent.change(await screen.findByLabelText('Query'), { target: { value: 'SELECT * FROM t WHERE a = @n AND b IN (@ids) AND c = @flag AND d = @name AND e = @n' } });
+    const toggle = screen.getByRole('button', { name: /Parameters/ });
+    expect(toggle.getAttribute('aria-expanded')).toBe('false');
+    fireEvent.click(toggle);
+    // A row for every @name of the query, once
+    const names = () => screen.getAllByLabelText('Name').map(el => (el as HTMLInputElement).value);
+    expect(names()).toEqual(['n', 'ids', 'flag', 'name']);
+    const values = screen.getAllByLabelText('Value');
+    fireEvent.change(values[0], { target: { value: '42' } });
+    fireEvent.change(values[1], { target: { value: '[1,2]' } });
+    fireEvent.change(values[2], { target: { value: 'true' } });
+    fireEvent.change(values[3], { target: { value: 'abc' } });
+    // The editor completes @names from the rows
+    expect(editorProps[editorProps.length - 1].parameters).toEqual(['n', 'ids', 'flag', 'name']);
+    fireEvent.click(screen.getByRole('button', { name: 'Run' }));
+    await screen.findByText('1 row');
+    expect(bodies[0].parameters).toEqual({ n: 42, ids: [1, 2], flag: true, name: 'abc' });
+
+    // Remove a row, add one by hand
+    fireEvent.click(screen.getByRole('button', { name: 'Remove parameter flag' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Add parameter' }));
+    const added = screen.getAllByLabelText('Name');
+    fireEvent.change(added[added.length - 1], { target: { value: 'extra' } });
+    fireEvent.change(screen.getAllByLabelText('Value')[3], { target: { value: '1.5' } });
+    fireEvent.click(screen.getByRole('button', { name: 'Run' }));
+    await waitFor(() => expect(bodies).toHaveLength(2));
+    expect(bodies[1].parameters).toEqual({ n: 42, ids: [1, 2], name: 'abc', extra: 1.5 });
+  });
+
+  it('sends no parameters for a query without any', async () => {
+    const bodies: { parameters?: Record<string, unknown> }[] = [];
+    server(body => {
+      bodies.push(body);
+      return json({ success: true, source: body.source, executionTime: 1, columns: ['n'], rows: [[1]], rowCount: 1, truncated: false, error: null });
+    });
+    await renderPage();
+    fireEvent.change(await screen.findByLabelText('Query'), { target: { value: 'SELECT 1' } });
+    fireEvent.click(screen.getByRole('button', { name: 'Run' }));
+    await screen.findByText('1 row');
+    expect('parameters' in bodies[0]).toBe(false);
   });
 
   it('shows a write refused by a read-only source', async () => {
