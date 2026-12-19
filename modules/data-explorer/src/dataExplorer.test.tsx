@@ -193,6 +193,20 @@ describe('data explorer page', () => {
     expect(bodies[1].parameters).toEqual({ n: 42, ids: [1, 2], name: 'abc', extra: 1.5 });
   });
 
+  it('does not leave a row for every half-typed name (@m, @mi on the way to @min)', async () => {
+    server(body => json({ success: true, source: body.source, executionTime: 1, columns: ['n'], rows: [[1]], rowCount: 1, truncated: false, error: null }));
+    await renderPage();
+    const query = await screen.findByLabelText('Query');
+    for (const text of ['SELECT * FROM t WHERE a >= @m', 'SELECT * FROM t WHERE a >= @mi', 'SELECT * FROM t WHERE a >= @min']) fireEvent.change(query, { target: { value: text } });
+    fireEvent.click(screen.getByRole('button', { name: /Parameters/ }));
+    const names = () => screen.getAllByLabelText('Name').map(el => (el as HTMLInputElement).value);
+    expect(names()).toEqual(['min']);
+    // a value typed for it makes the row the reader's: it stays when the query changes
+    fireEvent.change(screen.getAllByLabelText('Value')[0], { target: { value: '5' } });
+    fireEvent.change(query, { target: { value: 'SELECT 1' } });
+    expect(names()).toEqual(['min']);
+  });
+
   it('sends no parameters for a query without any', async () => {
     const bodies: { parameters?: Record<string, unknown> }[] = [];
     server(body => {

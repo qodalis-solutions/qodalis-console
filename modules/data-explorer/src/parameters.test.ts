@@ -39,6 +39,16 @@ describe('buildParameters', () => {
 
 describe('withDetectedNames', () => {
   it('adds only the names that have no row', () => {
-    expect(withDetectedNames([{ name: 'a', value: '1' }], ['a', 'b'])).toEqual([{ name: 'a', value: '1' }, { name: 'b', value: '' }]);
+    expect(withDetectedNames([{ name: 'a', value: '1' }], ['a', 'b'])).toEqual([{ name: 'a', value: '1' }, { name: 'b', value: '', auto: true }]);
+  });
+  it('drops the rows it added for a name the query stopped using (typing @mi on the way to @min), keeps the others', () => {
+    let rows = withDetectedNames([{ name: 'own', value: '' }], ['m']);
+    rows = withDetectedNames(rows, ['mi']);
+    rows = withDetectedNames(rows, ['min']);
+    expect(rows).toEqual([{ name: 'own', value: '' }, { name: 'min', value: '', auto: true }]);
+    // a row the reader edited stays whatever the query says
+    rows = withDetectedNames([{ name: 'min', value: '5', auto: false }], []);
+    expect(rows).toEqual([{ name: 'min', value: '5', auto: false }]);
+    expect(withDetectedNames(rows, [])).toEqual(rows);
   });
 });
