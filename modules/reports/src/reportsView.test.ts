@@ -1,7 +1,8 @@
 // @vitest-environment jsdom
 import { describe, expect, it } from 'vitest';
-import type { ReportDefinition, ReportParameter } from './api';
+import type { ReportDefinition, ReportParameter, ReportSource } from './api';
 import {
+  groupSources, missingParameters, sourceKey, sourceModes, newDataset,
   conditionProblem, cronFromParts, defaultValues, inlineLiterals, isCron, moveItem, newBlock, outputNames, paramProblems, paramsFromQuery, paramsToQuery, partsFromCron,
   readPins, sqlLiteral, sqlParameterNames, spanClass, toRequestParams, togglePin, validateDefinition, valuesFromRequest, withChartKind, writePins,
 } from './reportsView';
@@ -73,7 +74,7 @@ describe('layout', () => {
 });
 
 const valid = (): ReportDefinition => ({
-  id: 'r1', title: 'R', parameters: [], datasets: [{ id: 'd', source: { kind: 'query', source: 's', query: 'SELECT 1' } }], blocks: [{ id: 'b1', type: 'table', dataset: 'd' }],
+  id: 'r1', title: 'R', parameters: [], datasets: [{ id: 'd', source: { provider: 'data-explorer', source: 's', query: 'SELECT 1' } }], blocks: [{ id: 'b1', type: 'table', dataset: 'd' }],
 });
 
 describe('validateDefinition', () => {
@@ -96,9 +97,20 @@ describe('validateDefinition', () => {
 
   it('checks datasets and what blocks refer to', () => {
     const d = valid();
-    d.datasets = [{ id: 'd', source: { kind: 'query', source: '', query: '' } }, { id: 'd', source: { kind: 'builder', source: 's', model: { from: { table: '' }, columns: [] } } }];
+    d.datasets = [{ id: 'd', source: { provider: 'data-explorer', source: '', query: '' } }, { id: 'd', source: { provider: 'data-explorer', source: 's', model: { from: { table: '' }, columns: [] } } }];
     expect(codes(d)).toEqual(expect.arrayContaining(['datasets[0].source:required', 'datasets[0].query:required', 'datasets[1].id:duplicate', 'datasets[1].table:required', 'datasets[1].columns:columns']));
     expect(codes({ ...valid(), blocks: [{ id: 'b', type: 'stat', dataset: 'zzz', value: '' }] })).toEqual(['blocks[0].dataset:dataset', 'blocks[0].value:required']);
+  });
+
+  it('needs a provider and a source; a code source needs nothing more, a query source a query', () => {
+    const d = valid();
+    d.datasets = [
+      { id: 'd', source: { provider: '', source: '' } },
+      { id: 'b', source: { provider: 'code', source: 'sales.plans' } },
+      { id: 'c', source: { provider: 'http', source: 'rates', query: '  ' } },
+      { id: 'e', source: { provider: 'http', source: 'rates', query: '$.rates' } },
+    ];
+    expect(codes(d)).toEqual(['datasets[0].source:required', 'datasets[2].query:required']);
   });
 
   it('checks block ids, widths and chart forms', () => {
@@ -114,7 +126,7 @@ describe('validateDefinition', () => {
     const d = valid();
     d.datasets = [{
       id: 'd',
-      source: { kind: 'builder', source: 's', model: { from: { table: 'a', alias: 't0' }, columns: [{ column: '' }], joins: [{ table: 'b', alias: 't1', type: 'inner', on: [{ left: '', right: '' }] }], where: [{ column: 't0.x', op: '=' }], orderBy: [{ column: '' }] } },
+      source: { provider: 'data-explorer', source: 's', model: { from: { table: 'a', alias: 't0' }, columns: [{ column: '' }], joins: [{ table: 'b', alias: 't1', type: 'inner', on: [{ left: '', right: '' }] }], where: [{ column: 't0.x', op: '=' }], orderBy: [{ column: '' }] } },
     }];
     expect(codes(d)).toEqual(expect.arrayContaining(['datasets[0].columns:columnEmpty', 'datasets[0].joins[0]:join', 'datasets[0].where[0]:condition', 'datasets[0].orderBy:order']));
   });
@@ -199,5 +211,37 @@ describe('pins', () => {
     expect(readPins('u1')).toEqual([]);
     localStorage.setItem('qcli.reports.pins.u1', JSON.stringify([{ nope: 1 }, { reportId: 'r', blockId: 'b', params: {} }]));
     expect(readPins('u1')).toHaveLength(1);
+  });
+});
+
+describe('data providers', () => {
+  const source = (provider: string, id: string, extra: Partial<ReportSource['capabilities']> = {}): ReportSource => ({
+    provider, id, title: id, capabilities: { query: true, builder: false, schema: false, parameters: false, ...extra },
+  });
+
+  it('groups the sources by provider in the providers\' order, and lists an unknown provider by its id', () => {
+    const groups = groupSources(
+      [{ id: 'data-explorer', title: 'Data explorer' }, { id: 'code', title: 'Code' }, { id: 'empty', title: 'Empty' }],
+      [source('code', 'x'), source('data-explorer', 'a'), source('data-explorer', 'b'), source('other', 'z')],
+    );
+    expect(groups.map(g => [g.provider.title, g.sources.map(s => s.id)])).toEqual([['Data explorer', ['a', 'b']], ['Code', ['x']], ['other', ['z']]]);
+  });
+
+  it('derives the modes from the capabilities (the builder also needs the server to have one)', () => {
+    expect(sourceModes(source('p', 'a', { builder: true }), true)).toEqual({ builder: true, query: true });
+    expect(sourceModes(source('p', 'a', { builder: true }), false)).toEqual({ builder: false, query: true });
+    expect(sourceModes(source('code', 'c', { query: false }), true)).toEqual({ builder: false, query: false });
+    expect(sourceModes(undefined, true)).toEqual({ builder: false, query: false });
+  });
+
+  it('keys a source by provider and id, and starts a dataset in query mode', () => {
+    expect(sourceKey('http', 'rates')).not.toBe(sourceKey('data-explorer', 'rates'));
+    expect(newDataset([{ id: 'data1', source: { provider: '', source: '' } }], 'http', 'rates')).toEqual({ id: 'data2', source: { provider: 'http', source: 'rates', query: '' } });
+  });
+
+  it('lists the declared parameters the report does not have yet, by key', () => {
+    const declared: ReportParameter[] = [{ key: 'range', label: 'P', type: 'dateRange' }, { key: 'region', label: 'R', type: 'string' }];
+    expect(missingParameters(declared, [{ key: 'range', label: 'Period', type: 'dateRange' }]).map(p => p.key)).toEqual(['region']);
+    expect(missingParameters(undefined, [])).toEqual([]);
   });
 });

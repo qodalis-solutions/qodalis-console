@@ -1,6 +1,6 @@
 import { useMemo, useRef, useState } from 'react';
 import { ErrorState, NoAccessState, PageHeader, PermissionSelect, Skeleton, SkeletonGroup, errorText, useApi, useAsync, useConsole, type ApiError } from '@qodalis/console-kit';
-import { createReport, duplicateReport, getReport, getSources, previewReport, saveBlob, updateReport, type ReportBlock, type ReportDataset, type ReportDefinition, type ReportRun, type ReportsCapabilities } from './api';
+import { createReport, duplicateReport, getReport, getSources, previewReport, saveBlob, updateReport, upgradeDefinition, type ReportBlock, type ReportDataset, type ReportDefinition, type ReportRun, type ReportsCapabilities, type SourceCatalog } from './api';
 import BlockGrid from './BlockGrid';
 import BlocksEditor from './BlocksEditor';
 import DatasetEditor, { type DatasetPreview } from './DatasetEditor';
@@ -86,7 +86,7 @@ function BuilderBody({ initial, isNew, caps, go }: { initial: ReportDefinition; 
   const [previews, setPreviews] = useState<Record<string, DatasetPreview>>({});
   const [whole, setWhole] = useState<{ loading: boolean; run?: ReportRun; error?: string }>({ loading: false });
   const file = useRef<HTMLInputElement>(null);
-  const sources = useAsync(async () => (await getSources(api).catch(() => [])), [api]);
+  const sources = useAsync(async () => (await getSources(api).catch(() => ({ providers: [], sources: [] }) as SourceCatalog)), [api]);
 
   const update = (patch: Partial<ReportDefinition>) => setDraft(d => ({ ...d, ...patch }));
   const problems = useMemo(() => validateDefinition(draft, { isNew }), [draft, isNew]);
@@ -94,7 +94,9 @@ function BuilderBody({ initial, isNew, caps, go }: { initial: ReportDefinition; 
   const at = (path: string) => text(problems.find(p => p.path === path));
   const values = useMemo<ParamValues>(() => ({ ...defaultValues(draft.parameters), ...previewValues }), [draft.parameters, previewValues]);
   const valueProblems = paramProblems(draft.parameters, values);
-  const sourceList = sources.data ?? [];
+  const sourceList = sources.data?.sources ?? [];
+  const providerList = sources.data?.providers ?? [];
+  const canBuild = caps.builder && sourceList.some(s => s.capabilities.builder);
 
   const previewDefinition = (extra: Partial<ReportDefinition>) => ({ ...stripServer(draft), id: draft.id || 'preview', title: draft.title || 'Preview', ...extra });
 
@@ -133,7 +135,7 @@ function BuilderBody({ initial, isNew, caps, go }: { initial: ReportDefinition; 
     const fromRun = whole.run?.datasets[datasetId]?.columns;
     if (fromRun?.length) return fromRun.map(c => c.key);
     const source = draft.datasets.find(d => d.id === datasetId)?.source;
-    return source?.kind === 'builder' ? outputNames(source.model) : [];
+    return source?.model ? outputNames(source.model) : [];
   };
 
   const save = async () => {
@@ -177,7 +179,7 @@ function BuilderBody({ initial, isNew, caps, go }: { initial: ReportDefinition; 
     try {
       const parsed = JSON.parse(await picked.text()) as Partial<ReportDefinition>;
       if (!parsed || typeof parsed !== 'object' || !Array.isArray(parsed.blocks)) throw new Error('shape');
-      setDraft(d => ({ ...newDefinition(), ...parsed, id: isNew ? (parsed.id ?? '') : d.id, parameters: parsed.parameters ?? [], datasets: parsed.datasets ?? [], blocks: parsed.blocks ?? [], title: parsed.title ?? d.title, origin: d.origin, version: d.version }));
+      setDraft(d => ({ ...newDefinition(), ...parsed, id: isNew ? (parsed.id ?? '') : d.id, parameters: parsed.parameters ?? [], datasets: upgradeDefinition({ datasets: parsed.datasets ?? [] }).datasets, blocks: parsed.blocks ?? [], title: parsed.title ?? d.title, origin: d.origin, version: d.version }));
       setPreviews({});
       setWhole({ loading: false });
       notify(t('reports.builder.imported'), 'success');
@@ -187,11 +189,10 @@ function BuilderBody({ initial, isNew, caps, go }: { initial: ReportDefinition; 
   };
 
   const addDataset = (kind: 'query' | 'builder') => {
-    const sql = sourceList.filter(s => s.language.toLowerCase() === 'sql');
-    const base = newDataset(draft.datasets, (kind === 'builder' ? sql.filter(s => s.builder) : sql)[0]?.name ?? '');
-    const dataset: ReportDataset = kind === 'builder' && base.source.kind === 'query'
-      ? { ...base, source: { kind: 'builder', source: base.source.source, model: { from: { table: '', alias: 't0' }, columns: [] } } }
-      : base;
+    const candidates = sourceList.filter(s => (kind === 'builder' ? s.capabilities.builder : s.capabilities.query));
+    const pick = candidates.find(s => (s.language ?? '').toLowerCase() === 'sql') ?? candidates[0];
+    const base = newDataset(draft.datasets, pick?.provider ?? '', pick?.id ?? '');
+    const dataset: ReportDataset = kind === 'builder' ? { ...base, source: { provider: base.source.provider, source: base.source.source, model: { from: { table: '', alias: 't0' }, columns: [] } } } : base;
     update({ datasets: [...draft.datasets, dataset] });
   };
 
@@ -269,7 +270,7 @@ function BuilderBody({ initial, isNew, caps, go }: { initial: ReportDefinition; 
           actions={
             <div className="flex flex-wrap gap-2">
               <button type="button" className={BUTTON} onClick={() => addDataset('query')}>{t('reports.builder.addDataset')}</button>
-              <button type="button" className={BUTTON} disabled={!caps.builder} title={!caps.builder ? t('reports.dataset.noBuilder') : undefined} onClick={() => addDataset('builder')}>{t('reports.builder.addVisualDataset')}</button>
+              <button type="button" className={BUTTON} disabled={!canBuild} title={!canBuild ? t('reports.dataset.noBuilder') : undefined} onClick={() => addDataset('builder')}>{t('reports.builder.addVisualDataset')}</button>
             </div>
           }
         >
@@ -286,9 +287,11 @@ function BuilderBody({ initial, isNew, caps, go }: { initial: ReportDefinition; 
               dataset={d}
               index={i}
               draft={draft}
+              providers={providerList}
               sources={sourceList}
               builderEnabled={caps.builder}
               onChange={next => update({ datasets: draft.datasets.map((x, k) => (k === i ? next : x)) })}
+              onAddParameters={added => update({ parameters: [...draft.parameters, ...added.filter(a => !draft.parameters.some(p => p.key === a.key))] })}
               onRemove={() => update({ datasets: draft.datasets.filter((_, k) => k !== i) })}
               preview={previews[d.id]}
               onPreview={() => void previewDataset(d)}
