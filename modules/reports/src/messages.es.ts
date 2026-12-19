@@ -56,6 +56,7 @@ const es = {
   'viewer.deleteMessage': 'Se eliminan el informe, sus programaciones y su historial de ejecuciones.',
   'viewer.deleted': '«{title}» eliminado',
   'export.menu': 'Exportar',
+  'export.chart': 'Exportar gráfico',
   'export.running': 'Exportando…',
   'export.done': 'Guardado {name}',
   'export.failed': 'Falló la exportación: {message}',

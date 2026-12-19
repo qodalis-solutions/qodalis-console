@@ -56,6 +56,7 @@ const ja = {
   'viewer.deleteMessage': 'レポート、そのスケジュール、実行履歴が削除されます。',
   'viewer.deleted': '「{title}」を削除しました',
   'export.menu': 'エクスポート',
+  'export.chart': 'グラフをエクスポート',
   'export.running': 'エクスポート中…',
   'export.done': '{name} を保存しました',
   'export.failed': 'エクスポートに失敗しました: {message}',

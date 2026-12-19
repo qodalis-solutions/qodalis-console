@@ -56,6 +56,7 @@ const ro = {
   'viewer.deleteMessage': 'Raportul, programările și istoricul rulărilor sunt șterse.',
   'viewer.deleted': '„{title}” șters',
   'export.menu': 'Exportă',
+  'export.chart': 'Exportă graficul',
   'export.running': 'Se exportă…',
   'export.done': '{name} salvat',
   'export.failed': 'Exportul a eșuat: {message}',

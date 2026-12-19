@@ -56,6 +56,7 @@ const ko = {
   'viewer.deleteMessage': '리포트, 일정, 실행 기록이 삭제됩니다.',
   'viewer.deleted': '“{title}” 삭제됨',
   'export.menu': '내보내기',
+  'export.chart': '차트 내보내기',
   'export.running': '내보내는 중…',
   'export.done': '{name} 저장됨',
   'export.failed': '내보내기 실패: {message}',

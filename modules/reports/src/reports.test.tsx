@@ -265,6 +265,29 @@ describe('viewer', () => {
     await waitFor(() => expect(fake.state.notices.some(n => n.kind === 'error' && n.message.includes('timeout'))).toBe(true));
   });
 
+  it('exports a chart as SVG or PNG from the chart itself, never from the whole-report menu (the server needs the block)', async () => {
+    const r = await renderPage('/sales', { caps: { formats: [{ format: 'csv', title: 'CSV' }, { format: 'svg', title: 'SVG' }, { format: 'png', title: 'PNG' }] } });
+    await screen.findByText('Sign-ups per day');
+    const exportButtons = screen.getAllByRole('button', { name: /^Export/ });
+    // the page's menu first: no block formats
+    fireEvent.click(exportButtons[0]);
+    expect(await screen.findByRole('menuitem', { name: 'CSV' })).toBeTruthy();
+    expect(screen.queryByRole('menuitem', { name: 'SVG' })).toBeNull();
+    expect(screen.queryByRole('menuitem', { name: 'PNG' })).toBeNull();
+    fireEvent.keyDown(document.activeElement ?? document.body, { key: 'Escape' });
+    // the chart's own menu
+    const chartMenu = screen.getAllByRole('button', { name: /Export chart/ })[0];
+    fireEvent.click(chartMenu);
+    expect(screen.queryByRole('menuitem', { name: 'CSV' })).toBeNull();
+    Object.assign(URL, { createObjectURL: vi.fn(() => 'blob:x'), revokeObjectURL: vi.fn() });
+    vi.spyOn(HTMLAnchorElement.prototype, 'click').mockImplementation(() => undefined);
+    fireEvent.click(await screen.findByRole('menuitem', { name: 'SVG' }));
+    await waitFor(() => expect(r.calls.some(c => c.path.includes('/sales/export?'))).toBe(true));
+    const query = new URLSearchParams(r.calls.find(c => c.path.includes('/sales/export?'))!.path.split('?')[1]);
+    expect(query.get('format')).toBe('svg');
+    expect(query.get('block')).toBe('signups');
+  });
+
   it('has no export menu without any announced format', async () => {
     await renderPage('/sales', { caps: { formats: [] } });
     await screen.findByText('Sign-ups per day');

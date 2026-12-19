@@ -56,6 +56,7 @@ const pt = {
   'viewer.deleteMessage': 'O relatório, seus agendamentos e seu histórico de execuções são removidos.',
   'viewer.deleted': '“{title}” excluído',
   'export.menu': 'Exportar',
+  'export.chart': 'Exportar gráfico',
   'export.running': 'Exportando…',
   'export.done': '{name} salvo',
   'export.failed': 'Falha na exportação: {message}',

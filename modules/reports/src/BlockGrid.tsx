@@ -1,4 +1,4 @@
-import { useMemo } from 'react';
+import { useMemo, type ReactNode } from 'react';
 import { Chart, ErrorBoundary, ReportTable, StatBlock, type ReportColumn } from '@qodalis/console-kit';
 import type { DatasetResult, ReportBlock, ReportDefinition, ReportRun } from './api';
 import { useI18n } from './i18n';
@@ -67,13 +67,15 @@ interface Props {
   /** Blocks that can be pinned to the Overview (stat and chart) show the button with these. */
   isPinned?: (blockId: string) => boolean;
   onTogglePin?: (blockId: string) => void;
+  /** Extra actions in the header of a block (the viewer puts the chart export there); null for none. */
+  blockActions?: (block: ReportDefinition['blocks'][number]) => ReactNode;
 }
 
 /**
  * The blocks of a run on a 12-column grid (one column below `sm`). Each block has its own error boundary and shows its
  * dataset's error itself, so one failing block never takes the others down.
  */
-export default function BlockGrid({ definition, run, isPinned, onTogglePin }: Props) {
+export default function BlockGrid({ definition, run, isPinned, onTogglePin, blockActions }: Props) {
   const { t } = useI18n();
   const blocks = useMemo(() => definition.blocks, [definition.blocks]);
   return (
@@ -81,6 +83,7 @@ export default function BlockGrid({ definition, run, isPinned, onTogglePin }: Pr
       {blocks.map(block => {
         const pinnable = onTogglePin && (block.type === 'stat' || block.type === 'chart');
         const pinned = pinnable && isPinned?.(block.id);
+        const actions = blockActions?.(block);
         return (
           <section
             key={block.id}
@@ -89,14 +92,17 @@ export default function BlockGrid({ definition, run, isPinned, onTogglePin }: Pr
             aria-label={block.title ?? block.id}
             className={`min-w-0 bg-surface border border-border rounded-xl p-4 ${spanClass(block.width)}`}
           >
-            {(block.title || pinnable) && (
+            {(block.title || pinnable || actions) && (
               <div className="flex items-start justify-between gap-2 mb-3">
                 {block.title ? <h3 className="text-sm font-semibold text-heading">{block.title}</h3> : <span />}
+                <div className="flex items-center gap-2 shrink-0">
+                {actions}
                 {pinnable && (
                   <button type="button" aria-pressed={!!pinned} onClick={() => onTogglePin(block.id)} className={`${BUTTON} shrink-0`} title={t('reports.pin.hint')}>
                     {pinned ? t('reports.pin.unpin') : t('reports.pin.pin')}
                   </button>
                 )}
+                </div>
               </div>
             )}
             <ErrorBoundary label={block.title ?? block.id} resetKeys={[run]}>
