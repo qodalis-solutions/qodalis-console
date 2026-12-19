@@ -56,6 +56,7 @@ const zh = {
   'viewer.deleteMessage': '将删除该报表、其计划和运行记录。',
   'viewer.deleted': '已删除“{title}”',
   'export.menu': '导出',
+  'export.chart': '导出图表',
   'export.running': '导出中…',
   'export.done': '已保存 {name}',
   'export.failed': '导出失败：{message}',

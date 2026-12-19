@@ -319,6 +319,9 @@ export function fileNameOf(header: string | null | undefined, fallback: string):
   return plain ? plain[1].trim() : fallback;
 }
 
+/** Formats of one chart block (the server needs `block=`); every other format exports the whole report. */
+export const BLOCK_FORMATS: readonly string[] = ['svg', 'png'];
+
 export function exportQuery(format: string, params: Record<string, unknown>, timeZone: string, extra: { dataset?: string; block?: string } = {}): string {
   const query = new URLSearchParams({ format, params: JSON.stringify(params), timeZone });
   if (extra.dataset) query.set('dataset', extra.dataset);

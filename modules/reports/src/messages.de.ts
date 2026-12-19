@@ -56,6 +56,7 @@ const de = {
   'viewer.deleteMessage': 'Der Bericht, seine Zeitpläne und sein Laufverlauf werden entfernt.',
   'viewer.deleted': '„{title}“ gelöscht',
   'export.menu': 'Exportieren',
+  'export.chart': 'Diagramm exportieren',
   'export.running': 'Wird exportiert…',
   'export.done': '{name} gespeichert',
   'export.failed': 'Export fehlgeschlagen: {message}',

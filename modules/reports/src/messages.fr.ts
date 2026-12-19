@@ -56,6 +56,7 @@ const fr = {
   'viewer.deleteMessage': 'Le rapport, ses planifications et son historique d\'exécutions sont supprimés.',
   'viewer.deleted': '« {title} » supprimé',
   'export.menu': 'Exporter',
+  'export.chart': 'Exporter le graphique',
   'export.running': 'Export…',
   'export.done': '{name} enregistré',
   'export.failed': 'Échec de l\'export : {message}',

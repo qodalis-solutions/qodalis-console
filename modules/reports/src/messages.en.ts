@@ -56,6 +56,7 @@ const en = {
   'viewer.deleteMessage': 'The report, its schedules and its run history are removed.',
   'viewer.deleted': 'Deleted “{title}”',
   'export.menu': 'Export',
+  'export.chart': 'Export chart',
   'export.running': 'Exporting…',
   'export.done': 'Saved {name}',
   'export.failed': 'Export failed: {message}',

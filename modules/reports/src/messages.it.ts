@@ -56,6 +56,7 @@ const it = {
   'viewer.deleteMessage': 'Il report, le sue pianificazioni e la cronologia delle esecuzioni vengono rimossi.',
   'viewer.deleted': '“{title}” eliminato',
   'export.menu': 'Esporta',
+  'export.chart': 'Esporta grafico',
   'export.running': 'Esportazione…',
   'export.done': '{name} salvato',
   'export.failed': 'Esportazione non riuscita: {message}',

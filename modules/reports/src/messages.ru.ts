@@ -56,6 +56,7 @@ const ru = {
   'viewer.deleteMessage': 'Отчёт, его расписания и история запусков будут удалены.',
   'viewer.deleted': '«{title}» удалён',
   'export.menu': 'Экспорт',
+  'export.chart': 'Экспорт графика',
   'export.running': 'Экспорт…',
   'export.done': 'Сохранён {name}',
   'export.failed': 'Не удалось экспортировать: {message}',
