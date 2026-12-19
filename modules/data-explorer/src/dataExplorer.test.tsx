@@ -109,6 +109,7 @@ async function renderPage() {
 }
 
 beforeEach(() => {
+  localStorage.clear();
   tables = [table('users')];
   oldSchema = false;
   editorProps.length = 0;
@@ -154,52 +155,172 @@ describe('data explorer page', () => {
     expect(queries).toEqual(["SELECT name FROM sqlite_master WHERE type='table';"]);
   });
 
-  it('shows the dialect of a source and sends typed parameters of the panel', async () => {
+  const OK = () => json({ success: true, source: 'demo-sqlite', executionTime: 1, columns: ['n'], rows: [[1]], rowCount: 1, truncated: false, error: null });
+  const runButton = () => screen.getByRole('button', { name: 'Run' }) as HTMLButtonElement;
+  const names = () => screen.getAllByLabelText('Name').map(el => (el as HTMLInputElement).value);
+  /** What each row's Type select shows. */
+  const typesShown = () => screen.getAllByRole('combobox', { name: 'Type' }).map(el => el.closest('[data-select-root]')?.querySelector('[data-select-value]')?.textContent ?? '');
+  /** Opens the list of the Value chips select, adds the typed items (free values), closes it. */
+  async function addItems(...items: string[]) {
+    const trigger = screen.getAllByRole('combobox', { name: 'Value' }).find(el => el.getAttribute('aria-haspopup') === 'listbox')!;
+    if (trigger.getAttribute('aria-expanded') !== 'true') fireEvent.click(trigger);
+    for (const item of items) {
+      fireEvent.change(document.querySelector('input[aria-autocomplete="list"]')!, { target: { value: item } });
+      fireEvent.click(screen.getByRole('option', { name: /Add/ }));
+      await act(async () => {});
+    }
+    fireEvent.keyDown(document.activeElement ?? trigger, { key: 'Escape' });
+    await act(async () => {});
+  }
+  async function openParameters(query: string) {
+    fireEvent.change(await screen.findByLabelText('Query'), { target: { value: query } });
+    fireEvent.click(screen.getByRole('button', { name: /Parameters/ }));
+  }
+
+  it('shows the dialect of a source and sends each parameter typed as the panel says', async () => {
     const bodies: { query: string; parameters?: Record<string, unknown> }[] = [];
-    server(body => {
-      bodies.push(body);
-      return json({ success: true, source: body.source, executionTime: 1, columns: ['n'], rows: [[1]], rowCount: 1, truncated: false, error: null });
-    });
+    server(body => { bodies.push(body); return OK(); });
     await renderPage();
     const nav = await screen.findByRole('navigation', { name: 'Sources' });
     expect(within(nav).getByText('sqlite')).toBeTruthy();
 
-    fireEvent.change(await screen.findByLabelText('Query'), { target: { value: 'SELECT * FROM t WHERE a = @n AND b IN (@ids) AND c = @flag AND d = @name AND e = @n' } });
-    const toggle = screen.getByRole('button', { name: /Parameters/ });
-    expect(toggle.getAttribute('aria-expanded')).toBe('false');
-    fireEvent.click(toggle);
-    // A row for every @name of the query, once
-    const names = () => screen.getAllByLabelText('Name').map(el => (el as HTMLInputElement).value);
-    expect(names()).toEqual(['n', 'ids', 'flag', 'name']);
-    const values = screen.getAllByLabelText('Value');
-    fireEvent.change(values[0], { target: { value: '42' } });
-    fireEvent.change(values[1], { target: { value: '[1,2]' } });
-    fireEvent.change(values[2], { target: { value: 'true' } });
-    fireEvent.change(values[3], { target: { value: 'abc' } });
+    // names guessed once: text, integer (_id), boolean (is_), date and time (_at)
+    await openParameters('SELECT * FROM t WHERE a = @name AND b = @user_id AND c = @is_on AND d = @created_at AND e IN (@ids) AND f = @name AND g = @x AND h = @y');
+    expect(names()).toEqual(['name', 'user_id', 'is_on', 'created_at', 'ids', 'x', 'y']);
+    expect(typesShown()).toEqual(['Text', 'Integer', 'Boolean', 'Date and time', 'Text', 'Text', 'Text']);
+
+    const values = () => screen.getAllByLabelText('Value');
+    fireEvent.change(values()[0], { target: { value: 'abc' } });
+    fireEvent.change(values()[1], { target: { value: '42' } });
+    fireEvent.click(screen.getByRole('switch', { name: 'Value' }));
+    fireEvent.change(screen.getByLabelText('Value', { selector: 'input[type="datetime-local"]' }), { target: { value: '2026-01-31T23:00' } });
+    expect(screen.getByText(/Time zone: /)).toBeTruthy();
+
+    // the list: change its type, then its items and the item type
+    const types = screen.getAllByRole('combobox', { name: 'Type' });
+    fireEvent.click(types[4]);
+    fireEvent.click(screen.getByRole('option', { name: 'List' }));
+    await act(async () => {});
+    fireEvent.click(screen.getAllByRole('combobox', { name: 'Item type' })[0]);
+    fireEvent.click(screen.getByRole('option', { name: 'Integer' }));
+    await act(async () => {});
+    await addItems('7', '8');
+
+    // x: null (no input), y: number
+    fireEvent.click(screen.getAllByRole('combobox', { name: 'Type' })[5]);
+    fireEvent.click(screen.getByRole('option', { name: 'Null' }));
+    await act(async () => {});
+    fireEvent.click(screen.getAllByRole('combobox', { name: 'Type' })[6]);
+    fireEvent.click(screen.getByRole('option', { name: 'Number' }));
+    await act(async () => {});
+    fireEvent.change(screen.getAllByLabelText('Value').at(-1)!, { target: { value: '1.5' } });
+
     // The editor completes @names from the rows
-    expect(editorProps[editorProps.length - 1].parameters).toEqual(['n', 'ids', 'flag', 'name']);
-    fireEvent.click(screen.getByRole('button', { name: 'Run' }));
+    expect(editorProps[editorProps.length - 1].parameters).toEqual(['name', 'user_id', 'is_on', 'created_at', 'ids', 'x', 'y']);
+    expect(runButton().disabled).toBe(false);
+    fireEvent.click(runButton());
     await screen.findByText('1 row');
-    expect(bodies[0].parameters).toEqual({ n: 42, ids: [1, 2], flag: true, name: 'abc' });
+    expect(bodies[0].parameters).toEqual({
+      name: 'abc', user_id: 42, is_on: true, created_at: new Date(2026, 0, 31, 23, 0).toISOString(), ids: [7, 8], x: null, y: 1.5,
+    });
+    expect(bodies[0].parameters!.created_at).toMatch(/^2026-.*Z$/);
 
     // Remove a row, add one by hand
-    fireEvent.click(screen.getByRole('button', { name: 'Remove parameter flag' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Remove parameter is_on' }));
     fireEvent.click(screen.getByRole('button', { name: 'Add parameter' }));
     const added = screen.getAllByLabelText('Name');
     fireEvent.change(added[added.length - 1], { target: { value: 'extra' } });
-    fireEvent.change(screen.getAllByLabelText('Value')[3], { target: { value: '1.5' } });
-    fireEvent.click(screen.getByRole('button', { name: 'Run' }));
+    fireEvent.change(screen.getAllByLabelText('Value').at(-1)!, { target: { value: 'hi' } });
+    fireEvent.click(runButton());
     await waitFor(() => expect(bodies).toHaveLength(2));
-    expect(bodies[1].parameters).toEqual({ n: 42, ids: [1, 2], name: 'abc', extra: 1.5 });
+    expect(bodies[1].parameters).toMatchObject({ name: 'abc', user_id: 42, extra: 'hi' });
+    expect(bodies[1].parameters).not.toHaveProperty('is_on');
+  });
+
+  it('sends a date as YYYY-MM-DD and a text that looks like a number as text', async () => {
+    const bodies: { parameters?: Record<string, unknown> }[] = [];
+    server(body => { bodies.push(body); return OK(); });
+    await renderPage();
+    await openParameters('SELECT @d, @t');
+    fireEvent.click(screen.getAllByRole('combobox', { name: 'Type' })[0]);
+    fireEvent.click(screen.getByRole('option', { name: 'Date' }));
+    await act(async () => {});
+    fireEvent.change(screen.getAllByLabelText('Value')[0], { target: { value: '2026-01-31' } });
+    fireEvent.change(screen.getAllByLabelText('Value')[1], { target: { value: '42' } });
+    fireEvent.click(runButton());
+    await screen.findByText('1 row');
+    expect(bodies[0].parameters).toEqual({ d: '2026-01-31', t: '42' });
+  });
+
+  it('shows an invalid value on its row and disables Run until it is fixed (integers reject decimals)', async () => {
+    const bodies: unknown[] = [];
+    server(body => { bodies.push(body); return OK(); });
+    await renderPage();
+    await openParameters('SELECT @limit');
+    expect(typesShown()).toEqual(['Integer']);
+    // empty: required
+    expect(runButton().disabled).toBe(true);
+    expect(screen.getByRole('alert').textContent).toBe('A value is required');
+    expect(runButton().title).toBe('Fix: limit');
+    fireEvent.change(screen.getByLabelText('Value'), { target: { value: '1.5' } });
+    const field = screen.getByLabelText('Value');
+    expect(field.getAttribute('aria-invalid')).toBe('true');
+    expect(screen.getByRole('alert').textContent).toBe('Not a whole number');
+    expect(field.getAttribute('aria-describedby')).toBe(screen.getByRole('alert').id);
+    expect(runButton().disabled).toBe(true);
+    fireEvent.change(field, { target: { value: '15' } });
+    expect(screen.queryByRole('alert')).toBeNull();
+    expect(runButton().disabled).toBe(false);
+    // a list with an item the item type rejects
+    fireEvent.click(screen.getByRole('combobox', { name: 'Type' }));
+    fireEvent.click(screen.getByRole('option', { name: 'List' }));
+    await act(async () => {});
+    fireEvent.click(screen.getByRole('combobox', { name: 'Item type' }));
+    fireEvent.click(screen.getByRole('option', { name: 'Number' }));
+    await act(async () => {});
+    await addItems('abc');
+    expect(screen.getByRole('alert').textContent).toBe('Invalid item: abc');
+    expect(runButton().disabled).toBe(true);
+    expect(bodies).toHaveLength(0);
+  });
+
+  it('keeps the types and values per source and query text for the next run', async () => {
+    const bodies: { parameters?: Record<string, unknown> }[] = [];
+    server(body => { bodies.push(body); return OK(); });
+    await renderPage();
+    const query = 'SELECT * FROM t WHERE a = @limit AND b = @who';
+    await openParameters(query);
+    fireEvent.change(screen.getAllByLabelText('Value')[0], { target: { value: '10' } });
+    fireEvent.click(screen.getAllByRole('combobox', { name: 'Type' })[1]);
+    fireEvent.click(screen.getByRole('option', { name: 'Number' }));
+    await act(async () => {});
+    fireEvent.change(screen.getAllByLabelText('Value')[1], { target: { value: '2.5' } });
+    fireEvent.click(runButton());
+    await screen.findByText('1 row');
+    expect(JSON.parse(localStorage.getItem('qodalis-console.data-explorer.parameters')!)).toBeTruthy();
+
+    // A new page (a reload) with the same query gets them back; another query text does not
+    document.body.innerHTML = '';
+    act(() => { if (typeof unmount === 'function') unmount(); });
+    host.remove();
+    host = document.createElement('div');
+    document.body.appendChild(host);
+    await renderPage();
+    await openParameters(query);
+    expect(names()).toEqual(['limit', 'who']);
+    expect(typesShown()).toEqual(['Integer', 'Number']);
+    expect((screen.getAllByLabelText('Value')[0] as HTMLInputElement).value).toBe('10');
+    expect((screen.getAllByLabelText('Value')[1] as HTMLInputElement).value).toBe('2.5');
+    fireEvent.change(screen.getByLabelText('Query'), { target: { value: 'SELECT @other' } });
+    expect(typesShown()).toEqual(['Text']);
   });
 
   it('does not leave a row for every half-typed name (@m, @mi on the way to @min)', async () => {
-    server(body => json({ success: true, source: body.source, executionTime: 1, columns: ['n'], rows: [[1]], rowCount: 1, truncated: false, error: null }));
+    server(() => OK());
     await renderPage();
     const query = await screen.findByLabelText('Query');
     for (const text of ['SELECT * FROM t WHERE a >= @m', 'SELECT * FROM t WHERE a >= @mi', 'SELECT * FROM t WHERE a >= @min']) fireEvent.change(query, { target: { value: text } });
     fireEvent.click(screen.getByRole('button', { name: /Parameters/ }));
-    const names = () => screen.getAllByLabelText('Name').map(el => (el as HTMLInputElement).value);
     expect(names()).toEqual(['min']);
     // a value typed for it makes the row the reader's: it stays when the query changes
     fireEvent.change(screen.getAllByLabelText('Value')[0], { target: { value: '5' } });

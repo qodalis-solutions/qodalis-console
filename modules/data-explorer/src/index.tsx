@@ -1,17 +1,20 @@
 import './styles.css';
-import { useEffect, useMemo, useState, type KeyboardEvent, type ReactNode } from 'react';
+import { useEffect, useId, useMemo, useState, type KeyboardEvent, type ReactNode } from 'react';
 import {
   SearchBox,
-  Badge, ErrorBoundary, ErrorState, PageHeader, Pagination, Select, Skeleton, SkeletonGroup, SkeletonList, Spinner, defineExtension, pageSlice,
+  Badge, ErrorBoundary, MultiSelect, ErrorState, PageHeader, Pagination, Select, Skeleton, SkeletonGroup, SkeletonList, Spinner, defineExtension, pageSlice,
   SqlEditor, detectSqlDialect, toCompletionSchema, type SqlDialectName,
-  useAsync, useClampPage, useConsole, useQueryPaging, useQueryParams, serverPluginMarketplaceHref, useTranslations,
+  useAsync, useClampPage, useConsole, useKitText, useQueryPaging, useQueryParams, serverPluginMarketplaceHref, useTranslations,
 } from '@qodalis/console-kit';
 import {
   executeDataExplorerQuery, getDataExplorerSchema, getDataExplorerSchemaPage, getDataExplorerSources,
   type DataExplorerResult, type DataExplorerSchema, type DataExplorerSource, type QueryOutcome,
 } from './api';
 import { messages } from './messages';
-import { buildParameters, queryParameterNames, withDetectedNames, type ParameterRow } from './parameters';
+import {
+  ITEM_TYPES, PARAMETER_TYPES, buildParameters, loadParameters, parameterProblems, queryParameterNames, saveParameters, withDetectedNames,
+  type ParameterRow, type ParameterType,
+} from './parameters';
 import { tableQuery, toResultTable } from './resultTable';
 import { SERVER_PLUGIN } from './serverPlugin';
 
@@ -42,15 +45,116 @@ function SourceBadges({ source }: { source: DataExplorerSource }) {
   );
 }
 
+/** The reader's time zone as shown next to a date-and-time value ("Europe/Bucharest"). */
+const localZone = () => {
+  try {
+    return Intl.DateTimeFormat().resolvedOptions().timeZone || 'UTC';
+  } catch {
+    return 'UTC';
+  }
+};
+
+/** The value control of a row, fitting its type (a text field, a number field, a Yes/No toggle, a date input, chips for a list; none for null). */
+function ParameterValue({ row, invalid, errorId, onChange }: { row: ParameterRow; invalid: boolean; errorId: string | undefined; onChange: (patch: Partial<ParameterRow>) => void }) {
+  const { t } = useI18n();
+  const label = t('dataExplorer.parameterValue');
+  const aria = { 'aria-invalid': invalid || undefined, 'aria-describedby': invalid ? errorId : undefined } as const;
+  const input = `w-full min-w-[8rem] px-2 py-1 text-xs font-mono bg-control border border-border rounded-lg text-text placeholder:text-subtle focus:outline-none focus:border-primary/50 aria-[invalid=true]:border-error/60`;
+  switch (row.type) {
+    case 'boolean': {
+      const on = row.value === 'true';
+      return (
+        <button
+          type="button"
+          role="switch"
+          aria-checked={on}
+          aria-label={label}
+          onClick={() => onChange({ value: on ? 'false' : 'true' })}
+          className={`${BUTTON} min-w-[4rem] ${on ? 'ring-1 ring-primary/50' : ''}`}
+        >
+          {on ? t('dataExplorer.yes') : t('dataExplorer.no')}
+        </button>
+      );
+    }
+    case 'null':
+      return <span className="text-xs text-subtle italic">{t('dataExplorer.nullHint')}</span>;
+    case 'list':
+      return (
+        <div className="flex flex-wrap items-center gap-2 flex-1 min-w-[12rem]">
+          <MultiSelect
+            label={label}
+            size="sm"
+            width="full"
+            className="flex-1 min-w-[10rem]"
+            options={(row.items ?? []).map(item => ({ value: item, label: item }))}
+            value={row.items ?? []}
+            onChange={items => onChange({ items })}
+            searchable
+            onCreate={text => (text.trim() ? text.trim() : undefined)}
+            placeholder={t('dataExplorer.listPlaceholder')}
+            invalid={invalid}
+            aria-invalid={invalid || undefined}
+            aria-describedby={invalid ? errorId : undefined}
+          />
+          <Select
+            label={t('dataExplorer.parameterItemType')}
+            size="sm"
+            width="auto"
+            options={ITEM_TYPES.map(type => ({ value: type, label: t(`dataExplorer.ptype_${type}`) }))}
+            value={row.itemType ?? 'text'}
+            onChange={itemType => onChange({ itemType })}
+          />
+        </div>
+      );
+    case 'date':
+      return <input type="date" aria-label={label} value={row.value} onChange={e => onChange({ value: e.target.value })} className={input} {...aria} />;
+    case 'datetime':
+      return (
+        <span className="flex items-center gap-2 flex-1 min-w-[12rem]">
+          <input type="datetime-local" step={1} aria-label={label} value={row.value} onChange={e => onChange({ value: e.target.value })} className={input} {...aria} />
+          <span className="shrink-0 text-[10px] text-subtle">{t('dataExplorer.timeZone', { zone: localZone() })}</span>
+        </span>
+      );
+    case 'number':
+    case 'integer':
+      return (
+        <input
+          type="text"
+          inputMode={row.type === 'integer' ? 'numeric' : 'decimal'}
+          aria-label={label}
+          placeholder={label}
+          value={row.value}
+          onChange={e => onChange({ value: e.target.value })}
+          className={input}
+          {...aria}
+        />
+      );
+    default:
+      return <input aria-label={label} placeholder={label} value={row.value} onChange={e => onChange({ value: e.target.value })} className={input} {...aria} />;
+  }
+}
+
 /**
- * The collapsible "Parameters" panel of a SQL source: name/value rows for the `@name` placeholders of the query (rows
- * for names found in the query are added by the page). Values are typed as text; see `parseParameterValue`.
+ * The collapsible "Parameters" panel of a SQL source: a row per `@name` placeholder of the query (rows for names found
+ * in the query are added by the page) with the name, a type and a value fitting the type; see `typedParameterValue`.
  */
 function ParametersPanel({ rows, onChange }: { rows: ParameterRow[]; onChange: (rows: ParameterRow[]) => void }) {
   const { t } = useI18n();
   const [open, setOpen] = useState(false);
+  const baseId = useId();
   const set = rows.filter(r => r.name.trim()).length;
+  const problems = parameterProblems(rows);
   const update = (index: number, patch: Partial<ParameterRow>) => onChange(rows.map((row, i) => (i === index ? { ...row, ...patch, auto: false } : row)));
+  const changeType = (index: number, type: ParameterType) => {
+    const row = rows[index];
+    const keep = ['text', 'number', 'integer'].includes(row.type) && ['text', 'number', 'integer'].includes(type);
+    update(index, {
+      type,
+      value: type === 'boolean' ? 'false' : keep ? row.value : '',
+      items: type === 'list' ? row.items ?? [] : row.items,
+      itemType: type === 'list' ? row.itemType ?? 'text' : row.itemType,
+    });
+  };
   const input = 'w-full px-2 py-1 text-xs font-mono bg-control border border-border rounded-lg text-text placeholder:text-subtle focus:outline-none focus:border-primary/50';
   return (
     <div className="border border-border/75 rounded-lg">
@@ -63,25 +167,45 @@ function ParametersPanel({ rows, onChange }: { rows: ParameterRow[]; onChange: (
         <span aria-hidden>{open ? '▾' : '▸'}</span>
         <span className="font-medium">{t('dataExplorer.parameters')}</span>
         {set > 0 && <span className="text-subtle">{t('dataExplorer.parametersSet', { count: set })}</span>}
+        {problems.length > 0 && <span className="text-error">!</span>}
       </button>
       {open && (
         <div className="px-3 pb-3 space-y-2">
           <p className="text-xs text-subtle">{t('dataExplorer.parametersHint')}</p>
-          {rows.map((row, i) => (
-            <div key={i} className="flex items-center gap-2">
-              <input aria-label={t('dataExplorer.parameterName')} placeholder={t('dataExplorer.parameterName')} value={row.name} onChange={e => update(i, { name: e.target.value })} className={`${input} sm:max-w-[10rem]`} />
-              <input aria-label={t('dataExplorer.parameterValue')} placeholder={t('dataExplorer.parameterValue')} value={row.value} onChange={e => update(i, { value: e.target.value })} className={input} />
-              <button
-                type="button"
-                aria-label={t('dataExplorer.removeParameter', { name: row.name || String(i + 1) })}
-                onClick={() => onChange(rows.filter((_, j) => j !== i))}
-                className="shrink-0 px-2 py-1 text-xs text-muted hover:text-text rounded-lg focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/50"
-              >
-                ✕
-              </button>
-            </div>
-          ))}
-          <button type="button" onClick={() => onChange([...rows, { name: '', value: '' }])} className={BUTTON}>{t('dataExplorer.addParameter')}</button>
+          {rows.map((row, i) => {
+            const problem = problems.find(p => p.index === i);
+            const errorId = `${baseId}-${i}-error`;
+            return (
+              <div key={i} className="space-y-1">
+                <div className="flex flex-wrap items-center gap-2">
+                  <input aria-label={t('dataExplorer.parameterName')} placeholder={t('dataExplorer.parameterName')} value={row.name} onChange={e => update(i, { name: e.target.value })} className={`${input} sm:max-w-[10rem]`} />
+                  <Select
+                    label={t('dataExplorer.parameterType')}
+                    size="sm"
+                    width="auto"
+                    options={PARAMETER_TYPES.map(type => ({ value: type, label: t(`dataExplorer.ptype_${type}`) }))}
+                    value={row.type}
+                    onChange={type => changeType(i, type)}
+                  />
+                  <ParameterValue row={row} invalid={!!problem} errorId={problem ? errorId : undefined} onChange={patch => update(i, patch)} />
+                  <button
+                    type="button"
+                    aria-label={t('dataExplorer.removeParameter', { name: row.name || String(i + 1) })}
+                    onClick={() => onChange(rows.filter((_, j) => j !== i))}
+                    className="shrink-0 px-2 py-1 text-xs text-muted hover:text-text rounded-lg focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/50"
+                  >
+                    ✕
+                  </button>
+                </div>
+                {problem && (
+                  <p id={errorId} role="alert" className="text-xs text-error break-words">
+                    {t(`dataExplorer.${problem.problem}`, { item: problem.item ?? '' })}
+                  </p>
+                )}
+              </div>
+            );
+          })}
+          <button type="button" onClick={() => onChange([...rows, { name: '', type: 'text', value: '' }])} className={BUTTON}>{t('dataExplorer.addParameter')}</button>
         </div>
       )}
     </div>
@@ -306,6 +430,9 @@ function DataExplorerPage() {
   const isSql = selected?.language.toLowerCase() === 'sql';
   const dialect: SqlDialectName = selected && isSql ? detectSqlDialect(selected) : 'standard';
   const parameterRows = selected ? parameters[selected.name] ?? [] : [];
+  const { t: kitT } = useKitText();
+  const parameterProblemNames = isSql ? parameterProblems(parameterRows).map(p => parameterRows[p.index].name.trim() || String(p.index + 1)) : [];
+  const runBlocked = parameterProblemNames.length > 0 ? kitT('formFixFields', { fields: parameterProblemNames.join(', ') }) : '';
   const loadedSchema = schema?.status === 'loaded' ? schema.schema : null;
   const completionSchema = useMemo(() => toCompletionSchema(loadedSchema, dialect), [loadedSchema, dialect]);
 
@@ -342,15 +469,17 @@ function DataExplorerPage() {
     const source = selected.name;
     setParameters(prev => {
       const before = prev[source] ?? [];
-      const next = withDetectedNames(before, detected ? detected.split(',') : []);
+      const saved = loadParameters(source, query);
+      const next = withDetectedNames(before, detected ? detected.split(',') : [], name => saved?.find(r => r.name === name));
       return JSON.stringify(next) === JSON.stringify(before) ? prev : { ...prev, [source]: next };
     });
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [selected?.name, detected]);
 
   async function run() {
-    if (!selected || !query.trim() || running) return;
+    if (!selected || !query.trim() || running || runBlocked) return;
     const source = selected.name;
+    if (isSql) saveParameters(source, query, parameterRows);
     setRunning(source);
     try {
       const result = await executeDataExplorerQuery(fetch, source, query, isSql ? buildParameters(parameterRows) : undefined);
@@ -469,11 +598,12 @@ function DataExplorerPage() {
                 </div>
                 {isSql && <ParametersPanel rows={parameterRows} onChange={rows => setParameters(prev => ({ ...prev, [selected.name]: rows }))} />}
                 <div className="flex flex-wrap items-center gap-3">
-                  <button type="button" onClick={() => void run()} disabled={!query.trim() || running !== null} className={PRIMARY_BUTTON}>
+                  <button type="button" onClick={() => void run()} disabled={!query.trim() || running !== null || !!runBlocked} title={runBlocked || undefined} aria-describedby={runBlocked ? 'data-explorer-run-reason' : undefined} className={PRIMARY_BUTTON}>
                     {running === selected.name
                       ? <span className="inline-flex items-center gap-1.5"><Spinner size={12} />{t('dataExplorer.running')}</span>
                       : t('dataExplorer.run')}
                   </button>
+                  {runBlocked && <span id="data-explorer-run-reason" className="text-xs text-error">{runBlocked}</span>}
                   <span className="text-xs text-subtle">{t('dataExplorer.runHint')}</span>
                 </div>
               </div>
