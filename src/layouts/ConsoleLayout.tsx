@@ -1,4 +1,4 @@
-import { useRef, useState } from 'react';
+import { lazy, Suspense, useRef, useState, type CSSProperties } from 'react';
 import { Outlet, useLocation } from 'react-router';
 import Sidebar from '../components/Sidebar';
 import NavDrawer from '../components/NavDrawer';
@@ -6,6 +6,9 @@ import ErrorBoundary from '../components/ErrorBoundary';
 import CommandPalette from '../components/CommandPalette';
 import AppLogo from '../components/AppLogo';
 import AccountMenu from '../components/AccountMenu';
+import type { PanelReserve } from '../components/cliPanelPrefs';
+import CliPanelBoundary from '../components/CliPanelBoundary';
+import { useShowCliPanel } from '../components/useCanUseCliPanel';
 import RestartBanner from '../components/RestartBanner';
 import { RestartProvider, useRestart } from '../context/RestartContext';
 import { NotificationsProvider } from '../context/NotificationsContext';
@@ -16,6 +19,9 @@ import { useVisibleNavItems } from '../hooks/useVisibleNavItems';
 import { useAppName } from '../hooks/useAppName';
 import { DESKTOP_NAV_QUERY, useMediaQuery } from '../hooks/useMediaQuery';
 import { useI18n } from '../i18n';
+
+// The CLI (xterm.js and the engine) is a chunk of its own, loaded on the first page that shows the panel
+const ConsoleCliPanel = lazy(() => import('../components/ConsoleCliPanel'));
 
 /**
  * The layout with the server's restarts (the banner, the confirmation and the overlay while it restarts) and its
@@ -48,10 +54,17 @@ function Layout() {
   const menuOpen = !desktop && openedOn === location.pathname;
   const closeMenu = () => setOpenedOn(null);
   // A page the user may not open (a direct visit) still has its title
+  // The CLI panel (hidden to its tab at first) on every page but the Terminal page, which has its own terminal
+  const showPanel = useShowCliPanel(location.pathname);
+  const [reserve, setReserve] = useState<PanelReserve>({ side: 'bottom', px: 0 });
+  // The panel is fixed to an edge: the page leaves that much room so it never covers content
+  const reserveStyle: CSSProperties | undefined = showPanel && reserve.px > 0
+    ? { [`padding${reserve.side[0].toUpperCase()}${reserve.side.slice(1)}`]: reserve.px }
+    : undefined;
   const page = navItemFor(location.pathname, useVisibleNavItems({ includeHidden: true })) ?? navItemFor(location.pathname, navItems);
 
   return (
-    <div className="flex min-h-screen">
+    <div className="flex min-h-screen" style={reserveStyle}>
       {desktop && <Sidebar />}
       <div className="flex-1 min-w-0 flex flex-col">
         {!desktop && (
@@ -100,6 +113,11 @@ function Layout() {
       </div>
       {!desktop && <NavDrawer open={menuOpen} onClose={closeMenu} returnFocusTo={menuButton} />}
       <CommandPalette />
+      {showPanel && (
+        <CliPanelBoundary>
+          <Suspense fallback={null}><ConsoleCliPanel onReserve={setReserve} /></Suspense>
+        </CliPanelBoundary>
+      )}
     </div>
   );
 }
