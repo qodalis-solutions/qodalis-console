@@ -1,12 +1,17 @@
 import { describe, expect, it } from 'vitest';
 import { jobActions } from './jobActions';
 
-const job = (status: string, extra: { currentExecutionId?: string | null; actions?: string[] | null } = {}) => ({ status, ...extra });
+const job = (status: string, extra: { currentExecutionId?: string | null; activeRuns?: number | null; actions?: string[] | null } = {}) => ({ status, ...extra });
 
 describe('jobActions', () => {
   it('offers trigger, pause and stop for an active or scheduled job', () => {
     expect(jobActions(job('active'))).toEqual(['trigger', 'pause', 'stop']);
     expect(jobActions(job('scheduled'))).toEqual(['trigger', 'pause', 'stop']);
+  });
+
+  it('adds cancel for a job holding a run slot without an execution id (between retries)', () => {
+    expect(jobActions(job('active', { activeRuns: 1 }))).toEqual(['cancel', 'trigger', 'pause', 'stop']);
+    expect(jobActions(job('active', { activeRuns: 0 }))).toEqual(['trigger', 'pause', 'stop']);
   });
 
   it('offers resume instead of pause for a paused job', () => {

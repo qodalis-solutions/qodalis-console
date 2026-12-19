@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 import type { JobDto } from './types';
 import {
   bucketRuns, countByStatus, filterJobs, insightsFromRuns, insightsFromStats, jobGroups, jobTags, outcomeOf, percentile, rangeSince,
-  runningCount, runningSummary,
+  isJobBusy, runningCount, runningSummary,
   rangeUntil, runStats, runsByJob, shortDuration,
 } from './jobInsights';
 
@@ -173,6 +173,28 @@ describe('runningSummary', () => {
   it('counts the current run when a server sends no list', () => {
     expect(runningCount({ currentExecutionId: 'a' })).toBe(1);
     expect(runningCount({ runningExecutionIds: ['a', 'b'], currentExecutionId: 'b' })).toBe(2);
+  });
+});
+
+describe('activeRuns', () => {
+  it('counts a job holding a slot without an execution id as busy and running once', () => {
+    const between = { status: 'active', runningExecutionIds: [], activeRuns: 1 };
+    expect(isJobBusy(between)).toBe(true);
+    expect(runningCount(between)).toBe(1);
+    expect(runningSummary({ ...between, maxConcurrentRuns: 1 })).toBeNull();
+    expect(runningSummary({ ...between, maxConcurrentRuns: 3 }))
+      .toEqual({ key: 'jobs.runningOf', params: { running: 1, max: 3 } });
+    expect(filterJobs([job({ runningExecutionIds: [], activeRuns: 1 }), job({ id: 'idle' })], { search: '', status: 'running', group: '' }).map(j => j.id))
+      .toEqual(['fetch-rates']);
+  });
+
+  it('behaves as before without activeRuns, or with zero', () => {
+    expect(isJobBusy({ status: 'active' })).toBe(false);
+    expect(isJobBusy({ status: 'active', activeRuns: 0 })).toBe(false);
+    expect(isJobBusy({ status: 'active', activeRuns: null, currentExecutionId: 'a' })).toBe(true);
+    expect(runningCount({})).toBe(0);
+    expect(runningCount({ runningExecutionIds: ['a', 'b'], activeRuns: 1 })).toBe(2);
+    expect(runningCount({ runningExecutionIds: ['a'], activeRuns: 2 })).toBe(2);
   });
 });
 

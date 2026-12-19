@@ -8,7 +8,7 @@ import type { JobExecutionDto } from './types';
 import { formatProperties } from './api';
 import { useI18n } from './i18n';
 import { JOB_OVERLAP_POLICIES, JOB_STATUSES, JOB_TRIGGER_TYPES } from './messages';
-import { OUTCOMES, OUTCOME_COLORS, outcomeOf, runStats, runningSummary, shortDuration } from './jobInsights';
+import { OUTCOMES, OUTCOME_COLORS, isJobBusy, outcomeOf, runStats, runningSummary, shortDuration } from './jobInsights';
 import JobTags from './JobTags';
 import JobActionGroup from './JobActionGroup';
 import type { JobAction } from './jobActions';
@@ -129,7 +129,7 @@ export default function JobDetail() {
     if (linkedRun) setParams(prev => { const next = new URLSearchParams(prev); next.delete('run'); return next; }, { replace: true });
   };
   const canDeleteRuns = offers(job, 'delete-runs');
-  const running = !!job && (job.status === 'running' || !!job.currentExecutionId);
+  const running = !!job && isJobBusy(job);
 
   function handleAction(action: JobAction) {
     if (action !== 'cancel') {
