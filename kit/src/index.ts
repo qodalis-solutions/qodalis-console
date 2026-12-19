@@ -87,7 +87,7 @@ export type { ModalProps, ModalSize } from './components/Modal';
 export { default as MonoPanel } from './components/MonoPanel';
 export { default as PageHeader } from './components/PageHeader';
 export { Select, MultiSelect } from './components/Select';
-export type { SelectOption, SelectProps, MultiSelectProps, SelectSize, SelectWidth } from './components/Select';
+export type { SelectOption, SelectGroup, SelectItem, SelectProps, MultiSelectProps, SelectSize, SelectWidth } from './components/Select';
 export { default as StatCard } from './components/StatCard';
 export { default as Spinner } from './components/Spinner';
 export {

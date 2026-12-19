@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { checked, custom, email, httpUrl, integer, isBlank, json, maxLength, minLength, number, pattern, required } from './rules';
+import { checked, custom, email, httpUrl, integer, isBlank, json, maxCount, maxLength, minCount, minLength, number, pattern, required } from './rules';
 
 const run = (rule: (v: never, f: never) => unknown, value: unknown) => rule(value as never, {} as never);
 
@@ -68,5 +68,15 @@ describe('rules', () => {
     const rule = custom<string, { password: string; again: string }>((again, values) => (again === values.password ? null : 'Does not match'));
     expect(rule('a', { password: 'a', again: 'a' })).toBeNull();
     expect(rule('b', { password: 'a', again: 'b' })).toBe('Does not match');
+  });
+
+  it('counts the items of a list field; a blank list is left to required()', () => {
+    expect(run(minCount(2), ['a'])).toEqual({ key: 'formMinCount', params: { min: 2 } });
+    expect(run(minCount(2), ['a', 'b'])).toBeNull();
+    expect(run(maxCount(2), ['a', 'b', 'c'])).toEqual({ key: 'formMaxCount', params: { max: 2 } });
+    expect(run(maxCount(2), ['a'])).toBeNull();
+    expect(run(minCount(2), [])).toBeNull();
+    expect(run(required(), [])).toEqual({ key: 'formRequired' });
+    expect(run(required(), '')).toEqual({ key: 'formRequired' });
   });
 });

@@ -72,6 +72,14 @@ export const number = <F = Record<string, unknown>>(bounds: Bounds = {}): Rule<s
   return inRange(Number(s), bounds);
 };
 
+/** At least `min` items chosen in a list field (a multi-select). A blank list is accepted: combine with `required()`. */
+export const minCount = <F = Record<string, unknown>>(min: number): Rule<readonly unknown[], F> => value =>
+  isBlank(value) || value.length >= min ? null : { key: 'formMinCount', params: { min } };
+
+/** At most `max` items chosen in a list field. */
+export const maxCount = <F = Record<string, unknown>>(max: number): Rule<readonly unknown[], F> => value =>
+  isBlank(value) || value.length <= max ? null : { key: 'formMaxCount', params: { max } };
+
 /** Text that parses as JSON. */
 export const json = <F = Record<string, unknown>>(): Rule<string, F> => value => {
   if (isBlank(value)) return null;
