@@ -27,6 +27,8 @@ export interface DataExplorerSource {
   readOnly?: boolean;
   /** The caller may export results (json/csv in the web CLI); absent on older servers. */
   canExport?: boolean;
+  /** SQL sources: `postgres`, `mssql`, `mysql` or `sqlite` when the plugin says (absent on older servers). */
+  dialect?: string;
 }
 
 /** Why the server refused a query. */
@@ -169,9 +171,9 @@ export async function getDataExplorerSchema(fetch: Fetch, source: string): Promi
 }
 
 /** Runs a query; never throws for an answer of the server (a 401 still goes to sign-in). */
-export async function executeDataExplorerQuery(fetch: Fetch, source: string, query: string): Promise<QueryOutcome> {
+export async function executeDataExplorerQuery(fetch: Fetch, source: string, query: string, parameters?: Record<string, unknown>): Promise<QueryOutcome> {
   try {
-    const res = await fetch(`${BASE}/execute`, { method: 'POST', body: JSON.stringify({ source, query }) });
+    const res = await fetch(`${BASE}/execute`, { method: 'POST', body: JSON.stringify({ source, query, ...(parameters ? { parameters } : {}) }) });
     const text = await res.text();
     if (!res.ok) return toQueryOutcome(res.status, text);
     let body: unknown = text;

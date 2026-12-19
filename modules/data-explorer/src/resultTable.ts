@@ -1,5 +1,5 @@
 import type { DataExplorerResult } from './api';
-import { quoteQualified, type SqlDialectName } from './sqlDialect';
+import { quoteQualified, type SqlDialectName } from '@qodalis/console-kit';
 
 export interface ResultTable {
   columns: string[];

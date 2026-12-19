@@ -1,8 +1,9 @@
 import './styles.css';
-import { Suspense, lazy, useEffect, useMemo, useState, type KeyboardEvent, type ReactNode } from 'react';
+import { useEffect, useMemo, useState, type KeyboardEvent, type ReactNode } from 'react';
 import {
   SearchBox,
   Badge, ErrorBoundary, ErrorState, PageHeader, Pagination, Select, Skeleton, SkeletonGroup, SkeletonList, Spinner, defineExtension, pageSlice,
+  SqlEditor, detectSqlDialect, toCompletionSchema, type SqlDialectName,
   useAsync, useClampPage, useConsole, useQueryPaging, useQueryParams, serverPluginMarketplaceHref, useTranslations,
 } from '@qodalis/console-kit';
 import {
@@ -10,12 +11,9 @@ import {
   type DataExplorerResult, type DataExplorerSchema, type DataExplorerSource, type QueryOutcome,
 } from './api';
 import { messages } from './messages';
+import { buildParameters, queryParameterNames, withDetectedNames, type ParameterRow } from './parameters';
 import { tableQuery, toResultTable } from './resultTable';
-import { detectSqlDialect, toCompletionSchema, type SqlDialectName } from './sqlDialect';
 import { SERVER_PLUGIN } from './serverPlugin';
-
-// CodeMirror is loaded only when a SQL source is open (its own chunk, not the main bundle)
-const SqlEditor = lazy(() => import('./SqlEditor'));
 
 const BUTTON = 'px-3 py-1.5 text-xs bg-control hover:bg-control-hover text-text rounded-lg transition-colors disabled:opacity-40';
 const useI18n = () => useTranslations(messages);
@@ -36,10 +34,57 @@ function SourceBadges({ source }: { source: DataExplorerSource }) {
   return (
     <span className="flex flex-wrap gap-1">
       <Badge variant="neutral">{source.language}</Badge>
+      {source.dialect && <Badge variant="neutral">{source.dialect}</Badge>}
       {source.readOnly === true && <Badge variant="info">{t('dataExplorer.readOnly')}</Badge>}
       {source.readOnly === false && <Badge variant="warning">{t('dataExplorer.writable')}</Badge>}
       {source.canExport === true && <Badge variant="success">{t('dataExplorer.canExport')}</Badge>}
     </span>
+  );
+}
+
+/**
+ * The collapsible "Parameters" panel of a SQL source: name/value rows for the `@name` placeholders of the query (rows
+ * for names found in the query are added by the page). Values are typed as text; see `parseParameterValue`.
+ */
+function ParametersPanel({ rows, onChange }: { rows: ParameterRow[]; onChange: (rows: ParameterRow[]) => void }) {
+  const { t } = useI18n();
+  const [open, setOpen] = useState(false);
+  const set = rows.filter(r => r.name.trim()).length;
+  const update = (index: number, patch: Partial<ParameterRow>) => onChange(rows.map((row, i) => (i === index ? { ...row, ...patch } : row)));
+  const input = 'w-full px-2 py-1 text-xs font-mono bg-control border border-border rounded-lg text-text placeholder:text-subtle focus:outline-none focus:border-primary/50';
+  return (
+    <div className="border border-border/75 rounded-lg">
+      <button
+        type="button"
+        onClick={() => setOpen(v => !v)}
+        aria-expanded={open}
+        className="w-full flex items-center gap-2 px-3 py-1.5 text-xs text-text text-left focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/50 rounded-lg"
+      >
+        <span aria-hidden>{open ? '▾' : '▸'}</span>
+        <span className="font-medium">{t('dataExplorer.parameters')}</span>
+        {set > 0 && <span className="text-subtle">{t('dataExplorer.parametersSet', { count: set })}</span>}
+      </button>
+      {open && (
+        <div className="px-3 pb-3 space-y-2">
+          <p className="text-xs text-subtle">{t('dataExplorer.parametersHint')}</p>
+          {rows.map((row, i) => (
+            <div key={i} className="flex items-center gap-2">
+              <input aria-label={t('dataExplorer.parameterName')} placeholder={t('dataExplorer.parameterName')} value={row.name} onChange={e => update(i, { name: e.target.value })} className={`${input} sm:max-w-[10rem]`} />
+              <input aria-label={t('dataExplorer.parameterValue')} placeholder={t('dataExplorer.parameterValue')} value={row.value} onChange={e => update(i, { value: e.target.value })} className={input} />
+              <button
+                type="button"
+                aria-label={t('dataExplorer.removeParameter', { name: row.name || String(i + 1) })}
+                onClick={() => onChange(rows.filter((_, j) => j !== i))}
+                className="shrink-0 px-2 py-1 text-xs text-muted hover:text-text rounded-lg focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/50"
+              >
+                ✕
+              </button>
+            </div>
+          ))}
+          <button type="button" onClick={() => onChange([...rows, { name: '', value: '' }])} className={BUTTON}>{t('dataExplorer.addParameter')}</button>
+        </div>
+      )}
+    </div>
   );
 }
 
@@ -251,6 +296,7 @@ function DataExplorerPage() {
   const [schemas, setSchemas] = useState<Record<string, SchemaState>>({});
   const [schemaOpen, setSchemaOpen] = useState(false);
   const [running, setRunning] = useState<string | null>(null);
+  const [parameters, setParameters] = useState<Record<string, ParameterRow[]>>({});
 
   const list = Array.isArray(sources) ? sources : [];
   const selected = list.find(s => s.name === sourceOf(path)) ?? list[0] ?? null;
@@ -259,6 +305,7 @@ function DataExplorerPage() {
   const schema = selected ? schemas[selected.name] : undefined;
   const isSql = selected?.language.toLowerCase() === 'sql';
   const dialect: SqlDialectName = selected && isSql ? detectSqlDialect(selected) : 'standard';
+  const parameterRows = selected ? parameters[selected.name] ?? [] : [];
   const loadedSchema = schema?.status === 'loaded' ? schema.schema : null;
   const completionSchema = useMemo(() => toCompletionSchema(loadedSchema, dialect), [loadedSchema, dialect]);
 
@@ -288,12 +335,24 @@ function DataExplorerPage() {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [selected?.name, isSql]);
 
+  // The @names the query uses get a row each (values stay as typed; a row the reader removed is not brought back)
+  const detected = isSql ? queryParameterNames(query).join(',') : '';
+  useEffect(() => {
+    if (!selected || !detected) return;
+    const source = selected.name;
+    setParameters(prev => {
+      const next = withDetectedNames(prev[source] ?? [], detected.split(','));
+      return next.length === (prev[source] ?? []).length ? prev : { ...prev, [source]: next };
+    });
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [selected?.name, detected]);
+
   async function run() {
     if (!selected || !query.trim() || running) return;
     const source = selected.name;
     setRunning(source);
     try {
-      const result = await executeDataExplorerQuery(fetch, source, query);
+      const result = await executeDataExplorerQuery(fetch, source, query, isSql ? buildParameters(parameterRows) : undefined);
       setOutcomes(prev => ({ ...prev, [source]: result }));
     } finally {
       setRunning(null);
@@ -389,17 +448,16 @@ function DataExplorerPage() {
                 {selected.readOnly === true && <p className="text-xs text-subtle">{t('dataExplorer.readOnlyHint')}</p>}
                 <div className={schemaOpen ? 'grid grid-cols-1 md:grid-cols-[minmax(0,1fr)_14rem] gap-3' : ''}>
                   {isSql ? (
-                    <Suspense fallback={textarea}>
-                      <SqlEditor
-                        value={query}
-                        onChange={setQuery}
-                        onRun={() => void run()}
-                        dialect={dialect}
-                        schema={completionSchema}
-                        placeholder={t('dataExplorer.queryPlaceholder', { language: selected.language })}
-                        ariaLabel={t('dataExplorer.query')}
-                      />
-                    </Suspense>
+                    <SqlEditor
+                      value={query}
+                      onChange={setQuery}
+                      onRun={() => void run()}
+                      dialect={dialect}
+                      schema={completionSchema}
+                      placeholder={t('dataExplorer.queryPlaceholder', { language: selected.language })}
+                      ariaLabel={t('dataExplorer.query')}
+                      parameters={parameterRows.map(r => r.name).filter(Boolean)}
+                    />
                   ) : textarea}
                   {schemaOpen && (
                     <div className="bg-control/40 border border-border/75 rounded-lg p-3">
@@ -408,6 +466,7 @@ function DataExplorerPage() {
                     </div>
                   )}
                 </div>
+                {isSql && <ParametersPanel rows={parameterRows} onChange={rows => setParameters(prev => ({ ...prev, [selected.name]: rows }))} />}
                 <div className="flex flex-wrap items-center gap-3">
                   <button type="button" onClick={() => void run()} disabled={!query.trim() || running !== null} className={PRIMARY_BUTTON}>
                     {running === selected.name
