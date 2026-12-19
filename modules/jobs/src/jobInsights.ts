@@ -46,6 +46,14 @@ export interface JobFilters {
   tags?: string[];
 }
 
+/**
+ * Whether the job holds a run slot: running, a current run, or `activeRuns` > 0 (a run between retries or before its
+ * first attempt has an execution id). A busy job refuses "Run now" under the skip overlap policy.
+ */
+export function isJobBusy(job: Pick<JobDto, 'status' | 'currentExecutionId' | 'activeRuns'>): boolean {
+  return job.status === 'running' || !!job.currentExecutionId || (job.activeRuns ?? 0) > 0;
+}
+
 export function matchesJobStatus(job: JobDto, status: JobStatusFilter): boolean {
   switch (status) {
     case 'all':
@@ -53,7 +61,7 @@ export function matchesJobStatus(job: JobDto, status: JobStatusFilter): boolean 
     case 'active':
       return job.status === 'active' || job.status === 'scheduled' || job.status === 'running';
     case 'running':
-      return job.status === 'running' || !!job.currentExecutionId;
+      return isJobBusy(job);
     case 'failing':
       return !!job.lastRunStatus && outcomeOf(job.lastRunStatus) === 'failed';
     default:
@@ -269,16 +277,19 @@ export function insightsFromStats(response: JobStatsResponse): JobInsights {
   };
 }
 
-/** How many runs of the job are going: the running list (servers 1.0.0-beta.23), else the current run. */
-export function runningCount(job: Pick<JobDto, 'runningExecutionIds' | 'currentExecutionId'>): number {
-  return job.runningExecutionIds?.length ?? (job.currentExecutionId ? 1 : 0);
+/**
+ * How many runs of the job are going: the larger of `activeRuns` (slots held, servers 1.0.0-beta.51) and the running
+ * list (servers 1.0.0-beta.23, else the current run).
+ */
+export function runningCount(job: Pick<JobDto, 'runningExecutionIds' | 'currentExecutionId' | 'activeRuns'>): number {
+  return Math.max(job.activeRuns ?? 0, job.runningExecutionIds?.length ?? (job.currentExecutionId ? 1 : 0));
 }
 
 /**
  * "2 of 3 running", "1 of 1 running, 1 queued": shown when a job may run several times at once or a run is queued;
  * null otherwise (the status already says running).
  */
-export function runningSummary(job: Pick<JobDto, 'runningExecutionIds' | 'currentExecutionId' | 'queued' | 'maxConcurrentRuns'>):
+export function runningSummary(job: Pick<JobDto, 'runningExecutionIds' | 'currentExecutionId' | 'activeRuns' | 'queued' | 'maxConcurrentRuns'>):
   { key: 'jobs.runningOf' | 'jobs.runningOfQueued'; params: { running: number; max: number } } | null {
   const running = runningCount(job);
   const max = job.maxConcurrentRuns ?? 1;
