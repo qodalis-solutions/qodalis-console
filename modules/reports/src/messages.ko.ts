@@ -261,6 +261,7 @@ const ko = {
   'dataset.toVisualMessage': 'SQL 텍스트는 버려지고 빈 비주얼 쿼리가 시작됩니다.',
   'dataset.handler': '이 데이터셋은 코드 데이터 소스 “{handler}”에서 온 것이며 코드에서 편집합니다.',
   'dataset.preview': '미리보기(200행)',
+  'dataset.previewIncomplete': '먼저 데이터셋을 완성하세요',
   'dataset.previewing': '미리보기 불러오는 중…',
   'dataset.previewRows': '표시된 행: {count}',
   'dataset.previewTruncated': '미리보기 한도에서 잘림',

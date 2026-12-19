@@ -261,6 +261,7 @@ const ja = {
   'dataset.toVisualMessage': 'SQL テキストは破棄され、空のビジュアルクエリが始まります。',
   'dataset.handler': 'このデータセットはコードのデータソース「{handler}」由来で、コード側で編集します。',
   'dataset.preview': 'プレビュー（200 行）',
+  'dataset.previewIncomplete': '先にデータセットを完成させてください',
   'dataset.previewing': 'プレビューを読み込み中…',
   'dataset.previewRows': '表示行数: {count}',
   'dataset.previewTruncated': 'プレビューの上限で切り捨て',

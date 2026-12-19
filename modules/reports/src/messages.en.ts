@@ -261,6 +261,7 @@ const en = {
   'dataset.toVisualMessage': 'The SQL text is dropped and an empty visual query starts.',
   'dataset.handler': 'This dataset comes from the code data source “{handler}” and is edited in code.',
   'dataset.preview': 'Preview (200 rows)',
+  'dataset.previewIncomplete': 'Complete the dataset first',
   'dataset.previewing': 'Loading preview…',
   'dataset.previewRows': 'Rows shown: {count}',
   'dataset.previewTruncated': 'cut at the preview limit',

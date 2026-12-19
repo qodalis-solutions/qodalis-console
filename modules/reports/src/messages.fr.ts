@@ -261,6 +261,7 @@ const fr = {
   'dataset.toVisualMessage': 'Le texte SQL est abandonné et une requête visuelle vide commence.',
   'dataset.handler': 'Ce jeu de données vient de la source de code « {handler} » et se modifie dans le code.',
   'dataset.preview': 'Aperçu (200 lignes)',
+  'dataset.previewIncomplete': 'Complétez d’abord le jeu de données',
   'dataset.previewing': 'Chargement de l\'aperçu…',
   'dataset.previewRows': 'Lignes affichées : {count}',
   'dataset.previewTruncated': 'tronqué à la limite de l\'aperçu',

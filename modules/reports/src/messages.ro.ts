@@ -261,6 +261,7 @@ const ro = {
   'dataset.toVisualMessage': 'Textul SQL este eliminat și începe o interogare vizuală goală.',
   'dataset.handler': 'Acest set de date vine din sursa din cod „{handler}” și se editează în cod.',
   'dataset.preview': 'Previzualizare (200 de rânduri)',
+  'dataset.previewIncomplete': 'Completați mai întâi setul de date',
   'dataset.previewing': 'Se încarcă previzualizarea…',
   'dataset.previewRows': 'Rânduri afișate: {count}',
   'dataset.previewTruncated': 'tăiat la limita previzualizării',

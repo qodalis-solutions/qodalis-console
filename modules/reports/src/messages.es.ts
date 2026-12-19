@@ -261,6 +261,7 @@ const es = {
   'dataset.toVisualMessage': 'Se descarta el texto SQL y empieza una consulta visual vacía.',
   'dataset.handler': 'Este conjunto de datos viene del origen de datos de código «{handler}» y se edita en el código.',
   'dataset.preview': 'Vista previa (200 filas)',
+  'dataset.previewIncomplete': 'Completa primero el conjunto de datos',
   'dataset.previewing': 'Cargando vista previa…',
   'dataset.previewRows': 'Filas mostradas: {count}',
   'dataset.previewTruncated': 'cortado en el límite de la vista previa',

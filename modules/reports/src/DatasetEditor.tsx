@@ -51,6 +51,8 @@ export default function DatasetEditor({ dataset, index, draft, sources, builderE
   const sql = compiled && compiled.of === model ? compiled : null;
   const compileError = failure && failure.of === model ? failure.message : null;
 
+  // A dataset with problems (no column picked, an empty query...) would only be refused by the server
+  const incomplete = problems.some(p => p.path === `datasets[${index}]` || p.path.startsWith(`datasets[${index}].`));
   const problemAt = (suffix: string) => text(problems.find(p => p.path === `datasets[${index}].${suffix}`));
   const compile = async () => {
     if (src.kind !== 'builder') return null;
@@ -161,7 +163,7 @@ export default function DatasetEditor({ dataset, index, draft, sources, builderE
       )}
 
       <div className="space-y-2">
-        <button type="button" className={PRIMARY_BUTTON} disabled={preview?.loading} onClick={onPreview}>{preview?.loading ? t('reports.dataset.previewing') : t('reports.dataset.preview')}</button>
+        <button type="button" className={PRIMARY_BUTTON} disabled={preview?.loading || incomplete} title={incomplete ? t('reports.dataset.previewIncomplete') : undefined} onClick={onPreview}>{preview?.loading ? t('reports.dataset.previewing') : t('reports.dataset.preview')}</button>
         {preview?.error && <Alert>{preview.error}</Alert>}
         {preview && !preview.error && !preview.loading && (
           <div className="space-y-1" data-testid="dataset-preview">

@@ -379,6 +379,25 @@ describe('builder: visual mode', () => {
     expect(within(dataset()).queryByLabelText('SQL query')).toBeNull();
   });
 
+  it('does not preview a dataset that is not complete yet (the server would only refuse it)', async () => {
+    const r = await renderBuilder('/new');
+    await screen.findByRole('heading', { name: 'New report' });
+    fireEvent.click(screen.getByRole('button', { name: 'Add visual dataset' }));
+    await pick('Data source', 'main (postgres)');
+    const dataset = () => document.querySelector('[data-dataset="data1"]') as HTMLElement;
+    await within(dataset()).findByRole('combobox', { name: 'Table' });
+    await pick('Table', 'users', dataset());
+    const preview = () => within(dataset()).getByRole('button', { name: 'Preview (200 rows)' }) as HTMLButtonElement;
+    // no column yet
+    expect(preview().disabled).toBe(true);
+    fireEvent.click(within(dataset()).getByRole('button', { name: 'Add column' }));
+    // a column without a name
+    expect(preview().disabled).toBe(true);
+    await pick('Column', 't0.plan', within(dataset()).getByRole('group', { name: 'Column 1' }));
+    expect(preview().disabled).toBe(false);
+    expect(calls(r, 'POST', '/preview')).toHaveLength(0);
+  });
+
   it('refuses the visual mode when the server has no builder', async () => {
     await renderBuilder('/new', { caps: { builder: false } });
     await screen.findByRole('heading', { name: 'New report' });

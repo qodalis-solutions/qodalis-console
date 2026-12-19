@@ -261,6 +261,7 @@ const de = {
   'dataset.toVisualMessage': 'Der SQL-Text wird verworfen und eine leere visuelle Abfrage beginnt.',
   'dataset.handler': 'Dieser Datensatz stammt aus der Code-Datenquelle „{handler}“ und wird im Code bearbeitet.',
   'dataset.preview': 'Vorschau (200 Zeilen)',
+  'dataset.previewIncomplete': 'Zuerst den Datensatz vervollständigen',
   'dataset.previewing': 'Vorschau wird geladen…',
   'dataset.previewRows': 'Angezeigte Zeilen: {count}',
   'dataset.previewTruncated': 'an der Vorschaugrenze abgeschnitten',
