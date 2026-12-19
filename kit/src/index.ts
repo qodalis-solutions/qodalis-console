@@ -121,6 +121,12 @@ export {
 export type { PopoverPosition } from './components/overlay';
 export { focusableIn, trapFocusTarget, SWIPE_CLOSE_DISTANCE, isSwipeLeft } from './components/drawerGestures';
 
+// SQL editor (CodeMirror, loaded on demand) and its dialect helpers
+export { SqlEditor } from './components/sql/LazySqlEditor';
+export type { SqlEditorProps } from './components/sql/SqlEditor';
+export { detectSqlDialect, quoteIdentifier, quoteQualified, toCompletionSchema } from './components/sql/sqlDialect';
+export type { SqlCompletion, SqlDialectName, SqlNamespace, SqlSchemaLike, SqlSourceInfo } from './components/sql/sqlDialect';
+
 // Charts (SVG, sized to their container)
 export { default as LineChart } from './components/charts/LineChart';
 export type { LineSeries } from './components/charts/LineChart';
@@ -129,6 +135,12 @@ export type { Column, ColumnSegment } from './components/charts/ColumnChart';
 export { ChartCard, ChartLegend, ChartTooltip } from './components/charts/chartParts';
 export type { LegendItem, TooltipRow } from './components/charts/chartParts';
 export { niceScale, spreadTicks, useElementWidth } from './components/charts/chartUtils';
+
+// Report blocks (the Reports plugin's runs): charts, stat blocks, typed tables and the value formatter
+export { Chart, StatBlock, ReportTable, formatReportValue, columnLabel, sparklinePath, seriesColor } from './components/reports';
+export type {
+  ReportBucket, ReportChartData, ReportChartKind, ReportChartOptions, ReportChartSeries, ReportColumn, ReportColumnType, ReportFormat,
+} from './components/reports';
 
 // Hooks shared by the Console and extensions
 export { useStoredState, readStored, writeStored } from './hooks/useStoredState';

@@ -69,3 +69,27 @@ describe('SqlEditor', () => {
     },
   );
 });
+
+describe('SqlEditor parameters', () => {
+  async function complete(doc: string, parameters: string[]) {
+    const { view } = mount({ value: doc, parameters });
+    view.dispatch({ selection: { anchor: view.state.doc.length } });
+    startCompletion(view);
+    await vi.waitFor(() => expect(completionStatus(view.state)).toBe('active'));
+    return currentCompletions(view.state).map(c => c.label);
+  }
+
+  it('offers @name completions for the report parameters', async () => {
+    const labels = await complete('SELECT * FROM t WHERE a >= @fr', ['from', 'to']);
+    expect(labels).toContain('@from');
+    expect(labels).not.toContain('@to');
+  });
+
+  it('leaves @@variables alone', async () => {
+    const { view } = mount({ value: 'SELECT @@ver', parameters: ['version'] });
+    view.dispatch({ selection: { anchor: view.state.doc.length } });
+    startCompletion(view);
+    await new Promise(resolve => setTimeout(resolve, 50));
+    expect(currentCompletions(view.state).map(c => c.label)).not.toContain('@version');
+  });
+});

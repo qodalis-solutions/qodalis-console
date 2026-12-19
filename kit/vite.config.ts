@@ -10,7 +10,7 @@ export default defineConfig({
       formats: ['es'],
     },
     rollupOptions: {
-      external: ['react', 'react-dom', 'react-dom/client', 'react/jsx-runtime', '@testing-library/react'],
+      external: ['react', 'react-dom', 'react-dom/client', 'react/jsx-runtime', '@testing-library/react', /^@codemirror\//, /^@lezer\//],
     },
     sourcemap: true,
     emptyOutDir: true,

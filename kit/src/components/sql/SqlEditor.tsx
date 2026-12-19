@@ -4,7 +4,7 @@
  * variables, so it follows the light/dark scheme by itself.
  */
 import { useEffect, useLayoutEffect, useRef } from 'react';
-import { Compartment, EditorState, Prec } from '@codemirror/state';
+import { Compartment, EditorState, Facet, Prec } from '@codemirror/state';
 import {
   EditorView, drawSelection, highlightActiveLine, highlightActiveLineGutter, highlightSpecialChars, keymap, lineNumbers,
   placeholder as placeholderExt,
@@ -69,14 +69,19 @@ const highlight = HighlightStyle.define([
 ]);
 
 /** `@name` completion for the given parameter names (not after another `@`, so SQL Server's `@@variables` are left alone). */
-export function parameterCompletion(names: () => readonly string[]) {
+const parameterNames = Facet.define<readonly string[], readonly string[]>({ combine: values => values[0] ?? [] });
+
+/** One source for every editor (a new function per call would make the completion query again and again). */
+function parameterCompletion() {
   return (context: CompletionContext) => {
     const word = context.matchBefore(/@\w*/);
     if (!word || (word.from === context.pos && !context.explicit)) return null;
     if (word.from > 0 && context.state.doc.sliceString(word.from - 1, word.from) === '@') return null;
-    return { from: word.from, options: names().map(name => ({ label: `@${name}`, type: 'variable', detail: 'parameter' })), validFor: /^@\w*$/ };
+    return { from: word.from, options: context.state.facet(parameterNames).map(name => ({ label: `@${name}`, type: 'variable', detail: 'parameter' })), validFor: /^@\w*$/ };
   };
 }
+
+const PARAMETER_DATA = [{ autocomplete: parameterCompletion() }];
 
 function language(dialect: SqlDialectName, schema: Record<string, SqlNamespace> | undefined) {
   return sql({ dialect: DIALECTS[dialect], schema: schema as SQLNamespace | undefined, upperCaseKeywords: true });
@@ -89,10 +94,9 @@ export default function SqlEditor({ value, onChange, onRun, dialect, schema, pla
   const placeholderConf = useRef(new Compartment());
   // Latest callbacks, read by the extensions created once
   const callbacks = useRef({ onChange, onRun });
-  const parameterNames = useRef<readonly string[]>(parameters ?? []);
+  const parametersConf = useRef(new Compartment());
   useLayoutEffect(() => {
     callbacks.current = { onChange, onRun };
-    parameterNames.current = parameters ?? [];
   });
 
   useEffect(() => {
@@ -118,7 +122,8 @@ export default function SqlEditor({ value, onChange, onRun, dialect, schema, pla
           EditorView.lineWrapping,
           Prec.highest(keymap.of([{ key: 'Mod-Enter', run, preventDefault: true }])),
           keymap.of([...closeBracketsKeymap, ...defaultKeymap, ...historyKeymap, ...completionKeymap, indentWithTab]),
-          EditorState.languageData.of(() => [{ autocomplete: parameterCompletion(() => parameterNames.current) }]),
+          EditorState.languageData.of(() => PARAMETER_DATA),
+          parametersConf.current.of(parameterNames.of(parameters ?? [])),
           syntaxHighlighting(highlight),
           theme,
           languageConf.current.of(language(dialect, schema)),
@@ -153,6 +158,11 @@ export default function SqlEditor({ value, onChange, onRun, dialect, schema, pla
   useEffect(() => {
     view.current?.dispatch({ effects: languageConf.current.reconfigure(language(dialect, schema)) });
   }, [dialect, schema]);
+
+  const parameterKey = (parameters ?? []).join('\n');
+  useEffect(() => {
+    view.current?.dispatch({ effects: parametersConf.current.reconfigure(parameterNames.of(parameterKey ? parameterKey.split('\n') : [])) });
+  }, [parameterKey]);
 
   useEffect(() => {
     view.current?.dispatch({ effects: placeholderConf.current.reconfigure(placeholder ? placeholderExt(placeholder) : []) });
