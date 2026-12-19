@@ -115,6 +115,8 @@ export interface Options {
   schema?: unknown;
   compile?: { query?: string; sql?: string; language?: string; parameters: unknown } | Response;
   export?: Response;
+  /** Changes the run served by `POST /run` (e.g. the columns or rows of a dataset). */
+  runEdit?: (run: ReportRun) => ReportRun;
 }
 
 /** An in-memory reports plugin: the calls it got are in `calls`. */
@@ -166,7 +168,7 @@ export function reportsServer(options: Options = {}) {
       const id = decodeURIComponent(sub[1]);
       const def = definitions.find(d => d.id === id);
       const rest = sub[2];
-      if (rest === 'run') return json(runOf(def!, body!.params, options.failDatasets));
+      if (rest === 'run') return json(options.runEdit ? options.runEdit(runOf(def!, body!.params, options.failDatasets)) : runOf(def!, body!.params, options.failDatasets));
       if (rest === 'export') return options.export ?? new Response('a,b\n1,2', { headers: { 'Content-Type': 'text/csv', 'Content-Disposition': `attachment; filename="${id}-2026-03-04-1000.csv"; filename*=UTF-8''${id}-2026-03-04-1000.csv` } });
       if (rest === 'duplicate') return json({ ...def, id: `${id}-copy`, title: `${def!.title} (copy)`, origin: 'ui', version: 1 }, 201);
       if (rest === 'favorite') return new Response(null, { status: 204 });

@@ -15,6 +15,16 @@ export function selectColumns(result: DatasetResult, keys?: string[]): { columns
 
 const columnOf = (run: ReportRun, dataset: string, key: string): ReportColumn | undefined => run.datasets[dataset]?.columns.find(c => c.key === key);
 
+/** The currency of a stat, as the servers resolve it: the column's `currency`, else the value of its `currencyColumn` in the dataset's first row. */
+function statCurrency(run: ReportRun, dataset: string, column?: ReportColumn): string | undefined {
+  if (column?.currency) return column.currency;
+  const result = run.datasets[dataset];
+  if (!column?.currencyColumn || !result) return undefined;
+  const at = result.columns.findIndex(c => c.key === column.currencyColumn);
+  const code = at >= 0 ? result.rows[0]?.[at] : undefined;
+  return code === null || code === undefined || String(code) === '' ? undefined : String(code);
+}
+
 function BlockBody({ block, run }: { block: ReportBlock; run: ReportRun }) {
   const { t } = useI18n();
   if (block.type === 'text') return <MarkdownPreview text={run.texts[block.id] ?? ''} empty={t('reports.block.noText')} />;
@@ -35,7 +45,7 @@ function BlockBody({ block, run }: { block: ReportBlock; run: ReportRun }) {
         sparkline={stat.sparkline}
         format={block.format ?? column?.format}
         decimals={column?.decimals}
-        currency={column?.currency}
+        currency={statCurrency(run, block.dataset, column)}
       />
     );
   }
