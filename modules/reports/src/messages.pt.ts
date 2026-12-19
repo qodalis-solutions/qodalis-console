@@ -261,6 +261,7 @@ const pt = {
   'dataset.toVisualMessage': 'O texto SQL é descartado e começa uma consulta visual vazia.',
   'dataset.handler': 'Este conjunto de dados vem da fonte de código “{handler}” e é editado no código.',
   'dataset.preview': 'Pré-visualização (200 linhas)',
+  'dataset.previewIncomplete': 'Complete primeiro o conjunto de dados',
   'dataset.previewing': 'Carregando pré-visualização…',
   'dataset.previewRows': 'Linhas exibidas: {count}',
   'dataset.previewTruncated': 'cortado no limite da pré-visualização',

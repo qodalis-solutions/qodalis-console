@@ -261,6 +261,7 @@ const ru = {
   'dataset.toVisualMessage': 'Текст SQL будет отброшен, начнётся пустой визуальный запрос.',
   'dataset.handler': 'Этот набор данных берётся из источника в коде «{handler}» и редактируется в коде.',
   'dataset.preview': 'Предпросмотр (200 строк)',
+  'dataset.previewIncomplete': 'Сначала заполните набор данных',
   'dataset.previewing': 'Загрузка предпросмотра…',
   'dataset.previewRows': 'Показано строк: {count}',
   'dataset.previewTruncated': 'обрезано по лимиту предпросмотра',

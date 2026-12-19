@@ -261,6 +261,7 @@ const it = {
   'dataset.toVisualMessage': 'Il testo SQL viene scartato e inizia una query visuale vuota.',
   'dataset.handler': 'Questo dataset viene dall\'origine in codice “{handler}” e si modifica nel codice.',
   'dataset.preview': 'Anteprima (200 righe)',
+  'dataset.previewIncomplete': 'Completa prima il dataset',
   'dataset.previewing': 'Caricamento anteprima…',
   'dataset.previewRows': 'Righe mostrate: {count}',
   'dataset.previewTruncated': 'troncato al limite dell\'anteprima',

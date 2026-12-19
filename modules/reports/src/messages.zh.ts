@@ -261,6 +261,7 @@ const zh = {
   'dataset.toVisualMessage': 'SQL 文本将被丢弃，并开始一个空的可视化查询。',
   'dataset.handler': '此数据集来自代码数据源“{handler}”，需在代码中编辑。',
   'dataset.preview': '预览（200 行）',
+  'dataset.previewIncomplete': '请先完善数据集',
   'dataset.previewing': '正在加载预览…',
   'dataset.previewRows': '显示行数：{count}',
   'dataset.previewTruncated': '已按预览上限截断',
