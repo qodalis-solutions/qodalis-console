@@ -495,7 +495,8 @@ export function outputNames(model: ReportQueryModel): string[] {
   return model.columns
     .filter(c => c.column)
     .map(c => {
-      const name = c.column === '*' ? 'count' : c.column.split('.').pop()!;
+      if (c.column === '*') return c.as?.trim() || (c.aggregate ?? 'count');
+      const name = c.column.split('.').pop()!;
       return c.as?.trim() || (c.aggregate ? `${c.aggregate}_${name}` : name);
     });
 }
