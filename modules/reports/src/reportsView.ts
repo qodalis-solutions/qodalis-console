@@ -1,5 +1,5 @@
 import type {
-  BlockType, ReportBlock, ReportChartDef, ReportDataset, ReportDefinition, ReportParameter, ReportQueryCondition, ReportQueryModel, Schedule, ScheduleInput,
+  BlockType, ReportBlock, ReportChartDef, ReportDataset, ReportDefinition, ReportParameter, ReportProvider, ReportQueryCondition, ReportQueryModel, ReportSource, Schedule, ScheduleInput,
 } from './api';
 
 /** What the viewer may do (the plugin's permissions). */
@@ -222,11 +222,33 @@ export function newBlock(type: BlockType, existing: ReportBlock[], dataset = '')
   }
 }
 
-export function newDataset(existing: ReportDataset[], source = ''): ReportDataset {
+/** A new dataset in query mode (`data<n>`) on a source of a provider. */
+export function newDataset(existing: ReportDataset[], provider = '', source = ''): ReportDataset {
   let n = existing.length + 1;
   while (existing.some(d => d.id === `data${n}`)) n++;
-  return { id: `data${n}`, source: { kind: 'query', source, query: '' } };
+  return { id: `data${n}`, source: { provider, source, query: '' } };
 }
+
+/** The value a source has in the picker. */
+export const sourceKey = (provider: string, source: string) => `${provider}::${source}`;
+
+/** The sources by provider, in the order of the providers (a provider the server did not list comes after them, titled by its id). */
+export function groupSources(providers: ReportProvider[], sources: ReportSource[]): { provider: ReportProvider; sources: ReportSource[] }[] {
+  const groups = providers.map(provider => ({ provider, sources: sources.filter(s => s.provider === provider.id) }));
+  const known = new Set(providers.map(p => p.id));
+  for (const id of new Set(sources.map(s => s.provider))) if (!known.has(id)) groups.push({ provider: { id, title: id }, sources: sources.filter(s => s.provider === id) });
+  return groups.filter(g => g.sources.length > 0);
+}
+
+/** The parameters a code source declares that the report does not have yet (by key). */
+export const missingParameters = (declared: ReportParameter[] | undefined, existing: ReportParameter[]): ReportParameter[] =>
+  (declared ?? []).filter(p => !existing.some(e => e.key === p.key));
+
+/** What a source offers the editor: the visual builder (when the server has one), a query, or neither (a code source). */
+export const sourceModes = (info: ReportSource | undefined, builderEnabled: boolean) => ({
+  builder: !!info?.capabilities.builder && builderEnabled,
+  query: !!info?.capabilities.query,
+});
 
 export const newDefinition = (): ReportDefinition => ({ id: '', title: '', parameters: [], datasets: [], blocks: [] });
 
@@ -264,11 +286,8 @@ export function validateDefinition(def: ReportDefinition, options: { isNew: bool
     else if (datasetIds.has(d.id)) add(`datasets[${i}].id`, 'duplicate', d.id);
     datasetIds.add(d.id);
     const s = d.source;
-    if (s.kind === 'query') {
-      if (!s.source) add(`datasets[${i}].source`, 'required');
-      if (!s.query.trim()) add(`datasets[${i}].query`, 'required');
-    } else if (s.kind === 'builder') {
-      if (!s.source) add(`datasets[${i}].source`, 'required');
+    if (!s.provider || !s.source) add(`datasets[${i}].source`, 'required');
+    if (s.model) {
       if (!s.model.from.table) add(`datasets[${i}].table`, 'required');
       if (columnsOf(s.model) === 0) add(`datasets[${i}].columns`, 'columns');
       else if (s.model.columns.some(c => !c.column)) add(`datasets[${i}].columns`, 'columnEmpty');
@@ -279,7 +298,7 @@ export function validateDefinition(def: ReportDefinition, options: { isNew: bool
       (s.model.where ?? []).forEach((c, k) => {
         if (!c.column || conditionProblem(c)) add(`datasets[${i}].where[${k}]`, 'condition');
       });
-    } else if (!s.handler) add(`datasets[${i}].handler`, 'required');
+    } else if (s.query !== undefined && !s.query.trim()) add(`datasets[${i}].query`, 'required');
   });
   const blockIds = new Set<string>();
   if (def.blocks.length === 0) add('blocks', 'blocks');

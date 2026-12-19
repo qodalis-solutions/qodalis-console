@@ -90,7 +90,7 @@ describe('builder: validation and saving', () => {
     fireEvent.change(screen.getByLabelText('Key'), { target: { value: 'range' } });
     await pick('Type', 'Date range');
     fireEvent.click(screen.getByRole('button', { name: 'Add SQL dataset' }));
-    await pick('Data source', 'main (postgres)');
+    await pick('Data source', /^main/);
     fireEvent.change(screen.getByLabelText('SQL query'), { target: { value: 'SELECT 1 AS n WHERE 1 >= 0' } });
     // The editor completes the parameters of the report
     expect(screen.getByLabelText('SQL query').getAttribute('data-parameters')).toBe('range_from,range_to');
@@ -106,7 +106,7 @@ describe('builder: validation and saving', () => {
       id: 'weekly.users',
       title: 'Weekly users',
       parameters: [{ key: 'range', type: 'dateRange' }],
-      datasets: [{ id: 'data1', source: { kind: 'query', source: 'main', query: 'SELECT 1 AS n WHERE 1 >= 0' } }],
+      datasets: [{ id: 'data1', source: { provider: 'data-explorer', source: 'main', query: 'SELECT 1 AS n WHERE 1 >= 0' } }],
       blocks: [{ id: 'b1', type: 'stat', dataset: 'data1', value: 'n', width: 3 }],
     });
     expect('version' in body).toBe(false);
@@ -319,10 +319,9 @@ describe('builder: visual mode', () => {
     const r = await renderBuilder('/new');
     await screen.findByRole('heading', { name: 'New report' });
     fireEvent.click(screen.getByRole('button', { name: 'Add visual dataset' }));
-    // Only sources that can build visually are offered
+    // The first source that can build visually is the one added
     fireEvent.click(await screen.findByRole('combobox', { name: 'Data source' }));
-    expect(screen.queryByRole('option', { name: 'legacy' })).toBeNull();
-    fireEvent.click(await screen.findByRole('option', { name: 'main (postgres)' }));
+    fireEvent.click(await screen.findByRole('option', { name: /^main/ }));
     const dataset = () => document.querySelector('[data-dataset="data1"]') as HTMLElement;
     await within(dataset()).findByRole('combobox', { name: 'Table' });
     await pick('Table', 'users', dataset());
@@ -337,9 +336,10 @@ describe('builder: visual mode', () => {
 
   it('builds a query from a table, columns with an aggregate, and shows the SQL the server compiles', async () => {
     const { r, dataset } = await visualDataset();
-    fireEvent.click(within(dataset()).getByRole('button', { name: 'Show SQL' }));
+    fireEvent.click(within(dataset()).getByRole('button', { name: 'Show query' }));
     await waitFor(() => expect(calls(r, 'POST', '/compile')).toHaveLength(1));
     expect(calls(r, 'POST', '/compile')[0].body).toEqual({
+      provider: 'data-explorer',
       source: 'main',
       model: { from: { table: 'users', alias: 't0' }, columns: [{ column: 't0.plan' }, { column: '*', aggregate: 'count' }], joins: [], where: [], orderBy: [] },
     });
@@ -356,7 +356,7 @@ describe('builder: visual mode', () => {
     await pick('Column', 'count', within(dataset()).getByRole('group', { name: 'Order 1' }));
     fireEvent.click(within(dataset()).getByLabelText('Descending'));
     fireEvent.change(within(dataset()).getByLabelText('Row limit'), { target: { value: '10' } });
-    fireEvent.click(within(dataset()).getByRole('button', { name: 'Show SQL' }));
+    fireEvent.click(within(dataset()).getByRole('button', { name: 'Show query' }));
     await waitFor(() => expect(calls(r, 'POST', '/compile')).toHaveLength(1));
     const model = calls(r, 'POST', '/compile')[0].body!.model;
     expect(model.where).toEqual([{ column: 't0.plan', op: '=', value: 'pro' }]);
@@ -371,35 +371,35 @@ describe('builder: visual mode', () => {
     await pick('Table', 'orders', join);
     await pick('Column (left)', 't0.id', join);
     await pick('Column (right)', 't1.user_id', join);
-    fireEvent.click(within(dataset()).getByRole('button', { name: 'Show SQL' }));
+    fireEvent.click(within(dataset()).getByRole('button', { name: 'Show query' }));
     await waitFor(() => expect(calls(r, 'POST', '/compile')).toHaveLength(1));
     expect(calls(r, 'POST', '/compile')[0].body!.model.joins).toEqual([{ table: 'orders', alias: 't1', type: 'inner', on: [{ left: 't0.id', right: 't1.user_id' }] }]);
   });
 
   it('converts to SQL: the dataset becomes the compiled query, with the bound literals written in', async () => {
     const { r, dataset } = await visualDataset();
-    fireEvent.click(within(dataset()).getByRole('button', { name: 'Convert to SQL' }));
+    fireEvent.click(within(dataset()).getByRole('button', { name: 'Convert to query' }));
     const dialog = await screen.findByRole('dialog');
-    fireEvent.click(within(dialog).getByRole('button', { name: 'Convert to SQL' }));
+    fireEvent.click(within(dialog).getByRole('button', { name: 'Convert to query' }));
     await waitFor(() => expect(calls(r, 'POST', '/compile')).toHaveLength(1));
     const editor = (await within(dataset()).findByLabelText('SQL query')) as HTMLTextAreaElement;
     expect(editor.value).toBe(`SELECT "t0"."plan", COUNT(*) AS "count" FROM "users" AS "t0" WHERE "t0"."plan" = 'pro' GROUP BY "t0"."plan"`);
     // Visual mode is not offered back without a warning
-    expect(within(dataset()).queryByRole('button', { name: 'Show SQL' })).toBeNull();
+    expect(within(dataset()).queryByRole('button', { name: 'Show query' })).toBeNull();
   });
 
   it('shows the error of a model the server cannot compile, and keeps the dataset visual', async () => {
     const r = await renderBuilder('/new', { compile: json({ error: 'Unknown column t0.nope', code: 'unknown_column', column: 't0.nope' }, 400) });
     await screen.findByRole('heading', { name: 'New report' });
     fireEvent.click(screen.getByRole('button', { name: 'Add visual dataset' }));
-    await pick('Data source', 'main (postgres)');
+    await pick('Data source', /^main/);
     const dataset = () => document.querySelector('[data-dataset="data1"]') as HTMLElement;
     await within(dataset()).findByRole('combobox', { name: 'Table' });
     await pick('Table', 'users', dataset());
     fireEvent.click(within(dataset()).getByRole('button', { name: 'Add column' }));
     await pick('Column', 't0.plan', within(dataset()).getByRole('group', { name: 'Column 1' }));
-    fireEvent.click(within(dataset()).getByRole('button', { name: 'Convert to SQL' }));
-    fireEvent.click(within(await screen.findByRole('dialog')).getByRole('button', { name: 'Convert to SQL' }));
+    fireEvent.click(within(dataset()).getByRole('button', { name: 'Convert to query' }));
+    fireEvent.click(within(await screen.findByRole('dialog')).getByRole('button', { name: 'Convert to query' }));
     await waitFor(() => expect(calls(r, 'POST', '/compile')).toHaveLength(1));
     expect(await within(dataset()).findByText('Unknown column t0.nope')).toBeTruthy();
     expect(within(dataset()).queryByLabelText('SQL query')).toBeNull();
@@ -409,7 +409,7 @@ describe('builder: visual mode', () => {
     const r = await renderBuilder('/new');
     await screen.findByRole('heading', { name: 'New report' });
     fireEvent.click(screen.getByRole('button', { name: 'Add visual dataset' }));
-    await pick('Data source', 'main (postgres)');
+    await pick('Data source', /^main/);
     const dataset = () => document.querySelector('[data-dataset="data1"]') as HTMLElement;
     await within(dataset()).findByRole('combobox', { name: 'Table' });
     await pick('Table', 'users', dataset());
@@ -434,12 +434,152 @@ describe('builder: visual mode', () => {
     await renderBuilder('/new');
     await screen.findByRole('heading', { name: 'New report' });
     fireEvent.click(screen.getByRole('button', { name: 'Add SQL dataset' }));
-    await pick('Data source', 'main (postgres)');
+    await pick('Data source', /^main/);
     fireEvent.change(screen.getByLabelText('SQL query'), { target: { value: 'SELECT 1' } });
     fireEvent.click(screen.getByRole('button', { name: 'Visual' }));
     const dialog = await screen.findByRole('dialog');
     fireEvent.click(within(dialog).getByRole('button', { name: 'Start a visual query' }));
-    expect(await screen.findByRole('button', { name: 'Show SQL' })).toBeTruthy();
+    expect(await screen.findByRole('button', { name: 'Show query' })).toBeTruthy();
     expect(screen.queryByLabelText('SQL query')).toBeNull();
+  });
+});
+
+describe('builder: data providers', () => {
+  const dataset = () => document.querySelector('[data-dataset="data1"]') as HTMLElement;
+  const openPicker = async () => {
+    fireEvent.click(await screen.findByRole('combobox', { name: 'Data source' }));
+    return within(await screen.findByRole('listbox'));
+  };
+
+  it('offers every source in ONE picker, grouped by provider, with the description under the title', async () => {
+    await renderBuilder('/new');
+    await screen.findByRole('heading', { name: 'New report' });
+    fireEvent.click(screen.getByRole('button', { name: 'Add SQL dataset' }));
+    const list = await openPicker();
+    expect(list.getAllByRole('group').map(g => g.getAttribute('aria-label') ?? g.textContent?.split('\n')[0])).toEqual(expect.arrayContaining([expect.stringContaining('Data explorer'), expect.stringContaining('Code'), expect.stringContaining('HTTP')]));
+    const names = list.getAllByRole('option').map(o => o.textContent);
+    expect(names).toEqual([expect.stringContaining('main'), expect.stringContaining('legacy'), expect.stringContaining('Plan mix'), expect.stringContaining('Rates API')]);
+    expect(names[0]).toContain('Main database');
+    expect(names[0]).toContain('postgres');
+    expect(names[2]).toContain('Users per plan, computed in code');
+  });
+
+  it('offers Visual and Query for a source that builds, only Query for one that does not, neither for a code source', async () => {
+    await renderBuilder('/new');
+    await screen.findByRole('heading', { name: 'New report' });
+    fireEvent.click(screen.getByRole('button', { name: 'Add SQL dataset' }));
+    const mode = () => within(dataset()).queryByRole('group', { name: 'Query mode' });
+    await within(dataset()).findByLabelText('SQL query');
+    expect(within(mode()!).getByRole('button', { name: 'Visual' })).toBeTruthy();
+    expect(within(mode()!).getByRole('button', { name: 'SQL' })).toBeTruthy();
+    await pick('Data source', /^legacy/, dataset());
+    expect(mode()).toBeNull();
+    expect(within(dataset()).getByLabelText('SQL query')).toBeTruthy();
+    await pick('Data source', /^Plan mix/, dataset());
+    expect(mode()).toBeNull();
+    expect(within(dataset()).queryByLabelText('SQL query')).toBeNull();
+    expect(within(dataset()).queryByRole('button', { name: 'Show query' })).toBeNull();
+    expect(within(dataset()).getByText(/Users per plan, computed in code/)).toBeTruthy();
+  });
+
+  it('writes a query of another language in a plain text area with the language shown, and keeps no stale SQL', async () => {
+    const r = await renderBuilder('/new');
+    await screen.findByRole('heading', { name: 'New report' });
+    fireEvent.click(screen.getByRole('button', { name: 'Add SQL dataset' }));
+    fireEvent.change(await within(dataset()).findByLabelText('SQL query'), { target: { value: 'SELECT 1' } });
+    await pick('Data source', /^Rates API/, dataset());
+    expect(within(dataset()).getByTestId('query-language').textContent).toContain('jsonpath');
+    const editor = within(dataset()).getByLabelText('Query (jsonpath)') as HTMLTextAreaElement;
+    expect(editor.tagName).toBe('TEXTAREA');
+    expect(editor.value).toBe('');
+    fireEvent.change(editor, { target: { value: '$.rates[*]' } });
+    fireEvent.click(within(dataset()).getByRole('button', { name: 'Preview (200 rows)' }));
+    await waitFor(() => expect(calls(r, 'POST', '/preview')).toHaveLength(1));
+    expect(calls(r, 'POST', '/preview')[0].body!.definition.datasets[0].source).toEqual({ provider: 'http', source: 'rates', query: '$.rates[*]' });
+    // No schema is read for a source without one
+    expect(r.calls.some(c => c.path.includes('/sources/http/rates/schema'))).toBe(false);
+  });
+
+  it('reads the schema from the provider\'s route', async () => {
+    const r = await renderBuilder('/new');
+    await screen.findByRole('heading', { name: 'New report' });
+    fireEvent.click(screen.getByRole('button', { name: 'Add visual dataset' }));
+    await within(dataset()).findByRole('combobox', { name: 'Table' });
+    expect(r.calls.some(c => c.method === 'GET' && c.path === '/api/v1/qcli/reports/sources/data-explorer/main/schema')).toBe(true);
+  });
+
+  it('adds the parameters a code source declares to the report, the ones it has not yet', async () => {
+    await renderBuilder('/new');
+    await screen.findByRole('heading', { name: 'New report' });
+    fireEvent.click(screen.getByRole('button', { name: 'Add parameter' }));
+    fireEvent.change(screen.getByLabelText('Key'), { target: { value: 'range' } });
+    fireEvent.click(screen.getByRole('button', { name: 'Add SQL dataset' }));
+    await pick('Data source', /^Plan mix/, dataset());
+    expect(within(dataset()).getByText(/range, region/)).toBeTruthy();
+    fireEvent.click(within(dataset()).getByRole('button', { name: 'Add these parameters to the report' }));
+    // `range` was there: only `region` is added, as the server declared it
+    expect(screen.getAllByLabelText('Key').map(i => (i as HTMLInputElement).value)).toEqual(['range', 'region']);
+    expect((within(dataset()).getByRole('button', { name: 'Add these parameters to the report' }) as HTMLButtonElement).disabled).toBe(true);
+  });
+
+  it('saves a code source with only provider and source, and keeps Save disabled for an empty query', async () => {
+    const r = await renderBuilder('/new');
+    await screen.findByRole('heading', { name: 'New report' });
+    fireEvent.change(screen.getByLabelText(/^Id \*$/), { target: { value: 'plans' } });
+    fireEvent.change(screen.getByLabelText(/^Title \*$/), { target: { value: 'Plans' } });
+    fireEvent.click(screen.getByRole('button', { name: 'Add Text' }));
+    fireEvent.change(screen.getByLabelText('Markdown'), { target: { value: 'Hi' } });
+    fireEvent.click(screen.getByRole('button', { name: 'Add SQL dataset' }));
+    expect(save().disabled).toBe(true);
+    await pick('Data source', /^Plan mix/, dataset());
+    await waitFor(() => expect(save().disabled).toBe(false));
+    fireEvent.click(save());
+    await waitFor(() => expect(calls(r, 'POST', '/reports').filter(c => c.path.endsWith('/reports'))).toHaveLength(1));
+    expect(calls(r, 'POST', '/reports')[0].body!.datasets).toEqual([{ id: 'data1', source: { provider: 'code', source: 'sales.plans' } }]);
+  });
+
+  it('shows the sources of an older server under the Data explorer when providers answers 404', async () => {
+    const r = await renderBuilder('/new', {
+      providers: json({ error: 'Not Found' }, 404),
+      sources: [{ name: 'main', language: 'sql', dialect: 'postgres', builder: true }, { name: 'legacy', language: 'sql', builder: false }],
+    });
+    await screen.findByRole('heading', { name: 'New report' });
+    fireEvent.click(screen.getByRole('button', { name: 'Add visual dataset' }));
+    const list = await openPicker();
+    expect(list.getAllByRole('option').map(o => o.textContent)).toEqual([expect.stringContaining('main'), expect.stringContaining('legacy')]);
+    expect(list.getByText('Data explorer')).toBeTruthy();
+    expect(dataset()).toBeTruthy();
+    expect(r.calls.some(c => c.path.endsWith('/reports/providers'))).toBe(true);
+  });
+
+  it('opens a report of an older server (sources with a kind) in the provider shape and saves it so', async () => {
+    const old = {
+      ...SALES,
+      datasets: [{ id: 'daily', source: { kind: 'query', source: 'main', query: 'SELECT 1' } }, { id: 'plans', source: { kind: 'handler', handler: 'sales.plans' } }],
+    } as unknown as typeof SALES;
+    const r = await renderBuilder('/sales/edit', { definitions: [old, CODE_REPORT] });
+    await screen.findByRole('heading', { name: /Edit Sales/ });
+    fireEvent.click(screen.getByRole('button', { name: 'Refresh preview' }));
+    await waitFor(() => expect(calls(r, 'POST', '/preview')).toHaveLength(1));
+    expect(calls(r, 'POST', '/preview')[0].body!.definition.datasets).toEqual([
+      { id: 'daily', source: { provider: 'data-explorer', source: 'main', query: 'SELECT 1' } },
+      { id: 'plans', source: { provider: 'code', source: 'sales.plans' } },
+    ]);
+  });
+
+  it('shows the query the server compiled in its language and converts with it unchanged for a language that is not SQL', async () => {
+    const r = await renderBuilder('/new', {
+      sources: [{ provider: 'data-explorer', id: 'main', title: 'main', language: 'sql', capabilities: { query: true, builder: true, schema: true, parameters: false } }],
+      compile: { query: 'db.users.find({})', language: 'mongo', parameters: {} },
+    });
+    await screen.findByRole('heading', { name: 'New report' });
+    fireEvent.click(screen.getByRole('button', { name: 'Add visual dataset' }));
+    await within(dataset()).findByRole('combobox', { name: 'Table' });
+    await pick('Table', 'users', dataset());
+    fireEvent.click(within(dataset()).getByRole('button', { name: 'Add column' }));
+    await pick('Column', 't0.plan', within(dataset()).getByRole('group', { name: 'Column 1' }));
+    fireEvent.click(within(dataset()).getByRole('button', { name: 'Show query' }));
+    expect((await within(dataset()).findByTestId('compiled-sql')).textContent).toBe('db.users.find({})');
+    expect(calls(r, 'POST', '/compile')[0].body).toMatchObject({ provider: 'data-explorer', source: 'main' });
   });
 });

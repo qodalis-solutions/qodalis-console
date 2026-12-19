@@ -28,8 +28,8 @@ export const SALES: ReportDefinition = {
     { key: 'vat', label: 'Include VAT', type: 'boolean' },
   ],
   datasets: [
-    { id: 'daily', source: { kind: 'query', source: 'main', query: 'SELECT day, revenue, signups FROM daily WHERE day >= @range_from AND day < @range_to' } },
-    { id: 'plans', source: { kind: 'handler', handler: 'sales.plans' } },
+    { id: 'daily', source: { provider: 'data-explorer', source: 'main', query: 'SELECT day, revenue, signups FROM daily WHERE day >= @range_from AND day < @range_to' } },
+    { id: 'plans', source: { provider: 'code', source: 'sales.plans' } },
   ],
   blocks: [
     { id: 'revenue', type: 'stat', width: 3, title: 'Revenue', dataset: 'daily', value: 'revenue', aggregate: 'sum', compare: 'previous-period', format: 'currency' },
@@ -41,6 +41,21 @@ export const SALES: ReportDefinition = {
 };
 
 export const CODE_REPORT: ReportDefinition = { ...SALES, id: 'ratebell.users', title: 'Users', origin: 'code', version: 1, category: 'RateBell', blocks: SALES.blocks.slice(0, 1), datasets: SALES.datasets.slice(0, 1) };
+
+export const PROVIDERS = [{ id: 'data-explorer', title: 'Data explorer' }, { id: 'code', title: 'Code' }, { id: 'http', title: 'HTTP' }];
+
+const caps = (query: boolean, builder: boolean, extra: Record<string, unknown> = {}) => ({ query, builder, schema: query, parameters: false, ...extra });
+
+/** `GET /reports/sources` of a current server: items of every provider. */
+export const SOURCES = [
+  { provider: 'data-explorer', id: 'main', title: 'main', description: 'Main database', language: 'sql', dialect: 'postgres', capabilities: caps(true, true) },
+  { provider: 'data-explorer', id: 'legacy', title: 'legacy', language: 'sql', capabilities: caps(true, false) },
+  { provider: 'http', id: 'rates', title: 'Rates API', description: 'Exchange rates', language: 'jsonpath', capabilities: caps(true, false, { schema: false }) },
+  {
+    provider: 'code', id: 'sales.plans', title: 'Plan mix', description: 'Users per plan, computed in code',
+    capabilities: { query: false, builder: false, schema: false, parameters: true, params: [{ key: 'range', label: 'Period', type: 'dateRange' }, { key: 'region', label: 'Region', type: 'string' }] },
+  },
+];
 
 const LINE: ReportChartData = { kind: 'line', xType: 'date', categories: ['2026-03-01T00:00:00Z', '2026-03-02T00:00:00Z', '2026-03-03T00:00:00Z'], series: [{ key: 'signups', label: 'Sign-ups', values: [4, 9, 6] }] };
 const DONUT: ReportChartData = { kind: 'donut', xType: 'category', categories: ['free', 'pro'], series: [{ key: 'n', label: 'Users', values: [70, 30] }], total: 100 };
@@ -93,9 +108,12 @@ export interface Options {
   onPost?: (body: Record<string, any>) => Response;
   onImport?: (body: Record<string, any>) => Response;
   preview?: (body: Record<string, any>) => Response;
+  /** `GET /reports/sources` (default: the new shape, `{ provider, ...info }`). */
   sources?: unknown;
+  /** `GET /reports/providers` (a Response, e.g. a 404 of an older server). */
+  providers?: unknown;
   schema?: unknown;
-  compile?: { sql: string; parameters: unknown } | Response;
+  compile?: { query?: string; sql?: string; language?: string; parameters: unknown } | Response;
   export?: Response;
 }
 
@@ -114,10 +132,11 @@ export function reportsServer(options: Options = {}) {
     if (pathname === '/api/v1/qcli/capabilities') return json({ reports: { ...CAPS, ...options.caps } });
     const route = pathname.replace('/api/v1/qcli/reports', '');
     if (route === '/categories') return json(['Ops', 'Sales']);
-    if (route === '/sources') return json(options.sources ?? [{ name: 'main', language: 'sql', dialect: 'postgres', builder: true }, { name: 'legacy', language: 'sql', builder: false }]);
-    const schema = /^\/sources\/([^/]+)\/schema$/.exec(route);
-    if (schema) return json(options.schema ?? { source: schema[1], tables: [{ name: 'users', type: 'table', columns: [{ name: 'id', type: 'integer' }, { name: 'created_at', type: 'timestamp' }, { name: 'plan', type: 'text' }] }, { name: 'orders', type: 'table', columns: [{ name: 'id', type: 'integer' }, { name: 'user_id', type: 'integer' }, { name: 'total', type: 'numeric' }] }] });
-    if (route === '/compile') return options.compile instanceof Response ? options.compile : json(options.compile ?? { sql: 'SELECT "t0"."plan", COUNT(*) AS "count" FROM "users" AS "t0" WHERE "t0"."plan" = @p0 GROUP BY "t0"."plan"', parameters: { p0: 'pro' } });
+    if (route === '/providers') return options.providers instanceof Response ? options.providers : json(options.providers ?? PROVIDERS);
+    if (route === '/sources') return json(options.sources ?? SOURCES);
+    const schema = /^\/sources\/([^/]+)\/([^/]+)\/schema$/.exec(route);
+    if (schema) return json(options.schema ?? { source: schema[2], tables: [{ name: 'users', type: 'table', columns: [{ name: 'id', type: 'integer' }, { name: 'created_at', type: 'timestamp' }, { name: 'plan', type: 'text' }] }, { name: 'orders', type: 'table', columns: [{ name: 'id', type: 'integer' }, { name: 'user_id', type: 'integer' }, { name: 'total', type: 'numeric' }] }] });
+    if (route === '/compile') return options.compile instanceof Response ? options.compile : json(options.compile ?? { query: 'SELECT "t0"."plan", COUNT(*) AS "count" FROM "users" AS "t0" WHERE "t0"."plan" = @p0 GROUP BY "t0"."plan"', language: 'sql', parameters: { p0: 'pro' } });
     if (route === '/preview') {
       if (options.preview) return options.preview(body!);
       const def = body!.definition as ReportDefinition;

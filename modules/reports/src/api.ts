@@ -61,10 +61,21 @@ export interface ReportQueryModel {
   limit?: number;
 }
 
-export type ReportDatasetSource =
-  | { kind: 'query'; source: string; query: string }
-  | { kind: 'builder'; source: string; model: ReportQueryModel }
-  | { kind: 'handler'; handler: string };
+/**
+ * Where a dataset reads from: a source of a data provider. `model` is the visual mode, `query` the query mode (in the
+ * source's language); a source of neither mode (code) has neither. `options` are provider-specific.
+ */
+export interface ReportDatasetSource {
+  provider: string;
+  source: string;
+  query?: string;
+  model?: ReportQueryModel;
+  options?: Record<string, unknown>;
+}
+
+/** The mode a dataset is edited in, from the shape of its source. */
+export type DatasetMode = 'builder' | 'query' | 'none';
+export const datasetMode = (s: ReportDatasetSource): DatasetMode => (s.model ? 'builder' : s.query !== undefined ? 'query' : 'none');
 
 export interface ReportDataset {
   id: string;
@@ -194,13 +205,6 @@ export interface Schedule {
 }
 export type ScheduleInput = Omit<Schedule, 'id' | 'reportId' | 'lastRunAt' | 'lastRunId' | 'lastStatus'>;
 
-export interface ReportSource {
-  name: string;
-  language: string;
-  dialect?: string;
-  builder: boolean;
-}
-
 export interface SchemaTable {
   name: string;
   type?: string;
@@ -257,22 +261,109 @@ export async function getCategories(api: ExtensionApi): Promise<string[]> {
     .filter(Boolean);
 }
 
-export const getReport = (api: ExtensionApi, id: string) => api.get<ReportDefinition>(`${API}/${enc(id)}`);
+export const getReport = async (api: ExtensionApi, id: string) => upgradeDefinition(await api.get<ReportDefinition>(`${API}/${enc(id)}`));
 export const createReport = (api: ExtensionApi, definition: ReportDefinition) => api.post<ReportDefinition>(API, definition);
 export const updateReport = (api: ExtensionApi, id: string, definition: ReportDefinition) => api.put<ReportDefinition>(`${API}/${enc(id)}`, definition);
 export const deleteReport = (api: ExtensionApi, id: string) => api.del<void>(`${API}/${enc(id)}`);
-export const duplicateReport = (api: ExtensionApi, id: string, body: { id?: string; title?: string } = {}) => api.post<ReportDefinition>(`${API}/${enc(id)}/duplicate`, body);
+export const duplicateReport = async (api: ExtensionApi, id: string, body: { id?: string; title?: string } = {}) => upgradeDefinition(await api.post<ReportDefinition>(`${API}/${enc(id)}/duplicate`, body));
 export const setFavorite = (api: ExtensionApi, id: string, on: boolean) => (on ? api.put<void>(`${API}/${enc(id)}/favorite`) : api.del<void>(`${API}/${enc(id)}/favorite`));
-export const importReport = (api: ExtensionApi, definition: unknown, overwrite = false) => api.post<ReportDefinition>(`${API}/import`, { definition, ...(overwrite ? { overwrite: true } : {}) });
+export const importReport = async (api: ExtensionApi, definition: unknown, overwrite = false) =>
+  upgradeDefinition(await api.post<ReportDefinition>(`${API}/import`, { definition, ...(overwrite ? { overwrite: true } : {}) }));
 
 export const runReport = (api: ExtensionApi, id: string, params: Record<string, unknown>, timeZone: string) => api.post<ReportRun>(`${API}/${enc(id)}/run`, { params, timeZone });
 export const previewReport = (api: ExtensionApi, definition: unknown, params: Record<string, unknown>, timeZone: string, maxRows = 200) =>
   api.post<ReportRun>(`${API}/preview`, { definition, params, timeZone, maxRows });
-export const compileModel = (api: ExtensionApi, source: string, model: ReportQueryModel) => api.post<{ sql: string; parameters: unknown }>(`${API}/compile`, { source, model });
+/** What a compile answers: the query text in the source's language (older servers answered `{ sql }`). */
+export interface CompiledQuery {
+  query: string;
+  language: string;
+  parameters: unknown;
+}
 
-export const getSources = async (api: ExtensionApi) => asPage(await api.get<Paged<ReportSource> | ReportSource[]>(`${API}/sources`)).items;
-export async function getSchema(api: ExtensionApi, source: string): Promise<SchemaTable[]> {
-  const body = await api.get<{ tables?: SchemaTable[]; items?: SchemaTable[] } | SchemaTable[]>(`${API}/sources/${enc(source)}/schema`);
+export async function compileModel(api: ExtensionApi, provider: string, source: string, model: ReportQueryModel): Promise<CompiledQuery> {
+  const body = await api.post<{ query?: string; sql?: string; language?: string; parameters?: unknown }>(`${API}/compile`, { provider, source, model });
+  return { query: body.query ?? body.sql ?? '', language: body.language ?? 'sql', parameters: body.parameters };
+}
+
+/** The source of an older definition (`kind`: query, builder or handler) in the provider shape. Pure; other shapes pass through. */
+export function upgradeSource(source: unknown): ReportDatasetSource {
+  const s = (source ?? {}) as Record<string, unknown>;
+  switch (s.kind) {
+    case 'query':
+      return { provider: 'data-explorer', source: String(s.source ?? ''), query: String(s.query ?? '') };
+    case 'builder':
+      return { provider: 'data-explorer', source: String(s.source ?? ''), model: s.model as ReportQueryModel };
+    case 'handler':
+      return { provider: 'code', source: String(s.handler ?? '') };
+    default:
+      return source as ReportDatasetSource;
+  }
+}
+
+/** A definition from an older server (dataset sources with a `kind`) in the provider shape; the same object when nothing is old. */
+export function upgradeDefinition<T extends { datasets?: ReportDataset[] }>(definition: T): T {
+  if (!definition?.datasets?.some(d => d.source && 'kind' in d.source)) return definition;
+  return { ...definition, datasets: definition.datasets.map(d => (d.source && 'kind' in d.source ? { ...d, source: upgradeSource(d.source) } : d)) };
+}
+
+export interface ReportProvider {
+  id: string;
+  title: string;
+}
+
+export interface ReportSourceInfo {
+  id: string;
+  title: string;
+  description?: string;
+  language?: string;
+  dialect?: string;
+  capabilities: {
+    query: boolean;
+    builder: boolean;
+    schema: boolean;
+    parameters: boolean;
+    /** What a code source declares it needs. */
+    params?: ReportParameter[];
+  };
+}
+
+/** One item of `GET /reports/sources`. */
+export type ReportSource = ReportSourceInfo & { provider: string };
+
+export interface SourceCatalog {
+  providers: ReportProvider[];
+  sources: ReportSource[];
+}
+
+const LEGACY_PROVIDER: ReportProvider = { id: 'data-explorer', title: 'Data explorer' };
+
+/** An item of the older `/reports/sources` answer (`{ name, language, dialect?, builder }`) as a source of the Data explorer provider. */
+export function sourceFromLegacy(item: { name: string; language?: string; dialect?: string; builder?: boolean }): ReportSource {
+  return {
+    provider: LEGACY_PROVIDER.id, id: item.name, title: item.name, language: item.language, dialect: item.dialect,
+    capabilities: { query: true, builder: !!item.builder, schema: true, parameters: false },
+  };
+}
+
+const isNotFound = (err: unknown) => err instanceof ApiError && err.status === 404;
+
+/** Providers and their sources; a server without `/reports/providers` (404) has only the Data explorer's sources, in the older shape. */
+export async function getSources(api: ExtensionApi): Promise<SourceCatalog> {
+  let providers: ReportProvider[] | null = null;
+  try {
+    providers = asPage(await api.get<Paged<ReportProvider> | ReportProvider[]>(`${API}/providers`, { quiet: true })).items;
+  } catch (err) {
+    if (!isNotFound(err)) throw err;
+  }
+  const items = asPage(await api.get<Paged<Record<string, unknown>> | Record<string, unknown>[]>(`${API}/sources`)).items;
+  if (providers === null) {
+    return { providers: [LEGACY_PROVIDER], sources: items.map(i => sourceFromLegacy(i as { name: string })) };
+  }
+  return { providers, sources: items as unknown as ReportSource[] };
+}
+
+export async function getSchema(api: ExtensionApi, provider: string, source: string): Promise<SchemaTable[]> {
+  const body = await api.get<{ tables?: SchemaTable[]; items?: SchemaTable[] } | SchemaTable[]>(`${API}/sources/${enc(provider)}/${enc(source)}/schema`);
   return Array.isArray(body) ? body : (body.tables ?? body.items ?? []);
 }
 
