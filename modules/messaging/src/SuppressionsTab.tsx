@@ -1,5 +1,5 @@
 import { useMemo, useState } from 'react';
-import { Badge, SearchBox, DataTable, EmptyState, ErrorState, FormDialog, FormField, Pagination, Select, SkeletonTable, errorText, required, useApi, useAsync, useConfirm, useClampPage, useConsole, useForm, useQueryPaging } from '@qodalis/console-kit';
+import { Badge, SearchBox, DataTable, EmptyState, ErrorState, FormDialog, FormField, Pagination, Select, SelectField, SkeletonTable, errorText, required, useApi, useAsync, useConfirm, useClampPage, useConsole, useForm, useQueryPaging } from '@qodalis/console-kit';
 import { CHANNELS, SUPPRESSION_REASONS, addSuppression, getSuppressions, removeSuppression, type Channel, type Suppression, type SuppressionReason } from './api';
 import { useI18n, type MessageKey } from './i18n';
 import { ACTIONS_COL, INPUT, MobileMeta, PRIMARY_BUTTON, RowActions, Toolbar, Trunc } from './ui';
@@ -119,15 +119,11 @@ function AddDialog({ onClose, onSaved }: { onClose: () => void; onSaved: (addres
       submitLabel={t('messaging.suppressions.add')}
       cancelLabel={t('messaging.cancel')}
     >
-      <FormField form={form} name="channel" label={t('messaging.filter.channel')}>
-        {p => <select {...p} className={INPUT}>{CHANNELS.map(c => <option key={c} value={c}>{t(`messaging.channel.${c}` as MessageKey)}</option>)}</select>}
-      </FormField>
+      <SelectField form={form} name="channel" label={t('messaging.filter.channel')} options={CHANNELS.map(c => ({ value: c, label: t(`messaging.channel.${c}` as MessageKey) }))} />
       <FormField form={form} name="address" label={t('messaging.suppressions.address')}>
         {p => <input {...p} className={INPUT} autoComplete="off" autoFocus />}
       </FormField>
-      <FormField form={form} name="reason" label={t('messaging.suppressions.reasonCol')}>
-        {p => <select {...p} className={INPUT}>{SUPPRESSION_REASONS.map(r => <option key={r} value={r}>{t(`messaging.suppressions.reason.${r}` as MessageKey)}</option>)}</select>}
-      </FormField>
+      <SelectField form={form} name="reason" label={t('messaging.suppressions.reasonCol')} options={SUPPRESSION_REASONS.map(r => ({ value: r, label: t(`messaging.suppressions.reason.${r}` as MessageKey) }))} />
       <FormField form={form} name="detail" label={t('messaging.suppressions.detail')}>
         {p => <input {...p} className={INPUT} autoComplete="off" />}
       </FormField>

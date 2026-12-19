@@ -2,7 +2,7 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { cleanup, fireEvent, screen, waitFor, within } from '@testing-library/react';
 import type { ConsoleExtension } from '@qodalis/console-kit';
-import { fakeConsole, json, mountExtension } from '@qodalis/console-kit/testing';
+import { fakeConsole, json, mountExtension, chooseOption } from '@qodalis/console-kit/testing';
 import extension from './index';
 import { OLD, WEB, dockerServer, type Options } from './test/fixtures';
 
@@ -82,11 +82,11 @@ describe('Connect container to a network', () => {
     const panel = (await screen.findByRole('region', { name: /shop_default/ })) as HTMLElement;
     await within(panel).findByText('172.20.0.2');
     const select = within(panel).getByRole('combobox', { name: 'Container' });
-    await waitFor(() => expect(within(select).queryByRole('option', { name: 'old' })).toBeTruthy());
+    await waitFor(() => expect((select as HTMLButtonElement).disabled).toBe(false));
     const connect = button(within(panel), 'Connect');
     expect(connect.disabled).toBe(true);
     expect(reasonOf(connect)).toBe('Fill in: Container');
-    change(select, OLD.id);
+    await chooseOption('Container', 'old');
     expect(connect.disabled).toBe(false);
     fireEvent.click(connect);
     await waitFor(() => expect(docker.calls.to('POST', '/admin/networks/n2/connect')).toHaveLength(1));

@@ -1,4 +1,4 @@
-import { ErrorState, FormField, SkeletonText, SubmitButton, integer, required, useApi, useAsync, useConsole, useForm } from '@qodalis/console-kit';
+import { ErrorState, FormField, SelectField, SkeletonText, SubmitButton, integer, required, useApi, useAsync, useConsole, useForm } from '@qodalis/console-kit';
 import { getSettings, saveSettings, type ContentSettings } from './api';
 import { parseList } from './contentView';
 import { useI18n } from './i18n';
@@ -71,15 +71,11 @@ function SettingsForm({ initial }: { initial: ContentSettings }) {
             {p => <input {...p} className={INPUT} inputMode="numeric" />}
           </FormField>
         ))}
-        <FormField form={form} name="defaultCommentsMode" label={t('content.settings.defaultCommentsMode')}>
-          {p => (
-            <select {...p} className={INPUT}>
-              <option value="open">{t('content.commentsMode.open')}</option>
-              <option value="closed">{t('content.commentsMode.closed')}</option>
-              <option value="hidden">{t('content.commentsMode.hidden')}</option>
-            </select>
-          )}
-        </FormField>
+        <SelectField form={form} name="defaultCommentsMode" label={t('content.settings.defaultCommentsMode')} options={[
+          { value: 'open', label: t('content.commentsMode.open') },
+          { value: 'closed', label: t('content.commentsMode.closed') },
+          { value: 'hidden', label: t('content.commentsMode.hidden') },
+        ]} />
       </div>
       {form.submitError && <p role="alert" className="text-sm text-error break-words">{form.submitError}</p>}
       <SubmitButton form={form} labels={labels} savingLabel={t('content.saving')}>{t('content.save')}</SubmitButton>

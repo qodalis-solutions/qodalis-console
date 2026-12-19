@@ -2,7 +2,7 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { cleanup, fireEvent, screen, waitFor, within } from '@testing-library/react';
 import type { ConsoleExtension } from '@qodalis/console-kit';
-import { fakeConsole, json, mountExtension } from '@qodalis/console-kit/testing';
+import { fakeConsole, json, mountExtension, chooseOption } from '@qodalis/console-kit/testing';
 import extension from './index';
 import { COMPOSE, OLD, WEB, containerOp, dockerServer, type Options } from './test/fixtures';
 
@@ -140,7 +140,7 @@ describe('the form sections', () => {
     await renderPage({}, { path: '/?form=new' });
     fireEvent.click(await screen.findByRole('button', { name: 'Add mount' }));
     expect(screen.queryByRole('textbox', { name: /^Size 1/ })).toBeNull();
-    fireEvent.change(screen.getByRole('combobox', { name: 'Mount type 1' }), { target: { value: 'tmpfs' } });
+    await chooseOption('Mount type 1', 'tmpfs');
     expect(screen.getByRole('textbox', { name: /^Size 1/ })).toBeTruthy();
     expect(screen.queryByRole('textbox', { name: /^Source 1/ })).toBeNull();
   });
@@ -149,10 +149,10 @@ describe('the form sections', () => {
     await renderPage({}, { path: '/?form=new' });
     await screen.findByRole('combobox', { name: 'Image' });
     expect(screen.queryByRole('textbox', { name: 'Maximum retries' })).toBeNull();
-    fireEvent.change(screen.getByRole('combobox', { name: 'Restart policy' }), { target: { value: 'on-failure' } });
+    await chooseOption('Restart policy', 'On failure');
     expect(screen.getByRole('textbox', { name: 'Maximum retries' })).toBeTruthy();
     expect(screen.queryByRole('textbox', { name: 'Check' })).toBeNull();
-    fireEvent.change(screen.getByRole('combobox', { name: 'Health check' }), { target: { value: 'custom' } });
+    await chooseOption('Health check', 'Custom');
     expect(screen.getByRole('textbox', { name: 'Check' })).toBeTruthy();
   });
 
@@ -206,7 +206,7 @@ describe('creating', () => {
   it('sends the pull policy and "start after creating" off', async () => {
     const docker = await renderPage({}, { path: '/?form=new' });
     type('Image', 'redis');
-    fireEvent.change(screen.getByRole('combobox', { name: 'Pull the image' }), { target: { value: 'always' } });
+    await chooseOption('Pull the image', 'Always');
     fireEvent.click(screen.getByRole('switch', { name: 'Start after creating' }));
     fireEvent.click(screen.getByRole('button', { name: 'Create container' }));
     await waitFor(() => expect(docker.calls.to('POST', '/admin/containers')).toHaveLength(1));
@@ -240,7 +240,7 @@ describe('creating', () => {
     await renderPage({}, { path: '/?form=new' });
     type('Image', 'nginx');
     fireEvent.click(await screen.findByRole('button', { name: 'Add mount' }));
-    fireEvent.change(screen.getByRole('combobox', { name: 'Mount type 1' }), { target: { value: 'bind' } });
+    await chooseOption('Mount type 1', 'Bind');
     type(/^Source 1/, '/etc');
     type(/^Destination 1/, '/host');
     expect(await screen.findByText('Row 1: Bind mount /etc is outside the allowed folders')).toBeTruthy();

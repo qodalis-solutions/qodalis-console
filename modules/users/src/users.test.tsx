@@ -2,7 +2,7 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { act, cleanup, fireEvent, screen, waitFor, within } from '@testing-library/react';
 import { LOCALES, type ConsoleExtension } from '@qodalis/console-kit';
-import { fakeConsole, json, mountExtension, type FakeServer } from '@qodalis/console-kit/testing';
+import { fakeConsole, json, mountExtension, chooseOptions, type FakeServer } from '@qodalis/console-kit/testing';
 import extension from './index';
 import { messages } from './messages';
 import { matchesUser } from './api';
@@ -157,7 +157,7 @@ describe('Users page', () => {
     const dialog = screen.getByRole('dialog', { name: 'New user' });
     fireEvent.change(within(dialog).getByLabelText('Name'), { target: { value: 'carol' } });
     fireEvent.change(within(dialog).getByLabelText('Email'), { target: { value: 'carol@example.com' } });
-    fireEvent.click(within(dialog).getByLabelText('ops'));
+    await chooseOptions('Groups', ['ops']);
     fireEvent.change(within(dialog).getByLabelText('Password (optional)'), { target: { value: 'first-pass-1' } });
     expect((within(dialog).getByLabelText('Must change it at the next sign-in') as HTMLInputElement).checked).toBe(true);
     fireEvent.click(within(dialog).getByRole('button', { name: 'Create' }));
@@ -962,7 +962,10 @@ describe('Pagination on every list', () => {
     await renderPage('users', usersServer([], { groups: [...GROUPS, ...groupsOf(120)] as never }));
     fireEvent.click(await screen.findByRole('button', { name: 'New user' }));
     const dialog = await screen.findByRole('dialog', { name: 'New user' });
-    expect(await within(dialog).findByLabelText('team120')).toBeTruthy();
-    expect(within(dialog).getByLabelText('ops')).toBeTruthy();
+    const groups = await within(dialog).findByRole('combobox', { name: 'Groups' });
+    await waitFor(() => expect((groups as HTMLButtonElement).disabled).toBe(false));
+    fireEvent.click(groups);
+    expect(await screen.findByRole('option', { name: /team120/ })).toBeTruthy();
+    expect(screen.getByRole('option', { name: /ops/ })).toBeTruthy();
   });
 });

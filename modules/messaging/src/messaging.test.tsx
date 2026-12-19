@@ -1,7 +1,7 @@
 // @vitest-environment jsdom
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { cleanup, fireEvent, screen, waitFor, within } from '@testing-library/react';
-import { fakeConsole, mountExtension } from '@qodalis/console-kit/testing';
+import { fakeConsole, mountExtension, chooseOption, selectedText } from '@qodalis/console-kit/testing';
 import type { ConsoleExtension } from '@qodalis/console-kit';
 import extension from './index';
 import { messagingServer, message, PROVIDERS, TEMPLATES, SUPPRESSIONS, CAPTURED, type Options } from './test/fixtures';
@@ -313,7 +313,7 @@ describe('Providers', () => {
   it('adding an SMTP provider sends the certificate check, on by default', async () => {
     const m = await renderPage('/?tab=providers');
     fireEvent.click(await screen.findByRole('button', { name: 'Add a provider' }));
-    fireEvent.change(label('Type'), { target: { value: 'smtp' } });
+    await chooseOption('Type', 'smtp');
     expect((screen.getByLabelText('Verify the server certificate') as HTMLInputElement).checked).toBe(true);
     fireEvent.change(label('Name'), { target: { value: 'office' } });
     fireEvent.change(label('Host'), { target: { value: 'mail.example.com' } });
@@ -433,7 +433,7 @@ describe('Providers', () => {
       onCreateProvider: () => new Response(JSON.stringify({ error: 'Host is not allowed', field: 'settings.host' }), { status: 400, headers: { 'Content-Type': 'application/json' } }),
     });
     fireEvent.click(await screen.findByRole('button', { name: 'Add a provider' }));
-    fireEvent.change(label('Type'), { target: { value: 'smtp' } });
+    await chooseOption('Type', 'smtp');
     fireEvent.change(label('Name'), { target: { value: 'office' } });
     fireEvent.change(label('Host'), { target: { value: 'mail.example.com' } });
     fireEvent.change(label('From address'), { target: { value: 'a@b.c' } });
@@ -473,6 +473,20 @@ describe('Providers', () => {
 });
 
 describe('Suppressions', () => {
+  it('adds an address with the channel and reason chosen in the selects', async () => {
+    const m = await renderPage('/?tab=suppressions');
+    await screen.findByText('bounced@example.com');
+    fireEvent.click(screen.getByRole('button', { name: 'Add an address' }));
+    const dialog = await screen.findByRole('dialog');
+    await chooseOption('Channel', 'SMS');
+    await chooseOption('Reason', 'Complaint');
+    expect(selectedText('Reason')).toEqual(['Complaint']);
+    fireEvent.change(within(dialog).getByLabelText('Address'), { target: { value: '+37360000000' } });
+    fireEvent.click(within(dialog).getByRole('button', { name: 'Add an address' }));
+    await waitFor(() => expect(calls(m, 'POST', '/suppressions')).toHaveLength(1));
+    expect(calls(m, 'POST', '/suppressions')[0].body).toMatchObject({ channel: 'sms', address: '+37360000000', reason: 'complaint' });
+  });
+
   it('lists, searches on the server, adds and removes after asking', async () => {
     const m = await renderPage('/?tab=suppressions');
     expect(await screen.findByText('bounced@example.com')).toBeTruthy();

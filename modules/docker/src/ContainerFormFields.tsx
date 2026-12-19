@@ -1,3 +1,4 @@
+import { Select } from '@qodalis/console-kit';
 import { useId, type ReactNode } from 'react';
 import type { ContainerForm, SpecIssue } from './containerSpec';
 import { useI18n } from './i18n';
@@ -109,12 +110,10 @@ export function TextArea({ label, value, onChange, hint, placeholder, rows = 3 }
 
 export function SelectField<V extends string>({ label, value, onChange, options, className = '' }: { label: string; value: V; onChange: (value: V) => void; options: Array<{ value: V; label: string }>; className?: string }) {
   return (
-    <label className={`${LABEL} ${className}`}>
-      {label}
-      <select value={value} onChange={e => onChange(e.target.value as V)} className={INPUT}>
-        {options.map(o => <option key={o.value} value={o.value}>{o.label}</option>)}
-      </select>
-    </label>
+    <div className={`${LABEL} ${className}`}>
+      <span>{label}</span>
+      <Select label={label} size="md" width="full" value={value} onChange={onChange} options={options} />
+    </div>
   );
 }
 

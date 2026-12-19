@@ -1,6 +1,6 @@
 import { useMemo, useState, type KeyboardEvent } from 'react';
 import {
-  Badge, DataTable, EmptyState, ErrorState, FormDialog, FormField, MultiSelect, Pagination, Select, SkeletonTable, errorText, useApi, useAsync, useClampPage, useConfirm, useConsole, useForm, useQueryPaging,
+  Badge, DataTable, EmptyState, ErrorState, FormDialog, FormField, MultiSelectField, Pagination, Select, SelectField, SkeletonTable, errorText, useApi, useAsync, useClampPage, useConfirm, useConsole, useForm, useQueryPaging,
 } from '@qodalis/console-kit';
 import {
   createSchedule, deleteSchedule, getSchedules, runScheduleNow, updateSchedule, type ReportDefinition, type ReportsCapabilities, type Schedule, type ScheduleDelivery, type ScheduleInput,
@@ -142,17 +142,7 @@ function ScheduleDialog({ definition, caps, editing, onClose, onSaved }: { defin
       <fieldset className="space-y-2">
         <legend className="text-xs text-muted mb-1">{t('reports.schedule.when')}</legend>
         <div className="flex flex-wrap items-end gap-3">
-          <div className="text-xs space-y-1">
-            <span className="block text-muted" id="sched-preset-label">{t('reports.schedule.preset')}</span>
-            <Select<string>
-              label={t('reports.schedule.preset')}
-              size="md"
-              width="auto"
-              value={v.preset}
-              onChange={x => form.setValue('preset', x as CronPreset)}
-              options={CRON_PRESETS.map(p => ({ value: p, label: t(`reports.schedule.preset.${p}` as MessageKey) }))}
-            />
-          </div>
+          <SelectField form={form} name="preset" label={t('reports.schedule.preset')} width="auto" options={CRON_PRESETS.map(p => ({ value: p, label: t(`reports.schedule.preset.${p}` as MessageKey) }))} />
           {v.preset !== 'custom' && (
             <FormField form={form} name="time" label={labels.time} required>
               {props => <input {...props} type="time" className={`${INPUT} w-auto`} />}
@@ -175,10 +165,7 @@ function ScheduleDialog({ definition, caps, editing, onClose, onSaved }: { defin
               {props => <input {...props} className={`${INPUT} font-mono`} placeholder="0 8 * * 1" />}
             </FormField>
           )}
-          <div className="text-xs space-y-1">
-            <span className="block text-muted">{labels.timeZone}</span>
-            <Select<string> label={labels.timeZone} size="md" width="auto" searchable value={v.timeZone} onChange={x => form.setValue('timeZone', x)} options={zones.map(z => ({ value: z, label: z }))} />
-          </div>
+          <SelectField form={form} name="timeZone" label={labels.timeZone} width="auto" searchable options={zones.map(z => ({ value: z, label: z }))} />
         </div>
         {v.preset !== 'custom' && <p className="text-[11px] text-subtle font-mono" data-testid="cron-preview">{cronFromParts(v)}</p>}
       </fieldset>
@@ -191,11 +178,7 @@ function ScheduleDialog({ definition, caps, editing, onClose, onSaved }: { defin
         </fieldset>
       )}
 
-      <FormField form={form} name="formats" label={labels.formats} required>
-        {props => (
-          <MultiSelect id={props.id} size="md" width="full" options={caps.formats.map(f => ({ value: f.format, label: f.title || f.format }))} value={v.formats} onChange={x => form.setValue('formats', x)} clearable maxChips={4} />
-        )}
-      </FormField>
+      <MultiSelectField form={form} name="formats" label={labels.formats} required options={caps.formats.map(f => ({ value: f.format, label: f.title || f.format }))} clearable maxChips={4} />
 
       <fieldset className="space-y-2">
         <legend className="text-xs text-muted mb-1">{t('reports.schedule.delivery')}</legend>

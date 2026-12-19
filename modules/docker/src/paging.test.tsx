@@ -232,7 +232,10 @@ describe('Pagination: pickers read every page', () => {
     const docker = await renderAt('/?tab=networks', { containers: many(130, i => container(`box${i}`)) });
     fireEvent.click(await screen.findByRole('button', { name: 'Details of spare' }));
     const region = await screen.findByRole('region', { name: 'Details of spare' });
-    await waitFor(() => expect(within(region).getAllByRole('option').length).toBeGreaterThan(130));
+    const trigger = within(region).getByRole('combobox', { name: 'Container' }) as HTMLButtonElement;
+    await waitFor(() => expect(trigger.disabled).toBe(false));
+    fireEvent.click(trigger);
+    await waitFor(() => expect(screen.getAllByRole('option').length).toBe(130));
     expect(requests(docker, '/containers').map(p => [p.get('page'), p.get('size')])).toEqual([['1', '100'], ['2', '100']]);
   });
 });

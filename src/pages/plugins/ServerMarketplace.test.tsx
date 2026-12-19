@@ -2,6 +2,7 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { act, cleanup, fireEvent, render, screen, waitFor, within } from '@testing-library/react';
 import { MemoryRouter, useLocation } from 'react-router';
+import { chooseOption } from '@qodalis/console-kit/testing';
 import PluginsPage from './PluginsPage';
 import { AuthProvider } from '../../context/AuthContext';
 import { ExtensionsProvider } from '../../context/ExtensionsContext';
@@ -1048,7 +1049,7 @@ describe('Server plugins: dependencies', () => {
     expect(within(dialog).getByTestId('version-optional').textContent).toContain('searchany version');
     expect(within(dialog).getByTestId('version-provides').textContent).toBe('Providesweatherforecast');
 
-    fireEvent.change(within(dialog).getByRole('combobox', { name: 'Of version' }), { target: { value: '1.0.0' } });
+    await chooseOption('Of version', 'v1.0.0');
     expect(within(dialog).getByTestId('version-no-dependencies').textContent).toBe('This version needs no other plugins.');
   });
 
