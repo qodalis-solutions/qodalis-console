@@ -55,6 +55,8 @@ export interface Options {
   revisions?: { revision: number; createdAt: string | null; createdBy: string | null }[];
   /** The revision the server holds for a1 while the test runs (GET answers with it). */
   latest?: { revision: number };
+  /** The users plugin's users (`GET /api/v1/qcli/users`; searched by `q`); default: no users plugin (404) */
+  users?: { name: string; email: string }[];
 }
 
 /** An in-memory content plugin: the calls it got are in `calls`. */
@@ -67,6 +69,11 @@ export function contentServer(options: Options = {}) {
     const [pathname, query = ''] = path.split('?');
     calls.push({ method, path, body });
     const route = pathname.replace('/api/v1/qcli/content', '');
+    if (pathname === '/api/v1/qcli/users' && options.users) {
+      const q = (new URLSearchParams(query).get('q') ?? '').toLowerCase();
+      const found = options.users.filter(u => `${u.name} ${u.email}`.toLowerCase().includes(q));
+      return json({ items: found, total: found.length });
+    }
     if (route === '/stats') return json({ articles: { draft: 1, published: 1 }, pendingComments: (options.comments ?? []).filter(c => c.status === 'pending').length, sources: 1, lastImport: null });
     const taxonomies = options.taxonomies ?? { countries: ['MD', 'RO', 'DE'] };
     if (options.taxonomiesForbidden && route.startsWith('/taxonomies')) return json({ error: 'forbidden' }, 403);

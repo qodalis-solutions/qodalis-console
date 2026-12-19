@@ -233,6 +233,15 @@ describe('MultiSelect', () => {
     expect(onCreate.mock.calls.map(c => c[0])).toEqual(['new@a.b', 'x@y.z', 'c@d.e']);
   });
 
+  it('adds the typed text on Enter in a creatable list with server-side search, not the first (stale) result', () => {
+    const onChange = vi.fn();
+    render(<Multi onChangeSpy={onChange} onCreate={t => t} onSearch={() => {}} />);
+    fireEvent.click(trigger());
+    fireEvent.change(searchField(), { target: { value: 'Guest' } });
+    fireEvent.keyDown(searchField(), { key: 'Enter' });
+    expect(onChange).toHaveBeenLastCalledWith(['Guest']);
+  });
+
   it('leaves a paste without separators to the input, and splitOnPaste={false} turns it off', () => {
     const onChange = vi.fn();
     render(<Multi onChangeSpy={onChange} onCreate={t => t} />);

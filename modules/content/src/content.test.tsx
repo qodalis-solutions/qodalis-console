@@ -136,7 +136,14 @@ describe('Editor', () => {
     fireEvent.change(label('Title'), { target: { value: 'Rates outlook' } });
     expect((screen.getByRole('button', { name: 'Save' }) as HTMLButtonElement).disabled).toBe(false);
     expect(screen.queryByTestId('submit-reason')).toBeNull();
-    fireEvent.change(label('Tags'), { target: { value: 'ECB, Rates' } });
+    // Tags are typed (Enter creates one, lowercased) or pasted as a list
+    fireEvent.click(screen.getByRole('combobox', { name: 'Tags' }));
+    const search = screen.getByRole('combobox', { name: 'Search…' });
+    fireEvent.change(search, { target: { value: 'ECB' } });
+    fireEvent.keyDown(search, { key: 'Enter' });
+    fireEvent.paste(search, { clipboardData: { getData: () => 'Rates; rates, news' } });
+    fireEvent.keyDown(search, { key: 'Escape' });
+    expect(selectedText('Tags')).toEqual(['ecb', 'rates', 'news']);
     fireEvent.change(label('Body (markdown)'), { target: { value: '# Hi' } });
     fireEvent.click(await screen.findByLabelText('ECB'));
     fireEvent.click(screen.getByRole('button', { name: 'Add a taxonomy' }));
@@ -145,11 +152,36 @@ describe('Editor', () => {
     fireEvent.click(screen.getByRole('button', { name: 'Save' }));
     await waitFor(() => expect(posts(content, '/articles')).toHaveLength(1));
     const body = posts(content, '/articles')[0].body as Record<string, unknown>;
-    expect(body).toMatchObject({ kind: 'article', title: 'Rates outlook', body: '# Hi', tags: ['ecb', 'rates'], categories: ['c2'], terms: { countries: ['MD', 'RO'] }, status: 'draft' });
+    expect(body).toMatchObject({ kind: 'article', title: 'Rates outlook', body: '# Hi', tags: ['ecb', 'rates', 'news'], authors: [], categories: ['c2'], terms: { countries: ['MD', 'RO'] }, status: 'draft' });
     expect(body).not.toHaveProperty('revision');
     expect(body).not.toHaveProperty('slug');
     // The server's default applies until the person picks a comments mode
     expect(body).not.toHaveProperty('commentsMode');
+  });
+
+  it('picks authors from the users plugin and adds an outside name, sending the names as a list', async () => {
+    const content = await renderPage('/?article=new', { users: [{ name: 'ana', email: 'ana@x.io' }, { name: 'dan', email: 'dan@x.io' }] });
+    await screen.findByTestId('article-editor');
+    fireEvent.change(label('Title'), { target: { value: 'T' } });
+    await chooseOption('Authors', 'dan');
+    const search = screen.getByRole('combobox', { name: 'Search…' });
+    fireEvent.change(search, { target: { value: 'Guest, Writer' } });
+    fireEvent.keyDown(search, { key: 'Enter' });
+    fireEvent.keyDown(search, { key: 'Escape' });
+    expect(selectedText('Authors')).toEqual(['dan', 'Guest, Writer']);
+    fireEvent.click(screen.getByRole('button', { name: 'Save' }));
+    await waitFor(() => expect(posts(content, '/articles')).toHaveLength(1));
+    expect(posts(content, '/articles')[0].body).toMatchObject({ authors: ['dan', 'Guest, Writer'] });
+  });
+
+  it('still takes author names without the users plugin', async () => {
+    await renderPage('/?article=new');
+    await screen.findByTestId('article-editor');
+    fireEvent.click(screen.getByRole('combobox', { name: 'Authors' }));
+    const search = screen.getByRole('combobox', { name: 'Search…' });
+    fireEvent.change(search, { target: { value: 'Ana' } });
+    fireEvent.keyDown(search, { key: 'Enter' });
+    expect(selectedText('Authors')).toEqual(['Ana']);
   });
 
   it('sends the comments mode once the person picks one', async () => {

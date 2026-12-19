@@ -73,6 +73,8 @@ export { isPermissionName } from './components/permissionName';
 export type { PermissionSelectProps, PermissionMultiSelectProps } from './components/PermissionSelect';
 export { usePermissionCatalog, resetPermissionCatalog, permissionCatalogPath } from './hooks/usePermissionCatalog';
 export type { CliPermission, PermissionCatalogResult } from './hooks/usePermissionCatalog';
+export { useUserOptions, USERS_PATH } from './hooks/useUserOptions';
+export type { UserOptionsResult } from './hooks/useUserOptions';
 export { default as ChipList, CHIP_CLASS } from './components/ChipList';
 export type { ChipListItem, ChipListLinkProps, ChipListProps } from './components/ChipList';
 export { default as ConfirmDialog } from './components/ConfirmDialog';

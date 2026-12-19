@@ -1,7 +1,7 @@
 // @vitest-environment jsdom
 import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest';
 import { cleanup, fireEvent, screen, waitFor, within } from '@testing-library/react';
-import { fakeConsole, json, mountExtension } from '@qodalis/console-kit/testing';
+import { fakeConsole, json, mountExtension, selectedText } from '@qodalis/console-kit/testing';
 import type { ConsoleExtension, SqlEditorProps } from '@qodalis/console-kit';
 import extension from './index';
 import { SALES, SCHEDULE, summary, reportsServer, type Options } from './test/fixtures';
@@ -518,15 +518,19 @@ describe('schedules tab', () => {
     fireEvent.click(within(dialog).getByRole('combobox', { name: 'Delivery' }));
     fireEvent.click(await screen.findByRole('option', { name: 'Send with messaging' }));
     expect(save().disabled).toBe(true);
-    const to = within(dialog).getByLabelText(/^Recipients/);
+    fireEvent.click(within(dialog).getByRole('combobox', { name: /^Recipients/ }));
+    const to = screen.getByRole('combobox', { name: 'Search…' });
     fireEvent.change(to, { target: { value: 'ana@example.com' } });
     fireEvent.keyDown(to, { key: 'Enter' });
-    expect(within(dialog).getByText('ana@example.com')).toBeTruthy();
+    // A pasted list becomes one chip per address
+    fireEvent.paste(to, { clipboardData: { getData: () => 'bo@example.com; user:42, ana@example.com' } });
+    expect(selectedText(/^Recipients/)).toEqual(['ana@example.com', 'bo@example.com', 'user:42']);
+    fireEvent.keyDown(to, { key: 'Escape' });
     expect(save().disabled).toBe(false);
     fireEvent.click(within(dialog).getByLabelText(/Attach the files/));
     fireEvent.click(save());
     await waitFor(() => expect(calls(r, 'POST', '/sales/schedules')).toHaveLength(1));
-    expect(calls(r, 'POST', '/sales/schedules')[0].body).toMatchObject({ cron: '*/15 * * * *', delivery: { kind: 'messaging', channel: 'email', to: ['ana@example.com'], attach: true } });
+    expect(calls(r, 'POST', '/sales/schedules')[0].body).toMatchObject({ cron: '*/15 * * * *', delivery: { kind: 'messaging', channel: 'email', to: ['ana@example.com', 'bo@example.com', 'user:42'], attach: true } });
   });
 
   it('offers a delivery only when the server announces it, and the attachment option likewise', async () => {
@@ -546,7 +550,7 @@ describe('schedules tab', () => {
     const dialog = await screen.findByRole('dialog');
     expect((within(dialog).getByLabelText(/^Name/) as HTMLInputElement).value).toBe('Weekly sales');
     expect(within(dialog).getByTestId('cron-preview').textContent).toBe('0 8 * * 1');
-    expect(within(dialog).getByText('owner@example.com')).toBeTruthy();
+    expect(selectedText(/^Recipients/)).toEqual(['owner@example.com']);
     fireEvent.change(within(dialog).getByLabelText(/^Name/), { target: { value: 'Weekly sales 2' } });
     fireEvent.click(within(dialog).getByRole('button', { name: 'Save' }));
     await waitFor(() => expect(calls(r, 'PUT', '/schedules/s1')).toHaveLength(1));

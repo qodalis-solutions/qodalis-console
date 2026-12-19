@@ -1,4 +1,4 @@
-import { useMemo, useState, type KeyboardEvent } from 'react';
+import { useMemo, useState } from 'react';
 import {
   Badge, DataTable, EmptyState, ErrorState, FormDialog, FormField, MultiSelectField, Pagination, Select, SelectField, SkeletonTable, errorText, useApi, useAsync, useClampPage, useConfirm, useConsole, useForm, useQueryPaging,
 } from '@qodalis/console-kit';
@@ -61,38 +61,6 @@ function inputFrom(def: ReportDefinition, v: ScheduleForm): ScheduleInput {
     delivery,
     enabled: v.enabled,
   };
-}
-
-/** Recipients as chips: type an address (or `user:<id>`) and press Enter or comma. */
-function RecipientsInput({ id, value, onChange, label, placeholder }: { id: string; value: string[]; onChange: (v: string[]) => void; label: string; placeholder: string }) {
-  const { t } = useI18n();
-  const [text, setText] = useState('');
-  const add = () => {
-    const items = text.split(/[,;\s]+/).map(s => s.trim()).filter(Boolean).filter(s => !value.includes(s));
-    if (items.length) onChange([...value, ...items]);
-    setText('');
-  };
-  const key = (e: KeyboardEvent<HTMLInputElement>) => {
-    if (e.key === 'Enter' || e.key === ',') {
-      e.preventDefault();
-      add();
-    } else if (e.key === 'Backspace' && text === '' && value.length) onChange(value.slice(0, -1));
-  };
-  return (
-    <div className="space-y-2">
-      {value.length > 0 && (
-        <ul aria-label={label} className="flex flex-wrap gap-1.5">
-          {value.map(to => (
-            <li key={to} className="inline-flex items-center gap-1 rounded-full border border-border bg-control px-2 py-0.5 text-xs text-text">
-              {to}
-              <button type="button" aria-label={t('reports.schedule.removeRecipient', { name: to })} onClick={() => onChange(value.filter(x => x !== to))} className="text-muted hover:text-text">✕</button>
-            </li>
-          ))}
-        </ul>
-      )}
-      <input id={id} value={text} onChange={e => setText(e.target.value)} onKeyDown={key} onBlur={add} placeholder={placeholder} className={INPUT} />
-    </div>
-  );
 }
 
 function ScheduleDialog({ definition, caps, editing, onClose, onSaved }: { definition: ReportDefinition; caps: ReportsCapabilities; editing: Schedule | null; onClose: () => void; onSaved: (name: string) => void }) {
@@ -204,9 +172,7 @@ function ScheduleDialog({ definition, caps, editing, onClose, onSaved }: { defin
                 </>
               )}
             </FormField>
-            <FormField form={form} name="to" label={labels.to} hint={t('reports.schedule.recipientsHint')} required>
-              {props => <RecipientsInput id={props.id} value={v.to} onChange={x => form.setValue('to', x)} label={labels.to} placeholder="name@example.com, user:42" />}
-            </FormField>
+            <MultiSelectField form={form} name="to" label={labels.to} hint={t('reports.schedule.recipientsHint')} required options={[]} onCreate={x => x} splitOnPaste={/[,;\s]+/} maxChips={4} placeholder="name@example.com, user:42" />
             {caps.attachments && <Check label={t('reports.schedule.attach')} checked={v.attach} onChange={x => form.setValue('attach', x)} />}
           </div>
         )}

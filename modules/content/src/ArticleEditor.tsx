@@ -1,5 +1,5 @@
 import { useCallback, useId, useMemo, useState } from 'react';
-import { Badge, ErrorState, FormField, Modal, SelectField, Pagination, SkeletonPage, SubmitButton, errorText, useAsync, useClampPage, useConfirm, useConsole, useForm, useFormErrorText, useQueryPaging } from '@qodalis/console-kit';
+import { Badge, ErrorState, FormField, Modal, MultiSelectField, SelectField, Pagination, SkeletonPage, SubmitButton, errorText, useAsync, useClampPage, useConfirm, useConsole, useForm, useFormErrorText, useQueryPaging, useUserOptions } from '@qodalis/console-kit';
 import {
   createArticle, deleteArticle, getAllCategories, getArticle, getRevision, getRevisions, restoreRevision, updateArticle,
   type Article, type RevisionInfo, type RevisionSnapshot,
@@ -96,6 +96,7 @@ function EditorBody({ article, can, categories, onClose, onOpen, reload, onSaved
   const [revision, setRevision] = useState<number | undefined>(article?.revision);
   const [conflict, setConflict] = useState<Conflict>(null);
   const [mode, setMode] = useState<Mode>('write');
+  const users = useUserOptions();
   const form = useForm<ArticleForm>({
     initial,
     rules: articleRules({ slug: t('content.article.problem.slug'), publishAt: t('content.article.problem.publishAt'), terms: t('content.article.problem.terms') }),
@@ -289,9 +290,8 @@ function EditorBody({ article, can, categories, onClose, onOpen, reload, onSaved
             <FormField form={form} name="language" label={t('content.article.language')} hint={t('content.article.languageHint')}>
               {p => <input {...p} className={INPUT} placeholder="en" autoComplete="off" />}
             </FormField>
-            <FormField form={form} name="authors" label={t('content.article.authors')} hint={t('content.article.listHint')}>
-              {p => <input {...p} className={INPUT} autoComplete="off" />}
-            </FormField>
+            {/* Users of the users plugin (searched on the server), or any name typed for an author who is not a user */}
+            <MultiSelectField form={form} name="authors" label={t('content.article.authors')} hint={users.available ? t('content.article.listHint') : undefined} options={users.options} loading={users.available && users.loading} onSearch={users.available ? users.onSearch : undefined} onCreate={name => name} maxChips={3} />
             <FormField form={form} name="coverUrl" label={t('content.article.coverUrl')}>
               {p => <input {...p} className={INPUT} placeholder="https://" inputMode="url" />}
             </FormField>
@@ -313,9 +313,7 @@ function EditorBody({ article, can, categories, onClose, onOpen, reload, onSaved
           </Panel>
 
           <Panel title={t('content.article.tagsAndTerms')}>
-            <FormField form={form} name="tags" label={t('content.article.tags')} hint={t('content.article.tagsHint')}>
-              {p => <input {...p} className={INPUT} autoComplete="off" />}
-            </FormField>
+            <MultiSelectField form={form} name="tags" label={t('content.article.tags')} hint={t('content.article.tagsHint')} options={[]} onCreate={tag => tag.trim().toLowerCase()} maxChips={4} />
             <TermsEditor rows={values.terms} onChange={rows => form.setValue('terms', rows)} onBlur={() => form.touch('terms')} t={t} />
             {termsError !== undefined && <p role="alert" className="text-xs text-error">{formText(termsError)}</p>}
           </Panel>
