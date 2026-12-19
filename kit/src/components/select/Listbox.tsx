@@ -1,6 +1,6 @@
 import {
   useCallback, useEffect, useId, useMemo, useRef, useState,
-  type FocusEvent, type KeyboardEvent, type MouseEvent, type ReactNode,
+  type ClipboardEvent, type FocusEvent, type KeyboardEvent, type MouseEvent, type ReactNode,
 } from 'react';
 import { createPortal } from 'react-dom';
 import { useComponentText } from '../componentText';
@@ -24,6 +24,8 @@ const FIELD_SIZE: Record<SelectSize, string> = {
 const SEARCH_DELAY = 250;
 /** Lists with more options than this get a search field. */
 const SEARCH_THRESHOLD = 7;
+/** Pasted lists of addresses, names or tags: commas, semicolons, line breaks. */
+const DEFAULT_SPLIT = /[,;\n\r]+/;
 
 export interface ListboxProps<V extends string> extends BaseProps<V> {
   multiple: boolean;
@@ -35,6 +37,8 @@ export interface ListboxProps<V extends string> extends BaseProps<V> {
   onClear?: () => void;
   maxChips?: number;
   max?: number;
+  /** Multiple + creatable: pasted text is split on this and every part is picked or created; `false` turns it off. */
+  splitOnPaste?: RegExp | false;
 }
 
 type Block<V extends string> =
@@ -62,7 +66,7 @@ const actionButton = 'px-2 py-1 min-h-9 sm:min-h-0 rounded text-xs text-muted en
 
 export function Listbox<V extends string>({
   options, label, id, placeholder, searchable, disabled = false, size = 'sm', width = 'responsive', className = '',
-  multiple, selected, onSelect, onSelectMany, onClear, maxChips = 2, max,
+  multiple, selected, onSelect, onSelectMany, onClear, maxChips = 2, max, splitOnPaste,
   loading = false, onSearch, onCreate, isCreatable, invalid, 'aria-invalid': ariaInvalid, 'aria-describedby': describedBy, name, onBlur, required,
 }: ListboxProps<V>) {
   const text = useComponentText();
@@ -82,7 +86,9 @@ export function Listbox<V extends string>({
   const searchSent = useRef(false);
   const typeahead = useTypeahead();
   const remote = !!onSearch;
-  const withSearch = searchable ?? (remote || optionCount(options) > SEARCH_THRESHOLD);
+  const withSearch = searchable ?? (remote || !!onCreate || optionCount(options) > SEARCH_THRESHOLD);
+  const splitter = splitOnPaste === undefined ? (onCreate ? DEFAULT_SPLIT : null) : splitOnPaste || null;
+  const keysId = `${baseId}-keys`;
 
   const entries = useMemo(() => buildEntries(options), [options]);
   const selectedSet = useMemo(() => new Set<string>(selected), [selected]);
@@ -212,6 +218,33 @@ export function Listbox<V extends string>({
     onSelectMany?.(selected.filter(v => (folded || remote ? !clearable.has(v) : byValue.get(v)?.disabled === true)));
   }
 
+  // Pasting `a, b; c` picks or creates one value per part: existing options match by label or value, duplicates and empties are dropped
+  function onPaste(e: ClipboardEvent<HTMLInputElement>) {
+    if (!multiple || !onCreate || !splitter) return;
+    const pasted = e.clipboardData.getData('text');
+    const parts = pasted.split(new RegExp(splitter.source, splitter.flags.replace(/[gy]/g, '')));
+    if (parts.length < 2) return;
+    e.preventDefault();
+    const next = [...selected];
+    const have = new Set<string>(next);
+    const seen = new Set<string>();
+    for (const raw of parts) {
+      const part = raw.trim();
+      const f = fold(part);
+      if (!part || seen.has(f)) continue;
+      seen.add(f);
+      if (max !== undefined && next.length >= max) break;
+      const existing = entries.find(en => !en.option.disabled && (fold(en.option.label.trim()) === f || fold(en.option.value) === f));
+      let value: string | void = undefined;
+      if (existing) value = existing.option.value;
+      else if (!isCreatable || isCreatable(part)) value = onCreate(part);
+      if (typeof value === 'string' && !have.has(value)) { have.add(value); next.push(value as V); }
+    }
+    onSelectMany?.(next);
+    setQuery('');
+    flushSearch();
+  }
+
   function changeQuery(q: string) {
     setQuery(q);
     const f = fold(q.trim());
@@ -230,6 +263,12 @@ export function Listbox<V extends string>({
 
   function onKeyDown(e: KeyboardEvent<HTMLElement>) {
     const inSearch = e.currentTarget === search.current;
+    // Select none from the keyboard (Select all is Ctrl/Cmd+A while the list is open)
+    if (multiple && !disabled && (e.ctrlKey || e.metaKey) && e.shiftKey && e.key.toLowerCase() === 'a') {
+      e.preventDefault();
+      selectNone();
+      return;
+    }
     if (e.key === 'Backspace' && multiple && !disabled && (inSearch ? query === '' : true)) {
       e.preventDefault();
       removeLast();
@@ -419,6 +458,8 @@ export function Listbox<V extends string>({
             aria-expanded
             aria-controls={listId}
             aria-activedescendant={activeId}
+            aria-describedby={multiple ? keysId : undefined}
+            onPaste={onPaste}
             autoComplete="off"
             placeholder={text('selectSearch')}
             value={query}
@@ -430,8 +471,8 @@ export function Listbox<V extends string>({
       )}
       {multiple && (
         <div className="flex items-center gap-1 px-1.5 py-1 border-b border-border/75 shrink-0">
-          <button type="button" tabIndex={-1} disabled={pickable().length === 0 || maxReached} onMouseDown={e => e.preventDefault()} onClick={selectAll} className={actionButton}>{text('selectAll')}</button>
-          <button type="button" tabIndex={-1} disabled={selected.length === 0} onMouseDown={e => e.preventDefault()} onClick={selectNone} className={actionButton}>{text('selectNone')}</button>
+          <button type="button" tabIndex={-1} disabled={pickable().length === 0 || maxReached} onMouseDown={e => e.preventDefault()} onClick={selectAll} aria-keyshortcuts="Control+A Meta+A" className={actionButton}>{text('selectAll')}</button>
+          <button type="button" tabIndex={-1} disabled={selected.length === 0} onMouseDown={e => e.preventDefault()} onClick={selectNone} aria-keyshortcuts="Control+Shift+A Meta+Shift+A" className={actionButton}>{text('selectNone')}</button>
           {maxReached && <span role="status" className="ml-auto text-[11px] text-subtle">{text('selectMax', { max: max as number })}</span>}
         </div>
       )}
@@ -482,7 +523,7 @@ export function Listbox<V extends string>({
           aria-controls={open ? listId : undefined}
           aria-activedescendant={open && !withSearch ? activeId : undefined}
           aria-invalid={isInvalid === undefined ? undefined : bad}
-          aria-describedby={describedBy}
+          aria-describedby={multiple ? (describedBy ? `${describedBy} ${keysId}` : keysId) : describedBy}
           aria-required={required || undefined}
           disabled={disabled}
           onKeyDown={onKeyDown}
@@ -514,6 +555,7 @@ export function Listbox<V extends string>({
           </button>
         )}
         <Chevron open={open} />
+        {multiple && <span id={keysId} className="sr-only">{text('selectKeys')}</span>}
         {name && (multiple ? selected : selected.slice(0, 1)).map(v => <input key={v} type="hidden" name={name} value={v} />)}
       </div>
       {open && createPortal(

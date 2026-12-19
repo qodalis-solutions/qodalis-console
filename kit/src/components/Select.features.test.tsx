@@ -212,6 +212,40 @@ describe('MultiSelect', () => {
     expect(onChange).toHaveBeenLastCalledWith([]);
   });
 
+  it('selects none with Ctrl+Shift+A and describes the shortcuts', () => {
+    const onChange = vi.fn();
+    render(<Multi searchable initial={['apple', 'banana']} onChangeSpy={onChange} />);
+    expect(document.getElementById(trigger().getAttribute('aria-describedby') ?? '')?.textContent).toContain('Shift+A');
+    fireEvent.keyDown(trigger(), { key: 'A', ctrlKey: true, shiftKey: true });
+    expect(onChange).toHaveBeenLastCalledWith([]);
+    fireEvent.click(trigger());
+    fireEvent.keyDown(searchField(), { key: 'a', metaKey: true, shiftKey: true });
+    expect(onChange).toHaveBeenLastCalledWith([]);
+  });
+
+  it('splits a pasted list into chips: trimmed, deduplicated, existing options matched', () => {
+    const onChange = vi.fn();
+    const onCreate = vi.fn((t: string) => t);
+    render(<Multi onChangeSpy={onChange} onCreate={onCreate} initial={['x@y.z']} />);
+    fireEvent.click(trigger());
+    fireEvent.paste(searchField(), { clipboardData: { getData: () => ' new@a.b, banana;\nNEW@a.b ;; x@y.z\r\n c@d.e ' } });
+    expect(onChange).toHaveBeenLastCalledWith(['x@y.z', 'new@a.b', 'banana', 'c@d.e']);
+    expect(onCreate.mock.calls.map(c => c[0])).toEqual(['new@a.b', 'x@y.z', 'c@d.e']);
+  });
+
+  it('leaves a paste without separators to the input, and splitOnPaste={false} turns it off', () => {
+    const onChange = vi.fn();
+    render(<Multi onChangeSpy={onChange} onCreate={t => t} />);
+    fireEvent.click(trigger());
+    expect(fireEvent.paste(searchField(), { clipboardData: { getData: () => 'single' } })).toBe(true);
+    expect(onChange).not.toHaveBeenCalled();
+    cleanup();
+    render(<Multi onChangeSpy={onChange} onCreate={t => t} splitOnPaste={false} />);
+    fireEvent.click(trigger());
+    expect(fireEvent.paste(searchField(), { clipboardData: { getData: () => 'a, b' } })).toBe(true);
+    expect(onChange).not.toHaveBeenCalled();
+  });
+
   it('limits the selection to max: the rest is disabled and a hint shows', () => {
     render(<Multi max={2} initial={['apple', 'banana']} />);
     fireEvent.click(trigger());
