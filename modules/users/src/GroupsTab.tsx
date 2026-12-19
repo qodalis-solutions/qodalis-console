@@ -1,10 +1,10 @@
-import { useEffect, useMemo, useState } from 'react';
+import { useMemo, useState } from 'react';
 import {
   SearchBox,
-  Badge, ButtonGroup, ChipList, ConfirmDialog, DataTable, DeleteIcon, Pagination, useApi, useAsync, useClampPage, useConsole, useLiveReload, useQueryPaging, useQueryParams,
+  Badge, ButtonGroup, ChipList, ConfirmDialog, DataTable, DeleteIcon, Pagination, useApi, useAsync, useClampPage, useConsole, useLiveReload, usePermissionCatalog, useQueryPaging, useQueryParams,
   ErrorState, SkeletonTable, type AsyncResult,
 } from '@qodalis/console-kit';
-import { deleteGroup, errorMessage, getGroupsPage, getPermissionCatalog, type CliPermission, type Group } from './api';
+import { deleteGroup, errorMessage, getGroupsPage, type Group } from './api';
 import { useI18n } from './i18n';
 import { useGo } from './useGo';
 import GroupModal from './GroupModal';
@@ -32,16 +32,9 @@ export default function GroupsTab({ server, source }: { server: ServerState; sou
   );
   useLiveReload(['group:*'], refresh);
   useClampPage(paging, data?.total);
-  const [catalog, setCatalog] = useState<CliPermission[]>([]);
+  // Every catalog entry for the chips' descriptions (without users:read: the permissions the user holds)
+  const { entries: catalog } = usePermissionCatalog({ all: true });
   const descriptions = useMemo(() => new Map(catalog.map(e => [e.name.toLowerCase(), e.description])), [catalog]);
-
-  useEffect(() => {
-    let active = true;
-    getPermissionCatalog(api, true)
-      .then(entries => { if (active) setCatalog(entries); })
-      .catch(() => {});
-    return () => { active = false; };
-  }, [api]);
 
   const [editing, setEditing] = useState<Group | 'new' | null>(null);
   const [deleting, setDeleting] = useState<Group | null>(null);
@@ -152,10 +145,8 @@ export default function GroupsTab({ server, source }: { server: ServerState; sou
 
       {editing && (
         <GroupModal
-          // The catalog may arrive after the dialog opened: its checkboxes start from it
-          key={`${editing === 'new' ? 'new' : editing.id}:${catalog.length}`}
+          key={editing === 'new' ? 'new' : editing.id}
           target={editing}
-          catalog={catalog}
           onClose={() => setEditing(null)}
           onSaved={() => { setEditing(null); refresh(); source.refresh(); }}
         />

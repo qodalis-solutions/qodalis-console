@@ -5,6 +5,7 @@
 import { act, fireEvent, screen, within } from '@testing-library/react';
 import type { ConsoleExtension, ConsoleExtensionConfig, ConsoleExtensionContext, SocketParams } from './extension/types';
 import { matchesEventPattern } from './hooks/liveReload';
+import { resetPermissionCatalog } from './hooks/usePermissionCatalog';
 
 /** Answers the extension's requests in tests: a path and its init, as `context.fetch` gets them. */
 export type FakeServer = (path: string, init?: RequestInit) => Response | Promise<Response>;
@@ -116,6 +117,8 @@ export function fakeConsole(id: string, options: {
   /** The answer of `context.confirm` (default: confirmed). */
   confirm?: boolean;
 }) {
+  // Each fake Console starts without the permission catalog an earlier test fetched
+  resetPermissionCatalog();
   const state = {
     path: options.path ?? '/',
     requests: [] as Array<{ path: string; method: string; body?: unknown; quiet?: boolean }>,

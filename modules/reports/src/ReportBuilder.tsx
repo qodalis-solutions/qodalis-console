@@ -1,5 +1,5 @@
 import { useMemo, useRef, useState } from 'react';
-import { ErrorState, NoAccessState, PageHeader, Skeleton, SkeletonGroup, errorText, useApi, useAsync, useConsole, type ApiError } from '@qodalis/console-kit';
+import { ErrorState, NoAccessState, PageHeader, PermissionSelect, Skeleton, SkeletonGroup, errorText, useApi, useAsync, useConsole, type ApiError } from '@qodalis/console-kit';
 import { createReport, duplicateReport, getReport, getSources, previewReport, saveBlob, updateReport, type ReportBlock, type ReportDataset, type ReportDefinition, type ReportRun, type ReportsCapabilities } from './api';
 import BlockGrid from './BlockGrid';
 import BlocksEditor from './BlocksEditor';
@@ -252,7 +252,7 @@ function BuilderBody({ initial, isNew, caps, go }: { initial: ReportDefinition; 
               <input id="rb-icon" value={draft.icon ?? ''} onChange={e => update({ icon: e.target.value || undefined })} className={INPUT} />
             </Field>
             <Field id="rb-permission" label={t('reports.builder.requiredPermission')} hint={t('reports.builder.requiredPermissionHint')}>
-              <input id="rb-permission" value={draft.requiredPermission ?? ''} onChange={e => update({ requiredPermission: e.target.value || undefined })} className={`${INPUT} font-mono`} />
+              <PermissionSelect id="rb-permission" all size="md" width="full" value={draft.requiredPermission || null} onChange={value => update({ requiredPermission: value || undefined })} />
             </Field>
           </div>
           <Field id="rb-description" label={t('reports.builder.description')}>

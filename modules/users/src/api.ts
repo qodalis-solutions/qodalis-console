@@ -52,14 +52,6 @@ export interface CurrentSession {
   groupsReadOnly: boolean;
 }
 
-/** A permission the server, its plugins or the host declare (`GET /api/v1/qcli/permissions`). */
-export interface CliPermission {
-  name: string;
-  description: string;
-  group: string;
-  surface: 'cli' | 'host';
-}
-
 const USERS = '/api/v1/qcli/users';
 const GROUPS = '/api/v1/qcli/groups';
 const SESSIONS = '/api/v1/qcli/sessions';
@@ -189,10 +181,6 @@ export const revokeSession = (api: ExtensionApi, id: string) => api.del<void>(`$
 
 /** Quiet: a page that cannot read it shows less, the user stays signed in. */
 export const getCurrentSession = (api: ExtensionApi) => api.get<CurrentSession>(`${SESSIONS}/current`, { quiet: true });
-
-/** The server's permissions; every catalog entry with `all` (`users:read`). Servers before 1.0.0-beta.29: 404. */
-export const getPermissionCatalog = (api: ExtensionApi, all = false) =>
-  api.get<CliPermission[]>(all ? '/api/v1/qcli/permissions?all=true' : '/api/v1/qcli/permissions', { quiet: true });
 
 /** `password`: the Console's own sign-in; `external`: the host application signs users in (no passwords here). */
 export const getAuthMode = (api: ExtensionApi) =>

@@ -101,8 +101,13 @@ describe('TokensPage', () => {
     expect(create.disabled).toBe(true);
     fireEvent.change(within(dialog).getByLabelText('Expires in (days)'), { target: { value: '30' } });
     fireEvent.click(within(dialog).getByRole('radio', { name: 'Selected' }));
-    await within(dialog).findByText('This server does not list its permissions; type them below.');
-    fireEvent.change(within(dialog).getByLabelText('Other permissions'), { target: { value: 'commands:execute,  commands:execute' } });
+    const select = await screen.findByRole('combobox', { name: 'Permissions' });
+    await waitFor(() => expect(select.textContent).toContain('Type a permission'));
+    fireEvent.click(select);
+    for (const text of ['Commands:Execute']) {
+      fireEvent.change(screen.getByRole('combobox', { name: 'Permissions: Search…' }), { target: { value: text } });
+      fireEvent.click(screen.getByRole('option', { name: /Add/ }));
+    }
     fireEvent.click(create);
 
     const shown = await screen.findByRole('dialog', { name: 'Token created' });
@@ -196,7 +201,7 @@ describe('TokensPage', () => {
     expect(await screen.findByText('alice')).toBeTruthy();
   });
 
-  it('hands its catalog to the new-token dialog', async () => {
+  it('shares its catalog with the new-token dialog', async () => {
     const calls: string[] = [];
     const server: FakeServer = async (input: string) => {
       calls.push(String(input));
@@ -210,7 +215,8 @@ describe('TokensPage', () => {
     fireEvent.click(screen.getByRole('button', { name: 'New token' }));
     const dialog = screen.getByRole('dialog', { name: 'New API token' });
     fireEvent.click(within(dialog).getByRole('radio', { name: 'Selected' }));
-    expect(within(dialog).getByLabelText('commands:execute')).toBeTruthy();
+    fireEvent.click(screen.getByRole('combobox', { name: 'Permissions' }));
+    expect(await screen.findByRole('option', { name: /Run commands on the server/ })).toBeTruthy();
     expect(calls.filter(c => c.startsWith(PERMISSIONS))).toHaveLength(1);
   });
 });
