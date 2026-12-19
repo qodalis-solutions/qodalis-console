@@ -2,6 +2,8 @@
 export interface ParameterRow {
   name: string;
   value: string;
+  /** Added because the query uses the name: it goes away again when the query stops using it (typing `@mi` on the way to `@min`). */
+  auto?: boolean;
 }
 
 /**
@@ -85,9 +87,13 @@ export function buildParameters(rows: readonly ParameterRow[]): Record<string, u
   return Object.keys(out).length ? out : undefined;
 }
 
-/** `rows` plus a row for every name that has none yet (values empty). */
+/**
+ * `rows` plus a row for every name that has none yet (values empty), without the rows added earlier for a name the query
+ * no longer uses (as long as the reader has not touched them).
+ */
 export function withDetectedNames(rows: readonly ParameterRow[], names: readonly string[]): ParameterRow[] {
-  const have = new Set(rows.map(r => r.name));
-  const added = names.filter(n => !have.has(n)).map(name => ({ name, value: '' }));
-  return added.length ? [...rows, ...added] : [...rows];
+  const kept = rows.filter(r => !r.auto || names.includes(r.name));
+  const have = new Set(kept.map(r => r.name));
+  const added = names.filter(n => !have.has(n)).map((name): ParameterRow => ({ name, value: '', auto: true }));
+  return added.length ? [...kept, ...added] : kept;
 }

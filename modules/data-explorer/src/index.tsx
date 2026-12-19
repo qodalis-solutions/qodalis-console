@@ -50,7 +50,7 @@ function ParametersPanel({ rows, onChange }: { rows: ParameterRow[]; onChange: (
   const { t } = useI18n();
   const [open, setOpen] = useState(false);
   const set = rows.filter(r => r.name.trim()).length;
-  const update = (index: number, patch: Partial<ParameterRow>) => onChange(rows.map((row, i) => (i === index ? { ...row, ...patch } : row)));
+  const update = (index: number, patch: Partial<ParameterRow>) => onChange(rows.map((row, i) => (i === index ? { ...row, ...patch, auto: false } : row)));
   const input = 'w-full px-2 py-1 text-xs font-mono bg-control border border-border rounded-lg text-text placeholder:text-subtle focus:outline-none focus:border-primary/50';
   return (
     <div className="border border-border/75 rounded-lg">
@@ -338,11 +338,12 @@ function DataExplorerPage() {
   // The @names the query uses get a row each (values stay as typed; a row the reader removed is not brought back)
   const detected = isSql ? queryParameterNames(query).join(',') : '';
   useEffect(() => {
-    if (!selected || !detected) return;
+    if (!selected || !isSql) return;
     const source = selected.name;
     setParameters(prev => {
-      const next = withDetectedNames(prev[source] ?? [], detected.split(','));
-      return next.length === (prev[source] ?? []).length ? prev : { ...prev, [source]: next };
+      const before = prev[source] ?? [];
+      const next = withDetectedNames(before, detected ? detected.split(',') : []);
+      return JSON.stringify(next) === JSON.stringify(before) ? prev : { ...prev, [source]: next };
     });
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [selected?.name, detected]);
