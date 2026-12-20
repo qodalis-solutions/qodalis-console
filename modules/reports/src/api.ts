@@ -131,6 +131,12 @@ export interface ReportDefinition {
   datasets: ReportDataset[];
   blocks: ReportBlock[];
   origin?: 'code' | 'ui';
+  /** The definition source the report came from (id), for `code` and seeded reports. */
+  originSource?: string;
+  /** Where in that source (a file path, a configuration key, a URL without query). */
+  originDetail?: string;
+  /** The source's title, so a reader without the sources list can show it. */
+  originTitle?: string;
   version?: number;
   createdAt?: string;
   updatedAt?: string;
@@ -139,7 +145,7 @@ export interface ReportDefinition {
   favorite?: boolean;
 }
 
-export type ReportSummary = Pick<ReportDefinition, 'id' | 'title' | 'description' | 'category' | 'icon' | 'origin' | 'version' | 'updatedAt' | 'favorite'>;
+export type ReportSummary = Pick<ReportDefinition, 'id' | 'title' | 'description' | 'category' | 'icon' | 'origin' | 'originSource' | 'originDetail' | 'originTitle' | 'version' | 'updatedAt' | 'favorite'>;
 
 export interface DatasetResult {
   columns: ReportColumn[];
@@ -249,6 +255,29 @@ const pageQs = (page?: number, size?: number) => {
   if (size) params.set('size', String(size));
   return params.size ? `?${params}` : '';
 };
+
+/** A source of report definitions (`GET /reports/definition-sources`, `reports:admin`). */
+export interface DefinitionSource {
+  id: string;
+  title: string;
+  kind: string;
+  mode: 'code' | 'seed';
+  reports: number;
+  lastLoadedAt?: string | null;
+  error?: string | null;
+}
+
+/** The definition sources; `null` when the server does not have them (404 of an older server) or the user may not see them. */
+export async function getDefinitionSources(api: ExtensionApi): Promise<DefinitionSource[] | null> {
+  try {
+    const body = await api.get<DefinitionSource[] | { items?: DefinitionSource[] }>(`${API}/definition-sources`);
+    return Array.isArray(body) ? body : (body?.items ?? []);
+  } catch {
+    return null;
+  }
+}
+
+export const reloadDefinitionSource = (api: ExtensionApi, id: string) => api.post<unknown>(`${API}/definition-sources/${enc(id)}/reload`, {});
 
 export const getReports = async (api: ExtensionApi, query: ReportListQuery) => asPage(await api.get<Paged<ReportSummary>>(`${API}${reportListQueryString(query)}`));
 
