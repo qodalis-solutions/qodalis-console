@@ -6,6 +6,7 @@ import {
   createSchedule, deleteSchedule, getSchedules, runScheduleNow, updateSchedule, type ReportDefinition, type ReportsCapabilities, type Schedule, type ScheduleDelivery, type ScheduleInput,
 } from './api';
 import { useI18n, type MessageKey } from './i18n';
+import { useRunWatcher, waitLimitMs } from './runWatch';
 import ParameterForm from './ParameterForm';
 import {
   CRON_PRESETS, browserTimeZone, cronFromParts, defaultValues, isCron, paramProblems, partsFromCron, timeZones, toRequestParams, valuesFromRequest, type CronPreset, type ParamValues,
@@ -209,7 +210,42 @@ export default function SchedulesTab({ definition, caps, onChanged }: { definiti
   };
 
   const toggle = (s: Schedule) => act(`toggle:${s.id}`, () => updateSchedule(api, definition.id, s.id, { name: s.name, cron: s.cron, timeZone: s.timeZone, params: s.params, formats: s.formats, delivery: s.delivery, enabled: !s.enabled }));
-  const runNow = (s: Schedule) => act(`run:${s.id}`, () => runScheduleNow(api, definition.id, s.id), t('reports.schedule.started', { name: s.name }));
+  const watch = useRunWatcher();
+  const finished = () => {
+    list.refresh();
+    onChanged?.();
+  };
+  // 202 `{ queued: true, runId }`: a worker runs it. Follow the run and show how it ended
+  const follow = async (s: Schedule, runId: string) => {
+    try {
+      const r = await watch(runId, waitLimitMs(caps.timeoutSeconds));
+      if (r.outcome === 'cancelled') return;
+      if (r.outcome === 'done') notify(t('reports.schedule.finished', { name: s.name }), 'success');
+      else if (r.outcome === 'failed') notify(t('reports.schedule.runFailed', { name: s.name, message: r.status.error?.message ?? '' }), 'error');
+      else if (r.outcome === 'timeout') notify(t('reports.schedule.timeout', { name: s.name, runId }), 'error');
+      else if (r.outcome === 'error') notify(errorText(r.error), 'error');
+      finished();
+    } catch (err) {
+      notify(errorText(err), 'error');
+    }
+  };
+  const runNow = async (s: Schedule) => {
+    setBusy(`run:${s.id}`);
+    try {
+      const answer = await runScheduleNow(api, definition.id, s.id);
+      if (answer?.queued && answer.runId) {
+        notify(t('reports.schedule.queued', { name: s.name }), 'info');
+        void follow(s, answer.runId);
+      } else {
+        notify(t('reports.schedule.started', { name: s.name }), 'success');
+      }
+      finished();
+    } catch (err) {
+      notify(errorText(err), 'error');
+    } finally {
+      setBusy(null);
+    }
+  };
   const remove = (s: Schedule) =>
     void confirm({
       title: t('reports.schedule.deleteTitle', { name: s.name }),

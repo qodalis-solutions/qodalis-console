@@ -44,7 +44,7 @@ export default function ReportsPage() {
   );
 
   if (!can.read) return <NoAccessState permission="reports:read" />;
-  const announced = caps.data ?? { formats: [], schedules: false, delivery: [], builder: false, attachments: false };
+  const announced = caps.data ?? { formats: [], queuedFormats: [], timeoutSeconds: 60, schedules: false, delivery: [], builder: false, attachments: false };
 
   if (segments.length === 0) {
     return (
