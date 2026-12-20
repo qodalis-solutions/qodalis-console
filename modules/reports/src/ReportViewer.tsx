@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { ErrorState, PageHeader, Skeleton, SkeletonGroup, Spinner, errorText, useApi, useAsync, useConfirm, useConsole, useExtensionHref, useQueryParams } from '@qodalis/console-kit';
 import {
-  BLOCK_FORMATS, deleteReport, duplicateReport, exportPath, exportQuery, getReport, getRun, reloadDefinitionSource, runReport, setFavorite,
+  BLOCK_FORMATS, offeredFormats, deleteReport, duplicateReport, exportPath, exportQuery, getReport, getRun, reloadDefinitionSource, runReport, setFavorite,
   type DefinitionSource, type ReportDefinition, type ReportRun, type ReportsCapabilities,
 } from './api';
 import BlockGrid from './BlockGrid';
@@ -216,7 +216,7 @@ function ViewerBody({ definition, can, caps, go, sources, onChanged }: { definit
             <button type="button" className={BUTTON} onClick={() => go('/')}>{t('reports.back')}</button>
             <button type="button" className={BUTTON} aria-pressed={favorite} onClick={() => void toggleFavorite()}>{favorite ? t('reports.favorite.remove') : t('reports.favorite.add')}</button>
             <button type="button" className={BUTTON} onClick={() => void copyLink()}>{t('reports.viewer.share')}</button>
-            {can.run && <ExportMenu formats={caps.formats.filter(f => !BLOCK_FORMATS.includes(f.format))} disabled={!run || running || invalid} path={format => exportPath(id, exportQuery(format, requestParams, timeZone))} fallbackName={format => `${id}.${format}`} />}
+            {can.run && <ExportMenu formats={offeredFormats(caps).filter(f => !BLOCK_FORMATS.includes(f.format))} timeoutSeconds={caps.timeoutSeconds} disabled={!run || running || invalid} path={format => exportPath(id, exportQuery(format, requestParams, timeZone))} fallbackName={format => `${id}.${format}`} />}
             {can.admin && definition.originSource && <button type="button" className={BUTTON} onClick={() => void reloadSource()}>{t('reports.reload.source')}</button>}
             {can.write && <button type="button" className={BUTTON} onClick={() => void duplicate()}>{t('reports.duplicate')}</button>}
             {can.write && definition.origin !== 'code' && <button type="button" className={BUTTON} onClick={() => go(`/${encodeURIComponent(id)}/edit`)}>{t('reports.edit')}</button>}
@@ -265,9 +265,9 @@ function ViewerBody({ definition, can, caps, go, sources, onChanged }: { definit
                     isPinned={blockId => isPinned(pins, id, blockId)}
                     onTogglePin={togglePinned}
                     blockActions={block => {
-                      const formats = caps.formats.filter(f => BLOCK_FORMATS.includes(f.format));
+                      const formats = offeredFormats(caps).filter(f => BLOCK_FORMATS.includes(f.format));
                       if (!can.run || block.type !== 'chart' || formats.length === 0) return null;
-                      return <ExportMenu formats={formats} label={t('reports.export.chart')} path={format => exportPath(id, exportQuery(format, requestParams, timeZone, { block: block.id }))} fallbackName={format => `${id}-${block.id}.${format}`} />;
+                      return <ExportMenu formats={formats} timeoutSeconds={caps.timeoutSeconds} label={t('reports.export.chart')} path={format => exportPath(id, exportQuery(format, requestParams, timeZone, { block: block.id }))} fallbackName={format => `${id}-${block.id}.${format}`} />;
                     }}
                   />
                 </div>
@@ -282,7 +282,8 @@ function ViewerBody({ definition, can, caps, go, sources, onChanged }: { definit
           <div role="tabpanel" aria-labelledby="tab-runs">
             <RunsTab
               reportId={id}
-              formats={caps.formats}
+              formats={offeredFormats(caps)}
+              timeoutSeconds={caps.timeoutSeconds}
               canExport={can.run}
               onOpen={r => go(`/${encodeURIComponent(id)}?run=${encodeURIComponent(r.id)}`)}
               refreshKey={run?.id}

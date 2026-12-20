@@ -162,7 +162,7 @@ export interface ReportRun {
   reportTitle: string;
   params: Record<string, unknown>;
   timeZone: string;
-  status: 'completed' | 'failed' | 'partial';
+  status: 'completed' | 'failed' | 'partial' | 'queued' | 'running';
   startedAt: string;
   duration: number;
   user?: string;
@@ -183,10 +183,16 @@ export interface ReportFormatInfo {
   format: string;
   title: string;
   contentType?: string;
+  /** Only a worker can make it (`reports.queuedFormats`): the export is handed over and is ready later. */
+  worker?: boolean;
 }
 
 export interface ReportsCapabilities {
   formats: ReportFormatInfo[];
+  /** Formats this server lacks that a live worker has (servers with the work hand-off; `[]` otherwise). */
+  queuedFormats: ReportFormatInfo[];
+  /** Per-run timeout of the server; the wait for a worker is this plus 30 s. */
+  timeoutSeconds: number;
   schedules: boolean;
   delivery: ('hook' | 'messaging')[];
   builder: boolean;
@@ -404,14 +410,17 @@ export const getAllSchedules = (api: ExtensionApi, id: string) => fetchAllPages<
 export const createSchedule = (api: ExtensionApi, id: string, input: ScheduleInput) => api.post<Schedule>(`${API}/${enc(id)}/schedules`, input);
 export const updateSchedule = (api: ExtensionApi, id: string, sid: string, input: ScheduleInput) => api.put<Schedule>(`${API}/${enc(id)}/schedules/${enc(sid)}`, input);
 export const deleteSchedule = (api: ExtensionApi, id: string, sid: string) => api.del<void>(`${API}/${enc(id)}/schedules/${enc(sid)}`);
-export const runScheduleNow = (api: ExtensionApi, id: string, sid: string) => api.post<unknown>(`${API}/${enc(id)}/schedules/${enc(sid)}/run-now`);
+/** `run-now` answers the run (200), or 202 `{ queued: true, job, runId }` when a worker takes it. */
+export const runScheduleNow = (api: ExtensionApi, id: string, sid: string) => api.post<{ queued?: boolean; runId?: string } | null>(`${API}/${enc(id)}/schedules/${enc(sid)}/run-now`);
 
 /** The `reports` block of `/capabilities`; defaults for a server that does not announce it yet. */
 export async function getCapabilities(api: ExtensionApi): Promise<ReportsCapabilities> {
-  const body = await api.get<{ reports?: Partial<ReportsCapabilities> }>(CAPABILITIES, { quiet: true }).catch(() => ({}) as { reports?: Partial<ReportsCapabilities> });
-  const r = body.reports ?? {};
+  const body = await api.get<{ reports?: unknown }>(CAPABILITIES, { quiet: true }).catch(() => ({}) as { reports?: unknown });
+  const r = (body.reports ?? {}) as Partial<Omit<ReportsCapabilities, 'queuedFormats'>> & { queuedFormats?: (string | ReportFormatInfo)[] };
   return {
     formats: r.formats ?? [],
+    queuedFormats: (r.queuedFormats ?? []).map(f => (typeof f === 'string' ? { format: f, title: f.toUpperCase() } : f)),
+    timeoutSeconds: typeof r.timeoutSeconds === 'number' && r.timeoutSeconds > 0 ? r.timeoutSeconds : 60,
     schedules: !!r.schedules,
     delivery: r.delivery ?? [],
     builder: !!r.builder,
@@ -449,9 +458,40 @@ export function exportQuery(format: string, params: Record<string, unknown>, tim
   return query.toString();
 }
 
+/** The formats to offer: the server's own, then those only a worker has (marked `worker`). */
+export function offeredFormats(caps: Pick<ReportsCapabilities, 'formats' | 'queuedFormats'>): ReportFormatInfo[] {
+  const own = new Set(caps.formats.map(f => f.format));
+  return [...caps.formats, ...(caps.queuedFormats ?? []).filter(f => !own.has(f.format)).map(f => ({ ...f, worker: true }))];
+}
+
+/** What `GET /reports/runs/{runId}` answers: the state of work handed to a worker. */
+export interface RunStatus {
+  runId: string;
+  reportId?: string;
+  status: 'queued' | 'running' | 'done' | 'failed';
+  format?: string;
+  kind?: 'export' | 'schedule';
+  queuedAt?: string;
+  error?: { code?: string; message: string };
+  file?: { format: string; name: string; size: number; url: string; expiresAt?: string };
+}
+
+export const getRunStatus = (api: ExtensionApi, runId: string) => api.get<RunStatus>(`${API}/runs/${enc(runId)}`, { quiet: true });
+
 /** Runs and exports a report: the file as the server named it. Throws an {@link ApiError} with the server's message. */
 export async function downloadExport(fetch: Fetch, path: string, fallbackName: string): Promise<{ blob: Blob; name: string }> {
+  const result = await requestExport(fetch, path, fallbackName);
+  if ('queued' in result) throw new ApiError(202, 'queued');
+  return result;
+}
+
+/** Like {@link downloadExport}, but a 202 (`{ runId, status: 'queued' }`: a worker makes the file) is answered as `{ queued }`. */
+export async function requestExport(fetch: Fetch, path: string, fallbackName: string): Promise<{ blob: Blob; name: string } | { queued: { runId: string; format?: string } }> {
   const res = await fetch(path);
+  if (res.status === 202) {
+    const body = (await res.json().catch(() => null)) as { runId?: string; format?: string } | null;
+    if (body?.runId) return { queued: { runId: body.runId, format: body.format } };
+  }
   if (!res.ok) {
     const text = await res.text();
     let message = text || res.statusText;

@@ -4,6 +4,8 @@ import type { ReportChartData } from '@qodalis/console-kit';
 import type { DefinitionSource, ReportDefinition, ReportRun, ReportsCapabilities, ReportSummary, RunSummary, Schedule } from '../api';
 
 export const CAPS: ReportsCapabilities = {
+  queuedFormats: [],
+  timeoutSeconds: 60,
   formats: [{ format: 'csv', title: 'CSV', contentType: 'text/csv' }, { format: 'xlsx', title: 'Excel' }, { format: 'pdf', title: 'PDF' }],
   schedules: true,
   delivery: ['messaging', 'hook'],
@@ -116,7 +118,11 @@ export interface Options {
   providers?: unknown;
   schema?: unknown;
   compile?: { query?: string; sql?: string; language?: string; parameters: unknown } | Response;
-  export?: Response;
+  export?: Response | (() => Response);
+  /** `POST .../run-now` (default: 200 `{ started: true }`). */
+  runNow?: Response;
+  /** `GET /reports/runs/{runId}`: the status for the n-th poll of that run (1-based). */
+  runStatus?: (runId: string, poll: number) => Response;
   /** Changes the run served by `POST /run` (e.g. the columns or rows of a dataset). */
   runEdit?: (run: ReportRun) => ReportRun;
 }
@@ -126,6 +132,7 @@ export function reportsServer(options: Options = {}) {
   const definitions = options.definitions ?? [SALES, CODE_REPORT];
   const reports = options.reports ?? definitions.map(d => summary(d.id, { title: d.title, origin: d.origin, category: d.category }));
   const calls: Call[] = [];
+  const polls: Record<string, number> = {};
   const schedules = [...(options.schedules ?? [SCHEDULE])];
   const server: FakeServer = (path, init) => {
     const method = (init?.method ?? 'GET').toUpperCase();
@@ -135,6 +142,13 @@ export function reportsServer(options: Options = {}) {
     calls.push({ method, path, body });
     if (pathname === '/api/v1/qcli/capabilities') return json({ reports: { ...CAPS, ...options.caps } });
     const route = pathname.replace('/api/v1/qcli/reports', '');
+    if (pathname.startsWith('/files/')) return new Response('%PDF', { headers: { 'Content-Disposition': `attachment; filename="${pathname.slice(7)}"` } });
+    const status = /^\/runs\/([^/]+)$/.exec(route);
+    if (status && options.runStatus) {
+      const runId = decodeURIComponent(status[1]);
+      polls[runId] = (polls[runId] ?? 0) + 1;
+      return options.runStatus(runId, polls[runId]);
+    }
     if (route === '/definition-sources' && options.definitionSources) return json(options.definitionSources);
     const reload = /^\/definition-sources\/([^/]+)\/reload$/.exec(route);
     if (reload && options.definitionSources) return json({ id: decodeURIComponent(reload[1]) });
@@ -174,7 +188,7 @@ export function reportsServer(options: Options = {}) {
       const def = definitions.find(d => d.id === id);
       const rest = sub[2];
       if (rest === 'run') return json(options.runEdit ? options.runEdit(runOf(def!, body!.params, options.failDatasets)) : runOf(def!, body!.params, options.failDatasets));
-      if (rest === 'export') return options.export ?? new Response('a,b\n1,2', { headers: { 'Content-Type': 'text/csv', 'Content-Disposition': `attachment; filename="${id}-2026-03-04-1000.csv"; filename*=UTF-8''${id}-2026-03-04-1000.csv` } });
+      if (rest === 'export') return (typeof options.export === 'function' ? options.export() : options.export) ?? new Response('a,b\n1,2', { headers: { 'Content-Type': 'text/csv', 'Content-Disposition': `attachment; filename="${id}-2026-03-04-1000.csv"; filename*=UTF-8''${id}-2026-03-04-1000.csv` } });
       if (rest === 'duplicate') return json({ ...def, id: `${id}-copy`, title: `${def!.title} (copy)`, origin: 'ui', version: 1 }, 201);
       if (rest === 'favorite') return new Response(null, { status: 204 });
       if (rest === 'runs') return json(pageOf(options.runs ?? [{ ...runOf(def!, {}, [], 'run-2'), rowsKept: true } as RunSummary, { ...runOf(def!, {}, [], 'run-1'), rowsKept: false } as RunSummary].map(r => ({ id: r.id, reportId: r.reportId, reportVersion: r.reportVersion, reportTitle: r.reportTitle, params: r.params, timeZone: r.timeZone, status: r.status, startedAt: r.startedAt, duration: r.duration, user: r.user, trigger: r.trigger, files: r.files, rowsKept: r.rowsKept })), q));
@@ -184,7 +198,7 @@ export function reportsServer(options: Options = {}) {
       if (rest === 'schedules' && method === 'GET') return json(pageOf(schedules, q));
       if (rest === 'schedules' && method === 'POST') return json({ ...body, id: 's2', reportId: id }, 201);
       const sched = /^schedules\/([^/]+)(\/run-now)?$/.exec(rest);
-      if (sched?.[2]) return json({ started: true });
+      if (sched?.[2]) return options.runNow ?? json({ started: true });
       if (sched && method === 'PUT') return json({ ...body, id: sched[1], reportId: id });
       if (sched && method === 'DELETE') return new Response(null, { status: 204 });
     }
