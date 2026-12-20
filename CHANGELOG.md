@@ -2,6 +2,11 @@
 
 Notable changes to `@qodalis/console` (before the rename `@qodalis/cli-server-dashboard`), Qodalis Console, the admin UI of the Qodalis CLI servers.
 
+## 1.0.0-beta.44
+
+- **Reports: definition sources** (servers 1.0.0-beta.52): a report's badge says where it comes from ("From files", "From configuration", …) with the file, key or URL as tooltip; the list filters by source; seeded reports say "Seeded from …"; admins get "Reload source" on a report and a **Definition sources** tab listing every source with its kind, mode, report count, last load and error, each with Reload. Older servers show nothing new.
+- **Reports: work handed to the worker** (servers 1.0.0-beta.52, cli-server-node#137): on a split host (an API without Chromium, a worker with reports-pdf) the export menus offer the worker's formats ("PDF · runs in the worker"); such an export shows "Preparing PDF… (in the worker)", follows the run and downloads the file when it is ready (several at once, paused while the page is hidden, a clear message on failure or timeout). **Run now** on a schedule shows "Queued: runs in the worker" and its outcome; queued and running runs have a badge and refresh until they end.
+
 ## 1.0.0-beta.43
 
 - **Reports** (new module `@qodalis/console-module-reports`, group **Insights**; servers 1.0.0-beta.51, qodalis-console#96): the reports list, a viewer with parameters (date ranges with presets), stat, table, chart and text blocks, every export format (CSV, JSON, HTML, XLSX, PDF; SVG and PNG per chart), runs and schedules (cron with a time zone, delivery by hook or messaging), and the builder: datasets from the server's data providers in one grouped source picker, a visual query builder or a query editor as each source allows, code sources' declared parameters, preview, and pinned blocks on the Overview. Definitions from servers that still use the old dataset shape are converted on load.
