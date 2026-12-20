@@ -1,5 +1,5 @@
 import type {
-  BlockType, ReportBlock, ReportChartDef, ReportDataset, ReportDefinition, ReportParameter, ReportProvider, ReportQueryCondition, ReportQueryModel, ReportSource, Schedule, ScheduleInput,
+  BlockType, DefinitionSource, ReportBlock, ReportChartDef, ReportDataset, ReportDefinition, ReportParameter, ReportProvider, ReportQueryCondition, ReportQueryModel, ReportSource, Schedule, ScheduleInput,
 } from './api';
 
 /** What the viewer may do (the plugin's permissions). */
@@ -539,3 +539,6 @@ export function nextAlias(model: ReportQueryModel): string {
   while (used.has(`t${n}`)) n++;
   return `t${n}`;
 }
+
+/** What a source is called: its title when the (admin) sources list has it, else its id (the report's own `originTitle` comes first). */
+export const sourceTitle = (id: string, sources: DefinitionSource[] | null | undefined, originTitle?: string) => originTitle || sources?.find(s => s.id === id)?.title || id;

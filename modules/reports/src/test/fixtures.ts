@@ -1,7 +1,7 @@
 /* eslint-disable @typescript-eslint/no-explicit-any -- request bodies of the fake server are read loosely by the tests */
 import { json, type FakeServer } from '@qodalis/console-kit/testing';
 import type { ReportChartData } from '@qodalis/console-kit';
-import type { ReportDefinition, ReportRun, ReportsCapabilities, ReportSummary, RunSummary, Schedule } from '../api';
+import type { DefinitionSource, ReportDefinition, ReportRun, ReportsCapabilities, ReportSummary, RunSummary, Schedule } from '../api';
 
 export const CAPS: ReportsCapabilities = {
   formats: [{ format: 'csv', title: 'CSV', contentType: 'text/csv' }, { format: 'xlsx', title: 'Excel' }, { format: 'pdf', title: 'PDF' }],
@@ -110,6 +110,8 @@ export interface Options {
   preview?: (body: Record<string, any>) => Response;
   /** `GET /reports/sources` (default: the new shape, `{ provider, ...info }`). */
   sources?: unknown;
+  /** `GET /reports/definition-sources` (absent: a 404 of an older server). */
+  definitionSources?: DefinitionSource[];
   /** `GET /reports/providers` (a Response, e.g. a 404 of an older server). */
   providers?: unknown;
   schema?: unknown;
@@ -133,6 +135,9 @@ export function reportsServer(options: Options = {}) {
     calls.push({ method, path, body });
     if (pathname === '/api/v1/qcli/capabilities') return json({ reports: { ...CAPS, ...options.caps } });
     const route = pathname.replace('/api/v1/qcli/reports', '');
+    if (route === '/definition-sources' && options.definitionSources) return json(options.definitionSources);
+    const reload = /^\/definition-sources\/([^/]+)\/reload$/.exec(route);
+    if (reload && options.definitionSources) return json({ id: decodeURIComponent(reload[1]) });
     if (route === '/categories') return json(['Ops', 'Sales']);
     if (route === '/providers') return options.providers instanceof Response ? options.providers : json(options.providers ?? PROVIDERS);
     if (route === '/sources') return json(options.sources ?? SOURCES);
@@ -150,7 +155,7 @@ export function reportsServer(options: Options = {}) {
       const text = q.get('q')?.toLowerCase();
       if (text) list = list.filter(r => r.title.toLowerCase().includes(text));
       if (q.get('category')) list = list.filter(r => r.category === q.get('category'));
-      if (q.get('origin')) list = list.filter(r => r.origin === q.get('origin'));
+      if (q.get('origin')) list = list.filter(r => r.origin === q.get('origin') || r.originSource === q.get('origin'));
       if (q.get('favorite') === 'true') list = list.filter(r => r.favorite);
       return json(pageOf(list, q));
     }

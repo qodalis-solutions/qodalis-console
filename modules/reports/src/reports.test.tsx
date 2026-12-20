@@ -4,7 +4,7 @@ import { cleanup, fireEvent, screen, waitFor, within } from '@testing-library/re
 import { fakeConsole, json, mountExtension, selectedText } from '@qodalis/console-kit/testing';
 import type { ConsoleExtension, SqlEditorProps } from '@qodalis/console-kit';
 import extension from './index';
-import { SALES, SCHEDULE, summary, reportsServer, type Options } from './test/fixtures';
+import { CODE_REPORT, SALES, SCHEDULE, summary, reportsServer, type Options } from './test/fixtures';
 
 // CodeMirror is covered by the kit's tests: here the editor is a text area
 vi.mock('@qodalis/console-kit', async importOriginal => ({
@@ -572,5 +572,99 @@ describe('schedules tab', () => {
     fireEvent.click(within(dialog).getByRole('button', { name: 'Save' }));
     await waitFor(() => expect(calls(r, 'PUT', '/schedules/s1')).toHaveLength(1));
     expect(calls(r, 'PUT', '/schedules/s1')[0].body).toMatchObject({ name: 'Weekly sales 2', cron: SCHEDULE.cron, params: { range: 'last-7-days' }, delivery: SCHEDULE.delivery });
+  });
+});
+
+describe('definition sources', () => {
+  const SOURCES_LIST = [
+    { id: 'files', title: 'Report files', kind: 'directory', mode: 'code' as const, reports: 2, lastLoadedAt: '2026-12-20T08:00:00Z' },
+    { id: 'starter', title: 'Starter set', kind: 'url', mode: 'seed' as const, reports: 1, lastLoadedAt: null, error: 'Reports: source starter: https://x/y.json: blocks[0]: unknown type' },
+  ];
+  const FROM_FILES = { ...CODE_REPORT, id: 'from-files', title: 'Users file report', originSource: 'files', originDetail: 'reports/users.json' };
+  const SEEDED = { ...SALES, id: 'seeded', title: 'Seeded one', origin: 'ui' as const, originSource: 'starter', originDetail: 'https://x/y.json' };
+  const defs = [SALES, CODE_REPORT, FROM_FILES, SEEDED];
+  const reports = defs.map(d => summary(d.id, { title: d.title, origin: d.origin, originSource: d.originSource, originDetail: d.originDetail }));
+
+  it('says "From <source title>" with the detail as tooltip, and keeps "From code" without a source', async () => {
+    await renderPage('/', { reports, definitions: defs, definitionSources: SOURCES_LIST });
+    await screen.findByText('Users file report');
+    const badge = (await screen.findAllByText('From Report files'))[0];
+    expect(badge.closest('[title]')?.getAttribute('title')).toBe('reports/users.json');
+    expect(screen.getAllByText('From code').length).toBeGreaterThan(0);
+  });
+
+  it('filters by source id, offering the sources and "Made in the Console"', async () => {
+    const r = await renderPage('/', { reports, definitions: defs, definitionSources: SOURCES_LIST });
+    await screen.findByText('Users file report');
+    fireEvent.click(screen.getAllByRole('combobox', { name: 'Origin' })[0] ?? screen.getByLabelText('Origin'));
+    fireEvent.click(await screen.findByRole('option', { name: 'From Report files' }));
+    await waitFor(() => expect(fake.state.path).toContain('origin=files'));
+    await waitFor(() => expect(r.calls.some(c => c.path.includes('origin=files'))).toBe(true));
+    expect(screen.queryByText('Seeded one')).toBeNull();
+  });
+
+  it('older servers: no panel, no source entries, today\'s badge', async () => {
+    await renderPage('/', { reports, definitions: defs });
+    await screen.findByText('Users file report');
+    expect(screen.queryByRole('tab', { name: 'Definition sources' })).toBeNull();
+    expect(screen.queryByText('From Report files')).toBeNull();
+    // the source id stands in for its title when the sources list is not available
+    expect(screen.getAllByText('From files').length).toBeGreaterThan(0);
+    expect(screen.queryByRole('button', { name: 'Reload source' })).toBeNull();
+  });
+
+  it('shows the sources panel to reports:admin with state, error and Reload', async () => {
+    const r = await renderPage('/', { reports, definitions: defs, definitionSources: SOURCES_LIST });
+    fireEvent.click(await screen.findByRole('tab', { name: 'Definition sources' }));
+    expect(await screen.findByText('Report files')).toBeTruthy();
+    expect(screen.getByText('directory')).toBeTruthy();
+    expect(screen.getByText('Never')).toBeTruthy();
+    const error = screen.getByRole('alert');
+    expect(error.getAttribute('title')).toContain('unknown type');
+    fireEvent.click(screen.getByRole('button', { name: 'Reload: Starter set' }));
+    await waitFor(() => expect(calls(r, 'POST', '/definition-sources/starter/reload')).toHaveLength(1));
+  });
+
+  it('hides the panel from users without reports:admin', async () => {
+    const r = await renderPage('/', { reports, definitions: defs, definitionSources: SOURCES_LIST }, ['reports:read', 'reports:run']);
+    await screen.findByText('Users file report');
+    expect(screen.queryByRole('tab', { name: 'Definition sources' })).toBeNull();
+    expect(calls(r, 'GET', '/definition-sources')).toHaveLength(0);
+  });
+
+  it('reloads a report\'s source from the viewer (admin, report with originSource)', async () => {
+    const r = await renderPage('/from-files', { reports, definitions: defs, definitionSources: SOURCES_LIST });
+    fireEvent.click(await screen.findByRole('button', { name: 'Reload source' }));
+    await waitFor(() => expect(calls(r, 'POST', '/definition-sources/files/reload')).toHaveLength(1));
+  });
+
+  it('has no Reload source for a report without originSource or for non-admins', async () => {
+    await renderPage('/sales', { reports, definitions: defs, definitionSources: SOURCES_LIST });
+    await screen.findByRole('button', { name: 'Copy link' });
+    expect(screen.queryByRole('button', { name: 'Reload source' })).toBeNull();
+    cleanup();
+    unmount?.();
+    await renderPage('/from-files', { reports, definitions: defs, definitionSources: SOURCES_LIST }, ['reports:read', 'reports:run']);
+    await screen.findByRole('button', { name: 'Copy link' });
+    expect(screen.queryByRole('button', { name: 'Reload source' })).toBeNull();
+  });
+
+  it('notes on a seeded UI report where it was seeded from', async () => {
+    await renderPage('/seeded', { reports, definitions: defs, definitionSources: SOURCES_LIST });
+    expect(await screen.findByText('Seeded from Starter set')).toBeTruthy();
+  });
+
+  it('uses originTitle without the sources list (badge and "Seeded from")', async () => {
+    const titled = [
+      { ...FROM_FILES, originTitle: 'Report files' },
+      { ...SEEDED, originTitle: 'Starter set' },
+    ];
+    const list = titled.map(d => summary(d.id, { title: d.title, origin: d.origin, originSource: d.originSource, originTitle: d.originTitle }));
+    await renderPage('/', { reports: list, definitions: titled });
+    expect((await screen.findAllByText('From Report files')).length).toBeGreaterThan(0);
+    cleanup();
+    unmount?.();
+    await renderPage('/seeded', { reports: list, definitions: titled });
+    expect(await screen.findByText('Seeded from Starter set')).toBeTruthy();
   });
 });

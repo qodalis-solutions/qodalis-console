@@ -1,15 +1,15 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { ErrorState, PageHeader, Skeleton, SkeletonGroup, Spinner, errorText, useApi, useAsync, useConfirm, useConsole, useExtensionHref, useQueryParams } from '@qodalis/console-kit';
 import {
-  BLOCK_FORMATS, deleteReport, duplicateReport, exportPath, exportQuery, getReport, getRun, runReport, setFavorite,
-  type ReportDefinition, type ReportRun, type ReportsCapabilities,
+  BLOCK_FORMATS, deleteReport, duplicateReport, exportPath, exportQuery, getReport, getRun, reloadDefinitionSource, runReport, setFavorite,
+  type DefinitionSource, type ReportDefinition, type ReportRun, type ReportsCapabilities,
 } from './api';
 import BlockGrid from './BlockGrid';
 import ExportMenu from './ExportMenu';
 import { useI18n } from './i18n';
 import ParameterForm from './ParameterForm';
 import {
-  browserTimeZone, datasetOptions, isPinned, paramProblems, paramsFromQuery, paramsToQuery, readPins, toRequestParams, togglePin, valuesFromRequest, writePins,
+  browserTimeZone, datasetOptions, isPinned, paramProblems, paramsFromQuery, paramsToQuery, readPins, sourceTitle, toRequestParams, togglePin, valuesFromRequest, writePins,
   type Abilities, type ParamValues, type Pin,
 } from './reportsView';
 import RunsTab from './RunsTab';
@@ -19,7 +19,7 @@ import { Alert, BUTTON, PRIMARY_BUTTON, Tabs } from './ui';
 type TabId = 'report' | 'runs' | 'schedules';
 
 /** Outer: loads the definition (and keeps it while the id stays); the body below holds the parameter values. */
-export default function ReportViewer({ id, can, caps, go }: { id: string; can: Abilities; caps: ReportsCapabilities; go: (to: string) => void }) {
+export default function ReportViewer({ id, can, caps, go, sources = null }: { id: string; can: Abilities; caps: ReportsCapabilities; go: (to: string) => void; sources?: DefinitionSource[] | null }) {
   const { t } = useI18n();
   const api = useApi();
   const def = useAsync(() => getReport(api, id), [api, id]);
@@ -33,10 +33,10 @@ export default function ReportViewer({ id, can, caps, go }: { id: string; can: A
     );
   }
   if (!def.data) return <div className="p-4 sm:p-6"><ErrorState title={t('reports.viewer.loadFailed')} error={def.error} onRetry={def.refetch} /></div>;
-  return <ViewerBody key={`${def.data.id}:${def.data.version ?? 0}`} definition={def.data} can={can} caps={caps} go={go} onChanged={def.refresh} />;
+  return <ViewerBody key={`${def.data.id}:${def.data.version ?? 0}`} definition={def.data} can={can} caps={caps} go={go} sources={sources} onChanged={def.refresh} />;
 }
 
-function ViewerBody({ definition, can, caps, go, onChanged }: { definition: ReportDefinition; can: Abilities; caps: ReportsCapabilities; go: (to: string) => void; onChanged: () => void }) {
+function ViewerBody({ definition, can, caps, go, sources, onChanged }: { definition: ReportDefinition; can: Abilities; caps: ReportsCapabilities; go: (to: string) => void; sources: DefinitionSource[] | null; onChanged: () => void }) {
   const { t } = useI18n();
   const api = useApi();
   const { notify, user } = useConsole();
@@ -151,6 +151,18 @@ function ViewerBody({ definition, can, caps, go, onChanged }: { definition: Repo
     }
   };
 
+  const reloadSource = async () => {
+    const source = definition.originSource;
+    if (!source) return;
+    try {
+      await reloadDefinitionSource(api, source);
+      notify(t('reports.sources.reloaded', { title: sourceTitle(source, sources) }), 'success');
+      onChanged();
+    } catch (err) {
+      notify(`${t('reports.sources.reloadFailed')}: ${errorText(err)}`, 'error');
+    }
+  };
+
   const remove = () =>
     void confirm({
       title: t('reports.viewer.deleteTitle', { title: definition.title }),
@@ -205,6 +217,7 @@ function ViewerBody({ definition, can, caps, go, onChanged }: { definition: Repo
             <button type="button" className={BUTTON} aria-pressed={favorite} onClick={() => void toggleFavorite()}>{favorite ? t('reports.favorite.remove') : t('reports.favorite.add')}</button>
             <button type="button" className={BUTTON} onClick={() => void copyLink()}>{t('reports.viewer.share')}</button>
             {can.run && <ExportMenu formats={caps.formats.filter(f => !BLOCK_FORMATS.includes(f.format))} disabled={!run || running || invalid} path={format => exportPath(id, exportQuery(format, requestParams, timeZone))} fallbackName={format => `${id}.${format}`} />}
+            {can.admin && definition.originSource && <button type="button" className={BUTTON} onClick={() => void reloadSource()}>{t('reports.reload.source')}</button>}
             {can.write && <button type="button" className={BUTTON} onClick={() => void duplicate()}>{t('reports.duplicate')}</button>}
             {can.write && definition.origin !== 'code' && <button type="button" className={BUTTON} onClick={() => go(`/${encodeURIComponent(id)}/edit`)}>{t('reports.edit')}</button>}
             {can.write && definition.origin !== 'code' && <button type="button" className={BUTTON} onClick={remove}>{t('reports.delete')}</button>}
@@ -213,6 +226,9 @@ function ViewerBody({ definition, can, caps, go, onChanged }: { definition: Repo
       />
       <Tabs tabs={tabs} active={tab} label={definition.title} onChange={tabId => setParams(prev => { const next = new URLSearchParams(prev); next.delete('runpage'); next.delete('runsize'); if (tabId === 'report') next.delete('tab'); else next.set('tab', tabId); return next; })} />
       <div className="p-4 sm:p-6 space-y-4">
+        {definition.origin !== 'code' && definition.originSource && (
+          <p className="text-xs text-subtle" title={definition.originDetail}>{t('reports.origin.seeded', { source: sourceTitle(definition.originSource, sources, definition.originTitle) })}</p>
+        )}
         {tab === 'report' && (
           <div role="tabpanel" aria-labelledby="tab-report" className="space-y-4">
             {definition.parameters.length > 0 && (

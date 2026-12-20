@@ -1,8 +1,9 @@
 import { useRef, useState } from 'react';
-import { Badge, DataTable, EmptyState, ErrorState, ExtensionLink, Pagination, SearchBox, Select, SkeletonTable, errorText, useApi, useAsync, useClampPage, useConfirm, useConsole, useQueryPaging } from '@qodalis/console-kit';
-import { getCategories, getReports, importReport, setFavorite, type ReportSummary } from './api';
+import { DataTable, EmptyState, ErrorState, ExtensionLink, Pagination, SearchBox, Select, SkeletonTable, errorText, useApi, useAsync, useClampPage, useConfirm, useConsole, useQueryPaging } from '@qodalis/console-kit';
+import { getCategories, getReports, importReport, setFavorite, type DefinitionSource, type ReportSummary } from './api';
 import { useI18n } from './i18n';
 import type { Abilities } from './reportsView';
+import { OriginBadge } from './SourcesPanel';
 import { BUTTON, MobileMeta, PRIMARY_BUTTON, Toolbar, Trunc } from './ui';
 
 export type Go = (patch: Record<string, string | undefined>) => void;
@@ -11,7 +12,7 @@ const FILTER_KEYS = ['q', 'category', 'favorite', 'origin'] as const;
 const NONE = '—';
 
 /** The reports list: search, category, favorites and origin in the URL, paged by the server; New and Import JSON. */
-export default function ListPage({ params, go, can, open, onChanged }: { params: URLSearchParams; go: Go; can: Abilities; open: (to: string) => void; onChanged?: () => void }) {
+export default function ListPage({ params, go, can, open, onChanged, sources = null }: { params: URLSearchParams; go: Go; can: Abilities; open: (to: string) => void; onChanged?: () => void; sources?: DefinitionSource[] | null }) {
   const { t, formatDate } = useI18n();
   const api = useApi();
   const { notify } = useConsole();
@@ -28,6 +29,11 @@ export default function ListPage({ params, go, can, open, onChanged }: { params:
   const file = useRef<HTMLInputElement>(null);
   const [favorites, setFavorites] = useState<Record<string, boolean>>({});
 
+  const originOptions = [
+    ...(sources ?? []).map(src => ({ value: src.id, label: t('reports.origin.from', { source: src.title }) })),
+    { value: 'code', label: t('reports.origin.code') },
+    { value: 'ui', label: sources ? t('reports.origin.console') : t('reports.origin.ui') },
+  ];
   const set = (key: (typeof FILTER_KEYS)[number], value: string) => go({ [key]: value || undefined });
   const filtered = FILTER_KEYS.some(k => filters[k]);
   const isFavorite = (r: ReportSummary) => favorites[r.id] ?? !!r.favorite;
@@ -95,7 +101,7 @@ export default function ListPage({ params, go, can, open, onChanged }: { params:
         {(categories.data?.length ?? 0) > 0 && (
           <Select<string> label={t('reports.filter.category')} placeholder={t('reports.filter.category')} value={filters.category || null} onChange={v => set('category', v)} onClear={() => set('category', '')} options={(categories.data ?? []).map(c => ({ value: c, label: c }))} />
         )}
-        <Select<string> label={t('reports.filter.origin')} placeholder={t('reports.filter.origin')} value={filters.origin || null} onChange={v => set('origin', v)} onClear={() => set('origin', '')} options={[{ value: 'code', label: t('reports.origin.code') }, { value: 'ui', label: t('reports.origin.ui') }]} />
+        <Select<string> label={t('reports.filter.origin')} placeholder={t('reports.filter.origin')} value={filters.origin || null} onChange={v => set('origin', v)} onClear={() => set('origin', '')} options={originOptions} />
         <button type="button" className={BUTTON} aria-pressed={filters.favorite === 'true'} onClick={() => set('favorite', filters.favorite === 'true' ? '' : 'true')}>{t('reports.filter.favorites')}</button>
         {filtered && <button type="button" className={BUTTON} onClick={() => go(Object.fromEntries(FILTER_KEYS.map(k => [k, undefined])))}>{t('reports.filter.clear')}</button>}
       </Toolbar>
@@ -123,13 +129,13 @@ export default function ListPage({ params, go, can, open, onChanged }: { params:
                     {r.description && <Trunc text={r.description} className="text-xs text-subtle" max="max-w-[16rem] sm:max-w-[26rem] xl:max-w-[40rem]" />}
                     <MobileMeta>
                       {r.category && <span>{r.category}</span>}
-                      {r.origin === 'code' && <Badge variant="info">{t('reports.origin.code')}</Badge>}
+                      {r.origin === 'code' && <OriginBadge report={r} sources={sources} />}
                     </MobileMeta>
                   </div>
                 ),
               },
               { key: 'category', header: t('reports.col.category'), className: 'hidden sm:table-cell', render: r => <span className="text-xs text-muted">{r.category ?? NONE}</span> },
-              { key: 'origin', header: t('reports.col.origin'), className: 'hidden md:table-cell', render: r => <Badge variant={r.origin === 'code' ? 'info' : 'neutral'}>{r.origin === 'code' ? t('reports.origin.code') : t('reports.origin.ui')}</Badge> },
+              { key: 'origin', header: t('reports.col.origin'), className: 'hidden md:table-cell', render: r => <OriginBadge report={r} sources={sources} /> },
               { key: 'updated', header: t('reports.col.updated'), className: 'hidden lg:table-cell', render: r => <span className="text-xs text-muted whitespace-nowrap">{r.updatedAt ? formatDate(r.updatedAt) : NONE}</span> },
               {
                 key: 'favorite',
