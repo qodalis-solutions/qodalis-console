@@ -2,6 +2,16 @@
 
 Notable changes to `@qodalis/console` (before the rename `@qodalis/cli-server-dashboard`), Qodalis Console, the admin UI of the Qodalis CLI servers.
 
+## 1.0.0-beta.43
+
+- **Reports** (new module `@qodalis/console-module-reports`, group **Insights**; servers 1.0.0-beta.51, qodalis-console#96): the reports list, a viewer with parameters (date ranges with presets), stat, table, chart and text blocks, every export format (CSV, JSON, HTML, XLSX, PDF; SVG and PNG per chart), runs and schedules (cron with a time zone, delivery by hook or messaging), and the builder: datasets from the server's data providers in one grouped source picker, a visual query builder or a query editor as each source allows, code sources' declared parameters, preview, and pinned blocks on the Overview. Definitions from servers that still use the old dataset shape are converted on load.
+- **Kit selects**: `Select` and `MultiSelect` look like the other inputs and gain search with highlighting, groups, chips, select all / none (Ctrl/Cmd+A, Ctrl/Cmd+Shift+A), creatable values (pasted lists split into chips), async search, a bottom sheet on phones and form fields (`SelectField`, `MultiSelectField`). Every select in the Console uses them.
+- **Permissions are picked, never typed**: `PermissionSelect` / `PermissionMultiSelect` read the server's permission catalog (tokens, groups, a report's required permission); a stored value missing from the catalog shows as an unknown permission.
+- **Picked, not typed**: report recipients, the audit user filter (users from the users plugin), article authors and tags.
+- **Data explorer**: a parameters panel with a type per parameter (text, number, integer, boolean, date, date-time, list, null) and a fitting input, the query's `@names` pre-filled; the source's dialect shown. The SQL editor (with `@name` completion) moves into the kit.
+- **CLI panel**: the web terminal is on every page (except the Terminal page) as a small tab at the bottom; it starts and connects only when first opened, and its state is remembered per browser.
+- **Jobs**: a job holding its run slot (`activeRuns`, servers 1.0.0-beta.51) counts as running, also between retries (cli-server-dotnet#166).
+
 ## 1.0.0-beta.42
 
 - **Overview**: an **App** card (name, version, built, started) and an **Outside services** card (each service's state, last OK, last failure with its error, failures in 24 hours) from servers 1.0.0-beta.49 (spec web-cli `docs/superpowers/specs/2026-12-17-server-health-design.md`); **Needs attention** also lists the server's own items (`/attention`: failing outside services, failing jobs, items from the host), refreshed every minute, without listing failing jobs twice. Older servers show neither. Texts in the 11 languages.
