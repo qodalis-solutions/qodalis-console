@@ -1,6 +1,9 @@
 import type { SchemaFormVariable } from '@qodalis/console-kit';
 import type { FlowActors, FlowDefinition, FlowEdge, FlowLimits, FlowNode, FlowPolicy, FlowPosition, StepCatalogEntry } from '../types';
 
+import { NODE_WIDTH } from './autoLayout';
+import { bandAt, laneBands } from './LaneBand';
+
 /** Pure editing of a flow definition (spec section 4). Every function returns a new definition and never mutates its input. */
 
 export type Catalog = readonly StepCatalogEntry[];
@@ -181,7 +184,11 @@ export const disconnect = (def: FlowDefinition, edgeId: string): FlowDefinition 
 export const edgeFrom = (def: FlowDefinition, from: string, port: string): FlowEdge | undefined => def.edges.find(e => e.from === from && e.port === port);
 
 export function moveNode(def: FlowDefinition, id: string, position: FlowPosition): FlowDefinition {
-  return { ...def, nodes: def.nodes.map(n => (n.id === id ? { ...n, position } : n)) };
+  // A step with a lane dropped into another lane's band takes that lane
+  const moving = def.nodes.find(n => n.id === id);
+  const target = moving?.lane ? bandAt(laneBands(def), position.x + NODE_WIDTH / 2) : undefined;
+  const lane = target && target.lane !== moving!.lane ? target.lane : moving?.lane;
+  return { ...def, nodes: def.nodes.map(n => (n.id === id ? { ...n, position, ...(lane ? { lane } : {}) } : n)) };
 }
 
 /** Edges leaving a port their node no longer has (a removed switch case) are dropped. */
