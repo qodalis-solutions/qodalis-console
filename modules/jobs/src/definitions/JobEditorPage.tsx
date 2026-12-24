@@ -160,7 +160,7 @@ function Editor({ detail, kinds, schema, flows, onReload }: EditorProps) {
       const code = errorCode(err);
       const body = (err as { body?: { revision?: number } }).body;
       if (code === 'conflict') setConflict({ revision: body?.revision });
-      else if (code === 'permission_escalation') setSubmitError(t('definitions.error.escalation', { detail: errorMessage(err) }));
+      else if (code === 'permission_escalation') setSubmitError(t('definitions.error.escalation', { detail: (err as { body?: { permissions?: string[] } }).body?.permissions?.join(', ') || errorMessage(err) }));
       else if (code === 'name_taken') setNameTaken(t('definitions.error.nameTaken', { name: definition.name }));
       else if (code === 'flows_required') setSubmitError(t('definitions.error.flowsRequired'));
       else if (code === 'code_job') setSubmitError(t('definitions.error.codeJob'));
@@ -201,7 +201,7 @@ function Editor({ detail, kinds, schema, flows, onReload }: EditorProps) {
   return (
     <>
       <PageHeader
-        title={isNew ? t('definitions.newTitle') : t('definitions.editTitle', { name })}
+        title={isNew ? t('definitions.newTitle') : readOnly ? name : t('definitions.editTitle', { name })}
         subtitle={isNew ? t('definitions.newSubtitle') : detail.definition.title || undefined}
         actions={
           <div className="flex flex-wrap items-center gap-2">
@@ -308,16 +308,19 @@ function Editor({ detail, kinds, schema, flows, onReload }: EditorProps) {
               />
               {errors.kind && <p role="alert" className="text-[11px] text-error">{t(errors.kind)}</p>}
               {form.kind === 'flow' && flows && (
-                <Select<string>
-                  label={t('definitions.flow')}
-                  placeholder={t('definitions.flowPick')}
-                  size="md"
-                  width="full"
-                  disabled={readOnly}
-                  options={flows.map(f => ({ value: f.name, label: f.title ? `${f.title} (${f.name})` : f.name, description: f.enabled === false ? t('definitions.flowDisabled') : undefined }))}
-                  value={typeof form.settings.flow === 'string' && form.settings.flow ? form.settings.flow : null}
-                  onChange={v => patch({ settings: { ...form.settings, flow: v } }, 'settings')}
-                />
+                <div className="space-y-1">
+                  <div className="text-xs font-medium text-text">{t('definitions.flow')}</div>
+                  <Select<string>
+                    label={t('definitions.flow')}
+                    placeholder={t('definitions.flowPick')}
+                    size="md"
+                    width="full"
+                    disabled={readOnly}
+                    options={flows.map(f => ({ value: f.name, label: f.title ? `${f.title} (${f.name})` : f.name, description: f.enabled === false ? t('definitions.flowDisabled') : undefined }))}
+                    value={typeof form.settings.flow === 'string' && form.settings.flow ? form.settings.flow : null}
+                    onChange={v => patch({ settings: { ...form.settings, flow: v } }, 'settings')}
+                  />
+                </div>
               )}
               {kind && (
                 <SchemaForm
@@ -353,32 +356,38 @@ function Editor({ detail, kinds, schema, flows, onReload }: EditorProps) {
                   <input id={fieldId('retryDelay')} className={`${INPUT} font-mono`} value={form.retryDelay} placeholder="30s" disabled={readOnly} aria-invalid={!!err('retryDelay')} onChange={e => patch({ retryDelay: e.target.value }, 'retryDelay')} onBlur={() => touch('retryDelay')} />
                 </Field>
                 <div>
-                  <Select<string>
-                    label={t('definitions.retryStrategy')}
-                    placeholder={t('definitions.retryStrategy')}
-                    size="md"
-                    width="full"
-                    disabled={readOnly}
-                    options={STRATEGIES.map(s => ({ value: s, label: t(`definitions.strategy.${s}`) }))}
-                    value={form.retryStrategy || null}
-                    onChange={v => patch({ retryStrategy: v as DefinitionForm['retryStrategy'] })}
-                    onClear={() => patch({ retryStrategy: '' })}
-                  />
+                  <div className="space-y-1">
+                    <div className="text-xs font-medium text-text">{t('definitions.retryStrategy')}</div>
+                    <Select<string>
+                      label={t('definitions.retryStrategy')}
+                      placeholder={t('definitions.strategyDefault')}
+                      size="md"
+                      width="full"
+                      disabled={readOnly}
+                      options={STRATEGIES.map(s => ({ value: s, label: t(`definitions.strategy.${s}`) }))}
+                      value={form.retryStrategy || null}
+                      onChange={v => patch({ retryStrategy: v as DefinitionForm['retryStrategy'] })}
+                      onClear={() => patch({ retryStrategy: '' })}
+                    />
+                  </div>
                 </div>
               </div>
               <div className="grid gap-3 sm:grid-cols-2">
                 <Field id={fieldId('timeout')} label={t('definitions.timeout')} hint={t('definitions.timeoutHint')} error={err('timeout')}>
                   <input id={fieldId('timeout')} className={`${INPUT} font-mono`} value={form.timeout} placeholder="5m" disabled={readOnly} aria-invalid={!!err('timeout')} onChange={e => patch({ timeout: e.target.value }, 'timeout')} onBlur={() => touch('timeout')} />
                 </Field>
-                <Select<string>
-                  label={t('definitions.overlap')}
-                  size="md"
-                  width="full"
-                  disabled={readOnly}
-                  options={OVERLAPS.map(o => ({ value: o, label: t(`definitions.overlap.${o}`) }))}
-                  value={form.overlap}
-                  onChange={v => patch({ overlap: v as DefinitionForm['overlap'] })}
-                />
+                <div className="space-y-1">
+                  <div className="text-xs font-medium text-text">{t('definitions.overlap')}</div>
+                  <Select<string>
+                    label={t('definitions.overlap')}
+                    size="md"
+                    width="full"
+                    disabled={readOnly}
+                    options={OVERLAPS.map(o => ({ value: o, label: t(`definitions.overlap.${o}`) }))}
+                    value={form.overlap}
+                    onChange={v => patch({ overlap: v as DefinitionForm['overlap'] })}
+                  />
+                </div>
               </div>
               <label className="flex items-center gap-2 text-xs text-text">
                 <input type="checkbox" checked={form.notifyOnFailure} disabled={readOnly} onChange={e => patch({ notifyOnFailure: e.target.checked })} />

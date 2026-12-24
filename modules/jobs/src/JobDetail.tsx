@@ -5,7 +5,7 @@ import JobEditModal from './JobEditModal';
 import RuntimeJobActions from './definitions/RuntimeJobActions';
 import OriginKindBadges from './definitions/OriginKindBadges';
 import VersionsTab from './definitions/VersionsTab';
-import { originOf } from './definitions/api';
+import { isDefinitionId, originOf } from './definitions/api';
 import RunDetailsModal from './RunDetailsModal';
 import { runLogLine, type RunSummary } from './runDetails';
 import type { JobExecutionDto } from './types';
@@ -374,6 +374,9 @@ export default function JobDetail() {
             >
               {t('jobs.back')}
             </button>
+            {job && originOf(job) === 'file' && isDefinitionId(job.id) && (
+              <button type="button" onClick={() => navigate(`/${encodeURIComponent(job.id)}/edit`)} className="px-3 py-1.5 text-xs bg-control hover:bg-control-hover text-text rounded-lg transition-colors">{t('definitions.viewDefinition')}</button>
+            )}
             {job && hasPermission('jobs:manage') && originOf(job) === 'ui' && (
               <RuntimeJobActions job={job} onChanged={refetchJob} onDeleted={() => navigate('/')} />
             )}
@@ -557,15 +560,15 @@ export default function JobDetail() {
           </>
         )}
 
-        {/* Executions */}
-        <div>
-          {job && originOf(job) === 'ui' && (
+        {job && originOf(job) === 'ui' && (
           <section aria-label={t('definitions.versions.title')} className="space-y-3">
             <h3 className="text-sm font-semibold text-heading">{t('definitions.versions.title')}</h3>
             <VersionsTab jobId={job.id} canRestore={hasPermission('jobs:manage')} onRestored={refetchJob} />
           </section>
         )}
 
+        {/* Executions */}
+        <div>
         <div className="flex flex-wrap items-center justify-between mb-3 gap-3">
             <h3 className="text-sm font-semibold text-heading">{t('jobs.history')}</h3>
             <div className="flex items-center gap-3">
