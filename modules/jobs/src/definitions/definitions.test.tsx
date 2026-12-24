@@ -337,7 +337,7 @@ describe('origin of a job', () => {
     await open('/', { routes: { '/api/v1/qcli/jobs': list } });
     await screen.findByText('made');
     expect(within(row('made')).getByText('Console')).toBeTruthy();
-    expect(within(row('made')).getByText('http')).toBeTruthy();
+    expect(within(row('made')).getByText('HTTP request')).toBeTruthy();
     expect(within(row('made')).getByRole('button', { name: 'Edit: made' })).toBeTruthy();
     expect(within(row('made')).getByRole('button', { name: 'Test run: made' })).toBeTruthy();
 

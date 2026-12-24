@@ -10,7 +10,7 @@ export default function OriginKindBadges({ job }: { job: Pick<JobDto, 'origin' |
   return (
     <div className="mt-1 flex flex-wrap items-center gap-1">
       <Badge variant={origin === 'code' ? 'neutral' : origin === 'file' ? 'info' : 'success'}>{t(`definitions.origin.${origin}`)}</Badge>
-      {job.kind && <Badge variant="neutral">{t('definitions.kind.badge', { kind: job.kind })}</Badge>}
+      {job.kind && <Badge variant="neutral">{['command', 'http', 'flow'].includes(job.kind) ? t(`definitions.kind.${job.kind}` as never) : t('definitions.kind.badge', { kind: job.kind })}</Badge>}
     </div>
   );
 }
