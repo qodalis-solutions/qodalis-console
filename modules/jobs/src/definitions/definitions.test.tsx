@@ -49,7 +49,54 @@ const calls = (method: string, suffix: string) => server!.calls.filter(c => c.me
 const save = () => screen.getByRole('button', { name: 'Save' }) as HTMLButtonElement;
 
 describe('jobForm in the editor', () => {
-  it('New job is shown only with jobs:manage', async () => {
+  describe('jobs:edit and jobs:manage are separate', () => {
+    const job = baseJob({ id: 'def:prune', name: 'prune', origin: 'ui' });
+    const routes = { '/api/v1/qcli/jobs': [job], [`${D}/prune`]: stored(), [`${D}/def%3Aprune`]: stored(), '/api/v1/qcli/jobs/def%3Aprune': job, '/api/v1/qcli/jobs/def:prune': job };
+
+    it('edit and manage: New job, Edit, Test run and Save', async () => {
+      await open('/', { permissions: ['jobs:read', 'jobs:edit', 'jobs:manage'], routes });
+      expect(await screen.findByRole('button', { name: 'New job' })).toBeTruthy();
+      expect(screen.getByRole('button', { name: 'Edit: prune' })).toBeTruthy();
+      expect(screen.getByRole('button', { name: 'Test run: prune' })).toBeTruthy();
+    });
+
+    it('manage without edit: no New job, View instead of Edit, Test run stays, the editor opens read-only with a notice', async () => {
+      await open('/', { permissions: ['jobs:read', 'jobs:manage'], routes });
+      await screen.findAllByText('prune');
+      expect(screen.queryByRole('button', { name: 'New job' })).toBeNull();
+      expect(screen.queryByRole('button', { name: 'Edit: prune' })).toBeNull();
+      expect(screen.getByRole('button', { name: 'View definition: prune' })).toBeTruthy();
+      expect(screen.getByRole('button', { name: 'Test run: prune' })).toBeTruthy();
+      server!.close();
+      cleanup();
+      await open('/def%3Aprune/edit', { permissions: ['jobs:read', 'jobs:manage'], routes });
+      expect(await screen.findByText(/needs the jobs:edit permission/)).toBeTruthy();
+      expect(screen.queryByRole('button', { name: 'Save' })).toBeNull();
+      expect(screen.getByRole('button', { name: 'Test run' })).toBeTruthy();
+    });
+
+    it('edit without manage: can save, sees no Test run', async () => {
+      await open('/def%3Aprune/edit', { permissions: ['jobs:read', 'jobs:edit'], routes });
+      await screen.findByLabelText('Title');
+      expect(screen.getByRole('button', { name: 'Save' })).toBeTruthy();
+      expect(screen.queryByRole('button', { name: 'Test run' })).toBeNull();
+      expect(screen.queryByText(/needs the jobs:edit permission/)).toBeNull();
+    });
+
+    it('read only: no New job, a definition opens read-only, /new has no access', async () => {
+      await open('/def%3Aprune/edit', { permissions: ['jobs:read'], routes });
+      expect(await screen.findByText(/needs the jobs:edit permission/)).toBeTruthy();
+      expect(screen.queryByRole('button', { name: 'Save' })).toBeNull();
+      expect(screen.queryByRole('button', { name: 'Test run' })).toBeNull();
+      server!.close();
+      cleanup();
+      await open('/new', { permissions: ['jobs:read', 'jobs:manage'], routes });
+      expect(await screen.findByText(/jobs:edit/)).toBeTruthy();
+      expect(screen.queryByLabelText('Name')).toBeNull();
+    });
+  });
+
+  it('New job is shown only with jobs:edit', async () => {
     const jobs = { '/api/v1/qcli/jobs': [baseJob({ id: 'a', name: 'A' })] };
     await open('/', { routes: jobs });
     expect(await screen.findByRole('button', { name: 'New job' })).toBeTruthy();

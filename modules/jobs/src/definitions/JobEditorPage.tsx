@@ -90,7 +90,11 @@ function Editor({ detail, kinds, schema, flows, onReload }: EditorProps) {
   const [params, setParams] = useSearchParams();
   const isNew = detail === null;
   const flowsInstalled = flows !== null;
-  const readOnly = !isNew && detail.origin === 'file';
+  const { hasPermission } = useConsole();
+  const canEdit = hasPermission('jobs:edit');
+  const canManage = hasPermission('jobs:manage');
+  const fromFile = !isNew && detail.origin === 'file';
+  const readOnly = fromFile || !canEdit;
   const initial = useMemo(() => (detail ? formFromDefinition(detail.definition) : emptyForm(kinds[0]?.type ?? 'command')), [detail, kinds]);
   const formRef = useRef(initial);
   const [form, setFormState] = useState(initial);
@@ -249,7 +253,7 @@ function Editor({ detail, kinds, schema, flows, onReload }: EditorProps) {
                 <button key={v} type="button" aria-pressed={view === v} onClick={() => setView(v)} className={`px-3 py-1.5 text-xs ${view === v ? 'bg-primary text-on-primary' : 'bg-control text-text hover:bg-control-hover'}`}>{t(`definitions.view.${v}`)}</button>
               ))}
             </div>
-            {!isNew && !readOnly && (
+            {!isNew && !fromFile && canManage && (
               <button type="button" className={BUTTON} disabled={dirty || saving} title={dirty ? t('definitions.test.saveFirst') : undefined} onClick={() => setTesting(true)}>{t('definitions.test.button')}</button>
             )}
             {!readOnly && <button type="button" className={PRIMARY} disabled={saveOff} onClick={() => void save()}>{saving ? t('definitions.saving') : t('definitions.save')}</button>}
@@ -257,7 +261,8 @@ function Editor({ detail, kinds, schema, flows, onReload }: EditorProps) {
         }
       />
       <div className="p-4 sm:p-6 space-y-4 max-w-6xl">
-        {readOnly && <Notice>{t('definitions.fileJob')}</Notice>}
+        {fromFile && <Notice>{t('definitions.fileJob')}</Notice>}
+        {!fromFile && !canEdit && <Notice>{t('definitions.noEdit')}</Notice>}
         {conflict && (
           <Notice
             action={
@@ -481,7 +486,9 @@ export default function JobEditorPage({ id }: { id: string | null }) {
   const schema = useAsync(() => getSchema().catch(() => null), []);
   const kinds = useMemo(() => (flows.data !== undefined && steps.data !== undefined && schema.data !== undefined ? kindsOf(schema.data, steps.data, flows.data !== null) : null), [flows.data, steps.data, schema.data]);
 
-  if (!hasPermission('jobs:manage')) return <NoAccessState permission="jobs:manage" />;
+  // Viewing a definition needs `jobs:read`; creating one `jobs:edit`
+  if (!hasPermission('jobs:read')) return <NoAccessState permission="jobs:read" />;
+  if (id === null && !hasPermission('jobs:edit')) return <NoAccessState permission="jobs:edit" />;
   if (id !== null && !isDefinitionId(id)) {
     return <div className="p-4 sm:p-6"><ErrorState title={t('definitions.codeJob')} error={new Error(t('definitions.codeJobDetail'))} /></div>;
   }
