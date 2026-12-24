@@ -6,13 +6,15 @@ import { deleteDefinition, errorMessage, nameOfJobId } from './api';
 import TestRunDialog from './TestRunDialog';
 
 /**
- * Edit, Test run and Delete of a job made at runtime (origin `ui`), for `jobs:manage`; a job from a file or from code has
+ * Edit and Delete (`jobs:edit`) and Test run (`jobs:manage`) of a job made at runtime (origin `ui`); without `jobs:edit` the job opens read-only (View); a job from a file or from code has
  * none of them. Delete asks first and says what happens to the job's history.
  */
 export default function RuntimeJobActions({ job, onChanged, onDeleted }: { job: { id: string; name: string; params?: import('@qodalis/console-kit').ParameterDef[] | null }; onChanged?: () => void; onDeleted?: () => void }) {
   const { t } = useI18n();
   const navigate = useNavigate();
-  const { notify } = useConsole();
+  const { notify, hasPermission } = useConsole();
+  const canEdit = hasPermission('jobs:edit');
+  const canManage = hasPermission('jobs:manage');
   const { confirm, dialog } = useConfirm();
   const [testing, setTesting] = useState(false);
   const [busy, setBusy] = useState(false);
@@ -44,10 +46,12 @@ export default function RuntimeJobActions({ job, onChanged, onDeleted }: { job: 
       <ButtonGroup
         label={t('definitions.actionsFor', { name: nameOfJobId(job.id) })}
         items={[
-          { key: 'edit', label: t('definitions.edit'), ariaLabel: `${t('definitions.edit')}: ${nameOfJobId(job.id)}`, disabled: busy, onClick: e => { e.stopPropagation(); navigate(`/${encodeURIComponent(job.id)}/edit`); } },
-          { key: 'test', label: t('definitions.test.button'), ariaLabel: `${t('definitions.test.button')}: ${nameOfJobId(job.id)}`, disabled: busy, onClick: e => { e.stopPropagation(); setTesting(true); } },
+          canEdit
+            ? { key: 'edit', label: t('definitions.edit'), ariaLabel: `${t('definitions.edit')}: ${nameOfJobId(job.id)}`, disabled: busy, onClick: e => { e.stopPropagation(); navigate(`/${encodeURIComponent(job.id)}/edit`); } }
+            : { key: 'view', label: t('definitions.viewDefinition'), ariaLabel: `${t('definitions.viewDefinition')}: ${nameOfJobId(job.id)}`, disabled: busy, onClick: e => { e.stopPropagation(); navigate(`/${encodeURIComponent(job.id)}/edit`); } },
+          ...(canManage ? [{ key: 'test', label: t('definitions.test.button'), ariaLabel: `${t('definitions.test.button')}: ${nameOfJobId(job.id)}`, disabled: busy, onClick: (e: { stopPropagation: () => void }) => { e.stopPropagation(); setTesting(true); } }] : []),
         ]}
-        overflow={[{ key: 'delete', label: t('definitions.delete.button'), tone: 'danger', disabled: busy, onSelect: () => void remove() }]}
+        overflow={canEdit ? [{ key: 'delete', label: t('definitions.delete.button'), tone: 'danger' as const, disabled: busy, onSelect: () => void remove() }] : []}
       />
       {testing && <TestRunDialog job={job} onClose={() => setTesting(false)} onDone={onChanged} />}
       {dialog}

@@ -384,7 +384,7 @@ export default function JobDetail() {
             {job && originOf(job) === 'file' && isDefinitionId(job.id) && (
               <button type="button" onClick={() => navigate(`/${encodeURIComponent(job.id)}/edit`)} className="px-3 py-1.5 text-xs bg-control hover:bg-control-hover text-text rounded-lg transition-colors">{t('definitions.viewDefinition')}</button>
             )}
-            {job && hasPermission('jobs:manage') && originOf(job) === 'ui' && (
+            {job && (hasPermission('jobs:manage') || hasPermission('jobs:edit')) && originOf(job) === 'ui' && (
               <RuntimeJobActions job={job} onChanged={refetchJob} onDeleted={() => navigate('/')} />
             )}
             {job && offers(job, 'update') && originOf(job) === 'code' && (
@@ -570,7 +570,7 @@ export default function JobDetail() {
         {job && originOf(job) === 'ui' && (
           <section aria-label={t('definitions.versions.title')} className="space-y-3">
             <h3 className="text-sm font-semibold text-heading">{t('definitions.versions.title')}</h3>
-            <VersionsTab jobId={job.id} canRestore={hasPermission('jobs:manage')} onRestored={refetchJob} />
+            <VersionsTab jobId={job.id} canRestore={hasPermission('jobs:edit')} onRestored={refetchJob} />
           </section>
         )}
 

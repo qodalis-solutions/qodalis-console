@@ -98,6 +98,7 @@ export default function JobsPage() {
   const [pendingAction, setPendingAction] = useState<{ jobId: string; action: JobAction } | null>(null);
   const { onServerEvent: subscribe, hasPermission } = useConsole();
   const canManage = hasPermission('jobs:manage');
+  const canEdit = hasPermission('jobs:edit');
 
   // Filters live in the URL, so a filtered view can be reloaded, shared and navigated back to
   const [params, setParams] = useSearchParams();
@@ -607,7 +608,7 @@ export default function JobsPage() {
             pending={pendingAction?.jobId === job.id ? pendingAction.action : null}
             labels="xl"
           />
-          {canManage && job.origin === 'ui' && <div className="mt-1"><RuntimeJobActions job={job} onChanged={refetch} /></div>}
+          {(canManage || canEdit) && job.origin === 'ui' && <div className="mt-1"><RuntimeJobActions job={job} onChanged={refetch} /></div>}
         </div>
       ),
     },
@@ -721,7 +722,7 @@ export default function JobsPage() {
         subtitle={totalJobs ? t('jobs.subtitle', { count: totalJobs }) : t('jobs.subtitleEmpty')}
         actions={
           <div className="flex flex-wrap items-center gap-2">
-            {canManage && (
+            {canEdit && (
               <button
                 onClick={() => navigate('/new')}
                 className="px-3 py-1.5 text-xs font-medium bg-primary hover:bg-primary-hover text-on-primary rounded-lg transition-colors"
