@@ -278,6 +278,49 @@ function StepSettings({ schema, onSave }: { schema: JsonSchemaSubset; onSave: (c
   which `custom()` accepts as a rule's result. Cron is five fields of digits, `*`, `/`, `,` and `-` (no names, `L`, `W`, `#`, `?`).
   Every text the form shows is in `kitMessages` (keys `schema…`).
 
+## Code editor
+
+`CodeEditor` edits YAML or JSON in CodeMirror 6: line numbers, history, bracket closing, two-space Tab, and the colours of the
+Console's tokens (light and dark follow by themselves).
+
+```tsx
+import { CodeEditor } from '@qodalis/console-kit';
+
+<CodeEditor
+  language="yaml"
+  value={text}
+  onChange={setText}
+  readOnly={!canEdit}
+  errors={problems}            // [{ line: 3, column: 5, message: 'steps[0].url is required' }], 1-based
+  schema={flowSchema}          // a JSON Schema: completion of keys and values (YAML only)
+  label="Flow code"            // the accessible name
+  placeholder="name: my-flow"
+  minHeight="20rem"
+/>
+```
+
+- **`errors`** are underlined where they point (the word at that position, or one character) with a mark in the gutter and
+  the message as a tooltip. Lines and columns start at 1; positions outside the text are clamped into it. Check the text
+  yourself (for example on the server, 400 ms after typing stops) and pass the problems back.
+- **`readOnly`**: the text cannot be changed but can be selected and copied.
+- **`value`** set from outside replaces only what differs, so the cursor stays put when the text around it is the same; an
+  equal value does nothing. `onChange` is called for every change of the text, including such a replacement.
+- **`schema`** (YAML): at the cursor's path the editor offers the keys not yet taken at that level and the `enum`, `const`,
+  `examples` or `default` values of the key being typed, with `title` as the detail and `description` beside it. It follows
+  `properties`, `items`, `$ref` (`#/definitions/…`, `#/$defs/…`) and `oneOf`/`anyOf`: a branch is chosen by a sibling key
+  whose property has a `const` (`type: if` in a list item offers the keys of the `if` branch only; with no type yet, the
+  keys of every branch and the types as values). Nothing is offered inside quoted text, comments or block scalars. JSON has
+  syntax highlighting but no completion.
+- **Lazy load**: `CodeEditor` is a wrapper that loads CodeMirror on first use (its own chunk, not in `index.js`) and shows a
+  placeholder of `minHeight` meanwhile.
+- **Tests of a page that uses it**: mock it with a text area, `PlainCodeEditor` from `@qodalis/console-kit/testing` (same name,
+  text and read-only state; the language, errors and schema show as `data-language`, `data-errors` and `data-has-schema`):
+
+  ```tsx
+  import { PlainCodeEditor } from '@qodalis/console-kit/testing';
+  vi.mock('@qodalis/console-kit', async orig => ({ ...(await orig<typeof import('@qodalis/console-kit')>()), CodeEditor: PlainCodeEditor }));
+  ```
+
 ## Tests
 
 `@qodalis/console-kit/testing` mounts a page with a fake context whose `fetch` answers from a function

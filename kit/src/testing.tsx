@@ -3,6 +3,7 @@
  * mounting into the document, for tests with @testing-library/react and a DOM (jsdom).
  */
 import { act, fireEvent, screen, within } from '@testing-library/react';
+import type { CodeEditorProps } from './components/code/CodeEditor';
 import type { ConsoleExtension, ConsoleExtensionConfig, ConsoleExtensionContext, SocketParams } from './extension/types';
 import { matchesEventPattern } from './hooks/liveReload';
 import { resetPermissionCatalog } from './hooks/usePermissionCatalog';
@@ -259,4 +260,24 @@ export async function chooseOptions(label: Matcher, optionTexts: readonly Matche
 export function selectedText(label: Matcher): string[] {
   const root = selectTrigger(label).closest('[data-select-root]');
   return Array.from(root?.querySelectorAll('[data-select-value]') ?? []).map(el => el.textContent ?? '');
+}
+
+/**
+ * A stand-in for the kit's `CodeEditor` in tests of pages that use it (CodeMirror is covered by the kit's own tests): a
+ * text area with the editor's name, text and read-only state; the language, errors and schema show as `data-*`.
+ * `vi.mock('@qodalis/console-kit', async orig => ({ ...(await orig<typeof import('@qodalis/console-kit')>()), CodeEditor: PlainCodeEditor }))`
+ */
+export function PlainCodeEditor(props: CodeEditorProps) {
+  return (
+    <textarea
+      aria-label={props.label}
+      value={props.value}
+      readOnly={props.readOnly}
+      placeholder={props.placeholder}
+      data-language={props.language}
+      data-errors={JSON.stringify(props.errors ?? [])}
+      data-has-schema={props.schema ? 'true' : 'false'}
+      onChange={e => props.onChange(e.target.value)}
+    />
+  );
 }

@@ -130,6 +130,8 @@ export type { PopoverPosition } from './components/overlay';
 export { focusableIn, trapFocusTarget, SWIPE_CLOSE_DISTANCE, isSwipeLeft } from './components/drawerGestures';
 
 // SQL editor (CodeMirror, loaded on demand) and its dialect helpers
+export { CodeEditor } from './components/code/LazyCodeEditor';
+export type { CodeEditorProps, CodeEditorError } from './components/code/CodeEditor';
 export { SqlEditor } from './components/sql/LazySqlEditor';
 export type { SqlEditorProps } from './components/sql/SqlEditor';
 export { detectSqlDialect, quoteIdentifier, quoteQualified, toCompletionSchema } from './components/sql/sqlDialect';
