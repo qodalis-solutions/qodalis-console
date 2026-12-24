@@ -124,9 +124,7 @@ describe('list', () => {
     fireEvent.click(within(await screen.findByTestId('later-page')).getByRole('link', { name: 'Back to the flows' }));
     fireEvent.click(await screen.findByRole('button', { name: 'New flow' }));
     await waitFor(() => expect(fake.state.path).toBe('/new'));
-    fireEvent.click(within(await screen.findByTestId('later-page')).getByRole('link', { name: 'Back to the flows' }));
-    fireEvent.click(await screen.findByRole('button', { name: 'Import' }));
-    await waitFor(() => expect(fake.state.path).toBe('/import'));
+    expect(await screen.findByRole('dialog')).toBeTruthy();
   });
 });
 
@@ -441,8 +439,6 @@ describe('live', () => {
 
 describe('pages of later tasks', () => {
   it.each([
-    ['/new', '13'],
-    ['/abc/edit', '13'],
     ['/abc', '14'],
     ['/import', '14b'],
   ])('%s shows a notice, not a finished page', async (path, task) => {

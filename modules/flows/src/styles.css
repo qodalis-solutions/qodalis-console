@@ -1,2 +1,33 @@
 @tailwind components;
 @tailwind utilities;
+
+/* The canvas (React Flow) in the Console's colours, light and dark: its own variables point at the kit's tokens */
+.qcli-extension .qcli-flow {
+  --xy-background-color: var(--qcli-background);
+  --xy-background-pattern-dots-color: var(--qcli-border);
+  --xy-edge-stroke: var(--qcli-muted);
+  --xy-edge-stroke-selected: var(--qcli-primary);
+  --xy-edge-stroke-width: 1.5;
+  --xy-connectionline-stroke: var(--qcli-primary);
+  --xy-handle-background-color: var(--qcli-primary);
+  --xy-handle-border-color: var(--qcli-popover);
+  --xy-node-background-color: var(--qcli-popover);
+  --xy-node-color: var(--qcli-text);
+  --xy-edge-label-background-color: var(--qcli-popover);
+  --xy-edge-label-color: var(--qcli-text);
+  --xy-controls-button-background-color: var(--qcli-popover);
+  --xy-controls-button-background-color-hover: var(--qcli-control-hover);
+  --xy-controls-button-color: var(--qcli-text);
+  --xy-controls-button-border-color: var(--qcli-border);
+  --xy-minimap-background-color: var(--qcli-popover);
+  --xy-minimap-mask-background-color: color-mix(in srgb, var(--qcli-background) 70%, transparent);
+  --xy-minimap-node-background-color: var(--qcli-subtle);
+  --xy-selection-background-color: color-mix(in srgb, var(--qcli-primary) 10%, transparent);
+  --xy-selection-border: 1px dotted var(--qcli-primary);
+  --xy-attribution-background-color: transparent;
+}
+.qcli-extension .qcli-flow .react-flow__attribution a { color: var(--qcli-subtle); }
+.qcli-extension .qcli-flow .react-flow__controls-button svg { fill: currentColor; }
+.qcli-extension .qcli-flow .react-flow__node { cursor: grab; }
+.qcli-extension .qcli-flow .react-flow__handle { width: 10px; height: 10px; }
+.qcli-extension .qcli-flow .react-flow__node:focus-visible { outline: 2px solid var(--qcli-primary); outline-offset: 2px; border-radius: 0.75rem; }

@@ -31,6 +31,10 @@ describe('flows messages', () => {
     const wanted = [
       ...RUN_STATUSES.map(s => `run.status.${s}`),
       ...['enabled', 'disabled', 'draft', 'missing'].map(s => `state.${s}`),
+      ...['trigger', 'control', 'action'].map(g => `builder.group.${g}`),
+      ...['pattern', 'reserved', 'taken'].map(p => `builder.nodeIdProblem.${p}`),
+      ...['visual', 'code'].map(v => `builder.view.${v}`),
+      ...['missing_field', 'invalid_field', 'unknown_type', 'invalid_id'].map(c => `builder.issue.${c}`),
     ];
     expect(wanted.filter(key => !(key in en))).toEqual([]);
   });

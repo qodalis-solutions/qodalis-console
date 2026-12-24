@@ -1,6 +1,7 @@
 /* eslint-disable @typescript-eslint/no-explicit-any -- request bodies of the fake server are read loosely by the tests */
 import { json, type FakeServer } from '@qodalis/console-kit/testing';
-import type { FlowListItem } from '../types';
+import type { FlowDefinition, FlowDetail, FlowListItem, StepCatalogEntry } from '../types';
+import { CATALOG } from './catalog';
 
 /** A flow of the list; every field can be overridden. */
 export function flow(name: string, extra: Partial<FlowListItem> = {}): FlowListItem {
@@ -27,6 +28,21 @@ export const FLOWS: FlowListItem[] = [
   flow('edited', { title: 'Edited since publishing', hasDraftChanges: true }),
 ];
 
+/** trigger → check (if) → true: tell (command); every setting filled in. */
+export function sampleDefinition(): FlowDefinition {
+  return {
+    schema: 1,
+    nodes: [
+      { id: 'trigger', type: 'trigger.manual', config: {}, position: { x: 0, y: 0 } },
+      { id: 'check', type: 'control.if', name: 'Big order?', config: { condition: 'trigger.input.total > 100' }, position: { x: 0, y: 176 } },
+      { id: 'tell', type: 'action.command', config: { command: 'echo hi' }, position: { x: 0, y: 352 } },
+    ],
+    edges: [{ id: 'e1', from: 'trigger', to: 'check', port: 'out' }, { id: 'e2', from: 'check', to: 'tell', port: 'true' }],
+  };
+}
+
+export const detailOf = (f: FlowListItem, extra: Partial<FlowDetail> = {}): FlowDetail => ({ ...f, definition: sampleDefinition(), draftRevision: 3, issues: [], ...extra });
+
 export function pageOf<T>(items: T[], query: URLSearchParams) {
   const size = Number(query.get('size') ?? 20);
   const page = Number(query.get('page') ?? 1);
@@ -41,8 +57,18 @@ export interface Options {
   takenNames?: string[];
   /** `DELETE /{id}` answers 409 `has_active_runs` unless `?force=true`. */
   activeRuns?: boolean;
-  /** `GET /steps` (the page's probe; default: an empty catalog). */
+  /** `GET /steps` as a response (default: `catalog`). */
   steps?: Response;
+  /** The step catalog (default: the built-in types). */
+  catalog?: StepCatalogEntry[];
+  /** `GET /{id}` by id (default: the list item with the sample definition). */
+  details?: Record<string, FlowDetail>;
+  /** `PUT /{id}` (default: the detail with the body's definition and the next revision). */
+  onPut?: (id: string, body: Record<string, any>) => Response;
+  /** `POST /{id}/publish` (default: version 2). */
+  onPublish?: (id: string, body: Record<string, any>) => Response;
+  /** `POST /{id}/validate` (default: valid). */
+  onValidate?: (id: string, body: Record<string, any>) => Response;
   /** `POST /{id}/run` (default: 200 `{ runId: 'run-77' }`). */
   run?: Response;
   /** `GET /` (e.g. a 500). */
@@ -60,7 +86,8 @@ export function flowsServer(options: Options = {}) {
     const q = new URLSearchParams(query);
     calls.push({ method, path, body });
     const route = pathname.replace('/api/v1/qcli/flows', '');
-    if (route === '/steps') return options.steps ?? json([]);
+    if (pathname === '/api/v1/qcli/permissions') return json([{ name: 'commands:execute', description: 'Run commands', group: 'Commands', surface: 'cli' }]);
+    if (route === '/steps') return options.steps ?? json(options.catalog ?? CATALOG);
     if (route === '' && method === 'GET') {
       if (options.list) return options.list;
       let list = flows;
@@ -69,8 +96,29 @@ export function flowsServer(options: Options = {}) {
       if (q.get('enabled')) list = list.filter(f => String(f.enabled) === q.get('enabled'));
       return json(pageOf(list, q));
     }
+    if (route === '' && method === 'POST') {
+      if (options.takenNames?.includes(body?.name)) return json({ error: 'name_taken', message: `A flow named ${body?.name} exists` }, 409);
+      const created = { ...flow(body?.name), id: `id-${body?.name}`, title: body?.title, publishedVersion: 0 };
+      flows.push(created);
+      return json(created, 201);
+    }
     if (route === '/yaml' && method === 'POST') return json({ yaml: `name: ${flows.find(f => f.id === body?.ids?.[0])?.name}\nsteps: []\n` });
     const one = /^\/([^/]+)$/.exec(route);
+    if (one && (method === 'GET' || method === 'PUT')) {
+      const id = decodeURIComponent(one[1]);
+      const target = flows.find(f => f.id === id);
+      const detail = options.details?.[id] ?? (target ? detailOf(target) : undefined);
+      if (!detail) return json({ error: 'not_found', message: 'No such flow' }, 404);
+      if (method === 'GET') return json(detail);
+      if (options.onPut) return options.onPut(id, body!);
+      return json({ ...detail, title: body?.title, description: body?.description, definition: body?.definition, draftRevision: (body?.expectedRevision ?? 0) + 1 });
+    }
+    const action = /^\/([^/]+)\/(publish|validate)$/.exec(route);
+    if (action && method === 'POST') {
+      const id = decodeURIComponent(action[1]);
+      if (action[2] === 'publish') return options.onPublish ? options.onPublish(id, body!) : json({ version: 2 });
+      return options.onValidate ? options.onValidate(id, body!) : json({ valid: true, issues: [] });
+    }
     if (one && method === 'DELETE') {
       if (options.activeRuns && q.get('force') !== 'true') return json({ error: 'has_active_runs', message: '2 runs are active: run-1, run-2' }, 409);
       return new Response(null, { status: 204 });

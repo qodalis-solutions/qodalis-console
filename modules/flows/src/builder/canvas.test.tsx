@@ -1,0 +1,107 @@
+// @vitest-environment jsdom
+import { afterAll, afterEach, beforeAll, describe, expect, it, vi } from 'vitest';
+import { cleanup, render, screen, within } from '@testing-library/react';
+import { CATALOG } from '../test/catalog';
+import type { FlowDefinition } from '../types';
+import Canvas, { type CanvasProps } from './Canvas';
+import { issuesByNode } from './issues';
+
+// jsdom has no layout: React Flow measures its container and its nodes
+class FakeResizeObserver {
+  constructor(private callback: ResizeObserverCallback) {}
+  observe(target: Element) {
+    this.callback([{ target, contentRect: { width: 800, height: 600, x: 0, y: 0, top: 0, left: 0, right: 800, bottom: 600 } as DOMRectReadOnly } as ResizeObserverEntry], this as unknown as ResizeObserver);
+  }
+  unobserve() {}
+  disconnect() {}
+}
+const originals: Record<string, unknown> = {};
+beforeAll(() => {
+  originals.ResizeObserver = (globalThis as Record<string, unknown>).ResizeObserver;
+  originals.DOMMatrixReadOnly = (globalThis as Record<string, unknown>).DOMMatrixReadOnly;
+  (globalThis as Record<string, unknown>).ResizeObserver = FakeResizeObserver;
+  (globalThis as Record<string, unknown>).DOMMatrixReadOnly = class { m22 = 1; constructor(public transform?: string) {} };
+  (SVGElement.prototype as unknown as { getBBox: () => DOMRect }).getBBox = () => ({ x: 0, y: 0, width: 30, height: 12 }) as DOMRect;
+  Object.defineProperty(HTMLElement.prototype, 'offsetWidth', { configurable: true, get: () => 220 });
+  Object.defineProperty(HTMLElement.prototype, 'offsetHeight', { configurable: true, get: () => 96 });
+});
+afterAll(() => {
+  Object.assign(globalThis, originals);
+});
+afterEach(cleanup);
+
+const definition: FlowDefinition = {
+  schema: 1,
+  nodes: [
+    { id: 'trigger', type: 'trigger.manual', config: {}, position: { x: 0, y: 0 } },
+    { id: 'check', type: 'control.if', name: 'Big order?', config: { condition: 'a > 1' }, position: { x: 0, y: 176 } },
+    { id: 'tell', type: 'action.command', config: { command: 'echo hi' }, position: { x: 0, y: 352 } },
+    { id: 'old', type: 'legacy.thing', config: {}, position: { x: 300, y: 352 } },
+  ],
+  edges: [
+    { id: 'e1', from: 'trigger', to: 'check', port: 'out' },
+    { id: 'e2', from: 'check', to: 'tell', port: 'true' },
+    { id: 'e3', from: 'check', to: 'old', port: 'error' },
+  ],
+};
+
+function props(extra: Partial<CanvasProps> = {}): CanvasProps {
+  return {
+    definition,
+    catalog: CATALOG,
+    selectedId: 'check',
+    issues: issuesByNode([{ nodeId: 'tell', code: 'missing_field', field: 'command', message: 'command is required', severity: 'error' }]),
+    readOnly: false,
+    texts: { unavailable: 'Not available', issues: n => `${n} problems`, target: 'Input', label: 'Flow canvas' },
+    onSelect: vi.fn(), onMove: vi.fn(), onConnect: vi.fn(), onDeleteNodes: vi.fn(), onDeleteEdges: vi.fn(),
+    ...extra,
+  };
+}
+
+describe('Canvas (the real React Flow in jsdom)', () => {
+  it('draws a card per node with its name, type, summary, issue mark and one handle per port', async () => {
+    render(<Canvas {...props()} />);
+    const check = await screen.findByTestId('node-check');
+    expect(within(check).getByText('Big order?')).toBeTruthy();
+    expect(within(check).getByText('If')).toBeTruthy();
+    expect(within(check).getByText('a > 1')).toBeTruthy();
+    // ports: true, false and error, each with its label and a source handle
+    for (const port of ['true', 'false', 'error']) expect(within(check).getByText(port)).toBeTruthy();
+    expect(check.querySelectorAll('.react-flow__handle.source')).toHaveLength(3);
+    expect(check.querySelectorAll('.react-flow__handle.target')).toHaveLength(1);
+    expect(check.querySelector('[data-handleid="error"]')).toBeTruthy();
+    // the trigger has no input
+    expect(screen.getByTestId('node-trigger').querySelectorAll('.react-flow__handle.target')).toHaveLength(0);
+    // an issue is marked, with its text as the tooltip
+    expect(within(screen.getByTestId('node-tell')).getByRole('img', { name: '1 problems' }).getAttribute('title')).toBe('command is required');
+    // a type the server does not list is drawn as unavailable
+    expect(within(screen.getByTestId('node-old')).getByText('Not available')).toBeTruthy();
+  });
+
+  it('labels an edge by its port, except out, and draws the error edge in the error colour', async () => {
+    const { container } = render(<Canvas {...props()} />);
+    await screen.findByTestId('node-check');
+    const labels = [...container.querySelectorAll('.react-flow__edge-text')].map(n => n.textContent);
+    expect(labels.sort()).toEqual(['error', 'true']);
+    expect(container.querySelectorAll('.react-flow__edge')).toHaveLength(3);
+    const error = container.querySelector('[data-id="e3"] .react-flow__edge-path') as SVGPathElement;
+    expect(error.getAttribute('style')).toContain('var(--qcli-error)');
+  });
+
+  it('marks the selected node, and read-only turns off dragging and connecting', async () => {
+    const { container, rerender } = render(<Canvas {...props()} />);
+    const check = await screen.findByTestId('node-check');
+    expect(check.closest('.react-flow__node')!.classList.contains('selected')).toBe(true);
+    expect(container.querySelector('.react-flow__node.draggable')).toBeTruthy();
+    rerender(<Canvas {...props({ readOnly: true })} />);
+    expect(container.querySelector('.react-flow__node.draggable')).toBeNull();
+    expect(container.querySelector('.react-flow__node.connectable')).toBeNull();
+  });
+
+  it('shows the controls and the minimap', async () => {
+    const { container } = render(<Canvas {...props()} />);
+    await screen.findByTestId('node-check');
+    expect(container.querySelector('.react-flow__controls')).toBeTruthy();
+    expect(container.querySelector('.react-flow__minimap')).toBeTruthy();
+  });
+});

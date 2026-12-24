@@ -1,35 +1,20 @@
 import { useCallback, useMemo } from 'react';
-import { ExtensionLink, NoAccessState, PageHeader, useApi, useAsync, useConsole, useQueryParams } from '@qodalis/console-kit';
-import { getSteps } from './api';
+import { NoAccessState, PageHeader, useConsole, useQueryParams } from '@qodalis/console-kit';
+import BuilderPage from './builder/BuilderPage';
+import { useStepCatalog } from './catalog';
 import { abilities } from './flowsView';
 import { useI18n } from './i18n';
 import ListPage from './ListPage';
-import { BUTTON } from './ui';
+import Later from './Later';
 
 const KEEPS_PAGE = ['page', 'size'];
 
 /**
- * Stands where a page of a later task of the plan (`docs/superpowers/plans/2026-12-24-flows-and-events.md`) goes: the
- * route exists so links from the list work, and says so instead of showing a half-built page.
- */
-function Later({ task }: { task: string }) {
-  const { t } = useI18n();
-  return (
-    <div className="p-4 sm:p-6 space-y-3" data-testid="later-page" data-task={task}>
-      <h3 className="text-sm font-medium text-heading">{t('flows.later.title')}</h3>
-      <p className="text-xs text-muted">{t('flows.later.message')}</p>
-      <ExtensionLink to="/" className={`inline-block ${BUTTON}`}>{t('flows.back')}</ExtensionLink>
-    </div>
-  );
-}
-
-/**
- * The Flows page (`/x/flows`): the list at `/`; `/new`, `/<id>/edit` (builder), `/<id>` (detail) and `/import` are
- * pages of later tasks and show a notice for now.
+ * The Flows page (`/x/flows`): the list at `/` and the builder at `/new` and `/<id>/edit`; `/<id>` (detail) and
+ * `/import` are pages of later tasks and show a notice for now.
  */
 export default function FlowsPage() {
   const { t } = useI18n();
-  const api = useApi();
   const { path, navigate, hasPermission } = useConsole();
   const [params, setParams] = useQueryParams();
   const can = useMemo(() => abilities(hasPermission), [hasPermission]);
@@ -51,8 +36,8 @@ export default function FlowsPage() {
   );
 
   // The step catalog is the page's first request: a server without the plugin answers it 404, and the Console then says
-  // the plugin is missing (`SERVER_PLUGIN.api`). Later pages (the builder) use its answer.
-  useAsync(() => (can.read ? getSteps(api) : Promise.resolve([])), [api, can.read]);
+  // the plugin is missing (`SERVER_PLUGIN.api`). The builder uses the same (cached) answer.
+  useStepCatalog(can.read);
 
   if (!can.read) return <NoAccessState permission="flows:read" />;
 
@@ -66,9 +51,9 @@ export default function FlowsPage() {
       </>
     );
   }
-  // Plan tasks: 13 builder, 14 detail and runs, 14b import
-  if (segments[0] === 'new' && segments.length === 1) return <Later task="13" />;
+  // Plan tasks: 14 detail and runs, 14b import
+  if (segments[0] === 'new' && segments.length === 1) return <BuilderPage key="new" id={null} can={can} go={open} />;
   if (segments[0] === 'import' && segments.length === 1) return <Later task="14b" />;
-  if (segments[1] === 'edit') return <Later task="13" />;
+  if (segments[1] === 'edit') return <BuilderPage key={segments[0]} id={segments[0]} can={can} go={open} />;
   return <Later task="14" />;
 }

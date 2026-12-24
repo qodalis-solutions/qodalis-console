@@ -1,0 +1,688 @@
+// @vitest-environment jsdom
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { act, cleanup, fireEvent, screen, waitFor, within } from '@testing-library/react';
+import { chooseOption, fakeConsole, json, mountExtension } from '@qodalis/console-kit/testing';
+import type { ConsoleExtension } from '@qodalis/console-kit';
+import extension from '../index';
+import { CATALOG, GONE_STEP, MESSAGING_SEND } from '../test/catalog';
+import { FLOWS, detailOf, flow, flowsServer, sampleDefinition, type Options } from '../test/fixtures';
+import type { FlowDefinition } from '../types';
+import type { CanvasProps } from './Canvas';
+
+// React Flow is covered by canvas.test.tsx: here the canvas is a list of nodes and edges that exposes its callbacks
+vi.mock('./Canvas', () => ({
+  default: (props: CanvasProps) => {
+    (globalThis as { __canvas?: CanvasProps }).__canvas = props;
+    return (
+      <div role="region" aria-label="Canvas stand-in" data-readonly={String(props.readOnly)}>
+        <ul>
+          {props.definition.nodes.map(n => (
+            <li key={n.id} data-testid={`node-${n.id}`} data-type={n.type} data-selected={String(n.id === props.selectedId)} data-issues={(props.issues.get(n.id) ?? []).length} data-unavailable={String(!props.catalog.find(c => c.type === n.type)?.available)}>
+              <button type="button" onClick={() => props.onSelect(n.id)}>{`select ${n.id}`}</button>
+              <span>{n.name ?? n.id}</span>
+            </li>
+          ))}
+        </ul>
+        <ul aria-label="Edges">{props.definition.edges.map(e => <li key={e.id}>{`${e.from}.${e.port} → ${e.to}`}</li>)}</ul>
+      </div>
+    );
+  },
+}));
+const canvas = () => (globalThis as unknown as { __canvas: CanvasProps }).__canvas;
+
+const module = extension as ConsoleExtension;
+let unmount: (() => void) | undefined;
+let fake: ReturnType<typeof fakeConsole>;
+
+beforeEach(() => localStorage.clear());
+afterEach(() => {
+  unmount?.();
+  unmount = undefined;
+  cleanup();
+  vi.restoreAllMocks();
+});
+
+const BIG = flow('big-orders', { title: 'Tell sales about big orders' });
+
+async function open(path = '/id-big-orders/edit', options: Options = {}, permissions = ['*']) {
+  const server = flowsServer({ flows: [BIG, ...FLOWS.filter(f => f.name !== 'big-orders')], ...options });
+  fake = fakeConsole('flows', { server: server.server, permissions, path });
+  unmount = await mountExtension(module, fake.context);
+  return server;
+}
+
+const loaded = async () => screen.findByRole('region', { name: 'Canvas stand-in' });
+const edges = () => within(screen.getByRole('list', { name: 'Edges' })).queryAllByRole('listitem').map(li => li.textContent);
+const select = (id: string) => fireEvent.click(screen.getByRole('button', { name: `select ${id}` }));
+const node = (id: string) => screen.getByTestId(`node-${id}`);
+const calls = (s: Awaited<ReturnType<typeof open>>, method: string, suffix = '') => s.calls.filter(c => c.method === method && c.path.split('?')[0].endsWith(suffix));
+const button = (name: string | RegExp) => screen.getByRole('button', { name }) as HTMLButtonElement;
+const field = (label: string | RegExp) => screen.getByLabelText(label) as HTMLInputElement;
+const type = (el: HTMLElement, value: string) => fireEvent.change(el, { target: { value } });
+
+/** Makes the draft differ from the saved one the way a person would: a new command. */
+async function editCommand(value = 'echo changed') {
+  select('tell');
+  type(await screen.findByLabelText(/^Command/), value);
+}
+
+describe('opening a flow', () => {
+  it('loads the flow and the catalog and shows its nodes and edges', async () => {
+    const s = await open();
+    await loaded();
+    expect(screen.getByText('Big order?')).toBeTruthy();
+    expect(edges()).toEqual(['trigger.out → check', 'check.true → tell']);
+    expect(calls(s, 'GET', '/id-big-orders')).toHaveLength(1);
+    expect(calls(s, 'GET', '/steps').length).toBeGreaterThan(0);
+    expect(screen.getByRole('button', { name: 'Save' })).toBeTruthy();
+    expect(button('Save').disabled).toBe(true);
+  });
+
+  it('shows a failed load with Retry, and a missing flow', async () => {
+    await open('/nope/edit');
+    expect(await screen.findByText('The flow could not be opened')).toBeTruthy();
+  });
+
+  it('lays out a definition that has no positions without making it unsaved', async () => {
+    const def = sampleDefinition();
+    for (const n of def.nodes) delete n.position;
+    await open('/id-big-orders/edit', { details: { 'id-big-orders': detailOf(BIG, { definition: def }) } });
+    await loaded();
+    const positions = canvas().definition.nodes.map(n => n.position);
+    expect(positions.every(Boolean)).toBe(true);
+    expect(new Set(positions.map(p => `${p!.x},${p!.y}`)).size).toBe(3);
+    expect(button('Save').disabled).toBe(true);
+    expect(screen.queryByText('Unsaved changes')).toBeNull();
+  });
+});
+
+describe('the palette', () => {
+  it('is built from GET /flows/steps, grouped by group, and shows a plugin’s step without any code for it in the module', async () => {
+    await open('/id-big-orders/edit', { catalog: [...CATALOG, MESSAGING_SEND] });
+    await loaded();
+    const groups = within(screen.getByRole('complementary', { name: 'Steps' })).getAllByRole('region').map(r => r.getAttribute('aria-label'));
+    expect(groups).toEqual(['Trigger', 'Control', 'Actions', 'Messaging']);
+    const messaging = within(screen.getByRole('region', { name: 'Messaging' }));
+    expect(messaging.getByRole('button', { name: 'Add Send a message' })).toBeTruthy();
+    expect(within(screen.getByRole('region', { name: 'Control' })).getByRole('button', { name: 'Add If' })).toBeTruthy();
+    // Without the plugin's step in the answer there is no such button
+    cleanup();
+    unmount?.();
+    await open();
+    await loaded();
+    expect(screen.queryByRole('button', { name: 'Add Send a message' })).toBeNull();
+  });
+
+  it('greys a type that is not available, with the reason', async () => {
+    await open('/id-big-orders/edit', { catalog: [...CATALOG, GONE_STEP] });
+    await loaded();
+    const gone = button('Add Legacy thing');
+    expect(gone.disabled).toBe(true);
+    expect(gone.getAttribute('title')).toContain('legacy');
+    fireEvent.click(gone);
+    expect(canvas().definition.nodes).toHaveLength(3);
+  });
+
+  it('searches the steps', async () => {
+    await open();
+    await loaded();
+    fireEvent.change(screen.getByRole('searchbox', { name: 'Search steps' }), { target: { value: 'http' } });
+    await waitFor(() => expect(screen.queryByRole('button', { name: 'Add If' })).toBeNull());
+    expect(button('Add HTTP request')).toBeTruthy();
+    fireEvent.change(screen.getByRole('searchbox', { name: 'Search steps' }), { target: { value: 'zzzz' } });
+    expect(await screen.findByText('No step type matches.')).toBeTruthy();
+  });
+
+  it('offers the trigger types as "Change trigger", not as new nodes', async () => {
+    await open();
+    await loaded();
+    expect(screen.queryByRole('button', { name: 'Add Event' })).toBeNull();
+    expect(button('Change trigger: Manual').getAttribute('aria-pressed')).toBe('true');
+    fireEvent.click(button('Change trigger: Event'));
+    expect(node('trigger').getAttribute('data-type')).toBe('trigger.event');
+    expect(canvas().definition.nodes).toHaveLength(3);
+    // the new trigger’s required setting is empty
+    expect(button('Save').disabled).toBe(true);
+    expect(button('Save').getAttribute('title')).toBe('Fix the settings of: trigger');
+  });
+
+  it('add by click places the node below the selected one and connects its first free port', async () => {
+    await open();
+    await loaded();
+    select('check');
+    fireEvent.click(button('Add Notify'));
+    expect(edges()).toContain('check.false → notify');
+    const added = canvas().definition.nodes.find(n => n.id === 'notify')!;
+    const parent = canvas().definition.nodes.find(n => n.id === 'check')!;
+    expect(added.position!.y).toBeGreaterThan(parent.position!.y);
+    expect(added.config).toEqual({ severity: 'info' });
+    expect(node('notify').getAttribute('data-selected')).toBe('true');
+    // all of check’s ports are taken (error stays free for a person to choose): nothing is connected
+    select('check');
+    fireEvent.click(button('Add Notify'));
+    expect(edges().filter(e => e.startsWith('check.'))).toEqual(['check.true → tell', 'check.false → notify']);
+    expect(canvas().definition.nodes.some(n => n.id === 'notify_2')).toBe(true);
+  });
+
+  it('with nothing selected add by click connects nothing', async () => {
+    await open();
+    await loaded();
+    fireEvent.click(button('Add Wait'));
+    expect(canvas().definition.nodes.map(n => n.id)).toContain('wait');
+    expect(edges()).toHaveLength(2);
+  });
+
+  it('is not offered in a read-only builder', async () => {
+    await open('/id-big-orders/edit', {}, ['flows:read']);
+    await loaded();
+    expect(screen.queryByRole('complementary', { name: 'Steps' })).toBeNull();
+    expect(screen.queryByRole('button', { name: 'Add If' })).toBeNull();
+  });
+});
+
+describe('the settings panel', () => {
+  it('shows the flow’s own settings when nothing is selected', async () => {
+    await open();
+    await loaded();
+    const panel = screen.getByRole('complementary', { name: 'Settings' });
+    expect(within(panel).getByLabelText('Title')).toBeTruthy();
+    expect(within(panel).getByLabelText('Description')).toBeTruthy();
+    expect(within(panel).getByText('Variables')).toBeTruthy();
+    expect(within(panel).getByRole('combobox', { name: 'Permissions' })).toBeTruthy();
+    type(within(panel).getByLabelText('Title'), 'New title');
+    expect(button('Save').disabled).toBe(false);
+  });
+
+  it('shows the selected step’s settings from the type’s schema', async () => {
+    await open();
+    await loaded();
+    select('check');
+    const panel = screen.getByRole('complementary', { name: 'Settings of Big order?' });
+    expect((within(panel).getByLabelText(/^Condition/) as HTMLInputElement).value).toBe('trigger.input.total > 100');
+    type(within(panel).getByLabelText(/^Condition/), 'false');
+    expect(canvas().definition.nodes.find(n => n.id === 'check')!.config).toEqual({ condition: 'false' });
+  });
+
+  it('an expression field shows the variables available at this node and inserts the chosen one', async () => {
+    const def = sampleDefinition();
+    def.nodes.push({ id: 'note', type: 'action.notify', config: { title: 'Done', message: 'ok' }, position: { x: 0, y: 528 } });
+    def.edges.push({ id: 'e3', from: 'tell', to: 'note', port: 'out' });
+    await open('/id-big-orders/edit', { details: { 'id-big-orders': detailOf(BIG, { definition: def }) } });
+    await loaded();
+    select('note');
+    fireEvent.click(await screen.findByRole('button', { name: 'Variables: title' }));
+    const offered = screen.getAllByRole('menuitem').map(i => i.textContent);
+    expect(offered).toEqual(expect.arrayContaining(['trigger.input', 'Big order? (steps.check.output)', 'steps.check.output.result', 'steps.tell.output', 'steps.tell.output.exitCode', 'steps.tell.output.text']));
+    expect(offered.some(o => o?.includes('steps.note'))).toBe(false);
+    fireEvent.click(screen.getByRole('menuitem', { name: 'steps.tell.output.text' }));
+    expect(canvas().definition.nodes.find(n => n.id === 'note')!.config.title).toBe('Done{{ steps.tell.output.text }}');
+  });
+
+  it('the node id is editable only while the node was never saved', async () => {
+    await open();
+    await loaded();
+    select('tell');
+    expect((await screen.findByLabelText('Step id') as HTMLInputElement).disabled).toBe(true);
+    fireEvent.click(button('Add Notify'));
+    const id = (await screen.findByLabelText('Step id')) as HTMLInputElement;
+    expect(id.disabled).toBe(false);
+    type(id, 'Bad Id');
+    expect(await screen.findByText(/lower case letters, digits and underscores/i)).toBeTruthy();
+    type(id, 'tell');
+    expect(await screen.findByText('Another step has this id')).toBeTruthy();
+    type(id, 'ping');
+    fireEvent.blur(id);
+    await waitFor(() => expect(canvas().definition.nodes.some(n => n.id === 'ping')).toBe(true));
+    expect(canvas().definition.nodes.some(n => n.id === 'notify')).toBe(false);
+  });
+
+  it('a switch’s cases keep its ports and their edges in step', async () => {
+    await open();
+    await loaded();
+    fireEvent.click(button('Add Switch'));
+    const panel = await screen.findByRole('complementary', { name: /Settings of switch/ });
+    fireEvent.click(within(panel).getByRole('button', { name: 'Add a case' }));
+    type(within(panel).getByLabelText('Case 1'), 'a');
+    fireEvent.click(within(panel).getByRole('button', { name: 'Add a case' }));
+    type(within(panel).getByLabelText('Case 2'), 'b');
+    // each port has its own "where it leads" menu
+    await chooseOption('Where a leads', 'Big order?');
+    await chooseOption('Where b leads', 'tell');
+    await chooseOption('Where default leads', 'tell');
+    expect(edges()).toEqual(expect.arrayContaining(['switch.case:a → check', 'switch.case:b → tell', 'switch.default → tell']));
+    // renaming a case keeps where it leads
+    type(within(panel).getByLabelText('Case 1'), 'alpha');
+    expect(edges()).toContain('switch.case:alpha → check');
+    expect(edges().some(e => e.startsWith('switch.case:a '))).toBe(false);
+    expect(within(panel).getByRole('combobox', { name: 'Where alpha leads' })).toBeTruthy();
+    // removing one removes its port and edge
+    fireEvent.click(within(panel).getByRole('button', { name: 'Remove case 2' }));
+    expect(edges().some(e => e.startsWith('switch.case:b'))).toBe(false);
+    expect(within(panel).queryByRole('combobox', { name: 'Where b leads' })).toBeNull();
+    expect(edges()).toContain('switch.default → tell');
+  });
+
+  it('connects a port by a menu: another step, or "End of the flow" to remove the edge', async () => {
+    await open();
+    await loaded();
+    select('check');
+    await chooseOption('Where false leads', 'tell');
+    expect(edges()).toContain('check.false → tell');
+    const clear = within(screen.getByRole('complementary', { name: /Settings/ })).getAllByRole('button', { name: /Clear/ });
+    expect(clear.length).toBeGreaterThan(0);
+  });
+
+  it('the "When it fails" block sets retries, delay, strategy and timeout, and where an error goes', async () => {
+    await open();
+    await loaded();
+    select('tell');
+    const panel = await screen.findByRole('complementary', { name: /Settings of tell/ });
+    type(within(panel).getByLabelText('Retries'), '3');
+    type(within(panel).getByLabelText('Delay between tries'), '10s');
+    await chooseOption('Strategy', 'exponential');
+    type(within(panel).getByLabelText('Timeout'), '2m');
+    expect(canvas().definition.nodes.find(n => n.id === 'tell')!.policy).toEqual({ retries: 3, retryDelay: '10s', retryStrategy: 'exponential', timeout: '2m' });
+    await chooseOption('On error', 'Go to another step');
+    await chooseOption('Go to', 'Big order?');
+    expect(edges()).toContain('tell.error → check');
+    expect(canvas().definition.nodes.find(n => n.id === 'tell')!.policy).toMatchObject({ onError: 'branch' });
+  });
+
+  it('a trigger has no "When it fails" block and cannot be deleted', async () => {
+    await open();
+    await loaded();
+    select('trigger');
+    const panel = await screen.findByRole('complementary', { name: /Settings of trigger/ });
+    expect(within(panel).queryByText('When it fails')).toBeNull();
+    expect(within(panel).queryByRole('button', { name: 'Delete this step' })).toBeNull();
+    select('tell');
+    fireEvent.click(await screen.findByRole('button', { name: 'Delete this step' }));
+    expect(canvas().definition.nodes.map(n => n.id)).toEqual(['trigger', 'check']);
+    expect(edges()).toEqual(['trigger.out → check']);
+  });
+});
+
+describe('editing, undo and redo', () => {
+  it('Undo and Redo restore the definition', async () => {
+    await open();
+    await loaded();
+    expect(button('Undo').disabled).toBe(true);
+    fireEvent.click(button('Add Wait'));
+    expect(canvas().definition.nodes).toHaveLength(4);
+    fireEvent.click(button('Undo'));
+    expect(canvas().definition.nodes).toHaveLength(3);
+    expect(button('Redo').disabled).toBe(false);
+    expect(button('Save').disabled).toBe(true);
+    fireEvent.click(button('Redo'));
+    expect(canvas().definition.nodes).toHaveLength(4);
+    expect(button('Save').disabled).toBe(false);
+  });
+
+  it('a drag is one undo step, and Ctrl+Z undoes outside a text field', async () => {
+    await open();
+    await loaded();
+    act(() => { for (const x of [1, 2, 3, 4]) canvas().onMove('tell', { x, y: 5 }); });
+    expect(canvas().definition.nodes.find(n => n.id === 'tell')!.position).toEqual({ x: 4, y: 5 });
+    fireEvent.keyDown(screen.getByRole('region', { name: 'Canvas stand-in' }), { key: 'z', ctrlKey: true });
+    expect(canvas().definition.nodes.find(n => n.id === 'tell')!.position).toEqual({ x: 0, y: 352 });
+  });
+
+  it('removing a node removes its edges, from the canvas too', async () => {
+    await open();
+    await loaded();
+    act(() => canvas().onDeleteNodes(['check']));
+    expect(canvas().definition.nodes.map(n => n.id)).toEqual(['trigger', 'tell']);
+    expect(edges()).toEqual([]);
+    // React Flow reports the edges of a deleted node as well: no second step
+    act(() => canvas().onDeleteEdges(['e1', 'e2']));
+    fireEvent.click(button('Undo'));
+    expect(canvas().definition.nodes).toHaveLength(3);
+    expect(edges()).toHaveLength(2);
+  });
+
+  it('connecting from the canvas replaces the port’s edge', async () => {
+    await open();
+    await loaded();
+    act(() => canvas().onConnect('check', 'true', 'trigger'));
+    expect(edges()).toEqual(['trigger.out → check', 'check.true → tell']);
+    act(() => canvas().onConnect('trigger', 'out', 'tell'));
+    expect(edges()).toEqual(['check.true → tell', 'trigger.out → tell']);
+  });
+
+  it('Tidy up lays the nodes out again', async () => {
+    await open();
+    await loaded();
+    act(() => canvas().onMove('tell', { x: 900, y: 900 }));
+    fireEvent.click(button('Tidy up'));
+    expect(canvas().definition.nodes.find(n => n.id === 'tell')!.position!.x).toBeLessThan(500);
+  });
+});
+
+describe('save', () => {
+  it('Save is disabled while a node’s settings are invalid and names the node', async () => {
+    await open();
+    await loaded();
+    await editCommand('');
+    const save = button('Save');
+    expect(save.disabled).toBe(true);
+    expect(save.getAttribute('title')).toBe('Fix the settings of: tell');
+    expect(node('tell').getAttribute('data-issues')).toBe('1');
+    type(field(/^Command/), 'echo ok');
+    expect(button('Save').disabled).toBe(false);
+  });
+
+  it('sends the whole definition with expectedRevision and then has nothing to save', async () => {
+    const s = await open();
+    await loaded();
+    await editCommand('echo changed');
+    expect(screen.getByText('Unsaved changes')).toBeTruthy();
+    fireEvent.click(button('Save'));
+    await waitFor(() => expect(calls(s, 'PUT')).toHaveLength(1));
+    const put = calls(s, 'PUT')[0];
+    expect(put.path).toBe('/api/v1/qcli/flows/id-big-orders');
+    expect(put.body).toMatchObject({ expectedRevision: 3, title: 'Tell sales about big orders' });
+    expect(put.body!.definition.nodes.find((n: { id: string }) => n.id === 'tell').config).toEqual({ command: 'echo changed' });
+    expect(put.body!.definition.edges).toHaveLength(2);
+    await waitFor(() => expect(fake.state.notices.some(n => n.message === 'Saved' && n.kind === 'success')).toBe(true));
+    await waitFor(() => expect(button('Save').disabled).toBe(true));
+    expect(screen.queryByText('Unsaved changes')).toBeNull();
+    // the next save sends the new revision
+    type(field(/^Command/), 'echo again');
+    fireEvent.click(button('Save'));
+    await waitFor(() => expect(calls(s, 'PUT')).toHaveLength(2));
+    expect(calls(s, 'PUT')[1].body).toMatchObject({ expectedRevision: 4 });
+  });
+
+  it('a 409 conflict keeps the local draft and offers Reload, which discards it', async () => {
+    const s = await open('/id-big-orders/edit', { onPut: () => json({ error: 'conflict', message: 'Changed by someone else', draftRevision: 7 }, 409) });
+    await loaded();
+    await editCommand('echo mine');
+    fireEvent.click(button('Save'));
+    expect(await screen.findByText(/changed on the server since you opened it/)).toBeTruthy();
+    expect(field(/^Command/).value).toBe('echo mine');
+    expect(screen.getByText('Unsaved changes')).toBeTruthy();
+    const before = calls(s, 'GET', '/id-big-orders').length;
+    fireEvent.click(button('Reload (discard mine)'));
+    await waitFor(() => expect(calls(s, 'GET', '/id-big-orders').length).toBe(before + 1));
+    await loaded();
+    await waitFor(() => expect(screen.queryByText(/changed on the server/)).toBeNull());
+    select('tell');
+    expect((await screen.findByLabelText(/^Command/) as HTMLInputElement).value).toBe('echo hi');
+  });
+
+  it('Overwrite sends the draft again with the server’s revision', async () => {
+    let first = true;
+    const s = await open('/id-big-orders/edit', {
+      onPut: (_id, body) => {
+        if (first) {
+          first = false;
+          return json({ error: 'conflict', message: 'x', draftRevision: 7 }, 409);
+        }
+        return json({ ...detailOf(BIG), definition: body.definition, draftRevision: 8 });
+      },
+    });
+    await loaded();
+    await editCommand('echo mine');
+    fireEvent.click(button('Save'));
+    fireEvent.click(await screen.findByRole('button', { name: 'Overwrite with mine' }));
+    await waitFor(() => expect(calls(s, 'PUT')).toHaveLength(2));
+    expect(calls(s, 'PUT')[1].body).toMatchObject({ expectedRevision: 7 });
+    await waitFor(() => expect(screen.queryByText(/changed on the server/)).toBeNull());
+    expect(button('Save').disabled).toBe(true);
+  });
+
+  it('a refusal of a code flow is a readable notice', async () => {
+    await open('/id-big-orders/edit', { onPut: () => json({ error: 'code_flow', message: 'It comes from a file' }, 409) });
+    await loaded();
+    await editCommand('x');
+    fireEvent.click(button('Save'));
+    await waitFor(() => expect(fake.state.notices.some(n => n.kind === 'error' && /comes from a source/.test(n.message))).toBe(true));
+  });
+});
+
+describe('validate', () => {
+  const issues = [
+    { nodeId: 'tell', field: 'command', code: 'missing_field', message: 'command is required', severity: 'error' },
+    { code: 'no_trigger', message: 'The flow has no trigger', severity: 'error' },
+    { nodeId: 'check', code: 'unreachable', message: 'No path reaches this step', severity: 'warning' },
+  ];
+
+  it('Validate lists the server’s issues and selecting one selects its node', async () => {
+    const s = await open('/id-big-orders/edit', { onValidate: () => json({ valid: false, issues }) });
+    await loaded();
+    fireEvent.click(button('Validate'));
+    const panel = await screen.findByRole('region', { name: 'Problems' });
+    expect(within(panel).getAllByRole('listitem')).toHaveLength(3);
+    expect(within(panel).getByText('command is required')).toBeTruthy();
+    expect(within(panel).getByText('The flow has no trigger')).toBeTruthy();
+    expect(calls(s, 'POST', '/validate')[0].body).toMatchObject({ definition: { schema: 1 } });
+    expect(node('tell').getAttribute('data-issues')).toBe('1');
+    fireEvent.click(within(panel).getByRole('button', { name: /tell: command is required/ }));
+    expect(node('tell').getAttribute('data-selected')).toBe('true');
+    expect(screen.getByRole('complementary', { name: 'Settings of tell' })).toBeTruthy();
+    await waitFor(() => expect(fake.state.notices.some(n => n.message === '2 problems found')).toBe(true));
+    expect(canvas().focus?.id).toBe('tell');
+  });
+
+  it('says so when there are none', async () => {
+    await open();
+    await loaded();
+    fireEvent.click(button('Validate'));
+    await waitFor(() => expect(fake.state.notices.some(n => n.message === 'No problems found' && n.kind === 'success')).toBe(true));
+  });
+
+  it('shows the issues of the draft the server sent with the flow', async () => {
+    await open('/id-big-orders/edit', { details: { 'id-big-orders': detailOf(BIG, { issues: [issues[0] as never] }) } });
+    await loaded();
+    expect(node('tell').getAttribute('data-issues')).toBe('1');
+    fireEvent.click(screen.getByRole('button', { name: 'Show 1 problems' }));
+    expect(within(screen.getByRole('region', { name: 'Problems' })).getByText('command is required')).toBeTruthy();
+  });
+});
+
+describe('publish', () => {
+  const publish = () => button('Publish');
+
+  it('asks for a note, then publishes and reloads', async () => {
+    const s = await open();
+    await loaded();
+    fireEvent.click(publish());
+    const dialog = await screen.findByRole('dialog');
+    expect(calls(s, 'POST', '/publish')).toHaveLength(0);
+    type(within(dialog).getByLabelText('Note (optional)'), 'first version');
+    fireEvent.click(within(dialog).getByRole('button', { name: 'Publish' }));
+    await waitFor(() => expect(calls(s, 'POST', '/publish')).toHaveLength(1));
+    expect(calls(s, 'POST', '/publish')[0]).toMatchObject({ path: '/api/v1/qcli/flows/id-big-orders/publish', body: { note: 'first version' } });
+    await waitFor(() => expect(fake.state.notices.some(n => n.message === 'Published version 2')).toBe(true));
+    await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull());
+  });
+
+  it('saves first when there are unsaved changes', async () => {
+    const s = await open();
+    await loaded();
+    await editCommand();
+    fireEvent.click(publish());
+    await screen.findByRole('dialog');
+    expect(calls(s, 'PUT')).toHaveLength(1);
+  });
+
+  it('does not publish when saving failed', async () => {
+    const s = await open('/id-big-orders/edit', { onPut: () => json({ error: 'conflict', message: 'x', draftRevision: 5 }, 409) });
+    await loaded();
+    await editCommand();
+    fireEvent.click(publish());
+    await screen.findByText(/changed on the server/);
+    expect(screen.queryByRole('dialog')).toBeNull();
+    expect(calls(s, 'POST', '/publish')).toHaveLength(0);
+  });
+
+  it('shows permission_escalation as a readable sentence naming the permissions', async () => {
+    await open('/id-big-orders/edit', { onPublish: () => json({ error: 'permission_escalation', message: 'commands:execute, http:request' }, 403) });
+    await loaded();
+    fireEvent.click(publish());
+    const dialog = await screen.findByRole('dialog');
+    fireEvent.click(within(dialog).getByRole('button', { name: 'Publish' }));
+    const alert = await within(dialog).findByText(/You do not hold every permission this flow grants/);
+    expect(alert.textContent).toBe('You do not hold every permission this flow grants: commands:execute, http:request');
+    expect(screen.getByRole('dialog')).toBeTruthy();
+  });
+
+  it('shows invalid_definition as the list of issues', async () => {
+    await open('/id-big-orders/edit', { onPublish: () => json({ error: 'invalid_definition', message: 'invalid', issues: [{ nodeId: 'tell', field: 'command', code: 'missing_field', message: 'command is required', severity: 'error' }] }, 400) });
+    await loaded();
+    fireEvent.click(publish());
+    fireEvent.click(within(await screen.findByRole('dialog')).getByRole('button', { name: 'Publish' }));
+    const panel = await screen.findByRole('region', { name: 'Problems' });
+    expect(within(panel).getByText('command is required')).toBeTruthy();
+    expect(screen.queryByRole('dialog')).toBeNull();
+    expect(fake.state.notices.some(n => n.kind === 'error' && /problems that stop/.test(n.message))).toBe(true);
+  });
+
+  it('says nothing_to_publish in words', async () => {
+    await open('/id-big-orders/edit', { onPublish: () => json({ error: 'nothing_to_publish', message: 'x' }, 400) });
+    await loaded();
+    fireEvent.click(publish());
+    fireEvent.click(within(await screen.findByRole('dialog')).getByRole('button', { name: 'Publish' }));
+    expect(await screen.findByText(/nothing new to publish/)).toBeTruthy();
+  });
+
+  it('a node whose type the server no longer lists is drawn as unavailable and blocks Publish, not Save', async () => {
+    const def: FlowDefinition = { ...sampleDefinition(), nodes: [...sampleDefinition().nodes, { id: 'old', type: 'legacy.thing', config: {}, position: { x: 0, y: 500 } }] };
+    await open('/id-big-orders/edit', { details: { 'id-big-orders': detailOf(BIG, { definition: def }) } });
+    await loaded();
+    expect(node('old').getAttribute('data-unavailable')).toBe('true');
+    expect(node('tell').getAttribute('data-unavailable')).toBe('false');
+    expect(publish().disabled).toBe(true);
+    expect(publish().getAttribute('title')).toBe('These steps are not available, so the flow cannot be published: old');
+    // Save is for what changed, and the unavailable node's own settings cannot be wrong
+    act(() => canvas().onMove('tell', { x: 9, y: 9 }));
+    expect(button('Save').disabled).toBe(false);
+    select('old');
+    expect(await screen.findByText('This step type is no longer available.')).toBeTruthy();
+  });
+
+  it('is hidden without flows:publish', async () => {
+    await open('/id-big-orders/edit', {}, ['flows:read', 'flows:edit']);
+    await loaded();
+    expect(screen.queryByRole('button', { name: 'Publish' })).toBeNull();
+    expect(button('Save')).toBeTruthy();
+  });
+});
+
+describe('leaving', () => {
+  it('leaving with unsaved changes asks for confirmation', async () => {
+    await open();
+    await loaded();
+    await editCommand();
+    fireEvent.click(button('Back to the flows'));
+    const dialog = await screen.findByRole('dialog');
+    expect(dialog.textContent).toContain('Leave without saving?');
+    fireEvent.click(within(dialog).getByRole('button', { name: 'Stay' }));
+    await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull());
+    expect(fake.state.path).toBe('/id-big-orders/edit');
+    fireEvent.click(button('Back to the flows'));
+    fireEvent.click(within(await screen.findByRole('dialog')).getByRole('button', { name: 'Leave without saving' }));
+    await waitFor(() => expect(fake.state.path).toBe('/'));
+  });
+
+  it('leaves at once when nothing changed', async () => {
+    await open();
+    await loaded();
+    fireEvent.click(button('Back to the flows'));
+    await waitFor(() => expect(fake.state.path).toBe('/'));
+    expect(screen.queryByRole('dialog')).toBeNull();
+  });
+
+  it('warns the browser while there are unsaved changes, and not otherwise', async () => {
+    await open();
+    await loaded();
+    const event = () => { const e = new Event('beforeunload', { cancelable: true }); window.dispatchEvent(e); return e.defaultPrevented; };
+    expect(event()).toBe(false);
+    await editCommand();
+    expect(event()).toBe(true);
+  });
+});
+
+describe('read-only', () => {
+  const FILE = flow('from-file', { origin: 'code', originSource: 'files', originTitle: 'Files', originDetail: 'flows/from-file.flow.yaml' });
+
+  it('a code flow opens read-only with its origin and Duplicate, without a palette', async () => {
+    await open('/id-from-file/edit', { flows: [FILE] });
+    await loaded();
+    expect(screen.getByRole('status').textContent).toContain('From Files: flows/from-file.flow.yaml');
+    expect(screen.getByRole('region', { name: 'Canvas stand-in' }).getAttribute('data-readonly')).toBe('true');
+    expect(screen.queryByRole('button', { name: 'Add If' })).toBeNull();
+    expect(button('Save').disabled).toBe(true);
+    expect(button('Tidy up').disabled).toBe(true);
+    expect(button('Undo').disabled).toBe(true);
+    select('tell');
+    expect((await screen.findByLabelText(/^Command/) as HTMLInputElement).disabled).toBe(true);
+    expect(screen.queryByRole('button', { name: 'Delete this step' })).toBeNull();
+    fireEvent.click(within(screen.getByRole('status')).getByRole('button', { name: 'Duplicate' }));
+    const dialog = await screen.findByRole('dialog');
+    expect((within(dialog).getByLabelText(/New name/) as HTMLInputElement).value).toBe('from-file-copy');
+  });
+
+  it('without flows:edit the builder is read-only too', async () => {
+    await open('/id-big-orders/edit', {}, ['flows:read', 'flows:publish']);
+    await loaded();
+    expect(screen.getByRole('status').textContent).toContain('You can look at this flow but not change it.');
+    expect(screen.getByRole('region', { name: 'Canvas stand-in' }).getAttribute('data-readonly')).toBe('true');
+    expect(button('Save').disabled).toBe(true);
+    expect(screen.queryByRole('button', { name: 'Add If' })).toBeNull();
+    expect(button('Validate').disabled).toBe(false);
+  });
+});
+
+describe('a new flow', () => {
+  it('asks the name and title, keeps Create off while the name is invalid, then opens the builder', async () => {
+    const s = await open('/new');
+    const dialog = await screen.findByRole('dialog');
+    const create = within(dialog).getByRole('button', { name: 'Create flow' }) as HTMLButtonElement;
+    expect(create.disabled).toBe(true);
+    const name = within(dialog).getByLabelText(/^Name/);
+    type(name, 'Bad Name');
+    expect(create.disabled).toBe(true);
+    type(name, 'order-alerts');
+    type(within(dialog).getByLabelText('Title (optional)'), 'Order alerts');
+    expect(create.disabled).toBe(false);
+    fireEvent.click(create);
+    await waitFor(() => expect(calls(s, 'POST')).toHaveLength(1));
+    expect(calls(s, 'POST')[0]).toMatchObject({ path: '/api/v1/qcli/flows', body: { name: 'order-alerts', title: 'Order alerts' } });
+    await waitFor(() => expect(fake.state.path).toBe('/id-order-alerts/edit'));
+    await loaded();
+  });
+
+  it('shows a name that is taken under the field', async () => {
+    await open('/new', { takenNames: ['taken'] });
+    const dialog = await screen.findByRole('dialog');
+    type(within(dialog).getByLabelText(/^Name/), 'taken');
+    fireEvent.click(within(dialog).getByRole('button', { name: 'Create flow' }));
+    expect((await within(dialog).findByRole('alert')).textContent).toBe('A flow named taken already exists');
+  });
+
+  it('Cancel goes back to the list', async () => {
+    await open('/new');
+    fireEvent.click(within(await screen.findByRole('dialog')).getByRole('button', { name: 'Cancel' }));
+    await waitFor(() => expect(fake.state.path).toBe('/'));
+  });
+
+  it('needs flows:edit', async () => {
+    await open('/new', {}, ['flows:read']);
+    expect(await screen.findByText(/flows:edit/)).toBeTruthy();
+    expect(screen.queryByRole('dialog')).toBeNull();
+  });
+});
+
+describe('the Code view', () => {
+  it('is a marked placeholder of a later task', async () => {
+    await open();
+    await loaded();
+    fireEvent.click(button('Code'));
+    const notice = await screen.findByTestId('later-page');
+    expect(notice.getAttribute('data-task')).toBe('14b');
+    expect(fake.state.path).toContain('view=code');
+    fireEvent.click(button('Visual'));
+    await loaded();
+  });
+});

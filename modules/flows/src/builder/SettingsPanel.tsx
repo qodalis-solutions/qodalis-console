@@ -1,0 +1,315 @@
+import { useMemo, useState } from 'react';
+import { PermissionMultiSelect, SchemaForm, Select, validateAgainstSchema, type FormError, type JsonSchemaSubset } from '@qodalis/console-kit';
+import { useI18n } from '../i18n';
+import type { FlowDefinition, FlowLimits, FlowNode, FlowPolicy, StepCatalogEntry } from '../types';
+import { BUTTON, INPUT } from '../ui';
+import {
+  TRIGGER_ID, availableVariables, checkNodeId, connect, disconnect, edgeFrom, isTrigger, portsOf, removeNode, renameNode, setCases, setFlowSettings, setName, updateConfig, updatePolicy,
+  type Catalog,
+} from './definition';
+import type { BuilderIssue } from './issues';
+import { POLICY_SCHEMA } from './issues';
+
+export type OnDefinition = (def: FlowDefinition, key?: string) => void;
+
+const label = (node: FlowNode) => node.name || node.id;
+const asSchema = (s: unknown) => (s ?? { type: 'object', properties: {} }) as JsonSchemaSubset;
+
+/** Server problems about a node's settings by the top-level setting they name (text as the server wrote it). */
+function serverErrors(issues: BuilderIssue[], prefix = ''): Record<string, FormError> {
+  const out: Record<string, FormError> = {};
+  for (const i of issues) {
+    if (i.local || !i.field || !i.message) continue;
+    if (prefix ? !i.field.startsWith(prefix) : i.field.startsWith('policy.')) continue;
+    const name = (prefix ? i.field.slice(prefix.length) : i.field).split('.')[0];
+    out[name] ??= i.message;
+  }
+  return out;
+}
+
+function Field({ id, label: text, hint, error, children }: { id: string; label: string; hint?: string; error?: string | null; children: React.ReactNode }) {
+  return (
+    <div className="text-xs space-y-1">
+      <label htmlFor={id} className="block text-muted">{text}</label>
+      {children}
+      {error ? <p role="alert" className="text-error break-words">{error}</p> : hint ? <p className="text-subtle">{hint}</p> : null}
+    </div>
+  );
+}
+
+function Section({ title, children }: { title: string; children: React.ReactNode }) {
+  return (
+    <section aria-label={title} className="space-y-3 border-t border-border/60 pt-3 first:border-t-0 first:pt-0">
+      <h3 className="text-[11px] font-semibold uppercase tracking-wide text-subtle">{title}</h3>
+      {children}
+    </section>
+  );
+}
+
+/** The cases of a `control.switch`: renaming a case keeps its edge, removing one drops it. */
+function CasesEditor({ def, node, catalog, readOnly, onDef }: { def: FlowDefinition; node: FlowNode; catalog: Catalog; readOnly: boolean; onDef: OnDefinition }) {
+  const { t } = useI18n();
+  const cases = Array.isArray(node.config.cases) ? (node.config.cases as string[]) : [];
+  const set = (next: string[]) => onDef(setCases(def, node.id, next, catalog), `cases:${node.id}`);
+  return (
+    <div className="space-y-2" role="group" aria-label={t('flows.builder.cases')}>
+      <div className="text-xs text-muted">{t('flows.builder.cases')}</div>
+      {cases.map((c, i) => (
+        <div key={i} className="flex items-center gap-2">
+          <input type="text" aria-label={t('flows.builder.case', { n: i + 1 })} value={c} disabled={readOnly} className={`${INPUT} font-mono`} onChange={e => set(cases.map((x, j) => (j === i ? e.target.value : x)))} />
+          <button type="button" className={BUTTON} disabled={readOnly} aria-label={t('flows.builder.caseRemove', { n: i + 1 })} onClick={() => set(cases.filter((_, j) => j !== i))}>×</button>
+        </div>
+      ))}
+      <button type="button" className={BUTTON} disabled={readOnly} onClick={() => set([...cases, ''])}>{t('flows.builder.caseAdd')}</button>
+      <p className="text-[11px] text-subtle">{t('flows.builder.casesHint')}</p>
+    </div>
+  );
+}
+
+/** Where a port leads: a select of the other steps, or "End of the flow" (no edge). Works without the mouse. */
+function ConnectSelect({ def, node, port, catalog, readOnly, onDef, text }: { def: FlowDefinition; node: FlowNode; port: string; catalog: Catalog; readOnly: boolean; onDef: OnDefinition; text?: string }) {
+  const { t } = useI18n();
+  const edge = edgeFrom(def, node.id, port);
+  const options = def.nodes.filter(n => n.id !== node.id && !isTrigger(n, catalog)).map(n => ({ value: n.id, label: label(n) }));
+  const name = port.startsWith('case:') ? port.slice(5) : port;
+  return (
+    <Select<string>
+      label={t('flows.builder.connect', { port: name })}
+      placeholder={text ?? t('flows.builder.connect.end')}
+      size="md"
+      width="full"
+      disabled={readOnly}
+      options={options}
+      value={edge?.to ?? null}
+      onChange={to => onDef(connect(def, node.id, port, to, catalog))}
+      onClear={() => edge && onDef(disconnect(def, edge.id))}
+    />
+  );
+}
+
+function NodeSettings({ def, node, catalog, entry, savedIds, readOnly, issues, onDef, onSelect }: {
+  def: FlowDefinition; node: FlowNode; catalog: Catalog; entry?: StepCatalogEntry; savedIds: ReadonlySet<string>; readOnly: boolean; issues: BuilderIssue[]; onDef: OnDefinition; onSelect: (id: string | null) => void;
+}) {
+  const { t } = useI18n();
+  const trigger = node.id === TRIGGER_ID || isTrigger(node, catalog);
+  const isSwitch = node.type === 'control.switch';
+  const ports = portsOf(node, catalog);
+  const hasError = ports.includes('error');
+  const [idText, setIdText] = useState(node.id);
+  const idProblem = checkNodeId(def, node.id, idText);
+  const lockedId = trigger || savedIds.has(node.id);
+
+  const schema = useMemo<JsonSchemaSubset>(() => {
+    const s = asSchema(entry?.configSchema);
+    if (!isSwitch) return s;
+    const { cases: _cases, ...rest } = s.properties ?? {};
+    void _cases;
+    return { ...s, properties: rest, required: (s.required ?? []).filter(k => k !== 'cases') };
+  }, [entry, isSwitch]);
+  const errors = useMemo(() => ({ ...validateAgainstSchema(schema, node.config ?? {}), ...serverErrors(issues) }), [schema, node.config, issues]);
+
+  const policy = useMemo<FlowPolicy>(() => node.policy ?? {}, [node.policy]);
+  const policySchema = useMemo<JsonSchemaSubset>(() => ({
+    ...POLICY_SCHEMA,
+    properties: {
+      retries: { ...POLICY_SCHEMA.properties!.retries, title: t('flows.builder.policy.retries') },
+      retryDelay: { ...POLICY_SCHEMA.properties!.retryDelay, title: t('flows.builder.policy.retryDelay') },
+      retryStrategy: { ...POLICY_SCHEMA.properties!.retryStrategy, title: t('flows.builder.policy.retryStrategy') },
+      timeout: { ...POLICY_SCHEMA.properties!.timeout, title: t('flows.builder.policy.timeout') },
+    },
+  }), [t]);
+  const policyErrors = useMemo(() => ({ ...validateAgainstSchema(POLICY_SCHEMA, policy as Record<string, unknown>), ...serverErrors(issues, 'policy.') }), [policy, issues]);
+  const errorEdge = edgeFrom(def, node.id, 'error');
+  const onError = policy.onError ?? (errorEdge ? 'branch' : 'fail');
+  const setOnError = (value: NonNullable<FlowPolicy['onError']>) => onDef(updatePolicy(def, node.id, { ...policy, onError: value === 'fail' && !errorEdge ? undefined : value }));
+  const goTo = (to: string) => onDef(updatePolicy(connect(def, node.id, 'error', to, catalog), node.id, { ...policy, onError: 'branch' }));
+
+  const variables = useMemo(() => availableVariables(def, node.id, catalog), [def, node.id, catalog]);
+  const nameId = `node-name-${node.id}`;
+  const idId = `node-id-${node.id}`;
+  const connectable = ports.filter(p => p !== 'error');
+
+  return (
+    <div className="space-y-4">
+      <div className="space-y-0.5">
+        <div className="flex items-center gap-2 text-sm font-medium text-heading"><span aria-hidden>{entry?.icon ?? '◇'}</span>{entry?.title ?? node.type}</div>
+        {entry?.description && <p className="text-xs text-subtle">{entry.description}</p>}
+        {(!entry || !entry.available) && <p role="alert" className="text-xs text-error">{t('flows.builder.unavailable')}</p>}
+      </div>
+
+      <Section title={t('flows.builder.section.step')}>
+        <Field id={nameId} label={t('flows.builder.nodeName')}>
+          <input id={nameId} type="text" value={node.name ?? ''} disabled={readOnly} placeholder={node.id} className={INPUT} onChange={e => onDef(setName(def, node.id, e.target.value), `name:${node.id}`)} />
+        </Field>
+        <Field id={idId} label={t('flows.builder.nodeId')} hint={lockedId ? (trigger ? undefined : t('flows.builder.nodeIdLocked')) : t('flows.builder.nodeIdHint')} error={!lockedId && idProblem ? t(`flows.builder.nodeIdProblem.${idProblem}`) : null}>
+          <input
+            id={idId}
+            type="text"
+            value={idText}
+            disabled={readOnly || lockedId}
+            spellCheck={false}
+            className={`${INPUT} font-mono`}
+            aria-invalid={!lockedId && !!idProblem}
+            onChange={e => setIdText(e.target.value)}
+            onBlur={() => {
+              if (idProblem || idText === node.id) return setIdText(idProblem ? node.id : idText);
+              onDef(renameNode(def, node.id, idText));
+              onSelect(idText);
+            }}
+            onKeyDown={e => e.key === 'Enter' && (e.target as HTMLInputElement).blur()}
+          />
+        </Field>
+      </Section>
+
+      <Section title={t('flows.builder.section.settings')}>
+        <SchemaForm
+          schema={schema}
+          value={node.config ?? {}}
+          errors={errors}
+          disabled={readOnly}
+          variables={variables}
+          onChange={config => onDef(updateConfig(def, node.id, config, catalog), `config:${node.id}`)}
+        />
+        {isSwitch && <CasesEditor def={def} node={node} catalog={catalog} readOnly={readOnly} onDef={onDef} />}
+      </Section>
+
+      {connectable.length > 0 && (
+        <Section title={t('flows.builder.section.next')}>
+          {connectable.map(port => (
+            <div key={port} className="space-y-1">
+              <div className="text-xs text-muted font-mono">{port.startsWith('case:') ? port.slice(5) : port}</div>
+              <ConnectSelect def={def} node={node} port={port} catalog={catalog} readOnly={readOnly} onDef={onDef} />
+            </div>
+          ))}
+        </Section>
+      )}
+
+      {hasError && (
+        <Section title={t('flows.builder.section.fails')}>
+          <SchemaForm
+            schema={policySchema}
+            value={policy as Record<string, unknown>}
+            errors={policyErrors}
+            disabled={readOnly}
+            onChange={value => onDef(updatePolicy(def, node.id, { ...value, onError: policy.onError } as FlowPolicy), `policy:${node.id}`)}
+          />
+          <Select<string>
+            label={t('flows.builder.onError')}
+            size="md"
+            width="full"
+            disabled={readOnly}
+            options={[
+              { value: 'fail', label: t('flows.builder.onError.fail') },
+              { value: 'continue', label: t('flows.builder.onError.continue') },
+              { value: 'branch', label: t('flows.builder.onError.branch') },
+            ]}
+            value={onError}
+            onChange={v => setOnError(v as NonNullable<FlowPolicy['onError']>)}
+          />
+          {onError === 'branch' && (
+            <div className="space-y-1">
+              <div className="text-xs text-muted">{t('flows.builder.goTo')}</div>
+              <Select<string>
+                label={t('flows.builder.goTo')}
+                placeholder={t('flows.builder.goTo.pick')}
+                size="md"
+                width="full"
+                disabled={readOnly}
+                options={def.nodes.filter(n => n.id !== node.id && !isTrigger(n, catalog)).map(n => ({ value: n.id, label: label(n) }))}
+                value={errorEdge?.to ?? null}
+                onChange={goTo}
+                onClear={() => errorEdge && onDef(disconnect(def, errorEdge.id))}
+              />
+            </div>
+          )}
+        </Section>
+      )}
+
+      {!trigger && !readOnly && (
+        <button type="button" className={`${BUTTON} text-error`} onClick={() => { onDef(removeNode(def, node.id, catalog)); onSelect(null); }}>{t('flows.builder.deleteNode')}</button>
+      )}
+    </div>
+  );
+}
+
+const LIMITS_KEYS = ['maxConcurrentRuns', 'overlap', 'maxQueued'] as const;
+
+/** The flow's own settings (nothing selected): title, description, variables, permissions and limits. */
+function FlowSettings({ def, title, description, readOnly, onDef, onMeta }: {
+  def: FlowDefinition; title: string; description: string; readOnly: boolean; onDef: OnDefinition; onMeta: (patch: { title?: string; description?: string }, key: string) => void;
+}) {
+  const { t } = useI18n();
+  const schema = useMemo<JsonSchemaSubset>(() => ({
+    type: 'object',
+    properties: {
+      variables: { type: 'object', title: t('flows.builder.variables'), description: t('flows.builder.variablesHint') },
+      maxConcurrentRuns: { type: 'integer', minimum: 1, maximum: 100, default: 10, title: t('flows.builder.limits.maxConcurrentRuns') },
+      overlap: { type: 'string', enum: ['queue', 'skip'], default: 'queue', title: t('flows.builder.limits.overlap') },
+      maxQueued: { type: 'integer', minimum: 1, maximum: 100000, default: 1000, title: t('flows.builder.limits.maxQueued') },
+    },
+  }), [t]);
+  const value = { ...(def.variables ? { variables: def.variables } : {}), ...(def.limits ?? {}) } as Record<string, unknown>;
+  const errors = validateAgainstSchema(schema, value);
+  return (
+    <div className="space-y-4">
+      <Section title={t('flows.builder.section.flow')}>
+        <Field id="flow-title" label={t('flows.builder.flowTitle')}>
+          <input id="flow-title" type="text" value={title} disabled={readOnly} className={INPUT} onChange={e => onMeta({ title: e.target.value }, 'title')} />
+        </Field>
+        <Field id="flow-description" label={t('flows.builder.flowDescription')}>
+          <textarea id="flow-description" rows={3} value={description} disabled={readOnly} className={INPUT} onChange={e => onMeta({ description: e.target.value }, 'description')} />
+        </Field>
+      </Section>
+      <Section title={t('flows.builder.section.permissions')}>
+        <p className="text-xs text-subtle">{t('flows.builder.permissionsHint')}</p>
+        <PermissionMultiSelect
+          label={t('flows.builder.permissions')}
+          size="md"
+          width="full"
+          disabled={readOnly}
+          value={def.permissions ?? []}
+          onChange={permissions => onDef(setFlowSettings(def, { permissions }))}
+        />
+      </Section>
+      <Section title={t('flows.builder.section.limits')}>
+        <SchemaForm
+          schema={schema}
+          value={value}
+          errors={errors}
+          disabled={readOnly}
+          onChange={next => {
+            const limits: FlowLimits = {};
+            for (const key of LIMITS_KEYS) if (next[key] !== undefined && next[key] !== '') (limits as Record<string, unknown>)[key] = next[key];
+            onDef(setFlowSettings(def, { variables: (next.variables ?? {}) as Record<string, unknown>, limits }), 'flowSettings');
+          }}
+        />
+      </Section>
+    </div>
+  );
+}
+
+/** The panel beside the canvas: the selected step's settings, or the flow's own when nothing is selected. */
+export default function SettingsPanel({ def, selectedId, catalog, steps, savedIds, readOnly, issues, title, description, onDef, onMeta, onSelect }: {
+  def: FlowDefinition;
+  selectedId: string | null;
+  catalog: Catalog;
+  steps: StepCatalogEntry[];
+  savedIds: ReadonlySet<string>;
+  readOnly: boolean;
+  issues: Map<string, BuilderIssue[]>;
+  title: string;
+  description: string;
+  onDef: OnDefinition;
+  onMeta: (patch: { title?: string; description?: string }, key: string) => void;
+  onSelect: (id: string | null) => void;
+}) {
+  const { t } = useI18n();
+  const node = selectedId ? def.nodes.find(n => n.id === selectedId) : undefined;
+  return (
+    <aside aria-label={node ? t('flows.builder.settingsOf', { name: label(node) }) : t('flows.builder.settings')} className="min-w-0 rounded-xl border border-border bg-surface p-3">
+      {node
+        ? <NodeSettings key={node.id} def={def} node={node} catalog={catalog} entry={steps.find(e => e.type === node.type)} savedIds={savedIds} readOnly={readOnly} issues={issues.get(node.id) ?? []} onDef={onDef} onSelect={onSelect} />
+        : <FlowSettings def={def} title={title} description={description} readOnly={readOnly} onDef={onDef} onMeta={onMeta} />}
+    </aside>
+  );
+}
