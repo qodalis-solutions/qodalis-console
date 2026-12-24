@@ -450,7 +450,11 @@ describe('Source import options', () => {
     fireEvent.change(label('Skip items older than (days)'), { target: { value: '30' } });
     fireEvent.change(label('Short name'), { target: { value: 'ECB' } });
     fireEvent.change(label('Website'), { target: { value: 'https://ecb.example' } });
-    fireEvent.change(label('Group'), { target: { value: 'ecb' } });
+    // the group is chosen or added: typing a new one offers Add
+    fireEvent.click(screen.getByRole('combobox', { name: /^Group/ }));
+    const groupSearch = screen.getByPlaceholderText('Search…');
+    fireEvent.change(groupSearch, { target: { value: 'ecb' } });
+    fireEvent.keyDown(groupSearch, { key: 'Enter' });
     fireEvent.change(label('Skip items whose link contains'), { target: { value: '/video/\n/Live' } });
     expect((screen.getByRole('button', { name: 'Save' }) as HTMLButtonElement).disabled).toBe(false);
     fireEvent.click(screen.getByRole('button', { name: 'Save' }));

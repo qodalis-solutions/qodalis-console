@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { Badge, DataTable, EmptyState, ErrorState, FormDialog, FormField, Modal, Pagination, SkeletonTable, errorText, useApi, useAsync, useConfirm, useConsole, useClampPage, useForm, useFormErrorText, useQueryPaging } from '@qodalis/console-kit';
+import { Badge, CreatableSelect, DataTable, EmptyState, ErrorState, FormDialog, FormField, Modal, Pagination, SkeletonTable, errorText, useApi, useAsync, useConfirm, useConsole, useClampPage, useForm, useFormErrorText, useQueryPaging } from '@qodalis/console-kit';
 import { createSource, deleteSource, fetchSource, getAllCategories, getSources, updateSource, type FetchResult, type Source } from './api';
 import { categoryTree, newSourceForm, sourceFormFrom, sourceInputFrom, sourceRules, toggleId, type Abilities, type SourceForm, type TermRow } from './contentView';
 import { useI18n } from './i18n';
@@ -126,6 +126,7 @@ export default function SourcesTab({ can }: { can: Abilities }) {
           key={target.kind === 'edit' ? target.source.id : '\0new'}
           target={target}
           categories={categories.data ?? []}
+          groups={[...new Set((list.data?.items ?? []).map(x => x.group).filter((g): g is string => !!g))]}
           onClose={() => setTarget(null)}
           onSaved={name => {
             setTarget(null);
@@ -152,7 +153,7 @@ export default function SourcesTab({ can }: { can: Abilities }) {
   );
 }
 
-function SourceDialog({ target, categories, onClose, onSaved }: { target: Target; categories: import('./api').Category[]; onClose: () => void; onSaved: (name: string) => void }) {
+function SourceDialog({ target, categories, groups, onClose, onSaved }: { target: Target; categories: import('./api').Category[]; groups: string[]; onClose: () => void; onSaved: (name: string) => void }) {
   const { t } = useI18n();
   const api = useApi();
   const editing = target.kind === 'edit' ? target.source : null;
@@ -231,7 +232,7 @@ function SourceDialog({ target, categories, onClose, onSaved }: { target: Target
           {p => <input {...p} className={INPUT} placeholder="https://" inputMode="url" autoComplete="off" />}
         </FormField>
         <FormField form={form} name="group" label={t('content.sources.group')} hint={t('content.sources.groupHint')}>
-          {p => <input {...p} className={INPUT} autoComplete="off" />}
+          {p => <CreatableSelect id={p.id} name={p.name} size="md" width="full" existing={groups} value={typeof p.value === 'string' ? p.value : ''} onChange={p.onChange} onBlur={p.onBlur} aria-invalid={p['aria-invalid']} aria-describedby={p['aria-describedby']} />}
         </FormField>
       </div>
       <FormField form={form} name="maxAgeDays" label={t('content.sources.maxAgeDays')} hint={t('content.sources.maxAgeDaysHint')}>
