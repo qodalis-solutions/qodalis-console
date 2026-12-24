@@ -1,6 +1,6 @@
 {
   "name": "@qodalis/console-module-messaging",
-  "version": "1.0.0-beta.45",
+  "version": "1.0.0-beta.46",
   "description": "Messaging page of Qodalis Console, the Qodalis CLI servers' admin UI: the delivery log with each message's timeline, templates with a live preview and test send, providers with failover order, the suppression list, the capture inbox and delivery statistics. A Console extension the servers' messaging plugins embed",
   "license": "MIT",
   "private": false,
@@ -31,7 +31,7 @@
     "build": "vite build"
   },
   "devDependencies": {
-    "@qodalis/console-kit": "1.0.0-beta.45"
+    "@qodalis/console-kit": "1.0.0-beta.46"
   },
   "qodalis": {
     "serverPackages": {
