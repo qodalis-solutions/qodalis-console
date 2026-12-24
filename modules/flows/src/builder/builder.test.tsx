@@ -1007,7 +1007,7 @@ describe('read-only', () => {
     expect(screen.getByRole('region', { name: 'Canvas stand-in' }).getAttribute('data-readonly')).toBe('true');
     expect(screen.queryByRole('button', { name: 'Add If' })).toBeNull();
     expect(button('Save').disabled).toBe(true);
-    expect(button('Tidy up').disabled).toBe(true);
+    expect(button('Tidy up').disabled).toBe(false);
     expect(button('Undo').disabled).toBe(true);
     select('tell');
     expect((await screen.findByLabelText(/^Command/) as HTMLInputElement).disabled).toBe(true);

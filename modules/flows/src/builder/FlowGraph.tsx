@@ -4,6 +4,7 @@ import { useStepCatalog } from '../catalog';
 import { useI18n } from '../i18n';
 import type { FlowDefinition } from '../types';
 import { ensurePositions } from './autoLayout';
+import { portsOf } from './definition';
 
 const Canvas = lazy(() => import('./Canvas'));
 const NO_ISSUES = new Map();
@@ -24,7 +25,7 @@ export default function FlowGraph({ definition, selectedId = null, focus, nodeSt
 }) {
   const { t } = useI18n();
   const { steps } = useStepCatalog();
-  const laid = useMemo(() => ensurePositions(definition), [definition]);
+  const laid = useMemo(() => ensurePositions(definition, steps ? { ports: n => portsOf(n, steps) } : {}), [definition, steps]);
   const texts = useMemo(() => ({
     unavailable: t('flows.builder.node.unavailable'),
     issues: (count: number) => t('flows.builder.node.issues', { count }),

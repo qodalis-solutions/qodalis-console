@@ -1,7 +1,7 @@
 import '@xyflow/react/dist/style.css';
 import { useCallback, useEffect, useState } from 'react';
 import {
-  Background, BaseEdge, Controls, EdgeLabelRenderer, MarkerType, MiniMap, Panel, ReactFlow, getSmoothStepPath, ReactFlowProvider, applyEdgeChanges, applyNodeChanges, useInternalNode, useReactFlow,
+  Background, BaseEdge, Controls, MarkerType, MiniMap, Panel, ReactFlow, getSmoothStepPath, ReactFlowProvider, applyEdgeChanges, applyNodeChanges, useInternalNode, useReactFlow, useStoreApi,
   type Connection, type Edge, type EdgeProps, type EdgeChange, type Node, type NodeChange,
 } from '@xyflow/react';
 import type { FlowDefinition, FlowPosition } from '../types';
@@ -11,7 +11,8 @@ import type { BuilderIssue } from './issues';
 import { STEP_DRAG_TYPE } from './dragType';
 import NodeCard, { type CardData } from './NodeCard';
 import LaneBand, { laneBands } from './LaneBand';
-import { cardRects, roundedPath, routeEdge, type Rect } from './edgeRoute';
+import { geometryOf, roundedPath, routeAll, type Point } from './edgeRoute';
+import { cardWidth } from './ports';
 
 export interface CanvasProps {
   definition: FlowDefinition;
@@ -49,39 +50,32 @@ export function selfLoopPath(sourceX: number, sourceY: number, targetX: number, 
   return `M ${sourceX} ${sourceY} V ${out - r} Q ${sourceX} ${out} ${sourceX + r} ${out} H ${right - r} Q ${right} ${out} ${right} ${out - r} V ${above + r} Q ${right} ${above} ${right - r} ${above} H ${targetX + r} Q ${targetX} ${above} ${targetX} ${above + r} V ${targetY}`;
 }
 
-function PortEdge({ source, target, sourceX, sourceY, targetX, targetY, sourcePosition, targetPosition, markerEnd, style, label, selected, data }: EdgeProps) {
+function PortEdge({ source, target, sourceX, sourceY, targetX, targetY, sourcePosition, targetPosition, markerEnd, style, data }: EdgeProps) {
   const own = useInternalNode(source);
   const loop = source === target;
   const right = own ? own.internals.positionAbsolute.x + (own.measured.width ?? NODE_WIDTH) + 28 : Math.max(sourceX, targetX) + NODE_WIDTH / 2 + 28;
-  const route = data as { rects?: Rect[]; lane?: number; error?: boolean } | undefined;
+  const points = (data as { points?: Point[] } | undefined)?.points;
+  // The planned route holds while the cards are where the plan put them (not while one is being dragged)
+  // The planned route holds while the cards are where the plan put them (not while one is being dragged); its ends are
+  // moved onto the handles' real edges (a few px beyond the card's border)
+  const planned = points && points.length >= 2 && Math.abs(points[0].x - sourceX) < 2 && Math.abs(points[0].y - sourceY) < 8 && Math.abs(points[points.length - 1].x - targetX) < 2 && Math.abs(points[points.length - 1].y - targetY) < 8
+    ? [{ x: points[0].x, y: sourceY }, ...points.slice(1, -1), { x: points[points.length - 1].x, y: targetY }]
+    : null;
   const path = loop
     ? selfLoopPath(sourceX, sourceY, targetX, targetY, right)
-    : route?.rects
-      ? roundedPath(routeEdge({ x: sourceX, y: sourceY }, { x: targetX, y: targetY }, route.rects, { lane: route.lane, backSide: route.error ? 'left' : 'right' }))
+    : planned
+      ? roundedPath(planned)
       : getSmoothStepPath({ sourceX, sourceY, targetX, targetY, sourcePosition, targetPosition })[0];
-  return (
-    <>
-      <BaseEdge path={path} markerEnd={markerEnd} style={style} />
-      {label && (
-        <EdgeLabelRenderer>
-          <div
-            className={`nodrag nopan pointer-events-none absolute rounded px-1 text-[10px] leading-4 ${selected ? 'text-heading' : 'text-muted'}`}
-            style={{ transform: `translate(0, -50%) translate(${sourceX + 6}px, ${sourceY + 18}px)` }}
-          >
-            {label}
-          </div>
-        </EdgeLabelRenderer>
-      )}
-    </>
-  );
+  return <BaseEdge path={path} markerEnd={markerEnd} style={style} />;
 }
 
 const NODE_TYPES = { card: NodeCard, lane: LaneBand };
 const EDGE_TYPES = { port: PortEdge };
-const portLabel = (port: string) => (port.startsWith('case:') ? port.slice(5) : port);
+
+const widthsOf = (def: FlowDefinition, catalog: CanvasProps['catalog']) => new Map(def.nodes.map(n => [n.id, cardWidth(portsOf(n, catalog).length)] as const));
 
 function toNodes(p: CanvasProps): Node[] {
-  const bands: Node[] = laneBands(p.definition).map(b => ({
+  const bands: Node[] = laneBands(p.definition, widthsOf(p.definition, p.catalog)).map(b => ({
     id: `lane:${b.lane}`, type: 'lane', position: { x: b.x, y: b.y }, data: { lane: b.lane, width: b.width, height: b.height },
     width: b.width, height: b.height, zIndex: -1, draggable: false, selectable: false, connectable: false, deletable: false, focusable: false,
   }));
@@ -104,28 +98,23 @@ function toNodes(p: CanvasProps): Node[] {
       deletable: !trigger && !p.readOnly,
       draggable: !p.readOnly,
       connectable: !p.readOnly,
-      width: NODE_WIDTH,
+      width: cardWidth(portsOf(node, p.catalog).length),
     };
   })];
 }
 
-function toEdges(def: FlowDefinition, readOnly: boolean, taken?: Set<string>): Edge[] {
-  const rects = cardRects(def);
-  const at = new Map(def.nodes.map(n => [n.id, n.position]));
-  // Edges leaving cards of one row take their own gap line, in the order of their targets' columns
-  const order = [...def.edges].filter(e => at.get(e.from) && at.get(e.to)).sort((a, b) => at.get(a.from)!.y - at.get(b.from)!.y || at.get(a.to)!.x - at.get(b.to)!.x || a.id.localeCompare(b.id));
-  const lanes = new Map<string, number>();
-  const seen = new Map<number, number>();
-  for (const e of order) { const row = at.get(e.from)!.y; const k = seen.get(row) ?? 0; seen.set(row, k + 1); lanes.set(e.id, k); }
+function toEdges(def: FlowDefinition, readOnly: boolean, catalog: CanvasProps['catalog'], taken?: Set<string>): Edge[] {
+  const byId = new Map(def.nodes.map(n => [n.id, n]));
+  const ports = (id: string) => (byId.has(id) ? portsOf(byId.get(id)!, catalog) : []);
+  const routes = routeAll(def, geometryOf(def, ports, widthsOf(def, catalog)));
   return def.edges.map(e => ({
     id: e.id,
     source: e.from,
     sourceHandle: e.port,
     target: e.to,
     targetHandle: 'in',
-    label: e.port === 'out' ? undefined : portLabel(e.port),
     type: 'port',
-    data: { rects, lane: lanes.get(e.id) ?? 0, error: e.port === 'error' },
+    data: { points: routes.get(e.id) },
     markerEnd: { type: MarkerType.ArrowClosed },
     style: {
       ...(e.port === 'error' ? { stroke: 'var(--qcli-error)' } : {}),
@@ -140,10 +129,22 @@ function toEdges(def: FlowDefinition, readOnly: boolean, taken?: Set<string>): E
 function Inner(props: CanvasProps) {
   const { definition, catalog, selectedId, issues, readOnly, focus, onSelect, onMove, onConnect, onDeleteNodes, onDeleteEdges } = props;
   const rf = useReactFlow();
+  const store = useStoreApi();
+  // Fit to the graph; a graph too tall for the view is fitted to its width instead (text stays readable, the person pans down)
+  const fit = useCallback(() => {
+    const { width, height } = store.getState();
+    const bounds = rf.getNodesBounds(rf.getNodes());
+    if (!width || !height || !bounds.width || !bounds.height) { void rf.fitView({ padding: { top: '24px', right: '24px', bottom: '24px', left: '56px' }, maxZoom: 1 }); return; }
+    const byWidth = Math.min(1, (width - 80) / bounds.width);
+    const both = Math.min(byWidth, (height - 48) / bounds.height);
+    if (both >= 0.6) { void rf.fitView({ padding: { top: '24px', right: '24px', bottom: '24px', left: '56px' }, maxZoom: 1 }); return; }
+    const zoom = Math.max(byWidth, 0.3);
+    void rf.setViewport({ x: 56 - bounds.x * zoom + Math.max(0, (width - 80 - bounds.width * zoom) / 2), y: 24 - bounds.y * zoom, zoom });
+  }, [rf, store]);
   const [map, setMap] = useState(false);
   // React Flow keeps positions while a node is dragged; the definition gets the final one on drop
   const [nodes, setNodes] = useState<Node[]>(() => toNodes(props));
-  const [edges, setEdges] = useState<Edge[]>(() => toEdges(definition, readOnly, props.takenEdges));
+  const [edges, setEdges] = useState<Edge[]>(() => toEdges(definition, readOnly, catalog, props.takenEdges));
   // Rebuilt from the definition (and what is drawn from it) when one of them changes: state adjusted while rendering
   const nodeInputs = [definition, catalog, selectedId, issues, readOnly, props.texts, props.nodeStatus] as const;
   const [seenNodes, setSeenNodes] = useState(nodeInputs);
@@ -151,10 +152,10 @@ function Inner(props: CanvasProps) {
     setSeenNodes(nodeInputs);
     setNodes(toNodes(props));
   }
-  const [seenEdges, setSeenEdges] = useState<readonly [FlowDefinition, boolean, Set<string> | undefined]>([definition, readOnly, props.takenEdges]);
-  if (seenEdges[0] !== definition || seenEdges[1] !== readOnly || seenEdges[2] !== props.takenEdges) {
-    setSeenEdges([definition, readOnly, props.takenEdges]);
-    setEdges(toEdges(definition, readOnly, props.takenEdges));
+  const [seenEdges, setSeenEdges] = useState<readonly [FlowDefinition, boolean, Set<string> | undefined, unknown]>([definition, readOnly, props.takenEdges, catalog]);
+  if (seenEdges[0] !== definition || seenEdges[1] !== readOnly || seenEdges[2] !== props.takenEdges || seenEdges[3] !== catalog) {
+    setSeenEdges([definition, readOnly, props.takenEdges, catalog]);
+    setEdges(toEdges(definition, readOnly, catalog, props.takenEdges));
   }
 
   useEffect(() => {
@@ -188,9 +189,7 @@ function Inner(props: CanvasProps) {
       elementsSelectable
       onlyRenderVisibleElements={nodes.length > 100}
       minZoom={0.1}
-      fitView
-      // The zoom controls (bottom left) and the map button (bottom right) stay clear of the nodes after a fit
-      fitViewOptions={{ padding: { top: '24px', right: '24px', bottom: '24px', left: '56px' }, maxZoom: 1 }}
+      onInit={fit}
       onDragOver={e => {
         if (!readOnly && props.onDropStep && e.dataTransfer.types.includes(STEP_DRAG_TYPE)) {
           e.preventDefault();
@@ -207,7 +206,7 @@ function Inner(props: CanvasProps) {
       aria-label={props.texts.label}
     >
       <Background gap={20} />
-      <Controls showInteractive={false} />
+      <Controls showInteractive={false} onFitView={fit} />
       {map && <MiniMap pannable zoomable ariaLabel={null} style={{ width: 120, height: 80, marginBottom: 40 }} />}
       <Panel position="bottom-right">
         <button
