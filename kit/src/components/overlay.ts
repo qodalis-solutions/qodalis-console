@@ -65,7 +65,8 @@ export function usePopoverPosition(
     const placement = p.height > below && above > below ? 'top' : 'bottom';
     const maxHeight = Math.max(120, placement === 'bottom' ? below : above);
     const height = Math.min(p.height, maxHeight);
-    const width = Math.max(p.width, t.width);
+    // A panel placed near the right edge is squeezed to the room left of it: its content width says how wide it wants to be
+    const width = Math.max(p.width, panel.current.scrollWidth, t.width);
     const wanted = align === 'end' ? t.right - width : t.left;
     const left = Math.min(Math.max(EDGE, wanted), Math.max(EDGE, window.innerWidth - width - EDGE));
     const top = placement === 'bottom' ? t.bottom + GAP : t.top - GAP - height;
