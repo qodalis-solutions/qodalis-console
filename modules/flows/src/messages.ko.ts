@@ -228,6 +228,17 @@ const ko = {
   'import.error.code_flow': '“{name}”은(는) 소스에서 온 플로우라 대체할 수 없습니다',
   'import.error.invalid_yaml': '텍스트에 문제가 있어 편집기에 표시했습니다',
   'import.readFailed': '파일을 읽지 못했습니다',
+  'action.edit': '편집',
+  'builder.runDraft': '초안 실행',
+  'run.dialog.title': '{name} 실행',
+  'run.dialog.input': '입력',
+  'run.dialog.inputHint': '첫 단계가 trigger.input으로 읽는 JSON',
+  'run.dialog.eventHint': '이 플로우는 이벤트 {event}에서 시작합니다. 입력은 이벤트의 데이터(trigger.data)를 대신합니다.',
+  'run.dialog.useSample': '샘플 사용',
+  'run.dialog.draft': '게시된 버전 대신 초안 실행',
+  'run.dialog.loadFailed': '플로우를 불러오지 못했습니다',
+  'run.error.not_published': '플로우가 아직 게시되지 않았습니다. 게시하거나 초안을 실행하세요.',
+  'run.error.flow_busy': '다른 실행이 진행 중입니다. 잠시 후 다시 시도하세요.',
 };
 
 export default ko;

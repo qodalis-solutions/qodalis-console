@@ -1,6 +1,6 @@
 /* eslint-disable @typescript-eslint/no-explicit-any -- request bodies of the fake server are read loosely by the tests */
 import { json, type FakeServer } from '@qodalis/console-kit/testing';
-import type { FlowDefinition, FlowDetail, FlowListItem, StepCatalogEntry } from '../types';
+import type { FlowDefinition, FlowDetail, FlowListItem, FlowRun, FlowRunDetail, FlowRunStep, FlowVersionDetail, StepCatalogEntry } from '../types';
 import { CATALOG } from './catalog';
 
 /** A flow of the list; every field can be overridden. */
@@ -78,6 +78,26 @@ export function yamlResult(text: string): { flows: any[]; errors: any[] } {
 export const yamlOf = (name: string, title: string | undefined, definition: FlowDefinition) =>
   `name: ${name}\n${title ? `title: ${title}\n` : ''}command: ${(definition.nodes.find(n => n.id === 'tell')?.config as { command?: string } | undefined)?.command ?? ''}\n`;
 
+/** A version of a flow: its command says which one it is (`echo v<version>`). */
+export function versionOf(version: number, extra: Partial<FlowVersionDetail> = {}): FlowVersionDetail {
+  const definition = sampleDefinition();
+  definition.nodes[2].config = { command: `echo v${version}` };
+  return { version, note: `Note ${version}`, publishedAt: `2026-12-${String(10 + version).padStart(2, '0')}T10:00:00Z`, publishedBy: 'alice', definition, ...extra };
+}
+
+/** A run of the sample flow (id `run-<n>`). */
+export function runOf(id: string, extra: Partial<FlowRun> = {}): FlowRun {
+  return {
+    id, flowId: 'id-big-orders', flowName: 'big-orders', flowVersion: 1, status: 'completed', correlationId: `corr-${id}`,
+    startedBy: { userId: 'u1', userName: 'alice' }, createdAt: '2026-12-24T09:00:00Z', startedAt: '2026-12-24T09:00:01Z', completedAt: '2026-12-24T09:00:03.500Z', ...extra,
+  };
+}
+
+/** A step row (the node's id is the key; `seq` counts from 1). */
+export function stepOf(runId: string, seq: number, nodeId: string, extra: Partial<FlowRunStep> = {}): FlowRunStep {
+  return { runId, seq, nodeId, type: nodeId === 'check' ? 'control.if' : 'action.command', status: 'completed', visit: 1, attempt: 1, port: 'out', input: { nodeId }, output: { ok: true }, startedAt: '2026-12-24T09:00:01Z', completedAt: '2026-12-24T09:00:02Z', ...extra };
+}
+
 export function pageOf<T>(items: T[], query: URLSearchParams) {
   const size = Number(query.get('size') ?? 20);
   const page = Number(query.get('page') ?? 1);
@@ -108,6 +128,23 @@ export interface Options {
   run?: Response;
   /** `GET /` (e.g. a 500). */
   list?: Response;
+  /** `GET /{id}/versions` newest first, by flow id (default: every published flow has versions `publishedVersion` … 1). */
+  versions?: Record<string, FlowVersionDetail[]>;
+  /** `POST /{id}/versions/{n}/restore` (default: the detail with that version's definition and the next revision). */
+  onRestore?: (id: string, version: number) => Response;
+  /** `GET /runs` (all flows; filtered by `flow` and `status`, newest first). */
+  runs?: FlowRun[];
+  /** `GET /runs/{id}` (default: the run of `runs` with the sample definition). */
+  runDetails?: Record<string, FlowRunDetail>;
+  /** `GET /runs/{id}/steps` by run id. */
+  runSteps?: Record<string, FlowRunStep[]>;
+  /** `POST /runs/{id}/cancel` and `/retry` (default: 200). */
+  onCancel?: (id: string) => Response;
+  onRetry?: (id: string) => Response;
+  /** `POST /{id}/run` (default: `run`, else `{ runId: 'run-77' }`). */
+  onRun?: (id: string, body: Record<string, any>) => Response;
+  /** `GET /api/v1/qcli/events/catalog` items (default: none). */
+  events?: { type: string; description?: string; sample?: unknown }[];
   /** `GET /schema` (default: `{ type: 'object' }`). */
   schema?: Record<string, unknown>;
   /** `POST /yaml/check`: answers instead of `yamlResult` (and can wait; it gets the request's abort signal). */
@@ -155,6 +192,39 @@ export function flowsServer(options: Options = {}) {
       if (body?.definition) return json({ yaml: yamlOf(body.name, body.title, body.definition) });
       return json({ yaml: `name: ${flows.find(f => f.id === body?.ids?.[0])?.name}\nsteps: []\n` });
     }
+    if (pathname === '/api/v1/qcli/events/catalog') {
+      const text = q.get('q') ?? '';
+      const items = (options.events ?? []).filter(e => e.type.includes(text));
+      return json({ items, total: items.length });
+    }
+    if (route === '/runs' && method === 'GET') {
+      let list = [...(options.runs ?? [])];
+      const flowFilter = q.get('flow');
+      if (flowFilter) list = list.filter(r => r.flowId === flowFilter || r.flowName === flowFilter);
+      if (q.get('status')) list = list.filter(r => r.status === q.get('status'));
+      return json(pageOf(list, q));
+    }
+    const runRoute = /^\/runs\/([^/]+)(?:\/(steps|cancel|retry))?$/.exec(route);
+    if (runRoute) {
+      const runId = decodeURIComponent(runRoute[1]);
+      const sub = runRoute[2];
+      if (sub === 'cancel' && method === 'POST') return options.onCancel ? options.onCancel(runId) : json({});
+      if (sub === 'retry' && method === 'POST') return options.onRetry ? options.onRetry(runId) : json({});
+      if (sub === 'steps') return json(pageOf(options.runSteps?.[runId] ?? [], q));
+      const run = options.runDetails?.[runId] ?? (options.runs?.find(r => r.id === runId) ? { ...options.runs.find(r => r.id === runId)!, definition: sampleDefinition() } : undefined);
+      return run ? json(run) : json({ error: 'not_found', message: 'No such run' }, 404);
+    }
+    const versionRoute = /^\/([^/]+)\/versions(?:\/(\d+)(\/restore)?)?$/.exec(route);
+    if (versionRoute) {
+      const id = decodeURIComponent(versionRoute[1]);
+      const target = flows.find(f => f.id === id);
+      const all = options.versions?.[id] ?? Array.from({ length: target?.publishedVersion ?? 0 }, (_, i) => versionOf((target?.publishedVersion ?? 0) - i));
+      if (!versionRoute[2]) return json(pageOf(all.map(v => ({ version: v.version, note: v.note, publishedAt: v.publishedAt, publishedBy: v.publishedBy })), q));
+      const found = all.find(v => v.version === Number(versionRoute[2]));
+      if (!found) return json({ error: 'not_found', message: 'No such version' }, 404);
+      if (versionRoute[3]) return options.onRestore ? options.onRestore(id, found.version) : json({ ...detailOf(target ?? flow('x')), definition: found.definition, draftRevision: 4 });
+      return json(found);
+    }
     const one = /^\/([^/]+)$/.exec(route);
     if (one && (method === 'GET' || method === 'PUT')) {
       const id = decodeURIComponent(one[1]);
@@ -178,7 +248,7 @@ export function flowsServer(options: Options = {}) {
     const sub = /^\/([^/]+)\/(run|enable|disable|duplicate)$/.exec(route);
     if (sub && method === 'POST') {
       const target = flows.find(f => f.id === decodeURIComponent(sub[1]));
-      if (sub[2] === 'run') return options.run ?? json({ runId: 'run-77' });
+      if (sub[2] === 'run') return options.onRun ? options.onRun(decodeURIComponent(sub[1]), body ?? {}) : options.run ?? json({ runId: 'run-77' });
       if (sub[2] === 'duplicate') {
         if (options.takenNames?.includes(body?.name)) return json({ error: 'name_taken', message: `A flow named ${body?.name} exists` }, 409);
         return json({ ...target, id: `id-${body?.name}`, name: body?.name, title: body?.title }, 201);

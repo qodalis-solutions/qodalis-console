@@ -228,6 +228,17 @@ const zh = {
   'import.error.code_flow': '“{name}”来自某个来源，不能替换',
   'import.error.invalid_yaml': '文本有问题，已显示在编辑器中',
   'import.readFailed': '无法读取该文件',
+  'action.edit': '编辑',
+  'builder.runDraft': '运行草稿',
+  'run.dialog.title': '运行 {name}',
+  'run.dialog.input': '输入',
+  'run.dialog.inputHint': '第一个步骤作为 trigger.input 读取的 JSON',
+  'run.dialog.eventHint': '此流程由事件 {event} 触发。输入代替该事件的数据（trigger.data）。',
+  'run.dialog.useSample': '使用示例',
+  'run.dialog.draft': '运行草稿而不是已发布的版本',
+  'run.dialog.loadFailed': '无法加载该流程',
+  'run.error.not_published': '流程尚未发布：请先发布，或运行草稿。',
+  'run.error.flow_busy': '流程正忙于另一次运行：请稍后再试。',
 };
 
 export default zh;

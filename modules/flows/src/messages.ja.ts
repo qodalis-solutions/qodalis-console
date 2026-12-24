@@ -228,6 +228,17 @@ const ja = {
   'import.error.code_flow': '「{name}」は提供元のフローのため置き換えできません',
   'import.error.invalid_yaml': 'テキストに問題があります。エディターに表示しています',
   'import.readFailed': 'ファイルを読み込めませんでした',
+  'action.edit': '編集',
+  'builder.runDraft': '下書きを実行',
+  'run.dialog.title': '{name} を実行',
+  'run.dialog.input': '入力',
+  'run.dialog.inputHint': '最初のステップが trigger.input として読む JSON',
+  'run.dialog.eventHint': 'このフローはイベント {event} で始まります。入力はそのイベントのデータ（trigger.data）の代わりになります。',
+  'run.dialog.useSample': 'サンプルを使う',
+  'run.dialog.draft': '公開済みのバージョンではなく下書きを実行',
+  'run.dialog.loadFailed': 'フローを読み込めませんでした',
+  'run.error.not_published': 'フローはまだ公開されていません。公開するか、下書きを実行してください。',
+  'run.error.flow_busy': 'フローは別の実行で使用中です。しばらくしてからもう一度お試しください。',
 };
 
 export default ja;

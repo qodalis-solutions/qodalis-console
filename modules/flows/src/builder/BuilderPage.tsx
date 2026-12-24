@@ -7,6 +7,7 @@ import { useStepCatalog } from '../catalog';
 import type { Abilities } from '../flowsView';
 import { useI18n, type Translate } from '../i18n';
 import DuplicateDialog from '../DuplicateDialog';
+import RunDialog from '../RunDialog';
 import CodeView, { type CodeDraft, type CodeStatus } from './CodeView';
 import type { FlowDefinition, FlowDetail, FlowIssue, FlowPosition } from '../types';
 import { BUTTON, INPUT, PRIMARY_BUTTON, downloadText } from '../ui';
@@ -146,6 +147,7 @@ function Editor({ flow, steps, can, go, onReload }: { flow: FlowDetail; steps: i
   const [validating, setValidating] = useState(false);
   const [conflict, setConflict] = useState<{ revision?: number } | null>(null);
   const [publishing, setPublishing] = useState(false);
+  const [runningDraft, setRunningDraft] = useState(false);
   const [duplicating, setDuplicating] = useState(false);
 
   const draft = history.present;
@@ -296,6 +298,12 @@ function Editor({ flow, steps, can, go, onReload }: { flow: FlowDetail; steps: i
     setPublishing(true);
   };
 
+  // The server runs the saved draft, so unsaved changes are saved first
+  const startRunDraft = async () => {
+    if (dirty && !(await save())) return;
+    setRunningDraft(true);
+  };
+
   // --- What may be done now
   const codeBlocked = view === 'code' && codeStatus.blocked;
   const saveOff = readOnly || !dirty || saving || invalid.length > 0 || codeBlocked;
@@ -344,6 +352,7 @@ function Editor({ flow, steps, can, go, onReload }: { flow: FlowDetail; steps: i
           <button type="button" className={BUTTON} onClick={() => void exportDraft()}>{t('flows.builder.export')}</button>
           <button type="button" className={BUTTON} disabled={validating} onClick={() => void validate()}>{t('flows.builder.validate')}</button>
           <button type="button" className={BUTTON} disabled={saveOff} title={saveTitle} onClick={() => void save()}>{saving ? t('flows.builder.saving') : t('flows.builder.save')}</button>
+          {can.run && can.edit && !readOnly && <button type="button" className={BUTTON} disabled={saving || codeBlocked || invalid.length > 0} onClick={() => void startRunDraft()}>{t('flows.builder.runDraft')}</button>}
           {can.publish && <button type="button" className={PRIMARY_BUTTON} disabled={publishOff} title={publishTitle} onClick={() => void startPublish()}>{t('flows.builder.publish')}</button>}
         </div>
       </div>
@@ -425,6 +434,16 @@ function Editor({ flow, steps, can, go, onReload }: { flow: FlowDetail; steps: i
         </div>
       )}
 
+      {runningDraft && (
+        <RunDialog
+          flow={{ id: flow.id, name: flow.name, publishedVersion: flow.publishedVersion, hasDraftChanges: true }}
+          canEdit
+          definition={history.present.definition}
+          draftOnly
+          onClose={() => setRunningDraft(false)}
+          onStarted={runId => { setRunningDraft(false); notify(t('flows.run.started', { name: flow.name, runId }), 'success'); go(`/${encodeURIComponent(flow.id)}?run=${encodeURIComponent(runId)}`); }}
+        />
+      )}
       {publishing && (
         <PublishDialog
           flowId={flow.id}

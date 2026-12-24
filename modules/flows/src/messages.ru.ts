@@ -228,6 +228,17 @@ const ru = {
   'import.error.code_flow': '«{name}» пришёл из источника, его нельзя заменить',
   'import.error.invalid_yaml': 'В тексте есть проблемы, они показаны в редакторе',
   'import.readFailed': 'Не удалось прочитать файл',
+  'action.edit': 'Изменить',
+  'builder.runDraft': 'Запустить черновик',
+  'run.dialog.title': 'Запуск: {name}',
+  'run.dialog.input': 'Входные данные',
+  'run.dialog.inputHint': 'JSON, который первый шаг читает как trigger.input',
+  'run.dialog.eventHint': 'Этот поток запускается событием {event}. Входные данные заменяют данные события (trigger.data).',
+  'run.dialog.useSample': 'Взять пример',
+  'run.dialog.draft': 'Запустить черновик вместо опубликованной версии',
+  'run.dialog.loadFailed': 'Не удалось загрузить поток',
+  'run.error.not_published': 'Поток ещё не опубликован: опубликуйте его или запустите черновик.',
+  'run.error.flow_busy': 'Поток занят другим запуском: повторите через мгновение.',
 };
 
 export default ru;

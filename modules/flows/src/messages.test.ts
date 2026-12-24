@@ -40,6 +40,7 @@ describe('flows messages', () => {
       ...['missing_field', 'invalid_field', 'unknown_type', 'invalid_id'].map(c => `builder.issue.${c}`),
       ...YAML_CODES.map(c => `yaml.error.${c}`),
       ...['errors', 'checking', 'many', 'empty', 'name'].map(r => `code.refused.${r}`),
+      ...['not_published', 'flow_busy'].map(c => `run.error.${c}`),
       ...['name_taken', 'code_flow', 'invalid_yaml'].map(c => `import.error.${c}`),
     ];
     expect(wanted.filter(key => !(key in en))).toEqual([]);

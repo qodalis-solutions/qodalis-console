@@ -228,6 +228,17 @@ const de = {
   'import.error.code_flow': '„{name}“ stammt aus einer Quelle und lässt sich nicht ersetzen',
   'import.error.invalid_yaml': 'Der Text hat Probleme, im Editor angezeigt',
   'import.readFailed': 'Die Datei konnte nicht gelesen werden',
+  'action.edit': 'Bearbeiten',
+  'builder.runDraft': 'Entwurf ausführen',
+  'run.dialog.title': '{name} ausführen',
+  'run.dialog.input': 'Eingabe',
+  'run.dialog.inputHint': 'JSON, das der erste Schritt als trigger.input liest',
+  'run.dialog.eventHint': 'Dieser Ablauf startet mit dem Ereignis {event}. Die Eingabe ersetzt die Daten des Ereignisses (trigger.data).',
+  'run.dialog.useSample': 'Beispiel verwenden',
+  'run.dialog.draft': 'Den Entwurf statt der veröffentlichten Version ausführen',
+  'run.dialog.loadFailed': 'Der Ablauf konnte nicht geladen werden',
+  'run.error.not_published': 'Der Ablauf ist noch nicht veröffentlicht: Veröffentlichen Sie ihn oder führen Sie den Entwurf aus.',
+  'run.error.flow_busy': 'Der Ablauf ist mit einer anderen Ausführung beschäftigt: Versuchen Sie es gleich noch einmal.',
 };
 
 export default de;

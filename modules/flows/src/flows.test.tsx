@@ -222,30 +222,46 @@ describe('actions', () => {
     expect(screen.getByRole('menuitem', { name: 'Delete' })).toBeTruthy();
   });
 
-  it('Run posts an empty input and tells the run id', async () => {
+  it('Run opens the run dialog; Run in it posts the input, tells the run id and opens the run', async () => {
     const s = await renderPage();
     await screen.findByRole('link', { name: 'big-orders' });
     fireEvent.click(screen.getByRole('button', { name: 'Run: big-orders' }));
+    await screen.findByRole('dialog');
+    expect(posts(s, '/run')).toHaveLength(0);
+    fireEvent.click(await screen.findByRole('button', { name: 'Run' }));
     await waitFor(() => expect(posts(s, '/run')).toHaveLength(1));
-    expect(posts(s, '/run')[0]).toMatchObject({ path: '/api/v1/qcli/flows/id-big-orders/run', body: {} });
+    expect(posts(s, '/run')[0]).toMatchObject({ path: '/api/v1/qcli/flows/id-big-orders/run', body: { input: {} } });
     await waitFor(() => expect(fake.state.notices.some(n => n.message === 'big-orders: run run-77 started' && n.kind === 'success')).toBe(true));
-    // clicking the button does not open the flow
-    expect(fake.state.path).toBe('/');
+    await waitFor(() => expect(fake.state.path).toBe('/id-big-orders?run=run-77'));
   });
 
-  it('Run is off for a flow that was never published, with the reason', async () => {
-    await renderPage();
+  it('Run is off for a flow that was never published when the viewer cannot edit, with the reason', async () => {
+    await renderPage('/', {}, ['flows:read', 'flows:run']);
     await screen.findByRole('link', { name: 'draft-only' });
     const run = screen.getByRole('button', { name: 'Run: draft-only' }) as HTMLButtonElement;
     expect(run.disabled).toBe(true);
     expect(run.closest('[title]')?.getAttribute('title') ?? run.getAttribute('title')).toBe('Publish the flow first');
   });
 
-  it('shows a failed action as an error notice', async () => {
+  it('with flows:edit a flow never published can be run as its draft', async () => {
+    const s = await renderPage();
+    await screen.findByRole('link', { name: 'draft-only' });
+    fireEvent.click(screen.getByRole('button', { name: 'Run: draft-only' }));
+    await screen.findByRole('dialog');
+    const draft = (await screen.findByLabelText('Run the draft instead of the published version')) as HTMLInputElement;
+    expect(draft.checked).toBe(true);
+    expect(draft.disabled).toBe(true);
+    fireEvent.click(await screen.findByRole('button', { name: 'Run' }));
+    await waitFor(() => expect(posts(s, '/run')[0].body).toEqual({ input: {}, version: 'draft' }));
+  });
+
+  it('shows a refused run in the dialog, which stays open', async () => {
     await renderPage('/', { run: json({ error: 'flow_busy', message: 'The flow is busy' }, 409) });
     await screen.findByRole('link', { name: 'big-orders' });
     fireEvent.click(screen.getByRole('button', { name: 'Run: big-orders' }));
-    await waitFor(() => expect(fake.state.notices.some(n => n.kind === 'error' && n.message === 'The flow is busy')).toBe(true));
+    fireEvent.click(await screen.findByRole('button', { name: 'Run' }));
+    expect(await screen.findByText('The flow is busy with another run: try again in a moment.')).toBeTruthy();
+    expect(screen.getByRole('dialog')).toBeTruthy();
   });
 
   it('Disable and Enable post to the flow; both are off for a draft-only flow with the reason', async () => {

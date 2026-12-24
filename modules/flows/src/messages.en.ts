@@ -228,6 +228,17 @@ const en = {
   'import.error.code_flow': '“{name}” comes from a source and cannot be replaced',
   'import.error.invalid_yaml': 'The text has problems, shown in the editor',
   'import.readFailed': 'The file could not be read',
+  'action.edit': 'Edit',
+  'builder.runDraft': 'Run draft',
+  'run.dialog.title': 'Run {name}',
+  'run.dialog.input': 'Input',
+  'run.dialog.inputHint': 'JSON the first step reads as trigger.input',
+  'run.dialog.eventHint': 'This flow starts on the event {event}. The input stands in for the event’s data (trigger.data).',
+  'run.dialog.useSample': 'Use the sample',
+  'run.dialog.draft': 'Run the draft instead of the published version',
+  'run.dialog.loadFailed': 'The flow could not be loaded',
+  'run.error.not_published': 'The flow is not published yet: publish it, or run the draft.',
+  'run.error.flow_busy': 'The flow is busy with another run: try again in a moment.',
 };
 
 export default en;

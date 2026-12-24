@@ -228,6 +228,17 @@ const fr = {
   'import.error.code_flow': '« {name} » vient d’une source et ne peut pas être remplacé',
   'import.error.invalid_yaml': 'Le texte a des problèmes, affichés dans l’éditeur',
   'import.readFailed': 'Le fichier n’a pas pu être lu',
+  'action.edit': 'Modifier',
+  'builder.runDraft': 'Exécuter le brouillon',
+  'run.dialog.title': 'Exécuter {name}',
+  'run.dialog.input': 'Entrée',
+  'run.dialog.inputHint': 'JSON que la première étape lit comme trigger.input',
+  'run.dialog.eventHint': 'Ce flux démarre sur l’événement {event}. L’entrée remplace les données de l’événement (trigger.data).',
+  'run.dialog.useSample': 'Utiliser l’exemple',
+  'run.dialog.draft': 'Exécuter le brouillon plutôt que la version publiée',
+  'run.dialog.loadFailed': 'Le flux n’a pas pu être chargé',
+  'run.error.not_published': 'Le flux n’est pas encore publié : publiez-le ou exécutez le brouillon.',
+  'run.error.flow_busy': 'Le flux est occupé par une autre exécution : réessayez dans un instant.',
 };
 
 export default fr;
