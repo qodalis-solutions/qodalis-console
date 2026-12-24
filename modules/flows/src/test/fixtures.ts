@@ -1,6 +1,6 @@
 /* eslint-disable @typescript-eslint/no-explicit-any -- request bodies of the fake server are read loosely by the tests */
 import { json, type FakeServer } from '@qodalis/console-kit/testing';
-import type { ActionDefinition, ActionDetail, FlowDefinition, FlowSource, FlowDetail, FlowListItem, FlowRun, FlowRunDetail, FlowRunStep, FlowVersionDetail, StepCatalogEntry } from '../types';
+import type { ActionDefinition, ActionDetail, FlowDefinition, FlowTask, FlowSource, FlowDetail, FlowListItem, FlowRun, FlowRunDetail, FlowRunStep, FlowVersionDetail, StepCatalogEntry } from '../types';
 import { CATALOG } from './catalog';
 
 /** A flow of the list; every field can be overridden. */
@@ -160,6 +160,10 @@ export interface Options {
   onActionValidate?: (definition: ActionDefinition) => Response;
   /** `POST /actions` (default: created as revision 1, origin `ui`) and `PUT /actions/{id}` (default: next revision, 409 `conflict` unless `expectedRevision` is the current one). */
   onActionCreate?: (definition: ActionDefinition) => Response | undefined;
+  /** Tasks for people (spec 7c): `GET /tasks` (`status`, `flow`, `run`, `scope`), `/tasks/count`, `/tasks/{id}` and its claim, release, complete, reassign and cancel. */
+  tasks?: FlowTask[];
+  /** `POST /tasks/{id}/complete` answers 409 `conflict` (somebody was first). */
+  taskConflict?: boolean;
   /** `GET /schema` (default: `{ type: 'object' }`). */
   schema?: Record<string, unknown>;
   /** `POST /yaml/check`: answers instead of `yamlResult` (and can wait; it gets the request's abort signal). */
@@ -172,6 +176,7 @@ export interface Options {
 export function flowsServer(options: Options = {}) {
   const flows = [...(options.flows ?? FLOWS)];
   const actions = [...(options.actions ?? [])];
+  const tasks = (options.tasks ?? []).map(t => ({ ...t }));
   const calls: Call[] = [];
   const server: FakeServer = (path, init) => {
     const method = (init?.method ?? 'GET').toUpperCase();
@@ -180,6 +185,29 @@ export function flowsServer(options: Options = {}) {
     const q = new URLSearchParams(query);
     calls.push({ method, path, body });
     const route = pathname.replace('/api/v1/qcli/flows', '');
+    const taskRoute = /^\/tasks(?:\/([^/]+))?(?:\/(claim|release|complete|reassign|cancel))?$/.exec(route);
+    if (taskRoute) {
+      const id = taskRoute[1] ? decodeURIComponent(taskRoute[1]) : undefined;
+      if (id === 'count' && method === 'GET') return json({ open: tasks.filter(t => t.status === 'open').length, claimedByMe: tasks.filter(t => t.status === 'open' && t.claimedBy).length });
+      if (!id) {
+        let list = tasks;
+        if (q.get('status')) list = list.filter(t => t.status === q.get('status'));
+        if (q.get('flow')) list = list.filter(t => t.flowName.includes(q.get('flow')!) || t.flowId === q.get('flow'));
+        if (q.get('run')) list = list.filter(t => t.runId === q.get('run'));
+        return json(pageOf(list, q));
+      }
+      const task = tasks.find(t => t.id === id);
+      if (!task) return json({ error: 'not_found', message: 'No such task' }, 404);
+      const verb = taskRoute[2];
+      if (!verb) return json(task);
+      if (verb === 'claim') { task.claimedBy = { id: '1', name: 'root' }; return json(task); }
+      if (verb === 'release') { delete task.claimedBy; return json(task); }
+      if (verb === 'reassign') { task.actors = body?.actors; return json(task); }
+      if (verb === 'cancel') { task.status = 'cancelled'; return json({}); }
+      if (options.taskConflict) return json({ error: 'conflict', message: 'Somebody completed it first' }, 409);
+      task.status = 'completed'; task.outcome = body?.outcome; task.values = body?.values; task.comment = body?.comment; task.completedBy = { id: '1', name: 'root' };
+      return json(task);
+    }
     const actionRoute = /^\/actions(?:\/([^/]+))?(?:\/(test))?$/.exec(route);
     if (actionRoute) {
       const idOrName = actionRoute[1] ? decodeURIComponent(actionRoute[1]) : undefined;

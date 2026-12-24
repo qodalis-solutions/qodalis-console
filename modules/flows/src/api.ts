@@ -1,6 +1,6 @@
 import { errorText, type ExtensionApi } from '@qodalis/console-kit';
 import type {
-  ActionDefinition, ActionDetail, ActionListItem, ActionTestResult, FlowDefinition, FlowDetail, FlowListItem, FlowRun, FlowRunDetail, FlowRunStep, FlowSource, FlowVersion, FlowVersionDetail, FlowIssue,
+  ActionDefinition, ActionDetail, ActionListItem, ActionTestResult, FlowActors, FlowDefinition, FlowTask, TaskCount, TaskStatus, FlowDetail, FlowListItem, FlowRun, FlowRunDetail, FlowRunStep, FlowSource, FlowVersion, FlowVersionDetail, FlowIssue,
   ImportResult, Page, RunStatus, StepCatalogEntry, YamlCheckResult,
 } from './types';
 
@@ -150,3 +150,26 @@ export const updateAction = (api: ExtensionApi, id: string, definition: ActionDe
 export const deleteAction = (api: ExtensionApi, id: string, force = false) => api.del<void>(`${ACTIONS_API}/${enc(id)}${force ? '?force=true' : ''}`);
 export const testAction = (api: ExtensionApi, id: string, input: Record<string, unknown>) => api.post<ActionTestResult>(`${ACTIONS_API}/${enc(id)}/test`, { input });
 export const validateAction = (api: ExtensionApi, definition: ActionDefinition) => api.post<{ issues: FlowIssue[] }>(`${ACTIONS_API}/validate`, { definition });
+
+// --- Tasks for people (spec section 7c) ---
+
+export const TASKS_API = `${API}/tasks`;
+
+export interface TaskListQuery extends PageQuery {
+  status?: TaskStatus;
+  /** A flow's name or id. */
+  flow?: string;
+  /** The tasks of one run. */
+  run?: string;
+  /** `all` (every task) needs `flows:admin`; by default the person's own. */
+  scope?: 'all';
+}
+export const listTasks = (api: ExtensionApi, query: TaskListQuery = {}) =>
+  api.get<Page<FlowTask>>(`${TASKS_API}${queryString({ status: query.status, flow: query.flow, run: query.run, scope: query.scope, page: query.page, size: query.size })}`);
+export const taskCount = (api: ExtensionApi) => api.get<TaskCount>(`${TASKS_API}/count`, { quiet: true });
+export const getTask = (api: ExtensionApi, id: string) => api.get<FlowTask>(`${TASKS_API}/${enc(id)}`);
+export const claimTask = (api: ExtensionApi, id: string) => api.post<FlowTask>(`${TASKS_API}/${enc(id)}/claim`);
+export const releaseTask = (api: ExtensionApi, id: string) => api.post<FlowTask>(`${TASKS_API}/${enc(id)}/release`);
+export const completeTask = (api: ExtensionApi, id: string, body: { outcome: string; values?: Record<string, unknown>; comment?: string }) => api.post<FlowTask>(`${TASKS_API}/${enc(id)}/complete`, body);
+export const reassignTask = (api: ExtensionApi, id: string, actors: FlowActors) => api.post<FlowTask>(`${TASKS_API}/${enc(id)}/reassign`, { actors });
+export const cancelTask = (api: ExtensionApi, id: string) => api.post<unknown>(`${TASKS_API}/${enc(id)}/cancel`);

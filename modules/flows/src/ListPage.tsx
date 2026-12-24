@@ -2,7 +2,7 @@ import {
   DataTable, EmptyState, ErrorState, ExtensionLink, Pagination, SearchBox, Select, SkeletonTable,
   useApi, useAsync, useClampPage, useLiveReload, useQueryPaging,
 } from '@qodalis/console-kit';
-import { listFlows } from './api';
+import { listFlows, taskCount } from './api';
 import type { Abilities } from './flowsView';
 import { LastRun, NONE, OriginBadge, StateBadge, TriggerCell } from './flowParts';
 import { useFlowActions } from './flowActions';
@@ -32,6 +32,10 @@ export default function ListPage({ params, go, can, open }: { params: URLSearchP
   useLiveReload('flow:*', list.refresh, { delay: 1000 });
   const set = (key: (typeof FILTER_KEYS)[number], value: string) => go({ [key]: value || undefined });
   const filtered = FILTER_KEYS.some(k => filters[k]);
+  // The open tasks for the person (a server without them answers nothing: the button then shows no count)
+  const tasks = useAsync(() => (can.tasks ? taskCount(api).catch(() => null) : Promise.resolve(null)), [api, can.tasks]);
+  useLiveReload('flow:task-*', tasks.refresh, { delay: 1000 });
+  const openTasks = tasks.data?.open ?? 0;
   const { actions, dialogs } = useFlowActions({ can, open, refresh: list.refresh });
   const rowActions = (flow: Parameters<typeof actions>[0]) => {
     const { items, overflow } = actions(flow);
@@ -46,6 +50,7 @@ export default function ListPage({ params, go, can, open }: { params: URLSearchP
         {newButton}
         {can.edit && <button type="button" className={BUTTON} onClick={() => open('/import')}>{t('flows.import')}</button>}
         <button type="button" className={BUTTON} onClick={() => open('/runs')}>{t('flows.runs.all')}</button>
+        {can.tasks && <button type="button" className={BUTTON} onClick={() => open('/tasks')}>{openTasks > 0 ? t('flows.tasks.buttonCount', { count: openTasks }) : t('flows.tasks.button')}</button>}
         <button type="button" className={BUTTON} onClick={() => open('/actions')}>{t('flows.actions.button')}</button>
         {can.admin && <button type="button" className={BUTTON} onClick={() => open('/sources')}>{t('flows.sources.button')}</button>}
         <SearchBox value={filters.q} onApply={v => set('q', v)} label={t('flows.filter.search')} />
