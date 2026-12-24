@@ -151,6 +151,14 @@ describe('SchemaForm: one control per field kind', () => {
     expect(value()).toEqual({ body: [1] });
   });
 
+  it('a format sql is the SQL editor: it keeps what is typed and has no variables menu', async () => {
+    await mount(object({ sql: { type: 'string', format: 'sql', title: 'SQL' } }), { extra: { variables: [{ path: 'trigger.input', label: 'Input' }] } });
+    // the editor loads on demand; a text area stands in meanwhile
+    fireEvent.change(await screen.findByLabelText('SQL'), { target: { value: 'select 1' } });
+    expect(value()).toEqual({ sql: 'select 1' });
+    expect(screen.queryByRole('button', { name: /Variables/ })).toBeNull();
+  });
+
   it('multiline is a textarea', async () => {
     await mount(object({ message: { type: 'string', format: 'multiline', title: 'Message' } }));
     expect(screen.getByLabelText('Message').tagName).toBe('TEXTAREA');

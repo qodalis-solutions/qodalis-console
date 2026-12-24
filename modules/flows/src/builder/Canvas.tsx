@@ -1,7 +1,7 @@
 import '@xyflow/react/dist/style.css';
 import { useCallback, useEffect, useState } from 'react';
 import {
-  Background, BaseEdge, Controls, EdgeLabelRenderer, MarkerType, MiniMap, Panel, ReactFlow, getSmoothStepPath, ReactFlowProvider, applyEdgeChanges, applyNodeChanges, useReactFlow,
+  Background, BaseEdge, Controls, EdgeLabelRenderer, MarkerType, MiniMap, Panel, ReactFlow, getSmoothStepPath, ReactFlowProvider, applyEdgeChanges, applyNodeChanges, useInternalNode, useReactFlow,
   type Connection, type Edge, type EdgeProps, type EdgeChange, type Node, type NodeChange,
 } from '@xyflow/react';
 import type { FlowDefinition, FlowPosition } from '../types';
@@ -37,8 +37,22 @@ export interface CanvasProps {
 }
 
 /** A smoothstep edge whose label sits just below its own source handle, so the labels of edges that split from one node never overlap. */
-function PortEdge({ sourceX, sourceY, targetX, targetY, sourcePosition, targetPosition, markerEnd, style, label, selected }: EdgeProps) {
-  const [path] = getSmoothStepPath({ sourceX, sourceY, targetX, targetY, sourcePosition, targetPosition });
+/**
+ * An edge from a node back to itself (the body of a `For each` that is the loop node itself): out of the port at the
+ * bottom, round the right side of the card, and in at the top; a smoothstep would cut through the card.
+ */
+export function selfLoopPath(sourceX: number, sourceY: number, targetX: number, targetY: number, right: number): string {
+  const out = Math.max(sourceY, targetY) + 24;
+  const above = Math.min(sourceY, targetY) - 24;
+  const r = 8;
+  return `M ${sourceX} ${sourceY} V ${out - r} Q ${sourceX} ${out} ${sourceX + r} ${out} H ${right - r} Q ${right} ${out} ${right} ${out - r} V ${above + r} Q ${right} ${above} ${right - r} ${above} H ${targetX + r} Q ${targetX} ${above} ${targetX} ${above + r} V ${targetY}`;
+}
+
+function PortEdge({ source, target, sourceX, sourceY, targetX, targetY, sourcePosition, targetPosition, markerEnd, style, label, selected }: EdgeProps) {
+  const own = useInternalNode(source);
+  const loop = source === target;
+  const right = own ? own.internals.positionAbsolute.x + (own.measured.width ?? NODE_WIDTH) + 28 : Math.max(sourceX, targetX) + NODE_WIDTH / 2 + 28;
+  const path = loop ? selfLoopPath(sourceX, sourceY, targetX, targetY, right) : getSmoothStepPath({ sourceX, sourceY, targetX, targetY, sourcePosition, targetPosition })[0];
   return (
     <>
       <BaseEdge path={path} markerEnd={markerEnd} style={style} />

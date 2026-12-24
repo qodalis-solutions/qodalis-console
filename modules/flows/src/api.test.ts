@@ -41,6 +41,8 @@ describe('flows api: one function per route of the spec (section 11)', () => {
     ['completeTask', api => flows.completeTask(api, 't1', { outcome: 'approve', comment: 'c' }), { method: 'POST', path: `${P}/tasks/t1/complete`, body: { outcome: 'approve', comment: 'c' } }],
     ['reassignTask', api => flows.reassignTask(api, 't1', { groups: ['g'] }), { method: 'POST', path: `${P}/tasks/t1/reassign`, body: { actors: { groups: ['g'] } }, }],
     ['cancelTask', api => flows.cancelTask(api, 't1'), { method: 'POST', path: `${P}/tasks/t1/cancel` }],
+    ['getWebhook', api => flows.getWebhook(api, 'a'), { method: 'GET', path: `${P}/a/webhook`, body: { quiet: true } }],
+    ['rotateWebhook', api => flows.rotateWebhook(api, 'a'), { method: 'POST', path: `${P}/a/webhook/rotate` }],
     ['deleteAction forced', api => flows.deleteAction(api, 'act-a', true), { method: 'DELETE', path: `${P}/actions/act-a?force=true` }],
     ['testAction', api => flows.testAction(api, 'act-a', { subject: 'x' }), { method: 'POST', path: `${P}/actions/act-a/test`, body: { input: { subject: 'x' } } }],
     ['validateAction', api => flows.validateAction(api, { name: 'a', run: { type: 'http', url: 'u' } }), { method: 'POST', path: `${P}/actions/validate`, body: { definition: { name: 'a', run: { type: 'http', url: 'u' } } } }],

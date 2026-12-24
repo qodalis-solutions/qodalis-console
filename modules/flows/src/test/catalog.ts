@@ -54,3 +54,21 @@ export const HUMAN_TASK = entry('human.task', 'People', 'Ask a person', ['approv
     remind: { type: 'string', format: 'duration', title: 'Remind' },
   },
 }, { icon: '🙋', plugin: 'flows' });
+
+const S = { type: 'string' } as const;
+/** The built-in blocks of spec 7d, as the server's catalog describes them (English text; `human.task` is {@link HUMAN_TASK}). */
+export const NEW_BLOCKS: StepCatalogEntry[] = [
+  entry('trigger.webhook', 'trigger', 'Webhook', ['out'], { type: 'object', properties: { secret: { ...S, title: 'Secret' } } }),
+  entry('control.loop', 'control', 'For each', ['each', 'done', 'error'], { type: 'object', required: ['items'], properties: { items: { ...S, format: 'expression', title: 'Items' }, as: { ...S, title: 'As' } } }),
+  entry('control.waitForEvent', 'control', 'Wait for an event', ['out', 'timeout', 'error'], { type: 'object', required: ['event'], properties: { event: { ...S, format: 'event-type', title: 'Event' }, filter: { ...S, format: 'expression', title: 'Filter' }, timeout: { ...S, format: 'duration', title: 'Timeout' } } }),
+  entry('control.subflow', 'control', 'Run a flow', ['out', 'error'], { type: 'object', required: ['flow'], properties: { flow: { ...S, title: 'Flow' }, input: { type: 'object', title: 'Input' }, wait: { type: 'boolean', default: true, title: 'Wait' } } }),
+  entry('action.log', 'action', 'Write to the log', ['out'], { type: 'object', required: ['message'], properties: { level: { ...S, enum: ['info', 'debug', 'warning', 'error'], default: 'info', title: 'Level' }, message: { ...S, title: 'Message' }, data: { type: 'object', title: 'Data' } } }),
+  entry('control.assert', 'control', 'Check', ['out', 'error'], { type: 'object', required: ['condition'], properties: { condition: { ...S, format: 'expression', title: 'Condition' }, message: { ...S, title: 'Message' } } }),
+];
+
+/** Blocks from plugins whose settings are choices from the plugin's list (spec 7d), with no `format` in the schema. */
+export const PLUGIN_BLOCKS: StepCatalogEntry[] = [
+  entry('reports.generate', 'Reports', 'Generate a report', ['out', 'error'], { type: 'object', required: ['report'], properties: { report: { ...S, title: 'Report' } } }),
+  entry('databases.query', 'Databases', 'Query a database', ['out', 'error'], { type: 'object', required: ['connection', 'sql'], properties: { connection: { ...S, title: 'Connection' }, sql: { ...S, title: 'SQL' } } }),
+  entry('docker.container', 'Docker', 'Start, stop or restart a container', ['out', 'error'], { type: 'object', required: ['container'], properties: { container: { ...S, title: 'Container' }, action: { ...S, enum: ['start', 'stop', 'restart'], title: 'Action' } } }),
+];

@@ -3,7 +3,7 @@ import { afterAll, afterEach, beforeAll, describe, expect, it, vi } from 'vitest
 import { cleanup, fireEvent, render, screen, within } from '@testing-library/react';
 import { CATALOG } from '../test/catalog';
 import type { FlowDefinition } from '../types';
-import Canvas, { type CanvasProps } from './Canvas';
+import Canvas, { selfLoopPath, type CanvasProps } from './Canvas';
 import { issuesByNode } from './issues';
 
 // jsdom has no layout: React Flow measures its container and its nodes
@@ -57,6 +57,22 @@ function props(extra: Partial<CanvasProps> = {}): CanvasProps {
     ...extra,
   };
 }
+
+describe('Canvas self loop', () => {
+  it('draws an edge from a node back to itself round the card, with a path of real numbers', async () => {
+    const loop: FlowDefinition = { schema: 1, nodes: [{ id: 'trigger', type: 'trigger.manual', config: {}, position: { x: 0, y: 0 } }, { id: 'tell', type: 'action.command', config: { command: 'x' }, position: { x: 0, y: 176 } }], edges: [{ id: 'e1', from: 'trigger', to: 'tell', port: 'out' }, { id: 'e2', from: 'tell', to: 'tell', port: 'out' }] };
+    const { container } = render(<Canvas {...props({ definition: loop, selectedId: null })} />);
+    await screen.findByTestId('node-tell');
+    const path = container.querySelector('[data-id="e2"] .react-flow__edge-path')!.getAttribute('d')!;
+    expect(path).toMatch(/^M /);
+    expect(path).not.toMatch(/NaN|undefined/);
+    expect(path).toContain('Q');
+  });
+
+  it('selfLoopPath goes out below, round the right and in from above', () => {
+    expect(selfLoopPath(100, 200, 100, 100, 300)).toBe('M 100 200 V 216 Q 100 224 108 224 H 292 Q 300 224 300 216 V 84 Q 300 76 292 76 H 108 Q 100 76 100 84 V 100');
+  });
+});
 
 describe('Canvas lanes', () => {
   it('draws a labelled band around the steps of a lane, and none without lanes', async () => {

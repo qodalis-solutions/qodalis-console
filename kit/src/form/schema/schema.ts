@@ -18,9 +18,9 @@ export interface JsonSchemaSubset {
 /** The kinds of field the form can draw; anything else is a JSON textarea. */
 export type FieldKind =
   | 'text' | 'enum' | 'number' | 'boolean' | 'list' | 'map' | 'json' | 'multiline'
-  | 'template' | 'expression' | 'cron' | 'duration' | 'command' | 'event-type' | 'time-zone' | 'permission';
+  | 'template' | 'expression' | 'cron' | 'duration' | 'command' | 'event-type' | 'time-zone' | 'permission' | 'sql';
 
-const STRING_FORMATS = new Set(['template', 'expression', 'multiline', 'cron', 'duration', 'command', 'event-type', 'time-zone', 'permission', 'json']);
+const STRING_FORMATS = new Set(['template', 'expression', 'multiline', 'cron', 'duration', 'command', 'event-type', 'time-zone', 'permission', 'json', 'sql']);
 
 /** How a property is drawn (and checked). Unknown type/keyword combinations are `json`. */
 export function fieldKind(prop: JsonSchemaSubset): FieldKind {
