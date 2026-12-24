@@ -2,6 +2,7 @@ import { useState } from 'react';
 import { Badge, ErrorState, Modal, MonoPanel, useConsole } from '@qodalis/console-kit';
 import { formatSpan } from '../api';
 import { useI18n } from '../i18n';
+import { JOB_STATUSES } from '../messages';
 import { outcomeOf, type Outcome } from '../jobInsights';
 import { testDefinition, errorMessage } from './api';
 import type { TestRunResult } from './types';
@@ -58,7 +59,7 @@ export default function TestRunDialog({ job, onClose, onDone }: { job: { id: str
       {state.phase === 'done' && (
         <div className="space-y-3">
           <div className="flex flex-wrap items-center gap-3 text-xs">
-            <Badge variant={VARIANT[outcomeOf(state.result.status)]} dot>{state.result.status}</Badge>
+            <Badge variant={VARIANT[outcomeOf(state.result.status)]} dot>{(JOB_STATUSES as readonly string[]).includes(state.result.status) ? t(`jobs.status_${state.result.status}` as never) : state.result.status}</Badge>
             {typeof state.result.duration === 'number' && <span className="text-muted">{t('definitions.test.duration', { duration: formatSpan(state.result.duration) ?? `${formatNumber(state.result.duration)} ms` })}</span>}
           </div>
           {state.result.error && <p role="alert" className="text-xs text-error break-words">{state.result.error}</p>}

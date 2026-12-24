@@ -233,7 +233,7 @@ function Editor({ detail, kinds, schema, flows, onReload }: EditorProps) {
           </div>
         }
       />
-      <div className="p-4 sm:p-6 space-y-4 max-w-4xl">
+      <div className="p-4 sm:p-6 space-y-4 max-w-6xl">
         {readOnly && <Notice>{t('definitions.fileJob')}</Notice>}
         {conflict && (
           <Notice
@@ -253,6 +253,8 @@ function Editor({ detail, kinds, schema, flows, onReload }: EditorProps) {
           <JobCodeView form={form} schema={schema} savedName={isNew ? undefined : detail.name} readOnly={readOnly} onApply={setForm} onStatus={setCodeStatus} registerApply={registerApply} />
         ) : (
           <>
+            <div className="grid gap-4 xl:grid-cols-2 xl:items-start">
+              <div className="space-y-4 min-w-0">
             <Section title={t('definitions.section.general')}>
               {isNew ? (
                 <Field id={fieldId('name')} label={t('definitions.name')} hint={t('definitions.nameHint')} error={nameTaken ?? err('name')}>
@@ -348,7 +350,8 @@ function Editor({ detail, kinds, schema, flows, onReload }: EditorProps) {
               )}
               {errors.settings && shown('settings') && <p role="alert" className="text-[11px] text-error">{t(errors.settings)}</p>}
             </Section>
-
+              </div>
+              <div className="space-y-4 min-w-0">
             <Section title={t('definitions.section.permissions')}>
               <p className="text-xs text-subtle">{t('definitions.permissionsHint')}</p>
               <PermissionMultiSelect
@@ -417,6 +420,8 @@ function Editor({ detail, kinds, schema, flows, onReload }: EditorProps) {
                 </Field>
               </div>
             </Section>
+              </div>
+            </div>
           </>
         )}
       </div>
