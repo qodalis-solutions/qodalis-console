@@ -72,6 +72,9 @@ export type { ButtonGroupItem, ButtonGroupLabels, ButtonGroupTone } from './comp
 export { PermissionSelect, PermissionMultiSelect } from './components/PermissionSelect';
 export { isPermissionName } from './components/permissionName';
 export type { PermissionSelectProps, PermissionMultiSelectProps } from './components/PermissionSelect';
+export { TimeZoneSelect } from './components/TimeZoneSelect';
+export type { TimeZoneSelectProps } from './components/TimeZoneSelect';
+export { listTimeZones, browserTimeZone, utcOffsetMinutes, formatUtcOffset } from './components/timeZones';
 export { usePermissionCatalog, resetPermissionCatalog, permissionCatalogPath } from './hooks/usePermissionCatalog';
 export type { CliPermission, PermissionCatalogResult } from './hooks/usePermissionCatalog';
 export { useUserOptions, USERS_PATH } from './hooks/useUserOptions';

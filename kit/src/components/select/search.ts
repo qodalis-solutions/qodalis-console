@@ -22,7 +22,7 @@ export interface Entry<V extends string> {
 export function buildEntries<V extends string>(items: readonly SelectItem<V>[]): Entry<V>[] {
   const out: Entry<V>[] = [];
   const add = (option: SelectOption<V>, gid: number, group?: string) =>
-    out.push({ option, gid, group, hay: fold(`${option.label}\n${option.description ?? ''}\n${option.value}`) });
+    out.push({ option, gid, group, hay: fold(`${option.label}\n${option.description ?? ''}\n${option.value}\n${option.keywords ?? ''}`) });
   items.forEach((item, i) => {
     if (isGroup(item)) item.options.forEach(o => add(o, i, item.label));
     else add(item, -1);

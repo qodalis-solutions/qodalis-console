@@ -9,6 +9,8 @@ export interface SelectOption<V extends string = string> {
   icon?: ReactNode;
   /** Shows `description` in a monospace font (a technical name under a human label). */
   mono?: boolean;
+  /** Extra text the search matches (not shown): alternative spellings of the label. */
+  keywords?: string;
   disabled?: boolean;
 }
 
