@@ -1,6 +1,6 @@
 /* eslint-disable @typescript-eslint/no-explicit-any -- request bodies of the fake server are read loosely by the tests */
 import { json, type FakeServer } from '@qodalis/console-kit/testing';
-import type { FlowDefinition, FlowDetail, FlowListItem, FlowRun, FlowRunDetail, FlowRunStep, FlowVersionDetail, StepCatalogEntry } from '../types';
+import type { FlowDefinition, FlowSource, FlowDetail, FlowListItem, FlowRun, FlowRunDetail, FlowRunStep, FlowVersionDetail, StepCatalogEntry } from '../types';
 import { CATALOG } from './catalog';
 
 /** A flow of the list; every field can be overridden. */
@@ -132,6 +132,9 @@ export interface Options {
   versions?: Record<string, FlowVersionDetail[]>;
   /** `POST /{id}/versions/{n}/restore` (default: the detail with that version's definition and the next revision). */
   onRestore?: (id: string, version: number) => Response;
+  /** `GET /sources` (default: none) and `POST /sources/{id}/reload` (default: 200). */
+  sources?: FlowSource[];
+  onReload?: (id: string) => Response;
   /** `GET /runs` (all flows; filtered by `flow` and `status`, newest first). */
   runs?: FlowRun[];
   /** `GET /runs/{id}` (default: the run of `runs` with the sample definition). */
@@ -197,11 +200,15 @@ export function flowsServer(options: Options = {}) {
       const items = (options.events ?? []).filter(e => e.type.includes(text));
       return json({ items, total: items.length });
     }
+    if (route === '/sources' && method === 'GET') return json(options.sources ?? []);
+    const reload = /^\/sources\/([^/]+)\/reload$/.exec(route);
+    if (reload && method === 'POST') return options.onReload ? options.onReload(decodeURIComponent(reload[1])) : json({});
     if (route === '/runs' && method === 'GET') {
       let list = [...(options.runs ?? [])];
       const flowFilter = q.get('flow');
       if (flowFilter) list = list.filter(r => r.flowId === flowFilter || r.flowName === flowFilter);
       if (q.get('status')) list = list.filter(r => r.status === q.get('status'));
+      if (q.get('from')) list = list.filter(r => r.createdAt >= q.get('from')!);
       return json(pageOf(list, q));
     }
     const runRoute = /^\/runs\/([^/]+)(?:\/(steps|cancel|retry))?$/.exec(route);

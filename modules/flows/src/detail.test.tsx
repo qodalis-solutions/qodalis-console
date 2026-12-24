@@ -385,6 +385,22 @@ describe('the run detail', () => {
     expect(calls(s, 'GET', /\/steps\?.*page=2.*size=100/)).toHaveLength(1);
   });
 
+  it('names the trigger of the run: manual, the event, the scheduled time', async () => {
+    const cases: [FlowRun['trigger'], string, string | RegExp][] = [
+      [{ kind: 'manual', input: {}, data: {}, by: { userId: 'u1', userName: 'alice' } }, 'Run by hand', ''],
+      [{ kind: 'event', event: 'store:order.created', data: { id: 1 } }, 'Event', 'store:order.created'],
+      [{ kind: 'schedule', scheduledAt: '2026-12-24T02:00:00Z' }, 'Schedule', /2026/],
+    ];
+    for (const [trigger, kind, detail] of cases) {
+      await open('/id-big-orders?run=run-1', server({ runs: [runOf('run-1', { trigger })] }));
+      const dialog = await screen.findByRole('dialog', { name: 'Run run-1' });
+      const dd = (await within(dialog).findByText('Trigger')).nextElementSibling as HTMLElement;
+      expect(dd.textContent).toContain(kind);
+      if (detail) expect(dd.textContent).toMatch(detail);
+      cleanup(); unmount?.();
+    }
+  });
+
   it('shows a run that cannot be loaded, and says when it has no steps yet', async () => {
     await open('/id-big-orders?run=ghost', server());
     expect(await screen.findByText('The run could not be loaded')).toBeTruthy();

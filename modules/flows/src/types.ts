@@ -137,6 +137,12 @@ export interface RunError {
   nodeId?: string;
 }
 
+/** The run's trigger payload (spec section 5, "Context of a run"). */
+export type RunTrigger =
+  | { kind: 'manual'; input?: unknown; data?: unknown; by?: { userId: string; userName: string } }
+  | { kind: 'event'; event: string; data?: unknown; id?: string; timestamp?: string; source?: string }
+  | { kind: 'schedule'; scheduledAt: string };
+
 export interface FlowRun {
   id: string;
   flowId: string;
@@ -144,7 +150,7 @@ export interface FlowRun {
   /** 0 for a run of the draft. */
   flowVersion: number;
   status: RunStatus;
-  trigger?: unknown;
+  trigger?: RunTrigger;
   input?: unknown;
   state?: unknown;
   output?: unknown;

@@ -64,3 +64,13 @@ placeholders equal.
 ```bash
 npm run build -w modules/flows   # dist/extension.js and dist/extension.css
 ```
+
+## Overview, attention, palette and sources
+
+- **Overview card** "flows": enabled flows, runs today and failed runs today (failed + timed out since local midnight), totals
+  only (`size=1`); each number opens the list (`?enabled=true`), the runs page or the runs page filtered to failed runs.
+- **Needs attention**: one item per flow with runs that failed in the last 24 hours (most failing first, at most 10), level
+  error, linking to that flow's failed runs.
+- **Command palette**: "Flow: <title>" for the first 50 flows by name (typed text is searched on the server), opening the flow.
+- **Sources** (`/x/flows/sources`, `flows:admin`; a button on the list): `GET /flows/sources` with a Reload per row
+  (`POST /flows/sources/{id}/reload`); a source with an error is highlighted with its message.
