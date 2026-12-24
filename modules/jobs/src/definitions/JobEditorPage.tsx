@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useMemo, useReducer, useRef, useState, type ReactNode } from 'react';
 import {
-  ErrorState, NoAccessState, PageHeader, PermissionMultiSelect, SchemaForm, Select, SkeletonPage, useAsync, useConfirm, useConsole, validateAgainstSchema,
+  ErrorState, NoAccessState, PageHeader, PermissionMultiSelect, SchemaForm, Select, SkeletonPage, TimeZoneSelect, useAsync, useConfirm, useConsole, validateAgainstSchema,
   type FormError, type JsonSchemaSubset,
 } from '@qodalis/console-kit';
 import { useI18n } from '../i18n';
@@ -292,7 +292,7 @@ function Editor({ detail, kinds, schema, flows, onReload }: EditorProps) {
                     <input id={fieldId('schedule')} className={`${INPUT} font-mono`} value={form.schedule} placeholder="0 3 * * *" spellCheck={false} disabled={readOnly} aria-invalid={!!err('schedule')} onChange={e => patch({ schedule: e.target.value }, 'schedule')} onBlur={() => touch('schedule')} />
                   </Field>
                   <Field id={fieldId('timeZone')} label={t('definitions.timeZone')} hint={t('definitions.timeZoneHint')} error={err('timeZone')}>
-                    <input id={fieldId('timeZone')} className={INPUT} value={form.timeZone} placeholder="Europe/Bucharest" spellCheck={false} disabled={readOnly} aria-invalid={!!err('timeZone')} onChange={e => patch({ timeZone: e.target.value }, 'timeZone')} onBlur={() => touch('timeZone')} />
+                    <TimeZoneSelect id={fieldId('timeZone')} size="md" width="full" disabled={readOnly} value={form.timeZone || null} invalid={!!err('timeZone')} aria-describedby={err('timeZone') ? `${fieldId('timeZone')}-error` : undefined} onChange={v => patch({ timeZone: v }, 'timeZone')} onBlur={() => touch('timeZone')} />
                   </Field>
                 </div>
               )}
