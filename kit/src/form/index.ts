@@ -14,3 +14,10 @@ export { validateAgainstSchema } from './schema/schema';
 export { registerSchemaChoices } from './schema/choices';
 export type { SchemaChoice, SchemaChoiceLoader } from './schema/choices';
 export type { JsonSchemaSubset } from './schema/schema';
+export { ParameterListEditor } from './parameters/ParameterListEditor';
+export { ParametersDialog } from './parameters/ParametersDialog';
+export {
+  PARAMETER_TYPES, PARAMETER_NAME, MAX_PARAMETERS, emptyParameter, cleanParameters, validateParameters, parametersToSchema, applyParameterDefaults,
+  validateParameterValues, schemaToParameters,
+} from './parameters/parameters';
+export type { ParameterDef, ParameterType } from './parameters/parameters';
