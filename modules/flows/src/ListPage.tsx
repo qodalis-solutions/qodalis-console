@@ -1,14 +1,15 @@
 import { useState } from 'react';
 import {
-  Badge, DataTable, EmptyState, ErrorState, ExtensionLink, FormDialog, FormField, Pagination, SearchBox, Select, SkeletonTable, pattern, required,
-  useApi, useAsync, useClampPage, useConfirm, useConsole, useForm, useLiveReload, useQueryPaging,
+  Badge, DataTable, EmptyState, ErrorState, ExtensionLink, Pagination, SearchBox, Select, SkeletonTable,
+  useApi, useAsync, useClampPage, useConfirm, useConsole, useLiveReload, useQueryPaging,
 } from '@qodalis/console-kit';
 import type { ButtonGroupItem, DropdownMenuItem } from '@qodalis/console-kit';
-import { NAME_PATTERN, deleteFlow, disableFlow, duplicateFlow, enableFlow, errorCode, errorMessage, exportYaml, listFlows, runFlow } from './api';
+import { deleteFlow, disableFlow, enableFlow, errorCode, errorMessage, exportYaml, listFlows, runFlow } from './api';
 import { STATUS_VARIANT, TRIGGER_ICON, stateOf, triggerKind, type Abilities } from './flowsView';
 import { useI18n, type Translate } from './i18n';
 import type { FlowListItem, FlowTriggerSummary } from './types';
-import { BUTTON, INPUT, MobileMeta, PRIMARY_BUTTON, RowActions, Toolbar, Trunc, downloadText } from './ui';
+import DuplicateDialog from './DuplicateDialog';
+import { BUTTON, MobileMeta, PRIMARY_BUTTON, RowActions, Toolbar, Trunc, downloadText } from './ui';
 
 export type Go = (patch: Record<string, string | undefined>) => void;
 
@@ -72,46 +73,6 @@ function LastRun({ flow }: { flow: FlowListItem }) {
       <Badge variant={STATUS_VARIANT[run.status] ?? 'neutral'}>{t(`flows.run.status.${run.status}`)}</Badge>
       {run.startedAt && <span className="text-xs text-muted whitespace-nowrap" title={formatDate(run.startedAt)}>{formatRelative(run.startedAt)}</span>}
     </span>
-  );
-}
-
-/** Asks the new flow's name (and title); the server answers 409 `name_taken` for a name in use. */
-function DuplicateDialog({ flow, onClose, onDone }: { flow: FlowListItem; onClose: () => void; onDone: (name: string) => void }) {
-  const { t } = useI18n();
-  const api = useApi();
-  const suggestion = `${flow.name}-copy`;
-  const form = useForm({
-    initial: { name: NAME_PATTERN.test(suggestion) ? suggestion : '', title: flow.title ? t('flows.duplicate.titleCopy', { title: flow.title }) : '' },
-    rules: { name: [required(), pattern(NAME_PATTERN, t('flows.duplicate.nameInvalid'))] },
-  });
-  return (
-    <FormDialog
-      title={t('flows.duplicate.title', { name: flow.name })}
-      form={form}
-      onClose={onClose}
-      submitLabel={t('flows.duplicate.submit')}
-      cancelLabel={t('flows.cancel')}
-      labels={{ name: t('flows.duplicate.name') }}
-      onSubmit={async values => {
-        try {
-          const copy = await duplicateFlow(api, flow.id, { name: values.name, ...(values.title.trim() ? { title: values.title.trim() } : {}) });
-          onDone(copy?.name ?? values.name);
-        } catch (err) {
-          if (errorCode(err) === 'name_taken' || (err as { status?: number }).status === 409) {
-            form.setServerError('name', t('flows.duplicate.nameTaken', { name: values.name }));
-            return;
-          }
-          throw err;
-        }
-      }}
-    >
-      <FormField form={form} name="name" label={t('flows.duplicate.name')} hint={t('flows.duplicate.nameHint')} required>
-        {p => <input {...p} autoFocus autoComplete="off" spellCheck={false} className={`${INPUT} font-mono`} />}
-      </FormField>
-      <FormField form={form} name="title" label={t('flows.duplicate.titleLabel')}>
-        {p => <input {...p} autoComplete="off" className={INPUT} />}
-      </FormField>
-    </FormDialog>
   );
 }
 
@@ -303,7 +264,7 @@ export default function ListPage({ params, go, can, open }: { params: URLSearchP
         <DuplicateDialog
           flow={duplicating}
           onClose={() => setDuplicating(null)}
-          onDone={name => {
+          onDone={(_copy, name) => {
             setDuplicating(null);
             notify(t('flows.duplicate.done', { name }), 'success');
             list.refresh();

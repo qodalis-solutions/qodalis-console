@@ -26,8 +26,17 @@ Routes below the page (`/x/flows`):
   (`flows:edit`, asks the new name: `^[a-z][a-z0-9-]{0,59}$`), Export (downloads `<name>.flow.yaml`) and Delete
   (`flows:edit`; confirmed, and on 409 `has_active_runs` offers "Delete and cancel runs"). A flow from a source (origin `code`)
   has no Delete.
-- `/new`, `/<id>/edit`, `/<id>` and `/import` are pages of later steps (the builder, the detail with versions and runs, the
-  import page): for now they show a notice.
+- `/new` and `/<id>/edit` **Builder** (Visual view; `flows:edit` to change, read-only without it and for a flow from a source):
+  a canvas ([React Flow](https://reactflow.dev) 12, loaded when a builder opens, themed with the kit's tokens), a palette
+  built only from `GET /flows/steps` (grouped, a plugin's steps appear without code here, unavailable types greyed), and a
+  settings panel (the step's `SchemaForm` with the variables available at that node, a switch's cases, "When it fails",
+  where each port leads: all reachable without dragging). Drag from a handle to connect (a port has one edge), Delete removes,
+  Undo/Redo (Ctrl+Z), Tidy up (layered layout), Validate, Save (sends `expectedRevision`; a 409 keeps your draft and offers
+  Reload or Overwrite), Publish (asks for a note, shows `invalid_definition` as the list of problems and
+  `permission_escalation` as a sentence), a confirmation when leaving with unsaved changes. `/new` asks the name first.
+  The pure editing is in `src/builder/definition.ts`, `history.ts`, `autoLayout.ts` and `issues.ts`.
+- `/<id>`, `/import` and the Code view of the builder are pages of later steps (the detail with versions and runs, the
+  import page, the YAML editor): for now they show a notice.
 
 Texts are in the Console's 11 languages, one file per language (`src/messages.<code>.ts`); `messages.test.ts` keeps keys and
 placeholders equal.

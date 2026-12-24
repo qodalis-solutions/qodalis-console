@@ -1,0 +1,68 @@
+import { Handle, Position, type NodeProps } from '@xyflow/react';
+import type { FlowNode, StepCatalogEntry } from '../types';
+import { NODE_WIDTH } from './autoLayout';
+import type { BuilderIssue } from './issues';
+
+export interface CardData extends Record<string, unknown> {
+  node: FlowNode;
+  entry?: StepCatalogEntry;
+  ports: string[];
+  summary: string;
+  issues: BuilderIssue[];
+  unavailable: boolean;
+  readOnly: boolean;
+  /** The words the card shows, from the page's language. */
+  texts: { unavailable: string; issues: (count: number) => string; target: string };
+}
+
+const portLabel = (port: string) => (port.startsWith('case:') ? port.slice(5) : port);
+
+/** A step on the canvas: icon, name (or id), type, a one-line summary, an issue mark, one handle per port. */
+export default function NodeCard({ data, selected }: NodeProps) {
+  const { node, entry, ports, summary, issues, unavailable, texts } = data as CardData;
+  const trigger = node.id === 'trigger' || entry?.group === 'trigger';
+  const errors = issues.filter(i => i.severity === 'error').length;
+  return (
+    <div
+      data-testid={`node-${node.id}`}
+      style={{ width: NODE_WIDTH }}
+      className={`rounded-xl border bg-popover text-text shadow-sm ${selected ? 'border-primary ring-2 ring-primary/40' : errors > 0 ? 'border-error/70' : 'border-border'} ${unavailable ? 'opacity-60 border-dashed' : ''}`}
+    >
+      {!trigger && <Handle type="target" position={Position.Top} id="in" aria-label={texts.target} />}
+      <div className="px-3 pt-2 pb-1.5 space-y-0.5">
+        <div className="flex items-center gap-2 min-w-0">
+          <span aria-hidden className="text-sm leading-none">{entry?.icon ?? (trigger ? '▶' : '◇')}</span>
+          <span className="truncate text-sm font-medium text-heading">{node.name || node.id}</span>
+          {issues.length > 0 && (
+            <span
+              role="img"
+              aria-label={texts.issues(issues.length)}
+              title={issues.map(i => i.message || i.code).join('\n')}
+              className={`ml-auto shrink-0 inline-flex h-4 min-w-4 items-center justify-center rounded-full px-1 text-[10px] font-bold ${errors > 0 ? 'bg-error text-on-primary' : 'bg-warning text-on-primary'}`}
+            >
+              !
+            </span>
+          )}
+        </div>
+        <div className="truncate text-[11px] text-subtle">{unavailable ? texts.unavailable : entry?.title ?? node.type}</div>
+        <div className="truncate font-mono text-[11px] text-muted min-h-4">{summary}</div>
+      </div>
+      {ports.length > 0 && (
+        <div className="flex border-t border-border/60">
+          {ports.map(port => (
+            <div key={port} className="relative flex-1 min-w-0 px-1 py-1 text-center text-[10px]">
+              <span className={`block truncate ${port === 'error' ? 'text-error' : 'text-muted'}`}>{portLabel(port)}</span>
+              <Handle
+                type="source"
+                position={Position.Bottom}
+                id={port}
+                aria-label={portLabel(port)}
+                style={{ left: '50%', ...(port === 'error' ? { background: 'var(--qcli-error)' } : {}) }}
+              />
+            </div>
+          ))}
+        </div>
+      )}
+    </div>
+  );
+}
