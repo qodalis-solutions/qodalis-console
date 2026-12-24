@@ -7,7 +7,7 @@ import { deleteAction, errorCode, errorMessage, listActions } from '../api';
 import { NONE } from '../flowParts';
 import type { Abilities } from '../flowsView';
 import { useI18n } from '../i18n';
-import type { ActionListItem } from '../types';
+import { kindOf, type ActionListItem } from '../types';
 import { BUTTON, MobileMeta, PRIMARY_BUTTON, RowActions, Toolbar, Trunc } from '../ui';
 import { DEFAULT_GROUP } from './actionForm';
 
@@ -73,7 +73,7 @@ export default function ActionsPage({ params, go, can, open }: { params: URLSear
   };
 
   const newButton = can.edit ? <button type="button" className={PRIMARY_BUTTON} onClick={() => open('/actions/new')}>{t('flows.actions.new')}</button> : undefined;
-  const kindText = (a: ActionListItem) => (a.kind ? t(`flows.actions.kind.${a.kind}` as const) : NONE);
+  const kindText = (a: ActionListItem) => { const k = kindOf(a); return k ? t(`flows.actions.kind.${k}` as const) : a.definition?.run?.type ?? NONE; };
 
   return (
     <>

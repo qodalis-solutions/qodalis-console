@@ -275,7 +275,8 @@ export interface ActionDefinition {
   inputs?: ActionInput[];
   /** `{ type: 'command' | 'http' | 'flow', ...the kind's keys }` (those of a runtime job's `run`). */
   run: { type: ActionKind } & Record<string, unknown>;
-  output?: string;
+  /** An expression (text), or an object or list of templates. */
+  output?: string | Record<string, unknown> | unknown[];
 }
 
 /** A row of `GET /flows/actions`. */
@@ -284,12 +285,20 @@ export interface ActionListItem {
   name: string;
   title?: string;
   group?: string;
-  /** `run.type`. */
-  kind?: ActionKind;
+  /** The step type, `custom.<name>`. */
+  type?: string;
+  /** The server sends the definition with every row: the kind is `definition.run.type`. */
+  definition?: ActionDefinition;
   origin?: 'ui' | 'code';
   revision?: number;
   updatedAt?: string;
 }
+
+/** The kind of an action's `run` (`definition.run.type`). */
+export const kindOf = (item: Pick<ActionListItem, 'definition'>): ActionKind | undefined => {
+  const type = item.definition?.run?.type;
+  return (ACTION_KINDS as readonly string[]).includes(type as string) ? (type as ActionKind) : undefined;
+};
 
 /** `GET /flows/actions/{idOrName}`. */
 export interface ActionDetail extends ActionListItem {

@@ -1,5 +1,5 @@
 import { useCallback, useMemo } from 'react';
-import { NoAccessState, PageHeader, useConsole, useQueryParams } from '@qodalis/console-kit';
+import { ErrorBoundary, NoAccessState, PageHeader, useConsole, useQueryParams } from '@qodalis/console-kit';
 import ActionEditorPage from './actions/ActionEditor';
 import ActionsPage from './actions/ActionsPage';
 import AllRunsPage from './AllRunsPage';
@@ -21,7 +21,14 @@ const KEEPS_PAGE = ['page', 'size'];
  * (every flow's runs), `/actions` (custom actions: the list, `/actions/new`, `/actions/<name>`) and `/<id>` (the detail,
  * `?tab=`, `?run=`).
  */
+/** The page inside a boundary: a render error in one view shows a message with Retry instead of a blank page; going elsewhere clears it. */
 export default function FlowsPage() {
+  const { t } = useI18n();
+  const { path } = useConsole();
+  return <ErrorBoundary variant="page" label={t('flows.title')} resetKeys={[path]}><FlowsRouter /></ErrorBoundary>;
+}
+
+function FlowsRouter() {
   const { t } = useI18n();
   const { path, navigate, hasPermission } = useConsole();
   const [params, setParams] = useQueryParams();
