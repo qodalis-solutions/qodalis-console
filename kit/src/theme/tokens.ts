@@ -19,6 +19,8 @@ export const THEME_TOKENS = [
   'popover',
   'control',
   'controlHover',
+  'field',
+  'fieldBorder',
   'border',
   'overlay',
   'heading',
@@ -42,61 +44,65 @@ export interface ConsoleTheme {
 }
 
 /**
- * Dark look, matching the Qodalis CLI panel (`cli-panel.css`): gray-900 background,
- * gray-800 header, gray-700 borders, indigo-400 accent with the violet glow, and the
- * panel's status colors.
+ * Dark look: a deep navy page, darker than the CLI panel's gray-900, so cards, the
+ * sidebar and popovers stand out as lighter layers. Indigo and violet accents as in
+ * the panel, and status colors light enough to read on every layer and on their own tint.
  */
 export const DARK_COLORS: ThemeColors = {
-  primary: '#818cf8',
+  primary: '#8a95f8',
   primaryHover: '#a5b4fc',
-  onPrimary: '#111827',
+  onPrimary: '#0f1524',
   accent: '#a78bfa',
-  background: '#111827',
-  backgroundAccent: '#1f2937',
-  sidebar: '#1f2937',
-  surface: 'rgba(255, 255, 255, 0.04)',
-  popover: '#1f2937',
-  control: 'rgba(255, 255, 255, 0.06)',
-  controlHover: 'rgba(255, 255, 255, 0.1)',
-  border: '#374151',
+  background: '#0f1524',
+  backgroundAccent: '#141b2b',
+  sidebar: '#171f30',
+  surface: 'rgba(255, 255, 255, 0.05)',
+  popover: '#1a2233',
+  control: 'rgba(255, 255, 255, 0.09)',
+  controlHover: 'rgba(255, 255, 255, 0.14)',
+  field: 'rgba(255, 255, 255, 0.05)',
+  fieldBorder: '#7a8393',
+  border: '#2c3648',
   overlay: 'rgba(0, 0, 0, 0.6)',
   heading: '#ffffff',
   text: 'rgba(255, 255, 255, 0.87)',
-  muted: 'rgba(255, 255, 255, 0.6)',
-  subtle: 'rgba(255, 255, 255, 0.4)',
-  success: '#3fb950',
-  warning: '#f0883e',
-  error: '#f85149',
-  info: '#58a6ff',
+  muted: 'rgba(255, 255, 255, 0.66)',
+  subtle: 'rgba(255, 255, 255, 0.54)',
+  success: '#42ba53',
+  warning: '#f08a42',
+  error: '#fa7d77',
+  info: '#5ea9ff',
 };
 
 /**
- * Light counterpart of the panel colors (the panel itself is dark only): the same
- * grays inverted, indigo-600 / violet-600 accents, and status colors dark enough
- * to read on white. Used when the mode is `light` (or `system` on a light OS).
+ * Light look: a neutral gray page with white surfaces, white fields with a visible
+ * border, and status colors dark enough to read on white and on their own tint.
+ * Used when the mode is `light` (or `system` on a light OS).
  */
 export const LIGHT_COLORS: ThemeColors = {
   primary: '#4f46e5',
   primaryHover: '#4338ca',
   onPrimary: '#ffffff',
-  accent: '#7c3aed',
-  background: '#f9fafb',
-  backgroundAccent: '#eef2ff',
+  accent: '#6d28d9',
+  background: '#f3f4f6',
+  backgroundAccent: '#f8f9fb',
   sidebar: '#ffffff',
   surface: '#ffffff',
   popover: '#ffffff',
-  control: 'rgba(17, 24, 39, 0.05)',
-  controlHover: 'rgba(17, 24, 39, 0.1)',
-  border: '#e5e7eb',
-  overlay: 'rgba(17, 24, 39, 0.45)',
+  control: 'rgba(17, 24, 39, 0.07)',
+  controlHover: 'rgba(17, 24, 39, 0.12)',
+  field: '#ffffff',
+  fieldBorder: '#7f8794',
+  border: '#dfe2e7',
+  overlay: 'rgba(17, 24, 39, 0.5)',
   heading: '#111827',
   text: '#1f2937',
   muted: '#4b5563',
-  subtle: '#6b7280',
-  success: '#1a7f37',
-  warning: '#bc4c00',
-  error: '#cf222e',
-  info: '#0969da',
+  subtle: '#5f6774',
+  success: '#177030',
+  warning: '#a44200',
+  error: '#b81e29',
+  info: '#085cc0',
 };
 
 export const DEFAULT_THEME: ConsoleTheme = {

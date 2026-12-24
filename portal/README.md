@@ -42,7 +42,7 @@ The site fetches `portal.json` next to its `index.html`:
 - `name` is shown in the header and the page titles; `logo` (an http(s) URL, a root-relative path or a
   `data:image/…;base64` URL, else the default icon) beside it.
 - `theme` has the shape of the Console's `theme.json` without `branding`: `mode` `dark`, `light` or `system` (the
-  default), and `dark`/`light` maps of the Console's 21 colour tokens holding only the values set. Readers can switch
+  default), and `dark`/`light` maps of the Console's 23 colour tokens holding only the values set. Readers can switch
   the scheme with the header's toggle (remembered in this browser under `qcli_portal_theme`).
 - `docs` and `api` are null when that plugin was not given to the portal: with only the guides there is no API
   entry; with only the API the home page opens the reference; with neither the site shows "Nothing published yet".
