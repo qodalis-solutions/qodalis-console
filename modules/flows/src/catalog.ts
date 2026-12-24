@@ -1,6 +1,8 @@
-import { useCallback, useEffect, useState } from 'react';
+import { useCallback, useEffect, useMemo, useState } from 'react';
 import { useApi, useConsole, useServerEvents, type ExtensionApi } from '@qodalis/console-kit';
 import { getSchema, getSteps } from './api';
+import { useI18n } from './i18n';
+import { localizeStep } from './stepText';
 import type { StepCatalogEntry } from './types';
 
 /** The Console's `fetch` of this extension: the same for every component (`useApi` makes a new api object per use). */
@@ -53,7 +55,10 @@ const loadSteps = (api: ExtensionApi) => getSteps(api).then(list => (Array.isArr
 /** `GET /flows/steps`, cached for the session and fetched again after the `server:plugins-changed` event. */
 export function useStepCatalog(enabled = true): { steps: StepCatalogEntry[] | null; error: unknown; retry: () => void } {
   const { value, error, retry } = useServerAnswer(stepCache, loadSteps, enabled);
-  return { steps: value, error, retry };
+  const { t } = useI18n();
+  // The built-in steps' texts are the module's, in the Console's language
+  const steps = useMemo(() => value && value.map(entry => localizeStep(entry, t as never)), [value, t]);
+  return { steps, error, retry };
 }
 
 const schemaCache = new WeakMap<Session, Promise<Record<string, unknown>>>();
