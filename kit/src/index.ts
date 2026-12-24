@@ -73,6 +73,8 @@ export { PermissionSelect, PermissionMultiSelect } from './components/Permission
 export { isPermissionName } from './components/permissionName';
 export type { PermissionSelectProps, PermissionMultiSelectProps } from './components/PermissionSelect';
 export { TimeZoneSelect } from './components/TimeZoneSelect';
+export { ActorsPicker, GROUPS_PATH } from './components/ActorsPicker';
+export type { Actors } from './components/ActorsPicker';
 export type { TimeZoneSelectProps } from './components/TimeZoneSelect';
 export { listTimeZones, browserTimeZone, utcOffsetMinutes, formatUtcOffset } from './components/timeZones';
 export { usePermissionCatalog, resetPermissionCatalog, permissionCatalogPath } from './hooks/usePermissionCatalog';
