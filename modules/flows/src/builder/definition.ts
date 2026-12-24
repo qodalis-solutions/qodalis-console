@@ -1,5 +1,5 @@
 import type { SchemaFormVariable } from '@qodalis/console-kit';
-import type { FlowDefinition, FlowEdge, FlowLimits, FlowNode, FlowPolicy, FlowPosition, StepCatalogEntry } from '../types';
+import type { FlowActors, FlowDefinition, FlowEdge, FlowLimits, FlowNode, FlowPolicy, FlowPosition, StepCatalogEntry } from '../types';
 
 /** Pure editing of a flow definition (spec section 4). Every function returns a new definition and never mutates its input. */
 
@@ -104,11 +104,57 @@ export function portsOf(node: FlowNode, catalog: Catalog): string[] {
     const cases = Array.isArray(node.config.cases) ? (node.config.cases as unknown[]).filter((c): c is string => typeof c === 'string' && c !== '') : [];
     ports = [...new Set(cases)].map(c => `case:${c}`);
     ports.push('default');
+  } else if (node.type === 'human.task') {
+    // One port per outcome (default approve and reject), `timeout` when the task has a due time
+    ports = taskOutcomeNames(node);
+    if (typeof node.config.due === 'string' && node.config.due.trim() !== '') ports.push('timeout');
   } else {
     ports = entry ? [...entry.ports] : ['out'];
   }
   const noError = isTrigger(node, catalog) || node.type === 'control.end' || node.type === 'control.fail';
   return noError ? ports : [...ports.filter(p => p !== 'error'), 'error'];
+}
+
+export const DEFAULT_OUTCOMES = [{ name: 'approve', title: 'Approve' }, { name: 'reject', title: 'Reject', style: 'danger' }];
+
+/** The outcomes of a task step as written (the default pair when it has none). */
+export function taskOutcomes(node: FlowNode): { name: string; title?: string; style?: string }[] {
+  const list = node.config?.outcomes;
+  if (!Array.isArray(list)) return DEFAULT_OUTCOMES.map(o => ({ ...o }));
+  return list.filter((o): o is { name: string } => !!o && typeof o === 'object' && typeof (o as { name?: unknown }).name === 'string') as { name: string; title?: string; style?: string }[];
+}
+const taskOutcomeNames = (node: FlowNode) => [...new Set(taskOutcomes(node).map(o => o.name).filter(Boolean))];
+
+/** Why an outcome name is refused: letters, digits and `_` starting with a letter; not taken; not `timeout` or `error`. */
+export function checkOutcomeName(name: string, others: string[]): 'invalid' | 'reserved' | 'taken' | null {
+  if (!/^[a-z][a-zA-Z0-9_]{0,39}$/.test(name)) return 'invalid';
+  if (name === 'timeout' || name === 'error') return 'reserved';
+  return others.includes(name) ? 'taken' : null;
+}
+
+/** Sets a task step's outcomes: an outcome renamed keeps its edge, one removed drops it. */
+export function setOutcomes(def: FlowDefinition, id: string, outcomes: { name: string; title?: string; style?: string }[], catalog: Catalog): FlowDefinition {
+  const node = def.nodes.find(n => n.id === id);
+  if (!node) return def;
+  const before = taskOutcomes(node).map(o => o.name);
+  const edges = def.edges.flatMap(e => {
+    if (e.from !== id || !before.includes(e.port)) return [e];
+    const at = before.indexOf(e.port);
+    if (at >= outcomes.length || outcomes[at].name === '') return [];
+    return [{ ...e, port: outcomes[at].name }];
+  });
+  const clean = outcomes.map(o => ({ name: o.name, ...(o.title ? { title: o.title } : {}), ...(o.style && o.style !== 'default' ? { style: o.style } : {}) }));
+  return pruneEdges(updateConfig({ ...def, edges }, id, { ...node.config, outcomes: clean }, catalog), catalog);
+}
+
+/** A node's lane (empty removes it). */
+export function setLane(def: FlowDefinition, id: string, lane: string): FlowDefinition {
+  return { ...def, nodes: def.nodes.map(n => {
+    if (n.id !== id) return n;
+    const { lane: _old, ...rest } = n;
+    void _old;
+    return lane.trim() ? { ...rest, lane } : rest;
+  }) };
 }
 
 export function canConnect(def: FlowDefinition, from: string, port: string, to: string, catalog: Catalog): boolean {
@@ -188,11 +234,13 @@ export function setCases(def: FlowDefinition, id: string, cases: string[], catal
 }
 
 /** The flow's own settings: variables, permissions and limits (empty ones are left out). */
-export function setFlowSettings(def: FlowDefinition, patch: { variables?: Record<string, unknown>; permissions?: string[]; limits?: FlowLimits }): FlowDefinition {
-  const next: FlowDefinition = { ...def, ...patch };
+export function setFlowSettings(def: FlowDefinition, patch: { variables?: Record<string, unknown>; permissions?: string[]; limits?: FlowLimits; runners?: FlowActors | null }): FlowDefinition {
+  const { runners, ...rest } = patch;
+  const next: FlowDefinition = { ...def, ...rest, ...(runners ? { runners } : {}) };
   if (patch.variables !== undefined && Object.keys(patch.variables).length === 0) delete next.variables;
   if (patch.permissions !== undefined && patch.permissions.length === 0) delete next.permissions;
   if (patch.limits !== undefined && Object.keys(patch.limits).length === 0) delete next.limits;
+  if ('runners' in patch && (!runners || Object.keys(runners).length === 0)) delete next.runners;
   return next;
 }
 

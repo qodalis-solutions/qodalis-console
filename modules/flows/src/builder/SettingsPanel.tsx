@@ -1,15 +1,16 @@
 import { useMemo, useState } from 'react';
-import { PermissionMultiSelect, SchemaForm, Select, validateAgainstSchema, type FormError, type JsonSchemaSubset } from '@qodalis/console-kit';
+import { ActorsPicker, PermissionMultiSelect, SchemaForm, Select, validateAgainstSchema, type FormError, type JsonSchemaSubset } from '@qodalis/console-kit';
 import { useI18n } from '../i18n';
 import { registerJobChoices } from '../jobChoices';
 import type { FlowDefinition, FlowLimits, FlowNode, FlowPolicy, StepCatalogEntry } from '../types';
 import { BUTTON, INPUT } from '../ui';
 import {
-  TRIGGER_ID, availableVariables, checkNodeId, connect, disconnect, edgeFrom, isTrigger, portsOf, removeNode, renameNode, setCases, setFlowSettings, setName, updateConfig, updatePolicy,
+  TRIGGER_ID, availableVariables, checkNodeId, connect, disconnect, edgeFrom, isTrigger, portsOf, removeNode, renameNode, setCases, setFlowSettings, setLane, setName, updateConfig, updatePolicy,
   type Catalog,
 } from './definition';
 import type { BuilderIssue } from './issues';
 import { JobParamsField, ManualTriggerParams } from './ParamsBlocks';
+import TaskSettings, { TASK_OWN_KEYS } from './TaskSettings';
 import { POLICY_SCHEMA } from './issues';
 
 registerJobChoices();
@@ -114,6 +115,10 @@ function NodeSettings({ def, node, catalog, entry, savedIds, readOnly, issues, o
       void _a; void _b;
       return { ...s, properties: left };
     }
+    if (node.type === 'human.task') {
+      const left = Object.fromEntries(Object.entries(s.properties ?? {}).filter(([k]) => !(TASK_OWN_KEYS as readonly string[]).includes(k)));
+      return { ...s, properties: left, required: (s.required ?? []).filter(k => !(TASK_OWN_KEYS as readonly string[]).includes(k)) };
+    }
     if (!isSwitch) return s;
     const { cases: _cases, ...rest } = s.properties ?? {};
     void _cases;
@@ -154,6 +159,11 @@ function NodeSettings({ def, node, catalog, entry, savedIds, readOnly, issues, o
         <Field id={nameId} label={t('flows.builder.nodeName')}>
           <input id={nameId} type="text" value={node.name ?? ''} disabled={readOnly} placeholder={node.id} className={INPUT} onChange={e => onDef(setName(def, node.id, e.target.value), `name:${node.id}`)} />
         </Field>
+        {!trigger && (
+          <Field id={`node-lane-${node.id}`} label={t('flows.builder.lane')} hint={t('flows.builder.laneHint')}>
+            <input id={`node-lane-${node.id}`} type="text" value={node.lane ?? ''} disabled={readOnly} className={INPUT} onChange={e => onDef(setLane(def, node.id, e.target.value), `lane:${node.id}`)} />
+          </Field>
+        )}
         <Field id={idId} label={t('flows.builder.nodeId')} hint={lockedId ? (trigger ? undefined : t('flows.builder.nodeIdLocked')) : t('flows.builder.nodeIdHint')} error={!lockedId && idProblem ? t(`flows.builder.nodeIdProblem.${idProblem}`) : null}>
           <input
             id={idId}
@@ -195,6 +205,7 @@ function NodeSettings({ def, node, catalog, entry, savedIds, readOnly, issues, o
             onChange={params => { const { params: _p, ...rest } = node.config ?? {}; void _p; onDef(updateConfig(def, node.id, params ? { ...rest, params } : rest, catalog), `config:${node.id}`); }}
           />
         )}
+        {node.type === 'human.task' && <TaskSettings def={def} node={node} catalog={catalog} readOnly={readOnly} onDef={onDef} />}
         {node.type.startsWith('custom.') && onEditAction && (
           <button type="button" className="text-xs text-primary hover:underline" onClick={() => onEditAction(node.type.slice('custom.'.length))}>{t('flows.builder.editAction')}</button>
         )}
@@ -298,6 +309,10 @@ function FlowSettings({ def, title, description, readOnly, onDef, onMeta }: {
           value={def.permissions ?? []}
           onChange={permissions => onDef(setFlowSettings(def, { permissions }))}
         />
+      </Section>
+      <Section title={t('flows.builder.section.runners')}>
+        <p className="text-xs text-subtle">{t('flows.builder.runnersHint')}</p>
+        <ActorsPicker label={t('flows.builder.section.runners')} value={def.runners} disabled={readOnly} onChange={runners => onDef(setFlowSettings(def, { runners: runners ?? null }), 'runners')} />
       </Section>
       <Section title={t('flows.builder.section.limits')}>
         <SchemaForm

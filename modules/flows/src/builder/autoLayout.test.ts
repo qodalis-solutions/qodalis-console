@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import type { FlowDefinition, FlowEdge, FlowNode } from '../types';
-import { NODE_HEIGHT, NODE_WIDTH, autoLayout, ensurePositions, tidy } from './autoLayout';
+import { NODE_HEIGHT, NODE_WIDTH, autoLayout, ensurePositions, groupByLane, tidy } from './autoLayout';
+import { laneBands } from './LaneBand';
 
 const node = (id: string, extra: Partial<FlowNode> = {}): FlowNode => ({ id, type: id === 'trigger' ? 'trigger.manual' : 'action.command', config: {}, ...extra });
 const edge = (from: string, to: string, port = 'out', id = `${from}-${to}-${port}`): FlowEdge => ({ id, from, to, port });
@@ -121,5 +122,37 @@ describe('tidy', () => {
     const next = tidy(d);
     expect(next.nodes[0].position).not.toEqual(next.nodes[1].position);
     expect(next.nodes[1].position!.y).toBeGreaterThan(next.nodes[0].position!.y);
+  });
+});
+
+describe('lanes', () => {
+  const laned = (): FlowDefinition => ({
+    schema: 1,
+    nodes: [node('trigger'), node('a', { lane: 'Sales' }), node('b', { lane: 'Finance' }), node('c', { lane: 'Sales' }), node('d', { lane: 'Finance' })],
+    edges: [edge('trigger', 'a'), edge('trigger', 'b'), edge('a', 'c'), edge('b', 'd')],
+  });
+
+  it('leaves a layout without lanes alone', () => {
+    const plain = def(['trigger', 'a', 'b'], [edge('trigger', 'a'), edge('trigger', 'b')]);
+    const layout = autoLayout(plain);
+    expect(groupByLane(plain, layout)).toBe(layout);
+  });
+
+  it('Tidy up gives each lane its own columns: the bands of two lanes do not overlap', () => {
+    const tidied = tidy(laned());
+    const bands = laneBands(tidied);
+    expect(bands.map(b => b.lane).sort()).toEqual(['Finance', 'Sales']);
+    const [one, two] = bands;
+    const apart = one.x + one.width <= two.x || two.x + two.width <= one.x;
+    expect(apart).toBe(true);
+    expect(overlaps(Object.fromEntries(tidied.nodes.map(n => [n.id, n.position!])))).toEqual([]);
+  });
+
+  it('a band wraps the positions the steps have now', () => {
+    const d = { ...laned(), nodes: laned().nodes.map(n => ({ ...n, position: { x: n.id === 'a' ? 100 : 400, y: n.id === 'c' ? 300 : 0 } })) };
+    const sales = laneBands(d).find(b => b.lane === 'Sales')!;
+    expect(sales.x).toBeLessThan(100);
+    expect(sales.x + sales.width).toBeGreaterThan(400 + NODE_WIDTH);
+    expect(sales.y + sales.height).toBeGreaterThan(300 + NODE_HEIGHT);
   });
 });

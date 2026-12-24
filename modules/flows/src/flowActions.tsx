@@ -9,7 +9,7 @@ import type { FlowListItem } from './types';
 import { downloadText } from './ui';
 
 /** What the actions need of a flow (a list item, or the detail). */
-export type ActionFlow = Pick<FlowListItem, 'id' | 'name' | 'title' | 'enabled' | 'publishedVersion' | 'hasDraftChanges' | 'origin' | 'missing'>;
+export type ActionFlow = Pick<FlowListItem, 'id' | 'name' | 'title' | 'enabled' | 'publishedVersion' | 'hasDraftChanges' | 'origin' | 'missing' | 'canRun'>;
 
 export interface FlowActionsOptions {
   can: Abilities;
@@ -102,7 +102,8 @@ export function useFlowActions({ can, open, refresh, afterDelete, afterDuplicate
     if (edit && can.edit) {
       items.push({ key: 'edit', label: t('flows.action.edit'), ariaLabel: `${t('flows.action.edit')}: ${flow.name}`, onClick: e => { e.stopPropagation(); open(`/${encodeURIComponent(flow.id)}/edit`); } });
     }
-    if (can.run) {
+    // `canRun` is the server's answer for this person (the flow's runners); an older server does not send it
+    if (can.run && flow.canRun !== false) {
       // A flow never published can still be run as its draft by someone who may edit
       const runnable = published || can.edit;
       items.push({
