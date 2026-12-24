@@ -229,6 +229,53 @@ function AddSource({ onClose }: { onClose: () => void }) {
 - A form that is not in a dialog: `<form id={form.formId} onSubmit={form.handleSubmit(save)} noValidate>` and a
   `SubmitButton` anywhere (it uses the `form` attribute).
 
+## Forms from a schema
+
+`SchemaForm` draws the settings a JSON schema describes, and `validateAgainstSchema` checks them. They keep no state: the
+host holds the value (in `useForm`, so Save stays disabled while it is invalid). Use them inside an extension: the
+event-type and permission fields ask the server.
+
+```tsx
+import { SchemaForm, SubmitButton, custom, useForm, validateAgainstSchema, type JsonSchemaSubset } from '@qodalis/console-kit';
+
+function StepSettings({ schema, onSave }: { schema: JsonSchemaSubset; onSave: (config: Record<string, unknown>) => Promise<void> }) {
+  const form = useForm({
+    initial: { config: {} as Record<string, unknown> },
+    // the first problem of the schema is the field's error, so `form.valid` (and SubmitButton) follow the schema
+    rules: { config: custom<Record<string, unknown>>(config => Object.values(validateAgainstSchema(schema, config))[0]) },
+  });
+  return (
+    <form id={form.formId} onSubmit={form.handleSubmit(v => onSave(v.config))} noValidate>
+      <SchemaForm
+        schema={schema}
+        value={form.values.config}
+        onChange={config => form.setValue('config', config)}
+        errors={validateAgainstSchema(schema, form.values.config)}
+        variables={[{ path: 'trigger.data.id' }, { path: 'steps.fetch.output.status' }]}
+      />
+      <SubmitButton form={form}>Save</SubmitButton>
+    </form>
+  );
+}
+```
+
+- **The schema** is the subset of `JsonSchemaSubset`: `type: 'object'` with `properties` of type `string`, `number`,
+  `integer`, `boolean`, `array` (items `string`, or numbers) and `object`; the keywords `enum`, `required`, `default`,
+  `title`, `description`, `minimum`, `maximum`; and for strings `format`: `template` (the default), `expression`,
+  `multiline`, `cron`, `duration`, `command`, `event-type`, `time-zone`, `permission`, `json`. Anything else is drawn as a JSON
+  textarea.
+- **Fields**: text input, select (enum), number input, checkbox, string list, key-value editor (an object whose values
+  are all strings; switch to JSON by hand) or JSON textarea, textarea (`multiline`), `cron` and `duration` with their format
+  as a hint, `event-type` (a select of `GET /api/v1/qcli/events/catalog?size=100`, a text input when that fails or is
+  empty, and a value that is not listed, such as `ns:*`, can always be typed), `permission` (`PermissionSelect`).
+  Labels come from `title` (else the key), help from `description`, `*` from `required`, the placeholder from `default`.
+- **`variables`** (`{ path, label?, type? }[]`): expression and template fields get a "Variables" menu that inserts the
+  path at the cursor, bare in an expression and as `{{ path }}` in a template.
+- **`errors`** (property name to message) are shown under the fields, from `validateAgainstSchema` or from the server.
+- **`validateAgainstSchema(schema, value)`** reports missing required values (`Required`), wrong types, values outside
+  `enum`, `minimum` and `maximum`, and bad cron, duration, time zone and JSON. It does not check expression or template
+  syntax: the server does. Its messages are English text, not kit message keys; `custom()` takes them as they are.
+
 ## Tests
 
 `@qodalis/console-kit/testing` mounts a page with a fake context whose `fetch` answers from a function
