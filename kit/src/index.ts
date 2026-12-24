@@ -150,6 +150,8 @@ export type { PopoverPosition } from './components/overlay';
 export { focusableIn, trapFocusTarget, SWIPE_CLOSE_DISTANCE, isSwipeLeft } from './components/drawerGestures';
 
 // SQL editor (CodeMirror, loaded on demand) and its dialect helpers
+export { SchemaCodeEditor } from './components/code/LazySchemaCodeEditor';
+export type { SchemaCodeEditorProps, SchemaCodeEditorError } from './components/code/SchemaCodeEditor';
 export { SqlEditor } from './components/sql/LazySqlEditor';
 export { CodeEditor } from './components/code/LazyCodeEditor';
 export type { CodeEditorProps, CodeEditorCompletion, CodeEditorHandle, CodeEditorLanguage } from './components/code/CodeEditor';
