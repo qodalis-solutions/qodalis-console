@@ -42,7 +42,7 @@ afterEach(() => {
   vi.restoreAllMocks();
 });
 
-const BIG = flow('big-orders', { title: 'Tell sales about big orders' });
+const BIG = flow('big-orders', { title: 'Tell sales about big orders', hasDraftChanges: true });
 
 async function open(path = '/id-big-orders/edit', options: Options = {}, permissions = ['*']) {
   const server = flowsServer({ flows: [BIG, ...FLOWS.filter(f => f.name !== 'big-orders')], ...options });
@@ -514,6 +514,31 @@ describe('validate', () => {
     expect(node('tell').getAttribute('data-issues')).toBe('1');
     fireEvent.click(screen.getByRole('button', { name: 'Show 1 problems' }));
     expect(within(screen.getByRole('region', { name: 'Problems' })).getByText('command is required')).toBeTruthy();
+  });
+});
+
+describe('publish when there is nothing to publish', () => {
+  it('is off while the draft equals the published version, and on again after an edit', async () => {
+    await open('/id-big-orders/edit', { details: { 'id-big-orders': detailOf(BIG, { hasDraftChanges: false }) } });
+    await loaded();
+    expect(button('Publish').disabled).toBe(true);
+    expect(button('Publish').title).toMatch(/nothing new to publish/);
+    await editCommand();
+    expect(button('Publish').disabled).toBe(false);
+  });
+
+  it('says so, without a dialog, when saving leaves the draft equal to the published version', async () => {
+    const s = await open('/id-big-orders/edit', {
+      details: { 'id-big-orders': detailOf(BIG, { hasDraftChanges: false }) },
+      onPut: (id, body) => json({ ...detailOf(BIG, { hasDraftChanges: false }), definition: body.definition, draftRevision: 4 }),
+    });
+    await loaded();
+    await editCommand();
+    fireEvent.click(button('Publish'));
+    await waitFor(() => expect(calls(s, 'PUT')).toHaveLength(1));
+    await waitFor(() => expect(fake.state.notices.some(n => /nothing new to publish/.test(n.message))).toBe(true));
+    expect(screen.queryByRole('dialog')).toBeNull();
+    expect(calls(s, 'POST', '/publish')).toHaveLength(0);
   });
 });
 

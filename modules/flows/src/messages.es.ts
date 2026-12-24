@@ -427,6 +427,7 @@ const es = {
   'step.trigger.schedule.h.cron': '5 campos: minuto hora día-del-mes mes día-de-la-semana',
   'step.trigger.schedule.f.timeZone': 'Zona horaria',
   'step.trigger.schedule.h.timeZone': 'Una zona horaria IANA, UTC por defecto',
+  'versions.metaNote': 'El título y la descripción de un flujo no tienen versiones: se muestran como están ahora.',
 };
 
 export default es;

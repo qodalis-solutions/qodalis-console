@@ -427,6 +427,7 @@ const fr = {
   'step.trigger.schedule.h.cron': '5 champs : minute heure jour-du-mois mois jour-de-la-semaine',
   'step.trigger.schedule.f.timeZone': 'Fuseau horaire',
   'step.trigger.schedule.h.timeZone': 'Un fuseau horaire IANA, UTC par défaut',
+  'versions.metaNote': 'Le titre et la description d’un flux ne sont pas versionnés : ils s’affichent tels qu’ils sont maintenant.',
 };
 
 export default fr;

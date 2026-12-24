@@ -240,7 +240,7 @@ export function flowsServer(options: Options = {}) {
       if (!detail) return json({ error: 'not_found', message: 'No such flow' }, 404);
       if (method === 'GET') return json(detail);
       if (options.onPut) return options.onPut(id, body!);
-      return json({ ...detail, title: body?.title, description: body?.description, definition: body?.definition, draftRevision: (body?.expectedRevision ?? 0) + 1 });
+      return json({ ...detail, title: body?.title, description: body?.description, definition: body?.definition, hasDraftChanges: true, draftRevision: (body?.expectedRevision ?? 0) + 1 });
     }
     const action = /^\/([^/]+)\/(publish|validate)$/.exec(route);
     if (action && method === 'POST') {

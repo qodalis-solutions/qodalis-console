@@ -427,6 +427,7 @@ const pt = {
   'step.trigger.schedule.h.cron': '5 campos: minuto hora dia-do-mês mês dia-da-semana',
   'step.trigger.schedule.f.timeZone': 'Fuso horário',
   'step.trigger.schedule.h.timeZone': 'Um fuso horário IANA, UTC por omissão',
+  'versions.metaNote': 'O título e a descrição de um fluxo não têm versões: aparecem como estão agora.',
 };
 
 export default pt;

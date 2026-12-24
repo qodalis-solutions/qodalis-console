@@ -427,6 +427,7 @@ const zh = {
   'step.trigger.schedule.h.cron': '5 个字段：分 时 日 月 星期',
   'step.trigger.schedule.f.timeZone': '时区',
   'step.trigger.schedule.h.timeZone': 'IANA 时区，默认为 UTC',
+  'versions.metaNote': '流程的标题和描述不做版本管理：此处显示的是当前的内容。',
 };
 
 export default zh;

@@ -427,6 +427,7 @@ const ro = {
   'step.trigger.schedule.h.cron': '5 câmpuri: minut oră zi-a-lunii lună zi-a-săptămânii',
   'step.trigger.schedule.f.timeZone': 'Fus orar',
   'step.trigger.schedule.h.timeZone': 'Un fus orar IANA, implicit UTC',
+  'versions.metaNote': 'Titlul și descrierea unui flux nu sunt versionate: apar așa cum sunt acum.',
 };
 
 export default ro;
