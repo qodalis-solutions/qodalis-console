@@ -94,7 +94,8 @@ function checkValue(prop: JsonSchemaSubset, value: unknown): FormError | null {
       return typeof value === 'boolean' ? null : { key: 'schemaBoolean' };
     case 'list': {
       if (!Array.isArray(value)) return { key: 'schemaList' };
-      if (prop.items?.type === 'string') return value.every(v => typeof v === 'string') ? null : { key: 'schemaItemsText' };
+      // A number in a list of text stays as written (an expected status of 200 beside "2xx")
+      if (prop.items?.type === 'string') return value.every(v => typeof v === 'string' || (typeof v === 'number' && Number.isFinite(v))) ? null : { key: 'schemaItemsText' };
       return value.every(v => typeof v === 'number' && Number.isFinite(v)) ? null : { key: 'schemaItemsNumber' };
     }
     case 'map':

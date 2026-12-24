@@ -102,6 +102,19 @@ describe('SchemaForm: one control per field kind', () => {
     expect(screen.getByRole('button', { name: 'Add plain' })).toBeTruthy();
   });
 
+  it('a list of text accepts numbers, keeps them numbers until touched, and typed values stay text', async () => {
+    const schema = object({ codes: { type: 'array', items: { type: 'string' }, title: 'Codes' } });
+    expect(validateAgainstSchema(schema, { codes: [200, '2xx'] })).toEqual({});
+    expect(validateAgainstSchema(schema, { codes: [true] })).toEqual({ codes: { key: 'schemaItemsText' } });
+    expect(validateAgainstSchema(schema, { codes: [{ a: 1 }] })).toEqual({ codes: { key: 'schemaItemsText' } });
+    await mount(schema, { initial: { codes: [200, '2xx'] } });
+    expect((screen.getByLabelText('codes 1') as HTMLInputElement).value).toBe('200');
+    type(screen.getByLabelText('codes 2'), '3xx');
+    expect(value()).toEqual({ codes: [200, '3xx'] });
+    type(screen.getByLabelText('codes 1'), '204');
+    expect(value()).toEqual({ codes: ['204', '3xx'] });
+  });
+
   it('a list of integers keeps numbers', async () => {
     await mount(object({ expectStatus: { type: 'array', items: { type: 'integer' } } }));
     fireEvent.click(screen.getByRole('button', { name: 'Add expectStatus' }));
