@@ -76,7 +76,7 @@ export default function ListPage({ params, go, can, open }: { params: URLSearchP
                 header: t('flows.col.name'),
                 render: f => (
                   <div className="min-w-0">
-                    <ExtensionLink to={`/${encodeURIComponent(f.id)}`} onClick={e => e.stopPropagation()} className="font-mono text-sm font-medium text-heading hover:underline">{f.name}</ExtensionLink>
+                    <ExtensionLink to={`/${encodeURIComponent(f.id)}`} onClick={e => e.stopPropagation()} className="font-mono text-sm font-medium text-heading hover:underline whitespace-nowrap">{f.name}</ExtensionLink>
                     <MobileMeta>
                       <StateBadge flow={f} />
                       <TriggerCell flow={f} />
@@ -95,9 +95,9 @@ export default function ListPage({ params, go, can, open }: { params: URLSearchP
                   </div>
                 ),
               },
-              { key: 'trigger', header: t('flows.col.trigger'), className: 'hidden md:table-cell', render: f => <TriggerCell flow={f} /> },
-              { key: 'state', header: t('flows.col.state'), className: 'hidden sm:table-cell', render: f => <StateBadge flow={f} /> },
-              { key: 'origin', header: t('flows.col.origin'), className: 'hidden lg:table-cell', render: f => <OriginBadge flow={f} /> },
+              { key: 'trigger', header: t('flows.col.trigger'), className: 'hidden md:table-cell whitespace-nowrap', render: f => <TriggerCell flow={f} /> },
+              { key: 'state', header: t('flows.col.state'), className: 'hidden sm:table-cell whitespace-nowrap', render: f => <StateBadge flow={f} /> },
+              { key: 'origin', header: t('flows.col.origin'), className: 'hidden lg:table-cell whitespace-nowrap', render: f => <OriginBadge flow={f} /> },
               { key: 'lastRun', header: t('flows.col.lastRun'), className: 'hidden md:table-cell', render: f => <LastRun flow={f} /> },
               { key: 'actions', header: '', className: 'w-px whitespace-nowrap', render: f => <div onClick={e => e.stopPropagation()}>{rowActions(f)}</div> },
             ]}

@@ -417,11 +417,11 @@ function Editor({ flow, steps, can, go, onReload }: { flow: FlowDetail; steps: i
       {view === 'code' ? (
         <CodeView flow={flow} draft={draft} readOnly={readOnly} onApply={onApplyCode} onStatus={setCodeStatus} registerApply={registerApply} />
       ) : (
-        <div className="grid gap-3 lg:flex-1 lg:min-h-0 lg:grid-cols-[13rem_minmax(0,1fr)_22rem] lg:grid-rows-[minmax(0,1fr)]">
+        <div className={`grid gap-3 lg:flex-1 lg:min-h-0 ${readOnly ? 'lg:grid-cols-[minmax(0,1fr)_22rem]' : 'lg:grid-cols-[13rem_minmax(0,1fr)_22rem]'} lg:grid-rows-[minmax(0,1fr)]`}>
           {!readOnly && (
             <Palette catalog={steps} triggerType={trigger?.type} readOnly={readOnly} onAdd={addFromPalette} onChangeTrigger={type => edit(d => changeTrigger(d, type, catalog))} />
           )}
-          <div className={`min-w-0 order-1 lg:order-none lg:min-h-0 ${readOnly ? 'lg:col-start-1' : ''}`}>
+          <div className="min-w-0 order-1 lg:order-none lg:min-h-0">
             <Suspense fallback={<SkeletonText lines={6} label={t('flows.loading')} />}>
               <Canvas
                 definition={def}
