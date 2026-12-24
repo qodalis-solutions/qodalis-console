@@ -3,6 +3,7 @@ import { createUser, setPassword, updateUser, type Group, type User } from './ap
 import { useI18n } from './i18n';
 import { nameRules } from './nameRule';
 import { INPUT, LABEL } from './ui';
+import LinkedAccounts from './LinkedAccounts';
 
 interface Props {
   /** The user to edit, or `new` to create one (the page mounts the dialog while open, keyed by it). */
@@ -95,6 +96,7 @@ export default function UserModal({ target, groups, passwords, onClose, onSaved 
           )}
         </div>
       )}
+      {existing && <LinkedAccounts user={existing} />}
     </FormDialog>
   );
 }
