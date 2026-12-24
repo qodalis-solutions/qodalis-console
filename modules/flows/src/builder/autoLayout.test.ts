@@ -1,7 +1,9 @@
 import { describe, expect, it } from 'vitest';
 import type { FlowDefinition, FlowEdge, FlowNode } from '../types';
-import { NODE_HEIGHT, NODE_WIDTH, autoLayout, ensurePositions, groupByLane, tidy } from './autoLayout';
-import { laneBands } from './LaneBand';
+import { NODE_HEIGHT, NODE_WIDTH, autoLayout, ensurePositions, tidy } from './autoLayout';
+import { moveNode } from './definition';
+import { routeEdge, roundedPath } from './edgeRoute';
+import { HEADER, effectiveLanes, laneBands } from './LaneBand';
 
 const node = (id: string, extra: Partial<FlowNode> = {}): FlowNode => ({ id, type: id === 'trigger' ? 'trigger.manual' : 'action.command', config: {}, ...extra });
 const edge = (from: string, to: string, port = 'out', id = `${from}-${to}-${port}`): FlowEdge => ({ id, from, to, port });
@@ -132,10 +134,22 @@ describe('lanes', () => {
     edges: [edge('trigger', 'a'), edge('trigger', 'b'), edge('a', 'c'), edge('b', 'd')],
   });
 
-  it('leaves a layout without lanes alone', () => {
-    const plain = def(['trigger', 'a', 'b'], [edge('trigger', 'a'), edge('trigger', 'b')]);
-    const layout = autoLayout(plain);
-    expect(groupByLane(plain, layout)).toBe(layout);
+  /** The order-fulfilment shape: three lanes, a loop, a branch with a wait, error edges to one handler. */
+  const big = (): FlowDefinition => {
+    const lane = (id: string, l?: string) => node(id, l ? { lane: l } : {});
+    return {
+      schema: 1,
+      nodes: [lane('trigger'), lane('has_lines', 'System'), lane('each_line', 'System'), lane('add_line', 'System'), lane('over_limit', 'System'), lane('review', 'Finance'), lane('escalate', 'Finance'),
+        lane('pack', 'Warehouse'), lane('tell', 'System'), lane('rejected', 'Finance'), lane('alert', 'System'), lane('shipped'), lane('refused'), lane('abandoned'), lane('failed')],
+      edges: [edge('trigger', 'has_lines'), edge('has_lines', 'each_line'), edge('has_lines', 'alert', 'error'), edge('each_line', 'add_line', 'each'), edge('each_line', 'over_limit', 'done'), edge('add_line', 'each_line'),
+        edge('over_limit', 'review', 'case:true'), edge('over_limit', 'pack', 'default'), edge('review', 'pack', 'approve'), edge('review', 'rejected', 'reject'), edge('review', 'escalate', 'timeout'),
+        edge('escalate', 'pack', 'approve'), edge('escalate', 'rejected', 'reject'), edge('escalate', 'abandoned', 'timeout'), edge('pack', 'tell'), edge('pack', 'alert', 'error'), edge('tell', 'shipped'),
+        edge('tell', 'alert', 'error'), edge('rejected', 'refused'), edge('alert', 'failed')],
+    };
+  };
+
+  it('keeps a layout without lanes free of bands', () => {
+    expect(laneBands(tidy(def(['trigger', 'a', 'b'], [edge('trigger', 'a'), edge('trigger', 'b')])))).toEqual([]);
   });
 
   it('Tidy up gives each lane its own columns: the bands of two lanes do not overlap', () => {
@@ -143,16 +157,84 @@ describe('lanes', () => {
     const bands = laneBands(tidied);
     expect(bands.map(b => b.lane).sort()).toEqual(['Finance', 'Sales']);
     const [one, two] = bands;
-    const apart = one.x + one.width <= two.x || two.x + two.width <= one.x;
-    expect(apart).toBe(true);
+    expect(one.x + one.width <= two.x || two.x + two.width <= one.x).toBe(true);
     expect(overlaps(Object.fromEntries(tidied.nodes.map(n => [n.id, n.position!])))).toEqual([]);
   });
 
+  it('orders the lanes by their first appearance', () => {
+    const bands = laneBands(tidy(big()));
+    expect(bands.map(b => b.lane)).toEqual(['System', 'Finance', 'Warehouse']);
+  });
+
+  it('draws bands that never overlap, every card inside its band, none overlapping another', () => {
+    for (const d of [tidy(big()), tidy(laned())]) {
+      const bands = laneBands(d);
+      for (let i = 0; i < bands.length; i++) for (let j = i + 1; j < bands.length; j++) expect(bands[i].x + bands[i].width <= bands[j].x || bands[j].x + bands[j].width <= bands[i].x, `${bands[i].lane}/${bands[j].lane}`).toBe(true);
+      const lanes = effectiveLanes(d);
+      for (const n of d.nodes) {
+        const band = bands.find(b => b.lane === lanes.get(n.id))!;
+        expect(band, n.id).toBeDefined();
+        expect(n.position!.x, n.id).toBeGreaterThanOrEqual(band.x);
+        expect(n.position!.x + NODE_WIDTH, n.id).toBeLessThanOrEqual(band.x + band.width);
+        expect(n.position!.y, n.id).toBeGreaterThanOrEqual(band.y + HEADER);
+        expect(n.position!.y + NODE_HEIGHT, n.id).toBeLessThanOrEqual(band.y + band.height);
+      }
+      expect(overlaps(Object.fromEntries(d.nodes.map(n => [n.id, n.position!])))).toEqual([]);
+    }
+  });
+
+  it('keeps a card with a lane in that lane column, and the others with the card that leads to them', () => {
+    const d = tidy(big());
+    const lanes = effectiveLanes(d);
+    expect(lanes.get('pack')).toBe('Warehouse');
+    expect(lanes.get('shipped')).toBe('System');
+    expect(lanes.get('abandoned')).toBe('Finance');
+    expect(lanes.get('trigger')).toBe('System');
+  });
+
+  it('is deterministic and puts every edge forward except the loop back', () => {
+    expect(tidy(big())).toEqual(tidy(big()));
+    const d = tidy(big());
+    const y = Object.fromEntries(d.nodes.map(n => [n.id, n.position!.y]));
+    for (const e of d.edges) if (!(e.from === 'add_line' && e.to === 'each_line')) expect(y[e.to], `${e.from}->${e.to}`).toBeGreaterThan(y[e.from]);
+  });
+
+  it('a card dropped in another lane\'s band takes that lane', () => {
+    const d = tidy(laned());
+    const finance = laneBands(d).find(b => b.lane === 'Finance')!;
+    const moved = moveNode(d, 'a', { x: finance.x + 30, y: 400 });
+    expect(moved.nodes.find(n => n.id === 'a')!.lane).toBe('Finance');
+    const same = moveNode(d, 'a', { x: d.nodes.find(n => n.id === 'a')!.position!.x + 5, y: 400 });
+    expect(same.nodes.find(n => n.id === 'a')!.lane).toBe('Sales');
+  });
+
   it('a band wraps the positions the steps have now', () => {
-    const d = { ...laned(), nodes: laned().nodes.map(n => ({ ...n, position: { x: n.id === 'a' ? 100 : 400, y: n.id === 'c' ? 300 : 0 } })) };
+    const d = { ...laned(), nodes: laned().nodes.map(n => ({ ...n, position: { x: n.lane === 'Finance' ? 900 : n.id === 'c' ? 400 : 100, y: n.id === 'c' ? 300 : 0 } })) };
     const sales = laneBands(d).find(b => b.lane === 'Sales')!;
     expect(sales.x).toBeLessThan(100);
     expect(sales.x + sales.width).toBeGreaterThan(400 + NODE_WIDTH);
     expect(sales.y + sales.height).toBeGreaterThan(300 + NODE_HEIGHT);
+  });
+});
+
+describe('routeEdge', () => {
+  const rect = (x: number, y: number) => ({ x, y, width: NODE_WIDTH, height: NODE_HEIGHT });
+  it('goes straight down between two cards in a column', () => {
+    expect(routeEdge({ x: 110, y: 96 }, { x: 110, y: 300 }, [rect(0, 0), rect(0, 300)])).toEqual([{ x: 110, y: 96 }, { x: 110, y: 300 }]);
+  });
+  it('goes round a card that stands in the way, and every segment is horizontal or vertical', () => {
+    const rects = [rect(0, 0), rect(0, 192), rect(0, 384)];
+    const pts = routeEdge({ x: 110, y: 96 }, { x: 110, y: 384 }, rects);
+    expect(pts.length).toBeGreaterThan(2);
+    for (let i = 1; i < pts.length; i++) expect(pts[i].x === pts[i - 1].x || pts[i].y === pts[i - 1].y).toBe(true);
+    const middle = pts.filter(p => p.y > 96 + 18 && p.y < 384 - 18);
+    for (const p of middle) expect(p.x < 0 || p.x > NODE_WIDTH).toBe(true);
+  });
+  it('takes the return of a loop round the right of the cards', () => {
+    const pts = routeEdge({ x: 110, y: 400 }, { x: 110, y: 100 }, [rect(0, 0), rect(0, 192), rect(0, 304)], { backSide: 'right' });
+    expect(Math.max(...pts.map(p => p.x))).toBeGreaterThan(NODE_WIDTH);
+  });
+  it('rounds the corners', () => {
+    expect(roundedPath([{ x: 0, y: 0 }, { x: 0, y: 50 }, { x: 40, y: 50 }, { x: 40, y: 100 }])).toContain('Q');
   });
 });

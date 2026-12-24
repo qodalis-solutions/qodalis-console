@@ -11,6 +11,7 @@ import type { BuilderIssue } from './issues';
 import { STEP_DRAG_TYPE } from './dragType';
 import NodeCard, { type CardData } from './NodeCard';
 import LaneBand, { laneBands } from './LaneBand';
+import { cardRects, roundedPath, routeEdge, type Rect } from './edgeRoute';
 
 export interface CanvasProps {
   definition: FlowDefinition;
@@ -48,11 +49,16 @@ export function selfLoopPath(sourceX: number, sourceY: number, targetX: number, 
   return `M ${sourceX} ${sourceY} V ${out - r} Q ${sourceX} ${out} ${sourceX + r} ${out} H ${right - r} Q ${right} ${out} ${right} ${out - r} V ${above + r} Q ${right} ${above} ${right - r} ${above} H ${targetX + r} Q ${targetX} ${above} ${targetX} ${above + r} V ${targetY}`;
 }
 
-function PortEdge({ source, target, sourceX, sourceY, targetX, targetY, sourcePosition, targetPosition, markerEnd, style, label, selected }: EdgeProps) {
+function PortEdge({ source, target, sourceX, sourceY, targetX, targetY, sourcePosition, targetPosition, markerEnd, style, label, selected, data }: EdgeProps) {
   const own = useInternalNode(source);
   const loop = source === target;
   const right = own ? own.internals.positionAbsolute.x + (own.measured.width ?? NODE_WIDTH) + 28 : Math.max(sourceX, targetX) + NODE_WIDTH / 2 + 28;
-  const path = loop ? selfLoopPath(sourceX, sourceY, targetX, targetY, right) : getSmoothStepPath({ sourceX, sourceY, targetX, targetY, sourcePosition, targetPosition })[0];
+  const route = data as { rects?: Rect[]; lane?: number; error?: boolean } | undefined;
+  const path = loop
+    ? selfLoopPath(sourceX, sourceY, targetX, targetY, right)
+    : route?.rects
+      ? roundedPath(routeEdge({ x: sourceX, y: sourceY }, { x: targetX, y: targetY }, route.rects, { lane: route.lane, backSide: route.error ? 'left' : 'right' }))
+      : getSmoothStepPath({ sourceX, sourceY, targetX, targetY, sourcePosition, targetPosition })[0];
   return (
     <>
       <BaseEdge path={path} markerEnd={markerEnd} style={style} />
@@ -104,6 +110,13 @@ function toNodes(p: CanvasProps): Node[] {
 }
 
 function toEdges(def: FlowDefinition, readOnly: boolean, taken?: Set<string>): Edge[] {
+  const rects = cardRects(def);
+  const at = new Map(def.nodes.map(n => [n.id, n.position]));
+  // Edges leaving cards of one row take their own gap line, in the order of their targets' columns
+  const order = [...def.edges].filter(e => at.get(e.from) && at.get(e.to)).sort((a, b) => at.get(a.from)!.y - at.get(b.from)!.y || at.get(a.to)!.x - at.get(b.to)!.x || a.id.localeCompare(b.id));
+  const lanes = new Map<string, number>();
+  const seen = new Map<number, number>();
+  for (const e of order) { const row = at.get(e.from)!.y; const k = seen.get(row) ?? 0; seen.set(row, k + 1); lanes.set(e.id, k); }
   return def.edges.map(e => ({
     id: e.id,
     source: e.from,
@@ -112,6 +125,7 @@ function toEdges(def: FlowDefinition, readOnly: boolean, taken?: Set<string>): E
     targetHandle: 'in',
     label: e.port === 'out' ? undefined : portLabel(e.port),
     type: 'port',
+    data: { rects, lane: lanes.get(e.id) ?? 0, error: e.port === 'error' },
     markerEnd: { type: MarkerType.ArrowClosed },
     style: {
       ...(e.port === 'error' ? { stroke: 'var(--qcli-error)' } : {}),
