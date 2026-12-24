@@ -43,6 +43,41 @@ export function sampleDefinition(): FlowDefinition {
 
 export const detailOf = (f: FlowListItem, extra: Partial<FlowDetail> = {}): FlowDetail => ({ ...f, definition: sampleDefinition(), draftRevision: 3, issues: [], ...extra });
 
+/**
+ * A stand-in for the YAML reader (it does not parse YAML): reads `name:`, `title:` and `command:` lines, documents split by
+ * `---`, and answers canned errors for the words BAD (yaml_syntax at its line, column 3) and UNKNOWN (unknown_key `foo` at its line).
+ * NOLAYOUT leaves the `tell` node without a position, LAYOUT gives every node one.
+ */
+export function yamlResult(text: string): { flows: any[]; errors: any[] } {
+  const errors: any[] = [];
+  const flows: any[] = [];
+  let line = 1;
+  for (const doc of text.split(/^---\s*$/m)) {
+    const start = line;
+    line += doc.split('\n').length;
+    if (doc.trim() === '') continue;
+    const lineWith = (word: string) => start + Math.max(0, doc.split('\n').findIndex(l => l.includes(word)));
+    if (/BAD/.test(doc)) errors.push({ line: lineWith('BAD'), column: 3, code: 'yaml_syntax', message: 'did not find expected key' });
+    if (/UNKNOWN/.test(doc)) errors.push({ line: lineWith('UNKNOWN'), column: 1, code: 'unknown_key', field: 'foo', message: 'unknown key foo' });
+    const unquote = (v?: string) => v?.replace(/^"(.*)"$/, '$1');
+    const name = unquote(/^name:\s*(\S+)/m.exec(doc)?.[1]);
+    if (!name) errors.push({ line: start, column: 1, code: 'missing_field', field: 'name', message: 'name is required' });
+    if (!name) continue;
+    const definition = sampleDefinition();
+    definition.nodes[2].config = { command: /^command:\s*(.+)$/m.exec(doc)?.[1] ?? 'echo hi' };
+    if (/NOLAYOUT/.test(doc)) delete definition.nodes[2].position;
+    if (/LAYOUT/.test(doc) && !/NOLAYOUT/.test(doc)) definition.nodes.forEach((n, i) => (n.position = { x: 40 + i, y: 40 * i }));
+    const title = unquote(/^title:\s*(.+)$/m.exec(doc)?.[1]);
+    const description = /^description:\s*(.+)$/m.exec(doc)?.[1];
+    flows.push({ name, title: title ?? name, ...(description ? { description } : {}), definition, line: start, issues: [] });
+  }
+  return { flows, errors: errors.length > 0 ? errors : [] };
+}
+
+/** The text the stand-in writer makes of a definition. */
+export const yamlOf = (name: string, title: string | undefined, definition: FlowDefinition) =>
+  `name: ${name}\n${title ? `title: ${title}\n` : ''}command: ${(definition.nodes.find(n => n.id === 'tell')?.config as { command?: string } | undefined)?.command ?? ''}\n`;
+
 export function pageOf<T>(items: T[], query: URLSearchParams) {
   const size = Number(query.get('size') ?? 20);
   const page = Number(query.get('page') ?? 1);
@@ -73,6 +108,12 @@ export interface Options {
   run?: Response;
   /** `GET /` (e.g. a 500). */
   list?: Response;
+  /** `GET /schema` (default: `{ type: 'object' }`). */
+  schema?: Record<string, unknown>;
+  /** `POST /yaml/check`: answers instead of `yamlResult` (and can wait; it gets the request's abort signal). */
+  onCheck?: (yaml: string, signal?: AbortSignal | null) => Response | Promise<Response> | undefined;
+  /** `POST /import` (default: creates every flow of the text with `yamlResult`). */
+  onImport?: (body: Record<string, any>) => Response;
 }
 
 /** An in-memory flows plugin (the routes the list uses); the calls it got are in `calls`. */
@@ -102,7 +143,18 @@ export function flowsServer(options: Options = {}) {
       flows.push(created);
       return json(created, 201);
     }
-    if (route === '/yaml' && method === 'POST') return json({ yaml: `name: ${flows.find(f => f.id === body?.ids?.[0])?.name}\nsteps: []\n` });
+    if (route === '/schema') return json(options.schema ?? { type: 'object' });
+    if (route === '/yaml/check' && method === 'POST') return options.onCheck?.(body?.yaml, init?.signal) ?? json(yamlResult(body?.yaml ?? ''));
+    if (route === '/import' && method === 'POST') {
+      if (options.onImport) return options.onImport(body!);
+      const result = yamlResult(body?.yaml ?? '');
+      if (result.errors.length > 0) return json({ error: 'invalid_yaml', message: 'The text has errors', errors: result.errors }, 400);
+      return json({ flows: result.flows.map(f => ({ id: `id-${f.name}`, name: f.name, created: !flows.some(x => x.name === f.name) })) });
+    }
+    if (route === '/yaml' && method === 'POST') {
+      if (body?.definition) return json({ yaml: yamlOf(body.name, body.title, body.definition) });
+      return json({ yaml: `name: ${flows.find(f => f.id === body?.ids?.[0])?.name}\nsteps: []\n` });
+    }
     const one = /^\/([^/]+)$/.exec(route);
     if (one && (method === 'GET' || method === 'PUT')) {
       const id = decodeURIComponent(one[1]);

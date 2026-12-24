@@ -4,7 +4,7 @@ import FlowsPage from './FlowsPage';
 import { SERVER_PLUGIN } from './serverPlugin';
 
 /**
- * The Flows page (`/x/flows`): the list of flows (this release), and later the builder, the detail with versions and
- * runs, the run detail and the import page.
+ * The Flows page (`/x/flows`): the list of flows, the builder (Visual and Code views) and import; later the detail
+ * with versions and runs and the run detail.
  */
 export default defineExtension(FlowsPage, { serverPlugin: SERVER_PLUGIN });

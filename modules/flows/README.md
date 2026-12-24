@@ -35,8 +35,17 @@ Routes below the page (`/x/flows`):
   Reload or Overwrite), Publish (asks for a note, shows `invalid_definition` as the list of problems and
   `permission_escalation` as a sentence), a confirmation when leaving with unsaved changes. `/new` asks the name first.
   The pure editing is in `src/builder/definition.ts`, `history.ts`, `autoLayout.ts` and `issues.ts`.
-- `/<id>`, `/import` and the Code view of the builder are pages of later steps (the detail with versions and runs, the
-  import page, the YAML editor): for now they show a notice.
+- **Code view** (`?view=code`, the Visual | Code switch): the flow as YAML from the server's writer in the kit `CodeEditor`
+  (completion from `GET /flows/schema`, fetched like the step catalog), checked live 400 ms after typing
+  (`POST /flows/yaml/check`, a newer request cancels the older one, problems underlined and listed under the editor; click
+  one to move the cursor). A text without `name`/`title` keeps the flow's own. Going back to Visual (or Save, Export) applies
+  the checked text to the draft as one undo step; it is refused while the text has problems, is being checked, holds more
+  than one flow or renames the flow. Read-only flows show the YAML without checking it.
+- **Import** (`/import`, `flows:edit`): paste YAML or JSON or choose a file (.yaml, .yml, .json, at most 256 KB), live check,
+  a table of the flows the text holds (new, replaces, already exists, from a source: cannot be replaced), an "Overwrite
+  existing flows" checkbox and Import (all or none). `src/builder/CodePreview.tsx` is a read-only YAML view with Copy for
+  versions and runs.
+- `/<id>` (the detail with versions and runs) is a page of a later step: for now it shows a notice.
 
 Texts are in the Console's 11 languages, one file per language (`src/messages.<code>.ts`); `messages.test.ts` keeps keys and
 placeholders equal.

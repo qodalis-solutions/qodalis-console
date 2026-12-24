@@ -673,16 +673,3 @@ describe('a new flow', () => {
     expect(screen.queryByRole('dialog')).toBeNull();
   });
 });
-
-describe('the Code view', () => {
-  it('is a marked placeholder of a later task', async () => {
-    await open();
-    await loaded();
-    fireEvent.click(button('Code'));
-    const notice = await screen.findByTestId('later-page');
-    expect(notice.getAttribute('data-task')).toBe('14b');
-    expect(fake.state.path).toContain('view=code');
-    fireEvent.click(button('Visual'));
-    await loaded();
-  });
-});

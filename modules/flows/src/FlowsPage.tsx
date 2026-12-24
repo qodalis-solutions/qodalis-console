@@ -4,14 +4,15 @@ import BuilderPage from './builder/BuilderPage';
 import { useStepCatalog } from './catalog';
 import { abilities } from './flowsView';
 import { useI18n } from './i18n';
+import ImportPage from './ImportPage';
 import ListPage from './ListPage';
 import Later from './Later';
 
 const KEEPS_PAGE = ['page', 'size'];
 
 /**
- * The Flows page (`/x/flows`): the list at `/` and the builder at `/new` and `/<id>/edit`; `/<id>` (detail) and
- * `/import` are pages of later tasks and show a notice for now.
+ * The Flows page (`/x/flows`): the list at `/` and the builder at `/new` and `/<id>/edit`; `/import` and `/<id>/edit?view=code`
+ * (the Code view); `/<id>` (detail) is a page of a later task and shows a notice for now.
  */
 export default function FlowsPage() {
   const { t } = useI18n();
@@ -51,9 +52,9 @@ export default function FlowsPage() {
       </>
     );
   }
-  // Plan tasks: 14 detail and runs, 14b import
+  // Plan tasks: 14 detail and runs
   if (segments[0] === 'new' && segments.length === 1) return <BuilderPage key="new" id={null} can={can} go={open} />;
-  if (segments[0] === 'import' && segments.length === 1) return <Later task="14b" />;
+  if (segments[0] === 'import' && segments.length === 1) return <ImportPage can={can} go={open} />;
   if (segments[1] === 'edit') return <BuilderPage key={segments[0]} id={segments[0]} can={can} go={open} />;
   return <Later task="14" />;
 }

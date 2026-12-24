@@ -3,6 +3,9 @@ import { LOCALES } from '@qodalis/console-kit';
 import { RUN_STATUSES } from './types';
 import { messages } from './messages';
 
+// The codes of the reader (spec section 8) and of the validation issues (section 4) the Code view and Import translate
+const YAML_CODES = ['yaml_syntax', 'yaml_unsupported', 'yaml_duplicate_key', 'unknown_key', 'invalid_type', 'missing_field', 'unknown_node', 'too_large', 'invalid_id', 'duplicate_id', 'unknown_type', 'unknown_port', 'invalid_field', 'invalid_expression', 'missing_permission', 'unknown_permission', 'no_trigger', 'many_triggers', 'unreachable', 'cycle_without_wait', 'no_error_branch'];
+
 const en = messages.flows.en as Record<string, string>;
 const table = (code: string) => (messages.flows as Record<string, Record<string, string>>)[code];
 const names = (s: string) => [...s.matchAll(/\{(\w+)\}/g)].map(m => m[1]).sort();
@@ -35,6 +38,9 @@ describe('flows messages', () => {
       ...['pattern', 'reserved', 'taken'].map(p => `builder.nodeIdProblem.${p}`),
       ...['visual', 'code'].map(v => `builder.view.${v}`),
       ...['missing_field', 'invalid_field', 'unknown_type', 'invalid_id'].map(c => `builder.issue.${c}`),
+      ...YAML_CODES.map(c => `yaml.error.${c}`),
+      ...['errors', 'checking', 'many', 'empty', 'name'].map(r => `code.refused.${r}`),
+      ...['name_taken', 'code_flow', 'invalid_yaml'].map(c => `import.error.${c}`),
     ];
     expect(wanted.filter(key => !(key in en))).toEqual([]);
   });
