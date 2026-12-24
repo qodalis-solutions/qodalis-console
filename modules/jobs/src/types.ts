@@ -27,6 +27,11 @@ export interface JobDto {
   /** Free-form labels to filter by (servers 1.0.0-beta.25; absent on older servers). */
   tags?: string[] | null;
   status: string;
+  /** Where the job comes from: `ui` (made in the Console, the terminal or the API), `file`; code jobs answer `code` or nothing. */
+  origin?: 'ui' | 'file' | 'code' | null;
+  /** A runtime job's `run.type` (`command`, `http`, `flow`, a plugin's step type). */
+  kind?: string | null;
+  definitionVersion?: number | null;
   schedule: string | null;
   /** Milliseconds (.NET) or a duration such as "30s" (Node, Python). */
   interval: number | string | null;
