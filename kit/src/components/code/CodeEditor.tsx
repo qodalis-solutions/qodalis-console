@@ -55,7 +55,7 @@ const v = (token: string) => `var(--qcli-${token})`;
 const MONO = 'ui-monospace, SFMono-Regular, Menlo, Consolas, monospace';
 
 const theme = EditorView.theme({
-  '&': { color: v('text'), backgroundColor: v('control'), borderRadius: '0.5rem', border: `1px solid ${v('border')}`, fontSize: '0.75rem' },
+  '&': { color: v('text'), backgroundColor: v('field'), borderRadius: '0.5rem', border: `1px solid ${v('field-border')}`, fontSize: '0.75rem' },
   '.qcli-code-editor[data-fill] &': { height: '100%' },
   '.qcli-code-editor[data-fill] & .cm-scroller': { maxHeight: 'none', overflow: 'auto' },
   '&.cm-focused': { outline: 'none', borderColor: `color-mix(in srgb, ${v('primary')} 50%, transparent)` },
