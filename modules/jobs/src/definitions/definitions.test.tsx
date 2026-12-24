@@ -128,7 +128,7 @@ describe('jobForm in the editor', () => {
     await open(`/${encodeURIComponent('def:prune')}/edit`, {
       routes: {
         [`${D}/prune`]: stored(),
-        [`PUT ${D}/prune`]: error(403, { error: 'permission_escalation', message: 'files:write' }),
+        [`PUT ${D}/prune`]: error(403, { error: 'permission_escalation', message: 'the job grants permissions you do not hold: files:write', permissions: ['files:write'] }),
       },
     });
     fireEvent.change(await screen.findByLabelText('Title'), { target: { value: 'Prune runs' } });
