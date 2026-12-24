@@ -107,11 +107,13 @@ describe('Canvas (the real React Flow in jsdom)', () => {
     expect(within(screen.getByTestId('node-old')).getByText('Not available')).toBeTruthy();
   });
 
-  it('labels an edge by its port, except out, and draws the error edge in the error colour', async () => {
+  it('labels the ports on the card (not the edges), and draws the error edge in the error colour', async () => {
     const { container } = render(<Canvas {...props()} />);
     await screen.findByTestId('node-check');
     const labels = [...container.querySelectorAll('.react-flow__edgelabel-renderer div')].map(n => n.textContent).filter(Boolean);
-    expect(labels.sort()).toEqual(['error', 'true']);
+    expect(labels).toEqual([]);
+    expect(within(screen.getByTestId('node-check')).getByText('true')).toBeTruthy();
+    expect(within(screen.getByTestId('node-check')).getByText('error')).toBeTruthy();
     expect(container.querySelectorAll('.react-flow__edge')).toHaveLength(3);
     const error = container.querySelector('[data-id="e3"] .react-flow__edge-path') as SVGPathElement;
     expect(error.getAttribute('style')).toContain('var(--qcli-error)');

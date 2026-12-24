@@ -1,6 +1,7 @@
 import { Handle, Position, type NodeProps } from '@xyflow/react';
 import type { FlowNode, StepCatalogEntry } from '../types';
-import { NODE_WIDTH } from './autoLayout';
+import { NODE_HEIGHT } from './autoLayout';
+import { cardWidth, portFractions } from './ports';
 import type { BuilderIssue } from './issues';
 
 export interface CardData extends Record<string, unknown> {
@@ -33,11 +34,14 @@ export default function NodeCard({ data, selected }: NodeProps) {
   const { node, entry, ports, summary, issues, unavailable, texts, status, dimmed } = data as CardData;
   const trigger = node.id === 'trigger' || entry?.group === 'trigger';
   const errors = issues.filter(i => i.severity === 'error').length;
+  const width = cardWidth(ports.length);
+  const fractions = portFractions(ports);
+  const slot = Math.max(36, Math.min(width / Math.max(ports.length, 1), 84));
   return (
     <div
       data-testid={`node-${node.id}`}
-      style={{ width: NODE_WIDTH }}
-      className={`rounded-xl border bg-popover text-text shadow-sm ${selected ? 'border-primary ring-2 ring-primary/40' : status ? STATUS_STYLE[status] ?? 'border-border' : errors > 0 ? 'border-error/70' : 'border-border'} ${unavailable ? 'opacity-60 border-dashed' : ''} ${dimmed ? 'opacity-40' : ''}`}
+      style={{ width, height: NODE_HEIGHT }}
+      className={`flex flex-col overflow-visible rounded-xl border bg-popover text-text shadow-sm ${selected ? 'border-primary ring-2 ring-primary/40' : status ? STATUS_STYLE[status] ?? 'border-border' : errors > 0 ? 'border-error/70' : 'border-border'} ${unavailable ? 'opacity-60 border-dashed' : ''} ${dimmed ? 'opacity-40' : ''}`}
       data-status={status}
     >
       {!trigger && <Handle type="target" position={Position.Top} id="in" aria-label={texts.target} />}
@@ -61,10 +65,10 @@ export default function NodeCard({ data, selected }: NodeProps) {
         <div className="truncate font-mono text-[11px] text-muted min-h-4">{summary}</div>
       </div>
       {ports.length > 0 && (
-        <div className="flex border-t border-border/60">
-          {ports.map(port => (
-            <div key={port} className="relative flex-1 min-w-0 px-1 py-1 text-center text-[10px]">
-              <span className={`block truncate ${port === 'error' ? 'text-error' : 'text-muted'}`}>{portLabel(port)}</span>
+        <div className="relative mt-auto h-6 shrink-0 border-t border-border/60">
+          {ports.map((port, i) => (
+            <div key={port} className="absolute inset-y-0 text-center text-[10px]" style={{ left: `${fractions[i] * 100}%`, width: slot, transform: 'translateX(-50%)' }}>
+              <span className={`block truncate px-0.5 pt-1 ${port === 'error' ? 'text-error' : 'text-muted'}`}>{portLabel(port)}</span>
               <Handle
                 type="source"
                 position={Position.Bottom}

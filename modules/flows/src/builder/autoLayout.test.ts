@@ -2,7 +2,8 @@ import { describe, expect, it } from 'vitest';
 import type { FlowDefinition, FlowEdge, FlowNode } from '../types';
 import { NODE_HEIGHT, NODE_WIDTH, autoLayout, ensurePositions, tidy } from './autoLayout';
 import { moveNode } from './definition';
-import { routeEdge, roundedPath } from './edgeRoute';
+import { geometryOf, roundedPath, routeAll, type Point } from './edgeRoute';
+import { cardWidth, inferPorts } from './ports';
 import { HEADER, effectiveLanes, laneBands } from './LaneBand';
 
 const node = (id: string, extra: Partial<FlowNode> = {}): FlowNode => ({ id, type: id === 'trigger' ? 'trigger.manual' : 'action.command', config: {}, ...extra });
@@ -127,6 +128,20 @@ describe('tidy', () => {
   });
 });
 
+/** The order-fulfilment shape: three lanes, a loop, a branch with a wait, error edges to one handler. */
+function bigFlow(): FlowDefinition {
+  const lane = (id: string, l?: string) => node(id, l ? { lane: l } : {});
+  return {
+    schema: 1,
+    nodes: [lane('trigger'), lane('has_lines', 'System'), lane('each_line', 'System'), lane('add_line', 'System'), lane('over_limit', 'System'), lane('review', 'Finance'), lane('escalate', 'Finance'),
+      lane('pack', 'Warehouse'), lane('tell', 'System'), lane('rejected', 'Finance'), lane('alert', 'System'), lane('shipped'), lane('refused'), lane('abandoned'), lane('failed')],
+    edges: [edge('trigger', 'has_lines'), edge('has_lines', 'each_line'), edge('has_lines', 'alert', 'error'), edge('each_line', 'add_line', 'each'), edge('each_line', 'over_limit', 'done'), edge('add_line', 'each_line'),
+      edge('over_limit', 'review', 'case:true'), edge('over_limit', 'pack', 'default'), edge('review', 'pack', 'approve'), edge('review', 'rejected', 'reject'), edge('review', 'escalate', 'timeout'),
+      edge('escalate', 'pack', 'approve'), edge('escalate', 'rejected', 'reject'), edge('escalate', 'abandoned', 'timeout'), edge('pack', 'tell'), edge('pack', 'alert', 'error'), edge('tell', 'shipped'),
+      edge('tell', 'alert', 'error'), edge('rejected', 'refused'), edge('alert', 'failed')],
+  };
+}
+
 describe('lanes', () => {
   const laned = (): FlowDefinition => ({
     schema: 1,
@@ -134,19 +149,7 @@ describe('lanes', () => {
     edges: [edge('trigger', 'a'), edge('trigger', 'b'), edge('a', 'c'), edge('b', 'd')],
   });
 
-  /** The order-fulfilment shape: three lanes, a loop, a branch with a wait, error edges to one handler. */
-  const big = (): FlowDefinition => {
-    const lane = (id: string, l?: string) => node(id, l ? { lane: l } : {});
-    return {
-      schema: 1,
-      nodes: [lane('trigger'), lane('has_lines', 'System'), lane('each_line', 'System'), lane('add_line', 'System'), lane('over_limit', 'System'), lane('review', 'Finance'), lane('escalate', 'Finance'),
-        lane('pack', 'Warehouse'), lane('tell', 'System'), lane('rejected', 'Finance'), lane('alert', 'System'), lane('shipped'), lane('refused'), lane('abandoned'), lane('failed')],
-      edges: [edge('trigger', 'has_lines'), edge('has_lines', 'each_line'), edge('has_lines', 'alert', 'error'), edge('each_line', 'add_line', 'each'), edge('each_line', 'over_limit', 'done'), edge('add_line', 'each_line'),
-        edge('over_limit', 'review', 'case:true'), edge('over_limit', 'pack', 'default'), edge('review', 'pack', 'approve'), edge('review', 'rejected', 'reject'), edge('review', 'escalate', 'timeout'),
-        edge('escalate', 'pack', 'approve'), edge('escalate', 'rejected', 'reject'), edge('escalate', 'abandoned', 'timeout'), edge('pack', 'tell'), edge('pack', 'alert', 'error'), edge('tell', 'shipped'),
-        edge('tell', 'alert', 'error'), edge('rejected', 'refused'), edge('alert', 'failed')],
-    };
-  };
+  const big = bigFlow;
 
   it('keeps a layout without lanes free of bands', () => {
     expect(laneBands(tidy(def(['trigger', 'a', 'b'], [edge('trigger', 'a'), edge('trigger', 'b')])))).toEqual([]);
@@ -217,23 +220,56 @@ describe('lanes', () => {
   });
 });
 
-describe('routeEdge', () => {
-  const rect = (x: number, y: number) => ({ x, y, width: NODE_WIDTH, height: NODE_HEIGHT });
-  it('goes straight down between two cards in a column', () => {
-    expect(routeEdge({ x: 110, y: 96 }, { x: 110, y: 300 }, [rect(0, 0), rect(0, 300)])).toEqual([{ x: 110, y: 96 }, { x: 110, y: 300 }]);
+describe('routeAll', () => {
+  const ports = (n: FlowDefinition['nodes'][number], d: FlowDefinition) => inferPorts(n, d.edges);
+  const route = (d: FlowDefinition) => routeAll(d, geometryOf(d, id => ports(d.nodes.find(n => n.id === id)!, d), new Map(d.nodes.map(n => [n.id, cardWidth(ports(n, d).length)] as const))));
+  const segments = (pts: Point[]) => pts.slice(1).map((p, i) => ({ a: pts[i], b: p }));
+
+  it('draws a chain of single successors with no bend', () => {
+    const d = tidy(def(['trigger', 'a', 'b', 'c'], [edge('trigger', 'a'), edge('a', 'b'), edge('b', 'c')]));
+    for (const pts of route(d).values()) expect(pts, JSON.stringify(pts)).toHaveLength(2);
+    for (const pts of route(d).values()) expect(pts[0].x).toBe(pts[1].x);
   });
-  it('goes round a card that stands in the way, and every segment is horizontal or vertical', () => {
-    const rects = [rect(0, 0), rect(0, 192), rect(0, 384)];
-    const pts = routeEdge({ x: 110, y: 96 }, { x: 110, y: 384 }, rects);
-    expect(pts.length).toBeGreaterThan(2);
-    for (let i = 1; i < pts.length; i++) expect(pts[i].x === pts[i - 1].x || pts[i].y === pts[i - 1].y).toBe(true);
-    const middle = pts.filter(p => p.y > 96 + 18 && p.y < 384 - 18);
-    for (const p of middle) expect(p.x < 0 || p.x > NODE_WIDTH).toBe(true);
+
+  it('routes every edge orthogonally from its port to the top of its target', () => {
+    const d = tidy(bigFlow());
+    const routes = route(d);
+    expect(routes.size).toBe(d.edges.length);
+    for (const e of d.edges) {
+      const pts = routes.get(e.id)!;
+      for (const s of segments(pts)) expect(s.a.x === s.b.x || s.a.y === s.b.y, `${e.id} ${JSON.stringify(pts)}`).toBe(true);
+      const to = d.nodes.find(n => n.id === e.to)!.position!;
+      expect(pts[pts.length - 1]).toEqual({ x: to.x + cardWidth(ports(d.nodes.find(n => n.id === e.to)!, d).length) / 2, y: to.y });
+    }
   });
-  it('takes the return of a loop round the right of the cards', () => {
-    const pts = routeEdge({ x: 110, y: 400 }, { x: 110, y: 100 }, [rect(0, 0), rect(0, 192), rect(0, 304)], { backSide: 'right' });
-    expect(Math.max(...pts.map(p => p.x))).toBeGreaterThan(NODE_WIDTH);
+
+  it('gives every edge its own track: no two edges share a stretch, except the first (one port) and the last (one target)', () => {
+    const d = tidy(bigFlow());
+    const routes = route(d);
+    const list = d.edges.map(e => ({ e, segs: segments(routes.get(e.id)!) }));
+    for (let i = 0; i < list.length; i++) for (let j = i + 1; j < list.length; j++) {
+      const A = list[i]; const B = list[j];
+      A.segs.forEach((s, si) => B.segs.forEach((u, ui) => {
+        const sameDir = s.a.x === s.b.x && u.a.x === u.b.x ? 'v' : s.a.y === s.b.y && u.a.y === u.b.y ? 'h' : '';
+        if (!sameDir) return;
+        const pos = sameDir === 'v' ? Math.abs(s.a.x - u.a.x) : Math.abs(s.a.y - u.a.y);
+        const [s1, s2] = sameDir === 'v' ? [Math.min(s.a.y, s.b.y), Math.max(s.a.y, s.b.y)] : [Math.min(s.a.x, s.b.x), Math.max(s.a.x, s.b.x)];
+        const [u1, u2] = sameDir === 'v' ? [Math.min(u.a.y, u.b.y), Math.max(u.a.y, u.b.y)] : [Math.min(u.a.x, u.b.x), Math.max(u.a.x, u.b.x)];
+        const overlap = Math.min(s2, u2) - Math.max(s1, u1);
+        if (pos < 3 && overlap > 1) {
+          const sameSource = A.e.from === B.e.from && A.e.port === B.e.port && (si === 0 || si <= 1 && ui <= 1);
+          const sameTarget = A.e.to === B.e.to && (si >= A.segs.length - 2 && ui >= B.segs.length - 2);
+          expect(sameSource || sameTarget, `${A.e.id} and ${B.e.id} share a stretch`).toBe(true);
+        }
+      }));
+    }
   });
+
+  it('is deterministic', () => {
+    const d = tidy(bigFlow());
+    expect([...route(d)]).toEqual([...route(d)]);
+  });
+
   it('rounds the corners', () => {
     expect(roundedPath([{ x: 0, y: 0 }, { x: 0, y: 50 }, { x: 40, y: 50 }, { x: 40, y: 100 }])).toContain('Q');
   });

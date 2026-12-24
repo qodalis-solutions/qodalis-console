@@ -9,7 +9,7 @@ import { useI18n, type Translate } from '../i18n';
 import DuplicateDialog from '../DuplicateDialog';
 import RunDialog from '../RunDialog';
 import CodeView, { type CodeDraft, type CodeStatus } from './CodeView';
-import type { FlowDefinition, FlowDetail, FlowIssue, FlowPosition } from '../types';
+import type { FlowDefinition, FlowDetail, FlowIssue, FlowNode, FlowPosition } from '../types';
 import { BUTTON, INPUT, PRIMARY_BUTTON, downloadText } from '../ui';
 import { NODE_HEIGHT, ensurePositions, tidy } from './autoLayout';
 import {
@@ -158,8 +158,12 @@ function Editor({ flow, steps, can, go, onReload }: { flow: FlowDetail; steps: i
   const [duplicating, setDuplicating] = useState(false);
 
   const draft = history.present;
-  const def = draft.definition;
   const catalog = steps;
+  const layoutPorts = { ports: (n: FlowNode) => portsOf(n, steps) };
+  // A read-only flow can still be laid out for viewing: nothing of it is saved
+  const [viewTidied, setViewTidied] = useState(false);
+  const tidied = useMemo(() => (readOnly && viewTidied ? tidy(draft.definition, layoutPorts) : null), [readOnly, viewTidied, draft.definition, steps]); // eslint-disable-line react-hooks/exhaustive-deps
+  const def = tidied ?? draft.definition;
   const [codeStatus, setCodeStatus] = useState<CodeStatus>({ changed: false, blocked: false });
   const applyCode = useRef<(() => boolean) | null>(null);
   const registerApply = useCallback((fn: (() => boolean) | null) => { applyCode.current = fn; }, []);
@@ -370,7 +374,7 @@ function Editor({ flow, steps, can, go, onReload }: { flow: FlowDetail; steps: i
           </div>
           <button type="button" className={BUTTON} disabled={readOnly || view === 'code' || !history.canUndo()} onClick={undo}>{t('flows.builder.undo')}</button>
           <button type="button" className={BUTTON} disabled={readOnly || view === 'code' || !history.canRedo()} onClick={redo}>{t('flows.builder.redo')}</button>
-          <button type="button" className={BUTTON} disabled={readOnly || view === 'code'} onClick={() => edit(tidy)}>{t('flows.builder.tidy')}</button>
+          <button type="button" className={BUTTON} disabled={view === 'code'} onClick={() => (readOnly ? setViewTidied(true) : edit(d => tidy(d, layoutPorts)))}>{t('flows.builder.tidy')}</button>
           <button type="button" className={BUTTON} onClick={() => void exportDraft()}>{t('flows.builder.export')}</button>
           <button type="button" className={BUTTON} disabled={validating} onClick={() => void validate()}>{t('flows.builder.validate')}</button>
           <button type="button" className={BUTTON} disabled={saveOff} title={saveTitle} onClick={() => void save()}>{saving ? t('flows.builder.saving') : t('flows.builder.save')}</button>

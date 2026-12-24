@@ -39,7 +39,7 @@ export function effectiveLanes(def: FlowDefinition): Map<string, string> {
  * cards come closer than the padding allows the boundary falls between them. All bands span the whole height of the
  * graph and carry the name of the lane in a strip at the top. Lanes are ordered by where their cards are.
  */
-export function laneBands(def: FlowDefinition): Band[] {
+export function laneBands(def: FlowDefinition, widths?: ReadonlyMap<string, number>): Band[] {
   const lanes = effectiveLanes(def);
   if (lanes.size === 0) return [];
   const extent = new Map<string, { left: number; right: number }>();
@@ -49,7 +49,7 @@ export function laneBands(def: FlowDefinition): Band[] {
     const lane = lanes.get(n.id);
     if (!lane || !n.position) continue;
     const e = extent.get(lane);
-    const right = n.position.x + NODE_WIDTH;
+    const right = n.position.x + (widths?.get(n.id) ?? NODE_WIDTH);
     if (!e) extent.set(lane, { left: n.position.x, right });
     else { e.left = Math.min(e.left, n.position.x); e.right = Math.max(e.right, right); }
     top = Math.min(top, n.position.y);
