@@ -55,8 +55,11 @@ export function nextEdgeId(def: FlowDefinition): string {
 /** A step node of `type` (not a trigger: see {@link changeTrigger}) with the schema's defaults as its config. */
 export function addNode(def: FlowDefinition, type: string, position: FlowPosition, catalog: Catalog): FlowDefinition {
   if (isTriggerType(type, catalog)) return def;
-  const node: FlowNode = { id: uniqueNodeId(def, shortName(type)), type, config: defaultConfig(entryOf(type, catalog)?.configSchema), position };
-  return { ...def, nodes: [...def.nodes, node] };
+  const entry = entryOf(type, catalog);
+  const node: FlowNode = { id: uniqueNodeId(def, shortName(type)), type, config: defaultConfig(entry?.configSchema), position };
+  // What the step needs the flow to hold (`jobs.trigger` needs jobs:manage): the flow grants it, as the server requires
+  const needs = (entry?.requiredPermissions ?? []).filter(p => !(def.permissions ?? []).includes(p));
+  return { ...def, ...(needs.length > 0 ? { permissions: [...(def.permissions ?? []), ...needs] } : {}), nodes: [...def.nodes, node] };
 }
 
 /** Replaces the trigger by another trigger type (the id, name and position stay; the config starts from the defaults). */

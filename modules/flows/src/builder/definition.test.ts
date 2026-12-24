@@ -335,3 +335,13 @@ describe('triggerOf', () => {
     expect(triggerOf({ schema: 1, nodes: [], edges: [] })).toBeUndefined();
   });
 });
+
+describe('addNode and the permissions a step needs', () => {
+  it('adds the step\u2019s required permissions to the flow once', () => {
+    const catalog = [{ type: 'trigger.manual', title: 'M', group: 'trigger', ports: ['out'], configSchema: {}, requiredPermissions: [], available: true, plugin: 'flows' }, { type: 'jobs.trigger', title: 'J', group: 'action', ports: ['out'], configSchema: {}, requiredPermissions: ['jobs:manage'], available: true, plugin: 'flows' }] as never;
+    const base = { schema: 1 as const, nodes: [{ id: 'trigger', type: 'trigger.manual', config: {} }], edges: [] };
+    const once = addNode(base, 'jobs.trigger', { x: 0, y: 0 }, catalog);
+    expect(once.permissions).toEqual(['jobs:manage']);
+    expect(addNode(once, 'jobs.trigger', { x: 0, y: 100 }, catalog).permissions).toEqual(['jobs:manage']);
+  });
+});
