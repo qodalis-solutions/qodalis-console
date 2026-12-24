@@ -1,10 +1,10 @@
 import { useState } from 'react';
-import { formatSpan, updateJob, type JobUpdate } from './api';
+import { formatSpan, getJobFacets, updateJob, type JobUpdate } from './api';
 import type { JobDto } from './types';
 import { useI18n } from './i18n';
 import { JOB_OVERLAP_POLICIES } from './messages';
-import { jobFormErrors, jobUpdateFrom, type JobForm } from './jobForm';
-import { FormDialog, FormField, Select, useForm } from '@qodalis/console-kit';
+import { jobFormErrors, jobUpdateFrom, parseTags, type JobForm } from './jobForm';
+import { CreatableMultiSelect, CreatableSelect, FormDialog, FormField, Select, useAsync, useForm } from '@qodalis/console-kit';
 
 const INPUT = 'w-full px-2.5 py-1.5 text-xs bg-field border border-field-border rounded-lg text-text placeholder:text-subtle focus:outline-none focus:border-primary focus:ring-1 focus:ring-primary';
 
@@ -24,6 +24,7 @@ export default function JobEditModal({ job, onClose, onSaved }: { job: JobDto; o
     maxConcurrentRuns: String(job.maxConcurrentRuns ?? 1),
   };
   const [start] = useState(initial);
+  const facets = useAsync(() => getJobFacets({}).catch(() => null), []).data;
   const form = useForm<JobForm>({
     initial: start,
     // The checks of `jobUpdateFrom`, per field; a field that did not change is never refused
@@ -68,12 +69,12 @@ export default function JobEditModal({ job, onClose, onSaved }: { job: JobDto; o
         {p => <input {...p} className={INPUT} />}
       </FormField>
       <FormField form={form} name="group" label={t('jobs.group')}>
-        {p => <input {...p} className={INPUT} />}
+        {p => <CreatableSelect id={p.id} name={p.name} size="md" width="full" existing={(facets?.groups ?? []).map(g => g.group)} value={typeof p.value === 'string' ? p.value : ''} onChange={p.onChange} onBlur={p.onBlur} aria-invalid={p['aria-invalid']} aria-describedby={p['aria-describedby']} />}
       </FormField>
       {/* Servers without job tags send none: no field to edit */}
       {job.tags !== undefined && job.tags !== null && (
         <FormField form={form} name="tags" label={t('jobs.tags')}>
-          {p => <input {...p} className={`font-mono ${INPUT}`} placeholder={t('jobs.tagsHint')} />}
+          {p => <CreatableMultiSelect id={p.id} name={p.name} size="md" width="full" maxChips={6} existing={(facets?.tags ?? []).map(g => g.tag)} value={parseTags(typeof p.value === 'string' ? p.value : '')} onChange={tags => p.onChange(tags.join(', '))} onBlur={p.onBlur} invalid={!!p['aria-invalid']} aria-describedby={p['aria-describedby']} />}
         </FormField>
       )}
       <fieldset className="text-xs text-muted">
