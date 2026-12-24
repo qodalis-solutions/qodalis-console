@@ -13,7 +13,7 @@ export default function NoServerAccessPage() {
       <button
         type="button"
         onClick={logout}
-        className="w-full py-2.5 rounded-lg border border-border text-text hover:bg-control font-medium transition-colors"
+        className="w-full py-2.5 rounded-lg bg-field border border-field-border text-text hover:bg-control-hover font-medium transition-colors"
       >
         {t('access.signOut')}
       </button>

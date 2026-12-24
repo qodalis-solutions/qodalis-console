@@ -1,9 +1,8 @@
-import { useEffect, useState, type ReactNode } from 'react';
+import { useEffect, useState } from 'react';
 import { Navigate, useLocation, useNavigate } from 'react-router';
 import { useAuth } from '../../context/AuthContext';
 import { useI18n } from '../../i18n';
-import AppLogo from '../../components/AppLogo';
-import { useAppName } from '../../hooks/useAppName';
+import AuthShell from '../../components/AuthShell';
 import { currentConsoleUrl, markSigningIn, newHandoffNonce, signInHref, signInLabel, withHandoff } from '../../api/signIn';
 import { changeOwnPassword, serverMessage } from '../../api/auth';
 import { consoleReturnTo, fetchIdentityProviders, wantedPage } from '../../api/identity';
@@ -29,25 +28,6 @@ export default function LoginPage() {
   return authMode.mode === 'external' ? <ExternalSignIn signInUrl={authMode.signInUrl} /> : <PasswordSignIn />;
 }
 
-function Card({ children }: { children: ReactNode }) {
-  const { t } = useI18n();
-  const appName = useAppName();
-  return (
-    <div className="min-h-screen flex items-center justify-center">
-      <div className="w-full max-w-sm bg-surface border border-border rounded-xl p-8 backdrop-blur-sm">
-        <div className="flex items-center gap-3 mb-8">
-          <AppLogo size={40} />
-          <div>
-            <h1 className="text-xl font-bold text-heading">{appName}</h1>
-            <p className="text-xs text-muted">{t('login.subtitle')}</p>
-          </div>
-        </div>
-        {children}
-      </div>
-    </div>
-  );
-}
-
 /** External mode: the host application's sign-in, then Retry (or the host's `#token=` handoff). */
 function ExternalSignIn({ signInUrl }: { signInUrl: string | null }) {
   const { retry } = useAuth();
@@ -70,7 +50,7 @@ function ExternalSignIn({ signInUrl }: { signInUrl: string | null }) {
   };
 
   return (
-    <Card>
+    <AuthShell>
       <p className="text-sm text-muted mb-4">{t('login.externalHint')}</p>
 
       {stillSignedOut && (
@@ -83,7 +63,7 @@ function ExternalSignIn({ signInUrl }: { signInUrl: string | null }) {
         <a
           href={signInHref(signInUrl, withHandoff(currentConsoleUrl(), nonce))}
           onClick={() => markSigningIn(nonce)}
-          className="block w-full mb-3 py-2.5 rounded-lg bg-primary hover:bg-primary-hover text-on-primary font-medium text-center break-all transition-colors"
+          className="block w-full mb-3 py-2.5 rounded-lg bg-primary hover:bg-primary-hover text-on-primary font-medium text-center break-all transition-colors qcli-auth-submit focus:outline-none focus-visible:ring-2 focus-visible:ring-primary focus-visible:ring-offset-2 focus-visible:ring-offset-[var(--qcli-popover)]"
         >
           {t('login.signInAt', { url: signInLabel(signInUrl) })}
         </a>
@@ -97,16 +77,16 @@ function ExternalSignIn({ signInUrl }: { signInUrl: string | null }) {
         type="button"
         onClick={handleRetry}
         disabled={checking}
-        className="w-full py-2.5 rounded-lg border border-border text-text hover:bg-control font-medium transition-colors disabled:opacity-50 disabled:cursor-not-allowed"
+        className="w-full py-2.5 rounded-lg bg-field border border-field-border text-text hover:bg-control-hover font-medium transition-colors disabled:opacity-50 disabled:cursor-not-allowed"
       >
         {checking ? t('login.checking') : t('login.retry')}
       </button>
-    </Card>
+    </AuthShell>
   );
 }
 
-const INPUT = 'w-full px-3 py-2 rounded-lg bg-control border border-border text-heading placeholder-subtle focus:outline-none focus:border-primary aria-[invalid=true]:border-error/60';
-const SUBMIT = 'w-full py-2.5 rounded-lg bg-primary hover:bg-primary-hover text-on-primary font-medium transition-colors disabled:opacity-50 disabled:cursor-not-allowed';
+const INPUT = 'w-full px-3 py-2 rounded-lg bg-field border border-field-border text-heading placeholder-subtle focus:outline-none focus:border-primary focus:ring-1 focus:ring-primary aria-[invalid=true]:border-error aria-[invalid=true]:focus:ring-error';
+const SUBMIT = 'w-full py-2.5 rounded-lg bg-primary hover:bg-primary-hover text-on-primary font-medium transition-colors disabled:opacity-50 disabled:cursor-not-allowed qcli-auth-submit focus:outline-none focus-visible:ring-2 focus-visible:ring-primary focus-visible:ring-offset-2 focus-visible:ring-offset-[var(--qcli-popover)]';
 
 /** The identity error the server put in the address (`?identityError=<code>&provider=<id>`), read once. */
 function useIdentityError(): IdentityResult | null {
@@ -143,7 +123,7 @@ function PasswordSignIn() {
   if (mustChange) return <NewPasswordStep username={mustChange.username} currentPassword={mustChange.password} />;
 
   if (!identity) {
-    return <Card><div className="flex justify-center py-6 text-muted"><Spinner size={20} label={t('common.loading')} /></div></Card>;
+    return <AuthShell><div className="flex justify-center py-6 text-muted"><Spinner size={20} label={t('common.loading')} /></div></AuthShell>;
   }
 
   const providers = identity.providers;
@@ -154,12 +134,12 @@ function PasswordSignIn() {
   );
 
   if (providers.length === 0) {
-    return <Card>{message}<PasswordForm onMustChange={(username, password) => setMustChange({ username, password })} /></Card>;
+    return <AuthShell>{message}<PasswordForm onMustChange={(username, password) => setMustChange({ username, password })} /></AuthShell>;
   }
 
   const returnTo = withHandoff(consoleReturnTo((location.state as { from?: unknown } | null)?.from) ?? import.meta.env.BASE_URL, nonce);
   return (
-    <Card>
+    <AuthShell>
       {message}
       <div className="space-y-2">
         {providers.map(p => (
@@ -167,7 +147,7 @@ function PasswordSignIn() {
             key={p.id}
             href={identityStartHref(p.id, { returnTo })}
             onClick={() => markSigningIn(nonce)}
-            className="flex w-full items-center justify-center gap-2.5 py-2.5 rounded-lg border border-border bg-control hover:bg-control-hover text-heading font-medium transition-colors focus:outline-none focus-visible:ring-2 focus-visible:ring-primary"
+            className="flex w-full items-center justify-center gap-2.5 py-2.5 rounded-lg border border-field-border bg-field hover:bg-control-hover text-heading font-medium transition-colors focus:outline-none focus-visible:ring-2 focus-visible:ring-primary"
           >
             <ProviderIcon name={p.icon ?? p.id} />
             {t('identity.continueWith', { provider: p.title })}
@@ -176,7 +156,7 @@ function PasswordSignIn() {
       </div>
       {identity.signUp && <p className="mt-3 text-center text-xs text-muted">{t('identity.signUpHint')}</p>}
       <PasswordOption password={identity.password} onMustChange={(username, password) => setMustChange({ username, password })} />
-    </Card>
+    </AuthShell>
   );
 }
 
@@ -288,7 +268,7 @@ function NewPasswordStep({ username, currentPassword }: { username: string; curr
   };
 
   return (
-    <Card>
+    <AuthShell>
       <form id={form.formId} onSubmit={form.handleSubmit(save)} noValidate>
         <h2 className="text-sm font-semibold text-heading mb-1">{t('login.newPasswordTitle')}</h2>
         <p className="text-sm text-muted mb-4">{t('login.newPasswordHint', { username })}</p>
@@ -315,6 +295,6 @@ function NewPasswordStep({ username, currentPassword }: { username: string; curr
           {t('login.setPassword')}
         </SubmitButton>
       </form>
-    </Card>
+    </AuthShell>
   );
 }

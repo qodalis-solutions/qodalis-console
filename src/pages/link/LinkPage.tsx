@@ -4,8 +4,7 @@ import { getToken } from '../../api/client';
 import { decideLink, fetchLinkRequest, normalizeCode, signInForLink, type LinkRequestView } from '../../api/link';
 import { currentConsoleUrl, fetchAuthMode, markSigningIn, newHandoffNonce, withHandoff, onFragmentToken, PASSWORD_MODE, signInHref, signInLabel, type AuthMode } from '../../api/signIn';
 import { useI18n } from '../../i18n';
-import AppLogo from '../../components/AppLogo';
-import { useAppName } from '../../hooks/useAppName';
+import AuthShell from '../../components/AuthShell';
 import { FormField, SubmitButton, useForm, type Rule } from '@qodalis/console-kit';
 
 type State =
@@ -23,30 +22,11 @@ const FIELD = '[&>label]:text-sm';
 const filled = (): Rule<string> => value => (value ? null : { key: 'formRequired' });
 
 const input =
-  'w-full px-3 py-2 rounded-lg bg-control border border-border text-heading placeholder-subtle focus:outline-none focus:border-primary';
+  'w-full px-3 py-2 rounded-lg bg-field border border-field-border text-heading placeholder-subtle focus:outline-none focus:border-primary focus:ring-1 focus:ring-primary';
 const primary =
-  'w-full py-2.5 rounded-lg bg-primary hover:bg-primary-hover text-on-primary font-medium transition-colors disabled:opacity-50 disabled:cursor-not-allowed';
+  'w-full py-2.5 rounded-lg bg-primary hover:bg-primary-hover text-on-primary font-medium transition-colors disabled:opacity-50 disabled:cursor-not-allowed qcli-auth-submit focus:outline-none focus-visible:ring-2 focus-visible:ring-primary focus-visible:ring-offset-2 focus-visible:ring-offset-[var(--qcli-popover)]';
 const secondary =
-  'w-full py-2.5 rounded-lg border border-border text-text hover:bg-control font-medium transition-colors disabled:opacity-50 disabled:cursor-not-allowed';
-
-function Card({ children }: { children: ReactNode }) {
-  const { t } = useI18n();
-  const appName = useAppName();
-  return (
-    <div className="min-h-screen flex items-center justify-center px-4 py-8">
-      <div className="w-full max-w-md bg-surface border border-border rounded-xl p-6 sm:p-8">
-        <div className="flex items-center gap-3 mb-6">
-          <AppLogo size={40} />
-          <div>
-            <h1 className="text-xl font-bold text-heading">{appName}</h1>
-            <p className="text-xs text-muted">{t('link.subtitle')}</p>
-          </div>
-        </div>
-        {children}
-      </div>
-    </div>
-  );
-}
+  'w-full py-2.5 rounded-lg bg-field border border-field-border text-text hover:bg-control-hover font-medium transition-colors disabled:opacity-50 disabled:cursor-not-allowed';
 
 function Alert({ children }: { children: ReactNode }) {
   return (
@@ -117,7 +97,7 @@ export default function LinkPage() {
   };
 
   return (
-    <Card>
+    <AuthShell subtitle={t('link.subtitle')} wide>
       {state.step === 'code' && <CodeForm initial={badCode} onCode={(c) => lookUp({ code: c })} />}
       {state.step === 'loading' && <p className="text-sm text-muted">{t('common.loading')}</p>}
       {state.step === 'signIn' &&
@@ -155,7 +135,7 @@ export default function LinkPage() {
           </button>
         </>
       )}
-    </Card>
+    </AuthShell>
   );
 }
 
@@ -186,7 +166,7 @@ function CodeForm({ initial = '', onCode }: { initial?: string; onCode: (code: s
         {(p) => (
           <input
             {...p}
-            className={`${input} font-mono tracking-widest uppercase aria-[invalid=true]:border-error/60`}
+            className={`${input} font-mono tracking-widest uppercase aria-[invalid=true]:border-error aria-[invalid=true]:focus:ring-error`}
             placeholder="ABCD-2345"
             autoComplete="off"
             autoFocus
@@ -220,10 +200,10 @@ function SignInForm({ onToken }: { onToken: (token: string) => void }) {
       <p className="text-sm text-muted mb-4">{t('link.signInHint')}</p>
       {error && <Alert>{t('login.invalidCredentials')}</Alert>}
       <FormField form={form} name="username" label={t('login.username')} className={`mb-4 ${FIELD}`}>
-        {(p) => <input {...p} className={`${input} aria-[invalid=true]:border-error/60`} autoComplete="username" autoFocus />}
+        {(p) => <input {...p} className={`${input} aria-[invalid=true]:border-error aria-[invalid=true]:focus:ring-error`} autoComplete="username" autoFocus />}
       </FormField>
       <FormField form={form} name="password" label={t('login.password')} className={`mb-6 ${FIELD}`}>
-        {(p) => <input {...p} type="password" className={`${input} aria-[invalid=true]:border-error/60`} autoComplete="current-password" />}
+        {(p) => <input {...p} type="password" className={`${input} aria-[invalid=true]:border-error aria-[invalid=true]:focus:ring-error`} autoComplete="current-password" />}
       </FormField>
       <SubmitButton
         form={form}
