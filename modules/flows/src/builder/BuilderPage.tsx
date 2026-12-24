@@ -1,15 +1,15 @@
-import { Suspense, lazy, useCallback, useEffect, useMemo, useReducer, useState } from 'react';
+import { Suspense, lazy, useCallback, useEffect, useMemo, useReducer, useRef, useState } from 'react';
 import {
   ErrorState, FormDialog, FormField, NoAccessState, SkeletonText, pattern, required, useApi, useAsync, useConfirm, useConsole, useForm, useQueryParams,
 } from '@qodalis/console-kit';
-import { NAME_PATTERN, createFlow, errorCode, errorMessage, getFlow, publishFlow, updateFlow, validateFlow } from '../api';
+import { NAME_PATTERN, createFlow, errorCode, errorMessage, exportYaml, getFlow, publishFlow, updateFlow, validateFlow } from '../api';
 import { useStepCatalog } from '../catalog';
 import type { Abilities } from '../flowsView';
 import { useI18n, type Translate } from '../i18n';
 import DuplicateDialog from '../DuplicateDialog';
-import Later from '../Later';
+import CodeView, { type CodeDraft, type CodeStatus } from './CodeView';
 import type { FlowDefinition, FlowDetail, FlowIssue, FlowPosition } from '../types';
-import { BUTTON, INPUT, PRIMARY_BUTTON } from '../ui';
+import { BUTTON, INPUT, PRIMARY_BUTTON, downloadText } from '../ui';
 import { NODE_HEIGHT, ensurePositions, tidy } from './autoLayout';
 import {
   addNode, changeTrigger, connect, disconnect, edgeFrom, emptyDefinition, moveNode, portsOf, removeNode, triggerOf,
@@ -151,9 +151,13 @@ function Editor({ flow, steps, can, go, onReload }: { flow: FlowDetail; steps: i
   const draft = history.present;
   const def = draft.definition;
   const catalog = steps;
-  const dirty = useMemo(() => !same(draft, base), [draft, base]);
+  const [codeStatus, setCodeStatus] = useState<CodeStatus>({ changed: false, blocked: false });
+  const applyCode = useRef<(() => boolean) | null>(null);
+  const registerApply = useCallback((fn: (() => boolean) | null) => { applyCode.current = fn; }, []);
+  const draftDirty = useMemo(() => !same(draft, base), [draft, base]);
   const savedIds = useMemo(() => new Set(base.definition.nodes.map(n => n.id)), [base]);
   const view = params.get('view') === 'code' ? 'code' : 'visual';
+  const dirty = draftDirty || (view === 'code' && codeStatus.changed);
 
   // Every change goes through the history, from the latest state (a delete may arrive as several calls at once)
   const update = useCallback((fn: (d: Draft) => Draft, key?: string) => {
@@ -208,6 +212,25 @@ function Editor({ flow, steps, can, go, onReload }: { flow: FlowDetail; steps: i
     onDef(next);
     select(added.id);
   };
+  const onApplyCode = useCallback((next: CodeDraft) => update(d => (same(d, next) ? d : next)), [update]);
+  const setView = (v: 'visual' | 'code') => setParams(prev => { const n = new URLSearchParams(prev); if (v === 'code') n.set('view', 'code'); else n.delete('view'); return n; });
+  // Going back to Visual applies the text as one history entry, or stays where it is while the text cannot be applied
+  const switchView = (v: 'visual' | 'code') => {
+    if (v === view) return;
+    if (v === 'visual' && applyCode.current && !applyCode.current()) return;
+    if (v === 'visual') setCodeStatus({ changed: false, blocked: false });
+    setView(v);
+  };
+  const exportDraft = async () => {
+    if (view === 'code' && applyCode.current && !applyCode.current()) return;
+    const d = history.present;
+    try {
+      const { yaml } = await exportYaml(api, { name: flow.name, ...(d.title ? { title: d.title } : {}), ...(d.description ? { description: d.description } : {}), definition: d.definition });
+      downloadText(`${flow.name}.flow.yaml`, yaml);
+    } catch (err) {
+      notify(errorMessage(err), 'error');
+    }
+  };
   const undo = () => { if (history.undo()) bump(); };
   const redo = () => { if (history.redo()) bump(); };
 
@@ -224,6 +247,8 @@ function Editor({ flow, steps, can, go, onReload }: { flow: FlowDetail; steps: i
     }
   };
   const save = async (expected?: number): Promise<boolean> => {
+    // From the Code view the text goes into the draft first (refused while it has problems)
+    if (view === 'code' && applyCode.current && !applyCode.current()) return false;
     const sent = history.present;
     setSaving(true);
     try {
@@ -272,9 +297,10 @@ function Editor({ flow, steps, can, go, onReload }: { flow: FlowDetail; steps: i
   };
 
   // --- What may be done now
-  const saveOff = readOnly || !dirty || saving || invalid.length > 0;
+  const codeBlocked = view === 'code' && codeStatus.blocked;
+  const saveOff = readOnly || !dirty || saving || invalid.length > 0 || codeBlocked;
   const saveTitle = invalid.length > 0 ? t('flows.builder.save.invalid', { nodes: invalid.map(n => nameOf(n.id)).join(', ') }) : undefined;
-  const publishOff = readOnly || !can.publish || saving || unavailable.length > 0 || invalid.length > 0;
+  const publishOff = readOnly || !can.publish || saving || codeBlocked || unavailable.length > 0 || invalid.length > 0;
   const publishTitle = unavailable.length > 0 ? t('flows.builder.publish.unavailable', { nodes: unavailable.map(n => nameOf(n.id)).join(', ') }) : invalid.length > 0 ? t('flows.builder.save.invalid', { nodes: invalid.map(n => nameOf(n.id)).join(', ') }) : undefined;
 
   const canvasTexts = useMemo(() => ({
@@ -308,13 +334,14 @@ function Editor({ flow, steps, can, go, onReload }: { flow: FlowDetail; steps: i
         <div className="ml-auto flex flex-wrap items-center gap-2">
           <div role="group" aria-label={t('flows.builder.view')} className="inline-flex rounded-lg border border-border/75 overflow-hidden">
             {(['visual', 'code'] as const).map(v => (
-              <button key={v} type="button" aria-pressed={view === v} onClick={() => setParams(prev => { const n = new URLSearchParams(prev); if (v === 'code') n.set('view', 'code'); else n.delete('view'); return n; })}
+              <button key={v} type="button" aria-pressed={view === v} onClick={() => switchView(v)}
                 className={`px-3 py-1.5 text-xs ${view === v ? 'bg-primary text-on-primary' : 'bg-control text-text hover:bg-control-hover'}`}>{t(`flows.builder.view.${v}`)}</button>
             ))}
           </div>
-          <button type="button" className={BUTTON} disabled={readOnly || !history.canUndo()} onClick={undo}>{t('flows.builder.undo')}</button>
-          <button type="button" className={BUTTON} disabled={readOnly || !history.canRedo()} onClick={redo}>{t('flows.builder.redo')}</button>
+          <button type="button" className={BUTTON} disabled={readOnly || view === 'code' || !history.canUndo()} onClick={undo}>{t('flows.builder.undo')}</button>
+          <button type="button" className={BUTTON} disabled={readOnly || view === 'code' || !history.canRedo()} onClick={redo}>{t('flows.builder.redo')}</button>
           <button type="button" className={BUTTON} disabled={readOnly || view === 'code'} onClick={() => edit(tidy)}>{t('flows.builder.tidy')}</button>
+          <button type="button" className={BUTTON} onClick={() => void exportDraft()}>{t('flows.builder.export')}</button>
           <button type="button" className={BUTTON} disabled={validating} onClick={() => void validate()}>{t('flows.builder.validate')}</button>
           <button type="button" className={BUTTON} disabled={saveOff} title={saveTitle} onClick={() => void save()}>{saving ? t('flows.builder.saving') : t('flows.builder.save')}</button>
           {can.publish && <button type="button" className={PRIMARY_BUTTON} disabled={publishOff} title={publishTitle} onClick={() => void startPublish()}>{t('flows.builder.publish')}</button>}
@@ -357,8 +384,7 @@ function Editor({ flow, steps, can, go, onReload }: { flow: FlowDetail; steps: i
       )}
 
       {view === 'code' ? (
-        // Replaced by the code editor in plan task 14b
-        <Later task="14b" back={false} />
+        <CodeView flow={flow} draft={draft} readOnly={readOnly} onApply={onApplyCode} onStatus={setCodeStatus} registerApply={registerApply} />
       ) : (
         <div className="grid gap-3 lg:grid-cols-[13rem_minmax(0,1fr)_22rem]">
           {!readOnly && (
@@ -421,7 +447,7 @@ function Editor({ flow, steps, can, go, onReload }: { flow: FlowDetail; steps: i
 
 /**
  * The builder (`/new`, `/<id>/edit`): the Visual view of a flow's draft, a canvas with a palette and a settings panel.
- * A code flow, or a user without `flows:edit`, sees it read-only. The Code view is plan task 14b.
+ * A code flow, or a user without `flows:edit`, sees it read-only. The Code view is `CodeView`.
  */
 export default function BuilderPage({ id, can, go }: { id: string | null; can: Abilities; go: (to: string) => void }) {
   const { t } = useI18n();

@@ -1,45 +1,64 @@
 import { useCallback, useEffect, useState } from 'react';
-import { useApi, useServerEvents, type ExtensionApi } from '@qodalis/console-kit';
-import { getSteps } from './api';
+import { useApi, useConsole, useServerEvents, type ExtensionApi } from '@qodalis/console-kit';
+import { getSchema, getSteps } from './api';
 import type { StepCatalogEntry } from './types';
 
-// One request per session (per Console connection); dropped when the server's plugins change
-const cache = new WeakMap<ExtensionApi, Promise<StepCatalogEntry[]>>();
+/** The Console's `fetch` of this extension: the same for every component (`useApi` makes a new api object per use). */
+type Session = object;
 
-/** `GET /flows/steps`, cached for the session and fetched again after the `server:plugins-changed` event. */
-export function useStepCatalog(enabled = true): { steps: StepCatalogEntry[] | null; error: unknown; retry: () => void } {
+/** One answer per session (per Console connection), dropped when the server's plugins change. */
+function useServerAnswer<T>(cache: WeakMap<Session, Promise<T>>, load: (api: ExtensionApi) => Promise<T>, enabled: boolean) {
   const api = useApi();
-  const [state, setState] = useState<{ steps: StepCatalogEntry[] | null; error: unknown }>({ steps: null, error: null });
+  const session: Session = useConsole().fetch;
+  const [state, setState] = useState<{ value: T | null; error: unknown }>({ value: null, error: null });
   const [tick, setTick] = useState(0);
 
   useEffect(() => {
     if (!enabled) return;
     let live = true;
-    let promise = cache.get(api);
+    let promise = cache.get(session);
     if (!promise) {
-      promise = getSteps(api).then(list => (Array.isArray(list) ? list : []));
-      cache.set(api, promise);
+      promise = load(api);
+      cache.set(session, promise);
     }
     promise.then(
-      steps => live && setState({ steps, error: null }),
+      value => live && setState({ value, error: null }),
       error => {
-        cache.delete(api);
-        if (live) setState({ steps: null, error });
+        cache.delete(session);
+        if (live) setState({ value: null, error });
       },
     );
     return () => {
       live = false;
     };
-  }, [api, tick, enabled]);
+    // `load` and `cache` are module constants of the callers
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [api, session, tick, enabled]);
 
   useServerEvents('server:plugins-changed', () => {
-    cache.delete(api);
+    cache.delete(session);
     setTick(t => t + 1);
   });
   const retry = useCallback(() => {
-    cache.delete(api);
-    setState({ steps: null, error: null });
+    cache.delete(session);
+    setState({ value: null, error: null });
     setTick(t => t + 1);
-  }, [api]);
+  }, [session, cache]);
   return { ...state, retry };
+}
+
+const stepCache = new WeakMap<Session, Promise<StepCatalogEntry[]>>();
+const loadSteps = (api: ExtensionApi) => getSteps(api).then(list => (Array.isArray(list) ? list : []));
+
+/** `GET /flows/steps`, cached for the session and fetched again after the `server:plugins-changed` event. */
+export function useStepCatalog(enabled = true): { steps: StepCatalogEntry[] | null; error: unknown; retry: () => void } {
+  const { value, error, retry } = useServerAnswer(stepCache, loadSteps, enabled);
+  return { steps: value, error, retry };
+}
+
+const schemaCache = new WeakMap<Session, Promise<Record<string, unknown>>>();
+
+/** `GET /flows/schema` (the JSON Schema of a flow document, for completion in the code editor), cached like the steps. */
+export function useFlowSchema(enabled = true): Record<string, unknown> | null {
+  return useServerAnswer(schemaCache, getSchema, enabled).value;
 }

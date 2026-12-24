@@ -440,7 +440,6 @@ describe('live', () => {
 describe('pages of later tasks', () => {
   it.each([
     ['/abc', '14'],
-    ['/import', '14b'],
   ])('%s shows a notice, not a finished page', async (path, task) => {
     await renderPage(path);
     const notice = await screen.findByTestId('later-page');
