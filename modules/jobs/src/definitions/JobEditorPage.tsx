@@ -17,7 +17,7 @@ import { definitions as definitionMessages } from './messages';
 import TestRunDialog from './TestRunDialog';
 import type { DefinitionDetail, JobKind } from './types';
 
-const INPUT = 'w-full px-3 py-1.5 text-sm bg-control border border-border rounded-lg text-text placeholder:text-subtle focus:outline-none focus:border-primary/50 aria-[invalid=true]:border-error/60 disabled:opacity-60';
+const INPUT = 'w-full px-3 py-1.5 text-sm bg-field border border-field-border rounded-lg text-text placeholder:text-subtle focus:outline-none focus:border-primary focus:ring-1 focus:ring-primary aria-[invalid=true]:border-error disabled:opacity-60';
 const BUTTON = 'px-3 py-1.5 text-xs bg-control hover:bg-control-hover text-text rounded-lg transition-colors disabled:opacity-60 disabled:cursor-not-allowed';
 const PRIMARY = 'px-3 py-1.5 text-xs font-medium bg-primary hover:bg-primary-hover text-on-primary rounded-lg transition-colors disabled:opacity-60 disabled:cursor-not-allowed';
 const OVERLAPS = ['skip', 'queue', 'cancel'] as const;

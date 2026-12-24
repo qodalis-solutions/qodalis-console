@@ -16,7 +16,7 @@ export function SqlEditor(props: SqlEditorProps) {
           placeholder={props.placeholder}
           rows={6}
           spellCheck={false}
-          className="w-full px-3 py-2 text-xs font-mono bg-control border border-border rounded-lg text-text placeholder:text-subtle focus:outline-none focus:border-primary/50"
+          className="w-full px-3 py-2 text-xs font-mono bg-field border border-field-border rounded-lg text-text placeholder:text-subtle focus:outline-none focus:border-primary focus:ring-1 focus:ring-primary"
         />
       }
     >
