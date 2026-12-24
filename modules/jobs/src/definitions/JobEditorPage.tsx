@@ -10,6 +10,7 @@ import {
 } from './api';
 import JobCodeView, { type CodeStatus } from './JobCodeView';
 import { definitionFromForm, emptyForm, formFromDefinition, sameForm, validateDefinitionForm, type DefinitionForm, type FormField, type When } from './jobForm';
+import { definitions as definitionMessages } from './messages';
 import TestRunDialog from './TestRunDialog';
 import type { DefinitionDetail, JobKind } from './types';
 
@@ -49,13 +50,25 @@ function Notice({ children, tone = 'warning', action }: { children: ReactNode; t
 }
 
 /** The kind's settings schema as the form draws it; the flow kind picks its flow in a select of its own. */
-function settingsSchema(kind: JobKind | undefined): JsonSchemaSubset {
+function settingsSchema(kind: JobKind | undefined, text?: KindText): JsonSchemaSubset {
   const schema = (kind?.configSchema ?? { type: 'object', properties: {} }) as JsonSchemaSubset;
-  if (kind?.type !== 'flow') return schema;
-  const properties = { ...(schema.properties ?? {}) };
-  delete properties.flow;
-  return { ...schema, properties, required: (schema.required ?? []).filter(name => name !== 'flow') };
+  let properties = { ...(schema.properties ?? {}) };
+  if (kind?.type === 'flow') delete properties.flow;
+  if (text && kind && BUILT_IN_KINDS.includes(kind.type)) {
+    properties = Object.fromEntries(Object.entries(properties).map(([name, prop]) => {
+      const title = text(`kind.${kind.type}.f.${name}`);
+      const help = text(`kind.${kind.type}.h.${name}`);
+      return [name, { ...prop, ...(title ? { title } : {}), ...(help ? { description: help } : {}) }];
+    }));
+  }
+  return kind?.type === 'flow'
+    ? { ...schema, properties, required: (schema.required ?? []).filter(name => name !== 'flow') }
+    : { ...schema, properties };
 }
+
+/** The kinds the Console has texts for in its languages; plugin and host kinds keep the server's text. */
+const BUILT_IN_KINDS = ['command', 'http', 'flow'];
+type KindText = (key: string) => string | undefined;
 
 interface EditorProps {
   detail: DefinitionDetail | null;
@@ -67,6 +80,7 @@ interface EditorProps {
 
 function Editor({ detail, kinds, schema, flows, onReload }: EditorProps) {
   const { t } = useI18n();
+  const kindText = useCallback<KindText>(key => (key in definitionMessages.en ? t(`definitions.${key}` as never) : undefined), [t]);
   const navigate = useNavigate();
   const { notify } = useConsole();
   const { confirm, dialog } = useConfirm();
@@ -104,7 +118,7 @@ function Editor({ detail, kinds, schema, flows, onReload }: EditorProps) {
 
   const kind = kinds.find(k => k.type === form.kind);
   const errors = validateDefinitionForm(form, { isNew, flowsInstalled });
-  const schemaErrors = useMemo<Record<string, FormError>>(() => (kind ? validateAgainstSchema(settingsSchema(kind), form.settings) : {}), [kind, form.settings]);
+  const schemaErrors = useMemo<Record<string, FormError>>(() => (kind ? validateAgainstSchema(settingsSchema(kind, kindText), form.settings) : {}), [kind, form.settings, kindText]);
   const valid = Object.keys(errors).length === 0 && Object.keys(schemaErrors).length === 0 && !!kind;
   const dirty = !sameForm(form, base) || (view === 'code' && codeStatus.changed);
   const codeBlocked = view === 'code' && codeStatus.blocked;
@@ -193,7 +207,8 @@ function Editor({ detail, kinds, schema, flows, onReload }: EditorProps) {
     ...(flowsInstalled ? [{ value: 'event' as const, label: t('definitions.when.event') }] : []),
     { value: 'manual', label: t('definitions.when.manual') },
   ];
-  const kindOptions = kinds.filter(k => k.available || k.type === form.kind).map(k => ({ value: k.type, label: k.available ? k.title : t('definitions.kind.unavailable', { title: k.title }) }));
+  const kindTitle = (k: JobKind) => (BUILT_IN_KINDS.includes(k.type) ? kindText(`kind.${k.type}`) : undefined) ?? k.title;
+  const kindOptions = kinds.filter(k => k.available || k.type === form.kind).map(k => ({ value: k.type, label: k.available ? kindTitle(k) : t('definitions.kind.unavailable', { title: kindTitle(k) }) }));
   const knownKind = kinds.some(k => k.type === form.kind);
 
   const name = isNew ? form.name.trim() : detail.name;
@@ -324,7 +339,7 @@ function Editor({ detail, kinds, schema, flows, onReload }: EditorProps) {
               )}
               {kind && (
                 <SchemaForm
-                  schema={settingsSchema(kind)}
+                  schema={settingsSchema(kind, kindText)}
                   value={form.settings}
                   onChange={settings => patch({ settings }, 'settings')}
                   errors={shown('settings') ? schemaErrors : {}}

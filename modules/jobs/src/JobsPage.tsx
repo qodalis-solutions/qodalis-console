@@ -220,8 +220,9 @@ export default function JobsPage() {
   const { data: prunePicked, refresh: refreshPrune } = useAsync(
     async () => {
       if (!facetsMode || needFull) return null;
-      const job = await getJob(PRUNE_JOB_ID).catch(() => null);
-      return job && !Array.isArray(job) && job.id === PRUNE_JOB_ID ? job : null;
+      // A search by name, not a GET by id: a server without this job answers an empty page instead of a 404
+      const page = await getJobsPage({ page: 1, size: 20, q: PRUNE_JOB_ID }).catch(() => null);
+      return page?.items.find(job => job.id === PRUNE_JOB_ID) ?? null;
     },
     [facetsMode, needFull],
   );

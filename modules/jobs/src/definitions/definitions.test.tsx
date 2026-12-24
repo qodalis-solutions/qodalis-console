@@ -66,6 +66,7 @@ describe('jobForm in the editor', () => {
         [`${D}/schema`]: { type: 'object', kinds: [
           { type: 'command', title: 'Command', available: true, configSchema: { type: 'object', required: ['commands'], properties: { commands: { type: 'array', items: { type: 'string' }, title: 'Commands' } } } },
           { type: 'http', title: 'HTTP request', available: true, configSchema: { type: 'object', required: ['url'], properties: { url: { type: 'string', title: 'Target URL' } } } },
+          { type: 'demo.roll_dice', title: 'Roll the dice', available: true, configSchema: { type: 'object', properties: { sides: { type: 'integer', title: 'How many sides' } } } },
         ] },
       },
     });
@@ -73,8 +74,13 @@ describe('jobForm in the editor', () => {
     expect(save().disabled).toBe(true);
     expect(screen.getByText('Commands')).toBeTruthy();
     await chooseOption('What it does', 'HTTP request');
-    expect(await screen.findByLabelText(/Target URL/)).toBeTruthy();
+    // a built-in kind's field has the Console's text, a host kind's the server's
+    expect(await screen.findByLabelText(/^URL/)).toBeTruthy();
+    expect(screen.queryByLabelText(/Target URL/)).toBeNull();
     expect(screen.queryByText('Commands')).toBeNull();
+    await chooseOption('What it does', 'Roll the dice');
+    expect(await screen.findByLabelText(/How many sides/)).toBeTruthy();
+    await chooseOption('What it does', 'HTTP request');
 
     fireEvent.change(screen.getByLabelText('Name'), { target: { value: 'Bad Name' } });
     fireEvent.blur(screen.getByLabelText('Name'));
