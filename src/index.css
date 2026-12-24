@@ -140,5 +140,5 @@ body {
     box-shadow: 0 6px 16px -6px color-mix(in srgb, var(--qcli-primary) 60%, transparent);
   }
   .qcli-auth-submit:hover:not(:disabled) { filter: brightness(1.08); }
-  .qcli-auth-submit:disabled { box-shadow: none; }
+  .qcli-auth-submit:disabled { background-image: none; box-shadow: none; }
 }
