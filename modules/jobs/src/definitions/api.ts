@@ -30,17 +30,16 @@ export const isDefinitionId = (id: string) => id.startsWith('def:');
 /** A job's origin as the jobs list answers it (`origin: 'ui' | 'file'`; code jobs answer `code` or nothing). */
 export const originOf = (job: { origin?: string | null }): JobOrigin => (job.origin === 'ui' || job.origin === 'file' ? job.origin : 'code');
 
-/** Reads a definition answer: `{ definition, revision, … }`, or the definition's own keys with `revision`. */
+/** Reads a definition answer: `{ id: 'def:<name>', name, origin, kind, revision, enabled, definition, originSource?, originDetail? }`. */
 export function readDetail(raw: unknown): DefinitionDetail {
-  const a = (raw ?? {}) as Record<string, unknown>;
-  const definition = (a.definition && typeof a.definition === 'object' ? a.definition : a) as JobDefinition;
+  const a = raw as Record<string, unknown> & { definition: JobDefinition };
   return {
-    id: typeof a.id === 'string' ? a.id : `def:${definition.name}`,
-    name: definition.name,
+    id: String(a.id),
+    name: String(a.name),
     origin: a.origin === 'file' ? 'file' : 'ui',
-    revision: typeof a.revision === 'number' ? a.revision : 1,
+    revision: Number(a.revision),
     definitionVersion: typeof a.definitionVersion === 'number' ? a.definitionVersion : undefined,
-    definition,
+    definition: a.definition,
   };
 }
 
@@ -62,8 +61,8 @@ export async function listVersions(id: string, query: { page: number; size: numb
     total: answer.total,
     items: answer.items.map(v => ({
       version: Number(v.version),
-      savedAt: String(v.savedAt ?? v.publishedAt ?? v.createdAt ?? ''),
-      savedBy: (v.savedBy ?? v.publishedBy ?? v.createdBy) as string | undefined,
+      savedAt: String(v.savedAt),
+      savedBy: v.savedBy as string | undefined,
       note: v.note as string | undefined,
     })),
   };
@@ -74,16 +73,12 @@ export const restoreVersion = (id: string, version: number) =>
 /** The JSON Schema of a job document (completion in the code editor); it may also carry `kinds`. */
 export const getSchema = () => apiFetch<Record<string, unknown>>(`${DEFINITIONS}/schema`);
 
-/** Reads the check answer (`definitions` or `jobs`, each entry `{ definition, … }` or the definition's own keys). */
+/** Reads the check answer `{ jobs: [{ definition, line, issues? }], errors }`. */
 export function readCheck(raw: unknown): YamlCheckResult {
-  const a = (raw ?? {}) as { definitions?: unknown; jobs?: unknown; errors?: unknown };
-  const list = Array.isArray(a.definitions) ? a.definitions : Array.isArray(a.jobs) ? a.jobs : [];
+  const a = (raw ?? {}) as { jobs?: { definition: JobDefinition; line?: number; issues?: unknown[] }[]; errors?: YamlProblem[] };
   return {
-    errors: Array.isArray(a.errors) ? (a.errors as YamlProblem[]) : [],
-    definitions: list.map(entry => {
-      const e = entry as { definition?: JobDefinition; line?: number; issues?: unknown[] };
-      return { definition: (e.definition ?? (entry as JobDefinition)), line: e.line ?? 1, issues: e.issues };
-    }),
+    errors: a.errors ?? [],
+    definitions: (a.jobs ?? []).map(e => ({ definition: e.definition, line: e.line ?? 1, issues: e.issues })),
   };
 }
 export const checkYaml = (yaml: string, signal?: AbortSignal) =>
@@ -167,8 +162,8 @@ const BUILT_IN: JobKind[] = [
 ];
 
 /**
- * The kinds the editor offers. Assumed: the server's `GET /definitions/schema` answer may carry `kinds:
- * [{ type, title, configSchema, available }]` beside the JSON Schema of the document; when it does not, the built-in
+ * The kinds the editor offers: `GET /definitions/schema` always carries `kinds: [{ type, title, configSchema, available }]`
+ * beside the JSON Schema of the document. The fallback below is for an older server without it: the built-in
  * kinds are described here and, with the flows plugin installed, every available step type of its registry whose ports
  * are `out` only (a plugin's own, such as `messaging.send`) is offered, its settings under `run.with`.
  */
