@@ -4,7 +4,7 @@ import { act, cleanup, fireEvent, screen, waitFor, within } from '@testing-libra
 import { chooseOption, fakeConsole, json, mountExtension } from '@qodalis/console-kit/testing';
 import type { ConsoleExtension } from '@qodalis/console-kit';
 import extension from '../index';
-import { CATALOG, GONE_STEP, MESSAGING_SEND } from '../test/catalog';
+import { CATALOG, GONE_STEP, JOBS_TRIGGER, MESSAGING_SEND } from '../test/catalog';
 import { FLOWS, detailOf, flow, flowsServer, sampleDefinition, type Options } from '../test/fixtures';
 import type { FlowDefinition } from '../types';
 import type { CanvasProps } from './Canvas';
@@ -299,6 +299,49 @@ describe('the settings panel', () => {
     fireEvent.click(await screen.findByRole('button', { name: 'Delete this step' }));
     expect(canvas().definition.nodes.map(n => n.id)).toEqual(['trigger', 'check']);
     expect(edges()).toEqual(['trigger.out → check']);
+  });
+});
+
+describe('the job picker', () => {
+  const withJobStep = (job = ''): Options => ({
+    catalog: [...CATALOG, JOBS_TRIGGER],
+    details: { 'id-big-orders': detailOf(BIG, { definition: {
+      schema: 1,
+      nodes: [
+        { id: 'trigger', type: 'trigger.manual', config: {}, position: { x: 0, y: 0 } },
+        { id: 'run', type: 'jobs.trigger', name: 'Start the prune', config: job ? { job } : {}, position: { x: 0, y: 176 } },
+      ],
+      edges: [{ id: 'e1', from: 'trigger', to: 'run', port: 'out' }],
+    } }) },
+  });
+  const settings = () => screen.getByRole('complementary', { name: 'Settings of Start the prune' });
+
+  it('a setting of format job is a list of the server\u2019s jobs: title and id shown, the id kept', async () => {
+    await open('/id-big-orders/edit', { ...withJobStep(), jobs: [{ id: 'def:prune', name: 'prune', title: 'Prune old runs' }, { id: 'def:backup', name: 'backup' }] });
+    await loaded();
+    select('run');
+    await within(settings()).findByRole('combobox', { name: /^Job/ });
+    await chooseOption(/^Job/, /Prune old runs/);
+    expect(canvas().definition.nodes.find(n => n.id === 'run')!.config).toEqual({ job: 'def:prune' });
+    expect(within(settings()).getByRole('combobox', { name: /^Job/ }).textContent).toContain('Prune old runs');
+  });
+
+  it('shows the title of the chosen job even when it is beyond the first page, and searches by the typed text', async () => {
+    const jobs = Array.from({ length: 60 }, (_, i) => ({ id: `def:job-${String(i).padStart(2, '0')}`, name: `job-${String(i).padStart(2, '0')}`, title: `Job number ${i}` }));
+    const server = await open('/id-big-orders/edit', { ...withJobStep('def:job-57'), jobs });
+    await loaded();
+    select('run');
+    await waitFor(() => expect(within(settings()).getByRole('combobox', { name: /^Job/ }).textContent).toContain('Job number 57'));
+    expect(server.calls.some(c => c.path.includes('/jobs?') && c.path.includes('q=def%3Ajob-57'))).toBe(true);
+  });
+
+  it('is plain text when the jobs plugin is absent, and keeps an expression as typed', async () => {
+    await open('/id-big-orders/edit', withJobStep());
+    await loaded();
+    select('run');
+    await waitFor(() => expect(within(settings()).getByLabelText(/^Job/).tagName).toBe('INPUT'));
+    type(within(settings()).getByLabelText(/^Job/), '{{ trigger.input.job }}');
+    expect(canvas().definition.nodes.find(n => n.id === 'run')!.config).toEqual({ job: '{{ trigger.input.job }}' });
   });
 });
 

@@ -1,6 +1,7 @@
 import { useMemo, useState } from 'react';
 import { PermissionMultiSelect, SchemaForm, Select, validateAgainstSchema, type FormError, type JsonSchemaSubset } from '@qodalis/console-kit';
 import { useI18n } from '../i18n';
+import { registerJobChoices } from '../jobChoices';
 import type { FlowDefinition, FlowLimits, FlowNode, FlowPolicy, StepCatalogEntry } from '../types';
 import { BUTTON, INPUT } from '../ui';
 import {
@@ -9,6 +10,8 @@ import {
 } from './definition';
 import type { BuilderIssue } from './issues';
 import { POLICY_SCHEMA } from './issues';
+
+registerJobChoices();
 
 export type OnDefinition = (def: FlowDefinition, key?: string) => void;
 
