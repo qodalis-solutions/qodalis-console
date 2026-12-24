@@ -90,8 +90,8 @@ function ConnectSelect({ def, node, port, catalog, readOnly, onDef, text }: { de
   );
 }
 
-function NodeSettings({ def, node, catalog, entry, savedIds, readOnly, issues, onDef, onSelect }: {
-  def: FlowDefinition; node: FlowNode; catalog: Catalog; entry?: StepCatalogEntry; savedIds: ReadonlySet<string>; readOnly: boolean; issues: BuilderIssue[]; onDef: OnDefinition; onSelect: (id: string | null) => void;
+function NodeSettings({ def, node, catalog, entry, savedIds, readOnly, issues, onDef, onSelect, onEditAction }: {
+  def: FlowDefinition; node: FlowNode; catalog: Catalog; entry?: StepCatalogEntry; savedIds: ReadonlySet<string>; readOnly: boolean; issues: BuilderIssue[]; onDef: OnDefinition; onSelect: (id: string | null) => void; onEditAction?: (name: string) => void;
 }) {
   const { t } = useI18n();
   const trigger = node.id === TRIGGER_ID || isTrigger(node, catalog);
@@ -173,6 +173,9 @@ function NodeSettings({ def, node, catalog, entry, savedIds, readOnly, issues, o
           variables={variables}
           onChange={config => onDef(updateConfig(def, node.id, config, catalog), `config:${node.id}`)}
         />
+        {node.type.startsWith('custom.') && onEditAction && (
+          <button type="button" className="text-xs text-primary hover:underline" onClick={() => onEditAction(node.type.slice('custom.'.length))}>{t('flows.builder.editAction')}</button>
+        )}
         {isSwitch && <CasesEditor def={def} node={node} catalog={catalog} readOnly={readOnly} onDef={onDef} />}
       </Section>
 
@@ -292,7 +295,7 @@ function FlowSettings({ def, title, description, readOnly, onDef, onMeta }: {
 }
 
 /** The panel beside the canvas: the selected step's settings, or the flow's own when nothing is selected. */
-export default function SettingsPanel({ def, selectedId, catalog, steps, savedIds, readOnly, issues, title, description, onDef, onMeta, onSelect }: {
+export default function SettingsPanel({ def, selectedId, catalog, steps, savedIds, readOnly, issues, title, description, onDef, onMeta, onSelect, onEditAction }: {
   def: FlowDefinition;
   selectedId: string | null;
   catalog: Catalog;
@@ -305,13 +308,15 @@ export default function SettingsPanel({ def, selectedId, catalog, steps, savedId
   onDef: OnDefinition;
   onMeta: (patch: { title?: string; description?: string }, key: string) => void;
   onSelect: (id: string | null) => void;
+  /** Opens the editor of a custom action (offered to people who may edit actions). */
+  onEditAction?: (name: string) => void;
 }) {
   const { t } = useI18n();
   const node = selectedId ? def.nodes.find(n => n.id === selectedId) : undefined;
   return (
     <aside aria-label={node ? t('flows.builder.settingsOf', { name: label(node) }) : t('flows.builder.settings')} className="min-w-0 rounded-xl border border-border bg-surface p-3 order-3 lg:order-none lg:min-h-0 lg:overflow-y-auto">
       {node
-        ? <NodeSettings key={node.id} def={def} node={node} catalog={catalog} entry={steps.find(e => e.type === node.type)} savedIds={savedIds} readOnly={readOnly} issues={issues.get(node.id) ?? []} onDef={onDef} onSelect={onSelect} />
+        ? <NodeSettings key={node.id} def={def} node={node} catalog={catalog} entry={steps.find(e => e.type === node.type)} savedIds={savedIds} readOnly={readOnly} issues={issues.get(node.id) ?? []} onDef={onDef} onSelect={onSelect} onEditAction={onEditAction} />
         : <FlowSettings def={def} title={title} description={description} readOnly={readOnly} onDef={onDef} onMeta={onMeta} />}
     </aside>
   );

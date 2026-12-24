@@ -419,7 +419,7 @@ function Editor({ flow, steps, can, go, onReload }: { flow: FlowDetail; steps: i
       ) : (
         <div className={`grid gap-3 lg:flex-1 lg:min-h-0 ${readOnly ? 'lg:grid-cols-[minmax(0,1fr)_22rem]' : 'lg:grid-cols-[13rem_minmax(0,1fr)_22rem]'} lg:grid-rows-[minmax(0,1fr)]`}>
           {!readOnly && (
-            <Palette catalog={steps} triggerType={trigger?.type} readOnly={readOnly} onAdd={addFromPalette} onChangeTrigger={type => edit(d => changeTrigger(d, type, catalog))} />
+            <Palette catalog={steps} triggerType={trigger?.type} readOnly={readOnly} onAdd={addFromPalette} onChangeTrigger={type => edit(d => changeTrigger(d, type, catalog))} onNewAction={can.edit ? () => void leave('/actions/new') : undefined} />
           )}
           <div className="min-w-0 order-1 lg:order-none lg:min-h-0">
             <Suspense fallback={<SkeletonText lines={6} label={t('flows.loading')} />}>
@@ -455,6 +455,7 @@ function Editor({ flow, steps, can, go, onReload }: { flow: FlowDetail; steps: i
             onDef={onDef}
             onMeta={onMeta}
             onSelect={select}
+            onEditAction={can.edit ? name => void leave(`/actions/${encodeURIComponent(name)}`) : undefined}
           />
         </div>
       )}

@@ -10,12 +10,14 @@ const KNOWN_GROUPS = ['trigger', 'control', 'action'];
  * The step types the server lists (`GET /flows/steps`), grouped: a click adds a node, a trigger type replaces the
  * flow's trigger. Types that are not available are greyed with the reason. Nothing here knows a step by name.
  */
-export default function Palette({ catalog, triggerType, readOnly, onAdd, onChangeTrigger }: {
+export default function Palette({ catalog, triggerType, readOnly, onAdd, onChangeTrigger, onNewAction }: {
   catalog: StepCatalogEntry[];
   triggerType: string | undefined;
   readOnly: boolean;
   onAdd: (type: string) => void;
   onChangeTrigger: (type: string) => void;
+  /** Opens the custom action editor (offered to people who may edit actions). */
+  onNewAction?: () => void;
 }) {
   const { t } = useI18n();
   const [query, setQuery] = useState('');
@@ -68,6 +70,9 @@ export default function Palette({ catalog, triggerType, readOnly, onAdd, onChang
           </ul>
         </section>
       ))}
+      {onNewAction && (
+        <button type="button" onClick={onNewAction} className="text-xs text-primary hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/50 rounded">+ {t('flows.builder.newAction')}</button>
+      )}
     </aside>
   );
 }

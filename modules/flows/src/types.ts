@@ -1,3 +1,4 @@
+import type { ParameterDef } from '@qodalis/console-kit';
 /**
  * The flows plugin's data (spec `2026-12-24-flows-and-events-design.md`, sections 4, 6, 7, 9 and 11). JSON is camelCase
  * on the three servers; lists are `{ items, total }`.
@@ -248,4 +249,54 @@ export interface FlowSource {
   flows: number;
   lastLoadedAt?: string;
   error?: string;
+}
+
+// --- Custom actions (spec section 7a) ---
+
+export const ACTION_KINDS = ['command', 'http', 'flow'] as const;
+export type ActionKind = (typeof ACTION_KINDS)[number];
+
+/** An input of an action: a parameter (spec section 7b). */
+export type ActionInput = ParameterDef;
+
+/** The stored definition of a custom action (the keys of the spec's YAML, as JSON). */
+export interface ActionDefinition {
+  name: string;
+  title?: string;
+  description?: string;
+  icon?: string;
+  group?: string;
+  inputs?: ActionInput[];
+  /** `{ type: 'command' | 'http' | 'flow', ...the kind's keys }` (those of a runtime job's `run`). */
+  run: { type: ActionKind } & Record<string, unknown>;
+  output?: string;
+}
+
+/** A row of `GET /flows/actions`. */
+export interface ActionListItem {
+  id: string;
+  name: string;
+  title?: string;
+  group?: string;
+  /** `run.type`. */
+  kind?: ActionKind;
+  origin?: 'ui' | 'code';
+  revision?: number;
+  updatedAt?: string;
+}
+
+/** `GET /flows/actions/{idOrName}`. */
+export interface ActionDetail extends ActionListItem {
+  definition: ActionDefinition;
+  revision: number;
+  originSource?: string;
+  originTitle?: string;
+  originDetail?: string;
+}
+
+export interface ActionTestResult {
+  status: 'completed' | 'failed';
+  output?: unknown;
+  error?: { code?: string; message?: string } | string;
+  durationMs?: number;
 }

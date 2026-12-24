@@ -4,7 +4,7 @@ import { act, cleanup, fireEvent, screen, waitFor, within } from '@testing-libra
 import { chooseOption, fakeConsole, json, mountExtension } from '@qodalis/console-kit/testing';
 import type { ConsoleExtension } from '@qodalis/console-kit';
 import extension from '../index';
-import { CATALOG, GONE_STEP, JOBS_TRIGGER, MESSAGING_SEND } from '../test/catalog';
+import { CATALOG, CUSTOM_ACTION, GONE_STEP, JOBS_TRIGGER, MESSAGING_SEND } from '../test/catalog';
 import { FLOWS, detailOf, flow, flowsServer, sampleDefinition, type Options } from '../test/fixtures';
 import type { FlowDefinition } from '../types';
 import type { CanvasProps } from './Canvas';
@@ -342,6 +342,56 @@ describe('the job picker', () => {
     await waitFor(() => expect(within(settings()).getByLabelText(/^Job/).tagName).toBe('INPUT'));
     type(within(settings()).getByLabelText(/^Job/), '{{ trigger.input.job }}');
     expect(canvas().definition.nodes.find(n => n.id === 'run')!.config).toEqual({ job: '{{ trigger.input.job }}' });
+  });
+});
+
+describe('custom actions', () => {
+  const withAction = (): Options => ({
+    catalog: [...CATALOG, CUSTOM_ACTION],
+    details: { 'id-big-orders': detailOf(BIG, { definition: {
+      schema: 1,
+      nodes: [
+        { id: 'trigger', type: 'trigger.manual', config: {}, position: { x: 0, y: 0 } },
+        { id: 'ticket', type: 'custom.create_ticket', name: 'Open a ticket', config: { subject: 'Hi' }, position: { x: 0, y: 176 } },
+      ],
+      edges: [{ id: 'e1', from: 'trigger', to: 'ticket', port: 'out' }],
+    } }) },
+  });
+
+  it('a custom action of the catalog is in the palette under its group, with a New action link, and its inputs are the step\u2019s settings', async () => {
+    await open('/id-big-orders/edit', withAction());
+    await loaded();
+    const palette = screen.getByRole('complementary', { name: 'Steps' });
+    const group = within(palette).getByRole('region', { name: 'Help desk' });
+    expect(within(group).getByRole('button', { name: 'Add Create a ticket' })).toBeTruthy();
+    select('ticket');
+    const panel = screen.getByRole('complementary', { name: 'Settings of Open a ticket' });
+    expect((within(panel).getByLabelText(/^Subject/) as HTMLInputElement).value).toBe('Hi');
+    expect(within(panel).getByRole('combobox', { name: /^Priority/ })).toBeTruthy();
+    // its ports are out and error: the error branch is offered
+    expect(within(panel).getByRole('combobox', { name: 'On error' })).toBeTruthy();
+  });
+
+  it('New action and Edit this action open the action editor for people who may edit', async () => {
+    await open('/id-big-orders/edit', withAction());
+    await loaded();
+    fireEvent.click(screen.getByRole('button', { name: '+ New action' }));
+    await waitFor(() => expect(fake.state.path).toBe('/actions/new'));
+    cleanup();
+    unmount?.();
+    await open('/id-big-orders/edit', withAction());
+    await loaded();
+    select('ticket');
+    fireEvent.click(screen.getByRole('button', { name: 'Edit this action' }));
+    await waitFor(() => expect(fake.state.path).toBe('/actions/create_ticket'));
+  });
+
+  it('without flows:edit the builder is read-only and offers neither link', async () => {
+    await open('/id-big-orders/edit', withAction(), ['flows:read']);
+    await loaded();
+    expect(screen.queryByRole('button', { name: '+ New action' })).toBeNull();
+    select('ticket');
+    expect(screen.queryByRole('button', { name: 'Edit this action' })).toBeNull();
   });
 });
 

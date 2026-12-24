@@ -1,6 +1,6 @@
 import { errorText, type ExtensionApi } from '@qodalis/console-kit';
 import type {
-  FlowDefinition, FlowDetail, FlowListItem, FlowRun, FlowRunDetail, FlowRunStep, FlowSource, FlowVersion, FlowVersionDetail, FlowIssue,
+  ActionDefinition, ActionDetail, ActionListItem, ActionTestResult, FlowDefinition, FlowDetail, FlowListItem, FlowRun, FlowRunDetail, FlowRunStep, FlowSource, FlowVersion, FlowVersionDetail, FlowIssue,
   ImportResult, Page, RunStatus, StepCatalogEntry, YamlCheckResult,
 } from './types';
 
@@ -133,3 +133,20 @@ export const importYaml = (api: ExtensionApi, yaml: string, overwrite = false) =
 
 export const listSources = (api: ExtensionApi) => api.get<FlowSource[]>(`${API}/sources`);
 export const reloadSource = (api: ExtensionApi, id: string) => api.post<unknown>(`${API}/sources/${enc(id)}/reload`);
+
+// --- Custom actions (spec section 7a) ---
+
+export const ACTIONS_API = `${API}/actions`;
+
+export const listActions = (api: ExtensionApi, query: PageQuery & { q?: string } = {}) =>
+  api.get<Page<ActionListItem>>(`${ACTIONS_API}${queryString({ q: query.q, page: query.page, size: query.size })}`);
+/** By id or name. */
+export const getAction = (api: ExtensionApi, idOrName: string) => api.get<ActionDetail>(`${ACTIONS_API}/${enc(idOrName)}`);
+export const createAction = (api: ExtensionApi, definition: ActionDefinition) => api.post<ActionDetail>(ACTIONS_API, { definition });
+/** 409 `conflict` answers the current `revision`. */
+export const updateAction = (api: ExtensionApi, id: string, definition: ActionDefinition, expectedRevision: number) =>
+  api.put<ActionDetail>(`${ACTIONS_API}/${enc(id)}`, { definition, expectedRevision });
+/** Without `force`, an action a flow uses is 409 `in_use` naming the flows. */
+export const deleteAction = (api: ExtensionApi, id: string, force = false) => api.del<void>(`${ACTIONS_API}/${enc(id)}${force ? '?force=true' : ''}`);
+export const testAction = (api: ExtensionApi, id: string, input: Record<string, unknown>) => api.post<ActionTestResult>(`${ACTIONS_API}/${enc(id)}/test`, { input });
+export const validateAction = (api: ExtensionApi, definition: ActionDefinition) => api.post<{ issues: FlowIssue[] }>(`${ACTIONS_API}/validate`, { definition });
