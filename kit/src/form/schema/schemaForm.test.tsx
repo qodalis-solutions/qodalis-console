@@ -95,6 +95,13 @@ describe('SchemaForm: one control per field kind', () => {
     expect(value()).toEqual({ cases: ['b'] });
   });
 
+  it('list and map buttons use the field title, not its key', async () => {
+    await mount(object({ expectStatus: { type: 'array', items: { type: 'integer' }, title: 'Expected status' }, headers: { type: 'object', additionalProperties: { type: 'string' }, title: 'HTTP headers' }, plain: { type: 'array', items: { type: 'string' } } }));
+    expect(screen.getByRole('button', { name: 'Add expected status' })).toBeTruthy();
+    expect(screen.getByRole('button', { name: 'Add HTTP headers' })).toBeTruthy();
+    expect(screen.getByRole('button', { name: 'Add plain' })).toBeTruthy();
+  });
+
   it('a list of integers keeps numbers', async () => {
     await mount(object({ expectStatus: { type: 'array', items: { type: 'integer' } } }));
     fireEvent.click(screen.getByRole('button', { name: 'Add expectStatus' }));
@@ -274,8 +281,8 @@ describe('a real schema: action.http', () => {
     type(screen.getByLabelText('headers key 1'), 'Accept');
     type(screen.getByLabelText('headers value 1'), 'json');
     type(screen.getByLabelText('Body'), '{"a":1}');
-    fireEvent.click(screen.getByRole('button', { name: 'Add expectStatus' }));
-    type(screen.getByLabelText('expectStatus 1'), '201');
+    fireEvent.click(screen.getByRole('button', { name: 'Add expected status' }));
+    type(screen.getByLabelText('expected status 1'), '201');
     expect(value()).toEqual({ method: 'POST', url: 'https://api.test/{{ trigger.data.id }}', headers: { Accept: 'json' }, body: '{"a":1}', expectStatus: [201] });
     expect(validateAgainstSchema(http, value())).toEqual({});
   });

@@ -42,6 +42,8 @@ export interface CodeEditorProps {
   placeholder?: string;
   /** CSS height the editor never shrinks below (default `14rem`). */
   minHeight?: string;
+  /** Fills the height of its parent (which must have one) instead of growing with the text up to 70% of the screen; the text scrolls inside. */
+  fill?: boolean;
   /**
    * Moves the cursor to a position (1-based, clamped into the text), scrolls it into view and focuses the editor: a new
    * `key` does it again (clicking a problem of a list under the editor).
@@ -54,6 +56,8 @@ const MONO = 'ui-monospace, SFMono-Regular, Menlo, Consolas, monospace';
 
 const theme = EditorView.theme({
   '&': { color: v('text'), backgroundColor: v('control'), borderRadius: '0.5rem', border: `1px solid ${v('border')}`, fontSize: '0.75rem' },
+  '.qcli-code-editor[data-fill] &': { height: '100%' },
+  '.qcli-code-editor[data-fill] & .cm-scroller': { maxHeight: 'none', overflow: 'auto' },
   '&.cm-focused': { outline: 'none', borderColor: `color-mix(in srgb, ${v('primary')} 50%, transparent)` },
   '.cm-scroller': { fontFamily: MONO, lineHeight: '1.6', minHeight: 'var(--code-editor-min-height, 14rem)', maxHeight: '70vh' },
   '.cm-content': { padding: '0.5rem 0', caretColor: v('heading') },
@@ -126,7 +130,7 @@ function replaceText(view: EditorView, next: string) {
   view.dispatch({ changes: { from: start, to: current.length - end, insert: next.slice(start, next.length - end) } });
 }
 
-export default function CodeEditor({ language, value, onChange, readOnly = false, errors, schema, label, placeholder, minHeight, revealLine }: CodeEditorProps) {
+export default function CodeEditor({ language, value, onChange, readOnly = false, errors, schema, label, placeholder, minHeight, revealLine, fill }: CodeEditorProps) {
   const { t } = useKitText();
   const host = useRef<HTMLDivElement>(null);
   const view = useRef<EditorView | null>(null);
@@ -238,5 +242,5 @@ export default function CodeEditor({ language, value, onChange, readOnly = false
   }, [revealKey]);
 
   const style = useMemo(() => (minHeight ? ({ '--code-editor-min-height': minHeight } as React.CSSProperties) : undefined), [minHeight]);
-  return <div ref={host} className="qcli-code-editor min-w-0" data-language={language} data-readonly={readOnly || undefined} style={style} />;
+  return <div ref={host} className={`qcli-code-editor min-w-0${fill ? " h-full" : ""}`} data-fill={fill || undefined} data-language={language} data-readonly={readOnly || undefined} style={style} />;
 }
