@@ -45,7 +45,18 @@ Routes below the page (`/x/flows`):
   a table of the flows the text holds (new, replaces, already exists, from a source: cannot be replaced), an "Overwrite
   existing flows" checkbox and Import (all or none). `src/builder/CodePreview.tsx` is a read-only YAML view with Copy for
   versions and runs.
-- `/<id>` (the detail with versions and runs) is a page of a later step: for now it shows a notice.
+- **Detail** (`/<id>`, tabs in `?tab=overview|versions|runs`): the header actions are the list's (`flowActions.tsx`, shared:
+  Edit, Run, Enable/Disable, Duplicate, Export, Delete). Overview: the published graph read-only (the draft with a note when
+  nothing is published, a note when the draft has unpublished changes), trigger, permissions, limits and the latest runs.
+  Versions (`vpage`, `?version=n`): graph and YAML of a version, "Restore to draft" after a confirmation. Runs (`rpage`,
+  `rstatus`): row click sets `?run=<id>`.
+- **Run dialog** (`RunDialog.tsx`, used by the list, the detail and the builder's "Run draft"): a form from the manual trigger's
+  `inputSchema`, else JSON; for an event trigger the input stands in for the event's data (with the event catalog's sample);
+  "Run the draft" with `flows:edit` when the draft is not what is published.
+- **Run detail** (`?run=<id>` over the detail or the all-runs page `/runs`): facts, the run's own definition coloured by
+  each node's latest step (`runView.ts`: `statusByNode`, `takenEdges`), the step timeline (100 rows at a time, input/output/
+  error as JSON, a cut value shows its preview), Cancel and Retry with `flows:run`. It follows `flow:run-*` events of its run,
+  reloading at most once a second and not at all once the run has ended.
 
 Texts are in the Console's 11 languages, one file per language (`src/messages.<code>.ts`); `messages.test.ts` keeps keys and
 placeholders equal.

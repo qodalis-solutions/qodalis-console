@@ -1,6 +1,6 @@
 // @vitest-environment jsdom
 import { afterAll, afterEach, beforeAll, describe, expect, it, vi } from 'vitest';
-import { cleanup, render, screen, within } from '@testing-library/react';
+import { cleanup, fireEvent, render, screen, within } from '@testing-library/react';
 import { CATALOG } from '../test/catalog';
 import type { FlowDefinition } from '../types';
 import Canvas, { type CanvasProps } from './Canvas';
@@ -103,5 +103,38 @@ describe('Canvas (the real React Flow in jsdom)', () => {
     await screen.findByTestId('node-check');
     expect(container.querySelector('.react-flow__controls')).toBeTruthy();
     expect(container.querySelector('.react-flow__minimap')).toBeTruthy();
+  });
+
+  it('colours the nodes of a run by status, dims the ones that did not run, and marks the edges taken', async () => {
+    const { container } = render(<Canvas {...props({ readOnly: true, nodeStatus: { check: 'completed', tell: 'failed' }, takenEdges: new Set(['e1', 'e2']), texts: { ...props().texts, status: s => `[${s}]` } })} />);
+    await screen.findByTestId('node-check');
+    expect(screen.getByTestId('node-check').getAttribute('data-status')).toBe('completed');
+    expect(within(screen.getByTestId('node-check')).getByText('[completed]')).toBeTruthy();
+    expect(screen.getByTestId('node-tell').getAttribute('data-status')).toBe('failed');
+    expect(screen.getByTestId('node-tell').className).toContain('border-error');
+    // 'old' has no row: dimmed; the trigger has none either but always ran
+    expect(screen.getByTestId('node-old').className).toContain('opacity-40');
+    expect(screen.getByTestId('node-trigger').className).not.toContain('opacity-40');
+    const style = (id: string) => (container.querySelector(`[data-id="${id}"] .react-flow__edge-path`) as SVGPathElement).getAttribute('style') ?? '';
+    expect(style('e1')).toContain('var(--qcli-primary)');
+    expect(container.querySelector('[data-id="e1"]')!.classList.contains('taken')).toBe(true);
+    expect(style('e3')).toContain('opacity: 0.35');
+    expect(container.querySelector('[data-id="e3"]')!.classList.contains('taken')).toBe(false);
+  });
+
+  it('reports a click on a node', async () => {
+    const onNodeClick = vi.fn();
+    const onSelect = vi.fn();
+    render(<Canvas {...props({ readOnly: true, onNodeClick, onSelect })} />);
+    fireEvent.click(await screen.findByTestId('node-tell'));
+    expect(onNodeClick).toHaveBeenCalledWith('tell');
+    expect(onSelect).toHaveBeenCalledWith('tell');
+  });
+
+  it('draws nothing of a run without statuses', async () => {
+    render(<Canvas {...props()} />);
+    await screen.findByTestId('node-check');
+    expect(screen.getByTestId('node-tell').getAttribute('data-status')).toBeNull();
+    expect(screen.getByTestId('node-old').className).not.toContain('opacity-40');
   });
 });

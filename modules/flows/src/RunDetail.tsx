@@ -1,0 +1,278 @@
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import {
+  Badge, ErrorState, ExtensionLink, Modal, MonoPanel, SkeletonText, useApi, useAsync, useConfirm, useConsole,
+} from '@qodalis/console-kit';
+import { cancelRun, errorCode, errorMessage, getRun, listRunSteps, retryRun } from './api';
+import FlowGraph from './builder/FlowGraph';
+import { NONE } from './flowParts';
+import type { Abilities } from './flowsView';
+import { useI18n, type Translate } from './i18n';
+import { RunStatusBadge } from './RunsTab';
+import { canCancel, canRetry, durationOf, formatDuration, isFinished, latestRowByNode, shownValue, statusByNode, takenEdges } from './runView';
+import type { FlowRunStep, RunError, StepStatus } from './types';
+import { BUTTON } from './ui';
+
+/** Rows come from the server 100 at a time. */
+const STEP_PAGE = 100;
+/** Events about the run reload it at most once in this time. */
+export const REFRESH_MS = 1000;
+
+const STEP_VARIANT: Record<StepStatus, 'success' | 'error' | 'info' | 'warning' | 'neutral'> = {
+  completed: 'success',
+  failed: 'error',
+  running: 'info',
+  waiting: 'warning',
+  skipped: 'neutral',
+};
+
+const KNOWN_ERRORS = new Set(['command_failed', 'permission_denied', 'http_blocked', 'http_status', 'http_error', 'step_timeout', 'step_unavailable', 'config_error', 'step_error', 'step_limit', 'run_timeout', 'state_too_large', 'failed']);
+
+/** The words for an error code of a step or a run (spec sections 7 and 9); the code itself when the module does not know it. */
+export function errorLabel(code: string, t: Translate): string {
+  return KNOWN_ERRORS.has(code) ? t(`flows.error.${code}` as Parameters<Translate>[0]) : code;
+}
+
+function ErrorBlock({ error }: { error: RunError }) {
+  const { t } = useI18n();
+  return (
+    <div role="alert" className="rounded-lg border border-error/40 bg-error/10 px-3 py-2 text-xs space-y-0.5">
+      <div className="font-medium text-error">{errorLabel(error.code, t)} <span className="font-mono font-normal text-muted">{error.code}</span></div>
+      {error.message && <div className="text-text break-words">{error.message}</div>}
+      {error.nodeId && <div className="text-muted">{t('flows.runDetail.errorNode', { node: error.nodeId })}</div>}
+    </div>
+  );
+}
+
+function Value({ label, value }: { label: string; value: unknown }) {
+  const { t } = useI18n();
+  if (value === undefined) return null;
+  const shown = shownValue(value);
+  return (
+    <div className="space-y-1">
+      <MonoPanel title={label} lines={shown.text.split('\n')} className="max-h-72" />
+      {shown.truncated && <p className="text-[11px] text-warning">{t('flows.runDetail.truncated')}</p>}
+    </div>
+  );
+}
+
+function StepRow({ row, name, selected, open, onToggle, onSelect }: { row: FlowRunStep; name: string; selected: boolean; open: boolean; onToggle: () => void; onSelect: () => void }) {
+  const { t } = useI18n();
+  const ms = durationOf(row.startedAt, row.completedAt);
+  return (
+    <li id={`step-${row.seq}`} data-testid={`step-${row.seq}`} data-node={row.nodeId} className={`rounded-lg border bg-surface ${selected ? 'border-primary' : 'border-border'}`}>
+      <div className="flex flex-wrap items-center gap-2 px-3 py-2 text-xs">
+        <button type="button" onClick={onSelect} className="min-w-0 text-left font-medium text-heading hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/50 rounded">{name}</button>
+        <span className="font-mono text-subtle truncate">{row.type}</span>
+        <Badge variant={STEP_VARIANT[row.status] ?? 'neutral'}>{t(`flows.step.status.${row.status}`)}</Badge>
+        {row.visit > 1 && <span className="text-muted">{t('flows.step.visit', { n: row.visit })}</span>}
+        {row.attempt > 1 && <span className="text-muted">{t('flows.step.attempt', { n: row.attempt })}</span>}
+        {row.port && <span className="font-mono text-muted">→ {row.port}</span>}
+        <span className="ml-auto text-muted whitespace-nowrap">{ms === null ? NONE : formatDuration(ms)}</span>
+        <button type="button" aria-expanded={open} aria-label={`${open ? t('flows.step.hide') : t('flows.step.show')}: ${name} #${row.seq}`} onClick={onToggle} className={BUTTON}>{open ? t('flows.step.hide') : t('flows.step.show')}</button>
+      </div>
+      {open && (
+        <div className="space-y-2 border-t border-border/60 p-3">
+          {row.error && <ErrorBlock error={row.error} />}
+          <Value label={t('flows.step.input')} value={row.input} />
+          <Value label={t('flows.step.output')} value={row.output} />
+        </div>
+      )}
+    </li>
+  );
+}
+
+/**
+ * A run over the page (`?run=<id>`): its status and facts, the run's own definition coloured by what each step did, the
+ * edges taken, and the step timeline (100 rows at a time, `seq` order) with input, output and error. Cancel and Retry
+ * with `flows:run`. While the run has not ended it follows the server's `flow:run-*` events for this run, reloading at
+ * most once a second.
+ */
+export default function RunDetail({ id, can, onClose, showFlowLink }: { id: string; can: Abilities; onClose: () => void; showFlowLink: boolean }) {
+  const { t, formatDate } = useI18n();
+  const api = useApi();
+  const { notify, onServerEvent } = useConsole();
+  const { confirm, dialog } = useConfirm();
+  const run = useAsync(() => getRun(api, id), [api, id]);
+  const [pageCount, setPageCount] = useState(1);
+  // The rows of the pages loaded so far, 100 a page in `seq` order
+  const steps = useAsync(async () => {
+    const all: FlowRunStep[] = [];
+    let count = 0;
+    for (let page = 1; page <= pageCount; page++) {
+      const res = await listRunSteps(api, id, { page, size: STEP_PAGE });
+      all.push(...res.items);
+      count = res.total;
+      if (res.items.length < STEP_PAGE) break;
+    }
+    return { rows: all, total: count };
+  }, [api, id, pageCount]);
+  const rows = useMemo(() => steps.data?.rows ?? [], [steps.data]);
+  const total = steps.data?.total ?? 0;
+  const [expanded, setExpanded] = useState<Set<number>>(new Set());
+  const [selected, setSelected] = useState<string | null>(null);
+  const [focus, setFocus] = useState<{ id: string; tick: number } | null>(null);
+  const [busy, setBusy] = useState(false);
+
+  const refresh = useCallback(() => {
+    run.refresh();
+    steps.refresh();
+  }, [run, steps]);
+  const refreshRef = useRef(refresh);
+  const finishedRef = useRef(false);
+  useEffect(() => {
+    refreshRef.current = refresh;
+    finishedRef.current = !!run.data && isFinished(run.data.status);
+  });
+
+  // Follows this run's events, at most one reload a second, and not at all once the run has ended
+  useEffect(() => {
+    let last = 0;
+    let timer: ReturnType<typeof setTimeout> | undefined;
+    const fire = () => {
+      timer = undefined;
+      last = Date.now();
+      if (!finishedRef.current) refreshRef.current();
+    };
+    const off = onServerEvent('flow:run-*', event => {
+      const data = (event as { data?: { runId?: string } }).data;
+      if (data?.runId !== id || finishedRef.current || timer) return;
+      const wait = Math.max(0, REFRESH_MS - (Date.now() - last));
+      if (wait === 0) fire();
+      else timer = setTimeout(fire, wait);
+    });
+    return () => {
+      off();
+      clearTimeout(timer);
+    };
+  }, [onServerEvent, id]);
+
+  const data = run.data;
+  const nodeName = useMemo(() => {
+    const names = new Map((data?.definition.nodes ?? []).map(n => [n.id, n.name || n.id]));
+    return (nodeId: string) => names.get(nodeId) ?? nodeId;
+  }, [data]);
+  const status = useMemo(() => statusByNode(rows), [rows]);
+  const taken = useMemo(() => (data ? takenEdges(data.definition, rows) : new Set<string>()), [data, rows]);
+  const latest = useMemo(() => latestRowByNode(rows), [rows]);
+
+  const scrollTo = (seq: number) => {
+    const el = document.getElementById(`step-${seq}`);
+    el?.scrollIntoView?.({ block: 'nearest' });
+  };
+  const fromGraph = (nodeId: string) => {
+    setSelected(nodeId);
+    const row = latest.get(nodeId);
+    if (!row) return;
+    setExpanded(prev => new Set(prev).add(row.seq));
+    // after the row is open
+    setTimeout(() => scrollTo(row.seq), 0);
+  };
+  const fromRow = (row: FlowRunStep) => {
+    setSelected(row.nodeId);
+    setFocus(f => ({ id: row.nodeId, tick: (f?.tick ?? 0) + 1 }));
+  };
+  const toggle = (seq: number) => setExpanded(prev => {
+    const next = new Set(prev);
+    if (next.has(seq)) next.delete(seq);
+    else next.add(seq);
+    return next;
+  });
+
+  const doCancel = async () => {
+    const ok = await confirm({ title: t('flows.runDetail.cancel.title'), message: t('flows.runDetail.cancel.message'), confirmLabel: t('flows.runDetail.cancel.confirm'), cancelLabel: t('flows.runDetail.cancel.keep'), tone: 'danger' });
+    if (!ok) return;
+    await act(() => cancelRun(api, id), 'flows.runDetail.cancel.done');
+  };
+  const doRetry = () => act(() => retryRun(api, id), 'flows.runDetail.retry.done');
+  const act = async (work: () => Promise<unknown>, done: 'flows.runDetail.cancel.done' | 'flows.runDetail.retry.done') => {
+    setBusy(true);
+    try {
+      await work();
+      notify(t(done), 'success');
+      refresh();
+    } catch (err) {
+      const code = errorCode(err);
+      if (code === 'not_cancellable' || code === 'not_retryable') notify(t(`flows.runDetail.error.${code}`), 'error');
+      else notify(errorMessage(err), 'error');
+      refresh();
+    } finally {
+      setBusy(false);
+    }
+  };
+
+  const triggerKind = (() => {
+    const trigger = data?.trigger as { type?: string } | string | undefined;
+    const type = typeof trigger === 'string' ? trigger : trigger?.type;
+    return type ? type.replace(/^trigger\./, '') : null;
+  })();
+
+  return (
+    <Modal open onClose={onClose} title={t('flows.runDetail.title', { id })} size="full">
+      {run.error && !data ? (
+        <ErrorState title={t('flows.runDetail.loadFailed')} error={run.error} onRetry={run.refetch} />
+      ) : !data ? (
+        <SkeletonText lines={8} label={t('flows.loading')} />
+      ) : (
+        <div className="space-y-4">
+          <div className="flex flex-wrap items-center gap-2">
+            <RunStatusBadge status={data.status} />
+            <span className="font-mono text-sm text-heading">{data.flowName}</span>
+            {showFlowLink && <ExtensionLink to={`/${encodeURIComponent(data.flowId)}`} className="text-xs text-accent underline">{t('flows.runDetail.openFlow')}</ExtensionLink>}
+            <div className="ml-auto flex gap-2">
+              {can.run && canCancel(data.status) && <button type="button" className={BUTTON} disabled={busy} onClick={() => void doCancel()}>{t('flows.runDetail.cancel.button')}</button>}
+              {can.run && canRetry(data.status) && <button type="button" className={BUTTON} disabled={busy} onClick={() => void doRetry()}>{t('flows.runDetail.retry.button')}</button>}
+            </div>
+          </div>
+
+          <dl className="grid gap-x-6 gap-y-2 text-xs sm:grid-cols-2 lg:grid-cols-3">
+            <div><dt className="text-subtle">{t('flows.runDetail.trigger')}</dt><dd className="text-text">{triggerKind ? t(`flows.runDetail.triggerKind.${['manual', 'event', 'schedule'].includes(triggerKind) ? triggerKind : 'other'}` as Parameters<Translate>[0]) : NONE}</dd></div>
+            <div><dt className="text-subtle">{t('flows.runs.col.startedBy')}</dt><dd className="text-text">{data.startedBy?.userName ?? NONE}</dd></div>
+            <div><dt className="text-subtle">{t('flows.runs.col.version')}</dt><dd className="text-text">{data.flowVersion === 0 ? t('flows.runs.draft') : `v${data.flowVersion}`}</dd></div>
+            <div><dt className="text-subtle">{t('flows.runDetail.created')}</dt><dd className="text-text">{formatDate(data.createdAt)}</dd></div>
+            <div><dt className="text-subtle">{t('flows.runDetail.started')}</dt><dd className="text-text">{data.startedAt ? formatDate(data.startedAt) : NONE}</dd></div>
+            <div><dt className="text-subtle">{t('flows.runDetail.completed')}</dt><dd className="text-text">{data.completedAt ? formatDate(data.completedAt) : NONE}</dd></div>
+            <div><dt className="text-subtle">{t('flows.runs.col.duration')}</dt><dd className="text-text">{(() => { const ms = durationOf(data.startedAt, data.completedAt); return ms === null ? NONE : formatDuration(ms); })()}</dd></div>
+            <div><dt className="text-subtle">{t('flows.runDetail.correlation')}</dt><dd className="font-mono text-text break-all">{data.correlationId ?? NONE}</dd></div>
+          </dl>
+          {data.error && <ErrorBlock error={data.error} />}
+
+          <FlowGraph definition={data.definition} nodeStatus={status} takenEdges={taken} selectedId={selected} focus={focus} onNodeClick={fromGraph} className="h-[22rem]" />
+
+          <section aria-label={t('flows.runDetail.steps')} className="space-y-2">
+            <h4 className="text-sm font-medium text-heading">{t('flows.runDetail.steps')}</h4>
+            {steps.error && !steps.data ? (
+              <ErrorState title={t('flows.runDetail.stepsFailed')} error={steps.error} onRetry={steps.refetch} />
+            ) : !steps.data ? (
+              <SkeletonText lines={4} label={t('flows.loading')} />
+            ) : rows.length === 0 ? (
+              <p className="text-xs text-muted">{t('flows.runDetail.noSteps')}</p>
+            ) : (
+              <ol className="space-y-2">
+                {rows.map(row => (
+                  <StepRow key={row.seq} row={row} name={nodeName(row.nodeId)} selected={selected === row.nodeId} open={expanded.has(row.seq)} onToggle={() => toggle(row.seq)} onSelect={() => fromRow(row)} />
+                ))}
+              </ol>
+            )}
+            {rows.length < total && (
+              <button type="button" className={BUTTON} onClick={() => setPageCount(n => n + 1)}>{t('flows.runDetail.loadMore', { shown: rows.length, total })}</button>
+            )}
+          </section>
+          <TriggerInput run={data} />
+        </div>
+      )}
+      {dialog}
+    </Modal>
+  );
+}
+
+function TriggerInput({ run }: { run: { input?: unknown; output?: unknown } }) {
+  const { t } = useI18n();
+  if (run.input === undefined && run.output === undefined) return null;
+  return (
+    <section className="grid gap-3 lg:grid-cols-2">
+      <Value label={t('flows.runDetail.input')} value={run.input} />
+      <Value label={t('flows.runDetail.output')} value={run.output} />
+    </section>
+  );
+}
+

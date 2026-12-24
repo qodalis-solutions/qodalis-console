@@ -45,6 +45,7 @@ export default function ListPage({ params, go, can, open }: { params: URLSearchP
       <Toolbar>
         {newButton}
         {can.edit && <button type="button" className={BUTTON} onClick={() => open('/import')}>{t('flows.import')}</button>}
+        <button type="button" className={BUTTON} onClick={() => open('/runs')}>{t('flows.runs.all')}</button>
         <SearchBox value={filters.q} onApply={v => set('q', v)} label={t('flows.filter.search')} />
         <Select<string>
           label={t('flows.filter.state')}

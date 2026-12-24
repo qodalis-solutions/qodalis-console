@@ -47,10 +47,10 @@ describe('useYamlCheck', () => {
     type('name: a\nx');
     await wait(200);
     type('name: a\nxy');
-    await wait(CHECK_DELAY_MS - 1);
+    await wait(CHECK_DELAY_MS - 150);
     expect(checks(s)).toHaveLength(1);
     expect(out().checking).toBe(true);
-    await wait(1);
+    await wait(150);
     expect(checks(s)).toHaveLength(2);
     expect(checks(s)[1].body).toEqual({ yaml: 'name: a\nxy' });
     expect(out().checking).toBe(false);

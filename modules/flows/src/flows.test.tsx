@@ -121,7 +121,7 @@ describe('list', () => {
     await renderPage();
     fireEvent.click(within(rowOf('big-orders')).getByText('Tell sales about big orders'));
     await waitFor(() => expect(fake.state.path).toBe('/id-big-orders'));
-    fireEvent.click(within(await screen.findByTestId('later-page')).getByRole('link', { name: 'Back to the flows' }));
+    fireEvent.click(await screen.findByRole('link', { name: 'Back to the flows' }));
     fireEvent.click(await screen.findByRole('button', { name: 'New flow' }));
     await waitFor(() => expect(fake.state.path).toBe('/new'));
     expect(await screen.findByRole('dialog')).toBeTruthy();
@@ -450,18 +450,5 @@ describe('live', () => {
     act(() => fake.emit({ type: 'job:completed', data: {} }));
     await new Promise(r => setTimeout(r, 1300));
     expect(lists(s)).toHaveLength(before);
-  });
-});
-
-describe('pages of later tasks', () => {
-  it.each([
-    ['/abc', '14'],
-  ])('%s shows a notice, not a finished page', async (path, task) => {
-    await renderPage(path);
-    const notice = await screen.findByTestId('later-page');
-    expect(notice.getAttribute('data-task')).toBe(task);
-    expect(notice.textContent).toContain('Not available yet');
-    fireEvent.click(within(notice).getByRole('link', { name: 'Back to the flows' }));
-    await waitFor(() => expect(fake.state.path).toBe('/'));
   });
 });

@@ -1,18 +1,19 @@
 import { useCallback, useMemo } from 'react';
 import { NoAccessState, PageHeader, useConsole, useQueryParams } from '@qodalis/console-kit';
+import AllRunsPage from './AllRunsPage';
 import BuilderPage from './builder/BuilderPage';
+import DetailPage from './DetailPage';
 import { useStepCatalog } from './catalog';
 import { abilities } from './flowsView';
 import { useI18n } from './i18n';
 import ImportPage from './ImportPage';
 import ListPage from './ListPage';
-import Later from './Later';
 
 const KEEPS_PAGE = ['page', 'size'];
 
 /**
- * The Flows page (`/x/flows`): the list at `/` and the builder at `/new` and `/<id>/edit`; `/import` and `/<id>/edit?view=code`
- * (the Code view); `/<id>` (detail) is a page of a later task and shows a notice for now.
+ * The Flows page (`/x/flows`): the list at `/` and the builder at `/new` and `/<id>/edit`; `/import`, `/runs`
+ * (every flow's runs) and `/<id>` (the detail, `?tab=`, `?run=`).
  */
 export default function FlowsPage() {
   const { t } = useI18n();
@@ -52,9 +53,9 @@ export default function FlowsPage() {
       </>
     );
   }
-  // Plan tasks: 14 detail and runs
   if (segments[0] === 'new' && segments.length === 1) return <BuilderPage key="new" id={null} can={can} go={open} />;
   if (segments[0] === 'import' && segments.length === 1) return <ImportPage can={can} go={open} />;
   if (segments[1] === 'edit') return <BuilderPage key={segments[0]} id={segments[0]} can={can} go={open} />;
-  return <Later task="14" />;
+  if (segments[0] === 'runs' && segments.length === 1) return <AllRunsPage can={can} />;
+  return <DetailPage key={segments[0]} id={segments[0]} can={can} open={open} />;
 }

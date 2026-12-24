@@ -1,0 +1,139 @@
+import { useMemo } from 'react';
+import {
+  Badge, DataTable, EmptyState, ErrorState, ExtensionLink, Pagination, SearchBox, Select, SkeletonTable,
+  useApi, useAsync, useClampPage, useLiveReload, useQueryParams, useQueryPaging,
+} from '@qodalis/console-kit';
+import { listRuns } from './api';
+import { NONE } from './flowParts';
+import { STATUS_VARIANT } from './flowsView';
+import { useI18n } from './i18n';
+import { durationOf, formatDuration } from './runView';
+import { RUN_STATUSES, type FlowRun, type RunStatus } from './types';
+import { BUTTON, MobileMeta, Toolbar } from './ui';
+
+const PREFIX = 'r';
+
+/** Sets `?run=` (opens the run's detail), keeping the rest of the URL. */
+export function useRunParam(): [string | null, (id: string | null) => void] {
+  const [params, setParams] = useQueryParams();
+  const set = (id: string | null) => setParams(prev => {
+    const next = new URLSearchParams(prev);
+    if (id) next.set('run', id);
+    else next.delete('run');
+    return next;
+  });
+  return [params.get('run'), set];
+}
+
+export function RunStatusBadge({ status }: { status: RunStatus }) {
+  const { t } = useI18n();
+  return <Badge variant={STATUS_VARIANT[status] ?? 'neutral'}>{t(`flows.run.status.${status}`)}</Badge>;
+}
+
+export function VersionText({ run }: { run: Pick<FlowRun, 'flowVersion'> }) {
+  const { t } = useI18n();
+  return <span className="text-xs text-muted">{run.flowVersion === 0 ? t('flows.runs.draft') : `v${run.flowVersion}`}</span>;
+}
+
+/**
+ * The runs of one flow (`flowId`), or of every flow (`allFlows`, with a flow column and a flow name filter): status filter
+ * and paging in the URL under their own prefix (`rstatus`, `rflow`, `rpage`, `rsize`); a row opens the run (`?run=`).
+ */
+export default function RunsTab({ flowId, allFlows = false }: { flowId?: string; allFlows?: boolean }) {
+  const { t, formatDate, formatRelative } = useI18n();
+  const api = useApi();
+  const [params, setParams] = useQueryParams();
+  const [, openRun] = useRunParam();
+  const paging = useQueryPaging({ prefix: PREFIX });
+  const status = (params.get(`${PREFIX}status`) as RunStatus | null) ?? '';
+  const flowName = params.get(`${PREFIX}flow`) ?? '';
+  const set = (patch: Record<string, string>) => setParams(prev => {
+    const next = new URLSearchParams(prev);
+    for (const [k, v] of Object.entries(patch)) {
+      if (v) next.set(k, v);
+      else next.delete(k);
+    }
+    next.delete(`${PREFIX}page`);
+    return next;
+  });
+  const flow = flowId ?? (flowName || undefined);
+  const list = useAsync(
+    () => listRuns(api, { flow, status: status || undefined, page: paging.page + 1, size: paging.pageSize }),
+    [api, flow, status, paging.page, paging.pageSize],
+  );
+  useClampPage(paging, list.data?.total);
+  useLiveReload('flow:run-*', list.refresh, { delay: 1000 });
+  const filtered = !!status || (allFlows && !!flowName);
+  const options = useMemo(() => RUN_STATUSES.map(s => ({ value: s, label: t(`flows.run.status.${s}`) })), [t]);
+
+  return (
+    <div className="space-y-3">
+      <Toolbar>
+        {allFlows && <SearchBox value={flowName} onApply={v => set({ [`${PREFIX}flow`]: v })} label={t('flows.runs.flowFilter')} />}
+        <Select<string>
+          label={t('flows.runs.statusFilter')}
+          placeholder={t('flows.runs.statusFilter')}
+          value={status || null}
+          onChange={v => set({ [`${PREFIX}status`]: v })}
+          onClear={() => set({ [`${PREFIX}status`]: '' })}
+          options={options}
+        />
+        {filtered && <button type="button" className={BUTTON} onClick={() => set({ [`${PREFIX}status`]: '', [`${PREFIX}flow`]: '' })}>{t('flows.filter.clear')}</button>}
+      </Toolbar>
+      {list.loading && !list.data ? (
+        <SkeletonTable rows={5} columns={5} label={t('flows.loading')} />
+      ) : !list.data ? (
+        <ErrorState title={t('flows.runs.loadFailed')} error={list.error} onRetry={list.refetch} />
+      ) : (
+        <>
+          <DataTable
+            data={list.data.items}
+            keyExtractor={r => r.id}
+            onRowClick={r => openRun(r.id)}
+            emptyMessage={<EmptyState message={filtered ? t('flows.runs.noMatch') : t('flows.runs.empty')} />}
+            columns={[
+              {
+                key: 'status',
+                header: t('flows.runs.col.status'),
+                render: r => (
+                  <div className="min-w-0">
+                    <button type="button" onClick={e => { e.stopPropagation(); openRun(r.id); }} aria-label={t('flows.runs.open', { id: r.id })} className="focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/50 rounded">
+                      <RunStatusBadge status={r.status} />
+                    </button>
+                    <MobileMeta>
+                      <VersionText run={r} />
+                      <span>{r.startedAt ? formatRelative(r.startedAt) : NONE}</span>
+                    </MobileMeta>
+                  </div>
+                ),
+              },
+              ...(allFlows ? [{ key: 'flow', header: t('flows.runs.col.flow'), render: (r: FlowRun) => <ExtensionLink to={`/${encodeURIComponent(r.flowId)}`} onClick={e => e.stopPropagation()} className="font-mono text-xs text-heading hover:underline">{r.flowName}</ExtensionLink> }] : []),
+              { key: 'version', header: t('flows.runs.col.version'), className: 'hidden sm:table-cell', render: (r: FlowRun) => <VersionText run={r} /> },
+              { key: 'by', header: t('flows.runs.col.startedBy'), className: 'hidden md:table-cell', render: (r: FlowRun) => <span className="text-xs text-muted">{r.startedBy?.userName ?? NONE}</span> },
+              {
+                key: 'started',
+                header: t('flows.runs.col.started'),
+                className: 'hidden sm:table-cell',
+                render: (r: FlowRun) => {
+                  const at = r.startedAt ?? r.createdAt;
+                  return <span className="text-xs text-muted whitespace-nowrap" title={formatDate(at)}>{formatRelative(at)}</span>;
+                },
+              },
+              {
+                key: 'duration',
+                header: t('flows.runs.col.duration'),
+                className: 'hidden md:table-cell',
+                render: (r: FlowRun) => {
+                  const ms = durationOf(r.startedAt, r.completedAt);
+                  return <span className="text-xs text-muted whitespace-nowrap">{ms === null ? NONE : formatDuration(ms)}</span>;
+                },
+              },
+              { key: 'error', header: t('flows.runs.col.error'), className: 'hidden lg:table-cell', render: (r: FlowRun) => (r.error ? <span className="font-mono text-xs text-error">{r.error.code}</span> : <span className="text-xs text-subtle">{NONE}</span>) },
+            ]}
+          />
+          <Pagination page={paging.page} pageSize={paging.pageSize} total={list.data.total} onPage={paging.setPage} onPageSize={paging.setPageSize} sizes={paging.sizes} />
+        </>
+      )}
+    </div>
+  );
+}
