@@ -363,6 +363,7 @@ const pt = {
   'sources.never': 'Ainda não carregada',
   'sources.mode.code': 'Código (só de leitura)',
   'sources.mode.seed': 'Semente (cópia editável)',
+  'builder.minimap': 'Mapa geral',
 };
 
 export default pt;

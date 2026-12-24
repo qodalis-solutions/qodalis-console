@@ -363,6 +363,7 @@ const ja = {
   'sources.never': 'まだ読み込まれていません',
   'sources.mode.code': 'コード（読み取り専用）',
   'sources.mode.seed': 'シード（編集できるコピー）',
+  'builder.minimap': '全体マップ',
 };
 
 export default ja;

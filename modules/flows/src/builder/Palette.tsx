@@ -2,6 +2,7 @@ import { useMemo, useState } from 'react';
 import { SearchBox } from '@qodalis/console-kit';
 import { useI18n } from '../i18n';
 import type { StepCatalogEntry } from '../types';
+import { STEP_DRAG_TYPE } from './dragType';
 
 const KNOWN_GROUPS = ['trigger', 'control', 'action'];
 
@@ -30,7 +31,7 @@ export default function Palette({ catalog, triggerType, readOnly, onAdd, onChang
   }, [catalog, query]);
 
   return (
-    <aside aria-label={t('flows.builder.palette')} className="space-y-3 min-w-0">
+    <aside aria-label={t('flows.builder.palette')} className="space-y-3 min-w-0 order-2 lg:order-none lg:min-h-0 lg:overflow-y-auto">
       <SearchBox value={query} onApply={setQuery} label={t('flows.builder.palette.search')} />
       {groups.length === 0 && <p className="text-xs text-subtle">{t('flows.builder.palette.none')}</p>}
       {groups.map(([group, entries]) => (
@@ -50,6 +51,8 @@ export default function Palette({ catalog, triggerType, readOnly, onAdd, onChang
                     aria-label={label}
                     aria-pressed={trigger ? current : undefined}
                     disabled={readOnly || unavailable}
+                    draggable={!trigger && !readOnly && !unavailable}
+                    onDragStart={e => { e.dataTransfer.setData(STEP_DRAG_TYPE, entry.type); e.dataTransfer.effectAllowed = 'copy'; }}
                     title={reason}
                     onClick={() => (trigger ? onChangeTrigger(entry.type) : onAdd(entry.type))}
                     className={`w-full flex items-center gap-2 rounded-lg border px-2.5 py-1.5 text-left text-xs transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/50 ${

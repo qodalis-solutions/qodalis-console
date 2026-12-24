@@ -363,6 +363,7 @@ const de = {
   'sources.never': 'Noch nicht geladen',
   'sources.mode.code': 'Code (schreibgeschützt)',
   'sources.mode.seed': 'Vorlage (bearbeitbare Kopie)',
+  'builder.minimap': 'Übersichtskarte',
 };
 
 export default de;

@@ -363,6 +363,7 @@ const fr = {
   'sources.never': 'Pas encore chargée',
   'sources.mode.code': 'Code (lecture seule)',
   'sources.mode.seed': 'Amorce (copie modifiable)',
+  'builder.minimap': 'Carte d’ensemble',
 };
 
 export default fr;

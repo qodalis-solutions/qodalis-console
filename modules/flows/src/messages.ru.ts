@@ -363,6 +363,7 @@ const ru = {
   'sources.never': 'Ещё не загружен',
   'sources.mode.code': 'Код (только чтение)',
   'sources.mode.seed': 'Заготовка (копия для правки)',
+  'builder.minimap': 'Обзорная карта',
 };
 
 export default ru;

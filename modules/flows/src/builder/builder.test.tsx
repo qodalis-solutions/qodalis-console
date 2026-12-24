@@ -340,6 +340,31 @@ describe('editing, undo and redo', () => {
     expect(edges()).toHaveLength(2);
   });
 
+  it('when React Flow reports the edges first, deleting a node is still one undo step', async () => {
+    await open();
+    await loaded();
+    act(() => { canvas().onDeleteEdges(['e1', 'e2']); canvas().onDeleteNodes(['check']); });
+    expect(canvas().definition.nodes).toHaveLength(2);
+    fireEvent.click(button('Undo'));
+    expect(canvas().definition.nodes).toHaveLength(3);
+    expect(edges()).toHaveLength(2);
+  });
+
+  it('a step dropped on the canvas is added where it was dropped and selected', async () => {
+    await open();
+    await loaded();
+    const before = canvas().definition.nodes.length;
+    const type = screen.getAllByRole('button', { name: /^Add / }).find(b => !(b as HTMLButtonElement).disabled)!;
+    const stepType = (type as HTMLButtonElement).getAttribute('aria-label')!;
+    expect(stepType).toBeTruthy();
+    expect(type.getAttribute('draggable')).toBe('true');
+    act(() => canvas().onDropStep!('control.wait', { x: 40, y: 60 }));
+    const added = canvas().definition.nodes[before];
+    expect(canvas().definition.nodes).toHaveLength(before + 1);
+    expect(added.type).toBe('control.wait');
+    expect(added.position).toEqual({ x: 40, y: 60 });
+  });
+
   it('connecting from the canvas replaces the port’s edge', async () => {
     await open();
     await loaded();
@@ -462,6 +487,18 @@ describe('validate', () => {
     expect(screen.getByRole('complementary', { name: 'Settings of tell' })).toBeTruthy();
     await waitFor(() => expect(fake.state.notices.some(n => n.message === '2 problems found')).toBe(true));
     expect(canvas().focus?.id).toBe('tell');
+  });
+
+  it('the server\u2019s issues are dropped as soon as the draft changes, and come back with undo', async () => {
+    await open('/id-big-orders/edit', { onValidate: () => json({ valid: false, issues }) });
+    await loaded();
+    fireEvent.click(button('Validate'));
+    await screen.findByRole('region', { name: 'Problems' });
+    expect(node('tell').getAttribute('data-issues')).toBe('1');
+    fireEvent.click(screen.getAllByRole('button', { name: /^Add (?!Send)/ }).find(b => !(b as HTMLButtonElement).disabled)!);
+    await waitFor(() => expect(node('tell').getAttribute('data-issues')).toBe('0'));
+    fireEvent.click(button('Undo'));
+    await waitFor(() => expect(node('tell').getAttribute('data-issues')).toBe('1'));
   });
 
   it('says so when there are none', async () => {
