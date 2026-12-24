@@ -17,8 +17,8 @@ async function whoIs(token: string): Promise<string | null> {
   }
 }
 
-const PRIMARY = 'w-full py-2.5 rounded-lg bg-primary hover:bg-primary-hover text-on-primary font-medium transition-colors';
-const SECONDARY = 'w-full py-2.5 rounded-lg border border-border text-text hover:bg-control font-medium transition-colors';
+const PRIMARY = 'w-full py-2.5 rounded-lg bg-primary hover:bg-primary-hover text-on-primary font-medium transition-colors qcli-auth-submit focus:outline-none focus-visible:ring-2 focus-visible:ring-primary focus-visible:ring-offset-2 focus-visible:ring-offset-[var(--qcli-popover)]';
+const SECONDARY = 'w-full py-2.5 rounded-lg bg-field border border-field-border text-text hover:bg-control-hover font-medium transition-colors';
 
 /**
  * A link carried a session token the Console did not ask for (anyone can craft one with their own session): the

@@ -98,3 +98,47 @@ body {
   .qcli-readme-table td { @apply px-2 py-1 border-b border-border align-top; }
   .qcli-readme-table tr:last-child td { @apply border-b-0; }
 }
+
+@layer components {
+  .qcli-auth {
+    position: relative; isolation: isolate; min-height: 100vh; overflow: hidden;
+    display: flex; align-items: center; justify-content: center; padding: 1.5rem 1rem;
+    background:
+      radial-gradient(60rem 36rem at 12% -8%, color-mix(in srgb, var(--qcli-primary) 26%, transparent), transparent 70%),
+      radial-gradient(48rem 32rem at 92% 108%, color-mix(in srgb, var(--qcli-accent) 22%, transparent), transparent 70%),
+      radial-gradient(36rem 24rem at 80% 6%, color-mix(in srgb, var(--qcli-info) 12%, transparent), transparent 70%),
+      var(--qcli-background);
+  }
+  .qcli-auth::before {
+    content: ''; position: absolute; inset: 0; z-index: -1; pointer-events: none;
+    background-image:
+      linear-gradient(color-mix(in srgb, var(--qcli-heading) 6%, transparent) 1px, transparent 1px),
+      linear-gradient(90deg, color-mix(in srgb, var(--qcli-heading) 6%, transparent) 1px, transparent 1px);
+    background-size: 32px 32px;
+    -webkit-mask-image: radial-gradient(ellipse 70% 60% at 50% 45%, #000 30%, transparent 75%);
+    mask-image: radial-gradient(ellipse 70% 60% at 50% 45%, #000 30%, transparent 75%);
+  }
+  .qcli-auth-card {
+    position: relative; width: 100%; max-width: 24rem; padding: 1.5rem;
+    background: var(--qcli-popover); border: 1px solid var(--qcli-border); border-radius: 1rem;
+    box-shadow: 0 24px 60px -20px color-mix(in srgb, var(--qcli-primary) 35%, transparent), 0 8px 24px -12px rgb(0 0 0 / 0.25);
+  }
+  .qcli-auth-card--wide { max-width: 28rem; }
+  @media (min-width: 640px) { .qcli-auth-card { padding: 2rem; } }
+  .qcli-auth-card::before {
+    content: ''; position: absolute; top: 0; left: 1rem; right: 1rem; height: 2px; border-radius: 9999px;
+    background: linear-gradient(90deg, var(--qcli-primary), var(--qcli-accent));
+  }
+  .qcli-auth-logo {
+    display: flex; align-items: center; justify-content: center; width: 3rem; height: 3rem; flex-shrink: 0;
+    border-radius: 0.75rem;
+    background: color-mix(in srgb, var(--qcli-primary) 12%, transparent);
+    border: 1px solid color-mix(in srgb, var(--qcli-primary) 25%, transparent);
+  }
+  .qcli-auth-submit {
+    background-image: linear-gradient(90deg, var(--qcli-primary), var(--qcli-accent));
+    box-shadow: 0 6px 16px -6px color-mix(in srgb, var(--qcli-primary) 60%, transparent);
+  }
+  .qcli-auth-submit:hover:not(:disabled) { filter: brightness(1.08); }
+  .qcli-auth-submit:disabled { box-shadow: none; }
+}
