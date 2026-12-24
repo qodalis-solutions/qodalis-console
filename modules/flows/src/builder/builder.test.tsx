@@ -532,11 +532,15 @@ describe('people: tasks, lanes and runners', () => {
     await loaded();
     select('approve');
     expect(within(panel()).getAllByText('finance').length).toBeGreaterThan(0);
-    expect((within(panel()).getByLabelText('Lane') as HTMLInputElement).value).toBe('Finance');
-    type(within(panel()).getByLabelText('Lane'), 'Legal');
+    expect(within(panel()).getByRole('combobox', { name: 'Lane' }).textContent).toContain('Finance');
+    // a new lane is added by typing it: the list offers the flow's lanes
+    fireEvent.click(within(panel()).getByRole('combobox', { name: 'Lane' }));
+    const search = screen.getByPlaceholderText('Search…');
+    fireEvent.change(search, { target: { value: 'Legal' } });
+    fireEvent.keyDown(search, { key: 'Enter' });
     type(within(panel()).getByLabelText(/^Remind after/), '1d');
     await waitFor(() => expect(canvas().definition.nodes.find(n => n.id === 'approve')).toMatchObject({ lane: 'Legal', config: { remind: '1d', actors: { groups: ['finance'] } } }));
-    type(within(panel()).getByLabelText('Lane'), '');
+    fireEvent.click(within(within(panel()).getByRole('combobox', { name: 'Lane' }).closest('[data-select-root]') as HTMLElement).getByRole('button', { name: /Clear/i }));
     await waitFor(() => expect(canvas().definition.nodes.find(n => n.id === 'approve')!.lane).toBeUndefined());
   });
 
