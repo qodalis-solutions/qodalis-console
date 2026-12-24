@@ -9,6 +9,9 @@ import ConsoleLayout from './layouts/ConsoleLayout';
 import OverviewPage from './pages/overview/OverviewPage';
 import ExtensionPage from './pages/extension/ExtensionPage';
 import PageSkeleton, { AppSkeleton } from './components/PageSkeleton';
+import SignInFromLinkPage from './pages/access/SignInFromLinkPage';
+import { usePendingHandoff } from './pages/access/usePendingHandoff';
+import NoServerAccessPage from './pages/access/NoServerAccessPage';
 import { lazy, Suspense, type ReactNode } from 'react';
 
 // Overview (the landing page) and plugins' pages are in the main bundle; the other pages load on
@@ -29,8 +32,15 @@ function Lazy({ children }: { children: ReactNode }) {
 
 function RequireAuth({ children }: { children: ReactNode }) {
   const { user, loading } = useAuth();
+  const location = useLocation();
   if (loading) return <AppSkeleton />;
-  if (!user) return <Navigate to="/login" replace />;
+  // The page that was asked for travels with the redirect: signing in (also with a provider) returns to it
+  if (!user) {
+    // A provider sign-in that failed lands on the page asked for (`?identityError=…`): the sign-in page tells it
+    const failed = new URLSearchParams(location.search).has('identityError');
+    if (failed) return <Navigate to={`/login${location.search}`} replace state={{ from: location.pathname }} />;
+    return <Navigate to="/login" replace state={{ from: `${location.pathname}${location.search}` }} />;
+  }
   return <>{children}</>;
 }
 
@@ -45,7 +55,12 @@ function MovedPage({ id }: { id: (typeof MOVED_PAGES)[number] }) {
 }
 
 function AppRoutes() {
-  const { user } = useAuth();
+  const { user, loading } = useAuth();
+  const handoff = usePendingHandoff();
+  // A token from a link nobody asked for: the person decides first (nothing else renders, nothing is stored)
+  if (handoff && !loading) return <SignInFromLinkPage key={handoff.id} handoff={handoff} />;
+  // The server lets this account in but not use it: a message, no navigation, no terminal, no sockets
+  if (user?.serverAccess === false) return <NoServerAccessPage />;
   return (
     // One events socket for the whole app, above the routes: route changes never re-create it.
     <WebSocketProvider enabled={user !== null}>

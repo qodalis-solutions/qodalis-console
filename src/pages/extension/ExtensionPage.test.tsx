@@ -5,7 +5,7 @@ import { act, cleanup, fireEvent, render, screen, waitFor } from '@testing-libra
 import { MemoryRouter, Route, Routes, useLocation } from 'react-router';
 import type { ConsoleExtension, ConsoleExtensionContext } from '@qodalis/console-kit';
 // An extension written against the kit before the rename to Qodalis Console (the deprecated names)
-import { defineExtension, useDashboard, type DashboardExtension, type DashboardExtensionContext } from '@qodalis/console-kit';
+import { defineExtension, useQueryParams, useDashboard, type DashboardExtension, type DashboardExtensionContext } from '@qodalis/console-kit';
 import ExtensionPage from './ExtensionPage';
 import { loadExtension } from './loadExtension';
 import { AuthProvider } from '../../context/AuthContext';
@@ -237,6 +237,55 @@ describe('ExtensionPage', () => {
     });
     renderPage('/x/hello');
     expect(await screen.findByText('This page is not available')).toBeTruthy();
+  });
+});
+
+describe('extension page query', () => {
+  it('a query-only change of the same page (a page cleaning its own query) does not mount the page again', async () => {
+    let mounts = 0;
+    let cleanups = 0;
+    let context!: ConsoleExtensionContext;
+    vi.mocked(loadExtension).mockResolvedValue({
+      mount(element, ctx) {
+        mounts++;
+        context = ctx;
+        element.textContent = 'page';
+        return () => { cleanups++; };
+      },
+    });
+    renderPage('/x/hello/account?identity=confirm&code=abc');
+    await screen.findByText('page');
+    expect(context.path).toBe('/account?identity=confirm&code=abc');
+
+    act(() => context.navigate('/account', { replace: true }));
+    await waitFor(() => expect(where.path).toBe('/x/hello/account'));
+    act(() => context.navigate('/account?tab=2', { replace: true }));
+    await waitFor(() => expect(where.path).toBe('/x/hello/account?tab=2'));
+    await new Promise(resolve => setTimeout(resolve, 50));
+
+    expect(context.path).toBe('/account?tab=2');
+    expect(mounts).toBe(1);
+    expect(cleanups).toBe(0);
+  });
+});
+
+describe('extension page query (React page)', () => {
+  it('a defineExtension page cleaning its own query is not mounted again', async () => {
+    const seen = { mounts: 0, unmounts: 0 };
+    function Page() {
+      const [params, setParams] = useQueryParams();
+      useEffect(() => { seen.mounts++; return () => { seen.unmounts++; }; }, []);
+      return <button onClick={() => setParams(() => new URLSearchParams())}>clean {params.toString()}</button>;
+    }
+    vi.mocked(loadExtension).mockResolvedValue(defineExtension(Page, {
+      serverPlugin: { id: 'hello', title: 'Hello', packages: {}, api: '/api/hello' },
+    }));
+    renderPage('/x/hello?identity=confirm&code=abc');
+    fireEvent.click(await screen.findByText(/clean identity=confirm/));
+    await waitFor(() => expect(where.path).toBe('/x/hello/'));
+    await screen.findByText('clean');
+    await new Promise(resolve => setTimeout(resolve, 50));
+    expect(seen).toEqual({ mounts: 1, unmounts: 0 });
   });
 });
 

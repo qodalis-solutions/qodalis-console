@@ -10,6 +10,7 @@ import type { PanelReserve } from '../components/cliPanelPrefs';
 import CliPanelBoundary from '../components/CliPanelBoundary';
 import { useShowCliPanel } from '../components/useCanUseCliPanel';
 import RestartBanner from '../components/RestartBanner';
+import IdentityErrorNotice from '../components/IdentityErrorNotice';
 import { RestartProvider, useRestart } from '../context/RestartContext';
 import { NotificationsProvider } from '../context/NotificationsContext';
 import NotificationBell from '../components/NotificationBell';
@@ -19,6 +20,7 @@ import { useVisibleNavItems } from '../hooks/useVisibleNavItems';
 import { useAppName } from '../hooks/useAppName';
 import { DESKTOP_NAV_QUERY, useMediaQuery } from '../hooks/useMediaQuery';
 import { useI18n } from '../i18n';
+import { pageKey } from './pageKey';
 
 // The CLI (xterm.js and the engine) is a chunk of its own, loaded on the first page that shows the panel
 const ConsoleCliPanel = lazy(() => import('../components/ConsoleCliPanel'));
@@ -105,14 +107,15 @@ function Layout() {
         )}
         <RestartBanner />
         <main className="flex-1 min-w-0 overflow-y-auto pb-[env(safe-area-inset-bottom)]">
-          {/* A page that fails keeps the navigation usable; navigating (or a restart) resets it */}
-          <ErrorBoundary key={`${location.pathname}#${generation}`} variant="page">
+          {/* A page that fails keeps the navigation usable; navigating (or a restart) resets it. A plugin page navigating below its own path stays mounted. */}
+          <ErrorBoundary key={`${pageKey(location.pathname)}#${generation}`} variant="page" resetKeys={[location.pathname]}>
             <Outlet />
           </ErrorBoundary>
         </main>
       </div>
       {!desktop && <NavDrawer open={menuOpen} onClose={closeMenu} returnFocusTo={menuButton} />}
       <CommandPalette />
+      <IdentityErrorNotice />
       {showPanel && (
         <CliPanelBoundary>
           <Suspense fallback={null}><ConsoleCliPanel onReserve={setReserve} /></Suspense>

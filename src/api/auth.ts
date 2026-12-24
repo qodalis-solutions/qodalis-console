@@ -15,6 +15,11 @@ export interface LoginResponse {
 export interface AuthUser {
   username: string;
   authenticatedAt: string;
+  /**
+   * `false`: the server lets this account sign in but not use the server (the `serverAccessPermission` option): the
+   * Console shows a message instead of its shell. Absent on servers without the option: no restriction.
+   */
+  serverAccess?: boolean;
 }
 
 export async function login(username: string, password: string): Promise<LoginResponse> {

@@ -1,7 +1,7 @@
 import { createContext, useContext, useState, useEffect, useCallback, type ReactNode } from 'react';
 import { getMe, login as apiLogin, logout as apiLogout, type AuthUser } from '../api/auth';
 import { getToken } from '../api/client';
-import { fetchAuthMode, onFragmentToken, PASSWORD_MODE, toAuthMode, type AuthMode } from '../api/signIn';
+import { acceptPendingHandoffFrom, fetchAuthMode, getPendingHandoff, onFragmentToken, onPendingHandoff, PASSWORD_MODE, toAuthMode, type AuthMode } from '../api/signIn';
 
 interface AuthState {
   user: AuthUser | null;
@@ -50,6 +50,8 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       const mode = await fetchAuthMode();
       if (cancelled) return;
       setAuthMode(mode);
+      // A link's token whose referrer is the host's own sign-in page is expected (see consumeFragmentToken)
+      if (mode.mode === 'external') acceptPendingHandoffFrom(mode.signInUrl);
       const restored = await restoreUser(mode);
       if (cancelled) return;
       setUser(restored);
@@ -65,7 +67,14 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     try {
       const res = await apiLogin(username, password);
       if (res.mustChangePassword) return { passwordChangeRequired: true };
-      setUser({ username: res.username, authenticatedAt: new Date().toISOString() });
+      // The sign-in answer does not say whether the account may use this server, /auth/me does: asked before the
+      // shell renders, so an account without access never sees it (a failed read keeps the sign-in as it is)
+      const access = await getMe({ quiet: true }).then(me => me.serverAccess, () => undefined);
+      setUser({
+        username: res.username,
+        authenticatedAt: new Date().toISOString(),
+        ...(access === false ? { serverAccess: false } : {}),
+      });
       return { passwordChangeRequired: false };
     } catch (e) {
       const message = e instanceof Error ? e.message : 'Login failed';
@@ -87,6 +96,12 @@ export function AuthProvider({ children }: { children: ReactNode }) {
 
   // A `#token=` handoff into the open page (main.tsx takes the one present at load): sign in with it
   useEffect(() => onFragmentToken(() => void retry()), [retry]);
+  // One that arrives later and was not asked for waits for confirmation, unless the host's sign-in page sent it
+  useEffect(() => {
+    if (authMode.mode !== 'external') return;
+    const check = () => { if (getPendingHandoff() && acceptPendingHandoffFrom(authMode.signInUrl)) void retry(); };
+    return onPendingHandoff(check);
+  }, [authMode, retry]);
 
   const logout = useCallback(() => {
     setUser(null);

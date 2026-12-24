@@ -2,7 +2,7 @@ import { useEffect, useState, type ReactNode } from 'react';
 import { useSearchParams } from 'react-router';
 import { getToken } from '../../api/client';
 import { decideLink, fetchLinkRequest, normalizeCode, signInForLink, type LinkRequestView } from '../../api/link';
-import { fetchAuthMode, onFragmentToken, PASSWORD_MODE, signInHref, signInLabel, type AuthMode } from '../../api/signIn';
+import { currentConsoleUrl, fetchAuthMode, markSigningIn, newHandoffNonce, withHandoff, onFragmentToken, PASSWORD_MODE, signInHref, signInLabel, type AuthMode } from '../../api/signIn';
 import { useI18n } from '../../i18n';
 import AppLogo from '../../components/AppLogo';
 import { useAppName } from '../../hooks/useAppName';
@@ -239,11 +239,12 @@ function SignInForm({ onToken }: { onToken: (token: string) => void }) {
 
 function ExternalSignIn({ signInUrl, onRetry }: { signInUrl: string | null; onRetry: () => void }) {
   const { t } = useI18n();
+  const [nonce] = useState(newHandoffNonce);
   return (
     <>
       <p className="text-sm text-muted mb-4">{t('login.externalHint')}</p>
       {signInUrl ? (
-        <a href={signInHref(signInUrl)} className={`block mb-3 text-center break-all ${primary}`}>{t('login.signInAt', { url: signInLabel(signInUrl) })}</a>
+        <a href={signInHref(signInUrl, withHandoff(currentConsoleUrl(), nonce))} onClick={() => markSigningIn(nonce)} className={`block mb-3 text-center break-all ${primary}`}>{t('login.signInAt', { url: signInLabel(signInUrl) })}</a>
       ) : (
         <p className="mb-4 p-3 rounded-lg bg-control border border-border text-sm text-text">{t('login.signInThroughHost')}</p>
       )}
