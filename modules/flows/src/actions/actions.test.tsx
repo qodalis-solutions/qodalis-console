@@ -305,6 +305,19 @@ describe('editing an action', () => {
     expect((await screen.findByLabelText(/^Result \(JSON\)/) as HTMLTextAreaElement).value).toContain('result.x');
   });
 
+  it('the Group is chosen from the palette\u2019s groups (and Custom) or added by typing', async () => {
+    await open('/actions/say_hello');
+    await screen.findAllByLabelText('Title');
+    fireEvent.click(screen.getByRole('combobox', { name: /^Group/ }));
+    const names = screen.getAllByRole('option').map(o => o.querySelector('[data-option-label]')?.textContent);
+    expect(names).toContain('Custom');
+    const search = screen.getByPlaceholderText('Search…');
+    fireEvent.change(search, { target: { value: 'Finance' } });
+    expect(screen.getByRole('option', { name: /Add “Finance”/ })).toBeTruthy();
+    fireEvent.keyDown(search, { key: 'Enter' });
+    await waitFor(() => expect(save().disabled).toBe(false));
+  });
+
   it('a conflict keeps the edits and offers Reload or Overwrite', async () => {
     const actions = ACTIONS.map(a => ({ ...a }));
     const s = await open('/actions/say_hello', { actions });

@@ -1,5 +1,5 @@
 import { useMemo, useState } from 'react';
-import { ActorsPicker, PermissionMultiSelect, SchemaForm, Select, validateAgainstSchema, type FormError, type JsonSchemaSubset } from '@qodalis/console-kit';
+import { ActorsPicker, CreatableSelect, PermissionMultiSelect, SchemaForm, Select, validateAgainstSchema, type FormError, type JsonSchemaSubset } from '@qodalis/console-kit';
 import { useI18n } from '../i18n';
 import { registerBlockChoices } from '../blockChoices';
 import { registerJobChoices } from '../jobChoices';
@@ -106,6 +106,8 @@ function NodeSettings({ def, node, catalog, entry, savedIds, readOnly, issues, o
   const [idText, setIdText] = useState(node.id);
   const idProblem = checkNodeId(def, node.id, idText);
   const lockedId = trigger || savedIds.has(node.id);
+  // The lanes the flow already has
+  const lanes = useMemo(() => [...new Set(def.nodes.map(n => n.lane).filter((l): l is string => !!l))], [def.nodes]);
 
   // A step with a `job` setting (format job) and a `params` object starts a job with parameters
   const jobStep = (entry?.configSchema as JsonSchemaSubset | undefined)?.properties?.job?.format === 'job' && (entry?.configSchema as JsonSchemaSubset | undefined)?.properties?.params !== undefined;
@@ -164,7 +166,7 @@ function NodeSettings({ def, node, catalog, entry, savedIds, readOnly, issues, o
         </Field>
         {!trigger && (
           <Field id={`node-lane-${node.id}`} label={t('flows.builder.lane')} hint={t('flows.builder.laneHint')}>
-            <input id={`node-lane-${node.id}`} type="text" value={node.lane ?? ''} disabled={readOnly} className={INPUT} onChange={e => onDef(setLane(def, node.id, e.target.value), `lane:${node.id}`)} />
+            <CreatableSelect id={`node-lane-${node.id}`} size="md" width="full" existing={lanes} disabled={readOnly} value={node.lane ?? ''} onChange={lane => onDef(setLane(def, node.id, lane), `lane:${node.id}`)} />
           </Field>
         )}
         <Field id={idId} label={t('flows.builder.nodeId')} hint={lockedId ? (trigger ? undefined : t('flows.builder.nodeIdLocked')) : t('flows.builder.nodeIdHint')} error={!lockedId && idProblem ? t(`flows.builder.nodeIdProblem.${idProblem}`) : null}>

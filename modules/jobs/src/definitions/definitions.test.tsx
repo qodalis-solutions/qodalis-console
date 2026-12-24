@@ -49,6 +49,26 @@ const calls = (method: string, suffix: string) => server!.calls.filter(c => c.me
 const save = () => screen.getByRole('button', { name: 'Save' }) as HTMLButtonElement;
 
 describe('jobForm in the editor', () => {
+  it('Group and Tags are chosen from what the jobs have (the facets) or added by typing, and saved as the job\u2019s group and tags', async () => {
+    const facets = { total: 2, byStatus: { active: 2, running: 0, paused: 0, stopped: 0, failing: 0 }, tags: [{ tag: 'nightly', count: 1 }], groups: [{ group: 'Maintenance', count: 2 }] };
+    await open('/new', { routes: { '/api/v1/qcli/jobs/facets': facets, [`POST ${D}`]: (c: HarnessCall) => ({ ...stored({ name: 'tidy', id: 'def:tidy', revision: 1 }), definition: c.body.definition }),
+      '/api/v1/qcli/jobs/def%3Atidy': baseJob({ id: 'def:tidy', name: 'tidy', origin: 'ui', kind: 'command' }), '/api/v1/qcli/jobs/def%3Atidy/history': { items: [], total: 0, limit: 20, offset: 0 }, [`${D}/tidy/versions`]: { items: [], total: 0 } } });
+    fireEvent.change(await screen.findByLabelText('Name'), { target: { value: 'tidy' } });
+    fireEvent.click(await screen.findByRole('button', { name: 'Add commands' }));
+    fireEvent.change(screen.getByLabelText('commands 1'), { target: { value: 'echo hi' } });
+    await chooseOption('Group', 'Maintenance');
+    await chooseOption('Tags', 'nightly');
+    const search = screen.getByPlaceholderText('Search…');
+    fireEvent.change(search, { target: { value: 'cleanup' } });
+    expect(screen.getByRole('option', { name: /Add “cleanup”/ })).toBeTruthy();
+    fireEvent.keyDown(search, { key: 'Enter' });
+    await act(async () => {});
+    await waitFor(() => expect(save().disabled).toBe(false));
+    await act(async () => fireEvent.click(save()));
+    await waitFor(() => expect(calls('POST', '')).toHaveLength(1));
+    expect(calls('POST', '')[0].body.definition).toMatchObject({ group: 'Maintenance', tags: ['nightly', 'cleanup'] });
+  });
+
   describe('jobs:edit and jobs:manage are separate', () => {
     const job = baseJob({ id: 'def:prune', name: 'prune', origin: 'ui' });
     const routes = { '/api/v1/qcli/jobs': [job], [`${D}/prune`]: stored(), [`${D}/def%3Aprune`]: stored(), '/api/v1/qcli/jobs/def%3Aprune': job, '/api/v1/qcli/jobs/def:prune': job };

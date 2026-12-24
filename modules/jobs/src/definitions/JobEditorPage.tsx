@@ -1,8 +1,10 @@
 import { useCallback, useEffect, useMemo, useReducer, useRef, useState, type ReactNode } from 'react';
 import {
   ErrorState, NoAccessState, PageHeader, ParameterListEditor, PermissionMultiSelect, SchemaForm, Select, SkeletonPage, PARAMETER_NAME, TimeZoneSelect, useAsync, useConfirm, useConsole, validateAgainstSchema,
-  type FormError, type JsonSchemaSubset,
+  CreatableMultiSelect, CreatableSelect, type FormError, type JsonSchemaSubset,
 } from '@qodalis/console-kit';
+import { getJobFacets } from '../api';
+import { parseTags } from '../jobForm';
 import { useI18n } from '../i18n';
 import { registerJobChoices } from './jobChoices';
 import { useNavigate, useSearchParams } from '../router';
@@ -88,6 +90,10 @@ function Editor({ detail, kinds, schema, flows, onReload }: EditorProps) {
   const { notify } = useConsole();
   const { confirm, dialog } = useConfirm();
   const [params, setParams] = useSearchParams();
+  // The groups and tags the jobs have now (what the jobs page's filters offer); without the facets route, none: new ones are still added by typing
+  const facets = useAsync(() => getJobFacets({}).catch(() => null), []);
+  const groupNames = useMemo(() => (facets.data?.groups ?? []).map(g => g.group), [facets.data]);
+  const tagNames = useMemo(() => (facets.data?.tags ?? []).map(g => g.tag), [facets.data]);
   const isNew = detail === null;
   const flowsInstalled = flows !== null;
   const { hasPermission } = useConsole();
@@ -453,10 +459,10 @@ function Editor({ detail, kinds, schema, flows, onReload }: EditorProps) {
               </label>
               <div className="grid gap-3 sm:grid-cols-2">
                 <Field id={fieldId('group')} label={t('definitions.group')}>
-                  <input id={fieldId('group')} className={INPUT} value={form.group} disabled={readOnly} onChange={e => patch({ group: e.target.value })} />
+                  <CreatableSelect id={fieldId('group')} size="md" width="full" existing={groupNames} disabled={readOnly} value={form.group} onChange={group => patch({ group })} />
                 </Field>
                 <Field id={fieldId('tags')} label={t('definitions.tags')} hint={t('definitions.tagsHint')} error={err('tags')}>
-                  <input id={fieldId('tags')} className={INPUT} value={form.tags} disabled={readOnly} aria-invalid={!!err('tags')} onChange={e => patch({ tags: e.target.value }, 'tags')} onBlur={() => touch('tags')} />
+                  <CreatableMultiSelect id={fieldId('tags')} size="md" width="full" maxChips={6} existing={tagNames} disabled={readOnly} invalid={!!err('tags')} value={parseTags(form.tags)} onChange={tags => patch({ tags: tags.join(', ') }, 'tags')} onBlur={() => touch('tags')} />
                 </Field>
               </div>
             </Section>

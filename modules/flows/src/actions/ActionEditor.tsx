@@ -1,10 +1,11 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import {
-  ErrorState, ExtensionLink, NoAccessState, PageHeader, ParameterListEditor, SchemaForm, Select, SkeletonText, useApi, useAsync, useConsole,
+  CreatableSelect, ErrorState, ExtensionLink, NoAccessState, PageHeader, ParameterListEditor, SchemaForm, Select, SkeletonText, useApi, useAsync, useConsole,
   validateAgainstSchema, type FormError, type JsonSchemaSubset,
 } from '@qodalis/console-kit';
 import { createAction, errorCode, errorMessage, getAction, updateAction, validateAction } from '../api';
 import type { Abilities } from '../flowsView';
+import { useStepCatalog } from '../catalog';
 import { useI18n } from '../i18n';
 import { ACTION_KINDS, type ActionDetail, type ActionKind, type FlowIssue } from '../types';
 import { BUTTON, INPUT, PRIMARY_BUTTON } from '../ui';
@@ -106,6 +107,9 @@ function Editor({ detail, copyOf, can, go, onReload }: { detail: ActionDetail | 
   const fieldError = (name: string): FormError | undefined => errors[name] ?? (name === 'name' && nameTaken ? t('flows.actions.f.nameTaken', { name: form.name }) : undefined) ?? byField[name];
 
   const inputIssues = useMemo(() => withoutPrefix(byField, 'inputs.'), [byField]);
+  // The groups the palette has now (the plugins' and other custom actions'), and Custom, the default
+  const catalog = useStepCatalog();
+  const groupNames = useMemo(() => [...new Set([DEFAULT_GROUP, ...(catalog.steps ?? []).map(e => e.group).filter(g => g && !['trigger', 'control', 'action'].includes(g))])], [catalog.steps]);
   const variables = useMemo(() => variablesOf(form.inputs, t), [form.inputs, t]);
   const runSchema = useMemo(() => kindSchema(form.kind, t), [form.kind, t]);
   const runErrors = useMemo(() => ({ ...withoutPrefix(byField, 'run.'), ...withoutPrefix(errors, 'run.') }), [byField, errors]);
@@ -166,7 +170,7 @@ function Editor({ detail, copyOf, can, go, onReload }: { detail: ActionDetail | 
               <input id="action-icon" type="text" autoComplete="off" maxLength={8} className={INPUT} disabled={readOnly} value={form.icon} onChange={e => patch({ icon: e.target.value })} />
             </Field>
             <Field id="action-group" label={t('flows.actions.f.group')} hint={t('flows.actions.f.groupHint')} error={fieldError('group')}>
-              <input id="action-group" type="text" autoComplete="off" placeholder={DEFAULT_GROUP} className={INPUT} disabled={readOnly} value={form.group} onChange={e => patch({ group: e.target.value })} />
+              <CreatableSelect id="action-group" size="md" width="full" placeholder={DEFAULT_GROUP} existing={groupNames} disabled={readOnly} value={form.group} onChange={group => patch({ group })} />
             </Field>
           </div>
           <Field id="action-description" label={t('flows.actions.f.description')} error={fieldError('description')}>
