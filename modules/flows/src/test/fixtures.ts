@@ -170,7 +170,7 @@ export interface Options {
   /** Tasks for people (spec 7c): `GET /tasks` (`status`, `flow`, `run`, `scope`), `/tasks/count`, `/tasks/{id}` and its claim, release, complete, reassign and cancel. */
   tasks?: FlowTask[];
   /** `POST /tasks/{id}/complete` answers 409 `conflict` (somebody was first). */
-  taskConflict?: boolean;
+  taskConflict?: boolean | 'task_closed';
   /** `GET /schema` (default: `{ type: 'object' }`). */
   schema?: Record<string, unknown>;
   /** `POST /yaml/check`: answers instead of `yamlResult` (and can wait; it gets the request's abort signal). */
@@ -211,7 +211,7 @@ export function flowsServer(options: Options = {}) {
       if (verb === 'release') { delete task.claimedBy; return json(task); }
       if (verb === 'reassign') { task.actors = body?.actors; return json(task); }
       if (verb === 'cancel') { task.status = 'cancelled'; return json({}); }
-      if (options.taskConflict) return json({ error: 'conflict', message: 'Somebody completed it first' }, 409);
+      if (options.taskConflict) return json({ error: options.taskConflict === 'task_closed' ? 'task_closed' : 'conflict', message: 'Somebody completed it first' }, 409);
       task.status = 'completed'; task.outcome = body?.outcome; task.values = body?.values; task.comment = body?.comment; task.completedBy = { id: '1', name: 'root' };
       return json(task);
     }

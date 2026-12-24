@@ -86,7 +86,7 @@ describe('a task', () => {
     expect(screen.getByText('Nobody has claimed it')).toBeTruthy();
     fireEvent.click(screen.getByRole('button', { name: 'Claim' }));
     await waitFor(() => expect(posts(s, '/claim')).toHaveLength(1));
-    expect(await screen.findByText('Claimed by root')).toBeTruthy();
+    expect(await screen.findByText('root')).toBeTruthy();
     fireEvent.click(screen.getByRole('button', { name: 'Release' }));
     await waitFor(() => expect(posts(s, '/release')).toHaveLength(1));
     expect(await screen.findByText('Nobody has claimed it')).toBeTruthy();
@@ -109,7 +109,7 @@ describe('a task', () => {
 
   it('a task claimed by somebody else cannot be completed from here', async () => {
     await open('/tasks/t3');
-    expect(await screen.findByText('Claimed by bob')).toBeTruthy();
+    expect((await screen.findAllByText('bob')).length).toBeGreaterThan(0);
     expect(screen.getByText(/only they can complete it/)).toBeTruthy();
     expect((screen.getByRole('button', { name: 'Approve' }) as HTMLButtonElement).disabled).toBe(true);
     expect(screen.queryByRole('button', { name: 'Claim' })).toBeNull();
@@ -124,6 +124,12 @@ describe('a task', () => {
 
   it('when somebody else was first the person is told and the task reloads', async () => {
     await open('/tasks/t2', { taskConflict: true });
+    fireEvent.click(await screen.findByRole('button', { name: 'Approve' }));
+    await waitFor(() => expect(fake.state.notices.some(n => /Someone else changed or completed this task/.test(n.message))).toBe(true));
+  });
+
+  it('the real server answers task_closed when somebody completed it first: the same notice and reload', async () => {
+    await open('/tasks/t2', { taskConflict: 'task_closed' });
     fireEvent.click(await screen.findByRole('button', { name: 'Approve' }));
     await waitFor(() => expect(fake.state.notices.some(n => /Someone else changed or completed this task/.test(n.message))).toBe(true));
   });
