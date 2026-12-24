@@ -226,6 +226,24 @@ its admin token (`localStorage['qcli_admin_token']`), removes it from the addres
 external auth adapter validates it like any other request from the host. If the host's adapter authenticates with
 its own cookie instead, the Console needs no handoff: **Retry** checks the session again.
 
+Anyone can craft a link with their own session token, so the Console stores a `#token=` silently only when it was
+expected:
+
+- **The sign-in it started.** When the person clicks a provider button or the link to your `SignInUrl`, the Console
+  stores a random single-use nonce (10 minutes) and puts it in the URL it asks to come back to
+  (`…/qcli/admin/?handoff=<nonce>`; your sign-in page returns to that `returnTo` as it is, with `#token=`). The token is
+  accepted only when the returning URL carries the same `handoff`. Any Console load without a token, a failed sign-in
+  and a page restored from the back/forward cache forget the nonce.
+- **A full page load opened from your own pages.** `document.referrer` on the Console's own origin or on the origin of
+  the `SignInUrl` is trusted too, so a host application can open `/qcli/admin/#token=…` itself. This trusts **every
+  page of those origins**: do not show outsiders' links to the Console there without `rel="noreferrer"`. A change of
+  the fragment of an open page never trusts the referrer.
+
+Anything else (a pasted link, an unknown site) stores nothing: the Console asks once ("Sign in from a link? … Continue
+as <name>") and continues only when the person agrees. So **open the Console from your own origin without
+`noreferrer`** (no `rel="noreferrer"`, no `window.open(url, '_blank', 'noreferrer')`, no `Referrer-Policy: no-referrer`
+on the page), or the visitor confirms once.
+
 Server side, set the sign-in page with the admin plugin's `SignInUrl` option (.NET:
 `AddAdmin(o => o.SignInUrl = "https://app.example.com/sign-in")`): an absolute http(s) URL or a root-relative path.
 

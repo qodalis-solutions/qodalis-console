@@ -156,3 +156,6 @@ export { useAsync } from './hooks/useAsync';
 export type { AsyncResult } from './hooks/useAsync';
 export { useLiveReloadFrom, matchesEventPattern, LIVE_RELOAD_DELAY, JOB_STATE_RELOAD_DELAY } from './hooks/liveReload';
 export type { ServerEvent, ServerEventSubscribe, LiveReloadOptions } from './hooks/liveReload';
+
+// Sign-in with a provider (Identity plugin): shared by the sign-in page, the account page and the users page
+export * from './identity';

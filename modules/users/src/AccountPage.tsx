@@ -7,6 +7,7 @@ import {
 import { useI18n } from './i18n';
 import { canChangePassword, groupPermissions } from './permissions';
 import { CARD, CHIP, ERROR, INPUT, NOTICE } from './ui';
+import SignInMethods, { useIdentityCallback, useIdentityLinks } from './SignInMethods';
 
 /**
  * The signed-in user's own page (`/x/account`, in the account menu): their profile (email editable), their password
@@ -22,6 +23,12 @@ export default function AccountPage() {
     ]);
     return { session, authMode: mode === 'external' ? 'external' as const : 'password' as const };
   }, [api]);
+  // Shared by the password form (no current password when none is set) and the sign-in methods card
+  const identity = useIdentityLinks();
+  // Read and cleaned from the address here, not in the card: the card waits for the page's data
+  const callback = useIdentityCallback();
+  // Servers without the Identity plugin (404) have a password; so does anyone whose links could not be read
+  const hasPassword = identity.data ? identity.data.hasPassword : true;
 
   return (
     <div>
@@ -38,10 +45,11 @@ export default function AccountPage() {
           </SkeletonGroup>
         )}
         {error && <ErrorState className="lg:col-span-2" title={t('users.error', { message: errorMessage(new Error(error)) })} onRetry={refresh} />}
-        {data && (
+        {data && !(identity.loading && !identity.data) && (
           <>
             <Profile key={data.session.user.email} session={data.session} onSaved={refresh} />
-            <Password session={data.session} authMode={data.authMode} />
+            <Password key={hasPassword ? 'change' : 'set'} session={data.session} authMode={data.authMode} hasPassword={hasPassword} refreshIdentity={identity.refresh} />
+            <SignInMethods identity={identity} callback={callback} />
             <Permissions session={data.session} />
           </>
         )}
@@ -100,17 +108,17 @@ function Profile({ session, onSaved }: { session: CurrentSession; onSaved: () =>
   );
 }
 
-function Password({ session, authMode }: { session: CurrentSession; authMode: 'password' | 'external' }) {
+function Password({ session, authMode, hasPassword, refreshIdentity }: { session: CurrentSession; authMode: 'password' | 'external'; hasPassword: boolean; refreshIdentity: () => void }) {
   const { t } = useI18n();
   const api = useApi();
   const { notify } = useConsole();
   const form = useForm({
     initial: { current: '', next: '', confirm: '' },
     rules: {
-      current: required(),
+      current: hasPassword ? required() : [],
       next: [
         required(),
-        custom<string, { current: string }>((value, values) => (value === values.current ? t('users.sameAsCurrent') : null)),
+        ...(hasPassword ? [custom<string, { current: string }>((value, values) => (value === values.current ? t('users.sameAsCurrent') : null))] : []),
       ],
       confirm: [required(), custom<string, { next: string }>((value, values) => (value !== values.next ? t('users.passwordsDiffer') : null))],
     },
@@ -126,20 +134,23 @@ function Password({ session, authMode }: { session: CurrentSession; authMode: 'p
   }
 
   async function submit(v: typeof form.values) {
-    await changeOwnPassword(api, session.user.id, v.current, v.next);
+    await changeOwnPassword(api, session.user.id, hasPassword ? v.current : undefined, v.next);
     form.reset();
-    notify(t('users.passwordChanged'), 'success');
+    notify(t(hasPassword ? 'users.passwordChanged' : 'users.passwordWasSet'), 'success');
+    if (!hasPassword) refreshIdentity();
   }
 
   return (
     <section className={CARD} aria-labelledby="account-password">
-      <h2 id="account-password" className="text-sm font-semibold text-heading mb-1">{t('users.changePassword')}</h2>
-      <p className="text-xs text-subtle mb-4">{t('users.changePasswordHint')}</p>
+      <h2 id="account-password" className="text-sm font-semibold text-heading mb-1">{t(hasPassword ? 'users.changePassword' : 'users.setOwnPassword')}</h2>
+      <p className="text-xs text-subtle mb-4">{t(hasPassword ? 'users.changePasswordHint' : 'users.setOwnPasswordHint')}</p>
       <form id={form.formId} onSubmit={form.handleSubmit(submit)} noValidate className="space-y-3">
         {form.submitError && <div role="alert" className={ERROR}>{form.submitError}</div>}
-        <FormField form={form} name="current" label={t('users.currentPassword')}>
-          {p => <input {...p} type="password" autoComplete="current-password" className={INPUT} />}
-        </FormField>
+        {hasPassword && (
+          <FormField form={form} name="current" label={t('users.currentPassword')}>
+            {p => <input {...p} type="password" autoComplete="current-password" className={INPUT} />}
+          </FormField>
+        )}
         <FormField form={form} name="next" label={t('users.newPassword')}>
           {p => <input {...p} type="password" autoComplete="new-password" className={INPUT} />}
         </FormField>
@@ -147,7 +158,7 @@ function Password({ session, authMode }: { session: CurrentSession; authMode: 'p
           {p => <input {...p} type="password" autoComplete="new-password" className={INPUT} />}
         </FormField>
         <SubmitButton form={form} labels={{ current: t('users.currentPassword'), next: t('users.newPassword'), confirm: t('users.confirmPassword') }} savingLabel={t('users.saving')}>
-          {t('users.changePassword')}
+          {t(hasPassword ? 'users.changePassword' : 'users.setOwnPassword')}
         </SubmitButton>
       </form>
     </section>

@@ -18,8 +18,10 @@ import serverMarketplace from './serverMarketplace';
 import notifications from './notifications';
 import updates from './updates';
 import dependencies from './dependencies';
+import access from './access';
+import { identityMessages as identity } from '@qodalis/console-kit';
 
 /** Every message namespace; keys are used as `namespace.key`. */
 export const messages = {
-  common, nav, login, overview, commands, plugins, events, config, logs, terminal, components, serverEvents, link, extensions, marketplace, restart, serverMarketplace, notifications, updates, dependencies,
+  common, nav, login, overview, commands, plugins, events, config, logs, terminal, components, serverEvents, link, extensions, marketplace, restart, serverMarketplace, notifications, updates, dependencies, identity, access,
 };

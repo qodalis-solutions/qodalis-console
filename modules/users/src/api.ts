@@ -1,4 +1,4 @@
-import { ApiError, fetchAllPages, pageOrSlice, type ExtensionApi, errorText } from '@qodalis/console-kit';
+import { ApiError, IDENTITY_API, fetchAllPages, pageOrSlice, type ExtensionApi, type IdentityLink, type IdentityLinks, errorText } from '@qodalis/console-kit';
 
 /** A user as the users plugin returns it (`/api/v1/qcli/users`). */
 export interface User {
@@ -132,8 +132,8 @@ export const setPassword = (api: ExtensionApi, id: string, password: string, tem
   api.put<void>(`${user(id)}/password`, { password, temporary });
 
 /** Changes the signed-in user's own password; the other sessions end, this one stays. */
-export const changeOwnPassword = (api: ExtensionApi, id: string, currentPassword: string, password: string) =>
-  api.put<void>(`${user(id)}/password`, { currentPassword, password });
+export const changeOwnPassword = (api: ExtensionApi, id: string, currentPassword: string | undefined, password: string) =>
+  api.put<void>(`${user(id)}/password`, currentPassword === undefined ? { password } : { currentPassword, password });
 
 /** The permissions a user holds through their groups. */
 export const getUserPermissions = (api: ExtensionApi, id: string) =>
@@ -220,3 +220,51 @@ export async function getUsersStats(api: ExtensionApi): Promise<ServerUserStats 
     throw err;
   }
 }
+
+// ── Identity plugin (sign-in with GitHub, Google, …): linked accounts ──
+
+/** A 404/405 means the server has no Identity plugin (or an older one): the feature is not there, not an error. */
+const isAbsent = (err: unknown) => err instanceof ApiError && (err.status === 404 || err.status === 405);
+
+/** The signed-in user's sign-in methods (`GET /identity/links`); null when the server has no Identity plugin. */
+export async function getIdentityLinks(api: ExtensionApi): Promise<IdentityLinks | null> {
+  try {
+    const answer = await api.get<Partial<IdentityLinks> | null>(`${IDENTITY_API}/links`, { quiet: true });
+    if (!answer || !Array.isArray(answer.links)) return null;
+    return { links: answer.links, providers: Array.isArray(answer.providers) ? answer.providers : [], hasPassword: answer.hasPassword === true };
+  } catch (err) {
+    if (isAbsent(err)) return null;
+    throw err;
+  }
+}
+
+/** A single-use intent (valid for seconds) that lets the browser start linking `provider` to the signed-in user. */
+export const createLinkIntent = (api: ExtensionApi, provider: string) =>
+  api.post<{ intent: string; expiresIn?: number }>(`${IDENTITY_API}/link-intents`, { provider });
+
+/** Confirms a link the provider round trip prepared (`code` from the address); the server adds it and answers it. */
+export const confirmLink = (api: ExtensionApi, code: string) =>
+  api.post<{ link: IdentityLink }>(`${IDENTITY_API}/links/confirm`, { code });
+
+/** Unlinks the signed-in user's `provider` (409 `last_sign_in_method` when it is their only way to sign in). */
+export const unlinkOwn = (api: ExtensionApi, provider: string) => api.del<void>(`${IDENTITY_API}/links/${encodeURIComponent(provider)}`);
+
+/** A user's linked accounts (`users:read`); null when the server has no Identity plugin or the caller may not read them. */
+export async function getUserLinks(api: ExtensionApi, id: string): Promise<IdentityLink[] | null> {
+  try {
+    const answer = await api.get<{ links?: IdentityLink[] } | IdentityLink[] | null>(`${IDENTITY_API}/users/${encodeURIComponent(id)}/links`, { quiet: true });
+    const links = Array.isArray(answer) ? answer : answer?.links;
+    return Array.isArray(links) ? links : null;
+  } catch (err) {
+    if (isAbsent(err) || (err instanceof ApiError && err.status === 403)) return null;
+    throw err;
+  }
+}
+
+/** An administrator unlinks one of a user's accounts (no last-method check). */
+export const unlinkUser = (api: ExtensionApi, id: string, provider: string) =>
+  api.del<void>(`${IDENTITY_API}/users/${encodeURIComponent(id)}/links/${encodeURIComponent(provider)}`);
+
+/** 409 `last_sign_in_method`: the answer to unlinking the only way to sign in. */
+export const isLastSignInMethod = (err: unknown) =>
+  err instanceof ApiError && err.status === 409 && (err.body as { code?: string } | undefined)?.code === 'last_sign_in_method';
