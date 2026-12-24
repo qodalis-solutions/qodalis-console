@@ -39,16 +39,44 @@ describe('TerminalPage theme', () => {
     render(<I18nProvider><TerminalPage /></I18nProvider>);
     await screen.findByText('terminal');
     expect(seen.options?.theme).toBe('light');
-    expect(engine.setTheme).not.toHaveBeenCalled();
+    // On light the Console's own terminal colors go over the CLI's light theme
+    expect(engine.setTheme).toHaveBeenCalledTimes(1);
+    expect(engine.setTheme).toHaveBeenLastCalledWith(terminalTheme('light'));
 
     setScheme('dark');
     await vi.waitFor(() => expect(engine.setTheme).toHaveBeenLastCalledWith(terminalTheme('dark')));
     setScheme('light');
     await vi.waitFor(() => expect(engine.setTheme).toHaveBeenLastCalledWith(terminalTheme('light')));
-    expect(engine.setTheme).toHaveBeenCalledTimes(2);
+    expect(engine.setTheme).toHaveBeenCalledTimes(3);
   });
 
-  it('uses the CLI\'s light and dark terminal colors', () => {
+  it('takes the light terminal colors from the Console\'s theme tokens, dark stays the CLI\'s', () => {
+    const root = document.documentElement;
+    root.style.setProperty('--qcli-surface', 'snow');
+    root.style.setProperty('--qcli-text', 'navy');
+    root.style.setProperty('--qcli-subtle', 'slategray');
+    try {
+      const light = terminalTheme('light');
+      expect(light.background).toBe('snow');
+      expect(light.foreground).toBe('navy');
+      expect(light.brightBlack).toBe('slategray');
+      // A token the document does not have keeps the CLI's color
+      expect(light.red).toBe(resolvePanelTheme('light', false).terminal.red);
+      expect(terminalTheme('dark')).toEqual(resolvePanelTheme('dark', true).terminal);
+    } finally {
+      for (const name of ['surface', 'text', 'subtle']) root.style.removeProperty(`--qcli-${name}`);
+    }
+  });
+
+  it('opens the terminal with a monospace UI font and a contrast floor', () => {
+    render(<I18nProvider><TerminalPage /></I18nProvider>);
+    const options = (seen.options as { terminalOptions?: { fontFamily?: string; fontSize?: number; minimumContrastRatio?: number } }).terminalOptions;
+    expect(options?.fontFamily).toMatch(/^ui-monospace/);
+    expect(options?.fontSize).toBe(14);
+    expect(options?.minimumContrastRatio).toBe(4.5);
+  });
+
+  it('falls back to the CLI\'s light and dark terminal colors without tokens', () => {
     // The CLI's own palettes (no colors written here: the Console's sources use theme tokens only)
     expect(terminalTheme('light')).toEqual(resolvePanelTheme('light', false).terminal);
     expect(terminalTheme('dark')).toEqual(resolvePanelTheme('dark', true).terminal);

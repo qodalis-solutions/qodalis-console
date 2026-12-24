@@ -10,7 +10,7 @@ import { getBranding } from '../../branding';
 import { useDocumentTheme } from '../extension/useDocumentTheme';
 import { embeddedUsersModule, hasUsersSession } from './terminalUsers';
 import { languagePacks } from './languagePacks';
-import { terminalTheme } from './terminalTheme';
+import { TERMINAL_FONT, terminalTheme } from './terminalTheme';
 
 const SERVER_NAME = 'current';
 
@@ -56,6 +56,9 @@ export function terminalOptions(scheme: ConsoleTheme): CliOptions & { wasmUrl?: 
     servers: [{ name: SERVER_NAME, url: window.location.origin }],
     // A theme the user applies with the CLI's `theme` command still wins until `theme reset`
     theme: scheme,
+    // Readable at the Console's density: a real monospace font at 14px, and any color a command prints is lifted
+    // to 4.5:1 against the terminal's background (dimmed text and colors meant for a dark terminal included)
+    terminalOptions: { fontFamily: TERMINAL_FONT, fontSize: 14, lineHeight: 1.25, minimumContrastRatio: 4.5 },
     // Shipped by scripts/copy-wasm.mjs; used by CLI versions that support wasmUrl
     wasmUrl: `${import.meta.env.BASE_URL}assets/wasm/qodalis_cli_wasm_bg.wasm`,
     ...(cli ? { branding: { name: cli.name } } : {}),
@@ -131,8 +134,8 @@ export function useConsoleCli(): ConsoleCli {
   const onReady = useCallback((engine: CliEngine) => {
     engineRef.current = engine;
     setCliLocale(engine, localeRef.current);
-    // The scheme may have changed while the terminal was starting
-    if (schemeRef.current !== options.theme) engine.setTheme(terminalTheme(schemeRef.current));
+    // The Console's own light colors, or a scheme that changed while the terminal was starting
+    if (schemeRef.current === 'light' || schemeRef.current !== options.theme) engine.setTheme(terminalTheme(schemeRef.current));
   }, [options]);
 
   return { options, services: consoleCliServices, modules, onReady };
