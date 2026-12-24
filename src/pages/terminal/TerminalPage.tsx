@@ -13,7 +13,7 @@ export default function TerminalPage() {
     <div className="flex flex-col h-full">
       <PageHeader title={t('terminal.title')} subtitle={t('terminal.subtitle')} />
       <div className="flex-1 p-4 sm:p-6 min-h-0">
-        <div className="h-full bg-surface border border-border rounded-xl overflow-hidden">
+        <div className="h-full bg-surface border border-border rounded-xl overflow-hidden p-3">
           <ErrorBoundary label={t('terminal.title')}>
             {modules === undefined ? (
               <TerminalSkeleton />

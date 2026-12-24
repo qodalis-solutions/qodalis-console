@@ -33,6 +33,14 @@ body {
 }
 
 /*
+ * Dimmed terminal text (hints, descriptions): xterm draws it as the foreground at half opacity, about 3.4:1 on the
+ * light theme. The theme's secondary text color keeps it quieter than the rest and readable in both schemes.
+ */
+.xterm .xterm-rows span.xterm-dim:not([class*='xterm-fg-']) {
+  color: var(--qcli-muted) !important;
+}
+
+/*
  * Text fields are touch targets on phones: 44px tall, the height of the shared Select, so form rows line up (a field
  * next to a select). From `sm` up they keep their compact size.
  */
