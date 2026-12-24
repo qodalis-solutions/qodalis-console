@@ -37,8 +37,8 @@ const DIALECTS: Record<SqlDialectName, SQLDialect> = {
 const v = (token: string) => `var(--qcli-${token})`;
 
 const theme = EditorView.theme({
-  '&': { color: v('text'), backgroundColor: v('control'), borderRadius: '0.5rem', border: `1px solid ${v('border')}`, fontSize: '0.75rem' },
-  '&.cm-focused': { outline: 'none', borderColor: `color-mix(in srgb, ${v('primary')} 50%, transparent)` },
+  '&': { color: v('text'), backgroundColor: v('field'), borderRadius: '0.5rem', border: `1px solid ${v('field-border')}`, fontSize: '0.75rem' },
+  '&.cm-focused': { outline: 'none', borderColor: v('primary'), boxShadow: `0 0 0 1px ${v('primary')}` },
   '.cm-scroller': { fontFamily: 'ui-monospace, SFMono-Regular, Menlo, Consolas, monospace', lineHeight: '1.6', minHeight: '9rem', maxHeight: '50vh' },
   '.cm-content': { padding: '0.5rem 0', caretColor: v('heading') },
   '.cm-cursor, .cm-dropCursor': { borderLeftColor: v('heading') },
