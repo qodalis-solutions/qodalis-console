@@ -387,6 +387,15 @@ function MapControl(p: ControlProps) {
                 onChange={e => emit(rows.map((r, j) => (j === i ? [e.target.value, r[1]] : r)))} />
               <input type="text" aria-label={t('schemaValueOf', { name: itemName(p, locale), n: i + 1 })} value={v} disabled={p.disabled} className={`${INPUT_CLASS} ${MONO}`} placeholder={t('schemaValuePlaceholder')}
                 onChange={e => emit(rows.map((r, j) => (j === i ? [r[0], e.target.value] : r)))} />
+              {p.variables.length > 0 && !p.disabled && (
+                <DropdownMenu
+                  label={t('schemaVariablesFor', { name: t('schemaValueOf', { name: itemName(p, locale), n: i + 1 }) })}
+                  buttonClassName={ICON_BUTTON}
+                  items={p.variables.map(x => ({ key: x.path, label: x.label ? `${x.label} (${x.path})` : x.path, onSelect: () => emit(rows.map((r, j) => (j === i ? [r[0], `${r[1]}{{ ${x.path} }}`] : r))) }))}
+                >
+                  {t('schemaVariables')}
+                </DropdownMenu>
+              )}
               <button type="button" className={ICON_BUTTON} disabled={p.disabled} aria-label={t('schemaRemove', { name: itemName(p, locale), n: i + 1 })} onClick={() => emit(rows.filter((_, j) => j !== i))}>×</button>
             </div>
           ))}

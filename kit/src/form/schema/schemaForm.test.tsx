@@ -211,6 +211,13 @@ describe('expression and template fields', () => {
     expect(value()).toEqual({ condition: 'a > steps.fetch.output.status' });
   });
 
+  it('a map of text offers the variables menu for each value and appends {{ path }} to it', async () => {
+    await mount(object({ match: { type: 'object', additionalProperties: { type: 'string' }, title: 'Match' } }), { initial: { match: { 'data.jobId': 'x-' } }, extra: { variables } });
+    fireEvent.click(screen.getByRole('button', { name: /Variables/ }));
+    fireEvent.click(screen.getByRole('menuitem', { name: 'trigger.data.id' }));
+    expect(value()).toEqual({ match: { 'data.jobId': 'x-{{ trigger.data.id }}' } });
+  });
+
   it('a template field inserts {{ path }} at the cursor', async () => {
     await mount(object({ url: { type: 'string', title: 'Url' } }), { initial: { url: 'https://x/' }, extra: { variables } });
     const input = screen.getByLabelText('Url') as HTMLInputElement;
