@@ -268,7 +268,7 @@ describe('texts', () => {
     const schema = object({ cases: { type: 'array', items: { type: 'string' }, title: 'Cases' }, n: { type: 'number', title: 'N' } });
     unmount = await mountExtension(defineExtension(() => <Host schema={schema} extra={{ errors: { n: { key: 'formNumber' } } }} />), fake.context);
     await act(async () => {});
-    expect(screen.getByRole('button', { name: 'cases hinzufügen' })).toBeTruthy();
+    expect(screen.getByRole('button', { name: 'Cases hinzufügen' })).toBeTruthy();
     expect(screen.getByRole('alert').textContent).toBe('Gib eine Zahl ein');
   });
 });
