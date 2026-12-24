@@ -1,0 +1,71 @@
+import { useId } from 'react';
+import { Control, type SchemaFormVariable } from './fields';
+import { fieldKind, type JsonSchemaSubset } from './schema';
+
+export type { SchemaFormVariable } from './fields';
+
+export interface SchemaFormProps {
+  schema: JsonSchemaSubset;
+  value: Record<string, unknown>;
+  onChange(value: Record<string, unknown>): void;
+  /** Problems by property name, from `validateAgainstSchema` or the server. */
+  errors?: Record<string, string>;
+  disabled?: boolean;
+  /** Offered by the expression and template fields. */
+  variables?: SchemaFormVariable[];
+}
+
+const NO_VARIABLES: SchemaFormVariable[] = [];
+
+/**
+ * A form for the settings a JSON schema describes (`type: object`, see `JsonSchemaSubset`): one labelled field per
+ * property, drawn by its type and `format`. It holds no state of its own: keep `value` in `useForm` and check it with
+ * `validateAgainstSchema` (see the README). Inside an extension only (the event-type and permission fields ask the server).
+ */
+export function SchemaForm({ schema, value, onChange, errors = {}, disabled = false, variables = NO_VARIABLES }: SchemaFormProps) {
+  const base = useId();
+  const required = new Set(schema.required ?? []);
+  const set = (name: string, next: unknown) => {
+    const copy = { ...value };
+    if (next === undefined) delete copy[name];
+    else copy[name] = next;
+    onChange(copy);
+  };
+  return (
+    <div className="space-y-3">
+      {Object.entries(schema.properties ?? {}).map(([name, prop]) => {
+        const id = `${base}-${name}`;
+        const kind = fieldKind(prop);
+        const error = errors[name];
+        const isRequired = required.has(name);
+        const label = prop.title ?? name;
+        const checkbox = kind === 'boolean';
+        const control = (
+          <Control
+            id={id} name={name} kind={kind} prop={prop} value={value?.[name]} onChange={v => set(name, v)}
+            disabled={disabled} invalid={error !== undefined} required={isRequired} variables={variables}
+            describedBy={error !== undefined ? `${id}-error` : prop.description ? `${id}-hint` : undefined}
+          />
+        );
+        return (
+          <div key={name} className="text-xs space-y-1">
+            {checkbox ? (
+              <label htmlFor={id} className="flex items-center gap-2 text-muted">
+                {control}
+                <span>{label}{isRequired ? <span aria-hidden> *</span> : null}</span>
+              </label>
+            ) : (
+              <>
+                <label htmlFor={id} className="block text-muted">{label}{isRequired ? <span aria-hidden> *</span> : null}</label>
+                {control}
+              </>
+            )}
+            {error !== undefined
+              ? <p id={`${id}-error`} role="alert" className="text-error break-words">{error}</p>
+              : prop.description ? <p id={`${id}-hint`} className="text-subtle">{prop.description}</p> : null}
+          </div>
+        );
+      })}
+    </div>
+  );
+}

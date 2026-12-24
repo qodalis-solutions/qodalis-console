@@ -1,0 +1,354 @@
+// @vitest-environment jsdom
+import { afterEach, describe, expect, it } from 'vitest';
+import { act, cleanup, fireEvent, screen, within } from '@testing-library/react';
+import { useState } from 'react';
+import { defineExtension } from '../../extension/defineExtension';
+import { chooseOption, fakeConsole, json, mountExtension, type FakeServer } from '../../testing';
+import { SubmitButton } from '../SubmitButton';
+import { custom } from '../rules';
+import { useForm } from '../useForm';
+import { SchemaForm } from './SchemaForm';
+import { validateAgainstSchema, type JsonSchemaSubset } from './schema';
+
+let unmount: (() => void) | undefined;
+let requests: string[] = [];
+
+afterEach(() => {
+  unmount?.();
+  unmount = undefined;
+  cleanup();
+});
+
+const CATALOG = { items: [
+  { type: 'store:order.created', description: 'An order was placed', group: 'Store', source: 'store' },
+  { type: 'store:order.paid', description: 'An order was paid', group: 'Store', source: 'store' },
+], total: 2 };
+
+const okServer: FakeServer = path => (path.includes('/events/catalog') ? json(CATALOG) : json([{ name: 'files:read', description: 'Read files', group: 'Files', surface: 'cli' }]));
+
+function Host({ schema, initial = {}, extra }: { schema: JsonSchemaSubset; initial?: Record<string, unknown>; extra?: Partial<React.ComponentProps<typeof SchemaForm>> }) {
+  const [value, setValue] = useState<Record<string, unknown>>(initial);
+  return (
+    <>
+      <SchemaForm schema={schema} value={value} onChange={setValue} {...extra} />
+      <output data-testid="value">{JSON.stringify(value)}</output>
+    </>
+  );
+}
+
+async function mount(schema: JsonSchemaSubset, options: { server?: FakeServer; initial?: Record<string, unknown>; extra?: Partial<React.ComponentProps<typeof SchemaForm>> } = {}) {
+  requests = [];
+  const fake = fakeConsole('t', { server: options.server ?? okServer });
+  unmount = await mountExtension(defineExtension(() => <Host schema={schema} initial={options.initial} extra={options.extra} />), fake.context);
+  await act(async () => {});
+  requests = fake.state.requests.map(r => r.path);
+}
+
+const value = () => JSON.parse(screen.getByTestId('value').textContent ?? '{}');
+const type = (el: HTMLElement, text: string) => fireEvent.change(el, { target: { value: text } });
+const object = (properties: Record<string, JsonSchemaSubset>, required?: string[]): JsonSchemaSubset => ({ type: 'object', properties, required });
+
+describe('SchemaForm: one control per field kind', () => {
+  it('a string is a text input labelled by its title, with the description and the default as placeholder', async () => {
+    await mount(object({ name: { type: 'string', title: 'Name', description: 'Shown in lists', default: 'my flow' } }));
+    const input = screen.getByLabelText('Name') as HTMLInputElement;
+    expect(input.placeholder).toBe('my flow');
+    expect(screen.getByText('Shown in lists')).toBeTruthy();
+    type(input, 'x');
+    expect(value()).toEqual({ name: 'x' });
+  });
+
+  it('the label falls back to the key and a required field is marked', async () => {
+    await mount(object({ url: { type: 'string' } }, ['url']));
+    const label = screen.getByText('url', { selector: 'label' });
+    expect(label.textContent).toBe('url *');
+  });
+
+  it('an enum is a select', async () => {
+    await mount(object({ method: { type: 'string', enum: ['GET', 'POST'], title: 'Method' } }));
+    await chooseOption('Method', 'POST');
+    expect(value()).toEqual({ method: 'POST' });
+  });
+
+  it('a number and an integer are number inputs; clearing removes the key', async () => {
+    await mount(object({ retries: { type: 'integer', title: 'Retries', minimum: 0, maximum: 5 } }));
+    const input = screen.getByLabelText('Retries') as HTMLInputElement;
+    expect(input.type).toBe('number');
+    type(input, '3');
+    expect(value()).toEqual({ retries: 3 });
+    type(input, '');
+    expect(value()).toEqual({});
+  });
+
+  it('a boolean is a checkbox', async () => {
+    await mount(object({ enabled: { type: 'boolean', title: 'Enabled' } }));
+    fireEvent.click(screen.getByLabelText('Enabled'));
+    expect(value()).toEqual({ enabled: true });
+  });
+
+  it('an array of strings is a list editor with add and remove', async () => {
+    await mount(object({ cases: { type: 'array', items: { type: 'string' }, title: 'Cases' } }), { initial: { cases: ['a'] } });
+    fireEvent.click(screen.getByRole('button', { name: 'Add cases' }));
+    type(screen.getByLabelText('cases 2'), 'b');
+    expect(value()).toEqual({ cases: ['a', 'b'] });
+    fireEvent.click(screen.getByRole('button', { name: 'Remove cases 1' }));
+    expect(value()).toEqual({ cases: ['b'] });
+  });
+
+  it('a list of integers keeps numbers', async () => {
+    await mount(object({ expectStatus: { type: 'array', items: { type: 'integer' } } }));
+    fireEvent.click(screen.getByRole('button', { name: 'Add expectStatus' }));
+    type(screen.getByLabelText('expectStatus 1'), '204');
+    expect(value()).toEqual({ expectStatus: [204] });
+  });
+
+  it('an object of strings is a key-value editor that can switch to JSON', async () => {
+    await mount(object({ headers: { type: 'object', title: 'Headers' } }), { initial: { headers: { Accept: 'json' } } });
+    type(screen.getByLabelText('headers value 1'), 'text');
+    expect(value()).toEqual({ headers: { Accept: 'text' } });
+    fireEvent.click(screen.getByRole('button', { name: 'Add headers' }));
+    type(screen.getByLabelText('headers key 2'), 'X-Id');
+    type(screen.getByLabelText('headers value 2'), '1');
+    expect(value()).toEqual({ headers: { Accept: 'text', 'X-Id': '1' } });
+    fireEvent.click(screen.getByRole('button', { name: 'Edit as JSON' }));
+    expect((screen.getByLabelText('Headers') as HTMLTextAreaElement).value).toContain('"X-Id": "1"');
+  });
+
+  it('an object with other values than strings is a JSON textarea', async () => {
+    await mount(object({ data: { type: 'object', title: 'Data' } }), { initial: { data: { n: 1 } } });
+    const area = screen.getByLabelText('Data') as HTMLTextAreaElement;
+    expect(area.tagName).toBe('TEXTAREA');
+    type(area, '{"n": 2}');
+    expect(value()).toEqual({ data: { n: 2 } });
+    type(area, '{"n":');
+    expect(typeof value().data).toBe('string');
+  });
+
+  it('format json is a JSON textarea', async () => {
+    await mount(object({ body: { type: 'string', format: 'json', title: 'Body' } }));
+    type(screen.getByLabelText('Body'), '[1]');
+    expect(value()).toEqual({ body: [1] });
+  });
+
+  it('multiline is a textarea', async () => {
+    await mount(object({ message: { type: 'string', format: 'multiline', title: 'Message' } }));
+    expect(screen.getByLabelText('Message').tagName).toBe('TEXTAREA');
+  });
+
+  it('cron and duration show their format as a hint', async () => {
+    await mount(object({ cron: { type: 'string', format: 'cron', title: 'Cron' }, wait: { type: 'string', format: 'duration', title: 'Wait' } }));
+    expect(screen.getByLabelText('Cron').getAttribute('title')).toMatch(/Five fields/);
+    expect(screen.getByLabelText('Wait').getAttribute('title')).toMatch(/ms, s, m, h or d/);
+  });
+
+  it('command and time-zone are text inputs', async () => {
+    await mount(object({ command: { type: 'string', format: 'command', title: 'Command' }, tz: { type: 'string', format: 'time-zone', title: 'Zone' } }));
+    type(screen.getByLabelText('Command'), 'echo hi');
+    type(screen.getByLabelText('Zone'), 'Europe/Berlin');
+    expect(value()).toEqual({ command: 'echo hi', tz: 'Europe/Berlin' });
+    expect(screen.getByLabelText('Command').className).toContain('font-mono');
+  });
+
+  it('a permission field is the kit permission select', async () => {
+    await mount(object({ requiredPermission: { type: 'string', format: 'permission', title: 'Permission' } }));
+    await chooseOption('Permission', 'Read files');
+    expect(value()).toEqual({ requiredPermission: 'files:read' });
+  });
+
+  it('unknown schema keywords render a JSON textarea instead of failing', async () => {
+    await mount(object({ weird: { type: 'tuple' as string, title: 'Weird' }, anyOf: { title: 'Any' } }));
+    expect(screen.getByLabelText('Weird').tagName).toBe('TEXTAREA');
+    expect(screen.getByLabelText('Any').tagName).toBe('TEXTAREA');
+  });
+});
+
+describe('expression and template fields', () => {
+  const variables = [{ path: 'trigger.data.id' }, { path: 'steps.fetch.output.status', label: 'Fetch status', type: 'number' }];
+
+  it('an expression field shows the variables available at this node and inserts the chosen path', async () => {
+    await mount(object({ condition: { type: 'string', format: 'expression', title: 'Condition' } }), { initial: { condition: 'a > ' }, extra: { variables } });
+    fireEvent.click(screen.getByRole('button', { name: /Variables/ }));
+    const items = screen.getAllByRole('menuitem').map(i => i.textContent);
+    expect(items).toEqual(['trigger.data.id', 'Fetch status (steps.fetch.output.status)']);
+    fireEvent.click(screen.getByRole('menuitem', { name: /Fetch status/ }));
+    expect(value()).toEqual({ condition: 'a > steps.fetch.output.status' });
+  });
+
+  it('a template field inserts {{ path }} at the cursor', async () => {
+    await mount(object({ url: { type: 'string', title: 'Url' } }), { initial: { url: 'https://x/' }, extra: { variables } });
+    const input = screen.getByLabelText('Url') as HTMLInputElement;
+    input.setSelectionRange(10, 10);
+    fireEvent.click(screen.getByRole('button', { name: /Variables/ }));
+    fireEvent.click(screen.getByRole('menuitem', { name: 'trigger.data.id' }));
+    expect(value()).toEqual({ url: 'https://x/{{ trigger.data.id }}' });
+  });
+
+  it('no variables menu without variables', async () => {
+    await mount(object({ url: { type: 'string', title: 'Url' } }));
+    expect(screen.queryByRole('button', { name: /Variables/ })).toBeNull();
+  });
+});
+
+describe('event-type field', () => {
+  const schema = object({ event: { type: 'string', format: 'event-type', title: 'Event' } });
+
+  it('lists the catalog and still takes a value that is not listed', async () => {
+    await mount(schema);
+    expect(requests).toContain('/api/v1/qcli/events/catalog?size=100');
+    await chooseOption('Event', 'store:order.paid');
+    expect(value()).toEqual({ event: 'store:order.paid' });
+    fireEvent.click(screen.getByRole('combobox', { name: 'Event' }));
+    type(screen.getByRole('combobox', { name: /Search/ }), 'store:*');
+    fireEvent.click(screen.getByRole('option', { name: /store:\*/ }));
+    expect(value()).toEqual({ event: 'store:*' });
+  });
+
+  it('falls back to a text input when the request fails', async () => {
+    await mount(schema, { server: () => json({ error: 'no' }, 500) });
+    const input = screen.getByLabelText('Event') as HTMLInputElement;
+    expect(input.tagName).toBe('INPUT');
+    type(input, 'ns:*');
+    expect(value()).toEqual({ event: 'ns:*' });
+  });
+
+  it('falls back to a text input when the catalog is empty', async () => {
+    await mount(schema, { server: () => json({ items: [], total: 0 }) });
+    expect((screen.getByLabelText('Event') as HTMLInputElement).tagName).toBe('INPUT');
+  });
+});
+
+describe('errors and disabled', () => {
+  it('shows server-side errors under their fields', async () => {
+    await mount(object({ url: { type: 'string', title: 'Url' }, n: { type: 'number', title: 'N' } }), { extra: { errors: { url: 'Host not allowed' } } });
+    const alert = screen.getByRole('alert');
+    expect(alert.textContent).toBe('Host not allowed');
+    expect(screen.getByLabelText('Url').getAttribute('aria-invalid')).toBe('true');
+    expect(screen.getByLabelText('Url').getAttribute('aria-describedby')).toBe(alert.id);
+    expect(screen.getByLabelText('N').getAttribute('aria-invalid')).toBe('false');
+  });
+
+  it('disabled disables every control', async () => {
+    const schema = object({
+      a: { type: 'string', title: 'A' }, b: { type: 'integer', title: 'B' }, c: { type: 'boolean', title: 'C' },
+      d: { type: 'string', enum: ['x'], title: 'D' }, e: { type: 'array', items: { type: 'string' }, title: 'E' },
+      f: { type: 'object', title: 'F' }, g: { type: 'string', format: 'multiline', title: 'G' }, h: { type: 'string', format: 'json', title: 'H' },
+      i: { type: 'string', format: 'event-type', title: 'I' }, j: { type: 'string', format: 'permission', title: 'J' },
+    });
+    await mount(schema, { initial: { e: ['q'], f: { k: 'v' } }, extra: { disabled: true, variables: [{ path: 'x' }] } });
+    const controls = [...document.querySelectorAll('input, textarea, button')] as HTMLButtonElement[];
+    expect(controls.length).toBeGreaterThan(10);
+    expect(controls.filter(c => !c.disabled).map(c => c.outerHTML)).toEqual([]);
+  });
+});
+
+describe('a real schema: action.http', () => {
+  const http: JsonSchemaSubset = {
+    type: 'object',
+    required: ['url'],
+    properties: {
+      method: { type: 'string', enum: ['GET', 'POST', 'PUT', 'DELETE'], default: 'GET', title: 'Method' },
+      url: { type: 'string', title: 'Url' },
+      headers: { type: 'object', title: 'Headers' },
+      body: { type: 'string', format: 'multiline', title: 'Body' },
+      expectStatus: { type: 'array', items: { type: 'integer' }, title: 'Expected status' },
+    },
+  };
+
+  it('renders every setting and produces the config', async () => {
+    await mount(http, { extra: { variables: [{ path: 'trigger.data.id' }] } });
+    await chooseOption('Method', 'POST');
+    type(screen.getByLabelText(/^Url/), 'https://api.test/{{ trigger.data.id }}');
+    fireEvent.click(screen.getByRole('button', { name: 'Add headers' }));
+    type(screen.getByLabelText('headers key 1'), 'Accept');
+    type(screen.getByLabelText('headers value 1'), 'json');
+    type(screen.getByLabelText('Body'), '{"a":1}');
+    fireEvent.click(screen.getByRole('button', { name: 'Add expectStatus' }));
+    type(screen.getByLabelText('expectStatus 1'), '201');
+    expect(value()).toEqual({ method: 'POST', url: 'https://api.test/{{ trigger.data.id }}', headers: { Accept: 'json' }, body: '{"a":1}', expectStatus: [201] });
+    expect(validateAgainstSchema(http, value())).toEqual({});
+  });
+});
+
+describe('with useForm', () => {
+  const schema = object({ url: { type: 'string', title: 'Url' }, every: { type: 'string', format: 'duration', title: 'Every' } }, ['url']);
+
+  function Wired() {
+    const form = useForm({
+      initial: { config: {} as Record<string, unknown> },
+      rules: { config: custom<Record<string, unknown>>(v => Object.values(validateAgainstSchema(schema, v))[0]) },
+    });
+    return (
+      <form id={form.formId}>
+        <SchemaForm schema={schema} value={form.values.config} onChange={v => form.setValue('config', v)} errors={validateAgainstSchema(schema, form.values.config)} />
+        <SubmitButton form={form}>Save</SubmitButton>
+      </form>
+    );
+  }
+
+  it('keeps Save disabled while the value is invalid', async () => {
+    requests = [];
+    const fake = fakeConsole('t', { server: okServer });
+    unmount = await mountExtension(defineExtension(() => <Wired />), fake.context);
+    const save = screen.getByRole('button', { name: 'Save' }) as HTMLButtonElement;
+    expect(save.disabled).toBe(true);
+    type(screen.getByLabelText(/Url/), 'https://x');
+    expect(save.disabled).toBe(false);
+    type(screen.getByLabelText('Every'), 'soon');
+    expect(save.disabled).toBe(true);
+    expect(within(screen.getByRole('alert').parentElement!).getByRole('alert').textContent).toMatch(/ms, s, m, h or d/);
+    type(screen.getByLabelText('Every'), '30s');
+    expect(save.disabled).toBe(false);
+  });
+});
+
+describe('validateAgainstSchema', () => {
+  const schema = object({
+    name: { type: 'string' }, n: { type: 'number', minimum: 1, maximum: 10 }, i: { type: 'integer' }, on: { type: 'boolean' },
+    mode: { type: 'string', enum: ['a', 'b'] }, tags: { type: 'array', items: { type: 'string' } },
+    cron: { type: 'string', format: 'cron' }, wait: { type: 'string', format: 'duration' }, tz: { type: 'string', format: 'time-zone' },
+    body: { type: 'string', format: 'json' }, expr: { type: 'string', format: 'expression' }, tpl: { type: 'string' },
+  }, ['name']);
+
+  it('required fields report their names', () => {
+    expect(validateAgainstSchema(schema, {})).toEqual({ name: 'Required' });
+    expect(validateAgainstSchema(schema, { name: '' })).toEqual({ name: 'Required' });
+    expect(validateAgainstSchema(schema, { name: null })).toEqual({ name: 'Required' });
+    expect(validateAgainstSchema(object({ l: { type: 'array', items: { type: 'string' } }, m: { type: 'string' } }, ['l', 'm']), { l: [] })).toEqual({ l: 'Required', m: 'Required' });
+  });
+
+  it('optional blank fields are fine', () => {
+    expect(validateAgainstSchema(schema, { name: 'x', n: undefined, cron: '' })).toEqual({});
+  });
+
+  it('checks types', () => {
+    expect(validateAgainstSchema(schema, { name: 5, n: 'abc', i: 1.5, on: 'yes', tags: 'a' })).toEqual({
+      name: 'Must be text', n: 'Enter a number', i: 'Enter a whole number', on: 'Must be true or false', tags: 'Must be a list',
+    });
+  });
+
+  it('checks enum, minimum and maximum', () => {
+    expect(validateAgainstSchema(schema, { name: 'x', mode: 'c', n: 0 })).toEqual({ mode: 'Pick one of the listed values', n: 'At least 1' });
+    expect(validateAgainstSchema(schema, { name: 'x', n: 11 })).toEqual({ n: 'At most 10' });
+    expect(validateAgainstSchema(schema, { name: 'x', mode: 'a', n: 10 })).toEqual({});
+  });
+
+  it('checks cron, duration, time zone and JSON', () => {
+    const bad = validateAgainstSchema(schema, { name: 'x', cron: '* * *', wait: '5 minutes', tz: 'Mars/Base', body: '{oops' });
+    expect(Object.keys(bad).sort()).toEqual(['body', 'cron', 'tz', 'wait']);
+    expect(bad.body).toBe('Not valid JSON');
+    expect(validateAgainstSchema(schema, { name: 'x', cron: '0 9 * * 1-5', wait: '250ms', tz: 'Europe/Berlin', body: '{"a":1}' })).toEqual({});
+    expect(validateAgainstSchema(schema, { name: 'x', wait: '2d' })).toEqual({});
+  });
+
+  it('does not check expression or template syntax', () => {
+    expect(validateAgainstSchema(schema, { name: 'x', expr: '((( nonsense', tpl: '{{ unclosed' })).toEqual({});
+  });
+
+  it('reports an object field holding text that is not JSON', () => {
+    expect(validateAgainstSchema(object({ h: { type: 'object' } }), { h: '{oops' })).toEqual({ h: 'Not valid JSON' });
+  });
+
+  it('accepts a number typed as text', () => {
+    expect(validateAgainstSchema(schema, { name: 'x', n: '5' })).toEqual({});
+  });
+});

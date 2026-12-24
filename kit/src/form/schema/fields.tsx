@@ -1,0 +1,321 @@
+import { useEffect, useRef, useState } from 'react';
+import DropdownMenu from '../../components/DropdownMenu';
+import { PermissionSelect } from '../../components/PermissionSelect';
+import { Select } from '../../components/Select';
+import { useApi } from '../../extension/defineExtension';
+import { BUTTON_CLASS, INPUT_CLASS } from '../styles';
+import { CRON_HINT, DURATION_HINT, jsonText, type FieldKind, type JsonSchemaSubset } from './schema';
+
+/** A value a template or expression field can refer to, offered in its "variables" menu. */
+export interface SchemaFormVariable {
+  /** What is inserted, e.g. `steps.fetch.output.status`. */
+  path: string;
+  label?: string;
+  type?: string;
+}
+
+export interface ControlProps {
+  id: string;
+  name: string;
+  kind: FieldKind;
+  prop: JsonSchemaSubset;
+  value: unknown;
+  onChange: (value: unknown) => void;
+  disabled: boolean;
+  invalid: boolean;
+  describedBy?: string;
+  required: boolean;
+  variables: readonly SchemaFormVariable[];
+}
+
+const MONO = 'font-mono';
+const TEXTAREA_CLASS = `${INPUT_CLASS} ${MONO} min-h-[5rem]`;
+const ICON_BUTTON = `${BUTTON_CLASS} shrink-0`;
+
+const placeholderOf = (prop: JsonSchemaSubset) => (prop.default === undefined ? undefined : typeof prop.default === 'string' ? prop.default : JSON.stringify(prop.default));
+const asText = (v: unknown) => (typeof v === 'string' ? v : v === undefined || v === null ? '' : String(v));
+
+export function Control(props: ControlProps) {
+  switch (props.kind) {
+    case 'boolean': return <BooleanControl {...props} />;
+    case 'enum': return <EnumControl {...props} />;
+    case 'number': return <NumberControl {...props} />;
+    case 'list': return <ListControl {...props} />;
+    case 'map': return <MapControl {...props} />;
+    case 'json': return <JsonControl {...props} />;
+    case 'event-type': return <EventTypeControl {...props} />;
+    case 'permission': return <PermissionControl {...props} />;
+    default: return <TextControl {...props} />;
+  }
+}
+
+const aria = (p: ControlProps) => ({ 'aria-invalid': p.invalid, 'aria-describedby': p.describedBy, 'aria-required': p.required || undefined });
+
+function TextControl(p: ControlProps) {
+  const ref = useRef<HTMLInputElement & HTMLTextAreaElement>(null);
+  const multiline = p.kind === 'multiline';
+  const menu = (p.kind === 'template' || p.kind === 'expression') && p.variables.length > 0;
+  const hint = p.kind === 'cron' ? CRON_HINT : p.kind === 'duration' ? DURATION_HINT : undefined;
+  const text = asText(p.value);
+
+  const insert = (path: string) => {
+    const el = ref.current;
+    const snippet = p.kind === 'template' ? `{{ ${path} }}` : path;
+    const start = el?.selectionStart ?? text.length;
+    const end = el?.selectionEnd ?? text.length;
+    p.onChange(text.slice(0, start) + snippet + text.slice(end));
+    requestAnimationFrame(() => {
+      if (el) {
+        el.focus();
+        el.setSelectionRange(start + snippet.length, start + snippet.length);
+      }
+    });
+  };
+
+  const common = {
+    id: p.id,
+    name: p.name,
+    ref,
+    value: text,
+    disabled: p.disabled,
+    placeholder: hint ? undefined : placeholderOf(p.prop),
+    title: hint,
+    ...aria(p),
+    onChange: (e: { target: { value: string } }) => p.onChange(e.target.value),
+  };
+  const field = multiline || (p.kind === 'template' && text.includes('\n'))
+    ? <textarea {...common} className={TEXTAREA_CLASS} />
+    : <input {...common} type="text" autoComplete="off" spellCheck={false} className={p.kind === 'command' || p.kind === 'expression' || p.kind === 'cron' ? `${INPUT_CLASS} ${MONO}` : INPUT_CLASS} />;
+  if (!menu) return field;
+  return (
+    <div className="flex items-start gap-2">
+      <div className="flex-1 min-w-0">{field}</div>
+      {p.disabled ? <button type="button" className={ICON_BUTTON} disabled>Variables</button> : <DropdownMenu
+        label={`Variables: ${p.name}`}
+        buttonClassName={ICON_BUTTON}
+        items={p.variables.map(v => ({ key: v.path, label: v.label ? `${v.label} (${v.path})` : v.path, onSelect: () => insert(v.path) }))}
+      >
+        Variables
+      </DropdownMenu>}
+    </div>
+  );
+}
+
+function NumberControl(p: ControlProps) {
+  return (
+    <input
+      id={p.id}
+      name={p.name}
+      type="number"
+      step={p.prop.type === 'integer' ? 1 : 'any'}
+      min={p.prop.minimum}
+      max={p.prop.maximum}
+      value={asText(p.value)}
+      disabled={p.disabled}
+      placeholder={placeholderOf(p.prop)}
+      className={INPUT_CLASS}
+      {...aria(p)}
+      onChange={e => p.onChange(e.target.value === '' ? undefined : Number(e.target.value))}
+    />
+  );
+}
+
+function BooleanControl(p: ControlProps) {
+  return (
+    <input
+      id={p.id}
+      name={p.name}
+      type="checkbox"
+      checked={p.value === true || (p.value === undefined && p.prop.default === true)}
+      disabled={p.disabled}
+      className="h-4 w-4 accent-primary"
+      {...aria(p)}
+      onChange={e => p.onChange(e.target.checked)}
+    />
+  );
+}
+
+function EnumControl(p: ControlProps) {
+  const options = (p.prop.enum ?? []).map(o => ({ value: String(o), label: String(o) }));
+  const current = p.value === undefined || p.value === null || p.value === '' ? null : String(p.value);
+  return (
+    <Select
+      id={p.id}
+      name={p.name}
+      size="md"
+      width="full"
+      options={options}
+      value={current}
+      disabled={p.disabled}
+      required={p.required}
+      placeholder={placeholderOf(p.prop)}
+      invalid={p.invalid}
+      aria-describedby={p.describedBy}
+      onChange={v => p.onChange((p.prop.enum ?? []).find(o => String(o) === v) ?? v)}
+    />
+  );
+}
+
+function PermissionControl(p: ControlProps) {
+  return (
+    <PermissionSelect
+      id={p.id}
+      name={p.name}
+      size="md"
+      width="full"
+      value={asText(p.value) || null}
+      disabled={p.disabled}
+      required={p.required}
+      invalid={p.invalid}
+      aria-describedby={p.describedBy}
+      onChange={v => p.onChange(v === '' ? undefined : v)}
+    />
+  );
+}
+
+interface CatalogEntry { type: string; description?: string; group?: string }
+
+function EventTypeControl(p: ControlProps) {
+  const api = useApi();
+  const [entries, setEntries] = useState<CatalogEntry[] | null | 'loading'>('loading');
+  useEffect(() => {
+    let live = true;
+    api.get<{ items?: CatalogEntry[] }>('/api/v1/qcli/events/catalog?size=100', { quiet: true })
+      .then(r => live && setEntries(Array.isArray(r?.items) && r.items.length > 0 ? r.items : null))
+      .catch(() => live && setEntries(null));
+    return () => { live = false; };
+  }, [api]);
+
+  if (entries === null) return <TextControl {...p} kind="text" />;
+  const list = entries === 'loading' ? [] : entries;
+  const groups = new Map<string, CatalogEntry[]>();
+  for (const e of list) groups.set(e.group ?? '', [...(groups.get(e.group ?? '') ?? []), e]);
+  const options = [...groups].map(([label, items]) => ({
+    label,
+    options: items.map(e => ({ value: e.type, label: e.type, description: e.description, mono: true })),
+  }));
+  const current = asText(p.value) || null;
+  return (
+    <Select
+      id={p.id}
+      name={p.name}
+      size="md"
+      width="full"
+      searchable
+      options={options.length === 1 && options[0].label === '' ? options[0].options : options}
+      value={current}
+      loading={entries === 'loading'}
+      disabled={p.disabled}
+      required={p.required}
+      invalid={p.invalid}
+      aria-describedby={p.describedBy}
+      placeholder={placeholderOf(p.prop)}
+      onChange={v => p.onChange(v)}
+      onCreate={text => text.trim()}
+      isCreatable={text => text.trim() !== ''}
+    />
+  );
+}
+
+function ListControl(p: ControlProps) {
+  const numeric = p.prop.items?.type !== 'string';
+  const items = Array.isArray(p.value) ? (p.value as unknown[]) : [];
+  const set = (next: unknown[]) => p.onChange(next.length === 0 ? undefined : next);
+  const parse = (text: string) => (numeric && text.trim() !== '' && Number.isFinite(Number(text)) ? Number(text) : text);
+  return (
+    <div className="space-y-2" id={p.id} role="group" aria-label={p.name}>
+      {items.map((item, i) => (
+        <div key={i} className="flex items-center gap-2">
+          <input
+            type="text"
+            aria-label={`${p.name} ${i + 1}`}
+            value={asText(item)}
+            disabled={p.disabled}
+            className={INPUT_CLASS}
+            aria-invalid={p.invalid}
+            onChange={e => set(items.map((x, j) => (j === i ? parse(e.target.value) : x)))}
+          />
+          <button type="button" className={ICON_BUTTON} disabled={p.disabled} aria-label={`Remove ${p.name} ${i + 1}`} onClick={() => set(items.filter((_, j) => j !== i))}>×</button>
+        </div>
+      ))}
+      <button type="button" className={BUTTON_CLASS} disabled={p.disabled} onClick={() => p.onChange([...items, ''])}>
+        Add {p.name}
+      </button>
+    </div>
+  );
+}
+
+const isStringMap = (v: unknown): v is Record<string, string> =>
+  v === undefined || (typeof v === 'object' && v !== null && !Array.isArray(v) && Object.values(v).every(x => typeof x === 'string'));
+
+function MapControl(p: ControlProps) {
+  const [asJson, setAsJson] = useState(() => !isStringMap(p.value));
+  const [rows, setRows] = useState<[string, string][]>(() => (isStringMap(p.value) ? Object.entries(p.value ?? {}) : []));
+  const emit = (next: [string, string][]) => {
+    setRows(next);
+    const obj: Record<string, string> = {};
+    for (const [k, v] of next) if (k !== '') obj[k] = v;
+    p.onChange(Object.keys(obj).length === 0 ? undefined : obj);
+  };
+  const toggle = () => {
+    if (asJson) setRows(isStringMap(p.value) ? Object.entries(p.value ?? {}) : []);
+    setAsJson(!asJson);
+  };
+  return (
+    <div className="space-y-2">
+      {asJson ? <JsonControl {...p} /> : (
+        <div className="space-y-2" id={p.id} role="group" aria-label={p.name}>
+          {rows.map(([k, v], i) => (
+            <div key={i} className="flex items-center gap-2">
+              <input type="text" aria-label={`${p.name} key ${i + 1}`} value={k} disabled={p.disabled} className={`${INPUT_CLASS} ${MONO}`} placeholder="key"
+                onChange={e => emit(rows.map((r, j) => (j === i ? [e.target.value, r[1]] : r)))} />
+              <input type="text" aria-label={`${p.name} value ${i + 1}`} value={v} disabled={p.disabled} className={`${INPUT_CLASS} ${MONO}`} placeholder="value"
+                onChange={e => emit(rows.map((r, j) => (j === i ? [r[0], e.target.value] : r)))} />
+              <button type="button" className={ICON_BUTTON} disabled={p.disabled} aria-label={`Remove ${p.name} ${i + 1}`} onClick={() => emit(rows.filter((_, j) => j !== i))}>×</button>
+            </div>
+          ))}
+          <button type="button" className={BUTTON_CLASS} disabled={p.disabled} onClick={() => setRows([...rows, ['', '']])}>Add {p.name}</button>
+        </div>
+      )}
+      {isStringMap(p.value) && (
+        <button type="button" className="text-xs text-primary hover:underline disabled:opacity-60" disabled={p.disabled} onClick={toggle}>
+          {asJson ? 'Edit as key-value pairs' : 'Edit as JSON'}
+        </button>
+      )}
+    </div>
+  );
+}
+
+/** Free JSON: the parsed value while the text parses, the text as typed while it does not (validation then reports it). */
+function JsonControl(p: ControlProps) {
+  const [text, setText] = useState(() => jsonText(p.value));
+  const last = useRef(p.value);
+  useEffect(() => {
+    if (p.value !== last.current) {
+      last.current = p.value;
+      setText(jsonText(p.value));
+    }
+  }, [p.value]);
+  return (
+    <textarea
+      id={p.id}
+      name={p.name}
+      value={text}
+      disabled={p.disabled}
+      spellCheck={false}
+      className={TEXTAREA_CLASS}
+      placeholder={placeholderOf(p.prop)}
+      {...aria(p)}
+      onChange={e => {
+        const next = e.target.value;
+        setText(next);
+        let out: unknown = next === '' ? undefined : next;
+        if (next.trim() !== '') {
+          try { out = JSON.parse(next); } catch { /* kept as typed */ }
+        }
+        last.current = out;
+        p.onChange(out);
+      }}
+    />
+  );
+}
