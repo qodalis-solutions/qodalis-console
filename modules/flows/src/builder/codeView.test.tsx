@@ -93,7 +93,7 @@ describe('the Code view', () => {
     expect(el.dataset.reveal).toBe('2:3:1');
     fireEvent.click(within(list).getByRole('button', { name: /The YAML is not well formed/ }));
     expect(el.dataset.reveal).toBe('2:3:2');
-    expect(statusLine()).toContain('1 problems');
+    expect(statusLine()).toContain('1 problem');
   });
 
   it('a newer check cancels the older one and a stale answer is ignored', async () => {

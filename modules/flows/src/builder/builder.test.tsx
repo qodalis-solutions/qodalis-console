@@ -512,7 +512,7 @@ describe('validate', () => {
     await open('/id-big-orders/edit', { details: { 'id-big-orders': detailOf(BIG, { issues: [issues[0] as never] }) } });
     await loaded();
     expect(node('tell').getAttribute('data-issues')).toBe('1');
-    fireEvent.click(screen.getByRole('button', { name: 'Show 1 problems' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Show 1 problem' }));
     expect(within(screen.getByRole('region', { name: 'Problems' })).getByText('command is required')).toBeTruthy();
   });
 });

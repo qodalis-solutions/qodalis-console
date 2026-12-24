@@ -145,7 +145,7 @@ describe('the import page', () => {
     await waitFor(() => expect(calls(s, 'POST', '/import')).toHaveLength(1));
     expect(calls(s, 'POST', '/import')[0].body).toEqual({ yaml: 'name: only-one\n' });
     await waitFor(() => expect(fake.state.path).toBe('/id-only-one'));
-    expect(fake.state.notices).toContainEqual({ message: 'Imported 1 flows', kind: 'success' });
+    expect(fake.state.notices).toContainEqual({ message: 'Imported 1 flow', kind: 'success' });
   });
 
   it('imports several and goes to the list; sends overwrite when ticked', async () => {
