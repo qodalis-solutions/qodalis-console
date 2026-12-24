@@ -61,6 +61,8 @@ function Detail({ task, can, onChanged }: { task: FlowTask; can: Abilities; onCh
   const { confirm, dialog } = useConfirm();
   const [values, setValues] = useState<Record<string, unknown>>({});
   const [comment, setComment] = useState('');
+  // The form's errors show once the person has started filling it in (a fresh form is not shouted at)
+  const [touched, setTouched] = useState(false);
   const [busy, setBusy] = useState(false);
   const [reassigning, setReassigning] = useState(false);
   const open = task.status === 'open';
@@ -130,7 +132,7 @@ function Detail({ task, can, onChanged }: { task: FlowTask; can: Abilities; onCh
           {form.length > 0 && (
             <div className="space-y-2">
               <h3 className="text-xs font-semibold uppercase tracking-wide text-subtle">{t('flows.tasks.view.form')}</h3>
-              <SchemaForm schema={schema} value={applyParameterDefaults(form, values)} errors={problems} disabled={blocked} onChange={setValues} />
+              <SchemaForm schema={schema} value={applyParameterDefaults(form, values)} errors={touched ? problems : {}} disabled={blocked} onChange={v => { setTouched(true); setValues(v); }} />
             </div>
           )}
           <div className="space-y-1 text-xs">
