@@ -36,6 +36,8 @@ export interface FlowNode {
   /** Not on triggers. */
   policy?: FlowPolicy;
   position?: FlowPosition;
+  /** The role that does the step (spec 7c): drawn as a band, no effect on a run. */
+  lane?: string;
 }
 
 export interface FlowEdge {
@@ -58,6 +60,8 @@ export interface FlowDefinition {
   variables?: Record<string, unknown>;
   permissions?: string[];
   limits?: FlowLimits;
+  /** Who may start the flow (spec 7c); empty: anyone with `flows:run`. */
+  runners?: FlowActors;
 }
 
 export interface FlowIssue {
@@ -104,6 +108,8 @@ export interface FlowListItem {
   /** Of the published version, else of the draft. */
   trigger?: FlowTriggerSummary;
   origin: FlowOrigin;
+  /** The server's answer to "may this person start it" (runners); absent on an older server. */
+  canRun?: boolean;
   originSource?: string;
   originTitle?: string;
   originDetail?: string;

@@ -112,6 +112,39 @@ export function ensurePositions(def: FlowDefinition): FlowDefinition {
 
 /** Every node laid out again ("Tidy up"). */
 export function tidy(def: FlowDefinition): FlowDefinition {
-  const layout = autoLayout(def);
+  const layout = groupByLane(def, autoLayout(def));
   return { ...def, nodes: def.nodes.map(n => ({ ...n, position: layout[n.id] })) };
+}
+
+/**
+ * With lanes, each lane gets its own columns (in the order the lanes first appear): within a layer the steps of a lane
+ * stay together, so a band around them does not cross another lane's steps. Without lanes the layout is unchanged.
+ */
+export function groupByLane(def: FlowDefinition, layout: Record<string, FlowPosition>): Record<string, FlowPosition> {
+  const lanes = [...new Set(def.nodes.map(n => n.lane ?? ''))];
+  if (!def.nodes.some(n => n.lane)) return layout;
+  // The trigger and steps without a lane form a lane of their own, first
+  const order = lanes.includes('') ? ['', ...lanes.filter(l => l !== '')] : lanes;
+  const laneOf = new Map(def.nodes.map(n => [n.id, n.lane ?? '']));
+  const rows = new Map<number, Map<string, string[]>>();
+  for (const n of def.nodes) {
+    const row = layout[n.id].y;
+    const byLane = rows.get(row) ?? new Map<string, string[]>();
+    byLane.set(laneOf.get(n.id)!, [...(byLane.get(laneOf.get(n.id)!) ?? []), n.id]);
+    rows.set(row, byLane);
+  }
+  const widthOf = (lane: string) => Math.max(1, ...[...rows.values()].map(r => r.get(lane)?.length ?? 0));
+  const start = new Map<string, number>();
+  let x = 0;
+  for (const lane of order) {
+    start.set(lane, x);
+    x += widthOf(lane) * (NODE_WIDTH + GAP_X) + GAP_X;
+  }
+  const out: Record<string, FlowPosition> = {};
+  for (const byLane of rows.values()) {
+    for (const [lane, ids] of byLane) {
+      ids.sort((a, b) => layout[a].x - layout[b].x).forEach((id, i) => { out[id] = { x: start.get(lane)! + i * (NODE_WIDTH + GAP_X), y: layout[id].y }; });
+    }
+  }
+  return out;
 }

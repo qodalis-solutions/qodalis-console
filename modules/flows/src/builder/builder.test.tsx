@@ -4,10 +4,11 @@ import { act, cleanup, fireEvent, screen, waitFor, within } from '@testing-libra
 import { chooseOption, fakeConsole, json, mountExtension } from '@qodalis/console-kit/testing';
 import type { ConsoleExtension } from '@qodalis/console-kit';
 import extension from '../index';
-import { CATALOG, CUSTOM_ACTION, GONE_STEP, JOBS_TRIGGER, MESSAGING_SEND } from '../test/catalog';
+import { CATALOG, CUSTOM_ACTION, GONE_STEP, HUMAN_TASK, JOBS_TRIGGER, MESSAGING_SEND } from '../test/catalog';
 import { FLOWS, detailOf, flow, flowsServer, sampleDefinition, type Options } from '../test/fixtures';
 import type { FlowDefinition } from '../types';
 import type { CanvasProps } from './Canvas';
+import { portsOf } from './definition';
 
 // React Flow is covered by canvas.test.tsx: here the canvas is a list of nodes and edges that exposes its callbacks
 vi.mock('./Canvas', () => ({
@@ -51,6 +52,7 @@ async function open(path = '/id-big-orders/edit', options: Options = {}, permiss
   return server;
 }
 
+const canvasPorts = (id: string) => canvas().definition.nodes.find(n => n.id === id) ? portsOf(canvas().definition.nodes.find(n => n.id === id)!, canvas().catalog) : [];
 const loaded = async () => screen.findByRole('region', { name: 'Canvas stand-in' });
 const edges = () => within(screen.getByRole('list', { name: 'Edges' })).queryAllByRole('listitem').map(li => li.textContent);
 const select = (id: string) => fireEvent.click(screen.getByRole('button', { name: `select ${id}` }));
@@ -484,6 +486,71 @@ describe('the parameters of a job a step starts', () => {
     select('run');
     await waitFor(() => expect(within(panel()).queryByLabelText(/Parameters of the job/)).toBeNull());
     expect(within(panel()).queryByRole('group', { name: 'Parameters of the job' })).toBeNull();
+  });
+});
+
+describe('people: tasks, lanes and runners', () => {
+  const withTask = (extra: Record<string, unknown> = {}): Options => ({
+    catalog: [...CATALOG, HUMAN_TASK],
+    details: { 'id-big-orders': detailOf(BIG, { definition: {
+      schema: 1,
+      nodes: [
+        { id: 'trigger', type: 'trigger.manual', config: {}, position: { x: 0, y: 0 } },
+        { id: 'approve', type: 'human.task', name: 'Approve it', config: { title: 'Approve {{ trigger.input.order }}', ...extra }, position: { x: 0, y: 176 }, lane: 'Finance' },
+        { id: 'refund', type: 'action.command', config: { command: 'echo refund' }, position: { x: 0, y: 352 } },
+      ],
+      edges: [{ id: 'e1', from: 'trigger', to: 'approve', port: 'out' }, { id: 'e2', from: 'approve', to: 'refund', port: 'approve' }],
+    } }) },
+  });
+  const panel = () => screen.getByRole('complementary', { name: 'Settings of Approve it' });
+
+  it('the task step has a port per outcome (approve and reject by default), and timeout only with a due time', async () => {
+    await open('/id-big-orders/edit', withTask());
+    await loaded();
+    select('approve');
+    expect(Array.from(canvasPorts('approve'))).toEqual(['approve', 'reject', 'error']);
+    type(within(panel()).getByLabelText(/^Due after/), '2d');
+    await waitFor(() => expect(canvasPorts('approve')).toEqual(['approve', 'reject', 'timeout', 'error']));
+  });
+
+  it('outcomes: adding one makes a port, renaming keeps its edge, removing drops it, a bad name is refused', async () => {
+    await open('/id-big-orders/edit', withTask());
+    await loaded();
+    select('approve');
+    fireEvent.click(within(panel()).getByRole('button', { name: 'Add an outcome' }));
+    await waitFor(() => expect(canvasPorts('approve')).toContain('outcome3'));
+    type(within(panel()).getAllByLabelText('Name').filter(el => (el as HTMLInputElement).value === 'approve')[0], 'accept');
+    await waitFor(() => expect(edges()).toContain('approve.accept → refund'));
+    type(within(panel()).getAllByLabelText('Name').filter(el => (el as HTMLInputElement).value === 'reject')[0], 'timeout');
+    expect(within(panel()).getByText('timeout and error are taken')).toBeTruthy();
+    fireEvent.click(within(panel()).getByRole('button', { name: 'Remove outcome accept' }));
+    await waitFor(() => expect(edges()).not.toContain('approve.accept → refund'));
+  });
+
+  it('who may act, due and remind are kept on the step; the lane is a text field', async () => {
+    await open('/id-big-orders/edit', withTask({ actors: { groups: ['finance'] } }));
+    await loaded();
+    select('approve');
+    expect(within(panel()).getAllByText('finance').length).toBeGreaterThan(0);
+    expect((within(panel()).getByLabelText('Lane') as HTMLInputElement).value).toBe('Finance');
+    type(within(panel()).getByLabelText('Lane'), 'Legal');
+    type(within(panel()).getByLabelText(/^Remind after/), '1d');
+    await waitFor(() => expect(canvas().definition.nodes.find(n => n.id === 'approve')).toMatchObject({ lane: 'Legal', config: { remind: '1d', actors: { groups: ['finance'] } } }));
+    type(within(panel()).getByLabelText('Lane'), '');
+    await waitFor(() => expect(canvas().definition.nodes.find(n => n.id === 'approve')!.lane).toBeUndefined());
+  });
+
+  it('"Who may start it" is on the flow\u2019s own settings and is saved with the definition', async () => {
+    const s = await open('/id-big-orders/edit', withTask());
+    await loaded();
+    const flowPanel = screen.getByRole('complementary', { name: 'Settings' });
+    expect(within(flowPanel).getByRole('group', { name: 'Who may start it' })).toBeTruthy();
+    fireEvent.click(within(flowPanel).getByRole('combobox', { name: 'Who may start it: Groups' }));
+    const search = screen.getByPlaceholderText('Search…');
+    fireEvent.change(search, { target: { value: 'ops' } });
+    fireEvent.keyDown(search, { key: 'Enter' });
+    await waitFor(() => expect(canvas().definition.runners).toEqual({ groups: ['ops'] }));
+    void s;
   });
 });
 

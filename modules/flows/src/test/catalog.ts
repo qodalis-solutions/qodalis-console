@@ -39,3 +39,18 @@ export const CUSTOM_ACTION = entry('custom.create_ticket', 'Help desk', 'Create 
     priority: { type: 'string', enum: ['low', 'normal', 'high'], default: 'normal', title: 'Priority' },
   },
 }, { icon: '🎫', plugin: 'flows', description: 'Opens a ticket in the help desk.' });
+
+/** "Ask a person" (spec 7c): one port per outcome and `timeout` with `due`; the server's schema lists the settings the page draws itself. */
+export const HUMAN_TASK = entry('human.task', 'People', 'Ask a person', ['approve', 'reject', 'timeout', 'error'], {
+  type: 'object',
+  required: ['title'],
+  properties: {
+    title: { type: 'string', format: 'template', title: 'Title' },
+    description: { type: 'string', format: 'multiline', title: 'Description' },
+    actors: { type: 'object', title: 'Actors' },
+    form: { type: 'array', title: 'Form' },
+    outcomes: { type: 'array', title: 'Outcomes' },
+    due: { type: 'string', format: 'duration', title: 'Due' },
+    remind: { type: 'string', format: 'duration', title: 'Remind' },
+  },
+}, { icon: '🙋', plugin: 'flows' });

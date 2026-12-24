@@ -58,6 +58,19 @@ function props(extra: Partial<CanvasProps> = {}): CanvasProps {
   };
 }
 
+describe('Canvas lanes', () => {
+  it('draws a labelled band around the steps of a lane, and none without lanes', async () => {
+    const lanes: FlowDefinition = { ...definition, nodes: definition.nodes.map(n => (n.id === 'check' || n.id === 'tell' ? { ...n, lane: 'Finance' } : n)) };
+    const { rerender } = render(<Canvas {...props({ definition: lanes })} />);
+    const band = await screen.findByTestId('lane-Finance');
+    expect(within(band).getByText('Finance')).toBeTruthy();
+    // it takes no clicks and is not a node that can be selected
+    expect(band.className).toContain('pointer-events-none');
+    rerender(<Canvas {...props()} />);
+    expect(screen.queryByTestId('lane-Finance')).toBeNull();
+  });
+});
+
 describe('Canvas (the real React Flow in jsdom)', () => {
   it('draws a card per node with its name, type, summary, issue mark and one handle per port', async () => {
     render(<Canvas {...props()} />);

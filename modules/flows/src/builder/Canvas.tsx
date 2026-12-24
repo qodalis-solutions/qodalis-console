@@ -10,6 +10,7 @@ import { canConnect, isTrigger, nodeSummary, portsOf, TRIGGER_ID, type Catalog }
 import type { BuilderIssue } from './issues';
 import { STEP_DRAG_TYPE } from './dragType';
 import NodeCard, { type CardData } from './NodeCard';
+import LaneBand, { laneBands } from './LaneBand';
 
 export interface CanvasProps {
   definition: FlowDefinition;
@@ -55,12 +56,16 @@ function PortEdge({ sourceX, sourceY, targetX, targetY, sourcePosition, targetPo
   );
 }
 
-const NODE_TYPES = { card: NodeCard };
+const NODE_TYPES = { card: NodeCard, lane: LaneBand };
 const EDGE_TYPES = { port: PortEdge };
 const portLabel = (port: string) => (port.startsWith('case:') ? port.slice(5) : port);
 
 function toNodes(p: CanvasProps): Node[] {
-  return p.definition.nodes.map(node => {
+  const bands: Node[] = laneBands(p.definition).map(b => ({
+    id: `lane:${b.lane}`, type: 'lane', position: { x: b.x, y: b.y }, data: { lane: b.lane, width: b.width, height: b.height },
+    width: b.width, height: b.height, zIndex: -1, draggable: false, selectable: false, connectable: false, deletable: false, focusable: false,
+  }));
+  return [...bands, ...p.definition.nodes.map(node => {
     const entry = p.catalog.find(e => e.type === node.type);
     const trigger = node.id === TRIGGER_ID || isTrigger(node, p.catalog);
     const data: CardData = {
@@ -81,7 +86,7 @@ function toNodes(p: CanvasProps): Node[] {
       connectable: !p.readOnly,
       width: NODE_WIDTH,
     };
-  });
+  })];
 }
 
 function toEdges(def: FlowDefinition, readOnly: boolean, taken?: Set<string>): Edge[] {

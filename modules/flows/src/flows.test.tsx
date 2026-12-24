@@ -199,6 +199,13 @@ describe('actions', () => {
     expect(screen.queryByRole('menuitem', { name: 'Delete' })).toBeNull();
   });
 
+  it('the Run button follows the server\u2019s canRun (the flow\u2019s runners): hidden when it is false, shown when it is true or not sent', async () => {
+    await renderPage('/', { flows: [flow('big-orders', { canRun: false }), flow('nightly-report', { canRun: true })] }, ['flows:read', 'flows:run']);
+    await screen.findByRole('link', { name: 'big-orders' });
+    expect(screen.queryByRole('button', { name: 'Run: big-orders' })).toBeNull();
+    expect(screen.getByRole('button', { name: 'Run: nightly-report' })).toBeTruthy();
+  });
+
   it('each permission shows only its own actions', async () => {
     await renderPage('/', {}, ['flows:read', 'flows:run']);
     await screen.findByRole('link', { name: 'big-orders' });
