@@ -158,8 +158,8 @@ function Editor({ detail, kinds, schema, flows, onReload }: EditorProps) {
       bump();
     } catch (err) {
       const code = errorCode(err);
-      const body = (err as { body?: { revision?: number; currentRevision?: number } }).body;
-      if (code === 'conflict') setConflict({ revision: body?.revision ?? body?.currentRevision });
+      const body = (err as { body?: { revision?: number } }).body;
+      if (code === 'conflict') setConflict({ revision: body?.revision });
       else if (code === 'permission_escalation') setSubmitError(t('definitions.error.escalation', { detail: errorMessage(err) }));
       else if (code === 'name_taken') setNameTaken(t('definitions.error.nameTaken', { name: definition.name }));
       else if (code === 'flows_required') setSubmitError(t('definitions.error.flowsRequired'));

@@ -23,7 +23,7 @@ afterEach(() => {
 
 const error = (status: number, body: Record<string, unknown>) => json(body, status);
 const stored = (over: Record<string, unknown> = {}) => ({
-  id: 'def:prune', name: 'prune', origin: 'ui', revision: 3,
+  id: 'def:prune', name: 'prune', origin: 'ui', kind: 'command', enabled: true, revision: 3,
   definition: { name: 'prune', title: 'Prune', enabled: true, interval: '1h', permissions: ['commands:execute'], run: { type: 'command', commands: ['flows runs prune --yes'] } },
   ...over,
 });
@@ -201,8 +201,8 @@ describe('code view', () => {
 
   it('the Code view shows the job\'s YAML, underlines the server\'s problems and applies back to the form', async () => {
     const answer = (c: HarnessCall) => (!/intervall/.test(c.body.yaml)
-      ? { definitions: [{ definition: { name: 'prune', title: 'Prune', enabled: true, interval: /2h/.test(c.body.yaml) ? '2h' : '1h', run: { type: 'command', commands: ['x'] } }, line: 1 }], errors: [] }
-      : { definitions: [], errors: [{ line: 2, column: 1, code: 'unknown_key', field: 'intervall', message: 'unknown key' }] });
+      ? { jobs: [{ definition: { name: 'prune', title: 'Prune', enabled: true, interval: /2h/.test(c.body.yaml) ? '2h' : '1h', run: { type: 'command', commands: ['x'] } }, line: 1 }], errors: [] }
+      : { jobs: [], errors: [{ line: 2, column: 1, code: 'unknown_key', field: 'intervall', message: 'unknown key' }] });
     await openCode(answer);
     const editor = (await screen.findByLabelText('Job as YAML')) as HTMLTextAreaElement;
     expect(editor.value).toContain('name: prune');
@@ -225,8 +225,8 @@ describe('code view', () => {
 
   it('refuses a text that names another job and one with several jobs', async () => {
     await openCode((c: HarnessCall) => (/other/.test(c.body.yaml)
-      ? { definitions: [{ definition: { name: 'other', enabled: true, interval: '1h', run: { type: 'command', commands: ['x'] } }, line: 1 }], errors: [] }
-      : { definitions: [{ definition: { name: 'a', run: { type: 'command', commands: ['x'] } }, line: 1 }, { definition: { name: 'b', run: { type: 'command', commands: ['x'] } }, line: 5 }], errors: [] }));
+      ? { jobs: [{ definition: { name: 'other', enabled: true, interval: '1h', run: { type: 'command', commands: ['x'] } }, line: 1 }], errors: [] }
+      : { jobs: [{ definition: { name: 'a', run: { type: 'command', commands: ['x'] } }, line: 1 }, { definition: { name: 'b', run: { type: 'command', commands: ['x'] } }, line: 5 }], errors: [] }));
     const editor = (await screen.findByLabelText('Job as YAML')) as HTMLTextAreaElement;
     fireEvent.change(editor, { target: { value: 'name: other\n' } });
     expect(await screen.findByText(/cannot be renamed/, undefined, { timeout: 3000 })).toBeTruthy();

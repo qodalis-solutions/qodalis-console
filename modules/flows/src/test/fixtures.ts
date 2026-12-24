@@ -124,7 +124,7 @@ export interface Options {
   onPublish?: (id: string, body: Record<string, any>) => Response;
   /** `POST /{id}/validate` (default: valid). */
   onValidate?: (id: string, body: Record<string, any>) => Response;
-  /** `POST /{id}/run` (default: 200 `{ runId: 'run-77' }`). */
+  /** `POST /{id}/run` (default: 202 `{ runId: 'run-77' }`). */
   run?: Response;
   /** `GET /` (e.g. a 500). */
   list?: Response;
@@ -255,7 +255,7 @@ export function flowsServer(options: Options = {}) {
     const sub = /^\/([^/]+)\/(run|enable|disable|duplicate)$/.exec(route);
     if (sub && method === 'POST') {
       const target = flows.find(f => f.id === decodeURIComponent(sub[1]));
-      if (sub[2] === 'run') return options.onRun ? options.onRun(decodeURIComponent(sub[1]), body ?? {}) : options.run ?? json({ runId: 'run-77' });
+      if (sub[2] === 'run') return options.onRun ? options.onRun(decodeURIComponent(sub[1]), body ?? {}) : options.run ?? json({ runId: 'run-77' }, 202);
       if (sub[2] === 'duplicate') {
         if (options.takenNames?.includes(body?.name)) return json({ error: 'name_taken', message: `A flow named ${body?.name} exists` }, 409);
         return json({ ...target, id: `id-${body?.name}`, name: body?.name, title: body?.title }, 201);
