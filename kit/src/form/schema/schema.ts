@@ -1,3 +1,5 @@
+import type { FormError } from '../rules';
+
 /** The JSON Schema subset the flows and jobs plugins describe their settings with (spec section 7). */
 export interface JsonSchemaSubset {
   type?: string;
@@ -41,11 +43,10 @@ export function fieldKind(prop: JsonSchemaSubset): FieldKind {
   }
 }
 
-export const CRON_HINT = 'Five fields: minute hour day month weekday, e.g. 0 9 * * 1-5';
-export const DURATION_HINT = 'A number and a unit: ms, s, m, h or d, e.g. 30s';
 
 export function isValidCron(text: string): boolean {
-  return text.trim().split(/\s+/).length === 5 && /^[\d*/,\-a-zA-Z?LW#]+$/.test(text.trim().replace(/\s+/g, ''));
+  const fields = text.trim().split(/\s+/);
+  return fields.length === 5 && fields.every(f => /^[\d*/,-]+$/.test(f));
 }
 
 export const isValidDuration = (text: string): boolean => /^\d+(\.\d+)?(ms|s|m|h|d)$/.test(text.trim());
@@ -73,55 +74,55 @@ const isBlankValue = (v: unknown) => v === undefined || v === null || v === '' |
 /** The text of an object or list that a JSON textarea shows. */
 export const jsonText = (v: unknown): string => (v === undefined ? '' : typeof v === 'string' ? v : JSON.stringify(v, null, 2));
 
-function checkValue(prop: JsonSchemaSubset, value: unknown): string | null {
+function checkValue(prop: JsonSchemaSubset, value: unknown): FormError | null {
   const kind = fieldKind(prop);
-  const numeric = (n: number): string | null => {
-    if (prop.minimum !== undefined && n < prop.minimum) return `At least ${prop.minimum}`;
-    if (prop.maximum !== undefined && n > prop.maximum) return `At most ${prop.maximum}`;
+  const numeric = (n: number): FormError | null => {
+    if (prop.minimum !== undefined && n < prop.minimum) return { key: 'formMin', params: { min: prop.minimum } };
+    if (prop.maximum !== undefined && n > prop.maximum) return { key: 'formMax', params: { max: prop.maximum } };
     return null;
   };
   switch (kind) {
     case 'enum':
-      return prop.enum!.some(option => option === value || String(option) === String(value)) ? null : 'Pick one of the listed values';
+      return prop.enum!.some(option => option === value || String(option) === String(value)) ? null : { key: 'schemaPickListed' };
     case 'number': {
       const n = typeof value === 'number' ? value : typeof value === 'string' && value.trim() !== '' ? Number(value) : NaN;
-      if (!Number.isFinite(n)) return 'Enter a number';
-      if (prop.type === 'integer' && !Number.isInteger(n)) return 'Enter a whole number';
+      if (!Number.isFinite(n)) return { key: 'formNumber' };
+      if (prop.type === 'integer' && !Number.isInteger(n)) return { key: 'formInteger' };
       return numeric(n);
     }
     case 'boolean':
-      return typeof value === 'boolean' ? null : 'Must be true or false';
+      return typeof value === 'boolean' ? null : { key: 'schemaBoolean' };
     case 'list': {
-      if (!Array.isArray(value)) return 'Must be a list';
-      if (prop.items?.type === 'string') return value.every(v => typeof v === 'string') ? null : 'Every item must be text';
-      return value.every(v => typeof v === 'number' && Number.isFinite(v)) ? null : 'Every item must be a number';
+      if (!Array.isArray(value)) return { key: 'schemaList' };
+      if (prop.items?.type === 'string') return value.every(v => typeof v === 'string') ? null : { key: 'schemaItemsText' };
+      return value.every(v => typeof v === 'number' && Number.isFinite(v)) ? null : { key: 'schemaItemsNumber' };
     }
     case 'map':
       // A string is text the person typed that is not JSON (the form keeps it as typed)
-      return typeof value === 'string' ? 'Not valid JSON' : typeof value === 'object' && value !== null && !Array.isArray(value) ? null : 'Must be an object';
+      return typeof value === 'string' ? { key: 'formJson' } : typeof value === 'object' && value !== null && !Array.isArray(value) ? null : { key: 'schemaObject' };
     case 'json':
-      return typeof value !== 'string' || parsesAsJson(value) ? null : 'Not valid JSON';
+      return typeof value !== 'string' || parsesAsJson(value) ? null : { key: 'formJson' };
     default: {
-      if (typeof value !== 'string') return 'Must be text';
-      if (kind === 'cron') return isValidCron(value) ? null : CRON_HINT;
-      if (kind === 'duration') return isValidDuration(value) ? null : DURATION_HINT;
-      if (kind === 'time-zone') return isValidTimeZone(value) ? null : 'Not a known time zone, e.g. Europe/Berlin';
+      if (typeof value !== 'string') return { key: 'schemaText' };
+      if (kind === 'cron') return isValidCron(value) ? null : { key: 'schemaCronHint' };
+      if (kind === 'duration') return isValidDuration(value) ? null : { key: 'schemaDurationHint' };
+      if (kind === 'time-zone') return isValidTimeZone(value) ? null : { key: 'schemaTimeZone' };
       return null;
     }
   }
 }
 
 /**
- * The problems of `value` against `schema`, by property name (English texts; `custom()` takes them as they are).
+ * The problems of `value` against `schema`, by property name (kit message keys, translated by the form; `custom()` takes them as they are).
  * Expression and template syntax is not checked: the server does that.
  */
-export function validateAgainstSchema(schema: JsonSchemaSubset, value: Record<string, unknown>): Record<string, string> {
-  const errors: Record<string, string> = {};
+export function validateAgainstSchema(schema: JsonSchemaSubset, value: Record<string, unknown>): Record<string, FormError> {
+  const errors: Record<string, FormError> = {};
   const required = new Set(schema.required ?? []);
   for (const [name, prop] of Object.entries(schema.properties ?? {})) {
     const v = value?.[name];
     if (isBlankValue(v)) {
-      if (required.has(name)) errors[name] = 'Required';
+      if (required.has(name)) errors[name] = { key: 'formRequired' };
       continue;
     }
     const problem = checkValue(prop, v);
