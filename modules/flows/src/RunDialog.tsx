@@ -1,7 +1,7 @@
 import { useMemo, useState } from 'react';
 import {
-  ErrorState, FormDialog, FormField, Modal, SchemaForm, SkeletonText, custom, json, useApi, useAsync, useConsole, useForm, validateAgainstSchema,
-  type FormError, type JsonSchemaSubset,
+  ErrorState, FormDialog, FormField, Modal, SchemaForm, SkeletonText, applyParameterDefaults, custom, json, parametersToSchema, useApi, useAsync, useConsole, useForm, validateAgainstSchema, validateParameterValues,
+  type FormError, type JsonSchemaSubset, type ParameterDef,
 } from '@qodalis/console-kit';
 import { errorCode, errorMessage, getFlow, getVersion, runFlow } from './api';
 import { useI18n } from './i18n';
@@ -14,9 +14,18 @@ const TRIGGER_ID = 'trigger';
 const configOf = (definition: FlowDefinition | undefined) => (definition?.nodes.find(n => n.id === TRIGGER_ID)?.config ?? {}) as Record<string, unknown>;
 const typeOf = (definition: FlowDefinition | undefined) => definition?.nodes.find(n => n.id === TRIGGER_ID)?.type;
 
-/** The input schema of a manual trigger, when it has one that describes properties. */
+/** The parameters of a manual trigger (`params`, spec section 7b), when it has some. */
+export function paramsOf(definition: FlowDefinition | undefined): ParameterDef[] | null {
+  if (typeOf(definition) !== 'trigger.manual') return null;
+  const params = configOf(definition).params;
+  return Array.isArray(params) && params.length > 0 ? (params as ParameterDef[]) : null;
+}
+
+/** The input schema of a manual trigger: its parameters' form, else its raw `inputSchema`, when it describes properties. */
 export function inputSchemaOf(definition: FlowDefinition | undefined): JsonSchemaSubset | null {
   if (typeOf(definition) !== 'trigger.manual') return null;
+  const params = paramsOf(definition);
+  if (params) return parametersToSchema(params);
   const schema = configOf(definition).inputSchema as JsonSchemaSubset | undefined;
   return schema && typeof schema === 'object' && schema.properties && Object.keys(schema.properties).length > 0 ? { ...schema, type: 'object' } : null;
 }
@@ -46,6 +55,11 @@ function RunForm({ flow, defs, canEdit, draftOnly, onClose, onStarted }: { flow:
   const [serverField, setServerField] = useState<{ field?: string; message: string } | null>(null);
 
   const schemaFor = (draft: boolean) => inputSchemaOf(draft ? defs.draft : defs.published ?? defs.draft);
+  const paramsFor = (draft: boolean) => paramsOf(draft ? defs.draft : defs.published ?? defs.draft);
+  const check = (draft: boolean, schema: JsonSchemaSubset, data: Record<string, unknown>) => {
+    const params = paramsFor(draft);
+    return params ? validateParameterValues(params, data) : validateAgainstSchema(schema, data);
+  };
   const form = useForm({
     initial: { draft: forced, text: '{}', data: {} as Record<string, unknown> },
     rules: {
@@ -53,7 +67,7 @@ function RunForm({ flow, defs, canEdit, draftOnly, onClose, onStarted }: { flow:
       data: [custom<Record<string, unknown>, { draft: boolean }>((value, values) => {
         const schema = schemaFor(values.draft);
         if (!schema) return null;
-        return Object.values(validateAgainstSchema(schema, value))[0] ?? null;
+        return Object.values(check(values.draft, schema, value))[0] ?? null;
       })],
     },
   });
@@ -75,7 +89,7 @@ function RunForm({ flow, defs, canEdit, draftOnly, onClose, onStarted }: { flow:
   }, [fetch, event]);
   const sample = catalog.data?.sample;
 
-  const dataErrors = useMemo(() => (schema && form.dirty ? validateAgainstSchema(schema, form.values.data) : {}), [schema, form.dirty, form.values.data]);
+  const dataErrors = useMemo(() => (schema && form.dirty ? check(draft, schema, form.values.data) : {}), [schema, form.dirty, form.values.data, draft]);
   const serverErrors: Record<string, FormError> = serverField?.field && schema ? { [serverField.field]: serverField.message } : {};
 
   return (
@@ -89,7 +103,8 @@ function RunForm({ flow, defs, canEdit, draftOnly, onClose, onStarted }: { flow:
       onSubmit={async values => {
         setServerField(null);
         try {
-          const input = schema ? values.data : JSON.parse(values.text || '{}');
+          const params = paramsFor(values.draft);
+          const input = params ? applyParameterDefaults(params, values.data) : schema ? values.data : JSON.parse(values.text || '{}');
           const res = await runFlow(api, flow.id, { input, ...(values.draft ? { version: 'draft' as const } : {}) });
           onStarted(res?.runId ?? '');
         } catch (err) {

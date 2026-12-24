@@ -28,7 +28,7 @@ export const MESSAGING_SEND = entry('messaging.send', 'messaging', 'Send a messa
 export const GONE_STEP = entry('legacy.thing', 'legacy', 'Legacy thing', ['out'], {}, { available: false, plugin: 'legacy' });
 
 /** The step of the flows plugin that starts a job: its `job` setting has the schema format `job` (a list of the server's jobs). */
-export const JOBS_TRIGGER = entry('jobs.trigger', 'action', 'Trigger a job', ['out'], { type: 'object', required: ['job'], properties: { job: { type: 'string', format: 'job', title: 'Job' } } }, { icon: '⏲', plugin: 'jobs' });
+export const JOBS_TRIGGER = entry('jobs.trigger', 'action', 'Trigger a job', ['out'], { type: 'object', required: ['job'], properties: { job: { type: 'string', format: 'job', title: 'Job' }, params: { type: 'object', title: 'Parameters' } } }, { icon: '⏲', plugin: 'jobs' });
 
 /** A custom action (spec 7a) as the catalog lists it: `custom.<name>`, its inputs as the settings, ports `out` and `error`. */
 export const CUSTOM_ACTION = entry('custom.create_ticket', 'Help desk', 'Create a ticket', ['out', 'error'], {

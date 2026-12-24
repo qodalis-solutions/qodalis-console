@@ -46,6 +46,31 @@ const dialog = async () => screen.findByRole('dialog');
 const runButton = async () => within(await dialog()).getByRole('button', { name: 'Run' }) as HTMLButtonElement;
 const published = flow('big-orders', { publishedVersion: 1, hasDraftChanges: false });
 
+describe('RunDialog with parameters', () => {
+  const withParams = (params: unknown): FlowDefinition => {
+    const def = sampleDefinition();
+    def.nodes[0] = { ...def.nodes[0], config: { params } };
+    return def;
+  };
+  const PARAMS = [
+    { name: 'who', title: 'Who', type: 'string', required: true },
+    { name: 'times', title: 'Times', type: 'number', default: 2 },
+    { name: 'level', type: 'select', options: ['low', 'high'], default: 'low' },
+  ];
+
+  it('draws the form from the manual trigger\u2019s params, applies the defaults and sends the input', async () => {
+    expect(inputSchemaOf(withParams(PARAMS))?.properties).toHaveProperty('who');
+    const { s, started } = await mount(published, { definition: withParams(PARAMS) });
+    const who = (await screen.findByLabelText(/^Who/)) as HTMLInputElement;
+    expect((await runButton()).disabled).toBe(true);
+    fireEvent.change(who, { target: { value: 'Ann' } });
+    await waitFor(async () => expect((await runButton()).disabled).toBe(false));
+    fireEvent.click(await runButton());
+    await waitFor(() => expect(started).toEqual(['run-77']));
+    expect(runs(s)[0].body).toEqual({ input: { who: 'Ann', times: 2, level: 'low' } });
+  });
+});
+
 describe('RunDialog', () => {
   it('a flow without an input schema takes JSON, prefilled {}, and Run is off while it is not valid JSON', async () => {
     const { s, started } = await mount(published);

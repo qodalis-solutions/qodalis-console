@@ -395,6 +395,98 @@ describe('custom actions', () => {
   });
 });
 
+describe('parameters in the builder', () => {
+  const manual = (config: Record<string, unknown>, extra: Options = {}): Options => ({
+    ...extra,
+    details: { 'id-big-orders': detailOf(BIG, { definition: {
+      schema: 1,
+      nodes: [{ id: 'trigger', type: 'trigger.manual', config, position: { x: 0, y: 0 } }],
+      edges: [],
+    } }) },
+  });
+  const triggerPanel = () => screen.getByRole('complementary', { name: 'Settings of trigger' });
+
+  it('a manual trigger without either shows the parameter editor; adding one writes config.params', async () => {
+    await open('/id-big-orders/edit', manual({}));
+    await loaded();
+    select('trigger');
+    fireEvent.click(within(triggerPanel()).getByRole('button', { name: 'Add a parameter' }));
+    fireEvent.change(within(within(triggerPanel()).getByRole('group', { name: 'Parameter 1' })).getByLabelText('Name'), { target: { value: 'who' } });
+    expect(canvas().definition.nodes[0].config).toEqual({ params: [{ name: 'who', type: 'string' }] });
+    expect(within(triggerPanel()).queryByText('Input schema (advanced)')).toBeNull();
+  });
+
+  it('a trigger with params shows only the editor, with the existing items', async () => {
+    await open('/id-big-orders/edit', manual({ params: [{ name: 'a', type: 'number', default: 1 }] }));
+    await loaded();
+    select('trigger');
+    expect((within(within(triggerPanel()).getByRole('group', { name: 'Parameter 1' })).getByLabelText('Name') as HTMLInputElement).value).toBe('a');
+    expect(within(triggerPanel()).queryByLabelText('Input schema (advanced)')).toBeNull();
+  });
+
+  it('a raw input schema stays as it is; Convert to parameters is offered only when nothing is lost', async () => {
+    await open('/id-big-orders/edit', manual({ inputSchema: { type: 'object', required: ['who'], properties: { who: { type: 'string', title: 'Who' } } } }));
+    await loaded();
+    select('trigger');
+    expect(within(triggerPanel()).getByLabelText('Input schema (advanced)')).toBeTruthy();
+    expect(within(triggerPanel()).queryByRole('button', { name: 'Add a parameter' })).toBeNull();
+    fireEvent.click(within(triggerPanel()).getByRole('button', { name: 'Convert to parameters' }));
+    expect(canvas().definition.nodes[0].config).toEqual({ params: [{ name: 'who', title: 'Who', type: 'string', required: true }] });
+    expect(within(triggerPanel()).queryByLabelText('Input schema (advanced)')).toBeNull();
+  });
+
+  it('a schema too detailed to convert has Convert off and keeps its schema', async () => {
+    await open('/id-big-orders/edit', manual({ inputSchema: { type: 'object', properties: { items: { type: 'array', items: { type: 'string' } } } } }));
+    await loaded();
+    select('trigger');
+    expect((within(triggerPanel()).getByRole('button', { name: 'Convert to parameters' }) as HTMLButtonElement).disabled).toBe(true);
+    expect(within(triggerPanel()).getByText(/says more than parameters can/)).toBeTruthy();
+  });
+});
+
+describe('the parameters of a job a step starts', () => {
+  const jobStep = (job: string, params?: Record<string, unknown>): Options => ({
+    catalog: [...CATALOG, JOBS_TRIGGER],
+    details: { 'id-big-orders': detailOf(BIG, { definition: {
+      schema: 1,
+      nodes: [
+        { id: 'trigger', type: 'trigger.manual', config: {}, position: { x: 0, y: 0 } },
+        { id: 'run', type: 'jobs.trigger', name: 'Start the report', config: { job, ...(params ? { params } : {}) }, position: { x: 0, y: 176 } },
+      ],
+      edges: [{ id: 'e1', from: 'trigger', to: 'run', port: 'out' }],
+    } }) },
+  });
+  const panel = () => screen.getByRole('complementary', { name: 'Settings of Start the report' });
+  const JOBS = [{ id: 'def:report', name: 'report', title: 'Report', params: [{ name: 'month', title: 'Month', type: 'string', required: true }, { name: 'full', title: 'Full', type: 'boolean' }, { name: 'n', type: 'number', default: 5 }] }, { id: 'def:plain', name: 'plain' }];
+
+  it('shows the picked job\u2019s parameters as a form inside the step\u2019s settings, each a template', async () => {
+    await open('/id-big-orders/edit', { ...jobStep('def:report'), jobs: JOBS });
+    await loaded();
+    select('run');
+    const month = (await within(panel()).findByLabelText(/^Month/)) as HTMLInputElement;
+    fireEvent.change(month, { target: { value: '{{ trigger.input.month }}' } });
+    fireEvent.click(within(panel()).getByRole('checkbox', { name: 'Full' }));
+    expect(canvas().definition.nodes[1].config).toEqual({ job: 'def:report', params: { month: '{{ trigger.input.month }}', full: true } });
+    // the Variables menu is there
+    expect(within(panel()).getAllByRole('button', { name: /Variables/ }).length).toBeGreaterThan(0);
+  });
+
+  it('falls back to a JSON field when the job cannot be loaded, and shows no form for a job without parameters', async () => {
+    await open('/id-big-orders/edit', { ...jobStep('def:gone', { a: 1 }), jobs: JOBS });
+    await loaded();
+    select('run');
+    const json = (await within(panel()).findByLabelText(/Parameters of the job \(JSON\)/)) as HTMLTextAreaElement;
+    expect(JSON.parse(json.value)).toEqual({ a: 1 });
+    cleanup();
+    unmount?.();
+    await open('/id-big-orders/edit', { ...jobStep('def:plain'), jobs: JOBS });
+    await loaded();
+    select('run');
+    await waitFor(() => expect(within(panel()).queryByLabelText(/Parameters of the job/)).toBeNull());
+    expect(within(panel()).queryByRole('group', { name: 'Parameters of the job' })).toBeNull();
+  });
+});
+
 describe('editing, undo and redo', () => {
   it('Undo and Redo restore the definition', async () => {
     await open();
