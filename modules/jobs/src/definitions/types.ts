@@ -1,3 +1,5 @@
+import type { ParameterDef } from '@qodalis/console-kit';
+
 /**
  * Jobs defined at runtime (flows spec `2026-12-24-flows-and-events-design.md`, section 17): `/api/v1/qcli/jobs/definitions`.
  * JSON is camelCase (YAML writes the same keys in snake_case). Where the spec leaves the shape of an answer open, the
@@ -44,6 +46,8 @@ export interface JobDefinition {
   notifyOnFailure?: boolean;
   group?: string;
   tags?: string[];
+  /** What a person fills in when starting the job (spec section 7b). */
+  params?: ParameterDef[];
 }
 
 /** One row of `GET /definitions`. */
@@ -115,6 +119,12 @@ export interface TestRunResult {
 export interface JobKind {
   type: string;
   title: string;
+  /** The palette group of a step type (`messaging`, `Help desk`); the type's prefix when the server sends none. */
+  group?: string;
+  /** Why it is not available. */
+  reason?: string;
+  /** What the step needs the job to hold (the flows registry's `requiredPermissions`): added to the job's permissions when chosen. */
+  requiredPermissions?: string[];
   /** The JSON Schema subset of its settings (what `SchemaForm` draws). */
   configSchema: Record<string, unknown>;
   available: boolean;

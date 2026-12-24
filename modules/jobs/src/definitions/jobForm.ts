@@ -1,3 +1,4 @@
+import { cleanParameters, validateParameters, type ParameterDef } from '@qodalis/console-kit';
 import { MAX_JOB_TAGS, MAX_JOB_TAG_LENGTH, parseTags } from '../jobForm';
 import type { JobDefinition, JobRun, OverlapPolicy, RetryStrategy } from './types';
 
@@ -21,6 +22,8 @@ export interface DefinitionForm {
   /** The kind's settings, as the schema form edits them (a plugin's step: what goes under `run.with`). */
   settings: Record<string, unknown>;
   permissions: string[];
+  /** What a person fills in when starting the job (spec section 7b). */
+  params: ParameterDef[];
   retryTimes: string;
   retryDelay: string;
   retryStrategy: '' | RetryStrategy;
@@ -51,7 +54,7 @@ const normalizeDuration = (text: string) => text.replace(/\s+/g, '').toLowerCase
 export const emptyForm = (kind = 'command'): DefinitionForm => ({
   name: '', title: '', description: '', enabled: true,
   when: 'manual', schedule: '', timeZone: '', interval: '', onEvent: '', filter: '',
-  kind, settings: {}, permissions: [],
+  kind, settings: {}, permissions: [], params: [],
   retryTimes: '', retryDelay: '', retryStrategy: '', timeout: '', overlap: 'skip', notifyOnFailure: false, group: '', tags: '',
 });
 
@@ -65,7 +68,7 @@ export function formFromDefinition(def: JobDefinition): DefinitionForm {
   return {
     name: def.name ?? '', title: def.title ?? '', description: def.description ?? '', enabled: def.enabled !== false,
     when, schedule: def.schedule ?? '', timeZone: def.timeZone ?? '', interval: def.interval ?? '', onEvent: def.onEvent ?? '', filter: def.filter ?? '',
-    kind: type, settings, permissions: [...(def.permissions ?? [])],
+    kind: type, settings, permissions: [...(def.permissions ?? [])], params: (def.params ?? []).map(p => ({ ...p, options: p.options ? [...p.options] : undefined })),
     retryTimes: def.retry?.times !== undefined ? String(def.retry.times) : '', retryDelay: def.retry?.delay ?? '', retryStrategy: def.retry?.strategy ?? '',
     timeout: def.timeout ?? '', overlap: def.overlap ?? 'skip', notifyOnFailure: !!def.notifyOnFailure, group: def.group ?? '', tags: (def.tags ?? []).join(', '),
   };
@@ -103,6 +106,7 @@ export function definitionFromForm(form: DefinitionForm): JobDefinition {
     if (form.filter.trim()) def.filter = form.filter.trim();
   }
   if (form.permissions.length) def.permissions = [...form.permissions];
+  if (form.params.length) def.params = cleanParameters(form.params);
   const retry: NonNullable<JobDefinition['retry']> = {};
   if (form.retryTimes.trim() !== '') retry.times = Number(form.retryTimes);
   if (form.retryDelay.trim()) retry.delay = normalizeDuration(form.retryDelay);
@@ -121,9 +125,9 @@ export type FormErrorKey =
   | 'definitions.error.name' | 'definitions.error.schedule' | 'definitions.error.timeZone' | 'definitions.error.interval' | 'definitions.error.event'
   | 'definitions.error.retryTimes' | 'definitions.error.retryDelay' | 'definitions.error.timeout' | 'definitions.error.tags'
   | 'definitions.error.kind' | 'definitions.error.commands' | 'definitions.error.url' | 'definitions.error.expectStatus' | 'definitions.error.flow'
-  | 'definitions.error.httpPermission' | 'definitions.error.flowPermission' | 'definitions.error.flowsRequired';
+  | 'definitions.error.params' | 'definitions.error.paramsScheduled' | 'definitions.error.httpPermission' | 'definitions.error.flowPermission' | 'definitions.error.flowsRequired';
 
-export type FormField = 'name' | 'schedule' | 'timeZone' | 'interval' | 'onEvent' | 'retryTimes' | 'retryDelay' | 'timeout' | 'tags' | 'kind' | 'settings' | 'permissions' | 'when';
+export type FormField = 'name' | 'schedule' | 'timeZone' | 'interval' | 'onEvent' | 'retryTimes' | 'retryDelay' | 'timeout' | 'tags' | 'kind' | 'settings' | 'permissions' | 'when' | 'params';
 
 /** A cron expression of five fields (minute, hour, day, month, weekday) of numbers, `*`, lists, ranges and steps. */
 export const isCron = (text: string) => {
@@ -188,6 +192,9 @@ export function validateDefinitionForm(form: DefinitionForm, { isNew, flowsInsta
     const seconds = parseDuration(form.timeout);
     if (seconds === null || seconds <= 0 || seconds > MAX_TIMEOUT_SECONDS) errors.timeout = 'definitions.error.timeout';
   }
+  if (Object.keys(validateParameters(form.params)).length > 0) errors.params = 'definitions.error.params';
+  // A run that starts by itself uses the defaults: a required parameter needs one
+  else if (form.when !== 'manual' && form.params.some(p => p.required && (p.default === undefined || p.default === null || p.default === ''))) errors.params = 'definitions.error.paramsScheduled';
   const tags = parseTags(form.tags);
   if (tags.length > MAX_JOB_TAGS || tags.some(t => t.length > MAX_JOB_TAG_LENGTH)) errors.tags = 'definitions.error.tags';
   return errors;

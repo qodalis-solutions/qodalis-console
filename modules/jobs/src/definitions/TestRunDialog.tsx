@@ -1,5 +1,5 @@
-import { useState } from 'react';
-import { Badge, ErrorState, Modal, MonoPanel, useConsole } from '@qodalis/console-kit';
+import { useMemo, useState } from 'react';
+import { Badge, ErrorState, Modal, MonoPanel, SchemaForm, applyParameterDefaults, parametersToSchema, useConsole, validateParameterValues, type ParameterDef } from '@qodalis/console-kit';
 import { formatSpan } from '../api';
 import { useI18n } from '../i18n';
 import { JOB_STATUSES } from '../messages';
@@ -15,15 +15,20 @@ const PRIMARY = 'px-3 py-1.5 text-xs font-medium bg-primary hover:bg-primary-hov
  * "Test run" of a runtime job: runs it now, outside its schedule (`POST /definitions/{id}/test`, side effects included),
  * with a spinner while it runs, then its status, how long it took and the run's log.
  */
-export default function TestRunDialog({ job, onClose, onDone }: { job: { id: string; name: string }; onClose: () => void; onDone?: () => void }) {
+export default function TestRunDialog({ job, onClose, onDone }: { job: { id: string; name: string; params?: ParameterDef[] | null }; onClose: () => void; onDone?: () => void }) {
   const { t, formatNumber } = useI18n();
   const { notify } = useConsole();
   const [state, setState] = useState<{ phase: 'ready' } | { phase: 'running' } | { phase: 'done'; result: TestRunResult } | { phase: 'failed'; error: unknown }>({ phase: 'ready' });
 
+  const params = job.params ?? [];
+  const schema = useMemo(() => parametersToSchema(params), [params]);
+  const [values, setValues] = useState<Record<string, unknown>>({});
+  const problems = useMemo(() => validateParameterValues(params, values), [params, values]);
+
   const run = async () => {
     setState({ phase: 'running' });
     try {
-      const result = await testDefinition(job.id);
+      const result = await testDefinition(job.id, params.length > 0 ? applyParameterDefaults(params, values) : undefined);
       setState({ phase: 'done', result });
       onDone?.();
     } catch (err) {
@@ -44,11 +49,12 @@ export default function TestRunDialog({ job, onClose, onDone }: { job: { id: str
       actions={
         <>
           <button type="button" className={BUTTON} disabled={running} onClick={onClose}>{t('definitions.close')}</button>
-          {state.phase !== 'running' && <button type="button" className={PRIMARY} onClick={() => void run()}>{state.phase === 'ready' ? t('definitions.test.run') : t('definitions.test.again')}</button>}
+          {state.phase !== 'running' && <button type="button" className={PRIMARY} disabled={Object.keys(problems).length > 0} onClick={() => void run()}>{state.phase === 'ready' ? t('definitions.test.run') : t('definitions.test.again')}</button>}
         </>
       }
     >
       {state.phase === 'ready' && <p className="text-xs text-muted">{t('definitions.test.hint')}</p>}
+      {state.phase === 'ready' && params.length > 0 && <div className="mt-3"><SchemaForm schema={schema} value={applyParameterDefaults(params, values)} errors={problems} onChange={setValues} /></div>}
       {state.phase === 'running' && (
         <div role="status" className="flex items-center gap-2 text-sm text-muted">
           <span aria-hidden className="inline-block h-4 w-4 animate-spin rounded-full border-2 border-border border-t-primary" />

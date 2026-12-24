@@ -9,7 +9,7 @@ import TestRunDialog from './TestRunDialog';
  * Edit, Test run and Delete of a job made at runtime (origin `ui`), for `jobs:manage`; a job from a file or from code has
  * none of them. Delete asks first and says what happens to the job's history.
  */
-export default function RuntimeJobActions({ job, onChanged, onDeleted }: { job: { id: string; name: string }; onChanged?: () => void; onDeleted?: () => void }) {
+export default function RuntimeJobActions({ job, onChanged, onDeleted }: { job: { id: string; name: string; params?: import('@qodalis/console-kit').ParameterDef[] | null }; onChanged?: () => void; onDeleted?: () => void }) {
   const { t } = useI18n();
   const navigate = useNavigate();
   const { notify } = useConsole();

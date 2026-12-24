@@ -24,7 +24,7 @@ import { tagStyle } from '@qodalis/console-kit';
 import { PRUNE_JOB_ID, findPruneJob } from './retention';
 import { JOBS_TABS, activeFilterCount, parseJobsTab, runsPageQuery, statsJobsQuery, wideScreen } from './jobsView';
 import { runsRequest, useRunsPage } from './useRunsPage';
-import { EmptyState, ErrorState, errorText, Skeleton, SkeletonGroup, SkeletonChartCard, SkeletonStatCards, SkeletonTable, useQueryPaging, useClampPage, API_PAGE_SIZES, MultiSelect, Select, DeleteIcon, DetailsIcon, RunAgainIcon, useConfirm, clampPage, JOB_STATE_RELOAD_DELAY, useLiveReload, useAsync, useConsole, PageHeader, Badge, DataTable, StatCard, ButtonGroup, Pagination } from '@qodalis/console-kit';
+import { EmptyState, ErrorState, errorText, Skeleton, SkeletonGroup, SkeletonChartCard, SkeletonStatCards, SkeletonTable, useQueryPaging, useClampPage, API_PAGE_SIZES, MultiSelect, Select, DeleteIcon, DetailsIcon, RunAgainIcon, useConfirm, ParametersDialog, clampPage, JOB_STATE_RELOAD_DELAY, useLiveReload, useAsync, useConsole, PageHeader, Badge, DataTable, StatCard, ButtonGroup, Pagination } from '@qodalis/console-kit';
 import { SearchBox, useStoredState } from '@qodalis/console-kit';
 import type { RunSummary } from './runDetails';
 import { ColumnChart, type Column, ChartCard, ChartLegend, spreadTicks } from '@qodalis/console-kit';
@@ -340,12 +340,20 @@ export default function JobsPage() {
     });
   }
 
-  async function runAction(jobId: string, action: JobAction) {
+  /** A job with parameters asks for them first (the dialog calls `runAction` again with the values). */
+  const [asking, setAsking] = useState<JobDto | null>(null);
+
+  async function runAction(jobId: string, action: JobAction, params?: Record<string, unknown>) {
+    const job = jobOf(jobId);
+    if (action === 'trigger' && !params && job?.params && job.params.length > 0) {
+      setAsking(job);
+      return;
+    }
     setActionError(null);
     setPendingAction({ jobId, action });
     try {
       if (action === 'cancel') await cancelJob(jobId);
-      else if (action === 'trigger') await triggerJob(jobId);
+      else if (action === 'trigger') await triggerJob(jobId, params);
       else if (action === 'pause') await pauseJob(jobId);
       else if (action === 'resume') await resumeJob(jobId);
       else if (action === 'stop') await stopJob(jobId);
@@ -394,7 +402,12 @@ export default function JobsPage() {
     setNotice(null);
     setRerunning(run.id);
     try {
-      if (!offers(await ensureJob(run.jobId), 'trigger')) throw new Error(t('jobs.actionFailed'));
+      const target = await ensureJob(run.jobId);
+      if (!offers(target, 'trigger')) throw new Error(t('jobs.actionFailed'));
+      if (target?.params && target.params.length > 0) {
+        setAsking(target);
+        return;
+      }
       await triggerJob(run.jobId);
       setNotice(t('jobs.runAgainStarted', { job: run.jobName || run.jobId }));
       refetch();
@@ -1018,6 +1031,16 @@ export default function JobsPage() {
         statusBadge={status => <Badge variant={OUTCOME_VARIANT[outcomeOf(status)]} dot>{statusLabel(status)}</Badge>}
         triggerLabel={triggerLabel}
       />
+      {asking && (
+        <ParametersDialog
+          title={t('definitions.params.startTitle', { name: asking.name })}
+          params={asking.params ?? []}
+          submitLabel={t('definitions.params.start')}
+          cancelLabel={t('definitions.cancel')}
+          onSubmit={async values => { const job = asking; setAsking(null); await runAction(job.id, 'trigger', values); }}
+          onClose={() => setAsking(null)}
+        />
+      )}
       {dialog}
     </div>
   );
