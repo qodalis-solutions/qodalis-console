@@ -1,4 +1,5 @@
 import { defineMessages } from '@qodalis/console-kit';
+import { definitions } from './definitions/messages';
 
 /** Raw job/execution statuses that have a translated label (`jobs.status_<value>`). */
 export const JOB_STATUSES = [
@@ -1933,4 +1934,4 @@ const overview = defineMessages({
 });
 
 /** The module's texts in the Console's 11 languages (`jobs.*`, plus the shared `common.*`, `components.*`, `nav.*`, `overview.*`). */
-export const messages = { jobs, common, components, nav, overview };
+export const messages = { jobs, common, components, nav, overview, definitions };

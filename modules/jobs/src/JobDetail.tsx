@@ -2,6 +2,10 @@ import { useEffect, useRef, useState } from 'react';
 import { useParams, useNavigate, useSearchParams } from './router';
 import { getJob, getJobHistory, getJobExecution, getJobRunLogs, triggerJob, pauseJob, resumeJob, stopJob, cancelJob, deleteJobRun, deleteJobRuns, offers, formatSpan } from './api';
 import JobEditModal from './JobEditModal';
+import RuntimeJobActions from './definitions/RuntimeJobActions';
+import OriginKindBadges from './definitions/OriginKindBadges';
+import VersionsTab from './definitions/VersionsTab';
+import { originOf } from './definitions/api';
 import RunDetailsModal from './RunDetailsModal';
 import { runLogLine, type RunSummary } from './runDetails';
 import type { JobExecutionDto } from './types';
@@ -13,7 +17,7 @@ import JobTags from './JobTags';
 import JobActionGroup from './JobActionGroup';
 import type { JobAction } from './jobActions';
 import { retentionLimits, retentionSource } from './retention';
-import { API_PAGE_SIZES, DEFAULT_PAGE_SIZE, Pagination, useClampPage, useQueryPaging, ErrorState, SkeletonChartCard, SkeletonPage, SkeletonStatCards, SkeletonTable, ColumnChart, type Column, ChartCard, ChartLegend, useConfirm, DeleteIcon, DetailsIcon, LogsIcon, RunAgainIcon, JOB_STATE_RELOAD_DELAY, useLiveReload, useAsync, PageHeader, Badge, DataTable, MonoPanel, StatCard, Select, ButtonGroup } from '@qodalis/console-kit';
+import { API_PAGE_SIZES, DEFAULT_PAGE_SIZE, Pagination, useClampPage, useQueryPaging, ErrorState, SkeletonChartCard, SkeletonPage, SkeletonStatCards, SkeletonTable, ColumnChart, type Column, ChartCard, ChartLegend, useConfirm, DeleteIcon, DetailsIcon, LogsIcon, RunAgainIcon, JOB_STATE_RELOAD_DELAY, useLiveReload, useAsync, useConsole, PageHeader, Badge, DataTable, MonoPanel, StatCard, Select, ButtonGroup } from '@qodalis/console-kit';
 
 /** Runs in the duration chart and its stats. */
 const CHART_RUNS = 50;
@@ -47,6 +51,7 @@ export default function JobDetail() {
   const navigate = useNavigate();
   const { t, formatDate: formatDateTime, formatNumber, formatRelative } = useI18n();
   const { confirm, dialog } = useConfirm();
+  const { hasPermission } = useConsole();
   // The runs' page and size live in the URL (`runpage`, `runsize`)
   const paging = useQueryPaging({ prefix: 'run' });
   const { page, pageSize, setPage } = paging;
@@ -369,7 +374,10 @@ export default function JobDetail() {
             >
               {t('jobs.back')}
             </button>
-            {job && offers(job, 'update') && (
+            {job && hasPermission('jobs:manage') && originOf(job) === 'ui' && (
+              <RuntimeJobActions job={job} onChanged={refetchJob} onDeleted={() => navigate('/')} />
+            )}
+            {job && offers(job, 'update') && originOf(job) === 'code' && (
               <button
                 onClick={() => setEditing(true)}
                 className="min-h-11 sm:min-h-8 px-3 py-1.5 text-xs bg-control hover:bg-control-hover text-text rounded-lg transition-colors"
@@ -405,7 +413,8 @@ export default function JobDetail() {
         {/* Job Info */}
         {job && (
           <div className="bg-surface border border-border rounded-xl p-5">
-            <h3 className="text-sm font-semibold text-heading mb-3">{t('jobs.jobInfo')}</h3>
+            <h3 className="text-sm font-semibold text-heading">{t('jobs.jobInfo')}</h3>
+            <div className="mb-3"><OriginKindBadges job={job} /></div>
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-x-8 gap-y-2 text-sm">
               <div className="flex justify-between">
                 <span className="text-subtle">{t('jobs.status')}</span>
@@ -550,7 +559,14 @@ export default function JobDetail() {
 
         {/* Executions */}
         <div>
-          <div className="flex flex-wrap items-center justify-between mb-3 gap-3">
+          {job && originOf(job) === 'ui' && (
+          <section aria-label={t('definitions.versions.title')} className="space-y-3">
+            <h3 className="text-sm font-semibold text-heading">{t('definitions.versions.title')}</h3>
+            <VersionsTab jobId={job.id} canRestore={hasPermission('jobs:manage')} onRestored={refetchJob} />
+          </section>
+        )}
+
+        <div className="flex flex-wrap items-center justify-between mb-3 gap-3">
             <h3 className="text-sm font-semibold text-heading">{t('jobs.history')}</h3>
             <div className="flex items-center gap-3">
               {history && (

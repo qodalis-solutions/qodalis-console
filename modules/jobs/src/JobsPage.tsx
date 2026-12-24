@@ -16,6 +16,8 @@ import RunDetailsModal from './RunDetailsModal';
 import JobTags from './JobTags';
 import PruneStatus from './PruneStatus';
 import RunStrip from './RunStrip';
+import RuntimeJobActions from './definitions/RuntimeJobActions';
+import OriginKindBadges from './definitions/OriginKindBadges';
 import JobActionGroup from './JobActionGroup';
 import type { JobAction } from './jobActions';
 import { tagStyle } from '@qodalis/console-kit';
@@ -94,7 +96,8 @@ export default function JobsPage() {
   const [detailsRun, setDetailsRun] = useState<RunSummary | null>(null);
   /** The job action waiting for the server: its segment spins and the job's other actions wait. */
   const [pendingAction, setPendingAction] = useState<{ jobId: string; action: JobAction } | null>(null);
-  const { onServerEvent: subscribe } = useConsole();
+  const { onServerEvent: subscribe, hasPermission } = useConsole();
+  const canManage = hasPermission('jobs:manage');
 
   // Filters live in the URL, so a filtered view can be reloaded, shared and navigated back to
   const [params, setParams] = useSearchParams();
@@ -527,6 +530,7 @@ export default function JobsPage() {
       render: (job: JobDto) => (
         <div>
           <div className="text-text font-medium">{job.name}</div>
+          <OriginKindBadges job={job} />
           {job.description && <div className="text-xs text-subtle mt-0.5">{job.description}</div>}
           {job.tags && job.tags.length > 0 && <JobTags tags={job.tags} max={3} label={t('jobs.tags')} title={t('jobs.tagsOf', { name: job.name })} />}
         </div>
@@ -589,6 +593,7 @@ export default function JobsPage() {
             pending={pendingAction?.jobId === job.id ? pendingAction.action : null}
             labels="xl"
           />
+          {canManage && job.origin === 'ui' && <div className="mt-1"><RuntimeJobActions job={job} onChanged={refetch} /></div>}
         </div>
       ),
     },
@@ -701,12 +706,22 @@ export default function JobsPage() {
         title={t('nav.jobs')}
         subtitle={totalJobs ? t('jobs.subtitle', { count: totalJobs }) : t('jobs.subtitleEmpty')}
         actions={
-          <button
-            onClick={() => { refetch(); runsResult.reload(); statsResult.reload(); }}
-            className="px-3 py-1.5 text-xs bg-control hover:bg-control-hover text-text rounded-lg transition-colors"
-          >
-            {t('common.refresh')}
-          </button>
+          <div className="flex flex-wrap items-center gap-2">
+            {canManage && (
+              <button
+                onClick={() => navigate('/new')}
+                className="px-3 py-1.5 text-xs font-medium bg-primary hover:bg-primary-hover text-on-primary rounded-lg transition-colors"
+              >
+                {t('definitions.newJob')}
+              </button>
+            )}
+            <button
+              onClick={() => { refetch(); runsResult.reload(); statsResult.reload(); }}
+              className="px-3 py-1.5 text-xs bg-control hover:bg-control-hover text-text rounded-lg transition-colors"
+            >
+              {t('common.refresh')}
+            </button>
+          </div>
         }
       />
       <div className="p-4 sm:p-6 space-y-5">

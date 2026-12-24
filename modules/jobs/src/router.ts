@@ -19,6 +19,17 @@ export function jobIdOf(path: string): string | null {
   return segment ? decodeURIComponent(segment) : null;
 }
 
+export type JobsRoute = { page: 'list' } | { page: 'new' } | { page: 'detail'; id: string } | { page: 'edit'; id: string };
+
+/** `/` the jobs, `/new` the editor of a new runtime job, `/<id>` a job, `/<id>/edit` the editor of a runtime job. */
+export function routeOf(path: string): JobsRoute {
+  const segments = split(path).pathname.split('/').filter(Boolean).map(decodeURIComponent);
+  if (segments.length === 0) return { page: 'list' };
+  if (segments.length === 1 && segments[0] === 'new') return { page: 'new' };
+  if (segments.length === 2 && segments[1] === 'edit') return { page: 'edit', id: segments[0] };
+  return { page: 'detail', id: segments[0] };
+}
+
 export function useNavigate() {
   const { navigate } = useConsole();
   return (to: string, options?: { replace?: boolean }) => navigate(to, options);

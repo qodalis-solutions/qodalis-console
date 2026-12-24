@@ -13,12 +13,33 @@ export const PAGE_URL = '/qcli/admin/x/jobs';
  * The module mounted as the Console mounts it, on a fake server: `routes` answer by path (query left out), anything
  * else answers `[]` as the Console's fake server does. `requests` lists the paths asked for, `fetch` is the mock.
  */
-export function createHarness(routes: Record<string, unknown> = {}) {
+export interface HarnessCall {
+  method: string;
+  path: string;
+  query: URLSearchParams;
+  body?: any; // eslint-disable-line @typescript-eslint/no-explicit-any -- request bodies are read loosely by the tests
+}
+
+/**
+ * A route is a value (answered as JSON for any method), or a function of the request that answers a value or a
+ * `Response` (a status, a body of an error), possibly later (a promise); a route written `'POST /path'` answers only that method.
+ */
+export type HarnessRoute = unknown | ((call: HarnessCall) => unknown);
+
+export function createHarness(routes: Record<string, HarnessRoute> = {}, options: { permissions?: string[] } = {}) {
   const requests: string[] = [];
-  const fetch = vi.fn<(path: string, init?: RequestInit) => Promise<Response>>(async (path) => {
-    const pathname = path.split('?')[0];
+  /** Every request with its method, query and parsed body. */
+  const calls: HarnessCall[] = [];
+  const fetch = vi.fn<(path: string, init?: RequestInit) => Promise<Response>>(async (path, init) => {
+    const [pathname, search = ''] = path.split('?');
     requests.push(pathname);
-    return pathname in routes ? json(routes[pathname]) : json([]);
+    const method = (init?.method ?? 'GET').toUpperCase();
+    const call: HarnessCall = { method, path: pathname, query: new URLSearchParams(search), body: typeof init?.body === 'string' ? JSON.parse(init.body) : undefined };
+    calls.push(call);
+    const route = `${method} ${pathname}` in routes ? routes[`${method} ${pathname}`] : pathname in routes ? routes[pathname] : undefined;
+    if (route === undefined) return json([]);
+    const answer = typeof route === 'function' ? await (route as (c: HarnessCall) => unknown)(call) : route;
+    return answer instanceof Response ? answer : json(answer);
   });
   let path = '/';
   const pathListeners = new Set<(p: string) => void>();
@@ -31,8 +52,8 @@ export function createHarness(routes: Record<string, unknown> = {}) {
     apiBase: '',
     fetch: (p, init) => fetch(p, init),
     user: { id: '1', name: 'alice' },
-    permissions: ['*'],
-    hasPermission: () => true,
+    permissions: options.permissions ?? ['*'],
+    hasPermission: p => !options.permissions || options.permissions.includes('*') || options.permissions.includes(p),
     theme: 'light',
     onThemeChange: () => () => {},
     language: 'en',
@@ -62,6 +83,7 @@ export function createHarness(routes: Record<string, unknown> = {}) {
 
   return {
     requests,
+    calls,
     fetch,
     /** Mounts the page at `to` (below the module's page), unmounting a previous mount. */
     async open(to = '/') {
