@@ -1,7 +1,7 @@
 // @vitest-environment jsdom
 import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest';
 import { cleanup, fireEvent, screen, waitFor, within } from '@testing-library/react';
-import { fakeConsole, json, mountExtension, selectedText } from '@qodalis/console-kit/testing';
+import { chooseOption, fakeConsole, json, mountExtension, selectedText } from '@qodalis/console-kit/testing';
 import type { ConsoleExtension, SqlEditorProps } from '@qodalis/console-kit';
 import extension from './index';
 import { CODE_REPORT, SALES, SCHEDULE, summary, reportsServer, type Options } from './test/fixtures';
@@ -516,6 +516,18 @@ describe('schedules tab', () => {
     const body = calls(r, 'POST', '/sales/schedules')[0].body!;
     expect(body).toMatchObject({ name: 'Monday report', cron: '30 9 * * 1', formats: ['pdf'], delivery: null, enabled: true, params: { range: 'last-30-days', plan: null, countries: null, limit: null, vat: false } });
     expect(typeof body.timeZone).toBe('string');
+  });
+
+  it('the schedule\u2019s time zone is chosen from the kit\u2019s searchable list and sent as the IANA name', async () => {
+    const r = await renderPage('/sales?tab=schedules');
+    await screen.findByText('Weekly sales');
+    fireEvent.click(screen.getByRole('button', { name: 'Add schedule' }));
+    const dialog = await screen.findByRole('dialog');
+    fireEvent.change(within(dialog).getByLabelText(/^Name/), { target: { value: 'Tokyo report' } });
+    await chooseOption(/^Time zone/, /Asia\/Tokyo/);
+    fireEvent.click(within(dialog).getByRole('button', { name: 'Save' }));
+    await waitFor(() => expect(calls(r, 'POST', '/sales/schedules')).toHaveLength(1));
+    expect(calls(r, 'POST', '/sales/schedules')[0].body!.timeZone).toBe('Asia/Tokyo');
   });
 
   it('validates a custom cron and the recipients of a messaging delivery', async () => {

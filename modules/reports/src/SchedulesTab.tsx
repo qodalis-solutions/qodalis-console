@@ -1,6 +1,6 @@
-import { useMemo, useState } from 'react';
+import { useState } from 'react';
 import {
-  Badge, DataTable, EmptyState, ErrorState, FormDialog, FormField, MultiSelectField, Pagination, Select, SelectField, SkeletonTable, errorText, useApi, useAsync, useClampPage, useConfirm, useConsole, useForm, useQueryPaging,
+  Badge, DataTable, EmptyState, ErrorState, FormDialog, FormField, MultiSelectField, Pagination, Select, SelectField, SkeletonTable, TimeZoneSelect, errorText, useApi, useAsync, useClampPage, useConfirm, useConsole, useForm, useQueryPaging,
 } from '@qodalis/console-kit';
 import {
   createSchedule, deleteSchedule, getSchedules, runScheduleNow, updateSchedule, type ReportDefinition, type ReportsCapabilities, type Schedule, type ScheduleDelivery, type ScheduleInput,
@@ -9,7 +9,7 @@ import { useI18n, type MessageKey } from './i18n';
 import { useRunWatcher, waitLimitMs } from './runWatch';
 import ParameterForm from './ParameterForm';
 import {
-  CRON_PRESETS, browserTimeZone, cronFromParts, defaultValues, isCron, paramProblems, partsFromCron, timeZones, toRequestParams, valuesFromRequest, type CronPreset, type ParamValues,
+  CRON_PRESETS, browserTimeZone, cronFromParts, defaultValues, isCron, paramProblems, partsFromCron, toRequestParams, valuesFromRequest, type CronPreset, type ParamValues,
 } from './reportsView';
 import { Check, INPUT, MobileMeta, PRIMARY_BUTTON, RowActions, Toolbar } from './ui';
 
@@ -67,7 +67,6 @@ function inputFrom(def: ReportDefinition, v: ScheduleForm): ScheduleInput {
 function ScheduleDialog({ definition, caps, editing, onClose, onSaved }: { definition: ReportDefinition; caps: ReportsCapabilities; editing: Schedule | null; onClose: () => void; onSaved: (name: string) => void }) {
   const { t } = useI18n();
   const api = useApi();
-  const zones = useMemo(() => timeZones(), []);
   const form = useForm<ScheduleForm>({
     initial: formFrom(definition, editing, caps),
     rules: {
@@ -134,7 +133,9 @@ function ScheduleDialog({ definition, caps, editing, onClose, onSaved }: { defin
               {props => <input {...props} className={`${INPUT} font-mono`} placeholder="0 8 * * 1" />}
             </FormField>
           )}
-          <SelectField form={form} name="timeZone" label={labels.timeZone} width="auto" searchable options={zones.map(z => ({ value: z, label: z }))} />
+          <FormField form={form} name="timeZone" label={labels.timeZone} required>
+            {props => <TimeZoneSelect id={props.id} name={props.name} size="md" width="auto" clearable={false} required value={typeof props.value === 'string' && props.value !== '' ? props.value : null} onChange={v => props.onChange(v)} onBlur={props.onBlur} aria-invalid={props['aria-invalid']} aria-describedby={props['aria-describedby']} />}
+          </FormField>
         </div>
         {v.preset !== 'custom' && <p className="text-[11px] text-subtle font-mono" data-testid="cron-preview">{cronFromParts(v)}</p>}
       </fieldset>
