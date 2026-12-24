@@ -228,6 +228,17 @@ const pt = {
   'import.error.code_flow': '«{name}» vem de uma fonte e não pode ser substituído',
   'import.error.invalid_yaml': 'O texto tem problemas, mostrados no editor',
   'import.readFailed': 'Não foi possível ler o ficheiro',
+  'action.edit': 'Editar',
+  'builder.runDraft': 'Executar rascunho',
+  'run.dialog.title': 'Executar {name}',
+  'run.dialog.input': 'Entrada',
+  'run.dialog.inputHint': 'JSON que o primeiro passo lê como trigger.input',
+  'run.dialog.eventHint': 'Este fluxo começa com o evento {event}. A entrada substitui os dados do evento (trigger.data).',
+  'run.dialog.useSample': 'Usar o exemplo',
+  'run.dialog.draft': 'Executar o rascunho em vez da versão publicada',
+  'run.dialog.loadFailed': 'Não foi possível carregar o fluxo',
+  'run.error.not_published': 'O fluxo ainda não está publicado: publique-o ou execute o rascunho.',
+  'run.error.flow_busy': 'O fluxo está ocupado com outra execução: tente de novo daqui a pouco.',
 };
 
 export default pt;

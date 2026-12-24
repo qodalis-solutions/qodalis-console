@@ -228,6 +228,17 @@ const ro = {
   'import.error.code_flow': '„{name}” vine dintr-o sursă și nu poate fi înlocuit',
   'import.error.invalid_yaml': 'Textul are probleme, afișate în editor',
   'import.readFailed': 'Fișierul nu a putut fi citit',
+  'action.edit': 'Editează',
+  'builder.runDraft': 'Rulează ciorna',
+  'run.dialog.title': 'Rulează {name}',
+  'run.dialog.input': 'Intrare',
+  'run.dialog.inputHint': 'JSON pe care primul pas îl citește ca trigger.input',
+  'run.dialog.eventHint': 'Acest flux pornește la evenimentul {event}. Intrarea ține locul datelor evenimentului (trigger.data).',
+  'run.dialog.useSample': 'Folosește exemplul',
+  'run.dialog.draft': 'Rulează ciorna în loc de versiunea publicată',
+  'run.dialog.loadFailed': 'Fluxul nu a putut fi încărcat',
+  'run.error.not_published': 'Fluxul nu este încă publicat: publică-l sau rulează ciorna.',
+  'run.error.flow_busy': 'Fluxul este ocupat cu altă rulare: încearcă din nou peste un moment.',
 };
 
 export default ro;

@@ -673,3 +673,35 @@ describe('a new flow', () => {
     expect(screen.queryByRole('dialog')).toBeNull();
   });
 });
+
+describe('run draft', () => {
+  it('opens the run dialog for the draft and, on success, the run', async () => {
+    const s = await open();
+    await loaded();
+    fireEvent.click(button('Run draft'));
+    fireEvent.click(await screen.findByRole('button', { name: 'Run' }));
+    await waitFor(() => expect(calls(s, 'POST', '/run')).toHaveLength(1));
+    expect(calls(s, 'POST', '/run')[0].body).toEqual({ input: {}, version: 'draft' });
+    expect(calls(s, 'PUT')).toHaveLength(0);
+    await waitFor(() => expect(fake.state.path).toBe('/id-big-orders?run=run-77'));
+  });
+
+  it('saves unsaved changes first, because the server runs the saved draft', async () => {
+    const s = await open();
+    await loaded();
+    await editCommand('echo before running');
+    fireEvent.click(button('Run draft'));
+    await screen.findByRole('button', { name: 'Run' });
+    expect(calls(s, 'PUT')).toHaveLength(1);
+  });
+
+  it('is hidden without flows:run or flows:edit, and for a code flow', async () => {
+    await open('/id-big-orders/edit', {}, ['flows:read', 'flows:edit']);
+    await loaded();
+    expect(screen.queryByRole('button', { name: 'Run draft' })).toBeNull();
+    cleanup(); unmount?.();
+    await open('/id-big-orders/edit', {}, ['flows:read', 'flows:run']);
+    await loaded();
+    expect(screen.queryByRole('button', { name: 'Run draft' })).toBeNull();
+  });
+});

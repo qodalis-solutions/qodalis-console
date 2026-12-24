@@ -228,6 +228,17 @@ const es = {
   'import.error.code_flow': '«{name}» viene de una fuente y no se puede reemplazar',
   'import.error.invalid_yaml': 'El texto tiene problemas, se muestran en el editor',
   'import.readFailed': 'No se pudo leer el archivo',
+  'action.edit': 'Editar',
+  'builder.runDraft': 'Ejecutar borrador',
+  'run.dialog.title': 'Ejecutar {name}',
+  'run.dialog.input': 'Entrada',
+  'run.dialog.inputHint': 'JSON que el primer paso lee como trigger.input',
+  'run.dialog.eventHint': 'Este flujo empieza con el evento {event}. La entrada sustituye a los datos del evento (trigger.data).',
+  'run.dialog.useSample': 'Usar el ejemplo',
+  'run.dialog.draft': 'Ejecutar el borrador en lugar de la versión publicada',
+  'run.dialog.loadFailed': 'No se pudo cargar el flujo',
+  'run.error.not_published': 'El flujo aún no está publicado: publícalo o ejecuta el borrador.',
+  'run.error.flow_busy': 'El flujo está ocupado con otra ejecución: inténtalo de nuevo en un momento.',
 };
 
 export default es;
