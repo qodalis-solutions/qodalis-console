@@ -109,6 +109,15 @@ describe('jobForm in the editor', () => {
     expect(calls('POST', '')[0].body.definition).toMatchObject({ name: 'nightly', interval: '30s', run: { type: 'command', commands: ['echo hi'] } });
   });
 
+  it('the schedule\'s time zone is chosen from a list, not typed', async () => {
+    await open('/new');
+    await screen.findByLabelText('Name');
+    await chooseOption('When it runs', /cron|Schedule/i);
+    expect(screen.getByLabelText('Time zone').textContent).toContain('UTC (default)');
+    await chooseOption('Time zone', /^Europe\/Bucharest \(UTC\+[23]\)$/);
+    expect(screen.getByLabelText('Time zone').textContent).toMatch(/Europe\/Bucharest/);
+  });
+
   it('the flow kind lists the server\'s flows and is hidden without the flows plugin', async () => {
     await open('/new');
     await screen.findByLabelText('Name');

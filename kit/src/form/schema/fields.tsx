@@ -2,6 +2,7 @@ import { useEffect, useRef, useState } from 'react';
 import DropdownMenu from '../../components/DropdownMenu';
 import { PermissionSelect } from '../../components/PermissionSelect';
 import { Select } from '../../components/Select';
+import { TimeZoneSelect } from '../../components/TimeZoneSelect';
 import { useApi } from '../../extension/defineExtension';
 import { BUTTON_CLASS, INPUT_CLASS } from '../styles';
 import { useKitLocale, useKitText } from '../../i18n/text';
@@ -48,6 +49,7 @@ export function Control(props: ControlProps) {
     case 'json': return <JsonControl {...props} />;
     case 'event-type': return <EventTypeControl {...props} />;
     case 'permission': return <PermissionControl {...props} />;
+    case 'time-zone': return <TimeZoneControl {...props} />;
     default: return <TextControl {...props} />;
   }
 }
@@ -173,6 +175,23 @@ function EnumControl(p: ControlProps) {
 function PermissionControl(p: ControlProps) {
   return (
     <PermissionSelect
+      id={p.id}
+      name={p.name}
+      size="md"
+      width="full"
+      value={asText(p.value) || null}
+      disabled={p.disabled}
+      required={p.required}
+      invalid={p.invalid}
+      aria-describedby={p.describedBy}
+      onChange={v => p.onChange(v === '' ? undefined : v)}
+    />
+  );
+}
+
+function TimeZoneControl(p: ControlProps) {
+  return (
+    <TimeZoneSelect
       id={p.id}
       name={p.name}
       size="md"

@@ -161,12 +161,20 @@ describe('SchemaForm: one control per field kind', () => {
     expect(screen.getByLabelText('Wait').getAttribute('title')).toMatch(/ms, s, m, h or d/);
   });
 
-  it('command and time-zone are text inputs', async () => {
+  it('command is a text input and time-zone a searchable zone select', async () => {
     await mount(object({ command: { type: 'string', format: 'command', title: 'Command' }, tz: { type: 'string', format: 'time-zone', title: 'Zone' } }));
     type(screen.getByLabelText('Command'), 'echo hi');
-    type(screen.getByLabelText('Zone'), 'Europe/Berlin');
-    expect(value()).toEqual({ command: 'echo hi', tz: 'Europe/Berlin' });
     expect(screen.getByLabelText('Command').className).toContain('font-mono');
+    expect(screen.getByLabelText('Zone').textContent).toContain('UTC (default)');
+    await chooseOption('Zone', /^Europe\/Berlin \(UTC\+[12]\)$/);
+    expect(value()).toEqual({ command: 'echo hi', tz: 'Europe/Berlin' });
+    expect(screen.getByLabelText('Zone').textContent).toMatch(/Europe\/Berlin \(UTC\+[12]\)/);
+  });
+
+  it('a time zone the list lacks stays as it is', async () => {
+    await mount(object({ tz: { type: 'string', format: 'time-zone', title: 'Zone' } }), { initial: { tz: 'Asia/Calcutta_Old' } });
+    expect(screen.getByLabelText('Zone').textContent).toContain('Asia/Calcutta_Old');
+    expect(value()).toEqual({ tz: 'Asia/Calcutta_Old' });
   });
 
   it('a permission field is the kit permission select', async () => {
