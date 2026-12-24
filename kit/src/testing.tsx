@@ -315,7 +315,7 @@ export function PlainCodeEditor(props: CodeEditorProps) {
 
 /**
  * A stand-in for the kit's `SchemaCodeEditor` in tests of pages that use it: a text area with the editor's name, text and
- * read-only state; the language, errors and schema show as `data-*`.
+ * read-only state; the language, errors, schema and reveal position show as `data-*`.
  * `vi.mock('@qodalis/console-kit', async orig => ({ ...(await orig<typeof import('@qodalis/console-kit')>()), SchemaCodeEditor: PlainSchemaCodeEditor }))`
  */
 export function PlainSchemaCodeEditor(props: SchemaCodeEditorProps) {
@@ -328,6 +328,7 @@ export function PlainSchemaCodeEditor(props: SchemaCodeEditorProps) {
       data-language={props.language}
       data-errors={JSON.stringify(props.errors ?? [])}
       data-has-schema={props.schema ? 'true' : 'false'}
+      data-reveal={props.revealLine ? `${props.revealLine.line}:${props.revealLine.column}:${props.revealLine.key}` : undefined}
       onChange={e => props.onChange(e.target.value)}
     />
   );
