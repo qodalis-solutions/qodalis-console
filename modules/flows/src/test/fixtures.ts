@@ -1,6 +1,6 @@
 /* eslint-disable @typescript-eslint/no-explicit-any -- request bodies of the fake server are read loosely by the tests */
 import { json, type FakeServer } from '@qodalis/console-kit/testing';
-import type { FlowDefinition, FlowSource, FlowDetail, FlowListItem, FlowRun, FlowRunDetail, FlowRunStep, FlowVersionDetail, StepCatalogEntry } from '../types';
+import type { ActionDefinition, ActionDetail, FlowDefinition, FlowSource, FlowDetail, FlowListItem, FlowRun, FlowRunDetail, FlowRunStep, FlowVersionDetail, StepCatalogEntry } from '../types';
 import { CATALOG } from './catalog';
 
 /** A flow of the list; every field can be overridden. */
@@ -150,6 +150,16 @@ export interface Options {
   events?: { type: string; description?: string; sample?: unknown }[];
   /** `GET /api/v1/qcli/jobs` items (default: the jobs plugin is absent, 404); `q` searches id and name. */
   jobs?: { id: string; name: string; title?: string }[];
+  /** Custom actions (spec 7a): `GET/POST /actions`, `GET/PUT/DELETE /actions/{idOrName}`, `POST /actions/{id}/test`, `POST /actions/validate`. */
+  actions?: ActionDetail[];
+  /** `DELETE /actions/{id}` answers 409 `in_use` naming these flows (by action name) unless `?force=true`. */
+  actionUsedBy?: Record<string, string[]>;
+  /** `POST /actions/{id}/test` (default: completed with the input echoed). */
+  onActionTest?: (id: string, body: Record<string, any>) => Response;
+  /** `POST /actions/validate` (default: no issues). */
+  onActionValidate?: (definition: ActionDefinition) => Response;
+  /** `POST /actions` (default: created as revision 1, origin `ui`) and `PUT /actions/{id}` (default: next revision, 409 `conflict` unless `expectedRevision` is the current one). */
+  onActionCreate?: (definition: ActionDefinition) => Response | undefined;
   /** `GET /schema` (default: `{ type: 'object' }`). */
   schema?: Record<string, unknown>;
   /** `POST /yaml/check`: answers instead of `yamlResult` (and can wait; it gets the request's abort signal). */
@@ -161,6 +171,7 @@ export interface Options {
 /** An in-memory flows plugin (the routes the list uses); the calls it got are in `calls`. */
 export function flowsServer(options: Options = {}) {
   const flows = [...(options.flows ?? FLOWS)];
+  const actions = [...(options.actions ?? [])];
   const calls: Call[] = [];
   const server: FakeServer = (path, init) => {
     const method = (init?.method ?? 'GET').toUpperCase();
@@ -169,6 +180,43 @@ export function flowsServer(options: Options = {}) {
     const q = new URLSearchParams(query);
     calls.push({ method, path, body });
     const route = pathname.replace('/api/v1/qcli/flows', '');
+    const actionRoute = /^\/actions(?:\/([^/]+))?(?:\/(test))?$/.exec(route);
+    if (actionRoute) {
+      const idOrName = actionRoute[1] ? decodeURIComponent(actionRoute[1]) : undefined;
+      if (idOrName === 'validate' && method === 'POST') return options.onActionValidate ? options.onActionValidate(body?.definition) : json({ issues: [] });
+      const rowOf = (a: ActionDetail) => ({ id: a.id, name: a.name, title: a.definition.title, group: a.definition.group, kind: a.definition.run.type, origin: a.origin ?? 'ui', revision: a.revision, updatedAt: a.updatedAt });
+      if (!idOrName && method === 'GET') {
+        const text = (q.get('q') ?? '').toLowerCase();
+        const found = actions.filter(a => !text || a.name.includes(text) || (a.definition.title ?? '').toLowerCase().includes(text));
+        return json(pageOf(found.map(rowOf), q));
+      }
+      if (!idOrName && method === 'POST') {
+        const definition = body?.definition as ActionDefinition;
+        if (actions.some(a => a.name === definition.name)) return json({ error: 'name_taken', message: `An action named ${definition.name} exists` }, 409);
+        const custom = options.onActionCreate?.(definition);
+        if (custom) return custom;
+        const created: ActionDetail = { id: `act-${definition.name}`, name: definition.name, origin: 'ui', revision: 1, definition, updatedAt: '2026-12-25T10:00:00Z' };
+        actions.push(created);
+        return json(created, 201);
+      }
+      const found = actions.find(a => a.id === idOrName || a.name === idOrName);
+      if (!found) return json({ error: 'not_found', message: 'No such action' }, 404);
+      if (actionRoute[2] === 'test' && method === 'POST') return options.onActionTest ? options.onActionTest(found.id, body!) : json({ status: 'completed', output: { echoed: body?.input }, durationMs: 12 });
+      if (method === 'GET') return json(found);
+      if (method === 'PUT') {
+        if (found.origin === 'code') return json({ error: 'code_action', message: 'A code action cannot be changed' }, 409);
+        if (body?.expectedRevision !== found.revision) return json({ error: 'conflict', message: 'The action changed', revision: found.revision }, 409);
+        found.definition = body?.definition;
+        found.revision += 1;
+        return json(found);
+      }
+      if (method === 'DELETE') {
+        const users = options.actionUsedBy?.[found.name];
+        if (users && users.length > 0 && q.get('force') !== 'true') return json({ error: 'in_use', message: `Used by ${users.join(', ')}`, flows: users }, 409);
+        actions.splice(actions.indexOf(found), 1);
+        return new Response(null, { status: 204 });
+      }
+    }
     if (pathname === '/api/v1/qcli/permissions') return json([{ name: 'commands:execute', description: 'Run commands', group: 'Commands', surface: 'cli' }]);
     if (route === '/steps') return options.steps ?? json(options.catalog ?? CATALOG);
     if (route === '' && method === 'GET') {
