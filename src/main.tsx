@@ -7,7 +7,7 @@ import { I18nProvider } from './i18n';
 import './index.css';
 import { DEFAULT_THEME, applyConsoleTheme, fetchThemeDocument, resolveTheme } from './theme';
 import { applyBranding, resolveBranding } from './branding';
-import { consumeFragmentToken } from './api/signIn';
+import { consumeFragmentToken, guardRestoredPages } from './api/signIn';
 
 // Derived from vite's `base` so the router can't drift from the deploy path.
 const basename = import.meta.env.BASE_URL.replace(/\/+$/, '');
@@ -15,6 +15,7 @@ const basename = import.meta.env.BASE_URL.replace(/\/+$/, '');
 // Host handoff (`#token=…`): store the host's token and drop it from the URL before anything
 // else reads the location or renders.
 consumeFragmentToken();
+guardRestoredPages();
 
 // Defaults first, in the viewer's saved scheme (Device, Light or Dark: it wins over the server's
 // mode), then the server's color scheme and branding (admin plugin `Theme` and `Branding`

@@ -57,28 +57,195 @@ export async function fetchAuthMode(): Promise<AuthMode> {
   }
 }
 
+/** sessionStorage key of the "this Console is sending the person to sign in" nonce (`{ nonce, at }`, single use). */
+export const SIGNING_IN_MARKER = 'qcli-console-signing-in';
+/** The query parameter that brings the nonce back on the Console URL the sign-in returns to. */
+export const HANDOFF_PARAM = 'handoff';
+/** How long the nonce stays valid. */
+export const SIGNING_IN_MAX_AGE_MS = 10 * 60 * 1000;
+
+/** A fresh random nonce (128 bits, hex): put it in the return URL ({@link withHandoff}), store it on click ({@link markSigningIn}). */
+export function newHandoffNonce(): string {
+  const bytes = new Uint8Array(16);
+  crypto.getRandomValues(bytes);
+  return Array.from(bytes, b => b.toString(16).padStart(2, '0')).join('');
+}
+
+/** The Console URL (root-relative path or absolute) with `?handoff=<nonce>`: where the sign-in returns to. */
+export function withHandoff(url: string, nonce: string): string {
+  const absolute = !url.startsWith('/');
+  const parsed = new URL(url, window.location.origin);
+  parsed.searchParams.set(HANDOFF_PARAM, nonce);
+  return absolute ? parsed.toString() : `${parsed.pathname}${parsed.search}${parsed.hash}`;
+}
+
 /**
- * Host handoff: the host application opens `/qcli/admin/#token=<bearer token>`. A fragment never
- * reaches servers or their logs. Stores the token as the Console's admin token and removes it
- * from the address bar (and history) so it can't be copied or bookmarked. Other fragment
- * parameters are kept. Returns true when a token was taken.
+ * Called when the person clicks to sign in (an identity provider's button, the host's sign-in link) with the nonce
+ * that is in that link's return URL: the `#token=` that comes back with the same `?handoff=` is then expected and
+ * accepted without asking. Single use, valid 10 minutes; any Console load that does not bring a token clears it.
  */
-export function consumeFragmentToken(): boolean {
-  const hash = window.location.hash;
-  if (!hash || hash.length < 2) return false;
+export function markSigningIn(nonce: string): void {
+  try {
+    window.sessionStorage.setItem(SIGNING_IN_MARKER, JSON.stringify({ nonce, at: Date.now() }));
+  } catch {
+    // storage blocked: the person is asked to confirm when they come back
+  }
+}
 
-  const params = new URLSearchParams(hash.slice(1));
+/** Forgets a nonce that was stored (an abandoned or failed sign-in). */
+export function clearSigningIn(): void {
+  try {
+    window.sessionStorage.removeItem(SIGNING_IN_MARKER);
+  } catch {
+    // nothing stored
+  }
+}
+
+/** Reads and clears the stored nonce when it is fresh. */
+function takeSigningInNonce(): string | null {
+  try {
+    const raw = window.sessionStorage.getItem(SIGNING_IN_MARKER);
+    window.sessionStorage.removeItem(SIGNING_IN_MARKER);
+    if (!raw) return null;
+    const { nonce, at } = JSON.parse(raw) as { nonce?: unknown; at?: unknown };
+    const age = Date.now() - Number(at);
+    return typeof nonce === 'string' && nonce.length >= 16 && Number.isFinite(age) && age >= 0 && age <= SIGNING_IN_MAX_AGE_MS ? nonce : null;
+  } catch {
+    return null;
+  }
+}
+
+/**
+ * A page restored from the back/forward cache is not a sign-in coming back: a nonce stored before the person left
+ * (and came back without signing in) is forgotten. Call once at startup.
+ */
+export function guardRestoredPages(): void {
+  window.addEventListener('pageshow', event => {
+    if (event.persisted && !/(^#|&)token=/.test(window.location.hash)) clearSigningIn();
+  });
+}
+
+function originOf(url: string): string | null {
+  try {
+    return new URL(url, window.location.href).origin;
+  } catch {
+    return null;
+  }
+}
+
+/** A token that arrived in the address without the Console having sent the person to sign in: not stored until confirmed. */
+export interface PendingHandoff {
+  /** Tells one waiting token from the next (the confirmation page is keyed by it, not by the token). */
+  id: number;
+  token: string;
+  /** `document.referrer` of a full page load that brought the token (empty on a hash change or when the browser sent none). */
+  referrer: string;
+}
+
+let handoffIds = 0;
+
+let pending: PendingHandoff | null = null;
+const pendingListeners = new Set<() => void>();
+
+function setPending(next: PendingHandoff | null): void {
+  pending = next;
+  pendingListeners.forEach(listener => listener());
+}
+
+/** The token waiting for the person's confirmation, if any. */
+export function getPendingHandoff(): PendingHandoff | null {
+  return pending;
+}
+
+/** Calls `listener` when a token starts or stops waiting for confirmation. Returns the unsubscribe. */
+export function onPendingHandoff(listener: () => void): () => void {
+  pendingListeners.add(listener);
+  return () => void pendingListeners.delete(listener);
+}
+
+/** The person confirmed: the token is stored as the Console's session. */
+export function acceptPendingHandoff(): void {
+  if (!pending) return;
+  const { token } = pending;
+  setPending(null);
+  setToken(token);
+}
+
+/** The person declined (or the token was no good): it is forgotten. */
+export function dropPendingHandoff(): void {
+  if (pending) setPending(null);
+}
+
+/**
+ * The server-provided sign-in page's origin is a trusted source of a token (a host application that sends its users
+ * to the Console from its own sign-in): accepts a waiting token whose referrer is of that origin. True when it did.
+ */
+export function acceptPendingHandoffFrom(signInUrl: string | null): boolean {
+  if (!pending || !pending.referrer || !signInUrl) return false;
+  const referrer = originOf(pending.referrer);
+  const trusted = originOf(signInUrl);
+  if (!referrer || !trusted || referrer !== trusted) return false;
+  acceptPendingHandoff();
+  return true;
+}
+
+/**
+ * Host handoff: a link `/qcli/admin/#token=<bearer token>` (the host application opens it, or this Console's own
+ * sign-in comes back with it). A fragment never reaches servers or their logs, and it is always removed from the
+ * address bar (and history) so it can't be copied or bookmarked; other fragment parameters are kept. `?handoff=` is
+ * always removed too.
+ *
+ * Anyone can craft such a link with their own session token (login CSRF), so the token is stored silently only when
+ * it was expected:
+ * - the URL carries the same `?handoff=<nonce>` as the nonce this Console stored when the person clicked to sign in
+ *   ({@link markSigningIn}; single use, 10 minutes, cleared by any load that brings no token and by a failed sign-in); or
+ * - on a full page load only (`load`), the page that linked here is the Console's own origin.
+ * Otherwise it waits in memory ({@link getPendingHandoff}) for the person's confirmation, or, for a full page load,
+ * for {@link acceptPendingHandoffFrom} (a referrer of the host's sign-in origin). A hash change never trusts the
+ * referrer. Returns true when a token was stored.
+ */
+export function consumeFragmentToken(load = true): boolean {
+  const { pathname, hash } = window.location;
+  const query = new URLSearchParams(window.location.search);
+  const claimed = query.get(HANDOFF_PARAM);
+  const failed = query.has('identityError');
+
+  const params = new URLSearchParams(hash.length >= 2 ? hash.slice(1) : '');
+  const hasToken = params.has('token');
+  if (!hasToken) {
+    // A load without a token is not a sign-in coming back; a hash change (another fragment) says nothing
+    if (load) clearSigningIn();
+    if (claimed !== null) replaceUrl(pathname, withoutParam(query, HANDOFF_PARAM), hash);
+    return false;
+  }
+
   const token = params.get('token');
-  if (!params.has('token')) return false;
-
   params.delete('token');
   const rest = params.toString();
-  const { pathname, search } = window.location;
-  window.history.replaceState(window.history.state, '', `${pathname}${search}${rest ? `#${rest}` : ''}`);
+  replaceUrl(pathname, withoutParam(query, HANDOFF_PARAM), rest ? `#${rest}` : '');
 
+  const nonce = takeSigningInNonce();
   if (!token) return false;
-  setToken(token);
-  return true;
+
+  const referrer = load ? document.referrer : '';
+  const expected = !failed && claimed !== null && nonce !== null && claimed === nonce;
+  if (expected || (referrer !== '' && originOf(referrer) === window.location.origin)) {
+    setToken(token);
+    return true;
+  }
+  setPending({ id: ++handoffIds, token, referrer });
+  return false;
+}
+
+function withoutParam(query: URLSearchParams, name: string): string {
+  const copy = new URLSearchParams(query);
+  copy.delete(name);
+  const text = copy.toString();
+  return text ? `?${text}` : '';
+}
+
+function replaceUrl(pathname: string, search: string, hash: string): void {
+  window.history.replaceState(window.history.state, '', `${pathname}${search}${hash}`);
 }
 
 /** The page the user is on, without its fragment: where the host's sign-in sends the user back. */
@@ -108,7 +275,7 @@ export function signInHref(signInUrl: string, returnTo: string = currentConsoleU
 const fragmentListeners = new Set<() => void>();
 
 function onHashChange(): void {
-  if (consumeFragmentToken()) fragmentListeners.forEach(listener => listener());
+  if (consumeFragmentToken(false)) fragmentListeners.forEach(listener => listener());
 }
 
 /**

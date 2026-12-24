@@ -6,7 +6,7 @@ import { useLocation } from 'react-router';
 import App from './App';
 import { I18nProvider } from './i18n';
 import { getToken, navigation, setToken } from './api/client';
-import { consumeFragmentToken } from './api/signIn';
+import { consumeFragmentToken, dropPendingHandoff, markSigningIn, newHandoffNonce } from './api/signIn';
 import { FakeWebSocket, installFakeServer, json, stubScreenWidth } from './test/fakes';
 import { DEFAULT_THEME, applyConsoleTheme, resetThemeChoiceForTests } from './theme';
 
@@ -29,9 +29,10 @@ function renderApp(path = '/') {
   );
 }
 
+const loadExtensionStub = vi.hoisted(() => ({ current: null as null | (() => Promise<unknown>) }));
 vi.mock('./pages/extension/loadExtension', async original => ({
   ...(await original<typeof import('./pages/extension/loadExtension')>()),
-  loadExtension: async () => ({ mount: () => {} }),
+  loadExtension: () => (loadExtensionStub.current ? loadExtensionStub.current() : Promise.resolve({ mount: () => {} })),
 }));
 
 const sidebar = () => screen.getByRole('navigation');
@@ -44,12 +45,23 @@ beforeEach(() => {
 });
 
 afterEach(() => {
+  dropPendingHandoff();
+  sessionStorage.clear();
+  loadExtensionStub.current = null;
   cleanup();
   vi.unstubAllGlobals();
   vi.restoreAllMocks();
 });
 
 describe('sign-in mode', () => {
+  it('a failed provider sign-in landing on the Console root reaches the sign-in page with its error', async () => {
+    installFakeServer({ mode: json({ mode: 'password' }) });
+    window.history.replaceState(null, '', '/qcli/admin/?identityError=sign_up_disabled&provider=github');
+    renderApp('/?identityError=sign_up_disabled&provider=github');
+    await screen.findByPlaceholderText('root');
+    expect(screen.getByTestId('location').textContent).toContain('/login?identityError=sign_up_disabled');
+  });
+
   it('shows the password form when /auth/mode answers 404 (older server)', async () => {
     installFakeServer({ mode: new Response('Not Found', { status: 404 }) });
     renderApp('/login');
@@ -68,7 +80,14 @@ describe('sign-in mode', () => {
     renderApp('/login');
 
     const link = await screen.findByRole('link', { name: 'Sign in at https://app.example.com/sign-in' });
-    expect(link.getAttribute('href')).toBe(`https://app.example.com/sign-in?returnTo=${encodeURIComponent(`${window.location.origin}/qcli/admin/`)}`);
+    const returnTo = new URL(link.getAttribute('href')!).searchParams.get('returnTo')!;
+    const back = new URL(returnTo);
+    expect(`${back.origin}${back.pathname}`).toBe(`${window.location.origin}/qcli/admin/`);
+    expect(back.searchParams.get('handoff')).toMatch(/^[0-9a-f]{32}$/);
+    // Clicking stores that nonce (the browser would follow the link: stopped here)
+    link.addEventListener('click', e => e.preventDefault());
+    fireEvent.click(link);
+    expect(JSON.parse(sessionStorage.getItem('qcli-console-signing-in')!).nonce).toBe(back.searchParams.get('handoff'));
     expect(screen.getByRole('button', { name: 'Retry' })).toBeTruthy();
     expect(screen.queryByPlaceholderText('root')).toBeNull();
     expect(document.querySelector('input[type="password"]')).toBeNull();
@@ -119,8 +138,10 @@ describe('sign-in mode', () => {
 describe('host handoff (#token=)', () => {
   it('signs in with the host token from the fragment and removes it from the URL', async () => {
     const server = installFakeServer({ mode: json({ mode: 'external', signInUrl: '/sign-in' }), validToken: 'host.jwt' });
-    window.history.replaceState(null, '', '/qcli/admin/#token=host.jwt');
+    const nonce = newHandoffNonce();
+    window.history.replaceState(null, '', `/qcli/admin/?handoff=${nonce}#token=host.jwt`);
 
+    markSigningIn(nonce); // the Console sent the person to the host's sign-in
     consumeFragmentToken(); // main.tsx, before the first render
     expect(window.location.hash).toBe('');
     expect(getToken()).toBe('host.jwt');
@@ -138,9 +159,11 @@ describe('host handoff into the open page', () => {
     installFakeServer({ mode: json({ mode: 'external', signInUrl: '/sign-in' }), validToken: 'host.jwt' });
     renderApp('/login');
     await screen.findByRole('link', { name: 'Sign in at /sign-in' });
+    const nonce = newHandoffNonce();
+    markSigningIn(nonce);
 
     act(() => {
-      window.history.replaceState(null, '', '/qcli/admin/login#token=host.jwt');
+      window.history.replaceState(null, '', `/qcli/admin/login?handoff=${nonce}#token=host.jwt`);
       window.dispatchEvent(new HashChangeEvent('hashchange'));
     });
     expect(await screen.findByText('alice')).toBeTruthy();
@@ -168,6 +191,19 @@ describe('401 while signed in', () => {
     renderApp('/login');
     expect(await screen.findByRole('link', { name: 'Sign in at /sign-in' })).toBeTruthy();
     expect(document.querySelector('input[type="password"]')).toBeNull();
+  });
+});
+
+describe('a failed provider link while signed in', () => {
+  it('on another Console page: shown once as a notice, the address cleaned, nothing of the address said as the provider', async () => {
+    installFakeServer();
+    setToken('good-token');
+    renderApp(`/logs?keep=1&identityError=already_linked&provider=${encodeURIComponent('Acme IT. Call +1-555-0100')}`);
+    const alert = await screen.findByRole('alert');
+    expect(alert.textContent).toContain('already linked to another user');
+    expect(alert.textContent).not.toContain('Acme');
+    await waitFor(() => expect(screen.getByTestId('location').textContent).toBe('/logs?keep=1'));
+    expect(screen.getAllByRole('alert')).toHaveLength(1);
   });
 });
 
@@ -557,5 +593,184 @@ describe('loading the app and its pages', () => {
     setToken('good-token');
     renderApp('/commands');
     expect(await screen.findByText('Echoes text')).toBeTruthy();
+  });
+});
+
+describe('extension pages in the shell', () => {
+  it('a page that cleans its own query (navigate with replace) stays mounted', async () => {
+    installFakeServer({
+      routes: { '/api/v1/qcli/console/extensions': { extensions: [{ id: 'kanban', title: 'Kanban board', entry: '/k.js' }] } },
+    });
+    setToken('good-token');
+    let mounts = 0;
+    let cleanups = 0;
+    loadExtensionStub.current = async () => ({
+      mount(element: HTMLElement, context: { navigate: (to: string, options?: { replace?: boolean }) => void }) {
+        mounts++;
+        element.innerHTML = '<button>clean</button>';
+        element.querySelector('button')!.addEventListener('click', () => context.navigate('/', { replace: true }));
+        return () => { cleanups++; };
+      },
+    });
+    renderApp('/x/kanban?identity=confirm&code=abc');
+    fireEvent.click(await screen.findByRole('button', { name: 'clean' }));
+    await waitFor(() => expect(screen.getByTestId('location').textContent).toBe('/x/kanban/'));
+    await new Promise(resolve => setTimeout(resolve, 100));
+    expect({ mounts, cleanups }).toEqual({ mounts: 1, cleanups: 0 });
+  });
+});
+
+/** A fake server that also knows `other-token` (account `mallory`) besides the signed-in `good-token` (alice). */
+function installServerWithOther(me: Record<string, unknown> = {}) {
+  const server = installFakeServer({ mode: json({ mode: 'password' }) });
+  const base = vi.mocked(fetch).getMockImplementation()!;
+  vi.stubGlobal('fetch', vi.fn(async (input: RequestInfo | URL, init: RequestInit = {}) => {
+    const auth = (init.headers as Record<string, string> | undefined)?.Authorization;
+    if (String(input) === '/api/v1/qcli/auth/me' && auth === 'Bearer other-token') {
+      return json({ username: 'mallory', authenticatedAt: '', ...me });
+    }
+    return base(input, init);
+  }));
+  return server;
+}
+
+describe('a #token= link the Console did not ask for', () => {
+  const open = () => {
+    window.history.replaceState(null, '', '/qcli/admin/#token=other-token&keep=1');
+    consumeFragmentToken();
+  };
+
+  it('asks first, stores nothing, and has cleaned the address; Continue signs in as that account', async () => {
+    installServerWithOther();
+    open();
+    expect(window.location.hash).toBe('#keep=1');
+    expect(getToken()).toBeNull();
+
+    renderApp('/');
+    expect(await screen.findByText('Sign in from a link?')).toBeTruthy();
+    expect(screen.getByText('This link wants to sign you in as mallory. Only continue if you just asked to open the Console.')).toBeTruthy();
+    expect(screen.queryByText(/You are signed in as/)).toBeNull();
+    expect(getToken()).toBeNull();
+    expect(screen.queryByRole('navigation')).toBeNull();
+
+    fireEvent.click(screen.getByRole('button', { name: 'Continue as mallory' }));
+    await waitFor(() => expect(getToken()).toBe('other-token'));
+    await waitFor(() => expect(screen.queryByText('Sign in from a link?')).toBeNull());
+  });
+
+  it('a nonce stored by an earlier sign-in does not let a crafted link (no handoff in it) in silently', async () => {
+    installServerWithOther();
+    markSigningIn(newHandoffNonce()); // started in this tab, abandoned
+    open();
+    renderApp('/');
+    expect(await screen.findByText('Sign in from a link?')).toBeTruthy();
+    expect(getToken()).toBeNull();
+  });
+
+  it('Cancel forgets the token and goes on without it', async () => {
+    installServerWithOther();
+    open();
+    renderApp('/');
+    fireEvent.click(await screen.findByRole('button', { name: 'Cancel' }));
+    await waitFor(() => expect(screen.queryByText('Sign in from a link?')).toBeNull());
+    expect(getToken()).toBeNull();
+    expect(await screen.findByPlaceholderText('root')).toBeTruthy();
+  });
+
+  it('with a session already: says who it is, and Cancel keeps that session', async () => {
+    installServerWithOther();
+    setToken('good-token');
+    open();
+    renderApp('/');
+    expect(await screen.findByText('You are signed in as alice. Switch to mallory?')).toBeTruthy();
+    expect(getToken()).toBe('good-token');
+
+    fireEvent.click(screen.getByRole('button', { name: 'Cancel' }));
+    await waitFor(() => expect(screen.queryByText('Sign in from a link?')).toBeNull());
+    expect(getToken()).toBe('good-token');
+    expect(await screen.findByText('alice')).toBeTruthy();
+  });
+
+  it('with a session already, Continue switches to the other account', async () => {
+    installServerWithOther();
+    setToken('good-token');
+    open();
+    renderApp('/');
+    fireEvent.click(await screen.findByRole('button', { name: 'Continue as mallory' }));
+    await waitFor(() => expect(getToken()).toBe('other-token'));
+  });
+
+  it('a token the server does not accept shows nothing and is not stored', async () => {
+    installFakeServer({ mode: json({ mode: 'password' }) });
+    open(); // `other-token` is unknown to this server: /auth/me answers 401
+    renderApp('/');
+    expect(await screen.findByPlaceholderText('root')).toBeTruthy();
+    expect(screen.queryByText('Sign in from a link?')).toBeNull();
+    expect(getToken()).toBeNull();
+  });
+
+  it('a referrer of the host\'s sign-in origin (external mode) signs in without asking', async () => {
+    installFakeServer({ mode: json({ mode: 'external', signInUrl: 'https://app.example.com/sign-in' }), validToken: 'other-token' });
+    Object.defineProperty(document, 'referrer', { value: 'https://app.example.com/portal', configurable: true });
+    try {
+      open();
+      renderApp('/');
+      expect(await screen.findByText('alice')).toBeTruthy();
+      expect(screen.queryByText('Sign in from a link?')).toBeNull();
+      expect(getToken()).toBe('other-token');
+    } finally {
+      Object.defineProperty(document, 'referrer', { value: '', configurable: true });
+    }
+  });
+});
+
+describe('an account without access to this server', () => {
+  const me = (extra: Record<string, unknown>) => ({ '/api/v1/qcli/auth/me': { username: 'alice', authenticatedAt: '', ...extra } });
+
+  it('"serverAccess": false shows the message with the name and Sign out instead of the shell', async () => {
+    const server = installFakeServer({ routes: me({ serverAccess: false }) });
+    setToken('good-token');
+    renderApp('/');
+    expect(await screen.findByText("This account cannot use this server's Console.")).toBeTruthy();
+    expect(screen.getByText('Signed in as alice.')).toBeTruthy();
+    expect(screen.getByRole('button', { name: 'Sign out' })).toBeTruthy();
+    expect(screen.queryByRole('navigation')).toBeNull();
+    expect(screen.queryByRole('link')).toBeNull();
+    // No pages, no terminal, no sockets
+    expect(server.requests).not.toContain('/api/v1/qcli/status');
+    expect(FakeWebSocket.instances.length).toBe(0);
+  });
+
+  it('after a password sign-in the shell never renders for such an account (no page or socket requests)', async () => {
+    const server = installFakeServer({
+      routes: me({ serverAccess: false }),
+      login: () => json({ token: 'good-token', expiresIn: 3600, username: 'alice' }),
+    });
+    renderApp('/login');
+    fireEvent.change(await screen.findByPlaceholderText('root'), { target: { value: 'alice' } });
+    fireEvent.change(document.querySelector('input[type="password"]')!, { target: { value: 'pw' } });
+    fireEvent.click(screen.getByRole('button', { name: 'Sign in' }));
+    expect(await screen.findByText("This account cannot use this server's Console.")).toBeTruthy();
+    expect(screen.queryByRole('navigation')).toBeNull();
+    expect(server.requests).not.toContain('/api/v1/qcli/status');
+    expect(server.requests).not.toContain('/api/v1/qcli/console/extensions');
+    expect(FakeWebSocket.instances.length).toBe(0);
+  });
+
+  it('Sign out ends the session', async () => {
+    installFakeServer({ routes: me({ serverAccess: false }) });
+    setToken('good-token');
+    vi.spyOn(console, 'error').mockImplementation(() => {});
+    renderApp('/commands');
+    fireEvent.click(await screen.findByRole('button', { name: 'Sign out' }));
+    await waitFor(() => expect(getToken()).toBeNull());
+  });
+
+  it.each([[true], [undefined]])('"serverAccess": %s is the Console as before', async access => {
+    installFakeServer({ routes: me(access === undefined ? {} : { serverAccess: access }) });
+    setToken('good-token');
+    renderApp('/');
+    expect(await screen.findByRole('navigation')).toBeTruthy();
+    expect(screen.queryByText("This account cannot use this server's Console.")).toBeNull();
   });
 });

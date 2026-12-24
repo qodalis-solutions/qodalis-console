@@ -1,12 +1,23 @@
 // @vitest-environment jsdom
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { consumeFragmentToken, fetchAuthMode, isSafeSignInUrl, onFragmentToken, PASSWORD_MODE, signInHref, signInLabel } from './signIn';
+import {
+  acceptPendingHandoff, acceptPendingHandoffFrom, consumeFragmentToken, dropPendingHandoff, fetchAuthMode, getPendingHandoff, isSafeSignInUrl,
+  clearSigningIn, guardRestoredPages, markSigningIn, newHandoffNonce, onFragmentToken, PASSWORD_MODE, signInHref, signInLabel, SIGNING_IN_MARKER,
+  SIGNING_IN_MAX_AGE_MS, withHandoff,
+} from './signIn';
 import { apiFetch, getToken, LOGIN_URL, navigation, setToken } from './client';
 
 const json = (body: unknown, status = 200) =>
   new Response(JSON.stringify(body), { status, headers: { 'Content-Type': 'application/json' } });
 
+function referrer(value: string): void {
+  Object.defineProperty(document, 'referrer', { value, configurable: true });
+}
+
 beforeEach(() => {
+  sessionStorage.clear();
+  referrer('');
+  dropPendingHandoff();
   localStorage.clear();
   window.history.replaceState(null, '', '/qcli/admin/');
 });
@@ -16,9 +27,30 @@ afterEach(() => {
   vi.restoreAllMocks();
 });
 
+/** The Console's click on "sign in": stores a nonce and returns the URL the sign-in comes back to with `fragment`. */
+function signedInUrl(fragment: string, { nonce = newHandoffNonce(), stored = nonce, extra = '' } = {}): string {
+  markSigningIn(stored);
+  return `/qcli/admin/?tab=1&handoff=${nonce}${extra}${fragment}`;
+}
+
+describe('the nonce', () => {
+  it('is 128 random bits of hex, different every time', () => {
+    const a = newHandoffNonce();
+    expect(a).toMatch(/^[0-9a-f]{32}$/);
+    expect(newHandoffNonce()).not.toBe(a);
+  });
+
+  it('is added to the Console URL the sign-in returns to (relative or absolute), keeping the rest', () => {
+    expect(withHandoff('/qcli/admin/x/users?tab=groups#a', 'n1')).toBe('/qcli/admin/x/users?tab=groups&handoff=n1#a');
+    expect(withHandoff('/qcli/admin/', 'n1')).toBe('/qcli/admin/?handoff=n1');
+    expect(withHandoff('https://c.example/qcli/admin/?x=1', 'n1')).toBe('https://c.example/qcli/admin/?x=1&handoff=n1');
+    expect(withHandoff('/qcli/admin/?handoff=old', 'n2')).toBe('/qcli/admin/?handoff=n2');
+  });
+});
+
 describe('consumeFragmentToken (host handoff)', () => {
-  it('stores the token and removes it from the URL', () => {
-    window.history.replaceState(null, '', '/qcli/admin/?tab=1#token=host.jwt.value');
+  it('stores the token and removes it (and handoff) from the URL', () => {
+    window.history.replaceState(null, '', signedInUrl('#token=host.jwt.value'));
     const replace = vi.spyOn(window.history, 'replaceState');
 
     expect(consumeFragmentToken()).toBe(true);
@@ -32,7 +64,7 @@ describe('consumeFragmentToken (host handoff)', () => {
   });
 
   it('decodes an encoded token and keeps other fragment parameters', () => {
-    window.history.replaceState(null, '', '/qcli/admin/#token=a%2Bb%3Dc&view=jobs');
+    window.history.replaceState(null, '', signedInUrl('#token=a%2Bb%3Dc&view=jobs'));
     expect(consumeFragmentToken()).toBe(true);
     expect(getToken()).toBe('a+b=c');
     expect(window.location.hash).toBe('#view=jobs');
@@ -40,24 +72,196 @@ describe('consumeFragmentToken (host handoff)', () => {
 
   it('replaces a stored token', () => {
     setToken('old');
-    window.history.replaceState(null, '', '/qcli/admin/#token=new');
+    window.history.replaceState(null, '', signedInUrl('#token=new'));
     consumeFragmentToken();
     expect(getToken()).toBe('new');
   });
 
-  it('does nothing without a token in the fragment', () => {
+  it('does nothing without a token in the fragment (and forgets the nonce on a load)', () => {
     setToken('kept');
-    window.history.replaceState(null, '', '/qcli/admin/#section');
+    window.history.replaceState(null, '', signedInUrl('#section'));
     expect(consumeFragmentToken()).toBe(false);
     expect(getToken()).toBe('kept');
     expect(window.location.hash).toBe('#section');
+    expect(window.location.search).toBe('?tab=1');
+    expect(sessionStorage.getItem(SIGNING_IN_MARKER)).toBeNull();
   });
 
   it('drops an empty token parameter without storing it', () => {
-    window.history.replaceState(null, '', '/qcli/admin/#token=');
+    window.history.replaceState(null, '', signedInUrl('#token='));
     expect(consumeFragmentToken()).toBe(false);
     expect(getToken()).toBeNull();
+    expect(getPendingHandoff()).toBeNull();
     expect(window.location.hash).toBe('');
+  });
+});
+
+describe('a token in a link nobody asked for (login CSRF)', () => {
+  const crafted = (hash = '#token=attacker.jwt&view=jobs', query = '?tab=1') => window.history.replaceState(null, '', `/qcli/admin/${query}${hash}`);
+  const cleaned = () => {
+    expect(window.location.hash).toBe('#view=jobs');
+    expect(window.location.href).not.toContain('attacker.jwt');
+    expect(window.location.search).not.toContain('handoff');
+  };
+
+  it('the same nonce in the returning URL makes it silent, once', () => {
+    window.history.replaceState(null, '', signedInUrl('#token=attacker.jwt&view=jobs'));
+    expect(consumeFragmentToken()).toBe(true);
+    expect(getToken()).toBe('attacker.jwt');
+    expect(getPendingHandoff()).toBeNull();
+    cleaned();
+    // Single use: the same URL again is not expected
+    expect(sessionStorage.getItem(SIGNING_IN_MARKER)).toBeNull();
+    window.history.replaceState(null, '', '/qcli/admin/?handoff=' + 'a'.repeat(32) + '#token=second.jwt&view=jobs');
+    expect(consumeFragmentToken()).toBe(false);
+    expect(getToken()).toBe('attacker.jwt');
+    expect(getPendingHandoff()?.token).toBe('second.jwt');
+  });
+
+  it('a stored nonce does not make a link without it silent (an attacker page in the same tab)', () => {
+    markSigningIn(newHandoffNonce());
+    crafted();
+    expect(consumeFragmentToken()).toBe(false);
+    expect(getToken()).toBeNull();
+    expect(getPendingHandoff()?.token).toBe('attacker.jwt');
+    cleaned();
+    expect(sessionStorage.getItem(SIGNING_IN_MARKER)).toBeNull();
+  });
+
+  it('another nonce (a guess or an old one) does not count', () => {
+    window.history.replaceState(null, '', signedInUrl('#token=attacker.jwt&view=jobs', { nonce: 'b'.repeat(32), stored: 'a'.repeat(32) }));
+    expect(consumeFragmentToken()).toBe(false);
+    expect(getToken()).toBeNull();
+    expect(getPendingHandoff()?.token).toBe('attacker.jwt');
+    cleaned();
+  });
+
+  it('the nonce in the address without one stored does not count', () => {
+    crafted('#token=attacker.jwt&view=jobs', '?handoff=' + 'a'.repeat(32));
+    expect(consumeFragmentToken()).toBe(false);
+    expect(getToken()).toBeNull();
+    cleaned();
+  });
+
+  it('an expired nonce does not count, and is cleared', () => {
+    const nonce = newHandoffNonce();
+    sessionStorage.setItem(SIGNING_IN_MARKER, JSON.stringify({ nonce, at: Date.now() - SIGNING_IN_MAX_AGE_MS - 1000 }));
+    window.history.replaceState(null, '', `/qcli/admin/?handoff=${nonce}#token=attacker.jwt&view=jobs`);
+    expect(consumeFragmentToken()).toBe(false);
+    expect(getToken()).toBeNull();
+    expect(getPendingHandoff()?.token).toBe('attacker.jwt');
+    expect(sessionStorage.getItem(SIGNING_IN_MARKER)).toBeNull();
+  });
+
+  it('a garbled or future stored value does not count', () => {
+    const nonce = newHandoffNonce();
+    for (const value of ['soon', JSON.stringify({ nonce, at: Date.now() + 60_000 }), JSON.stringify({ nonce: 'short', at: Date.now() })]) {
+      sessionStorage.setItem(SIGNING_IN_MARKER, value);
+      window.history.replaceState(null, '', `/qcli/admin/?handoff=${nonce}#token=attacker.jwt`);
+      expect(consumeFragmentToken()).toBe(false);
+      expect(getToken()).toBeNull();
+      dropPendingHandoff();
+    }
+  });
+
+  it('a failed sign-in (identityError) never makes a token silent, and forgets the nonce', () => {
+    window.history.replaceState(null, '', signedInUrl('#token=attacker.jwt&view=jobs', { extra: '&identityError=access_denied' }));
+    expect(consumeFragmentToken()).toBe(false);
+    expect(getToken()).toBeNull();
+    expect(sessionStorage.getItem(SIGNING_IN_MARKER)).toBeNull();
+  });
+
+  it('a load that arrives without a token forgets the nonce', () => {
+    markSigningIn(newHandoffNonce());
+    window.history.replaceState(null, '', '/qcli/admin/login');
+    consumeFragmentToken();
+    expect(sessionStorage.getItem(SIGNING_IN_MARKER)).toBeNull();
+  });
+
+  it('a page restored from the back/forward cache forgets the nonce; a normal pageshow does not', () => {
+    guardRestoredPages();
+    markSigningIn(newHandoffNonce());
+    window.history.replaceState(null, '', '/qcli/admin/login');
+    window.dispatchEvent(new PageTransitionEvent('pageshow', { persisted: false }));
+    expect(sessionStorage.getItem(SIGNING_IN_MARKER)).not.toBeNull();
+    window.dispatchEvent(new PageTransitionEvent('pageshow', { persisted: true }));
+    expect(sessionStorage.getItem(SIGNING_IN_MARKER)).toBeNull();
+  });
+
+  it('clearSigningIn forgets it', () => {
+    markSigningIn(newHandoffNonce());
+    clearSigningIn();
+    expect(sessionStorage.getItem(SIGNING_IN_MARKER)).toBeNull();
+  });
+
+  it('a referrer of the Console\'s own origin is silent on a full page load', () => {
+    referrer(`${window.location.origin}/some/page?x=1`);
+    crafted();
+    expect(consumeFragmentToken()).toBe(true);
+    expect(getToken()).toBe('attacker.jwt');
+    cleaned();
+  });
+
+  it('a referrer of another origin waits for confirmation: nothing stored, the address cleaned', () => {
+    referrer('https://evil.example/login-me-in');
+    crafted();
+    expect(consumeFragmentToken()).toBe(false);
+    expect(getToken()).toBeNull();
+    expect(getPendingHandoff()).toMatchObject({ token: 'attacker.jwt', referrer: 'https://evil.example/login-me-in' });
+    cleaned();
+  });
+
+  it('no referrer waits for confirmation; Continue stores it, Cancel forgets it; each waiting token has its own id', () => {
+    crafted();
+    expect(consumeFragmentToken()).toBe(false);
+    expect(getToken()).toBeNull();
+    const first = getPendingHandoff()!;
+    expect(first.token).toBe('attacker.jwt');
+    acceptPendingHandoff();
+    expect(getToken()).toBe('attacker.jwt');
+    expect(getPendingHandoff()).toBeNull();
+
+    localStorage.clear();
+    crafted();
+    consumeFragmentToken();
+    expect(getPendingHandoff()!.id).not.toBe(first.id);
+    dropPendingHandoff();
+    expect(getToken()).toBeNull();
+    expect(getPendingHandoff()).toBeNull();
+  });
+
+  it('a referrer of the host\'s sign-in origin (external mode) is accepted once the mode is known', () => {
+    referrer('https://app.example.com/some/page');
+    crafted();
+    expect(consumeFragmentToken()).toBe(false);
+    expect(getPendingHandoff()).not.toBeNull();
+
+    expect(acceptPendingHandoffFrom('https://other.example.com/sign-in')).toBe(false);
+    expect(acceptPendingHandoffFrom(null)).toBe(false);
+    expect(getToken()).toBeNull();
+    expect(acceptPendingHandoffFrom('https://app.example.com/sign-in?x=1')).toBe(true);
+    expect(getToken()).toBe('attacker.jwt');
+    expect(getPendingHandoff()).toBeNull();
+  });
+
+  it('no referrer is never trusted by the sign-in origin', () => {
+    crafted();
+    consumeFragmentToken();
+    expect(acceptPendingHandoffFrom('https://app.example.com/sign-in')).toBe(false);
+    expect(getToken()).toBeNull();
+  });
+
+  it('a hash change never trusts the referrer (own origin or the sign-in origin)', () => {
+    referrer(`${window.location.origin}/`);
+    const listener = vi.fn();
+    const off = onFragmentToken(listener);
+    crafted();
+    window.dispatchEvent(new HashChangeEvent('hashchange'));
+    expect(listener).not.toHaveBeenCalled();
+    expect(getToken()).toBeNull();
+    expect(getPendingHandoff()).toMatchObject({ token: 'attacker.jwt', referrer: '' });
+    expect(acceptPendingHandoffFrom(window.location.origin + '/sign-in')).toBe(false);
+    off();
   });
 });
 
@@ -170,12 +374,15 @@ describe('onFragmentToken (handoff into the open page)', () => {
   it('stores the token, strips it and notifies every listener', () => {
     const a = vi.fn();
     const b = vi.fn();
+    const nonce = newHandoffNonce();
+    markSigningIn(nonce);
     const offA = onFragmentToken(a);
     const offB = onFragmentToken(b);
-    window.history.replaceState(null, '', '/qcli/admin/#token=fresh');
+    window.history.replaceState(null, '', `/qcli/admin/?handoff=${nonce}#token=fresh`);
     window.dispatchEvent(new HashChangeEvent('hashchange'));
     expect(getToken()).toBe('fresh');
     expect(window.location.hash).toBe('');
+    expect(window.location.search).toBe('');
     expect(a).toHaveBeenCalledTimes(1);
     expect(b).toHaveBeenCalledTimes(1);
 
