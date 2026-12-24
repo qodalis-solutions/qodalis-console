@@ -73,6 +73,8 @@ export { PermissionSelect, PermissionMultiSelect } from './components/Permission
 export { isPermissionName } from './components/permissionName';
 export type { PermissionSelectProps, PermissionMultiSelectProps } from './components/PermissionSelect';
 export { TimeZoneSelect } from './components/TimeZoneSelect';
+export { CreatableMultiSelect, CreatableSelect } from './components/CreatableSelect';
+export type { CreatableMultiSelectProps, CreatableSelectProps } from './components/CreatableSelect';
 export { ActorsPicker, GROUPS_PATH } from './components/ActorsPicker';
 export type { Actors } from './components/ActorsPicker';
 export type { TimeZoneSelectProps } from './components/TimeZoneSelect';
