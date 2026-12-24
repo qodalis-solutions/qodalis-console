@@ -26,3 +26,6 @@ export const MESSAGING_SEND = entry('messaging.send', 'messaging', 'Send a messa
 
 /** A step whose plugin is gone. */
 export const GONE_STEP = entry('legacy.thing', 'legacy', 'Legacy thing', ['out'], {}, { available: false, plugin: 'legacy' });
+
+/** The step of the flows plugin that starts a job: its `job` setting has the schema format `job` (a list of the server's jobs). */
+export const JOBS_TRIGGER = entry('jobs.trigger', 'action', 'Trigger a job', ['out'], { type: 'object', required: ['job'], properties: { job: { type: 'string', format: 'job', title: 'Job' } } }, { icon: '⏲', plugin: 'jobs' });

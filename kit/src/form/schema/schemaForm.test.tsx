@@ -7,6 +7,7 @@ import { chooseOption, fakeConsole, json, mountExtension, type FakeServer } from
 import { SubmitButton } from '../SubmitButton';
 import { custom } from '../rules';
 import { useForm } from '../useForm';
+import { registerSchemaChoices } from './choices';
 import { SchemaForm } from './SchemaForm';
 import { validateAgainstSchema, type JsonSchemaSubset } from './schema';
 
@@ -338,6 +339,34 @@ describe('with useForm', () => {
     expect(within(screen.getByRole('alert').parentElement!).getByRole('alert').textContent).toMatch(/ms, s, m, h or d/);
     type(screen.getByLabelText('Every'), '30s');
     expect(save.disabled).toBe(false);
+  });
+});
+
+describe('SchemaForm: choices a page registers for a format', () => {
+  const schema = object({ pick: { type: 'string', format: 'thing', title: 'Pick' } });
+  let off: (() => void) | undefined;
+  afterEach(() => off?.());
+
+  it('a registered format is a searchable list of the loader\u2019s choices; typed text is still accepted', async () => {
+    const asked: string[] = [];
+    off = registerSchemaChoices('thing', async ({ q }) => { asked.push(q); return [{ value: 'a1', label: 'Alpha', description: 'a1' }, { value: 'b2', label: 'Beta', description: 'b2' }]; });
+    await mount(schema);
+    expect(asked).toEqual(['']);
+    await chooseOption('Pick', 'Beta');
+    expect(value()).toEqual({ pick: 'b2' });
+    expect(screen.getByLabelText('Pick').textContent).toContain('Beta');
+  });
+
+  it('is plain text when the loader fails, and without a loader', async () => {
+    off = registerSchemaChoices('thing', async () => { throw new Error('no plugin'); });
+    await mount(schema);
+    await act(async () => {});
+    expect((screen.getByLabelText('Pick') as HTMLInputElement).tagName).toBe('INPUT');
+    off();
+    cleanup();
+    unmount?.();
+    await mount(schema);
+    expect((screen.getByLabelText('Pick') as HTMLInputElement).tagName).toBe('INPUT');
   });
 });
 

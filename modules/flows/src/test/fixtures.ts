@@ -148,6 +148,8 @@ export interface Options {
   onRun?: (id: string, body: Record<string, any>) => Response;
   /** `GET /api/v1/qcli/events/catalog` items (default: none). */
   events?: { type: string; description?: string; sample?: unknown }[];
+  /** `GET /api/v1/qcli/jobs` items (default: the jobs plugin is absent, 404); `q` searches id and name. */
+  jobs?: { id: string; name: string; title?: string }[];
   /** `GET /schema` (default: `{ type: 'object' }`). */
   schema?: Record<string, unknown>;
   /** `POST /yaml/check`: answers instead of `yamlResult` (and can wait; it gets the request's abort signal). */
@@ -194,6 +196,12 @@ export function flowsServer(options: Options = {}) {
     if (route === '/yaml' && method === 'POST') {
       if (body?.definition) return json({ yaml: yamlOf(body.name, body.title, body.definition) });
       return json({ yaml: `name: ${flows.find(f => f.id === body?.ids?.[0])?.name}\nsteps: []\n` });
+    }
+    if (pathname === '/api/v1/qcli/jobs') {
+      if (!options.jobs) return json({ error: 'not_found' }, 404);
+      const text = (q.get('q') ?? '').toLowerCase();
+      const items = options.jobs.filter(j => j.id.toLowerCase().includes(text) || j.name.toLowerCase().includes(text));
+      return json(pageOf(items, q));
     }
     if (pathname === '/api/v1/qcli/events/catalog') {
       const text = q.get('q') ?? '';

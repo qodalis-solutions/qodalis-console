@@ -6,6 +6,7 @@ import { TimeZoneSelect } from '../../components/TimeZoneSelect';
 import { useApi } from '../../extension/defineExtension';
 import { BUTTON_CLASS, INPUT_CLASS } from '../styles';
 import { useKitLocale, useKitText } from '../../i18n/text';
+import { schemaChoicesFor, type SchemaChoice } from './choices';
 import { jsonText, type FieldKind, type JsonSchemaSubset } from './schema';
 
 /** A value a template or expression field can refer to, offered in its "variables" menu. */
@@ -40,6 +41,7 @@ const placeholderOf = (prop: JsonSchemaSubset) => (prop.default === undefined ? 
 const asText = (v: unknown) => (typeof v === 'string' ? v : v === undefined || v === null ? '' : String(v));
 
 export function Control(props: ControlProps) {
+  if (props.kind === 'template' && schemaChoicesFor(props.prop.format)) return <ChoiceControl {...props} />;
   switch (props.kind) {
     case 'boolean': return <BooleanControl {...props} />;
     case 'enum': return <EnumControl {...props} />;
@@ -202,6 +204,67 @@ function TimeZoneControl(p: ControlProps) {
       invalid={p.invalid}
       aria-describedby={p.describedBy}
       onChange={v => p.onChange(v === '' ? undefined : v)}
+    />
+  );
+}
+
+/** A setting whose format the page registered a loader for (`registerSchemaChoices`): a searchable list, free text still allowed. */
+function ChoiceControl(p: ControlProps) {
+  const api = useApi();
+  const { t } = useKitText();
+  const load = schemaChoicesFor(p.prop.format);
+  const [choices, setChoices] = useState<readonly SchemaChoice[] | null | 'loading'>('loading');
+  const [known, setKnown] = useState<readonly SchemaChoice[]>([]);
+  const latest = useRef(0);
+  const current = asText(p.value);
+
+  const run = (q: string) => {
+    if (!load) return Promise.resolve([] as readonly SchemaChoice[]);
+    const mine = ++latest.current;
+    return load({ q, api }).then(found => {
+      if (mine === latest.current) {
+        setChoices(found);
+        setKnown(k => [...new Map([...k, ...found].map(c => [c.value, c])).values()]);
+      }
+      return found;
+    });
+  };
+
+  useEffect(() => {
+    let live = true;
+    run('').then(async found => {
+      // The current value's title, when its job is beyond the first page
+      if (live && current !== '' && !found.some(c => c.value === current)) await run(current).catch(() => undefined);
+    }).catch(() => live && setChoices(null));
+    return () => { live = false; };
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- once per field; the typed text is searched by `onSearch`
+  }, [api, load]);
+
+  if (choices === null) return <TextControl {...p} kind="template" />;
+  const list = choices === 'loading' ? [] : choices;
+  const byValue = new Map([...known, ...list].map(c => [c.value, c]));
+  const options = [...byValue.values()]
+    .filter(c => list.some(l => l.value === c.value) || c.value === current)
+    .map(c => ({ value: c.value, label: c.label, description: c.description, mono: true }));
+  return (
+    <Select
+      id={p.id}
+      name={p.name}
+      size="md"
+      width="full"
+      searchable
+      options={options}
+      value={current || null}
+      loading={choices === 'loading'}
+      disabled={p.disabled}
+      required={p.required}
+      invalid={p.invalid}
+      aria-describedby={p.describedBy}
+      placeholder={placeholderOf(p.prop) ?? t('schemaChoicePlaceholder')}
+      onChange={v => p.onChange(v)}
+      onSearch={q => { run(q).catch(() => undefined); }}
+      onCreate={text => text.trim()}
+      isCreatable={text => text.trim() !== ''}
     />
   );
 }

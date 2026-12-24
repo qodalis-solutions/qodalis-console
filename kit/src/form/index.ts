@@ -11,4 +11,6 @@ export { BUTTON_CLASS, PRIMARY_BUTTON_CLASS, INPUT_CLASS } from './styles';
 export { SchemaForm } from './schema/SchemaForm';
 export type { SchemaFormProps, SchemaFormVariable } from './schema/SchemaForm';
 export { validateAgainstSchema } from './schema/schema';
+export { registerSchemaChoices } from './schema/choices';
+export type { SchemaChoice, SchemaChoiceLoader } from './schema/choices';
 export type { JsonSchemaSubset } from './schema/schema';
