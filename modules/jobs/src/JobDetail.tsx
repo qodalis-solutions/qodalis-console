@@ -17,7 +17,7 @@ import JobTags from './JobTags';
 import JobActionGroup from './JobActionGroup';
 import type { JobAction } from './jobActions';
 import { retentionLimits, retentionSource } from './retention';
-import { API_PAGE_SIZES, DEFAULT_PAGE_SIZE, Pagination, useClampPage, useQueryPaging, ErrorState, SkeletonChartCard, SkeletonPage, SkeletonStatCards, SkeletonTable, ColumnChart, type Column, ChartCard, ChartLegend, useConfirm, DeleteIcon, DetailsIcon, LogsIcon, RunAgainIcon, JOB_STATE_RELOAD_DELAY, useLiveReload, useAsync, useConsole, PageHeader, Badge, DataTable, MonoPanel, StatCard, Select, ButtonGroup } from '@qodalis/console-kit';
+import { API_PAGE_SIZES, DEFAULT_PAGE_SIZE, Pagination, useClampPage, useQueryPaging, ErrorState, SkeletonChartCard, SkeletonPage, SkeletonStatCards, SkeletonTable, ColumnChart, type Column, ChartCard, ChartLegend, useConfirm, ParametersDialog, DeleteIcon, DetailsIcon, LogsIcon, RunAgainIcon, JOB_STATE_RELOAD_DELAY, useLiveReload, useAsync, useConsole, PageHeader, Badge, DataTable, MonoPanel, StatCard, Select, ButtonGroup } from '@qodalis/console-kit';
 
 /** Runs in the duration chart and its stats. */
 const CHART_RUNS = 50;
@@ -151,13 +151,20 @@ export default function JobDetail() {
     });
   }
 
-  async function runAction(action: JobAction) {
+  /** A job with parameters asks for them first (the dialog calls `runAction` again with the values). */
+  const [asking, setAsking] = useState(false);
+
+  async function runAction(action: JobAction, params?: Record<string, unknown>) {
     if (!id) return;
+    if (action === 'trigger' && !params && job?.params && job.params.length > 0) {
+      setAsking(true);
+      return;
+    }
     setActionError(null);
     setPendingAction(action);
     try {
       if (action === 'cancel') await cancelJob(id);
-      else if (action === 'trigger') await triggerJob(id);
+      else if (action === 'trigger') await triggerJob(id, params);
       else if (action === 'pause') await pauseJob(id);
       else if (action === 'resume') await resumeJob(id);
       else if (action === 'stop') await stopJob(id);
@@ -628,6 +635,16 @@ export default function JobDetail() {
         )}
         </div>
       </div>
+      {asking && job && (
+        <ParametersDialog
+          title={t('definitions.params.startTitle', { name: job.name })}
+          params={job.params ?? []}
+          submitLabel={t('definitions.params.start')}
+          cancelLabel={t('definitions.cancel')}
+          onSubmit={async values => { setAsking(false); await runAction('trigger', values); }}
+          onClose={() => setAsking(false)}
+        />
+      )}
       {dialog}
     </div>
   );

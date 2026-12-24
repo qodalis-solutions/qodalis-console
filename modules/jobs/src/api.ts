@@ -124,8 +124,8 @@ export function getJob(id: string): Promise<JobDto> {
   return apiFetch<JobDto>(`/api/v1/qcli/jobs/${encodeURIComponent(id)}`);
 }
 
-export function triggerJob(id: string): Promise<void> {
-  return apiFetch<void>(`/api/v1/qcli/jobs/${encodeURIComponent(id)}/trigger`, { method: 'POST' });
+export function triggerJob(id: string, params?: Record<string, unknown>): Promise<void> {
+  return apiFetch<void>(`/api/v1/qcli/jobs/${encodeURIComponent(id)}/trigger`, params ? { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ params }) } : { method: 'POST' });
 }
 
 export function pauseJob(id: string): Promise<void> {

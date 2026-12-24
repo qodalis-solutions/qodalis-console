@@ -1,12 +1,13 @@
 import { useCallback, useEffect, useMemo, useReducer, useRef, useState, type ReactNode } from 'react';
 import {
-  ErrorState, NoAccessState, PageHeader, PermissionMultiSelect, SchemaForm, Select, SkeletonPage, TimeZoneSelect, useAsync, useConfirm, useConsole, validateAgainstSchema,
+  ErrorState, NoAccessState, PageHeader, ParameterListEditor, PermissionMultiSelect, SchemaForm, Select, SkeletonPage, PARAMETER_NAME, TimeZoneSelect, useAsync, useConfirm, useConsole, validateAgainstSchema,
   type FormError, type JsonSchemaSubset,
 } from '@qodalis/console-kit';
 import { useI18n } from '../i18n';
+import { registerJobChoices } from './jobChoices';
 import { useNavigate, useSearchParams } from '../router';
 import {
-  createDefinition, errorCode, errorMessage, getDefinition, getFlowSteps, getSchema, isDefinitionId, kindsOf, listFlowsOrNull, updateDefinition,
+  BUILT_IN_KIND_TYPES, createDefinition, errorCode, groupOfKind, errorMessage, getDefinition, getFlowSteps, getSchema, isDefinitionId, kindsOf, listFlowsOrNull, updateDefinition,
 } from './api';
 import JobCodeView, { type CodeStatus } from './JobCodeView';
 import { definitionFromForm, emptyForm, formFromDefinition, sameForm, validateDefinitionForm, type DefinitionForm, type FormField, type When } from './jobForm';
@@ -49,6 +50,8 @@ function Notice({ children, tone = 'warning', action }: { children: ReactNode; t
   );
 }
 
+registerJobChoices();
+
 /** The kind's settings schema as the form draws it; the flow kind picks its flow in a select of its own. */
 function settingsSchema(kind: JobKind | undefined, text?: KindText): JsonSchemaSubset {
   const schema = (kind?.configSchema ?? { type: 'object', properties: {} }) as JsonSchemaSubset;
@@ -67,7 +70,7 @@ function settingsSchema(kind: JobKind | undefined, text?: KindText): JsonSchemaS
 }
 
 /** The kinds the Console has texts for in its languages; plugin and host kinds keep the server's text. */
-const BUILT_IN_KINDS = ['command', 'http', 'flow'];
+const BUILT_IN_KINDS: readonly string[] = BUILT_IN_KIND_TYPES;
 type KindText = (key: string) => string | undefined;
 
 interface EditorProps {
@@ -117,6 +120,11 @@ function Editor({ detail, kinds, schema, flows, onReload }: EditorProps) {
   const touch = (field: string) => setTouched(prev => (prev.has(field) ? prev : new Set(prev).add(field)));
 
   const kind = kinds.find(k => k.type === form.kind);
+  const variables = useMemo(() => [
+    ...form.params.filter(p => PARAMETER_NAME.test(p.name)).map(p => ({ path: `params.${p.name}`, label: p.title || p.name })),
+    { path: 'job.name', label: t('definitions.var.jobName') },
+    { path: 'job.id', label: t('definitions.var.jobId') },
+  ], [form.params, t]);
   const errors = validateDefinitionForm(form, { isNew, flowsInstalled });
   const schemaErrors = useMemo<Record<string, FormError>>(() => (kind ? validateAgainstSchema(settingsSchema(kind, kindText), form.settings) : {}), [kind, form.settings, kindText]);
   const valid = Object.keys(errors).length === 0 && Object.keys(schemaErrors).length === 0 && !!kind;
@@ -208,7 +216,22 @@ function Editor({ detail, kinds, schema, flows, onReload }: EditorProps) {
     { value: 'manual', label: t('definitions.when.manual') },
   ];
   const kindTitle = (k: JobKind) => (BUILT_IN_KINDS.includes(k.type) ? kindText(`kind.${k.type}`) : undefined) ?? k.title;
-  const kindOptions = kinds.filter(k => k.available || k.type === form.kind).map(k => ({ value: k.type, label: k.available ? kindTitle(k) : t('definitions.kind.unavailable', { title: kindTitle(k) }) }));
+  const kindLabel = (k: JobKind) => (k.available || k.type === form.kind ? kindTitle(k) : t('definitions.kind.unavailable', { title: kindTitle(k) }));
+  const kindOption = (k: JobKind) => ({
+    value: k.type,
+    label: kindLabel(k),
+    disabled: !k.available && k.type !== form.kind,
+    description: !k.available ? k.reason : undefined,
+  });
+  // Built in first, then one group per step group as the flows palette shows them
+  const kindOptions = useMemo(() => {
+    const groups = new Map<string, JobKind[]>();
+    for (const k of kinds) groups.set(groupOfKind(k), [...(groups.get(groupOfKind(k)) ?? []), k]);
+    const order = [...groups.keys()].sort((a, b) => (a === 'builtin' ? -1 : b === 'builtin' ? 1 : a.localeCompare(b)));
+    if (order.length === 1) return groups.get(order[0])!.map(kindOption);
+    return order.map(g => ({ label: g === 'builtin' ? t('definitions.kind.group.builtIn') : g.charAt(0).toUpperCase() + g.slice(1), options: groups.get(g)!.map(kindOption) }));
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- the options follow the kinds, the current kind and the language
+  }, [kinds, form.kind, t]);
   const knownKind = kinds.some(k => k.type === form.kind);
 
   const name = isNew ? form.name.trim() : detail.name;
@@ -320,10 +343,15 @@ function Editor({ detail, kinds, schema, flows, onReload }: EditorProps) {
                 width="full"
                 disabled={readOnly}
                 options={kindOptions}
+                searchable={kinds.length > 8}
                 value={knownKind ? form.kind : null}
-                onChange={v => patch({ kind: v, settings: {} }, 'kind')}
+                onChange={v => {
+                  const needs = kinds.find(k => k.type === v)?.requiredPermissions ?? [];
+                  patch({ kind: v, settings: {}, permissions: [...new Set([...form.permissions, ...needs])] }, 'kind');
+                }}
               />
               {errors.kind && <p role="alert" className="text-[11px] text-error">{t(errors.kind)}</p>}
+              {!knownKind && form.kind && <Notice>{t('definitions.kind.unknown', { kind: form.kind })}</Notice>}
               {form.kind === 'flow' && flows && (
                 <div className="space-y-1">
                   <div className="text-xs font-medium text-text">{t('definitions.flow')}</div>
@@ -346,12 +374,19 @@ function Editor({ detail, kinds, schema, flows, onReload }: EditorProps) {
                   onChange={settings => patch({ settings }, 'settings')}
                   errors={shown('settings') ? schemaErrors : {}}
                   disabled={readOnly}
+                  variables={variables}
                 />
               )}
               {errors.settings && shown('settings') && <p role="alert" className="text-[11px] text-error">{t(errors.settings)}</p>}
             </Section>
               </div>
               <div className="space-y-4 min-w-0">
+            <Section title={t('definitions.section.params')}>
+              <p className="text-xs text-subtle">{t('definitions.params.hint')}</p>
+              <ParameterListEditor value={form.params} disabled={readOnly} onChange={params => patch({ params }, 'params')} />
+              {errors.params && <p role="alert" className="text-[11px] text-error">{t(errors.params)}</p>}
+            </Section>
+
             <Section title={t('definitions.section.permissions')}>
               <p className="text-xs text-subtle">{t('definitions.permissionsHint')}</p>
               <PermissionMultiSelect
@@ -425,7 +460,7 @@ function Editor({ detail, kinds, schema, flows, onReload }: EditorProps) {
           </>
         )}
       </div>
-      {testing && !isNew && <TestRunDialog job={{ id: detail.id, name: detail.name }} onClose={() => setTesting(false)} />}
+      {testing && !isNew && <TestRunDialog job={{ id: detail.id, name: detail.name, params: detail.definition.params }} onClose={() => setTesting(false)} />}
       {dialog}
     </>
   );

@@ -53,7 +53,7 @@ export const updateDefinition = (id: string, definition: JobDefinition, expected
 export const deleteDefinition = (id: string) => apiFetch<void>(`${DEFINITIONS}/${enc(nameOfJobId(id))}`, { method: 'DELETE' });
 
 /** Runs the job now, outside its schedule; the answer is the finished run with its log. */
-export const testDefinition = (id: string) => apiFetch<TestRunResult>(`${DEFINITIONS}/${enc(nameOfJobId(id))}/test`, json({}));
+export const testDefinition = (id: string, params?: Record<string, unknown>) => apiFetch<TestRunResult>(`${DEFINITIONS}/${enc(nameOfJobId(id))}/test`, json(params ? { params } : {}));
 
 export async function listVersions(id: string, query: { page: number; size: number }): Promise<PagedAnswer<DefinitionVersion>> {
   const answer = await apiFetch<PagedAnswer<Record<string, unknown>>>(`${DEFINITIONS}/${enc(nameOfJobId(id))}/versions?page=${query.page}&size=${query.size}`);
@@ -101,7 +101,7 @@ export async function listFlowsOrNull(): Promise<{ name: string; title?: string;
 }
 
 /** The flows plugin's step registry (`GET /flows/steps`), or null without the plugin. */
-export async function getFlowSteps(): Promise<{ type: string; title: string; group: string; ports: string[]; configSchema: Record<string, unknown>; available: boolean }[] | null> {
+export async function getFlowSteps(): Promise<{ type: string; title: string; group: string; ports: string[]; configSchema: Record<string, unknown>; available: boolean; requiredPermissions?: string[]; unavailableReason?: string }[] | null> {
   try {
     return await apiFetch(`${FLOWS}/steps`);
   } catch (err) {
@@ -170,18 +170,33 @@ const BUILT_IN: JobKind[] = [
 export function kindsOf(schema: Record<string, unknown> | null, steps: Awaited<ReturnType<typeof getFlowSteps>>, flowsInstalled: boolean): JobKind[] {
   const served = schema && Array.isArray((schema as { kinds?: unknown }).kinds) ? ((schema as { kinds: Record<string, unknown>[] }).kinds) : null;
   if (served) {
+    // The server's kinds do not all say their group or permissions: the flows registry (when there is one) does
+    const step = (type: string) => (steps ?? []).find(s => s.type === type);
     return served.map(k => ({
       type: String(k.type), title: String(k.title ?? k.type), configSchema: (k.configSchema ?? { type: 'object', properties: {} }) as Record<string, unknown>,
       available: k.available !== false, nested: !['command', 'http', 'flow'].includes(String(k.type)),
+      ...((typeof k.group === 'string' && k.group ? k.group : step(String(k.type))?.group) ? { group: (typeof k.group === 'string' && k.group ? k.group : step(String(k.type))?.group) as string } : {}),
+      ...((Array.isArray(k.requiredPermissions) ? k.requiredPermissions : step(String(k.type))?.requiredPermissions)?.length ? { requiredPermissions: (Array.isArray(k.requiredPermissions) ? k.requiredPermissions : step(String(k.type))?.requiredPermissions) as string[] } : {}),
+      ...(typeof (k.reason ?? k.unavailableReason) === 'string' ? { reason: String(k.reason ?? k.unavailableReason) } : {}),
     })).filter(k => flowsInstalled || k.type !== 'flow');
   }
   const kinds = BUILT_IN.filter(k => flowsInstalled || k.type !== 'flow');
   if (flowsInstalled) {
     for (const step of steps ?? []) {
-      if (/^(trigger|control|action)\./.test(step.type) || !step.available) continue;
+      if (/^(trigger|control)\./.test(step.type) || step.type === 'action.command' || step.type === 'action.http') continue;
       if (step.ports.length !== 1 || step.ports[0] !== 'out') continue;
-      kinds.push({ type: step.type, title: step.title, configSchema: step.configSchema, available: true, nested: true });
+      kinds.push({ type: step.type, title: step.title, group: step.group, configSchema: step.configSchema, available: step.available, nested: true, ...(step.requiredPermissions?.length ? { requiredPermissions: step.requiredPermissions } : {}), ...(step.unavailableReason ? { reason: step.unavailableReason } : {}) });
     }
   }
   return kinds;
+}
+
+/** The kinds the Console offers as "built in" (the first group of the select). */
+export const BUILT_IN_KIND_TYPES = ['command', 'http', 'flow', 'action.notify', 'action.publishEvent'] as const;
+
+/** The group a kind sits in: `builtin`, the server's `group`, else the type's prefix (`messaging.send` → `messaging`). */
+export function groupOfKind(kind: Pick<JobKind, 'type' | 'group'>): string {
+  if ((BUILT_IN_KIND_TYPES as readonly string[]).includes(kind.type)) return 'builtin';
+  const group = kind.group && kind.group !== 'action' ? kind.group : kind.type.includes('.') ? kind.type.slice(0, kind.type.indexOf('.')) : 'other';
+  return group;
 }

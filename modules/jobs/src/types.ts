@@ -21,6 +21,8 @@ export type PropertyBag = Record<string, unknown>;
 
 export interface JobDto {
   id: string;
+  /** What a person fills in when starting the job (spec section 7b); absent or empty: it starts at once. */
+  params?: import('@qodalis/console-kit').ParameterDef[] | null;
   name: string;
   description: string;
   group: string;
