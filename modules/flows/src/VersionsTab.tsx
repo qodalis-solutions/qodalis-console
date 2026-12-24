@@ -110,10 +110,13 @@ export default function VersionsTab({ flow, can, open }: { flow: FlowDetail; can
           ) : !version.data ? (
             <SkeletonText lines={6} label={t('flows.loading')} />
           ) : (
+            <>
+            <p className="text-xs text-subtle">{t('flows.versions.metaNote')}</p>
             <div className="grid gap-3 lg:grid-cols-2">
               <FlowGraph definition={version.data.definition} className="h-[24rem]" />
               <CodePreview name={flow.name} title={flow.title} description={flow.description} definition={version.data.definition} label={t('flows.versions.code', { version: selected })} />
             </div>
+            </>
           )}
         </section>
       )}

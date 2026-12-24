@@ -141,6 +141,9 @@ function Editor({ flow, steps, can, go, onReload }: { flow: FlowDetail; steps: i
   const [, bump] = useReducer((n: number) => n + 1, 0);
   const [base, setBase] = useState<Draft>(initial);
   const [revision, setRevision] = useState(flow.draftRevision);
+  // The server's flag: the saved draft differs from the published version (a title or description alone is not versioned)
+  const [draftChanged, setDraftChanged] = useState(flow.hasDraftChanges !== false);
+  const draftChangedRef = useRef(draftChanged);
   // What the server said about one definition: it is shown only while the draft is still that definition (an edit makes it stale)
   const [serverAnswer, setServerAnswer] = useState<{ list: FlowIssue[]; definition: FlowDefinition }>({ list: flow.issues ?? [], definition: initial.definition });
   const setServerIssues = (list: FlowIssue[], definition: FlowDefinition = history.present.definition) => setServerAnswer({ list, definition });
@@ -253,6 +256,8 @@ function Editor({ flow, steps, can, go, onReload }: { flow: FlowDetail; steps: i
     const saved = draftOf(fresh);
     setBase(saved);
     setRevision(fresh.draftRevision);
+    draftChangedRef.current = fresh.hasDraftChanges !== false;
+    setDraftChanged(draftChangedRef.current);
     setConflict(null);
     if (same(history.present, sent)) {
       history.reset(saved);
@@ -308,6 +313,8 @@ function Editor({ flow, steps, can, go, onReload }: { flow: FlowDetail; steps: i
   };
   const startPublish = async () => {
     if (dirty && !(await save())) return;
+    // Saving may have left the draft equal to the published version (only the title changed)
+    if (!draftChangedRef.current) { notify(t('flows.builder.publish.nothing'), 'info'); return; }
     setPublishing(true);
   };
 
@@ -321,8 +328,9 @@ function Editor({ flow, steps, can, go, onReload }: { flow: FlowDetail; steps: i
   const codeBlocked = view === 'code' && codeStatus.blocked;
   const saveOff = readOnly || !dirty || saving || invalid.length > 0 || codeBlocked;
   const saveTitle = invalid.length > 0 ? t('flows.builder.save.invalid', { nodes: invalid.map(n => nameOf(n.id)).join(', ') }) : undefined;
-  const publishOff = readOnly || !can.publish || saving || codeBlocked || unavailable.length > 0 || invalid.length > 0;
-  const publishTitle = unavailable.length > 0 ? t('flows.builder.publish.unavailable', { nodes: unavailable.map(n => nameOf(n.id)).join(', ') }) : invalid.length > 0 ? t('flows.builder.save.invalid', { nodes: invalid.map(n => nameOf(n.id)).join(', ') }) : undefined;
+  const nothingToPublish = !dirty && !draftChanged;
+  const publishOff = readOnly || !can.publish || saving || codeBlocked || unavailable.length > 0 || invalid.length > 0 || nothingToPublish;
+  const publishTitle = nothingToPublish ? t('flows.builder.publish.nothing') : unavailable.length > 0 ? t('flows.builder.publish.unavailable', { nodes: unavailable.map(n => nameOf(n.id)).join(', ') }) : invalid.length > 0 ? t('flows.builder.save.invalid', { nodes: invalid.map(n => nameOf(n.id)).join(', ') }) : undefined;
 
   const canvasTexts = useMemo(() => ({
     unavailable: t('flows.builder.node.unavailable'),

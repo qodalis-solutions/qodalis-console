@@ -193,6 +193,7 @@ describe('versions', () => {
     await screen.findByRole('region', { name: 'Graph stand-in' });
     expect(screen.getByTestId('gnode-tell').getAttribute('data-command')).toBe('echo v5');
     expect(((await screen.findByLabelText('Code of version 5')) as HTMLTextAreaElement).value).toContain('command: echo v5');
+    expect(screen.getByText(/title and description are not versioned/)).toBeTruthy();
     // Restore asks first
     fireEvent.click(button('Restore to draft'));
     const confirm = await screen.findByRole('dialog');

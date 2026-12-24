@@ -427,6 +427,7 @@ const ko = {
   'step.trigger.schedule.h.cron': '필드 5개: 분 시 일 월 요일',
   'step.trigger.schedule.f.timeZone': '시간대',
   'step.trigger.schedule.h.timeZone': 'IANA 시간대. 기본값은 UTC',
+  'versions.metaNote': '플로우의 제목과 설명은 버전으로 관리되지 않습니다. 현재 값이 표시됩니다.',
 };
 
 export default ko;

@@ -427,6 +427,7 @@ const ru = {
   'step.trigger.schedule.h.cron': '5 полей: минута час день-месяца месяц день-недели',
   'step.trigger.schedule.f.timeZone': 'Часовой пояс',
   'step.trigger.schedule.h.timeZone': 'Часовой пояс IANA, по умолчанию UTC',
+  'versions.metaNote': 'Название и описание потока не версионируются: показаны текущие.',
 };
 
 export default ru;

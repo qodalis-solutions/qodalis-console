@@ -427,6 +427,7 @@ const ja = {
   'step.trigger.schedule.h.cron': '5 つのフィールド: 分 時 日 月 曜日',
   'step.trigger.schedule.f.timeZone': 'タイムゾーン',
   'step.trigger.schedule.h.timeZone': 'IANA タイムゾーン。既定は UTC',
+  'versions.metaNote': 'フローのタイトルと説明はバージョン管理されません。現在のものが表示されます。',
 };
 
 export default ja;

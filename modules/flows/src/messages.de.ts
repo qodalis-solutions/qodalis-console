@@ -427,6 +427,7 @@ const de = {
   'step.trigger.schedule.h.cron': '5 Felder: Minute Stunde Tag-des-Monats Monat Wochentag',
   'step.trigger.schedule.f.timeZone': 'Zeitzone',
   'step.trigger.schedule.h.timeZone': 'Eine IANA-Zeitzone, standardmäßig UTC',
+  'versions.metaNote': 'Titel und Beschreibung eines Ablaufs werden nicht versioniert: Sie erscheinen, wie sie jetzt sind.',
 };
 
 export default de;

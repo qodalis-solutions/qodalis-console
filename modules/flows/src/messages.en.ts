@@ -427,6 +427,7 @@ const en = {
   'step.trigger.schedule.h.cron': '5 fields: minute hour day-of-month month day-of-week',
   'step.trigger.schedule.f.timeZone': 'Time zone',
   'step.trigger.schedule.h.timeZone': 'An IANA time zone, UTC by default',
+  'versions.metaNote': 'A flow’s title and description are not versioned: they show as they are now.',
 };
 
 export default en;
