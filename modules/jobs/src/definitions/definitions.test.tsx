@@ -211,6 +211,7 @@ describe('code view', () => {
     fireEvent.change(editor, { target: { value: 'name: prune\nintervall: 1h\n' } });
     await waitFor(() => expect(JSON.parse(editor.getAttribute('data-errors')!)).toEqual([expect.objectContaining({ line: 2, message: 'Unknown key: intervall' })]), { timeout: 3000 });
     expect(save().disabled).toBe(true);
+    expect(screen.getByRole('status').textContent).toBe('1 problem');
     // refused while it has problems
     fireEvent.click(screen.getByRole('button', { name: 'Form' }));
     expect(await screen.findByText(/text has problems/)).toBeTruthy();

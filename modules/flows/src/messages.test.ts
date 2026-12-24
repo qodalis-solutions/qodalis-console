@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { LOCALES } from '@qodalis/console-kit';
+import { LOCALES, createTranslations } from '@qodalis/console-kit';
 import { RUN_STATUSES } from './types';
 import { messages } from './messages';
 
@@ -18,10 +18,16 @@ describe('flows messages', () => {
     expect(LOCALES).toHaveLength(11);
     for (const { code } of LOCALES) {
       const texts = table(code);
-      expect(Object.keys(en).filter(key => !texts[key]), `${code} lacks`).toEqual([]);
-      // No language has keys English lacks
-      expect(Object.keys(texts).filter(key => !(key in en)), `${code} extra`).toEqual([]);
-      for (const [key, text] of Object.entries(en)) expect(names(texts[key]), `${code} ${key}`).toEqual(names(text));
+      // A count text has a form per plural category of the language (`key_one`, `key_few`, `key_other`, ...): `_other` is in every language
+      const base = (key: string) => key.replace(/_(zero|one|two|few|many)$/, '');
+      const isPlural = (key: string) => /_(zero|one|two|few|many|other)$/.test(key);
+      expect(Object.keys(en).filter(key => !texts[key] && !/_(zero|one|two|few|many)$/.test(key)), `${code} lacks`).toEqual([]);
+      // No language has keys English lacks (but its plural forms)
+      expect(Object.keys(texts).filter(key => !(key in en) && !(isPlural(key) && base(key) + '_other' in en)), `${code} extra`).toEqual([]);
+      for (const [key, text] of Object.entries(texts)) {
+        const source = key in en ? en[key] : en[base(key) + '_other'];
+        expect(names(text), `${code} ${key}`).toEqual(names(source));
+      }
     }
   });
 
@@ -53,5 +59,17 @@ describe('flows messages', () => {
       ...['name_taken', 'code_flow', 'invalid_yaml'].map(c => `import.error.${c}`),
     ];
     expect(wanted.filter(key => !(key in en))).toEqual([]);
+  });
+
+  it('counts read right: singular, plural and the languages with more forms', () => {
+    const say = (code: string, count: number) => createTranslations(messages, code).t('flows.code.problems', { count });
+    expect([say('en', 0), say('en', 1), say('en', 2)]).toEqual(['0 problems', '1 problem', '2 problems']);
+    expect([say('de', 1), say('de', 3)]).toEqual(['1 Problem', '3 Probleme']);
+    expect([say('fr', 0), say('fr', 1), say('fr', 2)]).toEqual(['0 problème', '1 problème', '2 problèmes']);
+    expect([say('ro', 1), say('ro', 2), say('ro', 20)]).toEqual(['1 problemă', '2 probleme', '20 de probleme']);
+    expect([say('ru', 1), say('ru', 3), say('ru', 5), say('ru', 21)]).toEqual(['1 проблема', '3 проблемы', '5 проблем', '21 проблема']);
+    expect([say('ja', 1), say('ja', 7)]).toEqual(['1 件の問題', '7 件の問題']);
+    const imported = (count: number) => createTranslations(messages, 'es').t('flows.import.done', { count });
+    expect([imported(1), imported(4)]).toEqual(['Se importó 1 flujo', 'Se importaron 4 flujos']);
   });
 });

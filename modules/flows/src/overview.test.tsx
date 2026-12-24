@@ -100,7 +100,7 @@ describe('attention', () => {
     const items = await module.overview!.attention!(fake.context);
     expect(items.map(i => [i.id, i.level, i.title, i.detail, i.path])).toEqual([
       ['id-b', 'error', 'b-flow', '2 failed runs in the last 24 hours', '/id-b?tab=runs&rstatus=failed'],
-      ['id-a', 'error', 'a-flow', '1 failed runs in the last 24 hours', '/id-a?tab=runs&rstatus=failed'],
+      ['id-a', 'error', 'a-flow', '1 failed run in the last 24 hours', '/id-a?tab=runs&rstatus=failed'],
     ]);
     expect(items[0].time).toBe(runs[2].createdAt);
     expect(server.calls.some(c => c.path.includes('status=failed') && c.path.includes('from='))).toBe(true);
@@ -151,7 +151,7 @@ describe('palette', () => {
 
 describe('texts', () => {
   it('has the overview, palette and sources texts in all 11 languages', () => {
-    const keys = ['overview.enabled', 'overview.runsToday', 'overview.failedToday', 'overview.failing', 'palette.flow', 'sources.title', 'sources.reload'];
+    const keys = ['overview.enabled', 'overview.runsToday', 'overview.failedToday', 'overview.failing_other', 'palette.flow', 'sources.title', 'sources.reload'];
     for (const { code } of LOCALES) for (const key of keys) expect((messages.flows as Record<string, Record<string, string>>)[code][key], `${code} ${key}`).toBeTruthy();
   });
 });
