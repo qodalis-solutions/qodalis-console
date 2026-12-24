@@ -241,6 +241,18 @@ describe('errors and disabled', () => {
   });
 });
 
+describe('texts', () => {
+  it('shows the form and its errors in the kit language', async () => {
+    requests = [];
+    const fake = fakeConsole('t', { server: okServer, language: 'de' });
+    const schema = object({ cases: { type: 'array', items: { type: 'string' }, title: 'Cases' }, n: { type: 'number', title: 'N' } });
+    unmount = await mountExtension(defineExtension(() => <Host schema={schema} extra={{ errors: { n: { key: 'formNumber' } } }} />), fake.context);
+    await act(async () => {});
+    expect(screen.getByRole('button', { name: 'cases hinzufügen' })).toBeTruthy();
+    expect(screen.getByRole('alert').textContent).toBe('Gib eine Zahl ein');
+  });
+});
+
 describe('a real schema: action.http', () => {
   const http: JsonSchemaSubset = {
     type: 'object',
@@ -310,10 +322,10 @@ describe('validateAgainstSchema', () => {
   }, ['name']);
 
   it('required fields report their names', () => {
-    expect(validateAgainstSchema(schema, {})).toEqual({ name: 'Required' });
-    expect(validateAgainstSchema(schema, { name: '' })).toEqual({ name: 'Required' });
-    expect(validateAgainstSchema(schema, { name: null })).toEqual({ name: 'Required' });
-    expect(validateAgainstSchema(object({ l: { type: 'array', items: { type: 'string' } }, m: { type: 'string' } }, ['l', 'm']), { l: [] })).toEqual({ l: 'Required', m: 'Required' });
+    expect(validateAgainstSchema(schema, {})).toEqual({ name: { key: 'formRequired' } });
+    expect(validateAgainstSchema(schema, { name: '' })).toEqual({ name: { key: 'formRequired' } });
+    expect(validateAgainstSchema(schema, { name: null })).toEqual({ name: { key: 'formRequired' } });
+    expect(validateAgainstSchema(object({ l: { type: 'array', items: { type: 'string' } }, m: { type: 'string' } }, ['l', 'm']), { l: [] })).toEqual({ l: { key: 'formRequired' }, m: { key: 'formRequired' } });
   });
 
   it('optional blank fields are fine', () => {
@@ -322,22 +334,36 @@ describe('validateAgainstSchema', () => {
 
   it('checks types', () => {
     expect(validateAgainstSchema(schema, { name: 5, n: 'abc', i: 1.5, on: 'yes', tags: 'a' })).toEqual({
-      name: 'Must be text', n: 'Enter a number', i: 'Enter a whole number', on: 'Must be true or false', tags: 'Must be a list',
+      name: { key: 'schemaText' }, n: { key: 'formNumber' }, i: { key: 'formInteger' }, on: { key: 'schemaBoolean' }, tags: { key: 'schemaList' },
     });
   });
 
   it('checks enum, minimum and maximum', () => {
-    expect(validateAgainstSchema(schema, { name: 'x', mode: 'c', n: 0 })).toEqual({ mode: 'Pick one of the listed values', n: 'At least 1' });
-    expect(validateAgainstSchema(schema, { name: 'x', n: 11 })).toEqual({ n: 'At most 10' });
+    expect(validateAgainstSchema(schema, { name: 'x', mode: 'c', n: 0 })).toEqual({ mode: { key: 'schemaPickListed' }, n: { key: 'formMin', params: { min: 1 } } });
+    expect(validateAgainstSchema(schema, { name: 'x', n: 11 })).toEqual({ n: { key: 'formMax', params: { max: 10 } } });
     expect(validateAgainstSchema(schema, { name: 'x', mode: 'a', n: 10 })).toEqual({});
   });
 
   it('checks cron, duration, time zone and JSON', () => {
     const bad = validateAgainstSchema(schema, { name: 'x', cron: '* * *', wait: '5 minutes', tz: 'Mars/Base', body: '{oops' });
     expect(Object.keys(bad).sort()).toEqual(['body', 'cron', 'tz', 'wait']);
-    expect(bad.body).toBe('Not valid JSON');
+    expect(bad.body).toEqual({ key: 'formJson' });
+    expect(bad.cron).toEqual({ key: 'schemaCronHint' });
     expect(validateAgainstSchema(schema, { name: 'x', cron: '0 9 * * 1-5', wait: '250ms', tz: 'Europe/Berlin', body: '{"a":1}' })).toEqual({});
     expect(validateAgainstSchema(schema, { name: 'x', wait: '2d' })).toEqual({});
+  });
+
+  it('accepts only digits, *, /, , and - in five cron fields', () => {
+    const cron = (text: string) => validateAgainstSchema(object({ c: { type: 'string', format: 'cron' } }), { c: text }).c;
+    expect(cron('0 9 * * 1-5')).toBeUndefined();
+    expect(cron('*/15 * * * *')).toBeUndefined();
+    expect(cron('0,30 9-17 * * *')).toBeUndefined();
+    expect(cron('0 9 * * MON')).toBeDefined();
+    expect(cron('0 0 L * *')).toBeDefined();
+    expect(cron('0 0 ? * *')).toBeDefined();
+    expect(cron('0 0 * * 1#2')).toBeDefined();
+    expect(cron('0 0 * * * *')).toBeDefined();
+    expect(cron('0 0 * *')).toBeDefined();
   });
 
   it('does not check expression or template syntax', () => {
@@ -345,7 +371,7 @@ describe('validateAgainstSchema', () => {
   });
 
   it('reports an object field holding text that is not JSON', () => {
-    expect(validateAgainstSchema(object({ h: { type: 'object' } }), { h: '{oops' })).toEqual({ h: 'Not valid JSON' });
+    expect(validateAgainstSchema(object({ h: { type: 'object' } }), { h: '{oops' })).toEqual({ h: { key: 'formJson' } });
   });
 
   it('accepts a number typed as text', () => {

@@ -47,4 +47,19 @@ describe('translations', () => {
       expect(table.formMaxCount).toContain('{max}');
     }
   });
+
+  it('has every English kit text in every language with the same placeholders', () => {
+    const table = kitMessages as Record<string, Record<string, string>>;
+    const holders = (text: string) => (text.match(/\{\w+\}/g) ?? []).sort().join(',');
+    const missing: string[] = [];
+    for (const { code } of LOCALES) {
+      if (code === 'en') continue;
+      for (const key of Object.keys(table.en).filter(k => k.startsWith('schema'))) {
+        const text = table[code]?.[key];
+        if (!text) missing.push(`${code}.${key}`);
+        else expect(holders(text), `${code}.${key}`).toBe(holders(table.en[key]));
+      }
+    }
+    expect(missing).toEqual([]);
+  });
 });

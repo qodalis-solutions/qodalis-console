@@ -4,7 +4,8 @@ import { PermissionSelect } from '../../components/PermissionSelect';
 import { Select } from '../../components/Select';
 import { useApi } from '../../extension/defineExtension';
 import { BUTTON_CLASS, INPUT_CLASS } from '../styles';
-import { CRON_HINT, DURATION_HINT, jsonText, type FieldKind, type JsonSchemaSubset } from './schema';
+import { useKitText } from '../../i18n/text';
+import { jsonText, type FieldKind, type JsonSchemaSubset } from './schema';
 
 /** A value a template or expression field can refer to, offered in its "variables" menu. */
 export interface SchemaFormVariable {
@@ -26,6 +27,8 @@ export interface ControlProps {
   describedBy?: string;
   required: boolean;
   variables: readonly SchemaFormVariable[];
+  /** The event-type field drawn as plain text (no catalog): hints the format. */
+  fallbackPlaceholder?: boolean;
 }
 
 const MONO = 'font-mono';
@@ -52,10 +55,11 @@ export function Control(props: ControlProps) {
 const aria = (p: ControlProps) => ({ 'aria-invalid': p.invalid, 'aria-describedby': p.describedBy, 'aria-required': p.required || undefined });
 
 function TextControl(p: ControlProps) {
+  const { t } = useKitText();
   const ref = useRef<HTMLInputElement & HTMLTextAreaElement>(null);
   const multiline = p.kind === 'multiline';
   const menu = (p.kind === 'template' || p.kind === 'expression') && p.variables.length > 0;
-  const hint = p.kind === 'cron' ? CRON_HINT : p.kind === 'duration' ? DURATION_HINT : undefined;
+  const hint = p.kind === 'cron' ? t('schemaCronHint') : p.kind === 'duration' ? t('schemaDurationHint') : undefined;
   const text = asText(p.value);
 
   const insert = (path: string) => {
@@ -78,7 +82,7 @@ function TextControl(p: ControlProps) {
     ref,
     value: text,
     disabled: p.disabled,
-    placeholder: hint ? undefined : placeholderOf(p.prop),
+    placeholder: hint ? undefined : placeholderOf(p.prop) ?? (p.fallbackPlaceholder ? t('schemaEventPlaceholder') : undefined),
     title: hint,
     ...aria(p),
     onChange: (e: { target: { value: string } }) => p.onChange(e.target.value),
@@ -90,12 +94,12 @@ function TextControl(p: ControlProps) {
   return (
     <div className="flex items-start gap-2">
       <div className="flex-1 min-w-0">{field}</div>
-      {p.disabled ? <button type="button" className={ICON_BUTTON} disabled>Variables</button> : <DropdownMenu
-        label={`Variables: ${p.name}`}
+      {p.disabled ? <button type="button" className={ICON_BUTTON} disabled>{t('schemaVariables')}</button> : <DropdownMenu
+        label={t('schemaVariablesFor', { name: p.name })}
         buttonClassName={ICON_BUTTON}
         items={p.variables.map(v => ({ key: v.path, label: v.label ? `${v.label} (${v.path})` : v.path, onSelect: () => insert(v.path) }))}
       >
-        Variables
+        {t('schemaVariables')}
       </DropdownMenu>}
     </div>
   );
@@ -186,7 +190,7 @@ function EventTypeControl(p: ControlProps) {
     return () => { live = false; };
   }, [api]);
 
-  if (entries === null) return <TextControl {...p} kind="text" />;
+  if (entries === null) return <TextControl {...p} kind="text" fallbackPlaceholder />;
   const list = entries === 'loading' ? [] : entries;
   const groups = new Map<string, CatalogEntry[]>();
   for (const e of list) groups.set(e.group ?? '', [...(groups.get(e.group ?? '') ?? []), e]);
@@ -218,6 +222,7 @@ function EventTypeControl(p: ControlProps) {
 }
 
 function ListControl(p: ControlProps) {
+  const { t } = useKitText();
   const numeric = p.prop.items?.type !== 'string';
   const items = Array.isArray(p.value) ? (p.value as unknown[]) : [];
   const set = (next: unknown[]) => p.onChange(next.length === 0 ? undefined : next);
@@ -235,11 +240,11 @@ function ListControl(p: ControlProps) {
             aria-invalid={p.invalid}
             onChange={e => set(items.map((x, j) => (j === i ? parse(e.target.value) : x)))}
           />
-          <button type="button" className={ICON_BUTTON} disabled={p.disabled} aria-label={`Remove ${p.name} ${i + 1}`} onClick={() => set(items.filter((_, j) => j !== i))}>×</button>
+          <button type="button" className={ICON_BUTTON} disabled={p.disabled} aria-label={t('schemaRemove', { name: p.name, n: i + 1 })} onClick={() => set(items.filter((_, j) => j !== i))}>×</button>
         </div>
       ))}
       <button type="button" className={BUTTON_CLASS} disabled={p.disabled} onClick={() => p.onChange([...items, ''])}>
-        Add {p.name}
+        {t('schemaAdd', { name: p.name })}
       </button>
     </div>
   );
@@ -249,6 +254,7 @@ const isStringMap = (v: unknown): v is Record<string, string> =>
   v === undefined || (typeof v === 'object' && v !== null && !Array.isArray(v) && Object.values(v).every(x => typeof x === 'string'));
 
 function MapControl(p: ControlProps) {
+  const { t } = useKitText();
   const [asJson, setAsJson] = useState(() => !isStringMap(p.value));
   const [rows, setRows] = useState<[string, string][]>(() => (isStringMap(p.value) ? Object.entries(p.value ?? {}) : []));
   const emit = (next: [string, string][]) => {
@@ -267,19 +273,19 @@ function MapControl(p: ControlProps) {
         <div className="space-y-2" id={p.id} role="group" aria-label={p.name}>
           {rows.map(([k, v], i) => (
             <div key={i} className="flex items-center gap-2">
-              <input type="text" aria-label={`${p.name} key ${i + 1}`} value={k} disabled={p.disabled} className={`${INPUT_CLASS} ${MONO}`} placeholder="key"
+              <input type="text" aria-label={t('schemaKeyOf', { name: p.name, n: i + 1 })} value={k} disabled={p.disabled} className={`${INPUT_CLASS} ${MONO}`} placeholder={t('schemaKeyPlaceholder')}
                 onChange={e => emit(rows.map((r, j) => (j === i ? [e.target.value, r[1]] : r)))} />
-              <input type="text" aria-label={`${p.name} value ${i + 1}`} value={v} disabled={p.disabled} className={`${INPUT_CLASS} ${MONO}`} placeholder="value"
+              <input type="text" aria-label={t('schemaValueOf', { name: p.name, n: i + 1 })} value={v} disabled={p.disabled} className={`${INPUT_CLASS} ${MONO}`} placeholder={t('schemaValuePlaceholder')}
                 onChange={e => emit(rows.map((r, j) => (j === i ? [r[0], e.target.value] : r)))} />
-              <button type="button" className={ICON_BUTTON} disabled={p.disabled} aria-label={`Remove ${p.name} ${i + 1}`} onClick={() => emit(rows.filter((_, j) => j !== i))}>×</button>
+              <button type="button" className={ICON_BUTTON} disabled={p.disabled} aria-label={t('schemaRemove', { name: p.name, n: i + 1 })} onClick={() => emit(rows.filter((_, j) => j !== i))}>×</button>
             </div>
           ))}
-          <button type="button" className={BUTTON_CLASS} disabled={p.disabled} onClick={() => setRows([...rows, ['', '']])}>Add {p.name}</button>
+          <button type="button" className={BUTTON_CLASS} disabled={p.disabled} onClick={() => setRows([...rows, ['', '']])}>{t('schemaAdd', { name: p.name })}</button>
         </div>
       )}
       {isStringMap(p.value) && (
         <button type="button" className="text-xs text-primary hover:underline disabled:opacity-60" disabled={p.disabled} onClick={toggle}>
-          {asJson ? 'Edit as key-value pairs' : 'Edit as JSON'}
+          {asJson ? t('schemaEditPairs') : t('schemaEditJson')}
         </button>
       )}
     </div>

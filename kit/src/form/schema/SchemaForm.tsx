@@ -1,4 +1,6 @@
 import { useId } from 'react';
+import { useFormErrorText } from '../FormField';
+import type { FormError } from '../rules';
 import { Control, type SchemaFormVariable } from './fields';
 import { fieldKind, type JsonSchemaSubset } from './schema';
 
@@ -8,8 +10,8 @@ export interface SchemaFormProps {
   schema: JsonSchemaSubset;
   value: Record<string, unknown>;
   onChange(value: Record<string, unknown>): void;
-  /** Problems by property name, from `validateAgainstSchema` or the server. */
-  errors?: Record<string, string>;
+  /** Problems by property name (kit message keys or text), from `validateAgainstSchema` or the server. */
+  errors?: Record<string, FormError>;
   disabled?: boolean;
   /** Offered by the expression and template fields. */
   variables?: SchemaFormVariable[];
@@ -24,6 +26,7 @@ const NO_VARIABLES: SchemaFormVariable[] = [];
  */
 export function SchemaForm({ schema, value, onChange, errors = {}, disabled = false, variables = NO_VARIABLES }: SchemaFormProps) {
   const base = useId();
+  const errorText = useFormErrorText();
   const required = new Set(schema.required ?? []);
   const set = (name: string, next: unknown) => {
     const copy = { ...value };
@@ -61,7 +64,7 @@ export function SchemaForm({ schema, value, onChange, errors = {}, disabled = fa
               </>
             )}
             {error !== undefined
-              ? <p id={`${id}-error`} role="alert" className="text-error break-words">{error}</p>
+              ? <p id={`${id}-error`} role="alert" className="text-error break-words">{errorText(error)}</p>
               : prop.description ? <p id={`${id}-hint`} className="text-subtle">{prop.description}</p> : null}
           </div>
         );

@@ -271,10 +271,12 @@ function StepSettings({ schema, onSave }: { schema: JsonSchemaSubset; onSave: (c
   Labels come from `title` (else the key), help from `description`, `*` from `required`, the placeholder from `default`.
 - **`variables`** (`{ path, label?, type? }[]`): expression and template fields get a "Variables" menu that inserts the
   path at the cursor, bare in an expression and as `{{ path }}` in a template.
-- **`errors`** (property name to message) are shown under the fields, from `validateAgainstSchema` or from the server.
+- **`errors`** (property name to a kit message or text; a server's plain text works) are shown under the fields, from `validateAgainstSchema` or from the server.
 - **`validateAgainstSchema(schema, value)`** reports missing required values (`Required`), wrong types, values outside
   `enum`, `minimum` and `maximum`, and bad cron, duration, time zone and JSON. It does not check expression or template
-  syntax: the server does. Its messages are English text, not kit message keys; `custom()` takes them as they are.
+  syntax: the server does. Its messages are kit message keys (`{ key, params }`, translated in the 11 languages by the form),
+  which `custom()` accepts as a rule's result. Cron is five fields of digits, `*`, `/`, `,` and `-` (no names, `L`, `W`, `#`, `?`).
+  Every text the form shows is in `kitMessages` (keys `schema…`).
 
 ## Tests
 
