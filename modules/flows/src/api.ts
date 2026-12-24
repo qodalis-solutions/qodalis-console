@@ -1,0 +1,135 @@
+import { errorText, type ExtensionApi } from '@qodalis/console-kit';
+import type {
+  FlowDefinition, FlowDetail, FlowListItem, FlowRun, FlowRunDetail, FlowRunStep, FlowSource, FlowVersion, FlowVersionDetail, FlowIssue,
+  ImportResult, Page, RunStatus, StepCatalogEntry, YamlCheckResult,
+} from './types';
+
+/** The flows plugin's API (spec `2026-12-24-flows-and-events-design.md`, section 11). One function per route. */
+export const API = '/api/v1/qcli/flows';
+
+export const enc = encodeURIComponent;
+
+/** The flow name pattern (spec section 4). */
+export const NAME_PATTERN = /^[a-z][a-z0-9-]{0,59}$/;
+
+/** `?a=1&b=2` from the entries that have a value (empty text, undefined and false are left out). */
+export function queryString(params: Record<string, string | number | boolean | undefined | null>): string {
+  const q = new URLSearchParams();
+  for (const [key, value] of Object.entries(params)) {
+    if (value === undefined || value === null || value === false) continue;
+    const text = String(value).trim();
+    if (text !== '') q.set(key, text);
+  }
+  const text = q.toString();
+  return text ? `?${text}` : '';
+}
+
+/** The error code of an API failure (`{ error, message, field? }`), e.g. `has_active_runs`; undefined when there is none. */
+export function errorCode(err: unknown): string | undefined {
+  const body = (err as { body?: { error?: unknown } } | null)?.body;
+  return typeof body?.error === 'string' ? body.error : undefined;
+}
+
+/** The text of an API failure for a person: the server's `message` (`{ error, message }`), else the kit's `errorText`. */
+export function errorMessage(err: unknown): string {
+  const message = (err as { body?: { message?: unknown } } | null)?.body?.message;
+  return typeof message === 'string' && message.trim() !== '' ? message : errorText(err);
+}
+
+export interface PageQuery {
+  page?: number;
+  size?: number;
+}
+
+// --- Flows ---
+
+export interface FlowListQuery extends PageQuery {
+  q?: string;
+  enabled?: boolean;
+  /** `ui`, `code` or a source id. */
+  origin?: string;
+}
+
+export const listFlows = (api: ExtensionApi, query: FlowListQuery = {}) =>
+  api.get<Page<FlowListItem>>(`${API}${queryString({ q: query.q, enabled: query.enabled === undefined ? undefined : String(query.enabled), origin: query.origin, page: query.page, size: query.size })}`);
+
+export interface CreateFlowBody {
+  name: string;
+  title?: string;
+  description?: string;
+  definition?: FlowDefinition;
+}
+export const createFlow = (api: ExtensionApi, body: CreateFlowBody) => api.post<FlowListItem>(API, body);
+
+export const getFlow = (api: ExtensionApi, id: string) => api.get<FlowDetail>(`${API}/${enc(id)}`);
+
+export interface UpdateFlowBody {
+  title?: string;
+  description?: string;
+  definition?: FlowDefinition;
+  expectedRevision: number;
+}
+export const updateFlow = (api: ExtensionApi, id: string, body: UpdateFlowBody) => api.put<FlowDetail>(`${API}/${enc(id)}`, body);
+
+/** `force` cancels the flow's active runs (without it, 409 `has_active_runs`). */
+export const deleteFlow = (api: ExtensionApi, id: string, force = false) => api.del<void>(`${API}/${enc(id)}${force ? '?force=true' : ''}`);
+
+export const duplicateFlow = (api: ExtensionApi, id: string, body: { name: string; title?: string }) => api.post<FlowListItem>(`${API}/${enc(id)}/duplicate`, body);
+
+/** Checks `definition`, or the draft when it is left out. */
+export const validateFlow = (api: ExtensionApi, id: string, definition?: FlowDefinition) =>
+  api.post<{ valid: boolean; issues: FlowIssue[] }>(`${API}/${enc(id)}/validate`, definition ? { definition } : {});
+
+export const publishFlow = (api: ExtensionApi, id: string, note?: string) => api.post<{ version: number }>(`${API}/${enc(id)}/publish`, note ? { note } : {});
+export const enableFlow = (api: ExtensionApi, id: string) => api.post<unknown>(`${API}/${enc(id)}/enable`);
+export const disableFlow = (api: ExtensionApi, id: string) => api.post<unknown>(`${API}/${enc(id)}/disable`);
+
+// --- Versions ---
+
+export const listVersions = (api: ExtensionApi, id: string, query: PageQuery = {}) => api.get<Page<FlowVersion>>(`${API}/${enc(id)}/versions${queryString({ page: query.page, size: query.size })}`);
+export const getVersion = (api: ExtensionApi, id: string, version: number) => api.get<FlowVersionDetail>(`${API}/${enc(id)}/versions/${version}`);
+export const restoreVersion = (api: ExtensionApi, id: string, version: number) => api.post<FlowDetail>(`${API}/${enc(id)}/versions/${version}/restore`);
+
+// --- Runs ---
+
+/** `version`: a version number, or `draft` (also needs `flows:edit`); the published version by default. */
+export const runFlow = (api: ExtensionApi, id: string, body: { input?: unknown; version?: number | 'draft' } = {}) => api.post<{ runId: string }>(`${API}/${enc(id)}/run`, body);
+
+export interface RunListQuery extends PageQuery {
+  /** A flow's id or name. */
+  flow?: string;
+  status?: RunStatus;
+  /** ISO times, on `createdAt`. */
+  from?: string;
+  to?: string;
+}
+export const listRuns = (api: ExtensionApi, query: RunListQuery = {}) =>
+  api.get<Page<FlowRun>>(`${API}/runs${queryString({ flow: query.flow, status: query.status, from: query.from, to: query.to, page: query.page, size: query.size })}`);
+export const getRun = (api: ExtensionApi, id: string) => api.get<FlowRunDetail>(`${API}/runs/${enc(id)}`);
+export const listRunSteps = (api: ExtensionApi, id: string, query: PageQuery = {}) => api.get<Page<FlowRunStep>>(`${API}/runs/${enc(id)}/steps${queryString({ page: query.page, size: query.size })}`);
+export const cancelRun = (api: ExtensionApi, id: string) => api.post<unknown>(`${API}/runs/${enc(id)}/cancel`);
+export const retryRun = (api: ExtensionApi, id: string) => api.post<unknown>(`${API}/runs/${enc(id)}/retry`);
+
+// --- Steps and schema ---
+
+export const getSteps = (api: ExtensionApi) => api.get<StepCatalogEntry[]>(`${API}/steps`);
+/** The JSON Schema (draft 2020-12) of a flow document, for completion in the code editor. */
+export const getSchema = (api: ExtensionApi) => api.get<Record<string, unknown>>(`${API}/schema`);
+
+// --- YAML ---
+
+export const checkYaml = (api: ExtensionApi, yaml: string) => api.post<YamlCheckResult>(`${API}/yaml/check`, { yaml });
+
+/** The YAML of one flow's definition (`{ name?, title?, description?, enabled?, definition }`) or of stored flows (`{ ids }`). */
+export type YamlExportBody =
+  | { ids: string[] }
+  | { name?: string; title?: string; description?: string; enabled?: boolean; definition: FlowDefinition };
+export const exportYaml = (api: ExtensionApi, body: YamlExportBody) => api.post<{ yaml: string }>(`${API}/yaml`, body);
+
+/** All or none: any reader error is 400 `invalid_yaml`; an existing name is 409 `name_taken` unless `overwrite`. */
+export const importYaml = (api: ExtensionApi, yaml: string, overwrite = false) => api.post<ImportResult>(`${API}/import`, overwrite ? { yaml, overwrite } : { yaml });
+
+// --- Definition sources (flows:admin) ---
+
+export const listSources = (api: ExtensionApi) => api.get<FlowSource[]>(`${API}/sources`);
+export const reloadSource = (api: ExtensionApi, id: string) => api.post<unknown>(`${API}/sources/${enc(id)}/reload`);

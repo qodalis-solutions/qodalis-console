@@ -1,0 +1,37 @@
+import { describe, expect, it } from 'vitest';
+import { LOCALES } from '@qodalis/console-kit';
+import { RUN_STATUSES } from './types';
+import { messages } from './messages';
+
+const en = messages.flows.en as Record<string, string>;
+const table = (code: string) => (messages.flows as Record<string, Record<string, string>>)[code];
+const names = (s: string) => [...s.matchAll(/\{(\w+)\}/g)].map(m => m[1]).sort();
+
+describe('flows messages', () => {
+  it('every message key exists in all 11 languages with the same placeholders', () => {
+    expect(LOCALES).toHaveLength(11);
+    for (const { code } of LOCALES) {
+      const texts = table(code);
+      expect(Object.keys(en).filter(key => !texts[key]), `${code} lacks`).toEqual([]);
+      // No language has keys English lacks
+      expect(Object.keys(texts).filter(key => !(key in en)), `${code} extra`).toEqual([]);
+      for (const [key, text] of Object.entries(en)) expect(names(texts[key]), `${code} ${key}`).toEqual(names(text));
+    }
+  });
+
+  it('translates for real: no language but English repeats the English text of a sentence', () => {
+    for (const { code } of LOCALES) {
+      if (code === 'en') continue;
+      const same = Object.entries(en).filter(([key, text]) => text.length > 20 && table(code)[key] === text);
+      expect(same.map(([key]) => key), code).toEqual([]);
+    }
+  });
+
+  it('has the texts the code builds keys for', () => {
+    const wanted = [
+      ...RUN_STATUSES.map(s => `run.status.${s}`),
+      ...['enabled', 'disabled', 'draft', 'missing'].map(s => `state.${s}`),
+    ];
+    expect(wanted.filter(key => !(key in en))).toEqual([]);
+  });
+});
