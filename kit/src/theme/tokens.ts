@@ -75,34 +75,36 @@ export const DARK_COLORS: ThemeColors = {
 };
 
 /**
- * Light look: a neutral gray page with white surfaces, white fields with a visible
- * border, and status colors dark enough to read on white and on their own tint.
+ * Light look: a cool gray page, a slightly lighter sidebar and near-white cards, so
+ * the layers differ and the page is not a wall of white. Fields are white with a
+ * visible border; text and status colors are dark enough to read on every layer
+ * and on their own tint.
  * Used when the mode is `light` (or `system` on a light OS).
  */
 export const LIGHT_COLORS: ThemeColors = {
-  primary: '#4f46e5',
+  primary: '#4a41e0',
   primaryHover: '#4338ca',
   onPrimary: '#ffffff',
   accent: '#6d28d9',
-  background: '#f3f4f6',
-  backgroundAccent: '#f8f9fb',
-  sidebar: '#ffffff',
-  surface: '#ffffff',
+  background: '#e6e9f0',
+  backgroundAccent: '#eceef4',
+  sidebar: '#f1f3f8',
+  surface: '#f9fafc',
   popover: '#ffffff',
-  control: 'rgba(17, 24, 39, 0.07)',
-  controlHover: 'rgba(17, 24, 39, 0.12)',
+  control: 'rgba(15, 23, 42, 0.08)',
+  controlHover: 'rgba(15, 23, 42, 0.14)',
   field: '#ffffff',
-  fieldBorder: '#7f8794',
-  border: '#dfe2e7',
+  fieldBorder: '#767f8d',
+  border: '#ced4de',
   overlay: 'rgba(17, 24, 39, 0.5)',
-  heading: '#111827',
-  text: '#1f2937',
-  muted: '#4b5563',
-  subtle: '#5f6774',
-  success: '#177030',
-  warning: '#a44200',
-  error: '#b81e29',
-  info: '#085cc0',
+  heading: '#0b1220',
+  text: '#172033',
+  muted: '#3b4658',
+  subtle: '#515b6b',
+  success: '#15682d',
+  warning: '#993d00',
+  error: '#ab1c26',
+  info: '#0856b4',
 };
 
 export const DEFAULT_THEME: ConsoleTheme = {

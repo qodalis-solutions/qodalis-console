@@ -86,7 +86,7 @@ function ExternalSignIn({ signInUrl }: { signInUrl: string | null }) {
 }
 
 const INPUT = 'w-full px-3 py-2 rounded-lg bg-field border border-field-border text-heading placeholder-subtle focus:outline-none focus:border-primary focus:ring-1 focus:ring-primary aria-[invalid=true]:border-error aria-[invalid=true]:focus:ring-error';
-const SUBMIT = 'w-full py-2.5 rounded-lg bg-primary hover:bg-primary-hover text-on-primary font-medium transition-colors disabled:opacity-50 disabled:cursor-not-allowed qcli-auth-submit focus:outline-none focus-visible:ring-2 focus-visible:ring-primary focus-visible:ring-offset-2 focus-visible:ring-offset-[var(--qcli-popover)]';
+const SUBMIT = 'w-full py-2.5 rounded-lg bg-primary hover:bg-primary-hover text-on-primary font-medium transition-colors disabled:bg-control-hover disabled:text-muted disabled:cursor-not-allowed qcli-auth-submit focus:outline-none focus-visible:ring-2 focus-visible:ring-primary focus-visible:ring-offset-2 focus-visible:ring-offset-[var(--qcli-popover)]';
 
 /** The identity error the server put in the address (`?identityError=<code>&provider=<id>`), read once. */
 function useIdentityError(): IdentityResult | null {
