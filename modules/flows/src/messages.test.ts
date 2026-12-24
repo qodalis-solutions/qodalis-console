@@ -49,6 +49,7 @@ describe('flows messages', () => {
       ...['not_cancellable', 'not_retryable'].map(c => `runDetail.error.${c}`),
       ...['manual', 'event', 'schedule', 'other'].map(c => `runDetail.triggerKind.${c}`),
       ...STEP_ERROR_CODES.map(c => `error.${c}`),
+      ...['code', 'seed'].map(m => `sources.mode.${m}`),
       ...['name_taken', 'code_flow', 'invalid_yaml'].map(c => `import.error.${c}`),
     ];
     expect(wanted.filter(key => !(key in en))).toEqual([]);

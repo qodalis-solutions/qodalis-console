@@ -8,6 +8,7 @@ import { abilities } from './flowsView';
 import { useI18n } from './i18n';
 import ImportPage from './ImportPage';
 import ListPage from './ListPage';
+import SourcesPage from './SourcesPage';
 
 const KEEPS_PAGE = ['page', 'size'];
 
@@ -56,6 +57,7 @@ export default function FlowsPage() {
   if (segments[0] === 'new' && segments.length === 1) return <BuilderPage key="new" id={null} can={can} go={open} />;
   if (segments[0] === 'import' && segments.length === 1) return <ImportPage can={can} go={open} />;
   if (segments[1] === 'edit') return <BuilderPage key={segments[0]} id={segments[0]} can={can} go={open} />;
+  if (segments[0] === 'sources' && segments.length === 1) return <SourcesPage can={can} />;
   if (segments[0] === 'runs' && segments.length === 1) return <AllRunsPage can={can} />;
   return <DetailPage key={segments[0]} id={segments[0]} can={can} open={open} />;
 }

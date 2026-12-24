@@ -9,7 +9,7 @@ import type { Abilities } from './flowsView';
 import { useI18n, type Translate } from './i18n';
 import { RunStatusBadge } from './RunsTab';
 import { canCancel, canRetry, durationOf, formatDuration, isFinished, latestRowByNode, shownValue, statusByNode, takenEdges } from './runView';
-import type { FlowRunStep, RunError, StepStatus } from './types';
+import type { FlowRunStep, RunError, RunTrigger, StepStatus } from './types';
 import { BUTTON } from './ui';
 
 /** Rows come from the server 100 at a time. */
@@ -200,11 +200,17 @@ export default function RunDetail({ id, can, onClose, showFlowLink }: { id: stri
     }
   };
 
+  // `trigger.kind` (a payload of an older server may carry `type`)
+  const trigger = data?.trigger as (Partial<RunTrigger> & { type?: string }) | string | undefined;
   const triggerKind = (() => {
-    const trigger = data?.trigger as { type?: string } | string | undefined;
-    const type = typeof trigger === 'string' ? trigger : trigger?.type;
-    return type ? type.replace(/^trigger\./, '') : null;
+    const kind = typeof trigger === 'string' ? trigger : trigger?.kind ?? trigger?.type;
+    return kind ? kind.replace(/^trigger\./, '') : null;
   })();
+  const triggerDetail = trigger && typeof trigger === 'object'
+    ? triggerKind === 'event' ? (trigger as { event?: string }).event
+      : triggerKind === 'schedule' && (trigger as { scheduledAt?: string }).scheduledAt ? formatDate((trigger as { scheduledAt: string }).scheduledAt)
+        : undefined
+    : undefined;
 
   return (
     <Modal open onClose={onClose} title={t('flows.runDetail.title', { id })} size="full">
@@ -225,7 +231,7 @@ export default function RunDetail({ id, can, onClose, showFlowLink }: { id: stri
           </div>
 
           <dl className="grid gap-x-6 gap-y-2 text-xs sm:grid-cols-2 lg:grid-cols-3">
-            <div><dt className="text-subtle">{t('flows.runDetail.trigger')}</dt><dd className="text-text">{triggerKind ? t(`flows.runDetail.triggerKind.${['manual', 'event', 'schedule'].includes(triggerKind) ? triggerKind : 'other'}` as Parameters<Translate>[0]) : NONE}</dd></div>
+            <div><dt className="text-subtle">{t('flows.runDetail.trigger')}</dt><dd className="text-text">{triggerKind ? t(`flows.runDetail.triggerKind.${['manual', 'event', 'schedule'].includes(triggerKind) ? triggerKind : 'other'}` as Parameters<Translate>[0]) : NONE}{triggerDetail && <span className="ml-1 font-mono text-muted">{triggerDetail}</span>}</dd></div>
             <div><dt className="text-subtle">{t('flows.runs.col.startedBy')}</dt><dd className="text-text">{data.startedBy?.userName ?? NONE}</dd></div>
             <div><dt className="text-subtle">{t('flows.runs.col.version')}</dt><dd className="text-text">{data.flowVersion === 0 ? t('flows.runs.draft') : `v${data.flowVersion}`}</dd></div>
             <div><dt className="text-subtle">{t('flows.runDetail.created')}</dt><dd className="text-text">{formatDate(data.createdAt)}</dd></div>
