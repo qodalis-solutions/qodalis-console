@@ -300,3 +300,54 @@ export interface ActionTestResult {
   error?: { code?: string; message?: string } | string;
   durationMs?: number;
 }
+
+// --- Tasks for people (spec section 7c) ---
+
+/** Who may act (users and groups by name or id, a permission; each text may be a template). */
+export interface FlowActors {
+  users?: string[];
+  groups?: string[];
+  permission?: string;
+}
+
+export interface TaskOutcome {
+  name: string;
+  title?: string;
+  /** How its button looks; `danger` for a refusal. */
+  style?: 'primary' | 'success' | 'danger' | 'warning' | 'default';
+}
+
+export type TaskStatus = 'open' | 'completed' | 'cancelled' | 'expired';
+export const TASK_STATUSES: TaskStatus[] = ['open', 'completed', 'cancelled', 'expired'];
+
+/** A person as the server names them (`{ id, name }`; a plain name is accepted too). */
+export type TaskPerson = { id?: string; name?: string } | string;
+
+export interface FlowTask {
+  id: string;
+  runId: string;
+  flowId: string;
+  flowName: string;
+  nodeId: string;
+  title: string;
+  description?: string;
+  /** What the person fills in (a parameter list, section 7b). */
+  form?: ParameterDef[];
+  outcomes: TaskOutcome[];
+  actors?: FlowActors;
+  status: TaskStatus;
+  claimedBy?: TaskPerson;
+  claimedAt?: string;
+  completedBy?: TaskPerson;
+  completedAt?: string;
+  outcome?: string;
+  values?: Record<string, unknown>;
+  comment?: string;
+  dueAt?: string;
+  createdAt: string;
+}
+
+export interface TaskCount {
+  open: number;
+  claimedByMe: number;
+}

@@ -1,10 +1,11 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import {
-  Badge, ErrorState, ExtensionLink, Modal, MonoPanel, SkeletonText, useApi, useAsync, useConfirm, useConsole,
+  Badge, ErrorState, ExtensionLink, Modal, MonoPanel, SkeletonText, useApi, useAsync, useConfirm, useConsole, useLiveReload,
 } from '@qodalis/console-kit';
-import { cancelRun, errorCode, errorMessage, getRun, listRunSteps, retryRun } from './api';
+import { cancelRun, errorCode, errorMessage, getRun, listRunSteps, listTasks, retryRun } from './api';
 import FlowGraph from './builder/FlowGraph';
 import { NONE } from './flowParts';
+import { actorLines } from './tasks/taskParts';
 import type { Abilities } from './flowsView';
 import { useI18n, type Translate } from './i18n';
 import { RunStatusBadge } from './RunsTab';
@@ -40,6 +41,33 @@ function ErrorBlock({ error }: { error: RunError }) {
       {error.message && <div className="text-text break-words">{error.message}</div>}
       {error.nodeId && <div className="text-muted">{t('flows.runDetail.errorNode', { node: error.nodeId })}</div>}
     </div>
+  );
+}
+
+/** The tasks a waiting run is stuck on, with who may act and a link to each (needs `flows:tasks`). */
+function WaitingTasks({ runId, can }: { runId: string; can: { tasks: boolean; admin: boolean } }) {
+  const { t } = useI18n();
+  const api = useApi();
+  const tasks = useAsync(() => (can.tasks ? listTasks(api, { run: runId, status: 'open', scope: can.admin ? 'all' : undefined, size: 20 }).catch(() => null) : Promise.resolve(null)), [api, runId, can.tasks, can.admin]);
+  useLiveReload('flow:task-*', tasks.refresh, { delay: 1000 });
+  const open = tasks.data?.items ?? [];
+  if (open.length === 0) return null;
+  return (
+    <section aria-label={t('flows.runDetail.tasks')} className="rounded-lg border border-warning/40 bg-warning/10 px-3 py-2 space-y-2">
+      <h4 className="text-xs font-semibold text-warning">{t('flows.runDetail.tasks')}</h4>
+      <ul className="space-y-1">
+        {open.map(task => {
+          const lines = actorLines(task.actors, t);
+          return (
+            <li key={task.id} className="flex flex-wrap items-center gap-x-3 gap-y-1 text-xs">
+              <span className="font-medium text-heading">{task.title}</span>
+              <span className="text-muted">{lines ? t('flows.runDetail.task.actors', { actors: lines.join('; ') }) : t('flows.tasks.view.anyone')}</span>
+              <ExtensionLink to={`/tasks/${encodeURIComponent(task.id)}`} className="text-accent underline">{t('flows.runDetail.task.open')}</ExtensionLink>
+            </li>
+          );
+        })}
+      </ul>
+    </section>
   );
 }
 
@@ -241,6 +269,7 @@ export default function RunDetail({ id, can, onClose, showFlowLink }: { id: stri
             <div><dt className="text-subtle">{t('flows.runDetail.correlation')}</dt><dd className="font-mono text-text break-all">{data.correlationId ?? NONE}</dd></div>
           </dl>
           {data.error && <ErrorBlock error={data.error} />}
+          {data.status === 'waiting' && <WaitingTasks runId={id} can={can} />}
 
           <FlowGraph definition={data.definition} nodeStatus={status} takenEdges={taken} selectedId={selected} focus={focus} onNodeClick={fromGraph} className="h-[22rem] sm:h-[30rem]" />
 

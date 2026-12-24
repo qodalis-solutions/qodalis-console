@@ -10,6 +10,8 @@ import { abilities } from './flowsView';
 import { useI18n } from './i18n';
 import ImportPage from './ImportPage';
 import ListPage from './ListPage';
+import TaskPage from './tasks/TaskPage';
+import TasksPage from './tasks/TasksPage';
 import SourcesPage from './SourcesPage';
 
 const KEEPS_PAGE = ['page', 'size'];
@@ -60,6 +62,10 @@ export default function FlowsPage() {
   if (segments[0] === 'new' && segments.length === 1) return <BuilderPage key="new" id={null} can={can} go={open} />;
   if (segments[0] === 'import' && segments.length === 1) return <ImportPage can={can} go={open} />;
   if (segments[1] === 'edit') return <BuilderPage key={segments[0]} id={segments[0]} can={can} go={open} />;
+  if (segments[0] === 'tasks') {
+    if (segments.length === 1) return <TasksPage params={params} go={go} can={can} open={open} />;
+    if (segments.length === 2) return <TaskPage key={segments[1]} id={segments[1]} can={can} />;
+  }
   if (segments[0] === 'actions') {
     if (segments.length === 1) return <ActionsPage params={params} go={go} can={can} open={open} />;
     if (segments.length === 2) return <ActionEditorPage key={`${segments[1]}:${params.get('from') ?? ''}`} name={segments[1] === 'new' ? null : segments[1]} from={segments[1] === 'new' ? params.get('from') : null} can={can} go={open} />;

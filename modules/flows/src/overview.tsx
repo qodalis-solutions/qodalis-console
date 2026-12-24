@@ -2,7 +2,7 @@ import {
   StatCard, SkeletonStatCard, createApi, createTranslations, useApi, useAsync, useConsole, useLiveReload,
   type AttentionItem, type ConsoleExtensionContext, type PaletteEntry,
 } from '@qodalis/console-kit';
-import { listFlows, listRuns } from './api';
+import { listFlows, listRuns, taskCount } from './api';
 import { useI18n } from './i18n';
 import { messages } from './messages';
 import type { FlowRun } from './types';
@@ -34,9 +34,12 @@ async function flowStats(api: ReturnType<typeof createApi>, now = new Date()) {
 export function FlowsCard() {
   const { t, formatNumber } = useI18n();
   const api = useApi();
-  const { navigate } = useConsole();
+  const { navigate, hasPermission } = useConsole();
   const stats = useAsync(() => flowStats(api), [api]);
   useLiveReload('flow:*', stats.refresh, { delay: 2000 });
+  // Tasks for the person: only with `flows:tasks`, and only where the server has them
+  const tasks = useAsync(() => (hasPermission('flows:tasks') ? taskCount(api).catch(() => null) : Promise.resolve(null)), [api, hasPermission]);
+  useLiveReload('flow:task-*', tasks.refresh, { delay: 2000 });
   const tile = (label: string, value: number | undefined, to: string, labelKey: string) => (
     <button type="button" onClick={() => navigate(to)} aria-label={`${labelKey}: ${value ?? ''}`} className="flex-1 min-w-[140px] text-left rounded-xl focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/50">
       {value === undefined && stats.loading ? <SkeletonStatCard label={label} /> : <StatCard label={label} value={value === undefined ? '—' : formatNumber(value)} />}
@@ -47,6 +50,7 @@ export function FlowsCard() {
       {tile(t('flows.overview.enabled'), stats.data?.enabled, '/?enabled=true', t('flows.overview.enabled'))}
       {tile(t('flows.overview.runsToday'), stats.data?.today, '/runs', t('flows.overview.runsToday'))}
       {tile(t('flows.overview.failedToday'), stats.data?.failed, '/runs?rstatus=failed', t('flows.overview.failedToday'))}
+      {tasks.data && tile(t('flows.overview.tasks'), tasks.data.open, '/tasks', t('flows.overview.tasks'))}
     </div>
   );
 }

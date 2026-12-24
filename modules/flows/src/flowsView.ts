@@ -7,6 +7,8 @@ export interface Abilities {
   publish: boolean;
   run: boolean;
   admin: boolean;
+  /** `flows:tasks`: works on the tasks of flows. */
+  tasks: boolean;
 }
 
 export function abilities(hasPermission: (permission: string) => boolean): Abilities {
@@ -16,6 +18,7 @@ export function abilities(hasPermission: (permission: string) => boolean): Abili
     publish: hasPermission('flows:publish'),
     run: hasPermission('flows:run'),
     admin: hasPermission('flows:admin'),
+    tasks: hasPermission('flows:tasks'),
   };
 }
 
