@@ -338,6 +338,7 @@ server shows a page only when it has the plugin. The pages are served at `/qcli/
 | `jobs` | jobs | `/x/jobs`, a job `/x/jobs/<id>` | active jobs stat, runs of the last 24 hours, failing jobs as attention items; jobs in the palette; search |
 | `audit` | audit (users) | `/x/audit` | search |
 | `filesystem` | filesystem | `/x/filesystem` | |
+| `flows` | flows | `/x/flows` (the list; the builder, detail, runs and import follow in later releases) | |
 | `data-explorer` | data explorer | `/x/data-explorer` | |
 | `tokens` | users | `/x/tokens` | |
 | `users` | users | `/x/users` (users, groups, sessions); registered again as `account` (group `account`): `/x/account` in the account menu | search |

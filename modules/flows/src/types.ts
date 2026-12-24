@@ -1,0 +1,245 @@
+/**
+ * The flows plugin's data (spec `2026-12-24-flows-and-events-design.md`, sections 4, 6, 7, 9 and 11). JSON is camelCase
+ * on the three servers; lists are `{ items, total }`.
+ */
+
+export interface Page<T> {
+  items: T[];
+  total: number;
+}
+
+// --- Definition (section 4) ---
+
+export interface FlowPosition {
+  x: number;
+  y: number;
+}
+
+export type RetryStrategy = 'fixed' | 'linear' | 'exponential';
+export type OnError = 'fail' | 'continue' | 'branch';
+
+export interface FlowPolicy {
+  retries?: number;
+  retryDelay?: string;
+  retryStrategy?: RetryStrategy;
+  timeout?: string;
+  onError?: OnError;
+}
+
+export interface FlowNode {
+  /** `^[a-z][a-z0-9_]{0,39}$`; the trigger's is `trigger`. */
+  id: string;
+  type: string;
+  name?: string;
+  config: Record<string, unknown>;
+  /** Not on triggers. */
+  policy?: FlowPolicy;
+  position?: FlowPosition;
+}
+
+export interface FlowEdge {
+  id: string;
+  from: string;
+  to: string;
+  port: string;
+}
+
+export interface FlowLimits {
+  maxConcurrentRuns?: number;
+  overlap?: 'queue' | 'skip';
+  maxQueued?: number;
+}
+
+export interface FlowDefinition {
+  schema: 1;
+  nodes: FlowNode[];
+  edges: FlowEdge[];
+  variables?: Record<string, unknown>;
+  permissions?: string[];
+  limits?: FlowLimits;
+}
+
+export interface FlowIssue {
+  nodeId?: string;
+  edgeId?: string;
+  /** The config key at fault (dotted below the top level), `policy.retries`, `permissions`, `limits.overlap`, … */
+  field?: string;
+  code: string;
+  message: string;
+  severity: 'error' | 'warning';
+}
+
+// --- Flows (section 11) ---
+
+/** `trigger.manual` → `manual`, `trigger.event` → `event`, `trigger.schedule` → `schedule`. */
+export interface FlowTriggerSummary {
+  type: string;
+  event?: string;
+  cron?: string;
+  timeZone?: string;
+}
+
+export const RUN_STATUSES = ['queued', 'running', 'waiting', 'completed', 'failed', 'cancelled', 'timed_out'] as const;
+export type RunStatus = (typeof RUN_STATUSES)[number];
+
+export interface FlowLastRun {
+  id: string;
+  status: RunStatus;
+  startedAt?: string;
+}
+
+/** `ui`, or `code` for a flow a source (code, files, a directory, a package) defines. */
+export type FlowOrigin = 'ui' | 'code';
+
+export interface FlowListItem {
+  id: string;
+  name: string;
+  title?: string;
+  description?: string;
+  enabled: boolean;
+  /** 0 or absent: never published (draft only). */
+  publishedVersion?: number;
+  hasDraftChanges?: boolean;
+  /** Of the published version, else of the draft. */
+  trigger?: FlowTriggerSummary;
+  origin: FlowOrigin;
+  originSource?: string;
+  originTitle?: string;
+  originDetail?: string;
+  /** A flow no longer in its source: disabled, kept with its versions and runs. */
+  missing?: boolean;
+  lastRun?: FlowLastRun;
+  updatedAt?: string;
+}
+
+export interface FlowDetail extends FlowListItem {
+  definition: FlowDefinition;
+  draftRevision: number;
+  issues: FlowIssue[];
+}
+
+export interface FlowVersion {
+  version: number;
+  note?: string;
+  publishedAt: string;
+  publishedBy?: string;
+}
+
+export interface FlowVersionDetail extends FlowVersion {
+  definition: FlowDefinition;
+}
+
+// --- Runs (section 9) ---
+
+export interface RunError {
+  code: string;
+  message: string;
+  nodeId?: string;
+}
+
+export interface FlowRun {
+  id: string;
+  flowId: string;
+  flowName: string;
+  /** 0 for a run of the draft. */
+  flowVersion: number;
+  status: RunStatus;
+  trigger?: unknown;
+  input?: unknown;
+  state?: unknown;
+  output?: unknown;
+  error?: RunError;
+  correlationId?: string;
+  hops?: number;
+  dedupKey?: string;
+  cancelRequested?: boolean;
+  startedBy?: { userId: string; userName: string };
+  createdAt: string;
+  startedAt?: string;
+  completedAt?: string;
+  wakeAt?: string;
+}
+
+/** `GET /runs/{id}`: the run and the definition it runs. */
+export interface FlowRunDetail extends FlowRun {
+  definition: FlowDefinition;
+}
+
+export type StepStatus = 'running' | 'waiting' | 'completed' | 'failed' | 'skipped';
+
+export interface FlowRunStep {
+  runId: string;
+  seq: number;
+  nodeId: string;
+  type: string;
+  status: StepStatus;
+  visit: number;
+  attempt: number;
+  port?: string;
+  input?: unknown;
+  output?: unknown;
+  error?: RunError;
+  startedAt: string;
+  completedAt?: string;
+}
+
+// --- Step catalog (section 7) ---
+
+export interface StepCatalogEntry {
+  type: string;
+  title: string;
+  /** `trigger`, `control`, `action` or a plugin's own group. */
+  group: string;
+  icon?: string;
+  description?: string;
+  /** Ports of the default config (`control.switch` answers `["default"]`). */
+  ports: string[];
+  /** The JSON Schema subset the settings form is built from. */
+  configSchema: Record<string, unknown>;
+  outputSchema?: Record<string, unknown>;
+  requiredPermissions: string[];
+  available: boolean;
+  plugin: string;
+}
+
+// --- YAML (section 8) ---
+
+export interface YamlProblem {
+  line: number;
+  column: number;
+  code: string;
+  field?: string;
+  message: string;
+}
+
+export interface YamlFlow {
+  name: string;
+  title?: string;
+  description?: string;
+  enabled?: boolean;
+  definition: FlowDefinition;
+  line: number;
+  issues: FlowIssue[];
+}
+
+/** `POST /yaml/check`: what the reader made of the text. */
+export interface YamlCheckResult {
+  flows: YamlFlow[];
+  errors: YamlProblem[];
+}
+
+export interface ImportResult {
+  flows: { id: string; name: string; created: boolean }[];
+}
+
+// --- Definition sources (section 12) ---
+
+export interface FlowSource {
+  id: string;
+  title: string;
+  kind: string;
+  mode: 'code' | 'seed';
+  flows: number;
+  lastLoadedAt?: string;
+  error?: string;
+}
