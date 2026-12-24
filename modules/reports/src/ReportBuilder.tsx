@@ -1,6 +1,6 @@
 import { useMemo, useRef, useState } from 'react';
-import { ErrorState, NoAccessState, PageHeader, PermissionSelect, Skeleton, SkeletonGroup, errorText, useApi, useAsync, useConsole, type ApiError } from '@qodalis/console-kit';
-import { createReport, duplicateReport, getReport, getSources, previewReport, saveBlob, updateReport, upgradeDefinition, type ReportBlock, type ReportDataset, type ReportDefinition, type ReportRun, type ReportsCapabilities, type SourceCatalog } from './api';
+import { CreatableSelect, ErrorState, NoAccessState, PageHeader, PermissionSelect, Skeleton, SkeletonGroup, errorText, useApi, useAsync, useConsole, type ApiError } from '@qodalis/console-kit';
+import { createReport, getCategories, duplicateReport, getReport, getSources, previewReport, saveBlob, updateReport, upgradeDefinition, type ReportBlock, type ReportDataset, type ReportDefinition, type ReportRun, type ReportsCapabilities, type SourceCatalog } from './api';
 import BlockGrid from './BlockGrid';
 import BlocksEditor from './BlocksEditor';
 import DatasetEditor, { type DatasetPreview } from './DatasetEditor';
@@ -86,6 +86,7 @@ function BuilderBody({ initial, isNew, caps, go }: { initial: ReportDefinition; 
   const [previews, setPreviews] = useState<Record<string, DatasetPreview>>({});
   const [whole, setWhole] = useState<{ loading: boolean; run?: ReportRun; error?: string }>({ loading: false });
   const file = useRef<HTMLInputElement>(null);
+  const categories = useAsync(() => getCategories(api).catch(() => [] as string[]), [api]);
   const sources = useAsync(async () => (await getSources(api).catch(() => ({ providers: [], sources: [] }) as SourceCatalog)), [api]);
 
   const update = (patch: Partial<ReportDefinition>) => setDraft(d => ({ ...d, ...patch }));
@@ -247,7 +248,7 @@ function BuilderBody({ initial, isNew, caps, go }: { initial: ReportDefinition; 
               <input id="rb-title" value={draft.title} onChange={e => update({ title: e.target.value })} aria-invalid={!draft.title.trim()} className={INPUT} />
             </Field>
             <Field id="rb-category" label={t('reports.builder.category')}>
-              <input id="rb-category" value={draft.category ?? ''} onChange={e => update({ category: e.target.value || undefined })} className={INPUT} />
+              <CreatableSelect id="rb-category" size="md" width="full" existing={categories.data ?? []} value={draft.category ?? ''} onChange={value => update({ category: value || undefined })} />
             </Field>
             <Field id="rb-icon" label={t('reports.builder.icon')}>
               <input id="rb-icon" value={draft.icon ?? ''} onChange={e => update({ icon: e.target.value || undefined })} className={INPUT} />
