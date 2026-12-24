@@ -78,7 +78,7 @@ function Detail({ task, can, onChanged }: { task: FlowTask; can: Abilities; onCh
       notify(t(`flows.tasks.done.${done}` as const), 'success');
       onChanged();
     } catch (err) {
-      if (errorCode(err) === 'conflict') {
+      if (errorCode(err) === 'conflict' || errorCode(err) === 'task_closed') {
         notify(t('flows.tasks.error.conflict'), 'info');
         onChanged();
       } else {
@@ -111,7 +111,7 @@ function Detail({ task, can, onChanged }: { task: FlowTask; can: Abilities; onCh
           </div>
           <div>
             <dt className="text-subtle">{t('flows.tasks.col.claimedBy')}</dt>
-            <dd className="text-text">{task.claimedBy ? t('flows.tasks.view.claimedBy', { name: personName(task.claimedBy) ?? NONE }) : t('flows.tasks.view.notClaimed')}</dd>
+            <dd className="text-text">{task.claimedBy ? personName(task.claimedBy) ?? NONE : t('flows.tasks.view.notClaimed')}</dd>
           </div>
         </dl>
         {open && (
