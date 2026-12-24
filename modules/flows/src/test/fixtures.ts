@@ -149,7 +149,7 @@ export interface Options {
   /** `GET /api/v1/qcli/events/catalog` items (default: none). */
   events?: { type: string; description?: string; sample?: unknown }[];
   /** `GET /api/v1/qcli/jobs` items (default: the jobs plugin is absent, 404); `q` searches id and name. */
-  jobs?: { id: string; name: string; title?: string }[];
+  jobs?: { id: string; name: string; title?: string; params?: { name: string; type: string; title?: string; required?: boolean; default?: unknown; options?: string[] }[] }[];
   /** Custom actions (spec 7a): `GET/POST /actions`, `GET/PUT/DELETE /actions/{idOrName}`, `POST /actions/{id}/test`, `POST /actions/validate`. */
   actions?: ActionDetail[];
   /** `DELETE /actions/{id}` answers 409 `in_use` naming these flows (by action name) unless `?force=true`. */
@@ -244,6 +244,11 @@ export function flowsServer(options: Options = {}) {
     if (route === '/yaml' && method === 'POST') {
       if (body?.definition) return json({ yaml: yamlOf(body.name, body.title, body.definition) });
       return json({ yaml: `name: ${flows.find(f => f.id === body?.ids?.[0])?.name}\nsteps: []\n` });
+    }
+    const jobOne = /^\/api\/v1\/qcli\/jobs\/([^/]+)$/.exec(pathname);
+    if (jobOne) {
+      const found = options.jobs?.find(j => j.id === decodeURIComponent(jobOne[1]));
+      return found ? json(found) : json({ error: 'not_found', message: 'No such job' }, 404);
     }
     if (pathname === '/api/v1/qcli/jobs') {
       if (!options.jobs) return json({ error: 'not_found' }, 404);

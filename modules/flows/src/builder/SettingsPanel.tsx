@@ -9,6 +9,7 @@ import {
   type Catalog,
 } from './definition';
 import type { BuilderIssue } from './issues';
+import { JobParamsField, ManualTriggerParams } from './ParamsBlocks';
 import { POLICY_SCHEMA } from './issues';
 
 registerJobChoices();
@@ -102,13 +103,22 @@ function NodeSettings({ def, node, catalog, entry, savedIds, readOnly, issues, o
   const idProblem = checkNodeId(def, node.id, idText);
   const lockedId = trigger || savedIds.has(node.id);
 
+  // A step with a `job` setting (format job) and a `params` object starts a job with parameters
+  const jobStep = (entry?.configSchema as JsonSchemaSubset | undefined)?.properties?.job?.format === 'job' && (entry?.configSchema as JsonSchemaSubset | undefined)?.properties?.params !== undefined;
   const schema = useMemo<JsonSchemaSubset>(() => {
     const s = asSchema(entry?.configSchema);
+    // The manual trigger's parameters and a job step's `params` have blocks of their own
+    if (node.type === 'trigger.manual' || jobStep) {
+      const hidden = node.type === 'trigger.manual' ? ['params', 'inputSchema'] : ['params'];
+      const { [hidden[0]]: _a, [hidden[1] ?? hidden[0]]: _b, ...left } = s.properties ?? {};
+      void _a; void _b;
+      return { ...s, properties: left };
+    }
     if (!isSwitch) return s;
     const { cases: _cases, ...rest } = s.properties ?? {};
     void _cases;
     return { ...s, properties: rest, required: (s.required ?? []).filter(k => k !== 'cases') };
-  }, [entry, isSwitch]);
+  }, [entry, isSwitch, jobStep, node.type]);
   const errors = useMemo(() => ({ ...validateAgainstSchema(schema, node.config ?? {}), ...serverErrors(issues) }), [schema, node.config, issues]);
 
   const policy = useMemo<FlowPolicy>(() => node.policy ?? {}, [node.policy]);
@@ -173,6 +183,18 @@ function NodeSettings({ def, node, catalog, entry, savedIds, readOnly, issues, o
           variables={variables}
           onChange={config => onDef(updateConfig(def, node.id, config, catalog), `config:${node.id}`)}
         />
+        {node.type === 'trigger.manual' && (
+          <ManualTriggerParams config={node.config ?? {}} readOnly={readOnly} onChange={config => onDef(updateConfig(def, node.id, config, catalog), `config:${node.id}`)} />
+        )}
+        {jobStep && (
+          <JobParamsField
+            job={typeof node.config?.job === 'string' ? node.config.job : ''}
+            value={node.config?.params}
+            readOnly={readOnly}
+            variables={variables}
+            onChange={params => { const { params: _p, ...rest } = node.config ?? {}; void _p; onDef(updateConfig(def, node.id, params ? { ...rest, params } : rest, catalog), `config:${node.id}`); }}
+          />
+        )}
         {node.type.startsWith('custom.') && onEditAction && (
           <button type="button" className="text-xs text-primary hover:underline" onClick={() => onEditAction(node.type.slice('custom.'.length))}>{t('flows.builder.editAction')}</button>
         )}
