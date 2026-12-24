@@ -102,7 +102,7 @@ export default function ReportTable({ columns, rows, sort, totals, pageSize = 25
                 const on = order?.key === column.key;
                 return (
                   <th key={column.key} scope="col" aria-sort={on ? (order.desc ? 'descending' : 'ascending') : 'none'} className={`px-3 py-2 font-medium text-subtle whitespace-nowrap ${isNumeric(column) ? 'text-right' : 'text-left'}`}>
-                    <button type="button" onClick={() => toggle(column.key)} className="inline-flex items-center gap-1 hover:text-text focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/50 rounded">
+                    <button type="button" onClick={() => toggle(column.key)} className="inline-flex items-center gap-1 hover:text-text focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary rounded">
                       {columnLabel(column)}
                       <span aria-hidden className="text-[9px]">{on ? (order.desc ? '▼' : '▲') : ''}</span>
                     </button>

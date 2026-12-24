@@ -17,8 +17,8 @@ const WIDTH: Record<SelectWidth, string> = { responsive: 'w-full sm:w-auto', ful
 
 /** The field looks like the kit's text inputs (`INPUT_CLASS`) at `md`, and like the compact filter controls at `sm`. */
 const FIELD_SIZE: Record<SelectSize, string> = {
-  sm: 'min-h-11 sm:min-h-0 px-2.5 py-1.5 text-xs border-border/75 hover:bg-control-hover focus-within:border-primary',
-  md: 'min-h-11 sm:min-h-0 px-3 py-1.5 text-sm border-border focus-within:border-primary/50',
+  sm: 'min-h-11 sm:min-h-0 px-2.5 py-1.5 text-xs border-field-border hover:bg-control-hover focus-within:border-primary focus-within:ring-1 focus-within:ring-primary',
+  md: 'min-h-11 sm:min-h-0 px-3 py-1.5 text-sm border-field-border focus-within:border-primary focus-within:ring-1 focus-within:ring-primary',
 };
 
 const SEARCH_DELAY = 250;
@@ -482,7 +482,7 @@ export function Listbox<V extends string>({
             value={query}
             onChange={e => changeQuery(e.target.value)}
             onKeyDown={onKeyDown}
-            className="w-full min-h-11 sm:min-h-0 px-2.5 py-1.5 text-base sm:text-xs bg-control border border-border/75 rounded-md text-text placeholder:text-subtle focus:outline-none focus:border-primary"
+            className="w-full min-h-11 sm:min-h-0 px-2.5 py-1.5 text-base sm:text-xs bg-field border border-field-border rounded-md text-text placeholder:text-subtle focus:outline-none focus:border-primary focus:ring-1 focus:ring-primary"
           />
         </div>
       )}
@@ -504,8 +504,8 @@ export function Listbox<V extends string>({
         data-select-root
         onClick={onFieldClick}
         onBlur={onFocusOut}
-        className={`inline-flex max-w-full items-center gap-1.5 bg-control border rounded-lg text-left text-text transition-colors ${
-          open && !bad ? (size === 'md' ? 'border-primary/50' : 'border-primary') : bad ? 'border-error/60' : ''
+        className={`inline-flex max-w-full items-center gap-1.5 bg-field border rounded-lg text-left text-text transition-colors ${
+          open && !bad ? 'border-primary ring-1 ring-primary' : bad ? 'border-error' : ''
         } ${disabled ? 'opacity-50 cursor-not-allowed' : 'cursor-pointer'} ${FIELD_SIZE[size]} ${WIDTH[width]} ${className}`}
       >
         {chips.length > 0 && (

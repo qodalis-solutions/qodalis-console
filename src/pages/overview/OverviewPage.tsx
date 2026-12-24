@@ -150,7 +150,7 @@ export default function OverviewPage() {
           <div className="flex flex-wrap items-center justify-between gap-2 mb-3">
             <h3 className="text-sm font-semibold text-heading">{t('overview.serverInfo')}</h3>
             <div className="flex items-center gap-3">
-            <Link to="/plugins" className="text-xs text-accent hover:underline rounded focus:outline-none focus-visible:ring-2 focus-visible:ring-primary/60">
+            <Link to="/plugins" className="text-xs text-accent hover:underline rounded focus:outline-none focus-visible:ring-2 focus-visible:ring-primary">
               {t('nav.plugins')} <span aria-hidden>→</span>
             </Link>
             {canRestart && (

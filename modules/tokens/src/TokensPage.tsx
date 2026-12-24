@@ -129,7 +129,7 @@ export default function TokensPage() {
       render: (tk: ApiTokenView) => tk.usage ? (
         <Tooltip content={() => t('tokens.last30Days', { total: formatNumber(tk.usage!.last30Days) })}>
           {describedBy => (
-            <span tabIndex={0} aria-describedby={describedBy} className="text-xs tabular-nums text-text rounded focus:outline-none focus-visible:ring-2 focus-visible:ring-primary/50">
+            <span tabIndex={0} aria-describedby={describedBy} className="text-xs tabular-nums text-text rounded focus:outline-none focus-visible:ring-2 focus-visible:ring-primary">
               {formatNumber(tk.usage!.today)}
             </span>
           )}

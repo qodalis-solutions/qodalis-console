@@ -60,7 +60,7 @@ function NewFolderDialog({ onClose, onCreate }: { onClose: () => void; onCreate:
             type="text"
             placeholder={t('filesystem.folderName')}
             autoFocus
-            className="w-full px-3 py-2 text-sm bg-control border border-border rounded-lg text-text placeholder-subtle focus:outline-none focus:border-primary/50"
+            className="w-full px-3 py-2 text-sm bg-field border border-field-border rounded-lg text-text placeholder-subtle focus:outline-none focus:border-primary focus:ring-1 focus:ring-primary"
           />
         )}
       </FormField>

@@ -484,7 +484,7 @@ export default function ConfigEditor({ providers: only, layout, onDirtyChange, o
               onChange={e => setQuery(e.target.value)}
               placeholder={t('config.searchPlaceholder')}
               aria-label={t('config.search')}
-              className="w-full max-w-md px-3 py-1.5 text-sm bg-control border border-border rounded-lg text-text placeholder-subtle focus:outline-none focus:border-primary/50"
+              className="w-full max-w-md px-3 py-1.5 text-sm bg-field border border-field-border rounded-lg text-text placeholder-subtle focus:outline-none focus:border-primary focus:ring-1 focus:ring-primary"
             />
 
             {messages}

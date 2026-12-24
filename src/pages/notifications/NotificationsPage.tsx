@@ -16,7 +16,7 @@ import type { NotificationItem, NotificationSeverity } from '../../types';
 
 const SEVERITY_BADGE: Record<NotificationSeverity, 'info' | 'warning' | 'error'> = { info: 'info', warning: 'warning', error: 'error' };
 
-const ACTION = 'px-2.5 py-1.5 min-h-9 sm:min-h-0 text-xs rounded-lg transition-colors inline-flex items-center gap-1.5 focus:outline-none focus-visible:ring-2 focus-visible:ring-primary/60';
+const ACTION = 'px-2.5 py-1.5 min-h-9 sm:min-h-0 text-xs rounded-lg transition-colors inline-flex items-center gap-1.5 focus:outline-none focus-visible:ring-2 focus-visible:ring-primary';
 const ACTION_PRIMARY = `${ACTION} bg-primary text-on-primary hover:bg-primary-hover`;
 const ACTION_SECONDARY = `${ACTION} bg-control hover:bg-control-hover text-text`;
 const ACTION_DANGER = `${ACTION} bg-control text-error hover:bg-error/10`;

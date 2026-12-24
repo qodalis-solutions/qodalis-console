@@ -18,7 +18,7 @@ export function CurrentWeatherCard() {
       type="button"
       onClick={() => navigate('/')}
       aria-label={`${t('weather.openPage')}: ${data ? `${data.location}, ${units.temperature(data.temperatureC)}, ${data.condition ?? NONE}` : t('weather.error')}`}
-      className="flex-1 min-w-[140px] w-full h-full text-left bg-surface border border-border rounded-xl p-4 hover:border-primary/50 transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/50"
+      className="flex-1 min-w-[140px] w-full h-full text-left bg-surface border border-border rounded-xl p-4 hover:border-primary/50 transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary"
     >
       <div className="text-[11px] text-subtle uppercase tracking-wide truncate">
         {t('weather.title')}{data ? ` · ${data.location}` : ''}

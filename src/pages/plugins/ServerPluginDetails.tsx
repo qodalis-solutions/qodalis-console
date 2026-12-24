@@ -85,7 +85,7 @@ function PlatformSwitch({ selected, available, platform, onSelect }: {
             disabled={!has}
             title={text}
             onClick={() => onSelect(p)}
-            className={`px-2.5 py-1 rounded-md border text-xs inline-flex items-center gap-1.5 focus:outline-none focus-visible:ring-2 focus-visible:ring-primary/60 ${look}`}
+            className={`px-2.5 py-1 rounded-md border text-xs inline-flex items-center gap-1.5 focus:outline-none focus-visible:ring-2 focus-visible:ring-primary ${look}`}
           >
             {text}
           </button>

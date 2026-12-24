@@ -147,7 +147,7 @@ export default function ListPage({ params, go, can, open, onChanged, sources = n
                     aria-pressed={isFavorite(r)}
                     aria-label={`${isFavorite(r) ? t('reports.favorite.remove') : t('reports.favorite.add')}: ${r.title}`}
                     onClick={e => { e.stopPropagation(); void toggleFavorite(r); }}
-                    className={`text-base leading-none px-1 rounded focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/50 ${isFavorite(r) ? 'text-warning' : 'text-subtle hover:text-text'}`}
+                    className={`text-base leading-none px-1 rounded focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary ${isFavorite(r) ? 'text-warning' : 'text-subtle hover:text-text'}`}
                   >
                     {isFavorite(r) ? '★' : '☆'}
                   </button>

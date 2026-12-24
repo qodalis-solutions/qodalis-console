@@ -725,7 +725,7 @@ export default function JobsPage() {
           </button>
           {filtersOpen && (
             <>
-              <SearchBox value={search} onApply={v => setParam('q', v || null)} label={t('jobs.searchJobs')} inputClassName="!text-xs !rounded-lg !border-border/75" />
+              <SearchBox value={search} onApply={v => setParam('q', v || null)} label={t('jobs.searchJobs')} inputClassName="!text-xs !rounded-lg !border-field-border" />
               <div className="flex items-center gap-1 flex-wrap" role="group" aria-label={t('jobs.status')}>
                 {/* Every status, also those no job has right now (dimmed), so the filter is always there to see */}
                 {JOB_STATUS_FILTERS.map(s => (

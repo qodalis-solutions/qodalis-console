@@ -7,10 +7,10 @@ import type { ConfigEditor } from './configEditors';
 import ConfigEditorHost from './ConfigEditorHost';
 
 const FIELD =
-  'w-full px-3 py-2 text-sm bg-control border rounded-lg text-text placeholder-subtle focus:outline-none focus:border-primary/50 disabled:opacity-50 disabled:cursor-not-allowed';
+  'w-full px-3 py-2 text-sm bg-field border rounded-lg text-text placeholder-subtle focus:outline-none focus:border-primary focus:ring-1 focus:ring-primary disabled:opacity-50 disabled:cursor-not-allowed';
 
 function fieldClass(invalid: boolean, width = 'max-w-sm') {
-  return `${FIELD} ${width} ${invalid ? 'border-error/60' : 'border-border'}`;
+  return `${FIELD} ${width} ${invalid ? 'border-error' : 'border-field-border'}`;
 }
 
 /** A list of strings as removable tags; Enter or a comma adds the typed value. */
@@ -32,7 +32,7 @@ export function TagInput({ id, value, onChange, disabled, label, invalid }: {
   }
 
   return (
-    <div className={`flex flex-wrap gap-1.5 p-2 bg-control border rounded-lg min-h-[38px] max-w-xl ${invalid ? 'border-error/60' : 'border-border'} ${disabled ? 'opacity-50' : ''}`}>
+    <div className={`flex flex-wrap gap-1.5 p-2 bg-field border rounded-lg min-h-[38px] max-w-xl ${invalid ? 'border-error' : 'border-field-border'} ${disabled ? 'opacity-50' : ''}`}>
       {value.map(tag => (
         <span key={tag} className="inline-flex items-center gap-1 px-2 py-0.5 bg-primary/20 text-accent rounded text-xs font-mono break-all">
           {tag}
@@ -176,7 +176,7 @@ export default function ConfigInput({ id, entry, edit, onEdit, disabled, error, 
           aria-checked={checked}
           onClick={() => setDraft(!checked)}
           title={checked ? t('common.enabled') : t('common.disabled')}
-          className={`relative inline-flex h-5 w-9 items-center rounded-full transition-colors focus:outline-none focus-visible:ring-2 focus-visible:ring-primary/50 disabled:opacity-50 disabled:cursor-not-allowed ${checked ? 'bg-primary' : 'bg-subtle'}`}
+          className={`relative inline-flex h-5 w-9 items-center rounded-full transition-colors focus:outline-none focus-visible:ring-2 focus-visible:ring-primary disabled:opacity-50 disabled:cursor-not-allowed ${checked ? 'bg-primary' : 'bg-subtle'}`}
         >
           <span className={`inline-block h-3.5 w-3.5 transform rounded-full bg-on-primary transition-transform ${checked ? 'translate-x-4' : 'translate-x-0.5'}`} />
         </button>

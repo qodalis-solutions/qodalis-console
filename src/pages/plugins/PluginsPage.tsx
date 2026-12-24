@@ -38,7 +38,7 @@ import DependencyGraphTab from './DependencyGraphTab';
 
 /** The card's link and its look: the whole card opens the details page, with a hover and a keyboard focus ring. */
 const CARD_LINK = 'block h-full bg-surface border rounded-xl transition-colors hover:border-primary/50 hover:bg-control/40 '
-  + 'focus:outline-none focus-visible:ring-2 focus-visible:ring-primary/60';
+  + 'focus:outline-none focus-visible:ring-2 focus-visible:ring-primary';
 
 function PluginCard({ plugin, onToggle }: { plugin: PluginInfo; onToggle: (id: string) => Promise<void> }) {
   const processorCount = plugin.processorCount ?? plugin.processors?.length ?? 0;
@@ -200,7 +200,7 @@ function MarketplaceInstalledCard({ plugin, hasSettings, canInstall, busy, worki
   );
 }
 
-const ACTION = 'px-3 py-1.5 text-xs rounded-lg transition-colors inline-flex items-center gap-1.5 focus:outline-none focus-visible:ring-2 focus-visible:ring-primary/60';
+const ACTION = 'px-3 py-1.5 text-xs rounded-lg transition-colors inline-flex items-center gap-1.5 focus:outline-none focus-visible:ring-2 focus-visible:ring-primary';
 const ACTION_PRIMARY = `${ACTION} bg-primary text-on-primary hover:bg-primary/90`;
 const ACTION_DANGER = `${ACTION} bg-control text-error hover:bg-error/10`;
 const ACTION_SECONDARY = `${ACTION} bg-control hover:bg-control-hover text-text`;
@@ -552,7 +552,7 @@ export default function PluginsPage() {
               aria-controls={`plugins-panel-${item.id}`}
               tabIndex={tab === item.id ? 0 : -1}
               onClick={() => selectTab(item.id)}
-              className={`-mb-px shrink-0 whitespace-nowrap inline-flex items-center px-3 py-2 text-sm border-b-2 transition-colors focus:outline-none focus-visible:ring-2 focus-visible:ring-primary/60 ${
+              className={`-mb-px shrink-0 whitespace-nowrap inline-flex items-center px-3 py-2 text-sm border-b-2 transition-colors focus:outline-none focus-visible:ring-2 focus-visible:ring-primary ${
                 tab === item.id ? 'border-primary text-heading font-medium' : 'border-transparent text-muted hover:text-text'
               }`}
             >

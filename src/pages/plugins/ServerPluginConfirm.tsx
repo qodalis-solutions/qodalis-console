@@ -23,7 +23,7 @@ const LABEL: Record<ServerPluginAction, MessageKey> = {
 };
 
 const BUTTON = 'px-3 py-1.5 text-sm sm:text-xs rounded-lg transition-colors disabled:opacity-50 inline-flex items-center justify-center gap-1.5 '
-  + 'focus:outline-none focus-visible:ring-2 focus-visible:ring-primary/60';
+  + 'focus:outline-none focus-visible:ring-2 focus-visible:ring-primary';
 
 function PlanList({ title, testId, tone = 'default', children }: { title: string; testId: string; tone?: 'default' | 'error' | 'warning'; children: ReactNode }) {
   const look = tone === 'error' ? 'border-error/30 bg-error/[0.06]' : tone === 'warning' ? 'border-warning/30 bg-warning/[0.06]' : 'border-border bg-control/30';

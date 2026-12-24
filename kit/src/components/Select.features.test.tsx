@@ -179,7 +179,7 @@ describe('Select option rendering and values', () => {
   it('matches the kit input look at md and rotates the chevron when open', () => {
     const { container } = render(<Single size="md" />);
     const root = container.querySelector('[data-select-root]') as HTMLElement;
-    for (const c of ['border-border', 'rounded-lg', 'text-sm', 'focus-within:border-primary/50']) expect(root.className).toContain(c);
+    for (const c of ['border-field-border', 'rounded-lg', 'text-sm', 'focus-within:border-primary']) expect(root.className).toContain(c);
     expect(container.querySelector('svg.rotate-180')).toBeNull();
     fireEvent.click(trigger());
     expect(container.querySelector('svg.rotate-180')).toBeTruthy();

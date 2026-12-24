@@ -83,7 +83,7 @@ function Breadcrumb({ current }: { current: string }) {
     <nav aria-label={t('plugins.breadcrumb')} className="text-xs text-subtle">
       <ol className="flex items-center gap-1.5 min-w-0">
         <li>
-          <Link to="/plugins" className="text-accent hover:underline rounded focus:outline-none focus-visible:ring-2 focus-visible:ring-primary/60">
+          <Link to="/plugins" className="text-accent hover:underline rounded focus:outline-none focus-visible:ring-2 focus-visible:ring-primary">
             {t('nav.plugins')}
           </Link>
         </li>
@@ -155,7 +155,7 @@ function CommandsTable({ commands, paging }: { commands: CommandDescriptor[]; pa
             <Link
               to={commandsLink(c.command)}
               title={t('plugins.openInCommands', { command: c.command })}
-              className="font-mono text-sm text-accent hover:underline rounded focus:outline-none focus-visible:ring-2 focus-visible:ring-primary/60"
+              className="font-mono text-sm text-accent hover:underline rounded focus:outline-none focus-visible:ring-2 focus-visible:ring-primary"
             >
               {c.icon && <span aria-hidden className="mr-1.5">{c.icon}</span>}
               {c.command}
@@ -196,7 +196,7 @@ function PagesList({ pages, menu }: {
           <li key={page.id} className={menu ? 'flex flex-wrap items-center justify-between gap-3 bg-surface border border-border rounded-lg px-3 py-2' : undefined}>
             <Link
               to={`/x/${page.id}`}
-              className={`inline-flex items-center gap-2 text-sm text-text focus:outline-none focus-visible:ring-2 focus-visible:ring-primary/60 ${
+              className={`inline-flex items-center gap-2 text-sm text-text focus:outline-none focus-visible:ring-2 focus-visible:ring-primary ${
                 menu ? 'rounded hover:underline' : 'px-3 py-2 bg-surface border border-border rounded-lg hover:border-primary/50'
               }`}
             >
@@ -229,7 +229,7 @@ function PluginLinkCard({ id, icon, name, version, detail, status }: {
   return (
     <Link
       to={pluginPath(id)}
-      className="flex items-start gap-3 bg-surface border border-border rounded-xl p-3 hover:border-primary/50 hover:bg-control/40 transition-colors focus:outline-none focus-visible:ring-2 focus-visible:ring-primary/60"
+      className="flex items-start gap-3 bg-surface border border-border rounded-xl p-3 hover:border-primary/50 hover:bg-control/40 transition-colors focus:outline-none focus-visible:ring-2 focus-visible:ring-primary"
     >
       <ModuleIconView icon={icon} names={[id, name]} />
       <div className="flex-1 min-w-0">
@@ -476,7 +476,7 @@ export default function PluginDetailsPage() {
             action={
               <Link
                 to={`/config?provider=${encodeURIComponent(providers[0].id)}`}
-                className="shrink-0 text-xs text-accent hover:underline rounded focus:outline-none focus-visible:ring-2 focus-visible:ring-primary/60"
+                className="shrink-0 text-xs text-accent hover:underline rounded focus:outline-none focus-visible:ring-2 focus-visible:ring-primary"
               >
                 {t('plugins.openInConfig')}
               </Link>

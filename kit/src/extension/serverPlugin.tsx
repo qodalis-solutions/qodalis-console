@@ -25,7 +25,7 @@ export function MissingServerPlugin({ requirement }: { requirement: ServerPlugin
                 {!requirement.codeOnly && (
                     <a
                         href={serverPluginMarketplaceHref(requirement.id)}
-                        className="inline-flex items-center px-3 py-1.5 text-xs rounded-lg bg-primary text-on-primary hover:bg-primary/90 focus:outline-none focus-visible:ring-2 focus-visible:ring-primary/60"
+                        className="inline-flex items-center px-3 py-1.5 text-xs rounded-lg bg-primary text-on-primary hover:bg-primary/90 focus:outline-none focus-visible:ring-2 focus-visible:ring-primary"
                     >
                         {t('serverPluginOpen')}
                     </a>

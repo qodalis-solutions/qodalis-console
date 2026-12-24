@@ -279,7 +279,7 @@ function AddKeyRow({ taken, disabled, onAdd }: { taken: (key: string) => boolean
           placeholder={t('config.newKeyPlaceholder')}
           aria-label={t('config.newKey')}
           disabled={disabled}
-          className="flex-1 min-w-[10rem] max-w-xs px-3 py-2 text-sm font-mono bg-control border border-border rounded-lg text-text placeholder-subtle focus:outline-none focus:border-primary/50"
+          className="flex-1 min-w-[10rem] max-w-xs px-3 py-2 text-sm font-mono bg-field border border-field-border rounded-lg text-text placeholder-subtle focus:outline-none focus:border-primary focus:ring-1 focus:ring-primary"
         />
         <Select
           value={form.values.type}

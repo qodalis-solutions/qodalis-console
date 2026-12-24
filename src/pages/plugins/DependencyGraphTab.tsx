@@ -213,7 +213,7 @@ function EdgeList({ edges, packages }: { edges: PluginGraphEdge[]; packages: rea
   const sorted = [...edges].sort((a, b) => a.from.localeCompare(b.from) || a.to.localeCompare(b.to));
   const link = (id: string) => {
     const { path } = dependencyPath(packages, id);
-    return <Link to={path} className="font-mono text-accent hover:underline break-all rounded focus:outline-none focus-visible:ring-2 focus-visible:ring-primary/60">{id}</Link>;
+    return <Link to={path} className="font-mono text-accent hover:underline break-all rounded focus:outline-none focus-visible:ring-2 focus-visible:ring-primary">{id}</Link>;
   };
   return (
     <section>
