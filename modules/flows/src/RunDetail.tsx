@@ -242,7 +242,7 @@ export default function RunDetail({ id, can, onClose, showFlowLink }: { id: stri
           </dl>
           {data.error && <ErrorBlock error={data.error} />}
 
-          <FlowGraph definition={data.definition} nodeStatus={status} takenEdges={taken} selectedId={selected} focus={focus} onNodeClick={fromGraph} className="h-[22rem]" />
+          <FlowGraph definition={data.definition} nodeStatus={status} takenEdges={taken} selectedId={selected} focus={focus} onNodeClick={fromGraph} className="h-[22rem] sm:h-[30rem]" />
 
           <section aria-label={t('flows.runDetail.steps')} className="space-y-2">
             <h4 className="text-sm font-medium text-heading">{t('flows.runDetail.steps')}</h4>

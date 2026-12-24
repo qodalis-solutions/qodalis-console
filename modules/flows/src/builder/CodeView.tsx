@@ -112,7 +112,8 @@ export default function CodeView({ flow, draft, readOnly, onApply, onStatus, reg
 
   const status = readOnly ? null : check.checking ? t('flows.code.checking') : many ? t('flows.code.refused.many') : problems.length > 0 ? t('flows.code.problems', { count: problems.length }) : t('flows.code.ok');
   return (
-    <div className="space-y-2">
+    <div className="flex flex-col gap-2 lg:flex-1 lg:min-h-0">
+      <div className="h-[28rem] lg:h-auto lg:flex-1 lg:min-h-[12rem]">
       <CodeEditor
         language="yaml"
         label={t('flows.code.label')}
@@ -121,11 +122,13 @@ export default function CodeView({ flow, draft, readOnly, onApply, onStatus, reg
         readOnly={readOnly}
         errors={readOnly ? [] : problems}
         schema={schema ?? undefined}
-        minHeight="24rem"
+        minHeight="10rem"
+        fill
         revealLine={reveal}
       />
+      </div>
       {!readOnly && (
-        <div className="space-y-2">
+        <div className="space-y-2 lg:max-h-[30%] lg:overflow-y-auto">
           <p role="status" className={`text-xs ${problems.length > 0 || many ? 'text-error' : 'text-muted'}`}>{status}</p>
           {refused && <p role="alert" className="text-xs text-error">{t(`flows.code.refused.${refused}`, { name: renamed ?? '' })}</p>}
           {problems.length > 0 && (

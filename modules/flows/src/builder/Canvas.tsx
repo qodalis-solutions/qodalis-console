@@ -1,13 +1,14 @@
 import '@xyflow/react/dist/style.css';
 import { useCallback, useEffect, useState } from 'react';
 import {
-  Background, Controls, MarkerType, MiniMap, ReactFlow, ReactFlowProvider, applyEdgeChanges, applyNodeChanges, useReactFlow,
-  type Connection, type Edge, type EdgeChange, type Node, type NodeChange,
+  Background, BaseEdge, Controls, EdgeLabelRenderer, MarkerType, MiniMap, Panel, ReactFlow, getSmoothStepPath, ReactFlowProvider, applyEdgeChanges, applyNodeChanges, useReactFlow,
+  type Connection, type Edge, type EdgeProps, type EdgeChange, type Node, type NodeChange,
 } from '@xyflow/react';
 import type { FlowDefinition, FlowPosition } from '../types';
 import { NODE_HEIGHT, NODE_WIDTH } from './autoLayout';
 import { canConnect, isTrigger, nodeSummary, portsOf, TRIGGER_ID, type Catalog } from './definition';
 import type { BuilderIssue } from './issues';
+import { STEP_DRAG_TYPE } from './dragType';
 import NodeCard, { type CardData } from './NodeCard';
 
 export interface CanvasProps {
@@ -18,12 +19,14 @@ export interface CanvasProps {
   readOnly: boolean;
   /** Centre on a node (a new `tick` centres again). */
   focus?: { id: string; tick: number } | null;
-  texts: CardData['texts'] & { label: string };
+  texts: CardData['texts'] & { label: string; minimap?: string };
   onSelect: (id: string | null) => void;
   onMove: (id: string, position: FlowPosition) => void;
   onConnect: (from: string, port: string, to: string) => void;
   onDeleteNodes: (ids: string[]) => void;
   onDeleteEdges: (ids: string[]) => void;
+  /** A palette entry was dropped on the canvas, at this flow position (the node's top left). */
+  onDropStep?: (type: string, position: FlowPosition) => void;
   /** A run's decoration (read-only views): the status of each node that ran, the edges it took, a click on a node. */
   nodeStatus?: Record<string, string>;
   takenEdges?: Set<string>;
@@ -32,7 +35,28 @@ export interface CanvasProps {
   className?: string;
 }
 
+/** A smoothstep edge whose label sits just below its own source handle, so the labels of edges that split from one node never overlap. */
+function PortEdge({ sourceX, sourceY, targetX, targetY, sourcePosition, targetPosition, markerEnd, style, label, selected }: EdgeProps) {
+  const [path] = getSmoothStepPath({ sourceX, sourceY, targetX, targetY, sourcePosition, targetPosition });
+  return (
+    <>
+      <BaseEdge path={path} markerEnd={markerEnd} style={style} />
+      {label && (
+        <EdgeLabelRenderer>
+          <div
+            className={`nodrag nopan pointer-events-none absolute rounded px-1 text-[10px] leading-4 ${selected ? 'text-heading' : 'text-muted'}`}
+            style={{ transform: `translate(0, -50%) translate(${sourceX + 6}px, ${sourceY + 18}px)` }}
+          >
+            {label}
+          </div>
+        </EdgeLabelRenderer>
+      )}
+    </>
+  );
+}
+
 const NODE_TYPES = { card: NodeCard };
+const EDGE_TYPES = { port: PortEdge };
 const portLabel = (port: string) => (port.startsWith('case:') ? port.slice(5) : port);
 
 function toNodes(p: CanvasProps): Node[] {
@@ -68,7 +92,7 @@ function toEdges(def: FlowDefinition, readOnly: boolean, taken?: Set<string>): E
     target: e.to,
     targetHandle: 'in',
     label: e.port === 'out' ? undefined : portLabel(e.port),
-    type: 'smoothstep',
+    type: 'port',
     markerEnd: { type: MarkerType.ArrowClosed },
     style: {
       ...(e.port === 'error' ? { stroke: 'var(--qcli-error)' } : {}),
@@ -83,6 +107,7 @@ function toEdges(def: FlowDefinition, readOnly: boolean, taken?: Set<string>): E
 function Inner(props: CanvasProps) {
   const { definition, catalog, selectedId, issues, readOnly, focus, onSelect, onMove, onConnect, onDeleteNodes, onDeleteEdges } = props;
   const rf = useReactFlow();
+  const [map, setMap] = useState(false);
   // React Flow keeps positions while a node is dragged; the definition gets the final one on drop
   const [nodes, setNodes] = useState<Node[]>(() => toNodes(props));
   const [edges, setEdges] = useState<Edge[]>(() => toEdges(definition, readOnly, props.takenEdges));
@@ -114,6 +139,7 @@ function Inner(props: CanvasProps) {
       nodes={nodes}
       edges={edges}
       nodeTypes={NODE_TYPES}
+      edgeTypes={EDGE_TYPES}
       onNodesChange={onNodesChange}
       onEdgesChange={onEdgesChange}
       onNodeClick={(_, node) => { onSelect(node.id); props.onNodeClick?.(node.id); }}
@@ -130,12 +156,37 @@ function Inner(props: CanvasProps) {
       onlyRenderVisibleElements={nodes.length > 100}
       minZoom={0.1}
       fitView
-      fitViewOptions={{ padding: 0.2, maxZoom: 1 }}
+      fitViewOptions={{ padding: 0.15, maxZoom: 1 }}
+      onDragOver={e => {
+        if (!readOnly && props.onDropStep && e.dataTransfer.types.includes(STEP_DRAG_TYPE)) {
+          e.preventDefault();
+          e.dataTransfer.dropEffect = 'copy';
+        }
+      }}
+      onDrop={e => {
+        const type = e.dataTransfer.getData(STEP_DRAG_TYPE);
+        if (readOnly || !type || !props.onDropStep) return;
+        e.preventDefault();
+        const at = rf.screenToFlowPosition({ x: e.clientX, y: e.clientY });
+        props.onDropStep(type, { x: Math.round(at.x - NODE_WIDTH / 2), y: Math.round(at.y - NODE_HEIGHT / 2) });
+      }}
       aria-label={props.texts.label}
     >
       <Background gap={20} />
       <Controls showInteractive={false} />
-      <MiniMap pannable zoomable ariaLabel={null} />
+      {map && <MiniMap pannable zoomable ariaLabel={null} style={{ width: 120, height: 80, marginBottom: 40 }} />}
+      <Panel position="bottom-right">
+        <button
+          type="button"
+          aria-pressed={map}
+          aria-label={props.texts.minimap ?? 'Overview map'}
+          title={props.texts.minimap ?? 'Overview map'}
+          onClick={() => setMap(m => !m)}
+          className="rounded-md border border-border bg-surface px-1.5 py-0.5 text-[11px] text-muted hover:text-heading"
+        >
+          ▦
+        </button>
+      </Panel>
     </ReactFlow>
   );
 }

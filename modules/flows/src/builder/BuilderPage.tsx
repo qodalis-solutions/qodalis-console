@@ -127,6 +127,8 @@ function Notice({ tone = 'info', children, action }: { tone?: 'info' | 'warning'
   );
 }
 
+const NO_ISSUES: FlowIssue[] = [];
+
 function Editor({ flow, steps, can, go, onReload }: { flow: FlowDetail; steps: import('../types').StepCatalogEntry[]; can: Abilities; go: (to: string) => void; onReload: () => void }) {
   const { t } = useI18n();
   const api = useApi();
@@ -139,7 +141,9 @@ function Editor({ flow, steps, can, go, onReload }: { flow: FlowDetail; steps: i
   const [, bump] = useReducer((n: number) => n + 1, 0);
   const [base, setBase] = useState<Draft>(initial);
   const [revision, setRevision] = useState(flow.draftRevision);
-  const [serverIssues, setServerIssues] = useState<FlowIssue[]>(flow.issues ?? []);
+  // What the server said about one definition: it is shown only while the draft is still that definition (an edit makes it stale)
+  const [serverAnswer, setServerAnswer] = useState<{ list: FlowIssue[]; definition: FlowDefinition }>({ list: flow.issues ?? [], definition: initial.definition });
+  const setServerIssues = (list: FlowIssue[], definition: FlowDefinition = history.present.definition) => setServerAnswer({ list, definition });
   const [problemsOpen, setProblemsOpen] = useState(false);
   const [selected, setSelected] = useState<string | null>(null);
   const [focus, setFocus] = useState<{ id: string; tick: number } | null>(null);
@@ -174,6 +178,7 @@ function Editor({ flow, steps, can, go, onReload }: { flow: FlowDetail; steps: i
 
   const current = selected && def.nodes.some(n => n.id === selected) ? selected : null;
   const local = useMemo(() => localIssues(def, catalog), [def, catalog]);
+  const serverIssues = serverAnswer.definition === def ? serverAnswer.list : NO_ISSUES;
   const issues = useMemo(() => mergeIssues(local, serverIssues), [local, serverIssues]);
   const byNode = useMemo(() => issuesByNode(issues), [issues]);
   const invalid = useMemo(() => invalidNodes(def, catalog), [def, catalog]);
@@ -200,7 +205,14 @@ function Editor({ flow, steps, can, go, onReload }: { flow: FlowDetail; steps: i
     setSelected(id);
     if (id) setFocus(f => ({ id, tick: (f?.tick ?? 0) + 1 }));
   };
-  const addFromPalette = (type: string) => {
+  const addFromPalette = (type: string, at?: FlowPosition) => {
+    if (at) {
+      const dropped = addNode(def, type, at, catalog);
+      if (dropped === def) return;
+      onDef(dropped);
+      select(dropped.nodes[dropped.nodes.length - 1].id);
+      return;
+    }
     const parent = current ? def.nodes.find(n => n.id === current) : undefined;
     const lowest = Math.max(-(NODE_HEIGHT + 80), ...def.nodes.map(n => n.position?.y ?? 0));
     const position: FlowPosition = parent?.position ? { x: parent.position.x, y: parent.position.y + NODE_HEIGHT + 80 } : { x: def.nodes[def.nodes.length - 1]?.position?.x ?? 0, y: lowest + NODE_HEIGHT + 80 };
@@ -241,11 +253,11 @@ function Editor({ flow, steps, can, go, onReload }: { flow: FlowDetail; steps: i
     const saved = draftOf(fresh);
     setBase(saved);
     setRevision(fresh.draftRevision);
-    setServerIssues(fresh.issues ?? []);
     setConflict(null);
     if (same(history.present, sent)) {
       history.reset(saved);
       bump();
+      setServerIssues(fresh.issues ?? [], saved.definition);
     }
   };
   const save = async (expected?: number): Promise<boolean> => {
@@ -283,8 +295,9 @@ function Editor({ flow, steps, can, go, onReload }: { flow: FlowDetail; steps: i
   const validate = async () => {
     setValidating(true);
     try {
-      const res = await validateFlow(api, flow.id, history.present.definition);
-      setServerIssues(res?.issues ?? []);
+      const validated = history.present.definition;
+      const res = await validateFlow(api, flow.id, validated);
+      setServerIssues(res?.issues ?? [], validated);
       setProblemsOpen(true);
       notify(res?.valid ? t('flows.builder.validate.ok') : t('flows.builder.validate.problems', { count: (res?.issues ?? []).filter(i => i.severity === 'error').length }), res?.valid ? 'success' : 'error');
     } catch (err) {
@@ -316,6 +329,7 @@ function Editor({ flow, steps, can, go, onReload }: { flow: FlowDetail; steps: i
     issues: (count: number) => t('flows.builder.node.issues', { count }),
     target: t('flows.builder.node.input'),
     label: t('flows.builder.canvas'),
+    minimap: t('flows.builder.minimap'),
   }), [t]);
 
   const onKey = (e: React.KeyboardEvent) => {
@@ -331,7 +345,7 @@ function Editor({ flow, steps, can, go, onReload }: { flow: FlowDetail; steps: i
   const errorCount = issues.filter(i => i.severity === 'error').length;
 
   return (
-    <div className="space-y-3" onKeyDown={onKey}>
+    <div className="flex flex-col gap-3 p-4 sm:p-6 lg:h-dvh lg:pb-14" onKeyDown={onKey}>
       <div className="flex flex-wrap items-center gap-2">
         <button type="button" className={BUTTON} onClick={() => void leave('/')}>{t('flows.back')}</button>
         <h3 className="min-w-0 truncate text-sm font-medium text-heading">
@@ -395,11 +409,11 @@ function Editor({ flow, steps, can, go, onReload }: { flow: FlowDetail; steps: i
       {view === 'code' ? (
         <CodeView flow={flow} draft={draft} readOnly={readOnly} onApply={onApplyCode} onStatus={setCodeStatus} registerApply={registerApply} />
       ) : (
-        <div className="grid gap-3 lg:grid-cols-[13rem_minmax(0,1fr)_22rem]">
+        <div className="grid gap-3 lg:flex-1 lg:min-h-0 lg:grid-cols-[13rem_minmax(0,1fr)_22rem] lg:grid-rows-[minmax(0,1fr)]">
           {!readOnly && (
             <Palette catalog={steps} triggerType={trigger?.type} readOnly={readOnly} onAdd={addFromPalette} onChangeTrigger={type => edit(d => changeTrigger(d, type, catalog))} />
           )}
-          <div className={`min-w-0 ${readOnly ? 'lg:col-start-1' : ''}`}>
+          <div className={`min-w-0 order-1 lg:order-none lg:min-h-0 ${readOnly ? 'lg:col-start-1' : ''}`}>
             <Suspense fallback={<SkeletonText lines={6} label={t('flows.loading')} />}>
               <Canvas
                 definition={def}
@@ -409,11 +423,14 @@ function Editor({ flow, steps, can, go, onReload }: { flow: FlowDetail; steps: i
                 readOnly={readOnly}
                 focus={focus}
                 texts={canvasTexts}
+                className="h-[28rem] lg:h-full min-h-[20rem]"
                 onSelect={setSelected}
+                onDropStep={addFromPalette}
                 onMove={(id, position) => edit(d => moveNode(d, id, position), `move:${id}`)}
                 onConnect={(from, port, to) => edit(d => connect(d, from, port, to, catalog))}
-                onDeleteNodes={ids => { edit(d => ids.reduce((acc, id) => removeNode(acc, id, catalog), d)); setSelected(null); }}
-                onDeleteEdges={ids => edit(d => { const live = ids.filter(id => d.edges.some(e => e.id === id)); return live.length === 0 ? d : live.reduce(disconnect, d); })}
+                // Deleting a node makes React Flow report its edges too: the key keeps both in one undo step
+                onDeleteNodes={ids => { edit(d => ids.reduce((acc, id) => removeNode(acc, id, catalog), d), 'delete'); setSelected(null); }}
+                onDeleteEdges={ids => edit(d => { const live = ids.filter(id => d.edges.some(e => e.id === id)); return live.length === 0 ? d : live.reduce(disconnect, d); }, 'delete')}
               />
             </Suspense>
           </div>

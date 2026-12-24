@@ -363,6 +363,7 @@ const it = {
   'sources.never': 'Non ancora caricata',
   'sources.mode.code': 'Codice (sola lettura)',
   'sources.mode.seed': 'Seme (copia modificabile)',
+  'builder.minimap': 'Mappa panoramica',
 };
 
 export default it;

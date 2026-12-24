@@ -363,6 +363,7 @@ const ro = {
   'sources.never': 'Încă neîncărcată',
   'sources.mode.code': 'Cod (doar citire)',
   'sources.mode.seed': 'Sămânță (copie editabilă)',
+  'builder.minimap': 'Hartă generală',
 };
 
 export default ro;

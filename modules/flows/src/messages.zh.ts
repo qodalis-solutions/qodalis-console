@@ -363,6 +363,7 @@ const zh = {
   'sources.never': '尚未加载',
   'sources.mode.code': '代码（只读）',
   'sources.mode.seed': '种子（可编辑的副本）',
+  'builder.minimap': '概览图',
 };
 
 export default zh;

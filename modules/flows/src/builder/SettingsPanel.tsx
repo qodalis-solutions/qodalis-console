@@ -306,7 +306,7 @@ export default function SettingsPanel({ def, selectedId, catalog, steps, savedId
   const { t } = useI18n();
   const node = selectedId ? def.nodes.find(n => n.id === selectedId) : undefined;
   return (
-    <aside aria-label={node ? t('flows.builder.settingsOf', { name: label(node) }) : t('flows.builder.settings')} className="min-w-0 rounded-xl border border-border bg-surface p-3">
+    <aside aria-label={node ? t('flows.builder.settingsOf', { name: label(node) }) : t('flows.builder.settings')} className="min-w-0 rounded-xl border border-border bg-surface p-3 order-3 lg:order-none lg:min-h-0 lg:overflow-y-auto">
       {node
         ? <NodeSettings key={node.id} def={def} node={node} catalog={catalog} entry={steps.find(e => e.type === node.type)} savedIds={savedIds} readOnly={readOnly} issues={issues.get(node.id) ?? []} onDef={onDef} onSelect={onSelect} />
         : <FlowSettings def={def} title={title} description={description} readOnly={readOnly} onDef={onDef} onMeta={onMeta} />}

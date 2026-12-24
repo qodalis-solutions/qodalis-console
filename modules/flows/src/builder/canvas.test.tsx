@@ -81,7 +81,7 @@ describe('Canvas (the real React Flow in jsdom)', () => {
   it('labels an edge by its port, except out, and draws the error edge in the error colour', async () => {
     const { container } = render(<Canvas {...props()} />);
     await screen.findByTestId('node-check');
-    const labels = [...container.querySelectorAll('.react-flow__edge-text')].map(n => n.textContent);
+    const labels = [...container.querySelectorAll('.react-flow__edgelabel-renderer div')].map(n => n.textContent).filter(Boolean);
     expect(labels.sort()).toEqual(['error', 'true']);
     expect(container.querySelectorAll('.react-flow__edge')).toHaveLength(3);
     const error = container.querySelector('[data-id="e3"] .react-flow__edge-path') as SVGPathElement;
@@ -102,6 +102,8 @@ describe('Canvas (the real React Flow in jsdom)', () => {
     const { container } = render(<Canvas {...props()} />);
     await screen.findByTestId('node-check');
     expect(container.querySelector('.react-flow__controls')).toBeTruthy();
+    expect(container.querySelector('.react-flow__minimap')).toBeNull();
+    fireEvent.click(screen.getByRole('button', { name: 'Overview map' }));
     expect(container.querySelector('.react-flow__minimap')).toBeTruthy();
   });
 
