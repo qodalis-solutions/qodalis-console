@@ -12,27 +12,40 @@ export interface CardData extends Record<string, unknown> {
   unavailable: boolean;
   readOnly: boolean;
   /** The words the card shows, from the page's language. */
-  texts: { unavailable: string; issues: (count: number) => string; target: string };
+  /** A run's step status on this node (a read-only view of a run), and whether the node did not run. */
+  status?: string;
+  dimmed?: boolean;
+  texts: { unavailable: string; issues: (count: number) => string; target: string; status?: (status: string) => string };
 }
+
+const STATUS_STYLE: Record<string, string> = {
+  completed: 'border-success ring-1 ring-success/40',
+  failed: 'border-error ring-2 ring-error/40',
+  waiting: 'border-warning ring-1 ring-warning/40',
+  running: 'border-primary ring-2 ring-primary/40 animate-pulse',
+  skipped: 'border-border border-dashed',
+};
 
 const portLabel = (port: string) => (port.startsWith('case:') ? port.slice(5) : port);
 
 /** A step on the canvas: icon, name (or id), type, a one-line summary, an issue mark, one handle per port. */
 export default function NodeCard({ data, selected }: NodeProps) {
-  const { node, entry, ports, summary, issues, unavailable, texts } = data as CardData;
+  const { node, entry, ports, summary, issues, unavailable, texts, status, dimmed } = data as CardData;
   const trigger = node.id === 'trigger' || entry?.group === 'trigger';
   const errors = issues.filter(i => i.severity === 'error').length;
   return (
     <div
       data-testid={`node-${node.id}`}
       style={{ width: NODE_WIDTH }}
-      className={`rounded-xl border bg-popover text-text shadow-sm ${selected ? 'border-primary ring-2 ring-primary/40' : errors > 0 ? 'border-error/70' : 'border-border'} ${unavailable ? 'opacity-60 border-dashed' : ''}`}
+      className={`rounded-xl border bg-popover text-text shadow-sm ${selected ? 'border-primary ring-2 ring-primary/40' : status ? STATUS_STYLE[status] ?? 'border-border' : errors > 0 ? 'border-error/70' : 'border-border'} ${unavailable ? 'opacity-60 border-dashed' : ''} ${dimmed ? 'opacity-40' : ''}`}
+      data-status={status}
     >
       {!trigger && <Handle type="target" position={Position.Top} id="in" aria-label={texts.target} />}
       <div className="px-3 pt-2 pb-1.5 space-y-0.5">
         <div className="flex items-center gap-2 min-w-0">
           <span aria-hidden className="text-sm leading-none">{entry?.icon ?? (trigger ? '▶' : '◇')}</span>
           <span className="truncate text-sm font-medium text-heading">{node.name || node.id}</span>
+          {status && <span className="ml-auto shrink-0 text-[10px] text-muted" data-testid={`status-${node.id}`}>{texts.status ? texts.status(status) : status}</span>}
           {issues.length > 0 && (
             <span
               role="img"

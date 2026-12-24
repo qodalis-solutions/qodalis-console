@@ -6,6 +6,9 @@ import { messages } from './messages';
 // The codes of the reader (spec section 8) and of the validation issues (section 4) the Code view and Import translate
 const YAML_CODES = ['yaml_syntax', 'yaml_unsupported', 'yaml_duplicate_key', 'unknown_key', 'invalid_type', 'missing_field', 'unknown_node', 'too_large', 'invalid_id', 'duplicate_id', 'unknown_type', 'unknown_port', 'invalid_field', 'invalid_expression', 'missing_permission', 'unknown_permission', 'no_trigger', 'many_triggers', 'unreachable', 'cycle_without_wait', 'no_error_branch'];
 
+// Step errors (spec section 7) and run errors (section 9)
+const STEP_ERROR_CODES = ['command_failed', 'permission_denied', 'http_blocked', 'http_status', 'http_error', 'step_timeout', 'step_unavailable', 'config_error', 'step_error', 'step_limit', 'run_timeout', 'state_too_large', 'failed'];
+
 const en = messages.flows.en as Record<string, string>;
 const table = (code: string) => (messages.flows as Record<string, Record<string, string>>)[code];
 const names = (s: string) => [...s.matchAll(/\{(\w+)\}/g)].map(m => m[1]).sort();
@@ -41,6 +44,11 @@ describe('flows messages', () => {
       ...YAML_CODES.map(c => `yaml.error.${c}`),
       ...['errors', 'checking', 'many', 'empty', 'name'].map(r => `code.refused.${r}`),
       ...['not_published', 'flow_busy'].map(c => `run.error.${c}`),
+      ...['running', 'waiting', 'completed', 'failed', 'skipped'].map(c => `step.status.${c}`),
+      ...['overview', 'versions', 'runs'].map(c => `tab.${c}`),
+      ...['not_cancellable', 'not_retryable'].map(c => `runDetail.error.${c}`),
+      ...['manual', 'event', 'schedule', 'other'].map(c => `runDetail.triggerKind.${c}`),
+      ...STEP_ERROR_CODES.map(c => `error.${c}`),
       ...['name_taken', 'code_flow', 'invalid_yaml'].map(c => `import.error.${c}`),
     ];
     expect(wanted.filter(key => !(key in en))).toEqual([]);

@@ -24,6 +24,12 @@ export interface CanvasProps {
   onConnect: (from: string, port: string, to: string) => void;
   onDeleteNodes: (ids: string[]) => void;
   onDeleteEdges: (ids: string[]) => void;
+  /** A run's decoration (read-only views): the status of each node that ran, the edges it took, a click on a node. */
+  nodeStatus?: Record<string, string>;
+  takenEdges?: Set<string>;
+  onNodeClick?: (id: string) => void;
+  /** Replaces the default height classes. */
+  className?: string;
 }
 
 const NODE_TYPES = { card: NodeCard };
@@ -36,6 +42,9 @@ function toNodes(p: CanvasProps): Node[] {
     const data: CardData = {
       node, entry, ports: portsOf(node, p.catalog), summary: nodeSummary(node), issues: p.issues.get(node.id) ?? [],
       unavailable: !entry || !entry.available, readOnly: p.readOnly, texts: p.texts,
+      // With a run's statuses a node without one did not run (the trigger has no row: it always ran)
+      status: p.nodeStatus ? p.nodeStatus[node.id] : undefined,
+      dimmed: !!p.nodeStatus && !trigger && !p.nodeStatus[node.id],
     };
     return {
       id: node.id,
@@ -51,7 +60,7 @@ function toNodes(p: CanvasProps): Node[] {
   });
 }
 
-function toEdges(def: FlowDefinition, readOnly: boolean): Edge[] {
+function toEdges(def: FlowDefinition, readOnly: boolean, taken?: Set<string>): Edge[] {
   return def.edges.map(e => ({
     id: e.id,
     source: e.from,
@@ -61,7 +70,11 @@ function toEdges(def: FlowDefinition, readOnly: boolean): Edge[] {
     label: e.port === 'out' ? undefined : portLabel(e.port),
     type: 'smoothstep',
     markerEnd: { type: MarkerType.ArrowClosed },
-    style: e.port === 'error' ? { stroke: 'var(--qcli-error)' } : undefined,
+    style: {
+      ...(e.port === 'error' ? { stroke: 'var(--qcli-error)' } : {}),
+      ...(taken ? (taken.has(e.id) ? { strokeWidth: 3, ...(e.port === 'error' ? {} : { stroke: 'var(--qcli-primary)' }) } : { opacity: 0.35 }) : {}),
+    },
+    className: taken?.has(e.id) ? 'taken' : undefined,
     deletable: !readOnly,
     focusable: true,
   }));
@@ -72,18 +85,18 @@ function Inner(props: CanvasProps) {
   const rf = useReactFlow();
   // React Flow keeps positions while a node is dragged; the definition gets the final one on drop
   const [nodes, setNodes] = useState<Node[]>(() => toNodes(props));
-  const [edges, setEdges] = useState<Edge[]>(() => toEdges(definition, readOnly));
+  const [edges, setEdges] = useState<Edge[]>(() => toEdges(definition, readOnly, props.takenEdges));
   // Rebuilt from the definition (and what is drawn from it) when one of them changes: state adjusted while rendering
-  const nodeInputs = [definition, catalog, selectedId, issues, readOnly, props.texts] as const;
+  const nodeInputs = [definition, catalog, selectedId, issues, readOnly, props.texts, props.nodeStatus] as const;
   const [seenNodes, setSeenNodes] = useState(nodeInputs);
   if (nodeInputs.some((input, i) => input !== seenNodes[i])) {
     setSeenNodes(nodeInputs);
     setNodes(toNodes(props));
   }
-  const [seenEdges, setSeenEdges] = useState<readonly [FlowDefinition, boolean]>([definition, readOnly]);
-  if (seenEdges[0] !== definition || seenEdges[1] !== readOnly) {
-    setSeenEdges([definition, readOnly]);
-    setEdges(toEdges(definition, readOnly));
+  const [seenEdges, setSeenEdges] = useState<readonly [FlowDefinition, boolean, Set<string> | undefined]>([definition, readOnly, props.takenEdges]);
+  if (seenEdges[0] !== definition || seenEdges[1] !== readOnly || seenEdges[2] !== props.takenEdges) {
+    setSeenEdges([definition, readOnly, props.takenEdges]);
+    setEdges(toEdges(definition, readOnly, props.takenEdges));
   }
 
   useEffect(() => {
@@ -103,7 +116,7 @@ function Inner(props: CanvasProps) {
       nodeTypes={NODE_TYPES}
       onNodesChange={onNodesChange}
       onEdgesChange={onEdgesChange}
-      onNodeClick={(_, node) => onSelect(node.id)}
+      onNodeClick={(_, node) => { onSelect(node.id); props.onNodeClick?.(node.id); }}
       onPaneClick={() => onSelect(null)}
       onNodeDragStop={(_, node) => onMove(node.id, { x: Math.round(node.position.x), y: Math.round(node.position.y) })}
       onConnect={(c: Connection) => c.source && c.target && onConnect(c.source, c.sourceHandle ?? 'out', c.target)}
@@ -130,7 +143,7 @@ function Inner(props: CanvasProps) {
 /** The canvas (React Flow): cards, edges, drag to move, handle to node to connect, Delete to remove. */
 export default function Canvas(props: CanvasProps) {
   return (
-    <div className="qcli-flow h-[28rem] lg:h-[calc(100vh-18rem)] min-h-[24rem] rounded-xl border border-border overflow-hidden">
+    <div className={`qcli-flow ${props.className ?? 'h-[28rem] lg:h-[calc(100vh-18rem)] min-h-[24rem]'} rounded-xl border border-border overflow-hidden`}>
       <ReactFlowProvider>
         <Inner {...props} />
       </ReactFlowProvider>

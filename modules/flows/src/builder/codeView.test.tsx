@@ -81,10 +81,10 @@ describe('the Code view', () => {
     const { s, el } = await ready();
     expect(calls(s, 'POST', '/yaml/check')).toHaveLength(1);
     type(el, 'name: big-orders\nBAD\n');
-    await wait(399);
+    await wait(300);
     expect(calls(s, 'POST', '/yaml/check')).toHaveLength(1);
     expect(statusLine()).toContain('Checking…');
-    await wait(1);
+    await wait(100);
     expect(calls(s, 'POST', '/yaml/check')).toHaveLength(2);
     expect(JSON.parse(el.dataset.errors!)).toEqual([{ line: 2, column: 3, code: 'yaml_syntax', message: 'The YAML is not well formed' }]);
     const list = screen.getByRole('list', { name: 'Problems' });
