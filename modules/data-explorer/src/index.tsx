@@ -59,7 +59,7 @@ function ParameterValue({ row, invalid, errorId, onChange }: { row: ParameterRow
   const { t } = useI18n();
   const label = t('dataExplorer.parameterValue');
   const aria = { 'aria-invalid': invalid || undefined, 'aria-describedby': invalid ? errorId : undefined } as const;
-  const input = `w-full min-w-[8rem] px-2 py-1 text-xs font-mono bg-control border border-border rounded-lg text-text placeholder:text-subtle focus:outline-none focus:border-primary/50 aria-[invalid=true]:border-error/60`;
+  const input = `w-full min-w-[8rem] px-2 py-1 text-xs font-mono bg-field border border-field-border rounded-lg text-text placeholder:text-subtle focus:outline-none focus:border-primary focus:ring-1 focus:ring-primary aria-[invalid=true]:border-error`;
   switch (row.type) {
     case 'boolean': {
       const on = row.value === 'true';
@@ -155,14 +155,14 @@ function ParametersPanel({ rows, onChange }: { rows: ParameterRow[]; onChange: (
       itemType: type === 'list' ? row.itemType ?? 'text' : row.itemType,
     });
   };
-  const input = 'w-full px-2 py-1 text-xs font-mono bg-control border border-border rounded-lg text-text placeholder:text-subtle focus:outline-none focus:border-primary/50';
+  const input = 'w-full px-2 py-1 text-xs font-mono bg-field border border-field-border rounded-lg text-text placeholder:text-subtle focus:outline-none focus:border-primary focus:ring-1 focus:ring-primary';
   return (
     <div className="border border-border/75 rounded-lg">
       <button
         type="button"
         onClick={() => setOpen(v => !v)}
         aria-expanded={open}
-        className="w-full flex items-center gap-2 px-3 py-1.5 text-xs text-text text-left focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/50 rounded-lg"
+        className="w-full flex items-center gap-2 px-3 py-1.5 text-xs text-text text-left focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary rounded-lg"
       >
         <span aria-hidden>{open ? '▾' : '▸'}</span>
         <span className="font-medium">{t('dataExplorer.parameters')}</span>
@@ -192,7 +192,7 @@ function ParametersPanel({ rows, onChange }: { rows: ParameterRow[]; onChange: (
                     type="button"
                     aria-label={t('dataExplorer.removeParameter', { name: row.name || String(i + 1) })}
                     onClick={() => onChange(rows.filter((_, j) => j !== i))}
-                    className="shrink-0 px-2 py-1 text-xs text-muted hover:text-text rounded-lg focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/50"
+                    className="shrink-0 px-2 py-1 text-xs text-muted hover:text-text rounded-lg focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary"
                   >
                     ✕
                   </button>
@@ -506,7 +506,7 @@ function DataExplorerPage() {
       placeholder={t('dataExplorer.queryPlaceholder', { language: selected.language })}
       spellCheck={false}
       rows={6}
-      className="w-full px-3 py-2 font-mono text-xs bg-control border border-border rounded-lg text-text placeholder:text-subtle focus:outline-none focus:border-primary/50 resize-y"
+      className="w-full px-3 py-2 font-mono text-xs bg-field border border-field-border rounded-lg text-text placeholder:text-subtle focus:outline-none focus:border-primary focus:ring-1 focus:ring-primary resize-y"
     />
   );
 

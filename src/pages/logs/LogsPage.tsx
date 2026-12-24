@@ -71,7 +71,7 @@ const SEARCH_DELAY_MS = 300;
 /** Scrolling this close to the top of the viewer loads older entries. */
 const LOAD_OLDER_THRESHOLD_PX = 48;
 
-const CONTROL = 'px-3 py-1.5 text-sm bg-control border border-border rounded-lg text-text focus:outline-none focus:border-primary/50';
+const CONTROL = 'px-3 py-1.5 text-sm bg-field border border-field-border rounded-lg text-text focus:outline-none focus:border-primary focus:ring-1 focus:ring-primary';
 
 function highlight(text: string, query: string): React.ReactNode {
   if (!query) return text;

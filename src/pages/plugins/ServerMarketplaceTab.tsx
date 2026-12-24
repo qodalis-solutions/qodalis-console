@@ -19,7 +19,7 @@ import { PlatformBadges, SetupNote } from './ServerPluginParts';
 import { platformLabel, useServerBlockedText, useServerPluginErrorText, useServerPluginsChanged } from './serverPluginText';
 import { useServerPluginActions, type ServerPluginAction } from './useServerPluginActions';
 
-const BUTTON = 'px-3 py-1.5 text-xs rounded-lg transition-colors inline-flex items-center gap-1.5 focus:outline-none focus-visible:ring-2 focus-visible:ring-primary/60';
+const BUTTON = 'px-3 py-1.5 text-xs rounded-lg transition-colors inline-flex items-center gap-1.5 focus:outline-none focus-visible:ring-2 focus-visible:ring-primary';
 const PRIMARY = `${BUTTON} bg-primary text-on-primary hover:bg-primary/90`;
 const SECONDARY = `${BUTTON} bg-control hover:bg-control-hover text-text`;
 const DANGER = `${BUTTON} bg-control text-error hover:bg-error/10`;

@@ -33,7 +33,7 @@ const KIND_LABELS: Record<AuditKind, MessageKey> = {
   other: 'audit.kindOther',
 };
 
-const INPUT = 'px-2.5 py-1.5 text-xs bg-control border border-border rounded-lg text-text placeholder:text-subtle w-40 focus:outline-none focus:border-primary';
+const INPUT = 'px-2.5 py-1.5 text-xs bg-field border border-field-border rounded-lg text-text placeholder:text-subtle w-40 focus:outline-none focus:border-primary focus:ring-1 focus:ring-primary';
 
 const STATS_GRID = 'grid grid-cols-2 lg:grid-cols-4 gap-4';
 /** Without the actors card (a server that does not count them). */
@@ -412,7 +412,7 @@ export default function AuditPage() {
       />
       <div className="p-4 sm:p-6 space-y-4">
         <div className="flex flex-wrap items-center gap-2">
-          <SearchBox value={text} onApply={v => setParam('q', v || null)} label={t('audit.search')} delay={FILTER_DELAY} inputClassName="!text-xs !px-2.5 !border-border" />
+          <SearchBox value={text} onApply={v => setParam('q', v || null)} label={t('audit.search')} delay={FILTER_DELAY} inputClassName="!text-xs !px-2.5 !border-field-border" />
           <input list="audit-events" aria-label={t('audit.filterEvent')} placeholder={t('audit.filterEvent')} className={INPUT}
             value={event} onChange={e => setParam('event', e.target.value || null)} />
           <datalist id="audit-events">{knownEvents.map(name => <option key={name} value={name} />)}</datalist>

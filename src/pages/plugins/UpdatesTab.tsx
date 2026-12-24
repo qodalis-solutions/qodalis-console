@@ -23,7 +23,7 @@ import { platformLabel } from './serverPluginText';
 import { useExtensionsChanged } from './marketplaceText';
 import { useServerPluginsChanged } from './serverPluginText';
 
-const ACTION = 'px-3 py-1.5 text-xs rounded-lg transition-colors inline-flex items-center gap-1.5 focus:outline-none focus-visible:ring-2 focus-visible:ring-primary/60 disabled:opacity-50';
+const ACTION = 'px-3 py-1.5 text-xs rounded-lg transition-colors inline-flex items-center gap-1.5 focus:outline-none focus-visible:ring-2 focus-visible:ring-primary disabled:opacity-50';
 const ACTION_PRIMARY = `${ACTION} bg-primary text-on-primary hover:bg-primary-hover`;
 const ACTION_SECONDARY = `${ACTION} bg-control hover:bg-control-hover text-text`;
 

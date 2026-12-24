@@ -51,7 +51,7 @@ export interface ChipListProps {
 }
 
 export const CHIP_CLASS = 'font-mono text-[11px] bg-control px-1.5 py-0.5 rounded';
-const LINK_CLASS = 'hover:underline focus:outline-none focus-visible:ring-2 focus-visible:ring-primary/60';
+const LINK_CLASS = 'hover:underline focus:outline-none focus-visible:ring-2 focus-visible:ring-primary';
 
 const normalize = (item: string | ChipListItem): ChipListItem => (typeof item === 'string' ? { label: item } : item);
 
@@ -108,7 +108,7 @@ export default function ChipList({
             onClick={() => setOpen(true)}
             aria-haspopup="dialog"
             title={text('chipListShowAll', { count: all.length })}
-            className="text-[11px] font-medium text-accent px-1.5 py-0.5 rounded border border-border/75 bg-surface hover:bg-control-hover whitespace-nowrap focus:outline-none focus-visible:ring-2 focus-visible:ring-primary/60"
+            className="text-[11px] font-medium text-accent px-1.5 py-0.5 rounded border border-border/75 bg-surface hover:bg-control-hover whitespace-nowrap focus:outline-none focus-visible:ring-2 focus-visible:ring-primary"
           >
             {text('chipListMore', { count: hidden })}
           </button>
@@ -126,7 +126,7 @@ export default function ChipList({
                   onChange={e => setQuery(e.target.value)}
                   placeholder={text('selectSearch')}
                   aria-label={text('chipListSearch')}
-                  className="w-full px-3 py-2 text-sm bg-control border border-border rounded-lg text-text placeholder:text-subtle focus:outline-none focus:border-primary/50"
+                  className="w-full px-3 py-2 text-sm bg-field border border-field-border rounded-lg text-text placeholder:text-subtle focus:outline-none focus:border-primary focus:ring-1 focus:ring-primary"
                 />
                 {q && <p role="status" className="text-xs text-subtle">{text('chipListMatches', { shown: matches.length, total: all.length })}</p>}
               </div>

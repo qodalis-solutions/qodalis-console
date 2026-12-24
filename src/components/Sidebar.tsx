@@ -33,7 +33,7 @@ export default function Sidebar() {
       <div className="shrink-0 px-2 pt-3 flex items-center gap-1">
         <button
           onClick={openCommandPalette}
-          className="flex-1 min-w-0 flex items-center gap-2 px-3 py-1.5 text-xs text-subtle bg-control hover:bg-control-hover rounded-lg transition-colors"
+          className="flex-1 min-w-0 flex items-center gap-2 px-3 py-1.5 text-xs text-subtle bg-field border border-field-border hover:bg-control-hover rounded-lg transition-colors"
         >
           <span aria-hidden>⌕</span>
           <span className="flex-1 text-left">{t('components.paletteOpen')}</span>

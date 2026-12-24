@@ -36,7 +36,7 @@ export default function PluginToggle({ enabled, onToggle, className = '', label:
       aria-label={label}
       onClick={handleClick}
       disabled={toggling || disabled}
-      className={`inline-flex h-5 w-9 items-center rounded-full transition-colors focus:outline-none focus-visible:ring-2 focus-visible:ring-primary/60 disabled:opacity-50 ${
+      className={`inline-flex h-5 w-9 items-center rounded-full transition-colors focus:outline-none focus-visible:ring-2 focus-visible:ring-primary disabled:opacity-50 ${
         enabled ? 'bg-primary' : 'bg-subtle'
       } ${className}`}
       title={title ?? label}

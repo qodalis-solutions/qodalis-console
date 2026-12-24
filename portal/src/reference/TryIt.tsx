@@ -44,7 +44,7 @@ export default function TryIt({ operation, serverUrl }: Props) {
               value={token}
               onChange={e => setToken(e.target.value)}
               placeholder="qcli_pat_…"
-              className="min-w-0 flex-1 rounded-md border border-border bg-background px-3 py-2 font-mono text-sm text-text placeholder:text-subtle focus:outline-none focus:ring-2 focus:ring-primary/50"
+              className="min-w-0 flex-1 rounded-md border border-field-border bg-background px-3 py-2 font-mono text-sm text-text placeholder:text-subtle focus:outline-none focus:ring-2 focus:ring-primary"
             />
             <button
               type="button"
@@ -196,7 +196,7 @@ function TryItForm({ operation: op, serverUrl, token }: Props & { token: string 
                   onKeyDown={onEnter}
                   autoComplete="off"
                   spellCheck={false}
-                  className="w-full rounded-md border border-border bg-background px-3 py-1.5 font-mono text-sm text-text focus:outline-none focus:ring-2 focus:ring-primary/50"
+                  className="w-full rounded-md border border-field-border bg-background px-3 py-1.5 font-mono text-sm text-text focus:outline-none focus:ring-2 focus:ring-primary"
                 />
               </div>
             );
@@ -215,7 +215,7 @@ function TryItForm({ operation: op, serverUrl, token }: Props & { token: string 
             onChange={e => setBody(e.target.value)}
             rows={Math.min(14, Math.max(4, body.split('\n').length + 1))}
             spellCheck={false}
-            className="w-full rounded-md border border-border bg-background px-3 py-2 font-mono text-xs leading-relaxed text-text focus:outline-none focus:ring-2 focus:ring-primary/50"
+            className="w-full rounded-md border border-field-border bg-background px-3 py-2 font-mono text-xs leading-relaxed text-text focus:outline-none focus:ring-2 focus:ring-primary"
           />
         </div>
       )}

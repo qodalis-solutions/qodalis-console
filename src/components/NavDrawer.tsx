@@ -112,7 +112,7 @@ export default function NavDrawer({ open, onClose, returnFocusTo }: Props) {
           <button
             type="button"
             onClick={() => { onClose(); openCommandPalette(); }}
-            className="w-full min-h-11 flex items-center gap-2 px-3 text-sm text-subtle bg-control hover:bg-control-hover rounded-lg transition-colors"
+            className="w-full min-h-11 flex items-center gap-2 px-3 text-sm text-subtle bg-field border border-field-border hover:bg-control-hover rounded-lg transition-colors"
           >
             <span aria-hidden>⌕</span>
             <span className="flex-1 text-left">{t('components.paletteOpen')}</span>

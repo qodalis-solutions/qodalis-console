@@ -52,7 +52,7 @@ export default function SearchBox({ value, onApply, label, placeholder, delay = 
         }}
         autoComplete="off"
         spellCheck={false}
-        className={`w-full pl-3 pr-8 py-1.5 text-sm bg-control border border-border rounded-lg text-text placeholder:text-subtle focus:outline-none focus:border-primary/50 [&::-webkit-search-cancel-button]:appearance-none ${inputClassName}`}
+        className={`w-full pl-3 pr-8 py-1.5 text-sm bg-field border border-field-border rounded-lg text-text placeholder:text-subtle focus:outline-none focus:border-primary focus:ring-1 focus:ring-primary [&::-webkit-search-cancel-button]:appearance-none ${inputClassName}`}
       />
       {typed !== '' && (
         <button type="button" onClick={clear} aria-label={text('selectClear')} className="absolute inset-y-0 right-0 px-2 text-subtle hover:text-text focus-visible:outline-none focus-visible:text-text">

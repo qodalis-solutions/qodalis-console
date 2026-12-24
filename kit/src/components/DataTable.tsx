@@ -93,7 +93,7 @@ function DataTableContent<T>({ columns, data, onRowClick, keyExtractor, defaultS
               } : undefined}
               tabIndex={onRowClick ? 0 : undefined}
               className={`border-b border-border/50 last:border-0 ${onRowClick
-                ? 'cursor-pointer hover:bg-control focus-visible:bg-control focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-primary/60'
+                ? 'cursor-pointer hover:bg-control focus-visible:bg-control focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-primary'
                 : ''}`}
             >
               {columns.map(col => (

@@ -55,7 +55,7 @@ function CommandRow({ cmd, depth = 0, usage, search = '' }: {
                 type="button"
                 onClick={e => { e.stopPropagation(); setExpanded(!expanded); }}
                 aria-expanded={expanded}
-                className="inline-flex items-center gap-2 rounded focus:outline-none focus-visible:ring-2 focus-visible:ring-primary/60"
+                className="inline-flex items-center gap-2 rounded focus:outline-none focus-visible:ring-2 focus-visible:ring-primary"
               >
                 <span aria-hidden className={`text-subtle transition-transform text-xs ${expanded ? 'rotate-90' : ''}`}>▶</span>
                 {cmd.icon && <span aria-hidden>{cmd.icon}</span>}

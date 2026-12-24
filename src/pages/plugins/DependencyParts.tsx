@@ -12,9 +12,9 @@ import type {
 import { DEPENDENCY_KIND, DEPENDENCY_STATUS, dependencyLook, dependencyPath, useRangeText } from './dependencyText';
 import { useServerPluginActions, type ServerActionTarget } from './useServerPluginActions';
 
-const LINK = 'font-mono text-sm text-accent hover:underline break-all rounded focus:outline-none focus-visible:ring-2 focus-visible:ring-primary/60';
+const LINK = 'font-mono text-sm text-accent hover:underline break-all rounded focus:outline-none focus-visible:ring-2 focus-visible:ring-primary';
 const ACTION_PRIMARY = 'px-3 py-1.5 text-xs rounded-lg transition-colors inline-flex items-center gap-1.5 bg-primary text-on-primary '
-  + 'hover:bg-primary/90 disabled:opacity-50 focus:outline-none focus-visible:ring-2 focus-visible:ring-primary/60';
+  + 'hover:bg-primary/90 disabled:opacity-50 focus:outline-none focus-visible:ring-2 focus-visible:ring-primary';
 const KIND_CHIP = 'shrink-0 text-[10px] uppercase tracking-wide text-subtle bg-control border border-border/75 px-1.5 py-0.5 rounded';
 
 /** A dependency's status (met, missing, incompatible, …); "Declared" while the server does not report it. */

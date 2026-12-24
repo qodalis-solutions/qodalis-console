@@ -18,7 +18,7 @@ import { InstalledFilterChips } from './MarketplaceFilters';
 import { installedFilter } from './pluginPath';
 import { useBlockedText, useExtensionsChanged, useMarketplaceErrorText } from './marketplaceText';
 
-const BUTTON = 'px-3 py-1.5 text-xs rounded-lg transition-colors inline-flex items-center gap-1.5 focus:outline-none focus-visible:ring-2 focus-visible:ring-primary/60';
+const BUTTON = 'px-3 py-1.5 text-xs rounded-lg transition-colors inline-flex items-center gap-1.5 focus:outline-none focus-visible:ring-2 focus-visible:ring-primary';
 const PRIMARY = `${BUTTON} bg-primary text-on-primary hover:bg-primary/90`;
 const SECONDARY = `${BUTTON} bg-control hover:bg-control-hover text-text`;
 const DANGER = `${BUTTON} bg-control text-error hover:bg-error/10`;

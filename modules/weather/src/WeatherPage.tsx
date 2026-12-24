@@ -6,10 +6,10 @@ import { NONE, weatherUnits } from './format';
 import { useI18n } from './i18n';
 import { readRecentPlaces, withRecentPlace, writeRecentPlaces } from './recentPlaces';
 
-const BUTTON = 'px-3 py-1.5 text-xs bg-control hover:bg-control-hover text-text rounded-lg transition-colors disabled:opacity-40 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/50';
-const PRIMARY_BUTTON = 'px-3 py-2 text-sm font-medium bg-primary hover:bg-primary-hover text-on-primary rounded-lg transition-colors disabled:opacity-50 disabled:cursor-not-allowed focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/50';
-const INPUT = 'w-full px-3 py-2 text-sm bg-control border border-border rounded-lg text-text placeholder:text-subtle focus:outline-none focus:border-primary/50';
-const CHIP = 'px-2.5 py-1 text-xs rounded-full border border-border bg-control/60 text-text hover:bg-control-hover transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/50';
+const BUTTON = 'px-3 py-1.5 text-xs bg-control hover:bg-control-hover text-text rounded-lg transition-colors disabled:opacity-40 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary';
+const PRIMARY_BUTTON = 'px-3 py-2 text-sm font-medium bg-primary hover:bg-primary-hover text-on-primary rounded-lg transition-colors disabled:opacity-50 disabled:cursor-not-allowed focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary';
+const INPUT = 'w-full px-3 py-2 text-sm bg-field border border-field-border rounded-lg text-text placeholder:text-subtle focus:outline-none focus:border-primary focus:ring-1 focus:ring-primary';
+const CHIP = 'px-2.5 py-1 text-xs rounded-full border border-border bg-control/60 text-text hover:bg-control-hover transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary';
 const CARD = 'bg-surface border border-border rounded-xl';
 
 /** The weather of a place (`?place=`; none: the weather plugin's default location): now and the next 3 days. */

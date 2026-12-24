@@ -55,7 +55,7 @@ export default function ClickableCard({ to, label, className = '', children }: {
       onClick={onClick}
       onAuxClick={onAuxClick}
       onKeyDown={onKeyDown}
-      className={`${className} cursor-pointer rounded-xl transition-shadow hover:ring-1 hover:ring-primary/40 focus:outline-none focus-visible:ring-2 focus-visible:ring-primary/60`}
+      className={`${className} cursor-pointer rounded-xl transition-shadow hover:ring-1 hover:ring-primary/40 focus:outline-none focus-visible:ring-2 focus-visible:ring-primary`}
     >
       {children}
     </div>

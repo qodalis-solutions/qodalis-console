@@ -6,7 +6,7 @@ import { JOB_OVERLAP_POLICIES } from './messages';
 import { jobFormErrors, jobUpdateFrom, type JobForm } from './jobForm';
 import { FormDialog, FormField, Select, useForm } from '@qodalis/console-kit';
 
-const INPUT = 'w-full px-2.5 py-1.5 text-xs bg-control border border-border rounded-lg text-text placeholder:text-subtle focus:outline-none focus:border-primary';
+const INPUT = 'w-full px-2.5 py-1.5 text-xs bg-field border border-field-border rounded-lg text-text placeholder:text-subtle focus:outline-none focus:border-primary focus:ring-1 focus:ring-primary';
 
 /** Edits a job's schedule and options (`PUT /jobs/{id}`); only changed fields are sent. */
 export default function JobEditModal({ job, onClose, onSaved }: { job: JobDto; onClose: () => void; onSaved: () => void }) {

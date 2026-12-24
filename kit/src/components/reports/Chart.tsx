@@ -61,7 +61,7 @@ export default function Chart({ data, options = {}, height = 260, ariaLabel, ini
                     aria-pressed={!off}
                     aria-label={t('reportToggleSeries', { name: item.label })}
                     onClick={() => toggle(item.key)}
-                    className={`flex items-center gap-1.5 rounded px-1 py-0.5 hover:text-text focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/50 ${off ? 'opacity-50 line-through' : ''}`}
+                    className={`flex items-center gap-1.5 rounded px-1 py-0.5 hover:text-text focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary ${off ? 'opacity-50 line-through' : ''}`}
                   >
                     <span className="inline-block w-2.5 h-2.5 rounded-sm" style={{ background: item.color }} aria-hidden />
                     <span>{item.label}</span>
@@ -79,7 +79,7 @@ export default function Chart({ data, options = {}, height = 260, ariaLabel, ini
                 type="button"
                 aria-pressed={view === id}
                 onClick={() => setView(id)}
-                className={`px-2.5 py-1 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/50 ${view === id ? 'bg-control text-heading font-medium' : 'text-muted hover:text-text'}`}
+                className={`px-2.5 py-1 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary ${view === id ? 'bg-control text-heading font-medium' : 'text-muted hover:text-text'}`}
               >
                 {t(id === 'chart' ? 'reportViewChart' : 'reportViewTable')}
               </button>

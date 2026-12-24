@@ -190,7 +190,7 @@ export default function EventsPage() {
                 onChange={e => setParam('q', e.target.value || null)}
                 placeholder={t('events.search')}
                 aria-label={t('events.search')}
-                className="ml-auto w-40 text-xs bg-control border border-border text-text rounded px-2 py-1 placeholder-subtle focus:outline-none"
+                className="ml-auto w-40 text-xs bg-field border border-field-border text-text rounded px-2 py-1 placeholder-subtle focus:outline-none focus:border-primary focus:ring-1 focus:ring-primary"
               />
 
               <Select
