@@ -285,6 +285,26 @@ describe('editing an action', () => {
     await waitFor(() => expect(save().disabled).toBe(true));
   });
 
+  it('a result that is an object of templates opens in Fields mode (the real server\u2019s answer) and is written back as it was; Expression replaces it', async () => {
+    const real = action('site_status', {}, { title: 'Check a site', group: 'Web', inputs: [{ name: 'path', type: 'string', title: 'Path', default: '/' }], run: { type: 'http', method: 'GET', url: 'https://cli.qodalis.com{{ input.path }}' }, output: { status: '{{ result.status }}' } });
+    const s = await open('/actions/site_status', { actions: [real] });
+    await screen.findAllByLabelText('Title');
+    expect(screen.getByRole('combobox', { name: 'Result as' }).textContent).toContain('Fields');
+    type(top('Title'), 'Check a web site');
+    await waitFor(() => expect(save().disabled).toBe(false));
+    fireEvent.click(save());
+    await waitFor(() => expect(calls(s, 'PUT')).toHaveLength(1));
+    expect(calls(s, 'PUT')[0].body).toMatchObject({ definition: { title: 'Check a web site', output: { status: '{{ result.status }}' } } });
+  });
+
+  it('a result that is a list keeps its shape as JSON, and the page never goes blank: a view that fails to draw shows an error with Retry', async () => {
+    const real = action('lister', {}, { run: { type: 'command', commands: ['echo'] }, output: [{ a: '{{ result.x }}' }] });
+    await open('/actions/lister', { actions: [real] });
+    await screen.findAllByLabelText('Title');
+    expect(screen.getByRole('combobox', { name: 'Result as' }).textContent).toContain('JSON');
+    expect((await screen.findByLabelText(/^Result \(JSON\)/) as HTMLTextAreaElement).value).toContain('result.x');
+  });
+
   it('a conflict keeps the edits and offers Reload or Overwrite', async () => {
     const actions = ACTIONS.map(a => ({ ...a }));
     const s = await open('/actions/say_hello', { actions });

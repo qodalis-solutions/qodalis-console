@@ -219,7 +219,7 @@ export function flowsServer(options: Options = {}) {
     if (actionRoute) {
       const idOrName = actionRoute[1] ? decodeURIComponent(actionRoute[1]) : undefined;
       if (idOrName === 'validate' && method === 'POST') return options.onActionValidate ? options.onActionValidate(body?.definition) : json({ issues: [] });
-      const rowOf = (a: ActionDetail) => ({ id: a.id, name: a.name, title: a.definition.title, group: a.definition.group, kind: a.definition.run.type, origin: a.origin ?? 'ui', revision: a.revision, updatedAt: a.updatedAt });
+      const rowOf = (a: ActionDetail) => ({ ...a, type: `custom.${a.name}`, title: a.definition.title, group: a.definition.group, issues: [] });
       if (!idOrName && method === 'GET') {
         const text = (q.get('q') ?? '').toLowerCase();
         const found = actions.filter(a => !text || a.name.includes(text) || (a.definition.title ?? '').toLowerCase().includes(text));

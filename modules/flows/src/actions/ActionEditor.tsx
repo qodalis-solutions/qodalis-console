@@ -9,7 +9,7 @@ import { useI18n } from '../i18n';
 import { ACTION_KINDS, type ActionDetail, type ActionKind, type FlowIssue } from '../types';
 import { BUTTON, INPUT, PRIMARY_BUTTON } from '../ui';
 import {
-  DEFAULT_GROUP, definitionFromForm, emptyForm, formFromDefinition, issuesByField, kindSchema, localErrors, sameForm, variablesOf, type ActionForm,
+  DEFAULT_GROUP, definitionFromForm, emptyForm, formFromDefinition, issuesByField, kindSchema, localErrors, sameForm, variablesOf, type ActionForm, type OutputMode,
 } from './actionForm';
 import { registerFlowChoices } from './flowChoices';
 import { Card, Field, Notice } from './parts';
@@ -109,9 +109,19 @@ function Editor({ detail, copyOf, can, go, onReload }: { detail: ActionDetail | 
   const variables = useMemo(() => variablesOf(form.inputs, t), [form.inputs, t]);
   const runSchema = useMemo(() => kindSchema(form.kind, t), [form.kind, t]);
   const runErrors = useMemo(() => ({ ...withoutPrefix(byField, 'run.'), ...withoutPrefix(errors, 'run.') }), [byField, errors]);
-  const outputSchema = useMemo<JsonSchemaSubset>(() => ({ type: 'object', properties: { output: { type: 'string', format: 'expression', title: t('flows.actions.f.output'), description: t('flows.actions.f.outputHint') } } }), [t]);
+  const outputSchema = useMemo<JsonSchemaSubset>(() => ({
+    type: 'object',
+    properties: {
+      output: form.outputMode === 'expression'
+        ? { type: 'string', format: 'expression', title: t('flows.actions.f.output'), description: t('flows.actions.f.outputHint') }
+        : form.outputMode === 'fields'
+          ? { type: 'object', title: t('flows.actions.f.outputFields'), description: t('flows.actions.f.outputFieldsHint') }
+          : { title: t('flows.actions.f.outputJson'), description: t('flows.actions.f.outputFieldsHint') },
+    },
+  }), [t, form.outputMode]);
+  const outputValue = form.outputMode === 'expression' ? form.output : form.outputMode === 'fields' ? form.outputFields : (() => { try { return JSON.parse(form.outputJson || 'null') ?? undefined; } catch { return undefined; } })();
   const outputVariables = useMemo(() => [...variablesOf(form.inputs, t).filter(v => v.path.startsWith('input.')), { path: 'result', label: t('flows.actions.var.result') }], [form.inputs, t]);
-  const outputErrors = useMemo(() => ({ ...validateAgainstSchema(outputSchema, { output: form.output }), ...(byField.output ? { output: byField.output } : {}) }), [outputSchema, form.output, byField]);
+  const outputErrors = useMemo(() => ({ ...validateAgainstSchema(outputSchema, { output: outputValue }), ...(byField.output ? { output: byField.output } : {}) }), [outputSchema, outputValue, byField]);
   const kinds = ACTION_KINDS.map(k => ({ value: k, label: t(`flows.actions.kind.${k}` as const) }));
   const title = saved ? t('flows.actions.editor.titleEdit', { name: saved.name }) : t('flows.actions.editor.titleNew');
 
@@ -183,7 +193,32 @@ function Editor({ detail, copyOf, can, go, onReload }: { detail: ActionDetail | 
         </Card>
 
         <Card title={t('flows.actions.section.result')}>
-          <SchemaForm schema={outputSchema} value={{ output: form.output }} errors={outputErrors} disabled={readOnly} variables={outputVariables} onChange={v => patch({ output: typeof v.output === 'string' ? v.output : '' })} />
+          <Select<string>
+            label={t('flows.actions.f.outputMode')}
+            size="md"
+            width="full"
+            disabled={readOnly}
+            options={[
+              { value: 'expression', label: t('flows.actions.f.outputMode.expression') },
+              { value: 'fields', label: t('flows.actions.f.outputMode.fields') },
+              ...(form.outputMode === 'json' ? [{ value: 'json', label: t('flows.actions.f.outputMode.json') }] : []),
+            ]}
+            value={form.outputMode}
+            onChange={v => patch({ outputMode: v as OutputMode })}
+          />
+          <SchemaForm
+            key={form.outputMode}
+            schema={outputSchema}
+            value={{ output: outputValue }}
+            errors={outputErrors}
+            disabled={readOnly}
+            variables={outputVariables}
+            onChange={v => patch(
+              form.outputMode === 'expression' ? { output: typeof v.output === 'string' ? v.output : '' }
+                : form.outputMode === 'fields' ? { outputFields: (v.output && typeof v.output === 'object' ? v.output : {}) as Record<string, unknown> }
+                  : { outputJson: v.output === undefined ? '' : JSON.stringify(v.output, null, 2) },
+            )}
+          />
         </Card>
 
         <Card title={t('flows.actions.section.test')}>

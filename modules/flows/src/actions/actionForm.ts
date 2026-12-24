@@ -21,16 +21,28 @@ export interface ActionForm {
   kind: ActionKind;
   /** The kind's settings, the keys of `run` without `type`. */
   run: Record<string, unknown>;
+  /** The result: `expression` is `output`, `fields` is `outputFields` (templates by key), `json` a list or nested object kept as JSON text. */
+  outputMode: OutputMode;
   output: string;
+  outputFields: Record<string, unknown>;
+  outputJson: string;
 }
 
-export const emptyForm = (): ActionForm => ({ name: '', title: '', description: '', icon: '', group: '', inputs: [], kind: 'command', run: {}, output: '' });
+export type OutputMode = 'expression' | 'fields' | 'json';
+
+export const emptyForm = (): ActionForm => ({ name: '', title: '', description: '', icon: '', group: '', inputs: [], kind: 'command', run: {}, outputMode: 'expression', output: '', outputFields: {}, outputJson: '' });
+
+const isPlainFields = (v: unknown): v is Record<string, string> =>
+  !!v && typeof v === 'object' && !Array.isArray(v) && Object.values(v).every(x => typeof x === 'string');
 
 export function formFromDefinition(def: ActionDefinition): ActionForm {
   const { type, ...run } = def.run ?? { type: 'command' };
+  const out = def.output;
+  const outputMode: OutputMode = out === undefined || typeof out === 'string' ? 'expression' : isPlainFields(out) ? 'fields' : 'json';
   return {
     name: def.name ?? '', title: def.title ?? '', description: def.description ?? '', icon: def.icon ?? '', group: def.group ?? '',
-    inputs: (def.inputs ?? []).map(i => ({ ...i, options: i.options ? [...i.options] : undefined })), kind: type ?? 'command', run, output: def.output ?? '',
+    inputs: (def.inputs ?? []).map(i => ({ ...i, options: i.options ? [...i.options] : undefined })), kind: type ?? 'command', run, outputMode,
+    output: typeof out === 'string' ? out : '', outputFields: outputMode === 'fields' ? { ...(out as Record<string, string>) } : {}, outputJson: outputMode === 'json' ? JSON.stringify(out, null, 2) : '',
   };
 }
 
@@ -48,7 +60,11 @@ export function definitionFromForm(form: ActionForm): ActionDefinition {
   if (form.icon.trim()) def.icon = form.icon.trim();
   if (form.group.trim()) def.group = form.group.trim();
   if (inputs.length > 0) def.inputs = inputs;
-  if (form.output.trim()) def.output = form.output.trim();
+  if (form.outputMode === 'expression' && form.output.trim()) def.output = form.output.trim();
+  if (form.outputMode === 'fields' && Object.keys(form.outputFields).length > 0) def.output = form.outputFields;
+  if (form.outputMode === 'json' && form.outputJson.trim()) {
+    try { def.output = JSON.parse(form.outputJson) as ActionDefinition['output']; } catch { /* the form shows the error */ }
+  }
   return def;
 }
 
@@ -108,6 +124,9 @@ export function localErrors(form: ActionForm, t: Translate): FieldErrors {
   if (!form.name.trim()) errors.name = { key: 'formRequired' };
   else if (!ACTION_NAME.test(form.name.trim())) errors.name = t('flows.actions.f.nameInvalid');
   for (const [key, error] of Object.entries(validateParameters(form.inputs))) errors[`inputs.${key}`] = error;
+  if (form.outputMode === 'json' && form.outputJson.trim()) {
+    try { JSON.parse(form.outputJson); } catch { errors.output = { key: 'formJson' } as FormError; }
+  }
   for (const [key, error] of Object.entries(validateAgainstSchema(kindSchema(form.kind, t), form.run))) errors[`run.${key}`] = error;
   return errors;
 }
