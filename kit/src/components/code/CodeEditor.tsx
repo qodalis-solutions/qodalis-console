@@ -42,6 +42,11 @@ export interface CodeEditorProps {
   placeholder?: string;
   /** CSS height the editor never shrinks below (default `14rem`). */
   minHeight?: string;
+  /**
+   * Moves the cursor to a position (1-based, clamped into the text), scrolls it into view and focuses the editor: a new
+   * `key` does it again (clicking a problem of a list under the editor).
+   */
+  revealLine?: { line: number; column: number; key: number };
 }
 
 const v = (token: string) => `var(--qcli-${token})`;
@@ -121,7 +126,7 @@ function replaceText(view: EditorView, next: string) {
   view.dispatch({ changes: { from: start, to: current.length - end, insert: next.slice(start, next.length - end) } });
 }
 
-export default function CodeEditor({ language, value, onChange, readOnly = false, errors, schema, label, placeholder, minHeight }: CodeEditorProps) {
+export default function CodeEditor({ language, value, onChange, readOnly = false, errors, schema, label, placeholder, minHeight, revealLine }: CodeEditorProps) {
   const { t } = useKitText();
   const host = useRef<HTMLDivElement>(null);
   const view = useRef<EditorView | null>(null);
@@ -218,6 +223,19 @@ export default function CodeEditor({ language, value, onChange, readOnly = false
     const editor = view.current;
     if (editor) editor.dispatch(setDiagnostics(editor.state, diagnostics(editor.state, JSON.parse(errorKey) as CodeEditorError[])));
   }, [errorKey, value]);
+
+  const revealKey = revealLine?.key;
+  useEffect(() => {
+    const editor = view.current;
+    if (!editor || !revealLine) return;
+    const doc = editor.state.doc;
+    const line = doc.line(Math.min(Math.max(Math.trunc(revealLine.line) || 1, 1), doc.lines));
+    const anchor = Math.min(line.from + Math.max(Math.trunc(revealLine.column) - 1 || 0, 0), line.to);
+    editor.dispatch({ selection: { anchor }, effects: EditorView.scrollIntoView(anchor, { y: 'center' }) });
+    editor.focus();
+    // Only a new key moves the cursor again
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [revealKey]);
 
   const style = useMemo(() => (minHeight ? ({ '--code-editor-min-height': minHeight } as React.CSSProperties) : undefined), [minHeight]);
   return <div ref={host} className="qcli-code-editor min-w-0" data-language={language} data-readonly={readOnly || undefined} style={style} />;

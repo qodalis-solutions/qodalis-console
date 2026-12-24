@@ -296,12 +296,15 @@ import { CodeEditor } from '@qodalis/console-kit';
   label="Flow code"            // the accessible name
   placeholder="name: my-flow"
   minHeight="20rem"
+  revealLine={{ line: 3, column: 5, key: clicks }}  // moves the cursor there (a new key does it again)
 />
 ```
 
 - **`errors`** are underlined where they point (the word at that position, or one character) with a mark in the gutter and
   the message as a tooltip. Lines and columns start at 1; positions outside the text are clamped into it. Check the text
   yourself (for example on the server, 400 ms after typing stops) and pass the problems back.
+- **`revealLine`** `{ line, column, key }` moves the cursor to a position (1-based, clamped), scrolls it into view and focuses
+  the editor; a new `key` does it again. Use it for a list of problems under the editor.
 - **`readOnly`**: the text cannot be changed but can be selected and copied.
 - **`value`** set from outside replaces only what differs, so the cursor stays put when the text around it is the same; an
   equal value does nothing. `onChange` is called for every change of the text, including such a replacement.

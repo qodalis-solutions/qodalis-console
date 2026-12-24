@@ -264,7 +264,7 @@ export function selectedText(label: Matcher): string[] {
 
 /**
  * A stand-in for the kit's `CodeEditor` in tests of pages that use it (CodeMirror is covered by the kit's own tests): a
- * text area with the editor's name, text and read-only state; the language, errors and schema show as `data-*`.
+ * text area with the editor's name, text and read-only state; the language, errors, schema and reveal position show as `data-*`.
  * `vi.mock('@qodalis/console-kit', async orig => ({ ...(await orig<typeof import('@qodalis/console-kit')>()), CodeEditor: PlainCodeEditor }))`
  */
 export function PlainCodeEditor(props: CodeEditorProps) {
@@ -277,6 +277,7 @@ export function PlainCodeEditor(props: CodeEditorProps) {
       data-language={props.language}
       data-errors={JSON.stringify(props.errors ?? [])}
       data-has-schema={props.schema ? 'true' : 'false'}
+      data-reveal={props.revealLine ? `${props.revealLine.line}:${props.revealLine.column}:${props.revealLine.key}` : undefined}
       onChange={e => props.onChange(e.target.value)}
     />
   );

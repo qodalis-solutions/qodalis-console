@@ -200,6 +200,27 @@ describe('CodeEditor', () => {
   });
 });
 
+describe('revealLine', () => {
+  it('moves the cursor to the line and column, clamped, and again only for a new key', () => {
+    const { view, again } = mount({ value: 'one\ntwo\nthree' });
+    again({ revealLine: { line: 2, column: 2, key: 1 } });
+    expect(view.state.selection.main.head).toBe(5);
+    view.dispatch({ selection: { anchor: 0 } });
+    again({ revealLine: { line: 2, column: 2, key: 1 } });
+    expect(view.state.selection.main.head).toBe(0);
+    again({ revealLine: { line: 99, column: 99, key: 2 } });
+    expect(view.state.selection.main.head).toBe(view.state.doc.length);
+    again({ revealLine: { line: 0, column: -3, key: 3 } });
+    expect(view.state.selection.main.head).toBe(0);
+  });
+
+  it('focuses the editor', () => {
+    const { content, again } = mount({ value: 'a\nb' });
+    again({ revealLine: { line: 2, column: 1, key: 1 } });
+    expect(document.activeElement).toBe(content);
+  });
+});
+
 describe('LazyCodeEditor', () => {
   it('shows a loading placeholder, then the editor', async () => {
     render(<LazyCodeEditor {...base} minHeight="10rem" />);
@@ -219,6 +240,7 @@ describe('PlainCodeEditor (the stand-in for page tests)', () => {
     expect(area.dataset.language).toBe('yaml');
     expect(JSON.parse(area.dataset.errors!)).toEqual([{ line: 1, column: 1, message: 'm' }]);
     expect(area.dataset.hasSchema).toBe('true');
+    expect(area.dataset.reveal).toBeUndefined();
     fireEvent.change(area, { target: { value: 'x' } });
     expect(onChange).toHaveBeenCalledWith('x');
   });
