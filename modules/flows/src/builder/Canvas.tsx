@@ -156,7 +156,8 @@ function Inner(props: CanvasProps) {
       onlyRenderVisibleElements={nodes.length > 100}
       minZoom={0.1}
       fitView
-      fitViewOptions={{ padding: 0.15, maxZoom: 1 }}
+      // The zoom controls (bottom left) and the map button (bottom right) stay clear of the nodes after a fit
+      fitViewOptions={{ padding: { top: '24px', right: '24px', bottom: '24px', left: '56px' }, maxZoom: 1 }}
       onDragOver={e => {
         if (!readOnly && props.onDropStep && e.dataTransfer.types.includes(STEP_DRAG_TYPE)) {
           e.preventDefault();
