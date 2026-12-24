@@ -2,7 +2,7 @@ import { useCallback, useEffect, useMemo, useState } from 'react';
 import { useApi, useConsole, useServerEvents, type ExtensionApi } from '@qodalis/console-kit';
 import { getSchema, getSteps } from './api';
 import { useI18n } from './i18n';
-import { localizeStep } from './stepText';
+import { localizeStep, withBlockFormats } from './stepText';
 import type { StepCatalogEntry } from './types';
 
 /** The Console's `fetch` of this extension: the same for every component (`useApi` makes a new api object per use). */
@@ -57,7 +57,7 @@ export function useStepCatalog(enabled = true): { steps: StepCatalogEntry[] | nu
   const { value, error, retry } = useServerAnswer(stepCache, loadSteps, enabled);
   const { t } = useI18n();
   // The built-in steps' texts are the module's, in the Console's language
-  const steps = useMemo(() => value && value.map(entry => localizeStep(entry, t as never)), [value, t]);
+  const steps = useMemo(() => value && value.map(entry => withBlockFormats(localizeStep(entry, t as never))), [value, t]);
   return { steps, error, retry };
 }
 

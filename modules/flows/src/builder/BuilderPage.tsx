@@ -443,6 +443,7 @@ function Editor({ flow, steps, can, go, onReload }: { flow: FlowDetail; steps: i
             </Suspense>
           </div>
           <SettingsPanel
+            flowId={flow.id}
             def={def}
             selectedId={current}
             catalog={catalog}

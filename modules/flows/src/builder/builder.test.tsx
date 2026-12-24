@@ -4,7 +4,7 @@ import { act, cleanup, fireEvent, screen, waitFor, within } from '@testing-libra
 import { chooseOption, fakeConsole, json, mountExtension } from '@qodalis/console-kit/testing';
 import type { ConsoleExtension } from '@qodalis/console-kit';
 import extension from '../index';
-import { CATALOG, CUSTOM_ACTION, GONE_STEP, HUMAN_TASK, JOBS_TRIGGER, MESSAGING_SEND } from '../test/catalog';
+import { CATALOG, CUSTOM_ACTION, GONE_STEP, HUMAN_TASK, JOBS_TRIGGER, MESSAGING_SEND, NEW_BLOCKS, PLUGIN_BLOCKS } from '../test/catalog';
 import { FLOWS, detailOf, flow, flowsServer, sampleDefinition, type Options } from '../test/fixtures';
 import type { FlowDefinition } from '../types';
 import type { CanvasProps } from './Canvas';
@@ -551,6 +551,82 @@ describe('people: tasks, lanes and runners', () => {
     fireEvent.keyDown(search, { key: 'Enter' });
     await waitFor(() => expect(canvas().definition.runners).toEqual({ groups: ['ops'] }));
     void s;
+  });
+});
+
+describe('the new blocks', () => {
+  const nodesOf = (...nodes: Record<string, unknown>[]): Options => ({
+    catalog: [...CATALOG, ...NEW_BLOCKS, ...PLUGIN_BLOCKS],
+    details: { 'id-big-orders': detailOf(BIG, { definition: {
+      schema: 1,
+      nodes: [{ id: 'trigger', type: 'trigger.manual', config: {}, position: { x: 0, y: 0 } }, ...nodes.map((n, i) => ({ config: {}, position: { x: 0, y: 176 * (i + 1) }, ...n }))],
+      edges: [],
+    } as unknown as FlowDefinition }) },
+  });
+
+  it('the webhook trigger shows its address on request, copies it, and a new token replaces it after a confirmation', async () => {
+    const written: string[] = [];
+    Object.defineProperty(navigator, 'clipboard', { configurable: true, value: { writeText: async (t: string) => void written.push(t) } });
+    const options = { ...nodesOf(), webhook: { url: 'https://x.test/api/v1/qcli/flows/hooks/abc' }, webhookRotated: { url: 'https://x.test/api/v1/qcli/flows/hooks/def' } };
+    options.details = { 'id-big-orders': detailOf(BIG, { definition: { schema: 1, nodes: [{ id: 'trigger', type: 'trigger.webhook', config: {}, position: { x: 0, y: 0 } }], edges: [] } }) };
+    const s = await open('/id-big-orders/edit', options);
+    await loaded();
+    select('trigger');
+    fireEvent.click(await screen.findByRole('button', { name: 'Show the address and token' }));
+    expect((await screen.findByLabelText('Address') as HTMLInputElement).value).toBe('https://x.test/api/v1/qcli/flows/hooks/abc');
+    fireEvent.click(screen.getByRole('button', { name: 'Copy the address' }));
+    await waitFor(() => expect(written).toEqual(['https://x.test/api/v1/qcli/flows/hooks/abc']));
+    fireEvent.click(screen.getByRole('button', { name: 'Make a new token' }));
+    fireEvent.click(within(await screen.findByRole('dialog')).getByRole('button', { name: 'Make a new token' }));
+    await waitFor(() => expect((screen.getByLabelText('Address') as HTMLInputElement).value).toBe('https://x.test/api/v1/qcli/flows/hooks/def'));
+    expect(calls(s, 'POST', '/webhook/rotate')).toHaveLength(1);
+  });
+
+  it('Run a flow offers the server\u2019s flows, Generate a report its reports, Query a database its databases and SQL editor, Docker its containers', async () => {
+    const options = {
+      ...nodesOf({ id: 'sub', type: 'control.subflow', name: 'Sub' }, { id: 'rep', type: 'reports.generate', name: 'Rep' }, { id: 'db', type: 'databases.query', name: 'Db' }, { id: 'dock', type: 'docker.container', name: 'Dock' }),
+      reports: [{ id: 'monthly', title: 'Monthly sales' }], databases: [{ name: 'main', dialect: 'postgres' }], containers: [{ name: 'web', image: 'nginx' }],
+    };
+    await open('/id-big-orders/edit', options);
+    await loaded();
+    const picked = async (nodeId: string, nodeName: string, label: RegExp, option: string) => {
+      select(nodeId);
+      await screen.findByRole('combobox', { name: label });
+      await chooseOption(label, new RegExp(option));
+      expect(canvas().definition.nodes.find(n => n.id === nodeId)).toBeTruthy();
+      void nodeName;
+    };
+    await picked('sub', 'Sub', /^Flow/, 'Nightly report');
+    expect(canvas().definition.nodes.find(n => n.id === 'sub')!.config.flow).toBe('nightly-report');
+    await picked('rep', 'Rep', /^Report/, 'Monthly sales');
+    expect(canvas().definition.nodes.find(n => n.id === 'rep')!.config.report).toBe('monthly');
+    await picked('db', 'Db', /^Connection/, 'main');
+    expect(canvas().definition.nodes.find(n => n.id === 'db')!.config.connection).toBe('main');
+    // the SQL setting is the editor (its stand-in text area while it loads): typing keeps the text, there is no Variables menu
+    fireEvent.change(await screen.findByLabelText('SQL'), { target: { value: 'select 1' } });
+    expect(canvas().definition.nodes.find(n => n.id === 'db')!.config.sql).toBe('select 1');
+    await picked('dock', 'Dock', /^Container/, 'web');
+    expect(canvas().definition.nodes.find(n => n.id === 'dock')!.config.container).toBe('web');
+  });
+
+  it('without the plugin a setting that is a choice stays a text field', async () => {
+    await open('/id-big-orders/edit', nodesOf({ id: 'rep', type: 'reports.generate', name: 'Rep' }));
+    await loaded();
+    select('rep');
+    const field = () => within(screen.getByRole('complementary', { name: 'Settings of Rep' })).getByLabelText(/^Report/);
+    await waitFor(() => expect(field().tagName).toBe('INPUT'));
+    type(field(), 'monthly');
+    expect(canvas().definition.nodes.find(n => n.id === 'rep')!.config.report).toBe('monthly');
+  });
+
+  it('a loop whose body leads back to itself has no issue from the page and keeps its edge', async () => {
+    const options = nodesOf({ id: 'each', type: 'control.loop', name: 'Each', config: { items: 'trigger.input.list' } });
+    (options.details!['id-big-orders'] as { definition: FlowDefinition }).definition.edges.push({ id: 'e1', from: 'trigger', to: 'each', port: 'out' }, { id: 'e2', from: 'each', to: 'each', port: 'each' });
+    await open('/id-big-orders/edit', options);
+    await loaded();
+    expect(edges()).toContain('each.each → each');
+    select('each');
+    expect(screen.queryByRole('alert')).toBeNull();
   });
 });
 

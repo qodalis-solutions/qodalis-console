@@ -173,3 +173,13 @@ export const releaseTask = (api: ExtensionApi, id: string) => api.post<FlowTask>
 export const completeTask = (api: ExtensionApi, id: string, body: { outcome: string; values?: Record<string, unknown>; comment?: string }) => api.post<FlowTask>(`${TASKS_API}/${enc(id)}/complete`, body);
 export const reassignTask = (api: ExtensionApi, id: string, actors: FlowActors) => api.post<FlowTask>(`${TASKS_API}/${enc(id)}/reassign`, { actors });
 export const cancelTask = (api: ExtensionApi, id: string) => api.post<unknown>(`${TASKS_API}/${enc(id)}/cancel`);
+
+// --- Webhook trigger (spec section 7d) ---
+
+/** The address of a flow's webhook trigger: `url` is the whole address (token included). Needs `flows:edit`. */
+export interface WebhookAddress {
+  url: string;
+  token?: string;
+}
+export const getWebhook = (api: ExtensionApi, id: string) => api.get<WebhookAddress>(`${API}/${enc(id)}/webhook`, { quiet: true });
+export const rotateWebhook = (api: ExtensionApi, id: string) => api.post<WebhookAddress>(`${API}/${enc(id)}/webhook/rotate`);

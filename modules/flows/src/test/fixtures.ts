@@ -148,6 +148,13 @@ export interface Options {
   onRun?: (id: string, body: Record<string, any>) => Response;
   /** `GET /api/v1/qcli/events/catalog` items (default: none). */
   events?: { type: string; description?: string; sample?: unknown }[];
+  /** Plugin lists the block pickers load (spec 7d); a plugin not given answers 404: `GET /reports`, `/databases`, `/docker/containers`. */
+  reports?: { id: string; title: string }[];
+  databases?: { name: string; dialect: string }[];
+  containers?: { name: string; image: string }[];
+  /** `GET /flows/{id}/webhook` answer, and the one `POST .../webhook/rotate` gives. */
+  webhook?: { url: string };
+  webhookRotated?: { url: string };
   /** `GET /api/v1/qcli/jobs` items (default: the jobs plugin is absent, 404); `q` searches id and name. */
   jobs?: { id: string; name: string; title?: string; params?: { name: string; type: string; title?: string; required?: boolean; default?: unknown; options?: string[] }[] }[];
   /** Custom actions (spec 7a): `GET/POST /actions`, `GET/PUT/DELETE /actions/{idOrName}`, `POST /actions/{id}/test`, `POST /actions/validate`. */
@@ -273,6 +280,11 @@ export function flowsServer(options: Options = {}) {
       if (body?.definition) return json({ yaml: yamlOf(body.name, body.title, body.definition) });
       return json({ yaml: `name: ${flows.find(f => f.id === body?.ids?.[0])?.name}\nsteps: []\n` });
     }
+    if (pathname === '/api/v1/qcli/reports') return options.reports ? json({ items: options.reports, total: options.reports.length }) : json({ error: 'not_found' }, 404);
+    if (pathname === '/api/v1/qcli/databases') return options.databases ? json(options.databases) : json({ error: 'not_found' }, 404);
+    if (pathname === '/api/v1/qcli/docker/containers') return options.containers ? json({ containers: options.containers }) : json({ error: 'not_found' }, 404);
+    const hook = /^\/webhook(\/rotate)?$/.exec(route.replace(/^\/[^/]+/, ''));
+    if (hook) return hook[1] ? json(options.webhookRotated ?? { url: 'https://x.test/hooks/new' }) : options.webhook ? json(options.webhook) : json({ error: 'not_found' }, 404);
     const jobOne = /^\/api\/v1\/qcli\/jobs\/([^/]+)$/.exec(pathname);
     if (jobOne) {
       const found = options.jobs?.find(j => j.id === decodeURIComponent(jobOne[1]));

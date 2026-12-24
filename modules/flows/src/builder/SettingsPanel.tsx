@@ -1,6 +1,7 @@
 import { useMemo, useState } from 'react';
 import { ActorsPicker, PermissionMultiSelect, SchemaForm, Select, validateAgainstSchema, type FormError, type JsonSchemaSubset } from '@qodalis/console-kit';
 import { useI18n } from '../i18n';
+import { registerBlockChoices } from '../blockChoices';
 import { registerJobChoices } from '../jobChoices';
 import type { FlowDefinition, FlowLimits, FlowNode, FlowPolicy, StepCatalogEntry } from '../types';
 import { BUTTON, INPUT } from '../ui';
@@ -11,9 +12,11 @@ import {
 import type { BuilderIssue } from './issues';
 import { JobParamsField, ManualTriggerParams } from './ParamsBlocks';
 import TaskSettings, { TASK_OWN_KEYS } from './TaskSettings';
+import WebhookBlock from './WebhookBlock';
 import { POLICY_SCHEMA } from './issues';
 
 registerJobChoices();
+registerBlockChoices();
 
 export type OnDefinition = (def: FlowDefinition, key?: string) => void;
 
@@ -92,8 +95,8 @@ function ConnectSelect({ def, node, port, catalog, readOnly, onDef, text }: { de
   );
 }
 
-function NodeSettings({ def, node, catalog, entry, savedIds, readOnly, issues, onDef, onSelect, onEditAction }: {
-  def: FlowDefinition; node: FlowNode; catalog: Catalog; entry?: StepCatalogEntry; savedIds: ReadonlySet<string>; readOnly: boolean; issues: BuilderIssue[]; onDef: OnDefinition; onSelect: (id: string | null) => void; onEditAction?: (name: string) => void;
+function NodeSettings({ def, node, catalog, entry, savedIds, readOnly, issues, onDef, onSelect, onEditAction, flowId }: {
+  flowId?: string; def: FlowDefinition; node: FlowNode; catalog: Catalog; entry?: StepCatalogEntry; savedIds: ReadonlySet<string>; readOnly: boolean; issues: BuilderIssue[]; onDef: OnDefinition; onSelect: (id: string | null) => void; onEditAction?: (name: string) => void;
 }) {
   const { t } = useI18n();
   const trigger = node.id === TRIGGER_ID || isTrigger(node, catalog);
@@ -205,6 +208,7 @@ function NodeSettings({ def, node, catalog, entry, savedIds, readOnly, issues, o
             onChange={params => { const { params: _p, ...rest } = node.config ?? {}; void _p; onDef(updateConfig(def, node.id, params ? { ...rest, params } : rest, catalog), `config:${node.id}`); }}
           />
         )}
+        {node.type === 'trigger.webhook' && flowId && <WebhookBlock flowId={flowId} saved={savedIds.has(node.id)} readOnly={readOnly} />}
         {node.type === 'human.task' && <TaskSettings def={def} node={node} catalog={catalog} readOnly={readOnly} onDef={onDef} />}
         {node.type.startsWith('custom.') && onEditAction && (
           <button type="button" className="text-xs text-primary hover:underline" onClick={() => onEditAction(node.type.slice('custom.'.length))}>{t('flows.builder.editAction')}</button>
@@ -332,7 +336,9 @@ function FlowSettings({ def, title, description, readOnly, onDef, onMeta }: {
 }
 
 /** The panel beside the canvas: the selected step's settings, or the flow's own when nothing is selected. */
-export default function SettingsPanel({ def, selectedId, catalog, steps, savedIds, readOnly, issues, title, description, onDef, onMeta, onSelect, onEditAction }: {
+export default function SettingsPanel({ flowId, def, selectedId, catalog, steps, savedIds, readOnly, issues, title, description, onDef, onMeta, onSelect, onEditAction }: {
+  /** The flow's id (for what the server holds about it: a webhook's address). */
+  flowId?: string;
   def: FlowDefinition;
   selectedId: string | null;
   catalog: Catalog;
@@ -353,7 +359,7 @@ export default function SettingsPanel({ def, selectedId, catalog, steps, savedId
   return (
     <aside aria-label={node ? t('flows.builder.settingsOf', { name: label(node) }) : t('flows.builder.settings')} className="min-w-0 rounded-xl border border-border bg-surface p-3 order-3 lg:order-none lg:min-h-0 lg:overflow-y-auto">
       {node
-        ? <NodeSettings key={node.id} def={def} node={node} catalog={catalog} entry={steps.find(e => e.type === node.type)} savedIds={savedIds} readOnly={readOnly} issues={issues.get(node.id) ?? []} onDef={onDef} onSelect={onSelect} onEditAction={onEditAction} />
+        ? <NodeSettings key={node.id} flowId={flowId} def={def} node={node} catalog={catalog} entry={steps.find(e => e.type === node.type)} savedIds={savedIds} readOnly={readOnly} issues={issues.get(node.id) ?? []} onDef={onDef} onSelect={onSelect} onEditAction={onEditAction} />
         : <FlowSettings def={def} title={title} description={description} readOnly={readOnly} onDef={onDef} onMeta={onMeta} />}
     </aside>
   );

@@ -2,6 +2,7 @@ import { useEffect, useRef, useState } from 'react';
 import DropdownMenu from '../../components/DropdownMenu';
 import { PermissionSelect } from '../../components/PermissionSelect';
 import { Select } from '../../components/Select';
+import { SqlEditor } from '../../components/sql/LazySqlEditor';
 import { TimeZoneSelect } from '../../components/TimeZoneSelect';
 import { useApi } from '../../extension/defineExtension';
 import { BUTTON_CLASS, INPUT_CLASS } from '../styles';
@@ -52,11 +53,26 @@ export function Control(props: ControlProps) {
     case 'event-type': return <EventTypeControl {...props} />;
     case 'permission': return <PermissionControl {...props} />;
     case 'time-zone': return <TimeZoneControl {...props} />;
+    case 'sql': return <SqlControl {...props} />;
     default: return <TextControl {...props} />;
   }
 }
 
 const aria = (p: ControlProps) => ({ 'aria-invalid': p.invalid, 'aria-describedby': p.describedBy, 'aria-required': p.required || undefined });
+
+/** A SQL statement (`format: sql`): the Console's SQL editor, with highlighting; no variables menu (values are bound as parameters, never spliced in). */
+function SqlControl(p: ControlProps) {
+  return (
+    <SqlEditor
+      value={asText(p.value)}
+      onChange={p.onChange}
+      onRun={() => undefined}
+      dialect="standard"
+      ariaLabel={p.prop.title ?? p.name}
+      placeholder={placeholderOf(p.prop)}
+    />
+  );
+}
 
 function TextControl(p: ControlProps) {
   const { t } = useKitText();
