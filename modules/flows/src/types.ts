@@ -196,6 +196,8 @@ export interface FlowRun {
 /** `GET /runs/{id}`: the run and the definition it runs. */
 export interface FlowRunDetail extends FlowRun {
   definition: FlowDefinition;
+  /** The run's state: its variables as they are now (spec section 20: `steps` and `vars`). */
+  state?: { vars?: Record<string, unknown> };
 }
 
 export type StepStatus = 'running' | 'waiting' | 'completed' | 'failed' | 'skipped' | 'cancelled' | 'timed_out';

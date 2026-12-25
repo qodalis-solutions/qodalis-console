@@ -133,8 +133,8 @@ export function DebugPanel({ node, session, catalog, mock, onMock, onUnmock }: {
   const { t } = useI18n();
   const latest = useMemo(() => latestRowByNode(session.rows), [session.rows]);
   const row = node ? latest.get(node.id) : undefined;
-  // The variables as the latest step with a trace saw them
-  const vars = useMemo(() => [...session.rows].reverse().find(r => r.trace?.vars)?.trace?.vars, [session.rows]);
+  // The variables as they are now (the run's state), else as the latest step with a trace saw them
+  const vars = useMemo(() => session.run?.state?.vars ?? [...session.rows].reverse().find(r => r.trace?.vars)?.trace?.vars, [session.run, session.rows]);
   const ended = !!session.run && isFinished(session.run.status);
   const mockable = !!node && !row && !ended && !isTrigger(node, catalog) && node.type !== 'control.end' && node.type !== 'control.fail';
   return (
