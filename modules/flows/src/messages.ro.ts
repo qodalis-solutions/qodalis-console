@@ -321,6 +321,8 @@ const ro = {
   'step.status.completed': 'Terminat',
   'step.status.failed': 'Eșuat',
   'step.status.skipped': 'Sărit',
+  'step.status.cancelled': 'Anulat',
+  'step.status.timed_out': 'Timp expirat',
   'tab.overview': 'Prezentare',
   'tab.versions': 'Versiuni',
   'tab.runs': 'Rulări',
