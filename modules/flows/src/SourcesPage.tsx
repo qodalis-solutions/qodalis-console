@@ -13,7 +13,8 @@ const MAX_FAULTS = 50;
 /** The items of a source that are faulty and why (spec section 24): the other items of the source are loaded. */
 function Faults({ source }: { source: FlowSource }) {
   const { t } = useI18n();
-  const faults = source.faults ?? [];
+  // Only the contract's `{ item, message }` entries: anything else is not shown (the source's error says the first message)
+  const faults = (source.faults ?? []).filter(f => !!f && typeof f === 'object' && typeof f.message === 'string');
   if (faults.length === 0) return null;
   return (
     <details className="mt-1">
