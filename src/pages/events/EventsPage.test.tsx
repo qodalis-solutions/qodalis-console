@@ -23,6 +23,8 @@ const CATALOG = [
   { type: 'store:order.created', description: 'An order was placed', group: 'Store', source: 'store', audience: 'internal', publishable: true, schema: { type: 'object', properties: { id: { type: 'number', title: 'Order' } }, required: ['id'] }, sample: { id: 7 } },
   { type: 'demo:ping', description: 'A ping', group: 'Demo', source: 'demo', audience: 'authenticated', publishable: true, schema: { type: 'object', properties: { note: {} } }, sample: { note: 'hi' } },
   { type: 'app:order-shipped', description: 'Shipped', group: 'Custom', source: 'custom', audience: 'authenticated', custom: true, publishable: true, schema: { type: 'object', properties: { orderId: { type: 'string' } } } },
+  { type: 'events:types-changed', description: 'Custom types changed', group: 'Events', source: 'core', audience: 'internal', history: false, triggers: false },
+  { type: 'payroll:run', description: 'A payroll run', group: 'Payroll', source: 'payroll', audience: { permission: 'payroll:read' } },
 ];
 const GROUPS = [
   { group: 'flows.triggers', pattern: 'store:*', source: 'flows', pending: 2, inFlight: 1, dead: 3, lastDeliveredAt: '2026-12-25T10:00:00Z' },
@@ -218,12 +220,35 @@ describe('Catalog', () => {
     expect(screen.getByText('People with jobs:read')).toBeTruthy();
     expect(screen.getAllByText('Signed-in users').length).toBeGreaterThan(0);
     expect(screen.getByText('Only the user concerned')).toBeTruthy();
-    expect(screen.getByText('Server only')).toBeTruthy();
+    expect(screen.getAllByText('Server only').length).toBeGreaterThan(0);
     expect(screen.getByRole('region', { name: 'jobs' })).toBeTruthy();
-    expect(screen.getByText('Does not trigger automation')).toBeTruthy();
+    expect(screen.getAllByText('Does not trigger automation').length).toBeGreaterThan(0);
     fireEvent.change(screen.getByRole('searchbox', { name: 'Search the catalog…' }), { target: { value: 'cache' } });
     fireEvent.keyDown(screen.getByRole('searchbox', { name: 'Search the catalog…' }), { key: 'Enter' });
     await waitFor(() => expect(where()).toContain('cq=cache'));
+  });
+
+  it('says a type is not kept in history, in the list and in its details', async () => {
+    serve();
+    await mount('/events?tab=catalog');
+    await screen.findByText('events:types-changed');
+    expect(screen.getAllByText('Not kept in history')).toHaveLength(1);
+    fireEvent.click(screen.getByRole('button', { name: 'events:types-changed' }));
+    expect(within(await screen.findByRole('dialog')).getByText('Not kept in history')).toBeTruthy();
+  });
+
+  it('a type whose fields and sample are hidden from the caller opens with a note instead of them', async () => {
+    serve();
+    await mount('/events?tab=catalog');
+    fireEvent.click(await screen.findByRole('button', { name: 'payroll:run' }));
+    const dialog = await screen.findByRole('dialog');
+    expect(within(dialog).getByText(/sample of this type are hidden from you/i)).toBeTruthy();
+    expect(within(dialog).queryByText('Fields of the data')).toBeNull();
+    expect(within(dialog).queryByText('Sample')).toBeNull();
+    // A type with nothing to hide says nothing of it
+    fireEvent.click(within(dialog).getAllByRole('button', { name: 'Close' }).at(-1)!);
+    fireEvent.click(await screen.findByRole('button', { name: 'events:types-changed' }));
+    expect(within(await screen.findByRole('dialog')).queryByText(/hidden from you/i)).toBeNull();
   });
 
   it('a type opens with its fields, sample and the delivery groups that react to it', async () => {
@@ -319,6 +344,19 @@ describe('Catalog', () => {
     expect(calls.some(c => c.method === 'DELETE')).toBe(false);
     fireEvent.click(within(confirm).getByRole('button', { name: 'Delete this type' }));
     await waitFor(() => expect(calls.some(c => c.method === 'DELETE' && c.url.endsWith('/events/types/app%3Aorder-shipped'))).toBe(true));
+  });
+});
+
+describe('A custom type whose fields are hidden', () => {
+  it('cannot be saved from here (the form would wipe the fields it cannot see), and says why', async () => {
+    serve({ types: [{ type: 'app:order-shipped', description: 'Shipped', audience: 'authenticated' }] });
+    await mount('/events?tab=catalog');
+    fireEvent.click(await screen.findByRole('button', { name: 'app:order-shipped' }));
+    fireEvent.click(within(await screen.findByRole('dialog')).getByRole('button', { name: 'Edit' }));
+    const edit = await screen.findByRole('dialog', { name: 'Edit app:order-shipped' });
+    expect(within(edit).getByText(/fields are hidden from you/i)).toBeTruthy();
+    expect((within(edit).getByRole('button', { name: 'Save' }) as HTMLButtonElement).disabled).toBe(true);
+    expect(within(edit).queryByRole('button', { name: 'Add a field' })).toBeNull();
   });
 });
 

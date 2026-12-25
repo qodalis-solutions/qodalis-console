@@ -70,8 +70,11 @@ function Details({ item, onClose, onPublish, onEdit, onDelete, canPublish, canAd
           {item.local && <Badge variant="neutral">{t('eventsAdmin.local')}</Badge>}
           {item.publishable && <Badge variant="info">{t('eventsAdmin.publishable')}</Badge>}
           {item.triggers === false && <Badge variant="warning">{t('eventsAdmin.noTrigger')}</Badge>}
+          {item.history === false && <Badge variant="neutral">{t('eventsAdmin.noHistory')}</Badge>}
           {item.custom && <Badge variant="success">{t('eventsAdmin.custom')}</Badge>}
         </div>
+        {/* The server leaves fields and sample out for a caller who is not in the type's audience */}
+        {!item.schema && item.sample === undefined && item.audience !== undefined && item.audience !== 'internal' && <p className="text-xs text-muted">{t('eventsAdmin.fieldsHidden')}</p>}
         {item.schema && <Fields schema={item.schema} />}
         {item.sample !== undefined && <MonoPanel title={t('eventsAdmin.sample')} lines={json(item.sample).split('\n')} className="max-h-48" />}
         <section aria-label={t('eventsAdmin.reacts')} className="space-y-1">
@@ -180,6 +183,7 @@ export default function CatalogTab() {
                         {e.local && <Badge variant="neutral">{t('eventsAdmin.local')}</Badge>}
                         {e.custom && <Badge variant="success">{t('eventsAdmin.custom')}</Badge>}
                         {e.triggers === false && <Badge variant="warning">{t('eventsAdmin.noTrigger')}</Badge>}
+                        {e.history === false && <Badge variant="neutral">{t('eventsAdmin.noHistory')}</Badge>}
                       </div>
                     ),
                   },

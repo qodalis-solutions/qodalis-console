@@ -17,6 +17,8 @@ export default function CustomTypeDialog({ existing, onClose, onSaved }: { exist
   const [permission, setPermission] = useState(typeof existing?.audience === 'object' ? existing.audience.permission : '');
   const [rows, setRows] = useState<FieldRow[]>(rowsOf(existing?.schema));
   const [busy, setBusy] = useState(false);
+  // The server leaves the fields out of a type the caller is not in the audience of: saving would replace them with an empty list
+  const fieldsHidden = !!existing && existing.schema === undefined && existing.audience !== 'internal';
   const [serverError, setServerError] = useState<string | null>(null);
 
   const errors = useMemo(() => {
@@ -32,7 +34,7 @@ export default function CustomTypeDialog({ existing, onClose, onSaved }: { exist
     });
     return out;
   }, [existing, type, description, kind, permission, rows, t]);
-  const invalid = Object.keys(errors).length > 0;
+  const invalid = fieldsHidden || Object.keys(errors).length > 0;
   const setRow = (i: number, patch: Partial<FieldRow>) => setRows(list => list.map((r, j) => (j === i ? { ...r, ...patch } : r)));
 
   const save = async () => {
@@ -93,7 +95,7 @@ export default function CustomTypeDialog({ existing, onClose, onSaved }: { exist
             </label>
           )}
         </div>
-        <fieldset className="space-y-2">
+        {fieldsHidden ? <p className="text-xs text-muted">{t('eventsAdmin.fieldsHiddenEdit')}</p> : <fieldset className="space-y-2">
           <legend className="text-xs text-muted">{t('eventsAdmin.fields')}</legend>
           {rows.map((r, i) => (
             <div key={i} className="grid grid-cols-[1fr_8rem_1.5fr_auto] items-start gap-2">
@@ -109,7 +111,7 @@ export default function CustomTypeDialog({ existing, onClose, onSaved }: { exist
             </div>
           ))}
           <button type="button" className={BUTTON} onClick={() => setRows(list => [...list, { name: '', type: 'string', description: '' }])}>{t('eventsAdmin.fieldAdd')}</button>
-        </fieldset>
+        </fieldset>}
         {serverError && <p role="alert" className="text-xs text-error">{serverError}</p>}
       </div>
     </Modal>
