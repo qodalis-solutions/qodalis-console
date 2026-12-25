@@ -15,6 +15,8 @@ export const DEFAULT_RANGE: RangeId = '1h';
 
 export const parseRange = (value: string | null | undefined): RangeId => RANGES.find(r => r.id === value)?.id ?? DEFAULT_RANGE;
 
+export const rangeSeconds = (id: RangeId): number => RANGES.find(r => r.id === id)!.seconds;
+
 /** The `from`, `to` (epoch seconds) and `step` of a range ending at `nowMs`. */
 export function rangeWindow(id: RangeId, nowMs: number): { from: number; to: number; step: number } {
   const range = RANGES.find(r => r.id === id)!;
@@ -65,6 +67,13 @@ export function gridOf(points: readonly StatsPoint[], step: number): { t: number
   // A guard: a window of a few thousand intervals at most, whatever the server sent
   for (let t = first, n = 0; t <= last && n < 5000; t += step, n++) out.push({ t, point: byTime.get(t) ?? null });
   return out;
+}
+
+/** The points of the last `seconds` before the newest point (the single-type and single-subscriber routes answer the last hour). */
+export function cutLast(points: readonly StatsPoint[], seconds: number): StatsPoint[] {
+  if (points.length === 0) return [];
+  const newest = Math.max(...points.map(p => p.t));
+  return points.filter(p => p.t > newest - seconds);
 }
 
 export interface RateLabels { published: string; delivered: string; failed: string }

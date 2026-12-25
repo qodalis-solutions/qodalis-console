@@ -1,10 +1,10 @@
-import { useMemo, useState } from 'react';
+import { useState } from 'react';
 import { Link, useParams, useSearchParams } from 'react-router';
 import { EmptyState, ErrorState, NoAccessState, Pagination, SkeletonPage, pageOrSlice } from '@qodalis/console-kit';
 import Badge from '../../../components/Badge';
 import DataTable from '../../../components/DataTable';
 import PageHeader from '../../../components/PageHeader';
-import { getEventCatalogUpTo, getEventHistory, getEventStatsHistory, getEventSubscribers, getSubscriberStats, isMissing, typePath, type EventCatalogItem, type EventSubscriber, type StatsPoint, type SubscriberStats } from '../../../api/events';
+import { getEventCatalogUpTo, getEventHistory, getEventStatsHistory, getEventTransport, getEventSubscribers, getSubscriberStats, isMissing, typePath, type EventCatalogItem, type EventSubscriber, type StatsPoint, type SubscriberStats } from '../../../api/events';
 import { matchesPattern } from '../../../context/WebSocketContext';
 import { useExtensions } from '../../../context/ExtensionsContext';
 import { useApi } from '../../../hooks/useApi';
@@ -13,11 +13,13 @@ import { useI18n } from '../../../i18n';
 import { DeadLetters } from '../DeliveryTab';
 import { kindLabel, consolePath } from '../map/subscriberText';
 import SourceName from '../SourceName';
+import { shortSource } from '../sourceNames';
 import RecentEvents from '../stats/RecentEvents';
-import { backlogChart, formatCount, formatRate, rangeWindow, rateChart } from '../stats/model';
+import { backlogChart, cutLast, formatCount, formatRate, rangeSeconds, rangeWindow, rateChart } from '../stats/model';
 import { useRangeAndRefresh } from '../stats/refresh';
 import { serve, valueOf } from '../stats/served';
-import { Breadcrumb, CARD, Panel, RangeControl, RefreshControl, StatsChart, Tile, usePoll } from '../stats/ui';
+import { usePoll } from '../stats/usePoll';
+import { Breadcrumb, CARD, Panel, RangeControl, RefreshControl, StatsChart, Tile } from '../stats/ui';
 
 const BUTTON = 'px-3 py-1.5 text-xs rounded-lg bg-control hover:bg-control-hover text-text transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary';
 
@@ -25,7 +27,7 @@ const BUTTON = 'px-3 py-1.5 text-xs rounded-lg bg-control hover:bg-control-hover
 function MatchedTypes({ patterns, catalog }: { patterns: string[]; catalog: EventCatalogItem[] }) {
   const { t } = useI18n();
   const paging = useSearchPaging({ prefix: 'mt', sizes: [10, 25, 50, 100] });
-  const types = useMemo(() => catalog.filter(c => patterns.some(p => matchesPattern(p, c.type))).sort((a, b) => a.type.localeCompare(b.type)), [catalog, patterns]);
+  const types = catalog.filter(c => patterns.some(p => matchesPattern(p, c.type))).sort((a, b) => a.type.localeCompare(b.type));
   useClampSearchPage(paging, types.length);
   const page = pageOrSlice<EventCatalogItem>(types, paging.page + 1, paging.pageSize);
   return (
@@ -71,27 +73,31 @@ export default function SubscriberPage() {
       throw error;
     }
   }, [key, canAdmin]);
-  const stats = useApi(() => (canAdmin ? serve<SubscriberStats>(getSubscriberStats(key)) : Promise.resolve({ kind: 'unsupported' as const })), [key, canAdmin]);
-  const history = useApi(() => (canAdmin ? serve(getEventStatsHistory({ ...rangeWindow(range, Date.now()), subscriber: key })) : Promise.resolve({ kind: 'unsupported' as const })), [key, range, canAdmin]);
+  // Sockets are not counted one by one (their numbers are the totals'), so nothing is asked for them
+  const first: EventSubscriber | undefined = entries.data?.items[0];
+  const counted = canAdmin && !!entries.data && first?.kind !== 'socket';
+  const stats = useApi(() => (counted ? serve<SubscriberStats>(getSubscriberStats(key)) : Promise.resolve({ kind: 'unsupported' as const })), [key, counted]);
+  // The subscriber's own answer holds the last hour; only a longer range asks the history (which has the busiest subscribers only)
+  const history = useApi(() => (counted && range === '24h' ? serve(getEventStatsHistory({ ...rangeWindow(range, Date.now()), subscriber: key })) : Promise.resolve({ kind: 'unsupported' as const })), [key, range, counted]);
   const catalog = useApi(() => (canAdmin ? getEventCatalogUpTo(500).then(a => a.items, () => [] as EventCatalogItem[]) : Promise.resolve([] as EventCatalogItem[])), [canAdmin]);
-  const recorded = useApi(() => (canAdmin ? getEventHistory({ page: 1, size: 1, subscriber: key }).then(a => a.recorded === true, () => false) : Promise.resolve(false)), [key, canAdmin]);
+  // Does a transport record what each subscriber received? Only a listed subscriber can be asked (the server answers 404 for the others)
+  const recorded = useApi(() => (counted && !!first ? getEventHistory({ page: 1, size: 1, subscriber: key }).then(a => a.recorded === true, () => false) : Promise.resolve(false)), [key, counted, !!first]);
   usePoll(() => { stats.refresh(); history.refresh(); setTick(n => n + 1); }, refresh, canAdmin);
 
+  const transport = useApi(() => (canAdmin ? getEventTransport() : Promise.resolve(null)), [canAdmin]);
   const live = valueOf(stats.data);
-  const first: EventSubscriber | undefined = entries.data?.items[0];
-  const patterns = useMemo(() => [...new Set((entries.data?.items ?? []).map(s => s.pattern))], [entries.data]);
+  // A subscriber the list does not show (a group a plugin replaced by its flows or jobs) still has its pattern in the transport
+  const groupPattern = transport.data?.groups.find(g => g.group === key)?.pattern;
+  const patterns = [...new Set((entries.data?.items ?? []).map(s => s.pattern)), ...(!first && groupPattern ? [groupPattern] : [])];
   const rangePoints: { points: StatsPoint[]; step: number } | null = (() => {
     const h = valueOf(history.data);
     if (h) return { points: h.points, step: h.step };
-    return live ? { points: live.points, step: live.step } : null;
+    return live ? { points: cutLast(live.points, rangeSeconds(range)), step: live.step } : null;
   })();
-  const charts = useMemo(() => {
-    if (!rangePoints) return null;
-    return {
-      rates: rateChart(rangePoints.points, rangePoints.step, { published: t('eventsStats.published'), delivered: t('eventsStats.delivered'), failed: t('eventsStats.failed') }, ['delivered', 'failed']),
-      backlog: backlogChart(rangePoints.points, rangePoints.step, { pending: t('eventsStats.pending'), inFlight: t('eventsStats.inFlight'), dead: t('eventsStats.dead') }),
-    };
-  }, [rangePoints, t]);
+  const charts = rangePoints ? {
+    rates: rateChart(rangePoints.points, rangePoints.step, { published: t('eventsStats.published'), delivered: t('eventsStats.delivered'), failed: t('eventsStats.failed') }, ['delivered', 'failed']),
+    backlog: backlogChart(rangePoints.points, rangePoints.step, { pending: t('eventsStats.pending'), inFlight: t('eventsStats.inFlight'), dead: t('eventsStats.dead') }),
+  } : null;
 
   if (!canAdmin) return <div><PageHeader title={t('nav.events')} /><div className="p-4 sm:p-6"><NoAccessState permission="events:admin" /></div></div>;
   if ((entries.loading && !entries.data) || (stats.loading && !stats.data)) return <SkeletonPage label={key} />;
@@ -110,7 +116,7 @@ export default function SubscriberPage() {
     <div>
       <PageHeader
         title={title}
-        subtitle={kind ? `${kindLabel(kind, t)}${source ? ' · ' : ''}${source ? source : ''}` : undefined}
+        subtitle={kind ? `${kindLabel(kind, t)}${source ? ` · ${shortSource(source)}` : ''}` : undefined}
         actions={flowOrJob ? <Link to={flowOrJob} className={BUTTON}>{t(kind === 'job' ? 'eventsStats.openJob' : 'eventsStats.openFlow')}</Link> : undefined}
       />
       <div className="p-4 sm:p-6 space-y-4 min-w-0">

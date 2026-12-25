@@ -1,4 +1,4 @@
-import { useEffect, useRef, type ReactNode } from 'react';
+import type { ReactNode } from 'react';
 import { Link } from 'react-router';
 import { Chart, SkeletonChartCard, type ReportChartData, type ReportChartOptions } from '@qodalis/console-kit';
 import { useI18n } from '../../../i18n';
@@ -63,20 +63,6 @@ export function RangeControl({ value, onChange }: { value: RangeId; onChange: (i
 export function RefreshControl({ value, onChange }: { value: RefreshSeconds; onChange: (seconds: RefreshSeconds) => void }) {
   const { t } = useI18n();
   return <Segmented<number> label={t('eventsStats.refresh')} value={value} options={REFRESH_CHOICES.map(s => ({ id: s, label: s === 0 ? t('eventsStats.refreshOff') : t('eventsStats.refreshEvery', { seconds: s }) }))} onChange={s => onChange(s as RefreshSeconds)} />;
-}
-
-/** Calls `fn` every `seconds` while the browser tab is visible (0: never), and once more when it becomes visible again. */
-export function usePoll(fn: () => void, seconds: number, enabled = true): void {
-  const ref = useRef(fn);
-  useEffect(() => { ref.current = fn; });
-  useEffect(() => {
-    if (!enabled || seconds <= 0) return;
-    const visible = () => typeof document === 'undefined' || document.visibilityState !== 'hidden';
-    const timer = setInterval(() => { if (visible()) ref.current(); }, seconds * 1000);
-    const onVisible = () => { if (visible()) ref.current(); };
-    document.addEventListener('visibilitychange', onVisible);
-    return () => { clearInterval(timer); document.removeEventListener('visibilitychange', onVisible); };
-  }, [seconds, enabled]);
 }
 
 /** A chart of the numbers, or what takes its place: a skeleton while loading, or a line saying nothing happened. */
