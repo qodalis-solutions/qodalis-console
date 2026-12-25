@@ -36,6 +36,7 @@ const zh = {
   'run.status.failed': '失败',
   'run.status.cancelled': '已取消',
   'run.status.timed_out': '已超时',
+  'run.status.failed_or_timed_out': '失败或超时',
   'run.started': '{name}：运行 {runId} 已开始',
   'list.empty': '还没有流程。',
   'list.noMatch': '没有符合筛选条件的流程。',

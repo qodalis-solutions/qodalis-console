@@ -36,6 +36,7 @@ const de = {
   'run.status.failed': 'Fehlgeschlagen',
   'run.status.cancelled': 'Abgebrochen',
   'run.status.timed_out': 'Zeitüberschreitung',
+  'run.status.failed_or_timed_out': 'Fehlgeschlagen oder Zeitlimit',
   'run.started': '{name}: Ausführung {runId} gestartet',
   'list.empty': 'Noch keine Abläufe.',
   'list.noMatch': 'Kein Ablauf entspricht den Filtern.',

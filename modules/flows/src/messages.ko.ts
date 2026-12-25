@@ -36,6 +36,7 @@ const ko = {
   'run.status.failed': '실패',
   'run.status.cancelled': '취소됨',
   'run.status.timed_out': '시간 초과',
+  'run.status.failed_or_timed_out': '실패 또는 시간 초과',
   'run.started': '{name}: 실행 {runId}을(를) 시작했습니다',
   'list.empty': '아직 플로우가 없습니다.',
   'list.noMatch': '필터와 일치하는 플로우가 없습니다.',

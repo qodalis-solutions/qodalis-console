@@ -36,6 +36,7 @@ const ro = {
   'run.status.failed': 'Eșuată',
   'run.status.cancelled': 'Anulată',
   'run.status.timed_out': 'Timp expirat',
+  'run.status.failed_or_timed_out': 'Eșuat sau timp expirat',
   'run.started': '{name}: rularea {runId} a pornit',
   'list.empty': 'Încă nu există fluxuri.',
   'list.noMatch': 'Niciun flux nu corespunde filtrelor.',

@@ -260,6 +260,9 @@ describe('runs', () => {
     expect(fake.state.path).not.toContain('rpage=');
     await waitFor(() => expect(calls(s, 'GET', /\/runs\?.*status=failed/)).toHaveLength(1));
     await waitFor(() => expect(screen.getAllByText('Failed')).toHaveLength(5 + 1));
+    await chooseOption('Filter by status', 'Failed or timed out');
+    await waitFor(() => expect(fake.state.path).toMatch(/rstatus=failed(%2C|,)timed_out/));
+    await waitFor(() => expect(calls(s, 'GET', /\/runs\?.*status=failed(%2C|,)timed_out/)).toHaveLength(1));
   });
 
   it('a row shows version or draft, who started it, the duration and the error code', async () => {

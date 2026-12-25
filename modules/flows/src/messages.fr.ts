@@ -36,6 +36,7 @@ const fr = {
   'run.status.failed': 'Échouée',
   'run.status.cancelled': 'Annulée',
   'run.status.timed_out': 'Délai dépassé',
+  'run.status.failed_or_timed_out': 'Échoué ou délai dépassé',
   'run.started': '{name} : exécution {runId} démarrée',
   'list.empty': 'Aucun flux pour le moment.',
   'list.noMatch': 'Aucun flux ne correspond aux filtres.',

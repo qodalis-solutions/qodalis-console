@@ -36,6 +36,7 @@ const it = {
   'run.status.failed': 'Non riuscita',
   'run.status.cancelled': 'Annullata',
   'run.status.timed_out': 'Tempo scaduto',
+  'run.status.failed_or_timed_out': 'Fallito o tempo scaduto',
   'run.started': '{name}: esecuzione {runId} avviata',
   'list.empty': 'Ancora nessun flusso.',
   'list.noMatch': 'Nessun flusso corrisponde ai filtri.',

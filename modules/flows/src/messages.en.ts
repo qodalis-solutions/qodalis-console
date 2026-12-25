@@ -36,6 +36,7 @@ const en = {
   'run.status.failed': 'Failed',
   'run.status.cancelled': 'Cancelled',
   'run.status.timed_out': 'Timed out',
+  'run.status.failed_or_timed_out': 'Failed or timed out',
   'run.started': '{name}: run {runId} started',
   'list.empty': 'No flows yet.',
   'list.noMatch': 'No flow matches the filters.',
