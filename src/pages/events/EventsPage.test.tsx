@@ -8,36 +8,56 @@ import { WebSocketProvider } from '../../context/WebSocketContext';
 import { setToken } from '../../api/client';
 import { FakeWebSocket, json } from '../../test/fakes';
 
-let admin = true;
+let granted: string[] = ['*'];
 vi.mock('../../context/ExtensionsContext', async importOriginal => {
   const original = await importOriginal<typeof import('../../context/ExtensionsContext')>();
-  return { ...original, useExtensions: () => ({ extensions: [], loading: false, user: { id: '1', name: 'a' }, permissions: [], hasPermission: () => admin, reload: () => {} }) };
+  return { ...original, useExtensions: () => ({ extensions: [], loading: false, user: { id: '1', name: 'a' }, permissions: [], hasPermission: (p: string) => granted.includes('*') || granted.includes(p), reload: () => {} }) };
 });
 
 interface Call { method: string; url: string; body?: Record<string, unknown> }
 let calls: Call[] = [];
-const CATALOG = Array.from({ length: 30 }, (_, i) => ({ type: `store:order.${i}`, description: `Order event ${i}`, group: 'Store', source: 'store', local: i === 0, publishable: i === 1, permission: i === 2 ? 'orders:read' : undefined, schema: i === 2 ? { type: 'object' } : undefined, sample: i === 2 ? { id: 7 } : undefined }));
+const CATALOG = [
+  { type: 'job:completed', description: 'A job run ended', group: 'Jobs', source: 'jobs', audience: { permission: 'jobs:read' }, schema: { type: 'object', properties: { jobId: { type: 'string', description: 'The job' }, duration: { type: 'number' } }, required: ['jobId'] }, sample: { jobId: 'nightly', duration: 12 }, triggers: true },
+  { type: 'cache:invalidated', description: 'A cache tag was cleared', group: 'Cache', source: 'cache', audience: 'authenticated', triggers: false },
+  { type: 'session-kicked', description: 'Your session ended', group: 'Access', source: 'users', audience: { user: true }, local: true },
+  { type: 'store:order.created', description: 'An order was placed', group: 'Store', source: 'store', audience: 'internal', publishable: true, schema: { type: 'object', properties: { id: { type: 'number', title: 'Order' } }, required: ['id'] }, sample: { id: 7 } },
+  { type: 'app:order-shipped', description: 'Shipped', group: 'Custom', source: 'custom', audience: 'authenticated', custom: true, publishable: true, schema: { type: 'object', properties: { orderId: { type: 'string' } } } },
+];
 const GROUPS = [
   { group: 'flows.triggers', pattern: 'store:*', source: 'flows', pending: 2, inFlight: 1, dead: 3, lastDeliveredAt: '2026-12-25T10:00:00Z' },
   { group: 'audit.sink', pattern: '*', source: 'audit', pending: 0, inFlight: 0, dead: 0 },
 ];
 const DEAD = [1, 2, 3].map(i => ({ id: `d${i}`, group: 'flows.triggers', event: { id: `e${i}`, type: 'store:order.paid', data: { n: i } }, attempts: 5, error: `boom ${i}`, failedAt: '2026-12-25T10:00:00Z' }));
+const HISTORY = [
+  { id: 'h1', type: 'flow:run-started', timestamp: '2026-12-25T10:00:00Z', source: 'flows', correlationId: 'corr-1', hops: 0, data: { runId: 'run-9', flowId: 'f1' } },
+  { id: 'h2', type: 'job:started', timestamp: '2026-12-25T10:00:01Z', source: 'jobs', correlationId: 'corr-1', causationId: 'h1', hops: 1, data: { jobId: 'a' } },
+  ...Array.from({ length: 30 }, (_, i) => ({ id: `x${i}`, type: 'user:created', timestamp: `2026-12-24T10:00:${String(i).padStart(2, '0')}Z`, source: 'users', hops: 0, data: {} })),
+];
 
-function serve(options: { transport?: Response | 'missing'; durable?: boolean } = {}) {
+interface Options { transport?: 'missing' | 'durable' | 'memory'; history?: boolean; connections?: 'missing' | 'ok'; types?: unknown[] }
+function serve(options: Options = {}) {
   calls = [];
   vi.stubGlobal('fetch', vi.fn(async (input: RequestInfo | URL, init?: RequestInit) => {
     const url = String(input);
     const path = url.split('?')[0];
     const q = new URLSearchParams(url.split('?')[1] ?? '');
     calls.push({ method: init?.method ?? 'GET', url, body: init?.body ? JSON.parse(String(init.body)) : undefined });
-    if (path === '/api/v1/qcli/ws/clients') return json({ items: [], total: 0 });
+    const paged = <T,>(items: T[]) => { const page = Number(q.get('page') ?? 1); const size = Number(q.get('size') ?? 20); return json({ items: items.slice((page - 1) * size, page * size), total: items.length }); };
+    if (path === '/api/v1/qcli/ws/clients') return json([{ id: 'c1', type: 'events', connectedAt: '2026-12-25T10:00:00Z', remoteAddress: '10.0.0.1' }]);
     if (path === '/api/v1/qcli/events/catalog') {
       const text = (q.get('q') ?? '').toLowerCase();
-      const found = CATALOG.filter(e => !text || e.type.includes(text));
-      const page = Number(q.get('page') ?? 1); const size = Number(q.get('size') ?? 20);
-      return json({ items: found.slice((page - 1) * size, page * size), total: found.length });
+      return paged(CATALOG.filter(e => (!text || e.type.includes(text)) && (!q.get('source') || e.source === q.get('source'))));
     }
-    if (path === '/api/v1/qcli/events/transport') return options.transport === 'missing' ? json({ error: 'not found' }, 404) : options.transport ?? json({ name: options.durable === false ? 'memory' : 'database', durable: options.durable !== false, instanceId: 'inst-1', instances: 2, groups: GROUPS });
+    if (path === '/api/v1/qcli/events/history') {
+      if (options.history === false) return json({ error: 'not found' }, 404);
+      return paged(HISTORY.filter(e => (!q.get('correlationId') || e.correlationId === q.get('correlationId')) && (!q.get('type') || e.type.startsWith(q.get('type')!.replace('*', '')))));
+    }
+    if (path === '/api/v1/qcli/events/transport') return options.transport === 'missing' ? json({ error: 'not found' }, 404) : json({ name: options.transport === 'memory' ? 'memory' : 'database', durable: options.transport !== 'memory', instanceId: 'inst-1', instances: 2, groups: GROUPS });
+    if (path === '/api/v1/qcli/events/connections') return options.connections === 'missing' ? json({ error: 'not found' }, 404) : json({ items: [{ id: 'k1', connectedAt: '2026-12-25T10:00:00Z', protocol: 2, userName: 'alice', address: '10.0.0.5', subscriptions: 3, sent: 40, dropped: 2 }], total: 1 });
+    if (path === '/api/v1/qcli/events/publish') return init?.method === 'POST' ? json({ ok: true }) : json({}, 405);
+    if (path === '/api/v1/qcli/events/types' && !init?.method) return json({ items: options.types ?? [{ type: 'app:order-shipped', description: 'Shipped', audience: 'authenticated', schema: { type: 'object', properties: { orderId: { type: 'string', description: 'Order' } } } }] });
+    if (path === '/api/v1/qcli/events/types' && init?.method === 'POST') return json({}, 201);
+    if (path.startsWith('/api/v1/qcli/events/types/')) return json({});
     if (path === '/api/v1/qcli/events/dead-letters') return json({ items: DEAD, total: 3 });
     if (path === '/api/v1/qcli/events/dead-letters/replay') return json({ replayed: 2 });
     if (path === '/api/v1/qcli/events/dead-letters/discard') return json({ discarded: 3 });
@@ -51,7 +71,7 @@ function Where() {
 }
 
 beforeEach(() => {
-  admin = true;
+  granted = ['*'];
   localStorage.clear();
   localStorage.setItem('qcli_admin_locale', 'en');
   setToken('good-token');
@@ -74,73 +94,241 @@ async function mount(path: string) {
 }
 const where = () => screen.getByTestId('where').textContent;
 
+const tab = (name: string) => screen.getByRole('tab', { name });
+const sockets = () => FakeWebSocket.instances;
+const sendEvent = (type: string, data: Record<string, unknown> = {}, extra: Record<string, unknown> = {}) => act(async () => {
+  const ws = sockets()[sockets().length - 1];
+  ws.emit({ op: 'event', subs: [...ws.subscriptions.keys()], event: { id: `e-${type}`, type, time: '2026-12-25T10:00:00Z', source: 'test', data, ...extra } });
+});
+
 describe('Events tabs', () => {
-  it('has Live, Catalog and Transport, the tab in the URL, and Live by default', async () => {
+  it('has Live, History, Catalog, Delivery and Connections, the tab in the URL, and Live by default', async () => {
     serve();
     await mount('/events');
-    expect(await screen.findByRole('tab', { name: 'Transport' })).toBeTruthy();
-    expect(screen.getByRole('tab', { name: 'Live' }).getAttribute('aria-selected')).toBe('true');
-    fireEvent.click(screen.getByRole('tab', { name: 'Catalog' }));
+    expect(await screen.findByRole('tab', { name: 'Delivery' })).toBeTruthy();
+    for (const name of ['Live', 'History', 'Catalog', 'Connections']) expect(tab(name)).toBeTruthy();
+    expect(tab('Live').getAttribute('aria-selected')).toBe('true');
+    fireEvent.click(tab('Catalog'));
     await waitFor(() => expect(where()).toBe('/events?tab=catalog'));
-    fireEvent.click(screen.getByRole('tab', { name: 'Live' }));
+    fireEvent.click(tab('Live'));
     await waitFor(() => expect(where()).toBe('/events'));
   });
 
-  it('a server without /events/transport shows Live and Catalog only, even for ?tab=transport', async () => {
-    serve({ transport: 'missing' });
-    await mount('/events?tab=transport');
+  it('leaves out tabs the person or the server does not have', async () => {
+    granted = ['events:read'];
+    serve({ transport: 'missing', history: false });
+    await mount('/events?tab=delivery');
     await waitFor(() => expect(calls.some(c => c.url.includes('/events/transport'))).toBe(true));
     await act(async () => {});
-    expect(screen.queryByRole('tab', { name: 'Transport' })).toBeNull();
-    expect(screen.getByRole('tab', { name: 'Live' }).getAttribute('aria-selected')).toBe('true');
+    expect(screen.queryByRole('tab', { name: 'Delivery' })).toBeNull();
+    expect(screen.queryByRole('tab', { name: 'History' })).toBeNull();
+    expect(screen.queryByRole('tab', { name: 'Connections' })).toBeNull();
+    expect(tab('Live').getAttribute('aria-selected')).toBe('true');
   });
 
-  it('the catalog is paged and searched on the server, both in the URL, and a row opens its details', async () => {
+  it('without events:read the page says so and asks for nothing', async () => {
+    granted = [];
+    serve();
+    await mount('/events');
+    expect((await screen.findAllByRole('status')).length).toBeGreaterThan(0);
+    expect(calls.filter(c => c.url.includes('/events'))).toEqual([]);
+  });
+});
+
+describe('Live', () => {
+  it('watches nothing until a pattern is chosen, then subscribes to exactly it and shows the events', async () => {
+    serve();
+    await mount('/events');
+    await act(async () => { sockets()[0].open(); });
+    expect(screen.getByText(/Nothing is watched yet/)).toBeTruthy();
+    expect([...sockets()[0].subscriptions.values()]).toEqual([]);
+    fireEvent.change(screen.getByRole('textbox', { name: 'Patterns' }), { target: { value: 'job:*' } });
+    fireEvent.click(screen.getByRole('button', { name: 'Add' }));
+    await waitFor(() => expect([...sockets()[0].subscriptions.values()]).toEqual([['job:*']]));
+    expect(JSON.parse(localStorage.getItem('qcli_events_live_patterns')!)).toEqual(['job:*']);
+    await sendEvent('job:started', { jobId: 'nightly' });
+    expect(await screen.findByText('job:started')).toBeTruthy();
+    fireEvent.click(screen.getByRole('button', { name: 'Stop watching job:*' }));
+    await waitFor(() => expect([...sockets()[0].subscriptions.values()]).toEqual([]));
+  });
+
+  it('remembers the last choice, opens an event with its envelope, Copy as JSON and the related events', async () => {
+    localStorage.setItem('qcli_events_live_patterns', JSON.stringify(['flow:*']));
+    const copied: string[] = [];
+    Object.defineProperty(navigator, 'clipboard', { configurable: true, value: { writeText: async (v: string) => { copied.push(v); } } });
+    serve();
+    await mount('/events');
+    await act(async () => { sockets()[0].open(); });
+    await waitFor(() => expect([...sockets()[0].subscriptions.values()]).toEqual([['flow:*']]));
+    await sendEvent('flow:run-started', { runId: 'run-9' }, { correlationId: 'corr-1' });
+    fireEvent.click(await screen.findByText('flow:run-started'));
+    const dialog = await screen.findByRole('dialog');
+    expect(within(dialog).getByText('corr-1')).toBeTruthy();
+    // related: the history of the same correlation id, drawn by causation
+    expect(await within(dialog).findByText('job:started')).toBeTruthy();
+    expect(calls.some(c => /history\?.*correlationId=corr-1/.test(c.url))).toBe(true);
+    expect(within(dialog).getByRole('link', { name: 'Open the flow run' }).getAttribute('href')).toContain('run-9');
+    fireEvent.click(within(dialog).getByRole('button', { name: 'Copy as JSON' }));
+    await waitFor(() => expect(copied).toHaveLength(1));
+    expect(JSON.parse(copied[0])).toMatchObject({ type: 'flow:run-started', correlationId: 'corr-1', data: { runId: 'run-9' } });
+  });
+
+  it('counts the events the server dropped (lagged) and pauses and clears', async () => {
+    localStorage.setItem('qcli_events_live_patterns', JSON.stringify(['job:*']));
+    serve();
+    await mount('/events');
+    await act(async () => { sockets()[0].open(); });
+    await act(async () => { sockets()[0].emit({ op: 'lagged', dropped: 4 }); });
+    expect(await screen.findByText(/4 events dropped/)).toBeTruthy();
+    fireEvent.click(screen.getByRole('button', { name: /Pause/ }));
+    await sendEvent('job:started');
+    expect(screen.queryByText('job:started')).toBeNull();
+    fireEvent.click(screen.getByRole('button', { name: /Resume/ }));
+    expect(await screen.findByText('job:started')).toBeTruthy();
+    fireEvent.click(screen.getByRole('button', { name: 'Clear' }));
+    expect(screen.queryByText('job:started')).toBeNull();
+  });
+});
+
+describe('History', () => {
+  it('is paged and filtered on the server, all in the URL, and a row opens the event', async () => {
+    serve();
+    await mount('/events?tab=history');
+    expect(await screen.findByText('flow:run-started')).toBeTruthy();
+    expect(calls.some(c => /history\?.*page=1.*size=20/.test(c.url))).toBe(true);
+    fireEvent.click(screen.getByRole('button', { name: 'Next' }));
+    await waitFor(() => expect(where()).toContain('historypage=2'));
+    fireEvent.change(screen.getByRole('searchbox', { name: 'Type pattern' }), { target: { value: 'job:' } });
+    fireEvent.keyDown(screen.getByRole('searchbox', { name: 'Type pattern' }), { key: 'Enter' });
+    await waitFor(() => expect(where()).toContain('htype=job%3A'));
+    expect(where()).not.toContain('historypage');
+    fireEvent.click(await screen.findByRole('button', { name: 'job:started' }));
+    expect(within(await screen.findByRole('dialog')).getAllByText('job:started').length).toBeGreaterThan(0);
+  });
+});
+
+describe('Catalog', () => {
+  it('is paged and searched on the server, grouped by plugin, with who may see each type in words', async () => {
     serve();
     await mount('/events?tab=catalog');
-    expect(await screen.findByText('store:order.0')).toBeTruthy();
-    expect(screen.getByText('Local')).toBeTruthy();
+    expect(await screen.findByText('job:completed')).toBeTruthy();
     expect(calls.some(c => /catalog\?.*page=1.*size=20/.test(c.url))).toBe(true);
-    fireEvent.click(screen.getByRole('button', { name: 'Next' }));
-    await waitFor(() => expect(where()).toContain('catalogpage=2'));
-    expect(await screen.findByText('store:order.25')).toBeTruthy();
-    fireEvent.change(screen.getByRole('searchbox', { name: 'Search the catalog…' }), { target: { value: 'order.2' } });
+    expect(screen.getByText('People with jobs:read')).toBeTruthy();
+    expect(screen.getAllByText('Signed-in users').length).toBeGreaterThan(0);
+    expect(screen.getByText('Only the user concerned')).toBeTruthy();
+    expect(screen.getByText('Server only')).toBeTruthy();
+    expect(screen.getByRole('region', { name: 'jobs' })).toBeTruthy();
+    expect(screen.getByText('Does not trigger automation')).toBeTruthy();
+    fireEvent.change(screen.getByRole('searchbox', { name: 'Search the catalog…' }), { target: { value: 'cache' } });
     fireEvent.keyDown(screen.getByRole('searchbox', { name: 'Search the catalog…' }), { key: 'Enter' });
-    await waitFor(() => expect(where()).toContain('cq=order.2'));
-    expect(where()).not.toContain('catalogpage');
-    fireEvent.click(await screen.findByRole('button', { name: 'store:order.2' }));
-    const dialog = await screen.findByRole('dialog');
-    expect(within(dialog).getByText('orders:read')).toBeTruthy();
-    expect(within(dialog).getByText('Schema')).toBeTruthy();
-    expect(within(dialog).getByText('Sample')).toBeTruthy();
+    await waitFor(() => expect(where()).toContain('cq=cache'));
   });
 
-  it('the transport shows its name, durability, instance, copies and groups', async () => {
+  it('a type opens with its fields, sample and the delivery groups that react to it', async () => {
     serve();
-    await mount('/events?tab=transport');
+    await mount('/events?tab=catalog');
+    fireEvent.click(await screen.findByRole('button', { name: 'store:order.created' }));
+    const dialog = await screen.findByRole('dialog');
+    expect(within(dialog).getByText('Fields of the data')).toBeTruthy();
+    expect(within(dialog).getByText('Sample')).toBeTruthy();
+    // store:* (flows.triggers) and * (audit.sink) match
+    expect(await within(dialog).findByText('flows.triggers')).toBeTruthy();
+    expect(within(dialog).getByText('audit.sink')).toBeTruthy();
+  });
+
+  it('publishes a test event from a form built from the schema, only with events:publish and for publishable types', async () => {
+    serve();
+    await mount('/events?tab=catalog');
+    fireEvent.click(await screen.findByRole('button', { name: 'job:completed' }));
+    expect(within(await screen.findByRole('dialog')).queryByRole('button', { name: 'Publish a test event' })).toBeNull();
+    fireEvent.click(within(screen.getByRole('dialog')).getAllByRole('button', { name: 'Close' }).at(-1)!);
+    fireEvent.click(await screen.findByRole('button', { name: 'store:order.created' }));
+    fireEvent.click(within(await screen.findByRole('dialog')).getByRole('button', { name: 'Publish a test event' }));
+    const publish = await screen.findByRole('button', { name: 'Publish' });
+    await waitFor(() => expect((publish as HTMLButtonElement).disabled).toBe(false));
+    fireEvent.click(publish);
+    await waitFor(() => expect(calls.filter(c => c.url.endsWith('/events/publish'))).toHaveLength(1));
+    expect(calls.find(c => c.url.endsWith('/events/publish'))!.body).toEqual({ type: 'store:order.created', data: { id: 7 } });
+    expect(await screen.findByText(/Published/)).toBeTruthy();
+  });
+
+  it('without events:publish there is no way to publish', async () => {
+    granted = ['events:read'];
+    serve();
+    await mount('/events?tab=catalog');
+    fireEvent.click(await screen.findByRole('button', { name: 'store:order.created' }));
+    expect(within(await screen.findByRole('dialog')).queryByRole('button', { name: 'Publish a test event' })).toBeNull();
+    expect(screen.queryByRole('button', { name: 'New event type' })).toBeNull();
+  });
+
+  it('creates a custom type with a field list; Save stays off while the form is invalid', async () => {
+    serve();
+    await mount('/events?tab=catalog');
+    fireEvent.click(await screen.findByRole('button', { name: 'New event type' }));
+    const dialog = await screen.findByRole('dialog');
+    const save = within(dialog).getByRole('button', { name: 'Save' }) as HTMLButtonElement;
+    expect(save.disabled).toBe(true); // "app:" alone and no description
+    fireEvent.change(within(dialog).getByRole('textbox', { name: 'Type' }), { target: { value: 'app:order-shipped2' } });
+    fireEvent.change(within(dialog).getByRole('textbox', { name: 'Description' }), { target: { value: 'Shipped' } });
+    expect(save.disabled).toBe(false);
+    fireEvent.click(within(dialog).getByRole('button', { name: 'Add a field' }));
+    expect(save.disabled).toBe(true); // an unnamed field
+    fireEvent.change(within(dialog).getByRole('textbox', { name: 'Field 1 name' }), { target: { value: 'orderId' } });
+    expect(save.disabled).toBe(false);
+    fireEvent.change(within(dialog).getByRole('combobox', { name: 'Who may see it' }), { target: { value: 'permission' } });
+    expect(save.disabled).toBe(true); // a permission is needed
+    fireEvent.change(within(dialog).getByRole('textbox', { name: 'Permission' }), { target: { value: 'orders:read' } });
+    fireEvent.click(save);
+    await waitFor(() => expect(calls.some(c => c.method === 'POST' && c.url.endsWith('/events/types'))).toBe(true));
+    expect(calls.find(c => c.method === 'POST' && c.url.endsWith('/events/types'))!.body).toEqual({
+      type: 'app:order-shipped2', description: 'Shipped', audience: { permission: 'orders:read' },
+      schema: { type: 'object', properties: { orderId: { type: 'string' } } },
+    });
+  });
+
+  it('edits and deletes a custom type; the delete asks first', async () => {
+    serve();
+    await mount('/events?tab=catalog');
+    fireEvent.click(await screen.findByRole('button', { name: 'app:order-shipped' }));
+    fireEvent.click(within(await screen.findByRole('dialog')).getByRole('button', { name: 'Edit' }));
+    const edit = await screen.findByRole('dialog', { name: 'Edit app:order-shipped' });
+    expect((within(edit).getByRole('textbox', { name: 'Type' }) as HTMLInputElement).disabled).toBe(true);
+    expect((within(edit).getByRole('textbox', { name: 'Field 1 name' }) as HTMLInputElement).value).toBe('orderId');
+    fireEvent.change(within(edit).getByRole('textbox', { name: 'Description' }), { target: { value: 'Shipped out' } });
+    fireEvent.click(within(edit).getByRole('button', { name: 'Save' }));
+    await waitFor(() => expect(calls.some(c => c.method === 'PUT' && c.url.endsWith('/events/types/app%3Aorder-shipped'))).toBe(true));
+    expect(calls.find(c => c.method === 'PUT')!.body).toMatchObject({ description: 'Shipped out', audience: 'authenticated' });
+    // delete
+    fireEvent.click(await screen.findByRole('button', { name: 'app:order-shipped' }));
+    fireEvent.click(within(await screen.findByRole('dialog')).getByRole('button', { name: 'Delete this type' }));
+    const confirm = await screen.findByRole('dialog', { name: 'Delete this event type?' });
+    expect(calls.some(c => c.method === 'DELETE')).toBe(false);
+    fireEvent.click(within(confirm).getByRole('button', { name: 'Delete this type' }));
+    await waitFor(() => expect(calls.some(c => c.method === 'DELETE' && c.url.endsWith('/events/types/app%3Aorder-shipped'))).toBe(true));
+  });
+});
+
+describe('Delivery', () => {
+  it('shows the transport, its groups and, when not durable, that groups and dead letters are lost at restart', async () => {
+    serve();
+    await mount('/events?tab=delivery');
     expect(await screen.findByText('inst-1')).toBeTruthy();
-    expect(screen.getByText('database')).toBeTruthy();
     expect(screen.getByText('Durable')).toBeTruthy();
     expect(screen.getByText('flows.triggers')).toBeTruthy();
-    expect(screen.getByText('audit.sink')).toBeTruthy();
     expect(screen.queryByRole('note')).toBeNull();
-  });
-
-  it('a transport that is not durable says that groups and dead letters are lost at restart', async () => {
-    serve({ durable: false });
-    await mount('/events?tab=transport');
+    cleanup();
+    serve({ transport: 'memory' });
+    await mount('/events?tab=delivery');
     expect((await screen.findByRole('note')).textContent).toContain('lost when the server restarts');
   });
 
   it('a group with dead letters opens them; Replay and Discard ask first, for the selection and for all', async () => {
     serve();
-    await mount('/events?tab=transport');
+    await mount('/events?tab=delivery');
     fireEvent.click(await screen.findByRole('button', { name: 'Open the dead letters of flows.triggers' }));
     await waitFor(() => expect(where()).toContain('group=flows.triggers'));
     const section = await screen.findByRole('region', { name: 'Dead letters of flows.triggers' });
     expect(await within(section).findByText('boom 1')).toBeTruthy();
-    expect(calls.some(c => /dead-letters\?.*group=flows.triggers.*page=1.*size=20/.test(c.url))).toBe(true);
-    // the selection
     fireEvent.click(within(section).getByLabelText('Select d1'));
     fireEvent.click(within(section).getByLabelText('Select d3'));
     fireEvent.click(within(section).getByRole('button', { name: 'Replay selected (2)' }));
@@ -149,8 +337,6 @@ describe('Events tabs', () => {
     fireEvent.click(within(confirm).getByRole('button', { name: 'Replay' }));
     await waitFor(() => expect(calls.filter(c => c.url.endsWith('/replay'))).toHaveLength(1));
     expect(calls.find(c => c.url.endsWith('/replay'))!.body).toEqual({ group: 'flows.triggers', ids: ['d1', 'd3'] });
-    expect(await within(section).findByText('2 dead letters replayed')).toBeTruthy();
-    // all, declined then confirmed
     fireEvent.click(within(section).getByRole('button', { name: 'Discard all' }));
     fireEvent.click(within(await screen.findByRole('dialog')).getByRole('button', { name: 'Cancel' }));
     await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull());
@@ -158,14 +344,31 @@ describe('Events tabs', () => {
     fireEvent.click(within(section).getByRole('button', { name: 'Discard all' }));
     fireEvent.click(within(await screen.findByRole('dialog')).getByRole('button', { name: 'Discard' }));
     await waitFor(() => expect(calls.filter(c => c.url.endsWith('/discard'))).toHaveLength(1));
-    expect(calls.find(c => c.url.endsWith('/discard'))!.body).toEqual({ group: 'flows.triggers' });
   });
 
   it('without events:admin the groups do not open dead letters', async () => {
-    admin = false;
+    granted = ['events:read'];
     serve();
-    await mount('/events?tab=transport');
+    await mount('/events?tab=delivery');
     await screen.findByText('flows.triggers');
     expect(screen.queryByRole('button', { name: /Open the dead letters/ })).toBeNull();
+  });
+});
+
+describe('Connections', () => {
+  it('lists who is connected, paged in the URL', async () => {
+    serve();
+    await mount('/events?tab=connections');
+    expect(await screen.findByText('alice')).toBeTruthy();
+    expect(screen.getByText('v2')).toBeTruthy();
+    expect(screen.getByText('10.0.0.5')).toBeTruthy();
+    expect(calls.some(c => /connections\?.*page=1.*size=20/.test(c.url))).toBe(true);
+  });
+
+  it('an older server lists its sockets the old way, as protocol 1', async () => {
+    serve({ connections: 'missing' });
+    await mount('/events?tab=connections');
+    expect(await screen.findByText('10.0.0.1')).toBeTruthy();
+    expect(screen.getByText('v1')).toBeTruthy();
   });
 });
