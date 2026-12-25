@@ -1,6 +1,6 @@
 # @qodalis/console-module-users
 
-The users pages of Qodalis Console (the Qodalis CLI servers' admin UI), a [Console extension](../../docs/extensions.md) built with
+The users pages of Qodalis Console (the web interface of a Qodalis server), a [Console extension](../../docs/extensions.md) built with
 the kit. The servers' users plugins (Node `@qodalis/cli-server-plugin-users`, .NET and Python alike) embed its build
 and register it twice; hosts install nothing else:
 

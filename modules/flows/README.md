@@ -1,6 +1,6 @@
 # @qodalis/console-module-flows
 
-The Flows page of Qodalis Console (the Qodalis CLI servers' admin UI), a [Console extension](../../docs/extensions.md)
+The Flows page of Qodalis Console (the web interface of a Qodalis server), a [Console extension](../../docs/extensions.md)
 built with the kit. The servers' flows plugins (Node `@qodalis/cli-server-plugin-flows`, Python
 `qodalis-cli-server-plugin-flows`, .NET `Qodalis.Cli.Plugin.Flows`) embed its build and register it (id `flows`, group
 `operations`, order 20, permission `flows:read`, icon `workflow`). The contract between the page and the plugins is

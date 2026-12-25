@@ -1,6 +1,6 @@
 # @qodalis/console-module-docker
 
-The Docker page of Qodalis Console (the Qodalis CLI servers' admin UI), a [Console extension](../../docs/extensions.md)
+The Docker page of Qodalis Console (the web interface of a Qodalis server), a [Console extension](../../docs/extensions.md)
 built with the kit. The servers' Docker plugins (Node `@qodalis/cli-server-plugin-docker`, Python
 `qodalis-cli-server-plugin-docker`, .NET `Qodalis.Cli.Plugin.Docker`) embed its build and register it (id `docker`,
 group Operations, order 20, permission `docker:read`, widget `overview`). The contract between the page and the plugins is

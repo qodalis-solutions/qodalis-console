@@ -1,6 +1,6 @@
 # @qodalis/console-kit
 
-Build pages that a plugin adds to the admin Console of the Qodalis CLI servers (Node, .NET, Python). The kit
+Build pages that a plugin adds to Qodalis Console, the web interface of a Qodalis server (Node.js, .NET or Python). The kit
 holds the Console's own components, its theme (CSS variables and a Tailwind preset), the texts of its components
 in eleven languages, and the extension API. A page built with it looks and behaves like the Console's own pages, in
 the light and dark themes and in the reader's language.

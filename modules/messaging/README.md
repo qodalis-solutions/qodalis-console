@@ -1,6 +1,6 @@
 # @qodalis/console-module-messaging
 
-The Messaging page of Qodalis Console (the Qodalis CLI servers' admin UI), a [Console extension](../../docs/extensions.md)
+The Messaging page of Qodalis Console (the web interface of a Qodalis server), a [Console extension](../../docs/extensions.md)
 built with the kit. The servers' messaging plugins (Node `@qodalis/cli-server-plugin-messaging`, Python
 `qodalis-cli-server-plugin-messaging`, .NET `Qodalis.Cli.Plugin.Messaging`) embed its build and register it (id
 `messaging`, group `system`, permission `messaging:read`). The contract is

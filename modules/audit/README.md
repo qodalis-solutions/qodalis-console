@@ -1,6 +1,6 @@
 # @qodalis/console-module-audit
 
-The audit page of Qodalis Console (the Qodalis CLI servers' admin UI), a [Console extension](../../docs/extensions.md) built with the
+The audit page of Qodalis Console (the web interface of a Qodalis server), a [Console extension](../../docs/extensions.md) built with the
 kit. The servers' audit plugins (Node `@qodalis/cli-server-plugin-audit`, .NET and Python alike) embed its build and
 register it (id `audit`, group Operations, permission `audit:read`, `search: "/?q="`); hosts install nothing else.
 
