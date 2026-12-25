@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 import type { FlowDefinition } from '../types';
 import { CATALOG, MESSAGING_SEND } from '../test/catalog';
 import {
-  addNode, availableVariables, canConnect, changeTrigger, checkNodeId, connect, disconnect, emptyDefinition, moveNode, nodeSummary, portsOf, removeNode, renameNode, setCases, setFlowSettings, setName,
+  addNode, availableVariables, canConnect, changeTrigger, checkNodeId, connect, disconnect, emptyDefinition, moveNode, nodeSummary, portsOf, removeNode, renameNode, setCases, setFlowSettings, setName, setOutcomes,
   triggerOf, uniqueNodeId, updateConfig, updatePolicy, upstreamOf,
 } from './definition';
 
@@ -231,20 +231,63 @@ describe('setCases', () => {
   }
 
   it('renaming a case keeps its edge on the new port', () => {
-    const def = setCases(withSwitch(), 'switch', ['a', 'bee', 'c'], C);
+    const def = setCases(withSwitch(), 'switch', ['a', 'bee', 'c'], C, { rename: { from: 'b', to: 'bee' } });
     expect(def.edges.map(e => e.port).sort()).toEqual(['case:a', 'case:bee', 'default']);
     expect(def.edges.find(e => e.port === 'case:bee')!.to).toBe('to_b');
   });
 
-  it('removing a case removes its edge, adding one adds a port', () => {
-    let def = setCases(withSwitch(), 'switch', ['a'], C);
-    expect(def.edges.map(e => e.port).sort()).toEqual(['case:a', 'default']);
-    def = setCases(def, 'switch', ['a', 'z'], C);
-    expect(portsOf(def.nodes[1], C)).toEqual(['case:a', 'case:z', 'default', 'error']);
+  it('removing a case drops exactly its edge, the later cases keep theirs', () => {
+    let def = withSwitch();
+    def = connect(def, 'switch', 'case:c', 'to_c', C);
+    def = setCases(def, 'switch', ['a', 'c'], C, { remove: 'b' });
+    expect(def.edges.filter(e => e.from === 'switch').map(e => [e.port, e.to]).sort()).toEqual([['case:a', 'to_a'], ['case:c', 'to_c'], ['default', 'to_c']]);
   });
 
-  it('a case emptied loses its edge', () => {
-    expect(setCases(withSwitch(), 'switch', ['a', '', 'c'], C).edges.some(e => e.port === 'case:b' || e.port === 'case:')).toBe(false);
+  it('adding a case adds a port', () => {
+    const def = setCases(withSwitch(), 'switch', ['a', 'b', 'c', 'z'], C);
+    expect(portsOf(def.nodes[1], C)).toEqual(['case:a', 'case:b', 'case:c', 'case:z', 'default', 'error']);
+    expect(def.edges).toHaveLength(withSwitch().edges.length);
+  });
+
+  it('a case name emptied for a moment is handed back with its edges and typing a name restores them', () => {
+    const emptied = setCases(withSwitch(), 'switch', ['a', '', 'c'], C, { rename: { from: 'b', to: '' } });
+    expect(emptied.edges.some(e => e.port === 'case:b' || e.port === 'case:')).toBe(false);
+    const parked = withSwitch().edges.filter(e => e.port === 'case:b');
+    const back = setCases(emptied, 'switch', ['a', 'x', 'c'], C, { rename: { from: '', to: 'x', keep: parked } });
+    expect(back.edges.find(e => e.port === 'case:x')!.to).toBe('to_b');
+  });
+});
+
+describe('setOutcomes', () => {
+  function withTask() {
+    let def = emptyDefinition();
+    def = addNode(def, 'human.task', at, C);
+    for (const id of ['x', 'y', 'z']) def = { ...def, nodes: [...def.nodes, { id: `to_${id}`, type: 'action.command', config: {} }] };
+    def = updateConfig(def, 'task', { outcomes: [{ name: 'approve' }, { name: 'reject' }, { name: 'escalate' }] }, C);
+    def = connect(def, 'task', 'approve', 'to_x', C);
+    def = connect(def, 'task', 'reject', 'to_y', C);
+    def = connect(def, 'task', 'escalate', 'to_z', C);
+    return def;
+  }
+  const out = (...names: string[]) => names.map(name => ({ name }));
+  const routes = (def: FlowDefinition) => def.edges.filter(e => e.from === 'task').map(e => [e.port, e.to]).sort();
+
+  it('removing an outcome drops exactly its edge', () => {
+    const def = setOutcomes(withTask(), 'task', out('approve', 'escalate'), C, { remove: 'reject' });
+    expect(routes(def)).toEqual([['approve', 'to_x'], ['escalate', 'to_z']]);
+  });
+
+  it('renaming an outcome keeps its edge', () => {
+    const def = setOutcomes(withTask(), 'task', out('approve', 'deny', 'escalate'), C, { rename: { from: 'reject', to: 'deny' } });
+    expect(routes(def)).toEqual([['approve', 'to_x'], ['deny', 'to_y'], ['escalate', 'to_z']]);
+  });
+
+  it('an outcome name emptied for a moment drops the edge from the definition, which the caller can restore', () => {
+    const parked = withTask().edges.filter(e => e.port === 'reject');
+    const emptied = setOutcomes(withTask(), 'task', out('approve', '', 'escalate'), C, { rename: { from: 'reject', to: '' } });
+    expect(routes(emptied)).toEqual([['approve', 'to_x'], ['escalate', 'to_z']]);
+    const back = setOutcomes(emptied, 'task', out('approve', 'deny', 'escalate'), C, { rename: { from: '', to: 'deny', keep: parked } });
+    expect(routes(back)).toContainEqual(['deny', 'to_y']);
   });
 });
 

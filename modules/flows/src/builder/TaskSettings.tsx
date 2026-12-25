@@ -3,6 +3,7 @@ import { ActorsPicker, ParameterListEditor, SchemaForm, Select, cleanParameters,
 import { useI18n } from '../i18n';
 import type { FlowActors, FlowDefinition, FlowNode } from '../types';
 import { BUTTON, INPUT } from '../ui';
+import { useParkedEdges } from './parkedEdges';
 import { checkOutcomeName, setOutcomes, taskOutcomes, updateConfig, type Catalog } from './definition';
 
 const STYLES = ['default', 'primary', 'success', 'warning', 'danger'] as const;
@@ -29,9 +30,11 @@ export default function TaskSettings({ def, node, catalog, readOnly, onDef }: { 
       remind: { type: 'string' as const, format: 'duration', title: t('flows.builder.task.remind'), description: t('flows.builder.task.remindHint') },
     },
   }), [t]);
+  const parked = useParkedEdges(def, node.id, '');
   const change = (at: number, patch: Partial<{ name: string; title: string; style: string }>) => {
     const next = outcomes.map((o, i) => (i === at ? { ...o, ...patch } : o));
-    onDef(setOutcomes(def, node.id, next, catalog), `outcomes:${node.id}`);
+    const name = patch.name;
+    onDef(setOutcomes(def, node.id, next, catalog, name === undefined ? undefined : parked.rename(at, outcomes[at].name, name)), `outcomes:${node.id}`);
   };
 
   return (
@@ -80,7 +83,7 @@ export default function TaskSettings({ def, node, catalog, readOnly, onDef }: { 
                   />
                 </div>
                 {!readOnly && outcomes.length > 1 && (
-                  <button type="button" className={`${BUTTON} text-error`} aria-label={t('flows.builder.task.outcome.remove', { name: o.name })} onClick={() => onDef(setOutcomes(def, node.id, outcomes.filter((_, j) => j !== i), catalog), `outcomes:${node.id}`)}>×</button>
+                  <button type="button" className={`${BUTTON} text-error`} aria-label={t('flows.builder.task.outcome.remove', { name: o.name })} onClick={() => onDef(setOutcomes(def, node.id, outcomes.filter((_, j) => j !== i), catalog, parked.remove(i, outcomes.length, o.name)), `outcomes:${node.id}`)}>×</button>
                 )}
               </div>
             </div>

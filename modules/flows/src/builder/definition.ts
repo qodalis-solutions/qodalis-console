@@ -138,17 +138,30 @@ export function checkOutcomeName(name: string, others: string[]): 'invalid' | 'r
   return others.includes(name) ? 'taken' : null;
 }
 
-/** Sets a task step's outcomes: an outcome renamed keeps its edge, one removed drops it. */
-export function setOutcomes(def: FlowDefinition, id: string, outcomes: { name: string; title?: string; style?: string }[], catalog: Catalog): FlowDefinition {
+/**
+ * What the settings panel did to one port name, so that edges are never matched by position:
+ * `rename` moves the edges of `from` to `to`; an empty `to` (the name is being typed) takes them off the definition,
+ * the caller keeps them and passes them back as `keep` with `from: ''` once the name is valid; `remove` drops the edges of that name.
+ */
+export type PortChange = { rename: { from: string; to: string; keep?: FlowEdge[] } } | { remove: string };
+
+function changePort(edges: FlowEdge[], id: string, prefix: string, change?: PortChange): FlowEdge[] {
+  if (!change) return edges;
+  if ('remove' in change) return edges.filter(e => !(e.from === id && e.port === prefix + change.remove));
+  const { from, to, keep } = change.rename;
+  const kept = from === '' && to !== '' && keep ? keep.filter(k => k.from === id).map(k => ({ ...k, port: prefix + to })) : [];
+  const moved = edges.flatMap(e => {
+    if (e.from !== id || from === '' || e.port !== prefix + from) return [e];
+    return to === '' ? [] : [{ ...e, port: prefix + to }];
+  });
+  return [...moved, ...kept];
+}
+
+/** Sets a task step's outcomes. `change` says which outcome was renamed or removed (see {@link PortChange}); without it the edges stay. */
+export function setOutcomes(def: FlowDefinition, id: string, outcomes: { name: string; title?: string; style?: string }[], catalog: Catalog, change?: PortChange): FlowDefinition {
   const node = def.nodes.find(n => n.id === id);
   if (!node) return def;
-  const before = taskOutcomes(node).map(o => o.name);
-  const edges = def.edges.flatMap(e => {
-    if (e.from !== id || !before.includes(e.port)) return [e];
-    const at = before.indexOf(e.port);
-    if (at >= outcomes.length || outcomes[at].name === '') return [];
-    return [{ ...e, port: outcomes[at].name }];
-  });
+  const edges = changePort(def.edges, id, '', change);
   const clean = outcomes.map(o => ({ name: o.name, ...(o.title ? { title: o.title } : {}), ...(o.style && o.style !== 'default' ? { style: o.style } : {}) }));
   return pruneEdges(updateConfig({ ...def, edges }, id, { ...node.config, outcomes: clean }, catalog), catalog);
 }
@@ -229,17 +242,11 @@ export function setName(def: FlowDefinition, id: string, name: string): FlowDefi
   };
 }
 
-/** Sets the cases of a `control.switch`: a case renamed in place keeps its edge (on its new port), a removed case loses it. */
-export function setCases(def: FlowDefinition, id: string, cases: string[], catalog: Catalog): FlowDefinition {
+/** Sets the cases of a `control.switch`. `change` says which case was renamed or removed (see {@link PortChange}); without it the edges stay. */
+export function setCases(def: FlowDefinition, id: string, cases: string[], catalog: Catalog, change?: PortChange): FlowDefinition {
   const node = def.nodes.find(n => n.id === id);
   if (!node) return def;
-  const before = Array.isArray(node.config.cases) ? (node.config.cases as string[]) : [];
-  const edges = def.edges.flatMap(e => {
-    if (e.from !== id || !e.port.startsWith('case:')) return [e];
-    const at = before.indexOf(e.port.slice(5));
-    if (at === -1 || at >= cases.length || cases[at] === '') return [];
-    return [{ ...e, port: `case:${cases[at]}` }];
-  });
+  const edges = changePort(def.edges, id, 'case:', change);
   return pruneEdges(updateConfig({ ...def, edges }, id, { ...node.config, cases }, catalog), catalog);
 }
 

@@ -264,6 +264,29 @@ describe('the settings panel', () => {
     expect(edges()).toContain('switch.default → tell');
   });
 
+  it('removing a middle case keeps the later cases’ edges, and a case emptied while typing keeps its edge', async () => {
+    await open();
+    await loaded();
+    fireEvent.click(button('Add Switch'));
+    const panel = await screen.findByRole('complementary', { name: /Settings of switch/ });
+    for (const [n, name] of [[1, 'a'], [2, 'b'], [3, 'c']] as const) {
+      fireEvent.click(within(panel).getByRole('button', { name: 'Add a case' }));
+      type(within(panel).getByLabelText(`Case ${n}`), name);
+    }
+    await chooseOption('Where a leads', 'tell');
+    await chooseOption('Where b leads', 'Big order?');
+    await chooseOption('Where c leads', 'tell');
+    // select all and type: the field is empty for a moment
+    type(within(panel).getByLabelText('Case 1'), '');
+    type(within(panel).getByLabelText('Case 1'), 'first');
+    expect(edges()).toContain('switch.case:first → tell');
+    // removing b leaves c where it was
+    fireEvent.click(within(panel).getByRole('button', { name: 'Remove case 2' }));
+    expect(edges()).toContain('switch.case:c → tell');
+    expect(edges()).toContain('switch.case:first → tell');
+    expect(edges().some(e => e.startsWith('switch.case:b'))).toBe(false);
+  });
+
   it('connects a port by a menu: another step, or "End of the flow" to remove the edge', async () => {
     await open();
     await loaded();
