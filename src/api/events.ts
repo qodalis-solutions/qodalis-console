@@ -47,6 +47,8 @@ export interface EventCatalogItem {
   publishable?: boolean;
   /** Whether the type may start or resume automation (default true). */
   triggers?: boolean;
+  /** `false`: the history keeps no event of this type. */
+  history?: boolean;
   custom?: boolean;
 }
 
