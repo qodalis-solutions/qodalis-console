@@ -190,7 +190,8 @@ describe('WebSocketProvider', () => {
 /** Exposes the context to a test. */
 let ctx!: WsState;
 function Probe() {
-  ctx = useWebSocket();
+  const value = useWebSocket();
+  useEffect(() => { ctx = value; });
   return null;
 }
 const open = async () => { await flush(); await act(async () => { last().open(); }); };
