@@ -7,6 +7,7 @@ import {
   STABLE_CONNECTION_MS,
   WebSocketProvider,
   matchesPattern,
+  serverPattern,
   reconnectDelay,
   useWebSocket,
   type EventEnvelope,
@@ -115,11 +116,11 @@ describe('WebSocketProvider', () => {
     act(() => last().open());
 
     for (let i = 0; i < 5; i++) {
-      rerender(<WebSocketProvider><Consumer onEvent={(e) => onEvent(e)} /></WebSocketProvider>);
-      act(() => last().emit({ type: 'job:started', jobId: String(i) }));
+      await act(async () => { rerender(<WebSocketProvider><Consumer onEvent={(e) => onEvent(e)} /></WebSocketProvider>); });
+      await act(async () => last().emit({ type: 'job:started', jobId: String(i) }));
     }
-    rerender(<WebSocketProvider><></></WebSocketProvider>);
-    act(() => last().emit({ type: 'job:started' }));
+    await act(async () => { rerender(<WebSocketProvider><></></WebSocketProvider>); });
+    await act(async () => last().emit({ type: 'job:started' }));
 
     expect(sockets()).toHaveLength(1);
     expect(received).toHaveLength(5);
@@ -214,42 +215,63 @@ describe('protocol v2', () => {
     render(<WebSocketProvider><Probe /><Consumer onEvent={e => seen.push(e)} /></WebSocketProvider>);
     await open();
     expect(last().url).toContain('/ws/v2/qcli/events');
-    expect(frames('subscribe')).toEqual([{ op: 'subscribe', id: 'p1', patterns: ['job:*'] }]);
-    await event(envelope('job:started', { jobId: 'a' }), ['p1']);
+    expect(frames('subscribe')).toEqual([{ op: 'subscribe', id: 's1', patterns: ['job:*'] }]);
+    await event(envelope('job:started', { jobId: 'a' }), ['s1']);
     expect(seen).toEqual([envelope('job:started', { jobId: 'a' })]);
     expect(ctx.protocol).toBe(2);
   });
 
-  it('merges identical patterns into one server subscription, and unsubscribes when the last handler leaves', async () => {
+  it('merges identical patterns, batches the ones of one tick into one subscription, and unsubscribes when the last handler leaves', async () => {
     render(<WebSocketProvider><Probe /></WebSocketProvider>);
     await open();
     const a: string[] = []; const b: string[] = [];
     let offA!: () => void; let offB!: () => void;
-    act(() => { offA = ctx.subscribe(['job:*', 'flow:run-failed'], e => a.push(e.type)); offB = ctx.subscribe('job:*', e => b.push(e.type)); });
-    expect(frames('subscribe')).toHaveLength(2); // job:* once, flow:run-failed once
-    const id = (pattern: string) => (frames('subscribe').find(f => (f.patterns as string[])[0] === pattern) as { id: string }).id;
-    await event(envelope('job:started'), [id('job:*')]);
-    await event(envelope('flow:run-failed'), [id('flow:run-failed')]);
+    await act(async () => { offA = ctx.subscribe(['job:*', 'flow:run-failed'], e => a.push(e.type)); offB = ctx.subscribe('job:*', e => b.push(e.type)); });
+    // one frame for both patterns, job:* once
+    expect(frames('subscribe')).toEqual([{ op: 'subscribe', id: 's1', patterns: ['job:*', 'flow:run-failed'] }]);
+    await event(envelope('job:started'), ['s1']);
+    await event(envelope('flow:run-failed'), ['s1']);
     expect(a).toEqual(['job:started', 'flow:run-failed']);
-    expect(b).toEqual(['job:started']);
+    expect(b).toEqual(['job:started']); // flow:run-failed is not what b asked for, though the subscription carries it
     act(() => offA());
-    expect(frames('unsubscribe')).toEqual([{ op: 'unsubscribe', id: id('flow:run-failed') }]);
+    expect(frames('unsubscribe')).toEqual([]); // job:* is still wanted
     act(() => offB());
-    expect(frames('unsubscribe')).toHaveLength(2);
-    await event(envelope('job:started'), [id('job:*')]);
-    expect(b).toEqual(['job:started']);
+    expect(frames('unsubscribe')).toEqual([{ op: 'unsubscribe', id: 's1' }]);
+  });
+
+  it('asks the server for `namespace:*` when a wildcard sits inside a name, and still delivers only what matches', async () => {
+    render(<WebSocketProvider><Probe /></WebSocketProvider>);
+    await open();
+    const seen: string[] = [];
+    await act(async () => { ctx.subscribe('flow:run-*', e => seen.push(e.type)); });
+    expect(frames('subscribe')).toEqual([{ op: 'subscribe', id: 's1', patterns: ['flow:*'] }]);
+    await event(envelope('flow:run-started'), ['s1']);
+    await event(envelope('flow:created'), ['s1']);
+    expect(seen).toEqual(['flow:run-started']);
+    expect(serverPattern('flow:run-*')).toBe('flow:*');
+    expect(serverPattern('job:*')).toBe('job:*');
+    expect(serverPattern('*')).toBe('*');
+    expect(serverPattern('run-*')).toBe('*');
+    expect(serverPattern('a:b')).toBe('a:b');
+  });
+
+  it('puts at most 16 patterns in a subscription', async () => {
+    render(<WebSocketProvider><Probe /></WebSocketProvider>);
+    await open();
+    await act(async () => { ctx.subscribe(Array.from({ length: 20 }, (_, i) => `t${i}:x`), () => {}); });
+    expect(frames('subscribe').map(f => (f.patterns as string[]).length)).toEqual([16, 4]);
   });
 
   it('sends every subscription again after a reconnect', async () => {
     render(<WebSocketProvider><Probe /></WebSocketProvider>);
     await open();
-    act(() => { ctx.subscribe('job:*', () => {}); ctx.subscribe('config:changed', () => {}); });
+    await act(async () => { ctx.subscribe('job:*', () => {}); ctx.subscribe('config:changed', () => {}); });
     const first = last();
     act(() => first.drop(1006));
     await advance(1000);
     await act(async () => { last().open(); });
     expect(last()).not.toBe(first);
-    expect(frames('subscribe').map(f => f.patterns)).toEqual([['job:*'], ['config:changed']]);
+    expect(frames('subscribe').map(f => f.patterns)).toEqual([['job:*', 'config:changed']]);
   });
 
   it('surfaces lagged, answers the server’s ping, and pings the server', async () => {
@@ -266,8 +288,8 @@ describe('protocol v2', () => {
     render(<WebSocketProvider><Probe /></WebSocketProvider>);
     await open();
     const seen: string[] = [];
-    act(() => { ctx.subscribe('job:*', () => { throw new Error('boom'); }); ctx.subscribe('job:*', e => seen.push(e.type)); });
-    await event(envelope('job:started'), ['p1']);
+    await act(async () => { ctx.subscribe('job:*', () => { throw new Error('boom'); }); ctx.subscribe('job:*', e => seen.push(e.type)); });
+    await event(envelope('job:started'), ['s1']);
     expect(seen).toEqual(['job:started']);
     expect(error).toHaveBeenCalled();
   });
