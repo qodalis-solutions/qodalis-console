@@ -25,12 +25,16 @@ let sources: unknown[];
 let execute: Execute;
 let consoleState: ReturnType<typeof fakeConsole>;
 let unmount: (() => void) | undefined;
+let schemaCalls: string[] = [];
 
 async function mount(path = '/') {
   consoleState = fakeConsole('data-explorer', {
     path,
     server: (p, init) => {
       if (p.endsWith('/data-explorer/sources')) return json(sources);
+      if (p.includes('/data-explorer/schema')) {
+        schemaCalls.push(p);
+      }
       if (p.endsWith('/data-explorer/execute')) return execute(JSON.parse(String(init?.body)));
       return json({ error: 'not found' }, 404);
     },
@@ -55,6 +59,7 @@ const flush = () => act(async () => { await new Promise(r => setTimeout(r, 350))
 
 beforeEach(() => {
   localStorage.clear();
+  schemaCalls = [];
   sources = SOURCES;
   execute = body => rowsFor(body.query);
 });
@@ -441,5 +446,17 @@ describe('phone', () => {
     expect(screen.getByRole('navigation', { name: 'Sources' })).toBeTruthy();
     fireEvent.click(areas[1]);
     expect(editor().value).toBe('SELECT 1');
+  });
+});
+
+describe('refresh', () => {
+  it('asks the server to read the schema of a SQL source again (refresh=1 on its first page only), for the editor completion', async () => {
+    await mount();
+    await waitFor(() => expect(schemaCalls.length).toBeGreaterThan(0));
+    expect(schemaCalls.some(u => u.includes('refresh'))).toBe(false);
+    schemaCalls = [];
+    fireEvent.click(screen.getByRole('button', { name: 'Refresh' }));
+    await waitFor(() => expect(schemaCalls.filter(u => u.includes('refresh=1'))).toHaveLength(1));
+    expect(schemaCalls.find(u => u.includes('refresh=1'))).toContain('page=1&');
   });
 });

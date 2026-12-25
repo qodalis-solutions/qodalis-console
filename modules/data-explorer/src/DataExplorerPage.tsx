@@ -127,14 +127,14 @@ function useCompletionSchema(source: DataExplorerSource | undefined, refreshToke
   const name = source?.name;
   const isSql = source?.language.toLowerCase() === 'sql';
   useEffect(() => {
-    // The page's Refresh asks every source's schema again
+    // The page's Refresh asks every source's schema again, and the server reads it again instead of answering from its cache
     if (seenToken.current !== refreshToken) {
       seenToken.current = refreshToken;
       requested.current.clear();
     }
     if (!name || !isSql || requested.current.has(name)) return;
     requested.current.add(name);
-    getDataExplorerSchema(fetch, name).then(
+    getDataExplorerSchema(fetch, name, refreshToken > 0).then(
       schema => setSchemas(prev => ({ ...prev, [name]: schema })),
       () => setSchemas(prev => ({ ...prev, [name]: null })),
     );
