@@ -115,7 +115,7 @@ function MarketplaceCard({ plugin, canInstall, busy, working, onAction, onDetail
 }
 
 /** The marketplace's Console plugins: search, a page of cards, paging; install, update and remove with the permission. */
-function MarketplaceList({ info, forceRefresh }: { info: MarketplaceInfo; forceRefresh: { current: boolean } }) {
+function MarketplaceList({ info, refreshRef }: { info: MarketplaceInfo; refreshRef: { current: boolean } }) {
   const { t } = useI18n();
   const { hasPermission } = useExtensions();
   const reason = useMarketplaceErrorText();
@@ -130,10 +130,10 @@ function MarketplaceList({ info, forceRefresh }: { info: MarketplaceInfo; forceR
 
   const fetcher = useCallback(() => {
     // Only the first load after a Refresh asks the Plugin store to look again
-    const refresh = forceRefresh.current;
-    forceRefresh.current = false;
+    const refresh = refreshRef.current;
+    refreshRef.current = false;
     return searchMarketplace({ query, page: page + 1, pageSize, refresh });
-  }, [query, page, pageSize, forceRefresh]);
+  }, [query, page, pageSize, refreshRef]);
   const { data, loading, error, refetch, refresh } = useApi(fetcher, [fetcher]);
   useExtensionsChanged(refresh);
   const { run, busy, status } = useMarketplaceActions(refresh);
@@ -195,7 +195,7 @@ function MarketplaceList({ info, forceRefresh }: { info: MarketplaceInfo; forceR
 }
 
 /** The Console plugins of the Marketplace tab; a note on servers that have no marketplace. */
-function ConsolePluginsMarketplace({ info, forceRefresh }: { info: AsyncResult<MarketplaceInfo | null>; forceRefresh: { current: boolean } }) {
+function ConsolePluginsMarketplace({ info, refreshRef }: { info: AsyncResult<MarketplaceInfo | null>; refreshRef: { current: boolean } }) {
   const { t } = useI18n();
   const reason = useMarketplaceErrorText();
 
@@ -210,7 +210,7 @@ function ConsolePluginsMarketplace({ info, forceRefresh }: { info: AsyncResult<M
       />
     );
   }
-  return <MarketplaceList info={info.data} forceRefresh={forceRefresh} />;
+  return <MarketplaceList info={info.data} refreshRef={refreshRef} />;
 }
 
 const KINDS: ReadonlyArray<{ id: MarketplaceKind; label: 'serverMarketplace.kindConsole' | 'serverMarketplace.kindServer' }> = [
@@ -227,7 +227,7 @@ export default function MarketplaceTab({ refreshed = false }: { refreshed?: bool
   const [params, setParams] = useSearchParams();
   const kind = marketplaceKind(params);
   // Set when the page's Refresh remounted the tab: the list that loads first asks the Plugin store to look again, once
-  const forceRefresh = useRef(refreshed);
+  const refreshRef = useRef(refreshed);
   const info = useApi(getMarketplaceInfo, []);
   const site = marketplaceSite(info.data?.marketplaceUrl, kind);
   const select = (next: MarketplaceKind) => setParams(prev => {
@@ -256,7 +256,7 @@ export default function MarketplaceTab({ refreshed = false }: { refreshed?: bool
           </a>
         )}
       </div>
-      {kind === 'server' ? <ServerMarketplaceTab forceRefresh={forceRefresh} /> : <ConsolePluginsMarketplace info={info} forceRefresh={forceRefresh} />}
+      {kind === 'server' ? <ServerMarketplaceTab refreshRef={refreshRef} /> : <ConsolePluginsMarketplace info={info} refreshRef={refreshRef} />}
     </div>
   );
 }
