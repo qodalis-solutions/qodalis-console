@@ -145,6 +145,7 @@ export type { LegendItem, TooltipRow } from './components/charts/chartParts';
 export { niceScale, spreadTicks, useElementWidth } from './components/charts/chartUtils';
 
 // Report blocks (the Reports plugin's runs): charts, stat blocks, typed tables and the value formatter
+export type { ChartHit } from './components/reports';
 export { Chart, StatBlock, ReportTable, formatReportValue, columnLabel, sparklinePath, seriesColor } from './components/reports';
 export type {
   ReportBucket, ReportChartData, ReportChartKind, ReportChartOptions, ReportChartSeries, ReportColumn, ReportColumnType, ReportFormat,

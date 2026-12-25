@@ -144,4 +144,95 @@ describe('Chart', () => {
     expect(marks('a', 'line')[0].getAttribute('stroke')).toBe('var(--qcli-primary)');
     expect(marks('b', 'line')[0].getAttribute('stroke')).toBe('var(--qcli-info)');
   });
+
+  describe('colorOf and onSelect', () => {
+    const bars = base({ kind: 'bar', xType: 'category', categories: ['x', 'y', 'z'], series: [{ key: 'a', label: 'A', values: [1, 2, 3] }, { key: 'b', label: 'B', values: [3, 2, 1] }] });
+
+    it('changes nothing when both are absent: no pointer cursor, no extra tab stops', () => {
+      draw(bars);
+      expect(document.querySelector('[data-series="a"][data-kind="bar"]')!.getAttribute('role')).toBeNull();
+      expect(document.querySelectorAll('[tabindex="0"]')).toHaveLength(3);
+      expect(screen.queryByRole('button', { name: 'Select A' })).toBeNull();
+    });
+
+    it('takes the series colors from colorOf, falling back to the palette', () => {
+      render(<Chart data={bars} ariaLabel="x" colorOf={key => (key === 'a' ? '#123456' : undefined)} />);
+      expect(marks('a', 'bar')[0].getAttribute('fill')).toBe('#123456');
+      expect(marks('b', 'bar')[0].getAttribute('fill')).not.toBe('#123456');
+      // The legend swatch too
+      const swatch = screen.getByRole('button', { name: 'Show or hide A' }).querySelector('span') as HTMLElement;
+      expect(swatch.style.background).toContain('rgb(18, 52, 86)');
+    });
+
+    it('colors donut slices by category text and index', () => {
+      const seen: Array<[string, number]> = [];
+      render(<Chart data={{ kind: 'donut', xType: 'category', categories: ['free', 'pro'], series: [{ key: 'n', label: 'Users', values: [75, 25] }] }} ariaLabel="x" colorOf={(key, i) => { seen.push([key, i]); return key === 'pro' ? '#abcdef' : undefined; }} />);
+      expect(document.querySelector('[data-slice="1"]')!.getAttribute('stroke')).toBe('#abcdef');
+      expect(seen).toContainEqual(['free', 0]);
+    });
+
+    it('selects a bar by click and by Enter / Space, and makes bars keyboard reachable', () => {
+      const hits: unknown[] = [];
+      render(<Chart data={bars} ariaLabel="x" onSelect={h => hits.push(h)} />);
+      const bar = marks('b', 'bar')[2];
+      expect(bar.getAttribute('tabindex')).toBe('0');
+      expect(bar.getAttribute('role')).toBe('button');
+      expect(bar.getAttribute('class')).toContain('cursor-pointer');
+      fireEvent.click(bar);
+      fireEvent.keyDown(bar, { key: 'Enter' });
+      fireEvent.keyDown(bar, { key: ' ' });
+      fireEvent.keyDown(bar, { key: 'a' });
+      expect(hits).toEqual(Array(3).fill({ seriesKey: 'b', category: 'z', index: 2 }));
+    });
+
+    it('still shows the tooltip when a bar is hovered', () => {
+      render(<Chart data={bars} ariaLabel="x" onSelect={() => undefined} />);
+      fireEvent.pointerEnter(marks('a', 'bar')[1]);
+      expect(within(screen.getByRole('status')).getByText('y')).toBeTruthy();
+    });
+
+    it('selects a line point, and the line picks the nearest category', () => {
+      const hits: unknown[] = [];
+      render(<Chart data={base({})} ariaLabel="x" onSelect={h => hits.push(h)} />);
+      const point = document.querySelector('[data-select-series="a"][data-select-index="1"]')!;
+      fireEvent.click(point);
+      expect(hits[0]).toEqual({ seriesKey: 'a', category: days[1], index: 1 });
+      const line = document.querySelector('path[data-select-series="a"]')!;
+      // jsdom has no layout: the svg box starts at 0, so clientX is the x in the chart; far right = last category
+      fireEvent.click(line, { clientX: 590, clientY: 10 });
+      expect(hits[1]).toEqual({ seriesKey: 'a', category: days[2], index: 2 });
+      fireEvent.keyDown(line, { key: 'Enter' });
+      expect(hits[2]).toEqual({ seriesKey: 'a', category: days[2], index: 2 });
+    });
+
+    it('selects an area series', () => {
+      const hits: unknown[] = [];
+      render(<Chart data={base({ kind: 'area' })} ariaLabel="x" onSelect={h => hits.push(h)} />);
+      fireEvent.click(document.querySelector('path[data-select-series="b"]')!, { clientX: 0 });
+      expect(hits).toEqual([{ seriesKey: 'b', category: days[0], index: 0 }]);
+    });
+
+    it('selects a donut slice, which has no series key', () => {
+      const hits: unknown[] = [];
+      render(<Chart data={{ kind: 'donut', xType: 'category', categories: ['free', 'pro'], series: [{ key: 'n', label: 'Users', values: [75, 25] }] }} ariaLabel="x" onSelect={h => hits.push(h)} />);
+      const slice = document.querySelector('[data-slice="1"]')!;
+      expect(slice.getAttribute('class')).toContain('cursor-pointer');
+      fireEvent.click(slice);
+      fireEvent.keyDown(slice, { key: 'Enter' });
+      expect(hits).toEqual([{ category: 'pro', index: 1 }, { category: 'pro', index: 1 }]);
+    });
+
+    it('keeps the legend toggle working and adds a select button per entry', () => {
+      const hits: unknown[] = [];
+      render(<Chart data={base({})} ariaLabel="x" onSelect={h => hits.push(h)} />);
+      const toggle = screen.getByRole('button', { name: 'Show or hide Bots' });
+      fireEvent.click(toggle);
+      expect(toggle.getAttribute('aria-pressed')).toBe('false');
+      expect(marks('b')).toHaveLength(0);
+      expect(hits).toHaveLength(0);
+      // Bots' last value is at index 2
+      fireEvent.click(screen.getByRole('button', { name: 'Select Bots' }));
+      expect(hits).toEqual([{ seriesKey: 'b', category: days[2], index: 2 }]);
+    });
+  });
 });

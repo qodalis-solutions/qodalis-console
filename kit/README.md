@@ -73,6 +73,20 @@ Hooks and helpers the Console's own pages use: `useAsync`, `usePaging`, `useQuer
 page's query string), `useLiveReload`, `ExtensionLink`/`useExtensionHref` (links below `/x/<id>`), `formatBytes`,
 `shortDuration`, `tagStyle`, and the charts (`LineChart`, `ColumnChart`, `ChartCard`).
 
+## Report charts
+
+`Chart`, `StatBlock` and `ReportTable` draw the server's report data (`ReportChartData`, `ReportChartOptions`; the Reports
+page and the Docker Overview use them), in light and dark. Besides `data`, `options`, `height`, `ariaLabel`, `initialView` and
+`timeZone`, `Chart` takes two optional props; without them it behaves as before:
+
+| Prop | Meaning |
+|---|---|
+| `colorOf(key, index)` | The color of a series (its `key`) or of a donut slice (the category as text); return `undefined` for the default palette color. Applies to the marks, the legend and the tooltip. |
+| `onSelect(hit)` | Makes the marks selectable. `hit` is `{ seriesKey?, category, index }`: click, or Enter / Space, on a bar, a donut slice (no `seriesKey`), a line point, or a whole line / area (the nearest category on click, the last value on Enter). Marks get a pointer cursor and are keyboard reachable only with this prop. |
+
+With `onSelect` the mark selects and the legend keeps toggling: the legend entry still shows / hides its series, and a small
+arrow button next to it calls `onSelect` for that series (its last value) or slice.
+
 ## WebSockets
 
 `const open = useOpenSocket(); const ws = await open('/ws/v1/qcli/docker/exec', { container, cols, rows })` opens a
