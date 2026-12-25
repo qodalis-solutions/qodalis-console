@@ -313,7 +313,7 @@ describe('events socket', () => {
 
     expect(FakeWebSocket.instances).toHaveLength(1);
     expect(FakeWebSocket.instances[0].readyState).toBe(FakeWebSocket.OPEN);
-    expect(FakeWebSocket.instances[0].url).toContain('/ws/v1/qcli/events');
+    expect(FakeWebSocket.instances[0].url).toContain('/ws/v2/qcli/events');
   });
 
   it('opens no socket while signed out', async () => {

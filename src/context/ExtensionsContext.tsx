@@ -3,7 +3,7 @@ import { cliHasPermission } from '@qodalis/cli-core';
 import type { ConsoleExtensionInfo } from '@qodalis/console-kit';
 import { getCurrentSession, getConsoleExtensions, type ExtensionUser } from '../api/extensions';
 import { useAuth } from './AuthContext';
-import { useOptionalWebSocket } from './WebSocketContext';
+import { flatSubscribe, useOptionalWebSocket } from './WebSocketContext';
 import { subscribeExtensionsChanged } from '../api/consoleCompat';
 
 interface ExtensionsState {
@@ -84,10 +84,10 @@ export function ExtensionsProvider({ children }: { children: ReactNode }) {
   }, []);
 
   const subscribe = useOptionalWebSocket()?.subscribe;
-  useEffect(() => (subscribe ? subscribeExtensionsChanged(subscribe, reload) : undefined), [subscribe, reload]);
+  useEffect(() => (subscribe ? subscribeExtensionsChanged(flatSubscribe(subscribe), reload) : undefined), [subscribe, reload]);
   // Hiding a page from the menu (config provider `console`) changes the list: the menu follows without a reload
   useEffect(
-    () => subscribe?.('config:changed', event => { if (event.provider === 'console') reload(); }),
+    () => subscribe?.('config:changed', event => { if (event.data.provider === 'console') reload(); }),
     [subscribe, reload],
   );
 

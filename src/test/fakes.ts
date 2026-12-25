@@ -26,9 +26,37 @@ export class FakeWebSocket {
     this.onopen?.(new Event('open'));
   }
 
-  /** Server sent an event. */
+  /** Every frame the client sent, parsed. */
+  sent: Record<string, unknown>[] = [];
+
+  /** The subscriptions the client holds on this socket (protocol v2): id → patterns. */
+  get subscriptions(): Map<string, string[]> {
+    const subs = new Map<string, string[]>();
+    for (const frame of this.sent) {
+      if (frame.op === 'subscribe') subs.set(String(frame.id), frame.patterns as string[]);
+      else if (frame.op === 'unsubscribe') subs.delete(String(frame.id));
+    }
+    return subs;
+  }
+
+  get isV2(): boolean {
+    return this.url.includes('/ws/v2/');
+  }
+
+  /**
+   * The server sent something. A frame with an `op` goes out as it is. Anything else is a server event as the tests have
+   * always written it (`{ type, ...fields, timestamp? }`): on a v2 socket it becomes an `event` frame (the fields in
+   * `data`, a `timestamp` also there) for the subscriptions whose patterns match, on a v1 socket the flat message.
+   */
   emit(data: unknown): void {
-    this.onmessage?.(new MessageEvent('message', { data: JSON.stringify(data) }));
+    const frame = data as Record<string, unknown>;
+    if (!this.isV2 || typeof frame?.op === 'string') {
+      this.onmessage?.(new MessageEvent('message', { data: JSON.stringify(data) }));
+      return;
+    }
+    const { type, timestamp, ...rest } = frame;
+    const subs = [...this.subscriptions].filter(([, patterns]) => patterns.some(p => p === '*' || (p.endsWith('*') ? String(type).startsWith(p.slice(0, -1)) : p === type))).map(([id]) => id);
+    this.onmessage?.(new MessageEvent('message', { data: JSON.stringify({ op: 'event', subs, event: { id: `evt-${Math.random().toString(36).slice(2)}`, type, time: timestamp ?? new Date().toISOString(), source: 'test', data: timestamp === undefined ? rest : { ...rest, timestamp } } }) }));
   }
 
   /** Server (or network) closed the connection, with `code` (1012: the server restarts). */
@@ -38,7 +66,9 @@ export class FakeWebSocket {
     this.onclose?.(new CloseEvent('close', code === undefined ? {} : { code }));
   }
 
-  send(): void {}
+  send(frame?: string): void {
+    if (frame) this.sent.push(JSON.parse(frame));
+  }
 
   close(): void {
     this.drop();

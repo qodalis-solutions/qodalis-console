@@ -128,8 +128,8 @@ export function RestartProvider({ children }: { children: ReactNode }) {
   // The pending list changed (a config change, a plugin): the event's list, or the server's when it sends none
   const subscribe = ws?.subscribe;
   useEffect(() => subscribe?.(RESTART_REQUIRED_EVENT, event => {
-    if (Array.isArray(event.pending) && statusRef.current) {
-      const pending = pendingOf(event.pending);
+    if (Array.isArray(event.data.pending) && statusRef.current) {
+      const pending = pendingOf(event.data.pending);
       setStatus(prev => (prev ? { ...prev, pending } : prev));
     } else {
       load();

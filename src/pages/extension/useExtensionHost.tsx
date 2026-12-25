@@ -4,7 +4,7 @@ import type { ConsoleExtensionContext, ConsoleExtensionInfo, ConsoleTheme } from
 import { useConfirm } from '../../components/useConfirm';
 import { extensionPath } from '../../components/navItems';
 import { useExtensions } from '../../context/ExtensionsContext';
-import { useOptionalWebSocket } from '../../context/WebSocketContext';
+import { flattenEvent, useOptionalWebSocket } from '../../context/WebSocketContext';
 import { useI18n } from '../../i18n';
 import { isConsolePluginsProvider } from '../../api/consoleCompat';
 import { extensionTitle } from '../../components/navItems';
@@ -82,7 +82,7 @@ export function useExtensionHost(extension: ConsoleExtensionInfo, path: string):
   useEffect(() => {
     if (!isMarketplaceExtension(extension)) return;
     return subscribeEvents('config:changed', event => {
-      if (isConsolePluginsProvider(event.provider) && event.section === extension.id) void config.reload();
+      if (isConsolePluginsProvider(event.data.provider) && event.data.section === extension.id) void config.reload();
     });
   }, [extension, config, subscribeEvents]);
 
@@ -110,7 +110,8 @@ export function useExtensionHost(extension: ConsoleExtensionInfo, path: string):
       onPathChange: subscribe('path'),
       get config() { return config.values; },
       onConfigChange: listener => config.subscribe(listener),
-      onServerEvent: (pattern, listener) => deps.current.subscribeEvents(String(pattern), event => listener(event)),
+      // The kit's public signature stays flat (`{ ...data, type, timestamp }`, plus `data` and the envelope's fields)
+      onServerEvent: (pattern, listener) => deps.current.subscribeEvents(String(pattern), event => listener(flattenEvent(event))),
       notify: (message, kind) => deps.current.notify(message, kind),
       confirm: options =>
         deps.current.confirm({

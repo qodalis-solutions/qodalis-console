@@ -495,7 +495,7 @@ export default function PluginsPage() {
   const subscribe = useOptionalWebSocket()?.subscribe;
   const refreshUpdates = updates.refresh;
   useEffect(() => subscribe?.(NOTIFICATION_CHANGED_EVENT, event => {
-    if (typeof event.key === 'string' && event.key.startsWith('update:')) refreshUpdates();
+    if (typeof event.data.key === 'string' && event.data.key.startsWith('update:')) refreshUpdates();
   }), [subscribe, refreshUpdates]);
 
   const selectTab = useCallback((next: PluginsTab) => setParams(prev => {

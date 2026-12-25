@@ -124,7 +124,7 @@ export default function ConfigEditor({ providers: only, layout, onDirtyChange, o
   useEffect(() => {
     if (!ws) return;
     return ws.subscribe('config:changed', raw => {
-      const event = raw as unknown as Partial<ConfigChangedEvent>;
+      const event = raw.data as unknown as Partial<ConfigChangedEvent>;
       if (typeof event.provider !== 'string' || typeof event.section !== 'string') return;
       const key = sectionKey(event.provider, event.section);
       if (savingRef.current.has(key)) return; // our own save; refreshed when it answers

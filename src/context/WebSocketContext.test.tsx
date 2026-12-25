@@ -6,14 +6,17 @@ import {
   RECONNECT_MAX_MS,
   STABLE_CONNECTION_MS,
   WebSocketProvider,
+  matchesPattern,
   reconnectDelay,
   useWebSocket,
+  type EventEnvelope,
+  type WsState,
 } from './WebSocketContext';
 import { setToken } from '../api/client';
 import { FakeWebSocket } from '../test/fakes';
 
 /** A consumer that re-subscribes and re-renders, like the pages do. */
-function Consumer({ onEvent }: { onEvent: (e: Record<string, unknown>) => void }) {
+function Consumer({ onEvent }: { onEvent: (e: EventEnvelope) => void }) {
   const { subscribe } = useWebSocket();
   const [, setTick] = useState(0);
   useEffect(() => subscribe('job:*', e => {
@@ -181,5 +184,113 @@ describe('WebSocketProvider', () => {
     unmount();
     await flush();
     expect(sockets()).toHaveLength(0);
+  });
+});
+
+/** Exposes the context to a test. */
+let ctx!: WsState;
+function Probe() {
+  ctx = useWebSocket();
+  return null;
+}
+const open = async () => { await flush(); await act(async () => { last().open(); }); };
+const frames = (op: string) => last().sent.filter(f => f.op === op);
+const envelope = (type: string, data: Record<string, unknown> = {}, extra: Partial<EventEnvelope> = {}): EventEnvelope => ({ id: `e-${type}`, type, time: '2026-12-25T10:00:00Z', source: 'test', data, ...extra });
+const event = (ev: EventEnvelope, subs: string[]) => act(() => last().emit({ op: 'event', subs, event: ev }));
+
+describe('protocol v2', () => {
+  it('connects to /ws/v2/qcli/events and subscribes the narrow patterns of its consumers, never `*`', async () => {
+    const seen: EventEnvelope[] = [];
+    render(<WebSocketProvider><Probe /><Consumer onEvent={e => seen.push(e)} /></WebSocketProvider>);
+    await open();
+    expect(last().url).toContain('/ws/v2/qcli/events');
+    expect(frames('subscribe')).toEqual([{ op: 'subscribe', id: 'p1', patterns: ['job:*'] }]);
+    await event(envelope('job:started', { jobId: 'a' }), ['p1']);
+    expect(seen).toEqual([envelope('job:started', { jobId: 'a' })]);
+    expect(ctx.protocol).toBe(2);
+  });
+
+  it('merges identical patterns into one server subscription, and unsubscribes when the last handler leaves', async () => {
+    render(<WebSocketProvider><Probe /></WebSocketProvider>);
+    await open();
+    const a: string[] = []; const b: string[] = [];
+    let offA!: () => void; let offB!: () => void;
+    act(() => { offA = ctx.subscribe(['job:*', 'flow:run-failed'], e => a.push(e.type)); offB = ctx.subscribe('job:*', e => b.push(e.type)); });
+    expect(frames('subscribe')).toHaveLength(2); // job:* once, flow:run-failed once
+    const id = (pattern: string) => (frames('subscribe').find(f => (f.patterns as string[])[0] === pattern) as { id: string }).id;
+    await event(envelope('job:started'), [id('job:*')]);
+    await event(envelope('flow:run-failed'), [id('flow:run-failed')]);
+    expect(a).toEqual(['job:started', 'flow:run-failed']);
+    expect(b).toEqual(['job:started']);
+    act(() => offA());
+    expect(frames('unsubscribe')).toEqual([{ op: 'unsubscribe', id: id('flow:run-failed') }]);
+    act(() => offB());
+    expect(frames('unsubscribe')).toHaveLength(2);
+    await event(envelope('job:started'), [id('job:*')]);
+    expect(b).toEqual(['job:started']);
+  });
+
+  it('sends every subscription again after a reconnect', async () => {
+    render(<WebSocketProvider><Probe /></WebSocketProvider>);
+    await open();
+    act(() => { ctx.subscribe('job:*', () => {}); ctx.subscribe('config:changed', () => {}); });
+    const first = last();
+    act(() => first.drop(1006));
+    await advance(1000);
+    await act(async () => { last().open(); });
+    expect(last()).not.toBe(first);
+    expect(frames('subscribe').map(f => f.patterns)).toEqual([['job:*'], ['config:changed']]);
+  });
+
+  it('surfaces lagged, answers the server’s ping, and pings the server', async () => {
+    render(<WebSocketProvider><Probe /></WebSocketProvider>);
+    await open();
+    await act(async () => { last().emit({ op: 'lagged', dropped: 5 }); last().emit({ op: 'lagged', dropped: 2 }); });
+    expect(ctx.lagged).toBe(7);
+    await act(async () => { last().emit({ op: 'ping' }); });
+    expect(frames('pong')).toHaveLength(1);
+  });
+
+  it('a handler that throws does not stop the others', async () => {
+    const error = vi.spyOn(console, 'error').mockImplementation(() => {});
+    render(<WebSocketProvider><Probe /></WebSocketProvider>);
+    await open();
+    const seen: string[] = [];
+    act(() => { ctx.subscribe('job:*', () => { throw new Error('boom'); }); ctx.subscribe('job:*', e => seen.push(e.type)); });
+    await event(envelope('job:started'), ['p1']);
+    expect(seen).toEqual(['job:started']);
+    expect(error).toHaveBeenCalled();
+  });
+});
+
+describe('an older server (no v2 upgrade)', () => {
+  it('falls back to v1 at once, with the flat messages as envelopes matched by pattern in the browser', async () => {
+    render(<WebSocketProvider><Probe /></WebSocketProvider>);
+    await flush();
+    const first = last();
+    expect(first.url).toContain('/ws/v2/');
+    act(() => first.drop(1006)); // closed before it ever opened
+    await advance(0);
+    expect(last()).not.toBe(first);
+    expect(last().url).toContain('/ws/v1/qcli/events');
+    await act(async () => { last().open(); });
+    expect(ctx.protocol).toBe(1);
+    const seen: EventEnvelope[] = []; const other: string[] = [];
+    act(() => { ctx.subscribe('job:*', e => seen.push(e)); ctx.subscribe('flow:*', e => other.push(e.type)); });
+    expect(last().sent).toEqual([]); // v1 has no subscribe frames
+    await act(async () => { last().emit({ type: 'job:started', jobId: 'a', timestamp: '2026-12-25T10:00:00Z' }); last().emit({ type: 'user:created', username: 'x' }); });
+    expect(seen).toHaveLength(1);
+    expect(seen[0]).toMatchObject({ type: 'job:started', time: '2026-12-25T10:00:00Z', data: { jobId: 'a' } });
+    expect(other).toEqual([]);
+  });
+});
+
+describe('matchesPattern', () => {
+  it('is the bus’s rule: `*`, a prefix before a trailing `*`, or the exact type', () => {
+    expect(matchesPattern('*', 'a:b')).toBe(true);
+    expect(matchesPattern('job:*', 'job:started')).toBe(true);
+    expect(matchesPattern('job:*', 'jobs:x')).toBe(false);
+    expect(matchesPattern('flow:run-failed', 'flow:run-failed')).toBe(true);
+    expect(matchesPattern('flow:run-failed', 'flow:run-failed2')).toBe(false);
   });
 });

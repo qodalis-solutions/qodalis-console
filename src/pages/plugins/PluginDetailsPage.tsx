@@ -290,7 +290,7 @@ export default function PluginDetailsPage() {
   const subscribe = useOptionalWebSocket()?.subscribe;
   const refreshConfig = config.refresh;
   useEffect(
-    () => subscribe?.('config:changed', event => { if (event.provider === CONSOLE_PROVIDER) refreshConfig(); }),
+    () => subscribe?.('config:changed', event => { if (event.data.provider === CONSOLE_PROVIDER) refreshConfig(); }),
     [subscribe, refreshConfig],
   );
 
