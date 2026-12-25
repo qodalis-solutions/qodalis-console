@@ -42,8 +42,9 @@ export default function MapTab({ copies = 1 }: { copies?: number }) {
   const source = params.get('msource') ?? '';
   const rawKind = params.get('mkind') ?? '';
   const kind = (SUBSCRIBER_KINDS as readonly string[]).includes(rawKind) ? (rawKind as SubscriberKind) : '';
+  const system = params.get('msystem') !== '0';
   const live = liveOn(params.get('mlive'), catalog.length);
-  const model = useMemo(() => buildMap(catalog, subscribers, { q, source, kind, live }), [catalog, subscribers, q, source, kind, live]);
+  const model = useMemo(() => buildMap(catalog, subscribers, { q, source, kind, live, system }), [catalog, subscribers, q, source, kind, live, system]);
   const view = params.get('mview') === 'list' ? 'list' : 'diagram';
   // Too narrow for three columns: the lists take over
   const narrow = width > 0 && width < MIN_DIAGRAM_WIDTH;
@@ -64,6 +65,10 @@ export default function MapTab({ copies = 1 }: { copies?: number }) {
         <label className="inline-flex items-center gap-2 text-xs text-text">
           <input type="checkbox" checked={live} onChange={e => set({ mlive: e.target.checked ? '1' : '0' })} className="accent-primary" />
           {t('eventsAdmin.mapLive')}
+        </label>
+        <label className="inline-flex items-center gap-2 text-xs text-text">
+          <input type="checkbox" checked={system} onChange={e => set({ msystem: e.target.checked ? '' : '0' })} className="accent-primary" />
+          {t('eventsAdmin.mapShowSystem')}
         </label>
         {!narrow && <button type="button" className={`${BUTTON} ml-auto`} aria-pressed={view === 'list'} onClick={() => set({ mview: view === 'list' ? '' : 'list' })}>{view === 'list' ? t('eventsAdmin.mapShowDiagram') : t('eventsAdmin.mapShowList')}</button>}
       </div>
