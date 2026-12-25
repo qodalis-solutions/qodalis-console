@@ -17,6 +17,25 @@ export interface CacheNamespaceStats {
   factoryMs: number;
 }
 
+/** One cache the server holds (events transport and cache contract, 24.1): `main`, `memory` (two-level mode) or `local`. */
+export interface CacheStoreInfo {
+  id: string;
+  kind: 'memory' | 'redis' | 'distributed' | string;
+  shared: boolean;
+  /** The store can list its keys; false: stats and clear only. */
+  lists: boolean;
+  entries: number;
+  bytes: number;
+  maxEntries?: number;
+  maxBytes?: number;
+  hits: number;
+  misses: number;
+  evictions: number;
+}
+
+/** The store a request names when the person chose none. */
+export const MAIN_STORE = 'main';
+
 export interface CacheStats {
   backend: string;
   shared: boolean;
@@ -28,9 +47,27 @@ export interface CacheStats {
   maxBytes?: number;
   defaultTtl: number;
   namespaces: CacheNamespaceStats[];
+  /** Every cache the server holds; absent on a server older than the store switch (one store, as before). */
+  stores?: CacheStoreInfo[];
 }
 
-export const getCacheStats = () => apiFetch<CacheStats>(`${CACHE}/stats`);
+/** `store` omitted: the server's default (`main`); a server without stores ignores it. */
+const storeQuery = (query: URLSearchParams, store?: string) => {
+  if (store) query.set('store', store);
+  return query;
+};
+
+export const getCacheStats = (store?: string) => apiFetch<CacheStats>(`${CACHE}/stats?${storeQuery(new URLSearchParams(), store)}`);
+
+/** The stats for the Server tab: null when the server has no cache API (404) or the person may not read it (403). */
+export async function getCacheStatsOptional(): Promise<CacheStats | null> {
+  try {
+    return await apiFetch<CacheStats>(`${CACHE}/stats`);
+  } catch (error) {
+    if (error instanceof ApiError && (error.status === 404 || error.status === 403)) return null;
+    throw error;
+  }
+}
 
 /** Whether this server has the cache API and the user may read it: a 404 (an older server) or 403 is "no". Other errors are not an answer. */
 export async function cacheAvailable(): Promise<boolean> {
@@ -49,13 +86,21 @@ export interface CacheKeyInfo {
   bytes?: number;
   expiresAt?: string | null;
   tags?: string[];
+  /** A per-token answer or a principal: it exists, its value is never shown. */
+  private?: boolean;
 }
 
-export function getCacheKeys({ namespace, q, page, size }: { namespace?: string; q?: string; page: number; size: number }): Promise<PagedAnswer<CacheKeyInfo>> {
-  const query = new URLSearchParams({ page: String(page), size: String(size) });
+export function getCacheKeys({ store, namespace, q, page, size }: { store?: string; namespace?: string; q?: string; page: number; size: number }): Promise<PagedAnswer<CacheKeyInfo>> {
+  const query = storeQuery(new URLSearchParams({ page: String(page), size: String(size) }), store);
   if (namespace) query.set('namespace', namespace);
   if (q?.trim()) query.set('q', q.trim());
   return apiFetch<PagedAnswer<CacheKeyInfo>>(`${CACHE}/keys?${query}`);
+}
+
+/** A private entry: that it exists and its size, never its value. */
+export interface CachePrivateEntry {
+  private: true;
+  size: number;
 }
 
 export interface CacheEntry {
@@ -68,8 +113,13 @@ export interface CacheEntry {
   truncated?: boolean;
 }
 
-export const getCacheEntry = (key: string) => apiFetch<CacheEntry>(`${CACHE}/entry?${new URLSearchParams({ key })}`);
+export const getCacheEntry = (key: string, store?: string) =>
+  apiFetch<CacheEntry | CachePrivateEntry>(`${CACHE}/entry?${storeQuery(new URLSearchParams({ key }), store)}`);
+
+export const isPrivateEntry = (entry: CacheEntry | CachePrivateEntry): entry is CachePrivateEntry => (entry as CachePrivateEntry).private === true;
 
 /** Exactly one of a key, a tag, a namespace or everything. */
 export type CacheClear = { key: string } | { tag: string } | { namespace: string } | { all: true };
-export const clearCache = (what: CacheClear) => apiFetch<{ deleted: number }>(`${CACHE}/clear`, { method: 'POST', body: JSON.stringify(what) });
+/** `store` omitted: the server's default (an older server has no stores and must not get the field). */
+export const clearCache = (what: CacheClear, store?: string) =>
+  apiFetch<{ deleted: number }>(`${CACHE}/clear`, { method: 'POST', body: JSON.stringify(store ? { ...what, store } : what) });

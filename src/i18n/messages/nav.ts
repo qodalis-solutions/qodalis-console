@@ -6,7 +6,7 @@ export default defineMessages({
     appName: 'Qodalis Console',
     overview: 'Overview', commands: 'Commands', plugins: 'Plugins',
     events: 'Events', config: 'Config', logs: 'Logs', terminal: 'Terminal',
-    cache: 'Cache',
+    system: 'System',
     signOut: 'Sign out', accountMenu: 'Account menu',
     openMenu: 'Open menu', closeMenu: 'Close menu',
     connecting: 'Connecting', connected: 'Connected', reconnecting: 'Reconnecting', disconnected: 'Disconnected',
@@ -19,7 +19,7 @@ export default defineMessages({
   es: {
     overview: 'Resumen', commands: 'Comandos', plugins: 'Plugins',
     events: 'Eventos', config: 'Configuración', logs: 'Registros', terminal: 'Terminal', signOut: 'Cerrar sesión', accountMenu: 'Menú de la cuenta',
-    cache: 'Caché',
+    system: 'Sistema',
     openMenu: 'Abrir menú', closeMenu: 'Cerrar menú',
     connecting: 'Conectando', connected: 'Conectado', reconnecting: 'Reconectando', disconnected: 'Desconectado',
     menu: 'Navegación',
@@ -31,7 +31,7 @@ export default defineMessages({
   fr: {
     overview: 'Aperçu', commands: 'Commandes', plugins: 'Plugins',
     events: 'Événements', config: 'Configuration', logs: 'Journaux', terminal: 'Terminal', signOut: 'Se déconnecter', accountMenu: 'Menu du compte',
-    cache: 'Cache',
+    system: 'Système',
     openMenu: 'Ouvrir le menu', closeMenu: 'Fermer le menu',
     connecting: 'Connexion en cours', connected: 'Connecté', reconnecting: 'Reconnexion', disconnected: 'Déconnecté',
     menu: 'Navigation',
@@ -43,7 +43,7 @@ export default defineMessages({
   de: {
     overview: 'Übersicht', commands: 'Befehle', plugins: 'Plugins',
     events: 'Ereignisse', config: 'Konfiguration', logs: 'Protokolle', terminal: 'Terminal', signOut: 'Abmelden', accountMenu: 'Kontomenü',
-    cache: 'Cache',
+    system: 'System',
     openMenu: 'Menü öffnen', closeMenu: 'Menü schließen',
     connecting: 'Verbindung wird aufgebaut', connected: 'Verbunden', reconnecting: 'Verbindung wird wiederhergestellt', disconnected: 'Getrennt',
     menu: 'Navigation',
@@ -55,7 +55,7 @@ export default defineMessages({
   pt: {
     overview: 'Visão geral', commands: 'Comandos', plugins: 'Plugins',
     events: 'Eventos', config: 'Configuração', logs: 'Logs', terminal: 'Terminal', signOut: 'Sair', accountMenu: 'Menu da conta',
-    cache: 'Cache',
+    system: 'Sistema',
     openMenu: 'Abrir menu', closeMenu: 'Fechar menu',
     connecting: 'A ligar', connected: 'Conectado', reconnecting: 'Reconectando', disconnected: 'Desconectado',
     menu: 'Navegação',
@@ -67,7 +67,7 @@ export default defineMessages({
   it: {
     overview: 'Panoramica', commands: 'Comandi', plugins: 'Plugin',
     events: 'Eventi', config: 'Configurazione', logs: 'Log', terminal: 'Terminale', signOut: 'Esci', accountMenu: 'Menu account',
-    cache: 'Cache',
+    system: 'Sistema',
     openMenu: 'Apri menu', closeMenu: 'Chiudi menu',
     connecting: 'Connessione in corso', connected: 'Connesso', reconnecting: 'Riconnessione', disconnected: 'Disconnesso',
     menu: 'Navigazione',
@@ -79,7 +79,7 @@ export default defineMessages({
   ja: {
     overview: '概要', commands: 'コマンド', plugins: 'プラグイン',
     events: 'イベント', config: '設定', logs: 'ログ', terminal: 'ターミナル', signOut: 'サインアウト', accountMenu: 'アカウントメニュー',
-    cache: 'キャッシュ',
+    system: 'システム',
     openMenu: 'メニューを開く', closeMenu: 'メニューを閉じる',
     connecting: '接続中', connected: '接続済み', reconnecting: '再接続中', disconnected: '切断',
     menu: 'ナビゲーション',
@@ -91,7 +91,7 @@ export default defineMessages({
   ko: {
     overview: '개요', commands: '명령', plugins: '플러그인',
     events: '이벤트', config: '설정', logs: '로그', terminal: '터미널', signOut: '로그아웃', accountMenu: '계정 메뉴',
-    cache: '캐시',
+    system: '시스템',
     openMenu: '메뉴 열기', closeMenu: '메뉴 닫기',
     connecting: '연결 중', connected: '연결됨', reconnecting: '다시 연결 중', disconnected: '연결 끊김',
     menu: '탐색',
@@ -103,7 +103,7 @@ export default defineMessages({
   zh: {
     overview: '概览', commands: '命令', plugins: '插件',
     events: '事件', config: '配置', logs: '日志', terminal: '终端', signOut: '退出登录', accountMenu: '账户菜单',
-    cache: '缓存',
+    system: '系统',
     openMenu: '打开菜单', closeMenu: '关闭菜单',
     connecting: '正在连接', connected: '已连接', reconnecting: '正在重新连接', disconnected: '已断开',
     menu: '导航',
@@ -115,7 +115,7 @@ export default defineMessages({
   ru: {
     overview: 'Обзор', commands: 'Команды', plugins: 'Плагины',
     events: 'События', config: 'Настройки', logs: 'Журналы', terminal: 'Терминал', signOut: 'Выйти', accountMenu: 'Меню учётной записи',
-    cache: 'Кэш',
+    system: 'Система',
     openMenu: 'Открыть меню', closeMenu: 'Закрыть меню',
     connecting: 'Подключение', connected: 'Подключено', reconnecting: 'Переподключение', disconnected: 'Отключено',
     menu: 'Навигация',
@@ -127,7 +127,7 @@ export default defineMessages({
   ro: {
     overview: 'Prezentare generală', commands: 'Comenzi', plugins: 'Pluginuri',
     events: 'Evenimente', config: 'Configurare', logs: 'Jurnale', terminal: 'Terminal',
-    cache: 'Cache',
+    system: 'Sistem',
     signOut: 'Deconectare', accountMenu: 'Meniul contului',
     openMenu: 'Deschide meniul', closeMenu: 'Închide meniul',
     connecting: 'Se conectează', connected: 'Conectat', reconnecting: 'Se reconectează', disconnected: 'Deconectat',

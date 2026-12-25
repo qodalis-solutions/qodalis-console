@@ -1,3 +1,4 @@
+import { Link } from 'react-router';
 import { usePolled } from './usePolled';
 import { getServiceHealth } from '../../api/status';
 import { useI18n } from '../../i18n';
@@ -43,8 +44,9 @@ export function ServicesCard() {
   return (
     <ErrorBoundary label={t('overview.outsideServices')}>
       <section className="bg-surface border border-border rounded-xl overflow-hidden" data-testid="services-card">
-        <div className="px-4 py-3 border-b border-border">
+        <div className="px-4 py-3 border-b border-border flex items-center justify-between gap-3">
           <h3 className="text-sm font-medium text-heading">{t('overview.outsideServices')}</h3>
+          <Link to="/system/health" className="text-xs text-primary hover:underline">{t('system.allHealth')}</Link>
         </div>
         <ul className="divide-y divide-border">
           {services.map(service => {

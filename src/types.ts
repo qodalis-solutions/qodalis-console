@@ -39,6 +39,10 @@ export interface ServerStatusResponse {
   enabledFeatures?: string[];     // e.g. ["jobs", "filesystem"]
   /** The hosted app (servers since 1.0.0-beta.49); absent on older servers. */
   app?: AppInfo | null;
+  /** This copy of the server (servers that run several copies); absent on older ones. */
+  instanceId?: string | null;
+  /** The deployment the copy belongs to, when the host sets one. */
+  deploymentId?: string | null;
 }
 
 /** `app` of GET /api/v1/qcli/status. */
@@ -63,6 +67,8 @@ export interface ServiceHealth {
   failuresInRow?: number;
   checks24h?: number;
   failures24h?: number;
+  /** The time the state began, when the server sends it. */
+  since?: string | null;
 }
 
 /** One item of GET /api/v1/qcli/attention. */
