@@ -58,7 +58,7 @@ export default function Palette({ catalog, triggerType, readOnly, onAdd, onChang
                     title={reason}
                     onClick={() => (trigger ? onChangeTrigger(entry.type) : onAdd(entry.type))}
                     className={`w-full flex items-center gap-2 rounded-lg border px-2.5 py-1.5 text-left text-xs transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/50 ${
-                      current ? 'border-primary/60 bg-primary/10 text-heading' : 'border-border/75 bg-control enabled:hover:bg-control-hover text-text'
+                      current ? 'border-primary/60 bg-primary/10 text-heading' : 'border-border bg-control enabled:hover:bg-control-hover text-text'
                     } ${unavailable ? 'opacity-50 cursor-not-allowed' : readOnly ? 'cursor-not-allowed opacity-70' : ''}`}
                   >
                     <span aria-hidden className="w-4 text-center">{entry.icon ?? '◇'}</span>

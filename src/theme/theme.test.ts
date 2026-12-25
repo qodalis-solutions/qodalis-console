@@ -125,6 +125,10 @@ describe('components', () => {
     'kit/src/components/select/Listbox.tsx': { utilities: ['bg-black/40'] },
     // Email HTML is written for a white page, whatever the scheme
     'modules/messaging/src/HtmlFrame.tsx': { utilities: ['bg-white'] },
+    // A flow's id in test data is text, not a color
+    'modules/flows/src/test/fixtures.ts': { utilities: ['from-file'] },
+    // The spinner's top edge in the primary color: a side utility of a token
+    'modules/jobs/src/definitions/TestRunDialog.tsx': { utilities: ['border-t-primary'] },
   };
 
   it('use only theme tokens for colors', () => {

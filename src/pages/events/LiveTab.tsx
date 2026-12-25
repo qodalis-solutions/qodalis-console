@@ -126,7 +126,7 @@ export default function LiveTab() {
           <button type="button" onClick={() => setPicking(p => !p)} aria-expanded={picking} className="ml-auto px-2 py-1 text-xs rounded bg-control hover:bg-control-hover text-text">{t('eventsAdmin.livePick')}</button>
         </div>
         {picking && (
-          <div className="max-h-64 overflow-auto space-y-2 border-t border-border/60 pt-2">
+          <div className="max-h-64 overflow-auto space-y-2 border-t border-border pt-2">
             {catalog.loading && !catalog.data ? null : !catalog.data ? (
               <ErrorState title={t('eventsAdmin.catalogFailed')} error={catalog.error} onRetry={catalog.refetch} compact />
             ) : groups.map(([source, items]) => (

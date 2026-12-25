@@ -101,7 +101,7 @@ export function TraceBlock({ trace }: { trace: StepTrace }) {
   const { t, formatDate } = useI18n();
   const show = (v: unknown) => (typeof v === 'string' ? v : JSON.stringify(v));
   return (
-    <section aria-label={t('flows.trace.title')} className="space-y-2 rounded-lg border border-border/60 bg-surface-alt/30 p-2 text-xs">
+    <section aria-label={t('flows.trace.title')} className="space-y-2 rounded-lg border border-border bg-surface p-2 text-xs">
       <h5 className="font-semibold text-heading">{t('flows.trace.title')}</h5>
       {trace.mocked && <p className="text-warning">{t('flows.trace.mocked')}</p>}
       {trace.evaluations && trace.evaluations.length > 0 && (
@@ -200,7 +200,7 @@ function StepRow({ row, name, selected, open, onToggle, onSelect }: { row: FlowR
         <button type="button" aria-expanded={open} aria-label={`${open ? t('flows.step.hide') : t('flows.step.show')}: ${name} #${row.seq}`} onClick={onToggle} className={BUTTON}>{open ? t('flows.step.hide') : t('flows.step.show')}</button>
       </div>
       {open && (
-        <div className="space-y-2 border-t border-border/60 p-3">
+        <div className="space-y-2 border-t border-border p-3">
           {row.error && <ErrorBlock error={row.error} />}
           <Value label={t('flows.step.input')} value={row.input} />
           <Value label={t('flows.step.output')} value={row.output} />

@@ -78,8 +78,8 @@ export const bandAt = (bands: Band[], x: number): Band | undefined => bands.find
 export default function LaneBand({ data }: NodeProps) {
   const { lane, width, height } = data as { lane: string; width: number; height: number };
   return (
-    <div data-testid={`lane-${lane}`} aria-label={lane} className="pointer-events-none rounded-xl border border-border/75 bg-control/30" style={{ width, height }}>
-      <div className="flex items-center rounded-t-xl border-b border-border/60 bg-control/60 px-3 text-[11px] font-semibold uppercase tracking-wide text-muted truncate" style={{ height: HEADER }}>{lane}</div>
+    <div data-testid={`lane-${lane}`} aria-label={lane} className="pointer-events-none rounded-xl border border-border bg-surface" style={{ width, height }}>
+      <div className="flex items-center rounded-t-xl border-b border-border bg-control px-3 text-[11px] font-semibold uppercase tracking-wide text-muted truncate" style={{ height: HEADER }}>{lane}</div>
     </div>
   );
 }

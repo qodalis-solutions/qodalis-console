@@ -254,7 +254,7 @@ function Editor({ detail, kinds, schema, flows, onReload }: EditorProps) {
         actions={
           <div className="flex flex-wrap items-center gap-2">
             <button type="button" className={BUTTON} onClick={() => void leave(isNew ? '/' : `/${encodeURIComponent(detail.id)}`)}>{t('definitions.back')}</button>
-            <div role="group" aria-label={t('definitions.view')} className="inline-flex rounded-lg border border-border/75 overflow-hidden">
+            <div role="group" aria-label={t('definitions.view')} className="inline-flex rounded-lg border border-border overflow-hidden">
               {(['form', 'code'] as const).map(v => (
                 <button key={v} type="button" aria-pressed={view === v} onClick={() => setView(v)} className={`px-3 py-1.5 text-xs ${view === v ? 'bg-primary text-on-primary' : 'bg-control text-text hover:bg-control-hover'}`}>{t(`definitions.view.${v}`)}</button>
               ))}
