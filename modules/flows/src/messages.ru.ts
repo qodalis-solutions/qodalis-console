@@ -156,6 +156,7 @@ const ru = {
   'builder.redo': 'Повторить',
   'builder.save': 'Сохранить',
   'builder.save.invalid': 'Исправьте настройки: {nodes}',
+  'builder.save.limits': 'Исправьте лимиты в настройках потока',
   'builder.saved': 'Сохранено',
   'builder.saving': 'Сохранение…',
   'builder.section.fails': 'При сбое',

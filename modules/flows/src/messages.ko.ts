@@ -147,6 +147,7 @@ const ko = {
   'builder.redo': '다시 실행',
   'builder.save': '저장',
   'builder.save.invalid': '다음 설정을 고치세요: {nodes}',
+  'builder.save.limits': '플로 설정의 한도를 고치세요',
   'builder.saved': '저장했습니다',
   'builder.saving': '저장 중…',
   'builder.section.fails': '실패하면',

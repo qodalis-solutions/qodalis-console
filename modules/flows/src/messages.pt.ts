@@ -150,6 +150,7 @@ const pt = {
   'builder.redo': 'Refazer',
   'builder.save': 'Guardar',
   'builder.save.invalid': 'Corrija as definições de: {nodes}',
+  'builder.save.limits': 'Corrija os limites nas definições do fluxo',
   'builder.saved': 'Guardado',
   'builder.saving': 'A guardar…',
   'builder.section.fails': 'Quando falha',

@@ -811,6 +811,20 @@ describe('save', () => {
     expect(calls(s, 'PUT')[1].body).toMatchObject({ expectedRevision: 7 });
   });
 
+  it('Save and Publish stay off while the flow’s limits are out of range', async () => {
+    await open();
+    await loaded();
+    // nothing selected shows the flow's own settings
+    const limit = await screen.findByLabelText(/Runs at the same time/);
+    type(limit, '7');
+    expect(button('Save').disabled).toBe(false);
+    type(limit, '500');
+    expect(button('Save').disabled).toBe(true);
+    expect(button('Publish').disabled).toBe(true);
+    type(limit, '5');
+    expect(button('Save').disabled).toBe(false);
+  });
+
   it('Overwrite sends the draft again with the server’s revision', async () => {
     let first = true;
     const s = await open('/id-big-orders/edit', {

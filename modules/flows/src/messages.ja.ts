@@ -147,6 +147,7 @@ const ja = {
   'builder.redo': 'やり直す',
   'builder.save': '保存',
   'builder.save.invalid': '次の設定を修正してください: {nodes}',
+  'builder.save.limits': 'フローの設定にある上限を修正してください',
   'builder.saved': '保存しました',
   'builder.saving': '保存中…',
   'builder.section.fails': '失敗したとき',

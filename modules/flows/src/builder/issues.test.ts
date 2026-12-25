@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 import type { FlowDefinition } from '../types';
 import { CATALOG, GONE_STEP } from '../test/catalog';
 import { addNode, emptyDefinition, updateConfig, updatePolicy } from './definition';
-import { hasErrors, invalidNodes, issuesByNode, localIssues, mergeIssues, unavailableNodes } from './issues';
+import { hasErrors, invalidLimits, invalidNodes, issuesByNode, localIssues, mergeIssues, unavailableNodes } from './issues';
 
 const C = [...CATALOG, GONE_STEP];
 const at = { x: 0, y: 0 };
@@ -76,5 +76,18 @@ describe('mergeIssues and issuesByNode', () => {
     expect(hasErrors([server[2]])).toBe(false);
     expect(hasErrors(server)).toBe(true);
     expect(hasErrors([])).toBe(false);
+  });
+});
+
+describe('invalidLimits', () => {
+  it('is false without limits and for limits in range', () => {
+    expect(invalidLimits(emptyDefinition())).toBe(false);
+    expect(invalidLimits({ ...emptyDefinition(), limits: { maxConcurrentRuns: 100, maxQueued: 1, overlap: 'skip' } })).toBe(false);
+  });
+
+  it('is true for a limit out of range', () => {
+    expect(invalidLimits({ ...emptyDefinition(), limits: { maxConcurrentRuns: 0 } })).toBe(true);
+    expect(invalidLimits({ ...emptyDefinition(), limits: { maxConcurrentRuns: 500 } })).toBe(true);
+    expect(invalidLimits({ ...emptyDefinition(), limits: { maxQueued: 100001 } })).toBe(true);
   });
 });

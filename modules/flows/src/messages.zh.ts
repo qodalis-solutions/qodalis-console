@@ -147,6 +147,7 @@ const zh = {
   'builder.redo': '重做',
   'builder.save': '保存',
   'builder.save.invalid': '请修正以下步骤的设置：{nodes}',
+  'builder.save.limits': '请修正流程设置中的限制',
   'builder.saved': '已保存',
   'builder.saving': '正在保存…',
   'builder.section.fails': '失败时',
