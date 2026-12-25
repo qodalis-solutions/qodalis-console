@@ -1,9 +1,19 @@
-import { useMemo, useState } from 'react';
+import { useMemo, useState, type KeyboardEvent } from 'react';
 import { useKitLocale, useKitText } from '../../i18n/text';
 import { ChartTooltip } from '../charts/chartParts';
 import { spreadTicks, useElementWidth } from '../charts/chartUtils';
 import { axisDomain, categoryLabel, chartValue, extent, seriesColor, tickValue, type Domain } from './chartModel';
 import type { ReportChartData, ReportChartOptions, ReportChartSeries } from './types';
+
+/** What the reader clicked or activated: a bar, a slice, a point or line of a series, or a legend entry's select button. */
+export interface ChartHit {
+  /** The series' `key`; absent for a donut slice. */
+  seriesKey?: string;
+  /** The category (x value) of the mark; for a whole series (its line or legend entry) the last one with a value. */
+  category: string | number;
+  /** The index of `category` in `data.categories`. */
+  index: number;
+}
 
 interface Props {
   data: ReportChartData;
@@ -14,7 +24,21 @@ interface Props {
   initialView?: 'chart' | 'table';
   /** The run's time zone (IANA): date categories are labelled in it. */
   timeZone?: string;
+  /**
+   * The color of a series (its `key`), or of a donut slice (the category as text), with its index; `undefined` keeps the
+   * default palette color. Used for the marks, the legend and the tooltip.
+   */
+  colorOf?: (key: string, index: number) => string | undefined;
+  /**
+   * Makes the marks selectable: click, or Enter / Space on a focused mark (bar, donut slice, point or line / area of a
+   * series). The marks get a pointer cursor and become keyboard reachable only when this is set. The legend keeps its
+   * show / hide toggle (its entry button); next to each entry a small select button calls this with the series (its last
+   * value) or the slice.
+   */
+  onSelect?: (hit: ChartHit) => void;
 }
+
+type ColorFor = (key: string, index: number, label: string) => string;
 
 const AXIS_LEFT = 52;
 const AXIS_RIGHT = 52;
@@ -24,12 +48,30 @@ const CATEGORY_WIDTH = 104;
 
 const isNumber = (v: number | null | undefined): v is number => typeof v === 'number' && Number.isFinite(v);
 
+/** The index of the last number of a series (0 when it has none). */
+const lastIndex = (values: (number | null)[]): number => {
+  for (let i = values.length - 1; i >= 0; i--) if (isNumber(values[i])) return i;
+  return 0;
+};
+
+/** Props of a selectable mark: pointer cursor, keyboard reachable, Enter / Space select. */
+const selectable = (label: string, select: () => void, focusable = true) => ({
+  role: 'button' as const,
+  tabIndex: focusable ? 0 : -1,
+  'aria-label': label,
+  onClick: select,
+  onKeyDown: (e: KeyboardEvent<SVGElement>) => {
+    if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); select(); }
+  },
+});
+const SELECTABLE_CLASS = 'cursor-pointer outline-none focus-visible:stroke-[var(--qcli-primary)] focus-visible:[stroke-width:2px]';
+
 /**
  * A report chart block drawn from the server's `ReportChartData` (line, area, bar grouped / stacked / horizontal, donut,
  * scatter, combo with a right axis): a tooltip per category, a legend whose entries show and hide a series, and a Table
  * view of the same numbers. Colors come from the theme tokens, so light and dark both work.
  */
-export default function Chart({ data, options = {}, height = 260, ariaLabel, initialView = 'chart', timeZone = 'UTC' }: Props) {
+export default function Chart({ data, options = {}, height = 260, ariaLabel, initialView = 'chart', timeZone = 'UTC', colorOf, onSelect }: Props) {
   const { t } = useKitText();
   const locale = useKitLocale();
   const [view, setView] = useState<'chart' | 'table'>(initialView);
@@ -43,9 +85,13 @@ export default function Chart({ data, options = {}, height = 260, ariaLabel, ini
     return next;
   });
 
+  const colorFor: ColorFor = (key, index, label) => colorOf?.(key, index) ?? seriesColor(index, label);
   const legend = donut
-    ? data.categories.map((c, i) => ({ key: String(i), label: categoryLabel(c, data.xType, data.categories, locale, timeZone), color: seriesColor(i, String(c)) }))
-    : data.series.map((s, i) => ({ key: s.key, label: s.label, color: seriesColor(i, s.label) }));
+    ? data.categories.map((c, i) => ({ key: String(i), label: categoryLabel(c, data.xType, data.categories, locale, timeZone), color: colorFor(String(c), i, String(c)), hit: { category: c, index: i } as ChartHit }))
+    : data.series.map((s, i) => {
+        const last = lastIndex(s.values);
+        return { key: s.key, label: s.label, color: colorFor(s.key, i, s.label), hit: { seriesKey: s.key, category: data.categories[last] ?? last, index: last } as ChartHit };
+      });
 
   return (
     <div className="space-y-2">
@@ -55,7 +101,7 @@ export default function Chart({ data, options = {}, height = 260, ariaLabel, ini
             {legend.map(item => {
               const off = hidden.has(item.key);
               return (
-                <li key={item.key}>
+                <li key={item.key} className={onSelect ? 'flex items-center' : undefined}>
                   <button
                     type="button"
                     aria-pressed={!off}
@@ -66,6 +112,16 @@ export default function Chart({ data, options = {}, height = 260, ariaLabel, ini
                     <span className="inline-block w-2.5 h-2.5 rounded-sm" style={{ background: item.color }} aria-hidden />
                     <span>{item.label}</span>
                   </button>
+                  {onSelect && (
+                    <button
+                      type="button"
+                      aria-label={t('reportSelectSeries', { name: item.label })}
+                      onClick={() => onSelect(item.hit)}
+                      className="rounded p-0.5 text-subtle hover:text-text cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary"
+                    >
+                      <svg width="10" height="10" viewBox="0 0 10 10" fill="none" stroke="currentColor" strokeWidth="1.5" aria-hidden><path d="M3 1h6v6M9 1 1 9" /></svg>
+                    </button>
+                  )}
                 </li>
               );
             })}
@@ -92,9 +148,9 @@ export default function Chart({ data, options = {}, height = 260, ariaLabel, ini
       ) : view === 'table' ? (
         <DataView data={data} options={options} locale={locale} timeZone={timeZone} />
       ) : donut ? (
-        <Donut data={data} options={options} hidden={hidden} height={height} ariaLabel={ariaLabel} locale={locale} timeZone={timeZone} />
+        <Donut data={data} options={options} hidden={hidden} height={height} ariaLabel={ariaLabel} locale={locale} timeZone={timeZone} colorFor={colorFor} onSelect={onSelect} />
       ) : (
-        <Cartesian data={data} options={options} hidden={hidden} height={height} ariaLabel={ariaLabel} locale={locale} timeZone={timeZone} />
+        <Cartesian data={data} options={options} hidden={hidden} height={height} ariaLabel={ariaLabel} locale={locale} timeZone={timeZone} colorFor={colorFor} onSelect={onSelect} />
       )}
     </div>
   );
@@ -139,7 +195,7 @@ function DataView({ data, options, locale, timeZone }: { data: ReportChartData; 
   );
 }
 
-function Donut({ data, options, hidden, height, ariaLabel, locale, timeZone }: { data: ReportChartData; options: ReportChartOptions; hidden: ReadonlySet<string>; height: number; ariaLabel: string; locale: string; timeZone: string }) {
+function Donut({ data, options, hidden, height, ariaLabel, locale, timeZone, colorFor, onSelect }: { data: ReportChartData; options: ReportChartOptions; hidden: ReadonlySet<string>; height: number; ariaLabel: string; locale: string; timeZone: string; colorFor: ColorFor; onSelect?: (hit: ChartHit) => void }) {
   const { formatNumber } = useKitText();
   const [ref, width] = useElementWidth<HTMLDivElement>();
   const [active, setActive] = useState<number | null>(null);
@@ -156,6 +212,7 @@ function Donut({ data, options, hidden, height, ariaLabel, locale, timeZone }: {
     start: total > 0 ? shown.slice(0, i).reduce((a, b) => a + b, 0) / total : 0,
   }));
   const label = (i: number) => categoryLabel(data.categories[i], data.xType, data.categories, locale, timeZone);
+  const sliceLabel = (i: number, fraction: number) => `${label(i)}: ${chartValue(values[i], 'left', options, locale)} (${formatNumber(Math.round(fraction * 1000) / 10)}%)`;
   return (
     <div ref={ref} className="relative select-none flex justify-center" onPointerLeave={() => setActive(null)}>
       {width > 0 && (
@@ -166,17 +223,15 @@ function Donut({ data, options, hidden, height, ariaLabel, locale, timeZone }: {
                 key={s.i}
                 data-slice={s.i}
                 cx={size / 2} cy={size / 2} r={radius} fill="none"
-                stroke={seriesColor(s.i, String(data.categories[s.i]))}
+                stroke={colorFor(String(data.categories[s.i]), s.i, String(data.categories[s.i]))}
                 strokeWidth={active === s.i ? stroke + 4 : stroke}
                 strokeDasharray={`${Math.max(0, s.fraction * circumference - (slices.filter(x => x.fraction > 0).length > 1 ? 1.5 : 0))} ${circumference}`}
                 strokeDashoffset={-s.start * circumference}
-                tabIndex={0}
-                role="img"
-                aria-label={`${label(s.i)}: ${chartValue(values[s.i], 'left', options, locale)} (${formatNumber(Math.round(s.fraction * 1000) / 10)}%)`}
+                {...(onSelect ? selectable(sliceLabel(s.i, s.fraction), () => onSelect({ category: data.categories[s.i], index: s.i })) : { tabIndex: 0, role: 'img', 'aria-label': sliceLabel(s.i, s.fraction) })}
                 onPointerEnter={() => setActive(s.i)}
                 onFocus={() => setActive(s.i)}
                 onBlur={() => setActive(null)}
-                className="outline-none focus-visible:stroke-[var(--qcli-heading)]"
+                className={`outline-none focus-visible:stroke-[var(--qcli-heading)]${onSelect ? ' cursor-pointer' : ''}`}
               />
             ))}
           </g>
@@ -188,14 +243,14 @@ function Donut({ data, options, hidden, height, ariaLabel, locale, timeZone }: {
       {active !== null && (
         <ChartTooltip
           x={width / 2} y={size / 2 - 8} width={width} title={label(active)}
-          rows={[{ label: `${formatNumber(Math.round((total > 0 ? shown[active] / total : 0) * 1000) / 10)}%`, value: chartValue(values[active], 'left', options, locale), color: seriesColor(active, String(data.categories[active])) }]}
+          rows={[{ label: `${formatNumber(Math.round((total > 0 ? shown[active] / total : 0) * 1000) / 10)}%`, value: chartValue(values[active], 'left', options, locale), color: colorFor(String(data.categories[active]), active, String(data.categories[active])) }]}
         />
       )}
     </div>
   );
 }
 
-function Cartesian({ data, options, hidden, height, ariaLabel, locale, timeZone }: { data: ReportChartData; options: ReportChartOptions; hidden: ReadonlySet<string>; height: number; ariaLabel: string; locale: string; timeZone: string }) {
+function Cartesian({ data, options, hidden, height, ariaLabel, locale, timeZone, colorFor, onSelect }: { data: ReportChartData; options: ReportChartOptions; hidden: ReadonlySet<string>; height: number; ariaLabel: string; locale: string; timeZone: string; colorFor: ColorFor; onSelect?: (hit: ChartHit) => void }) {
   const [ref, width] = useElementWidth<HTMLDivElement>();
   const [active, setActive] = useState<number | null>(null);
   const n = data.categories.length;
@@ -271,12 +326,68 @@ function Cartesian({ data, options, hidden, height, ariaLabel, locale, timeZone 
   const labelIndexes = new Set(spreadTicks(n, xLabelCount));
 
   const hit = (i: number) => `${categoryLabel(data.categories[i], data.xType, data.categories, locale, timeZone)}: ${visible.map(x => `${x.s.label} ${chartValue(x.s.values[i] ?? null, x.axis, options, locale)}`).join(', ')}`;
+  const catLabel = (i: number) => categoryLabel(data.categories[i], data.xType, data.categories, locale, timeZone);
+  const pick = (seriesKey: string, i: number) => onSelect?.({ seriesKey, category: data.categories[i], index: i });
+  /** The category nearest to the pointer, for a click on a whole line or area. */
+  const nearest = (e: { clientX: number; clientY: number; currentTarget: SVGElement }): number => {
+    const box = e.currentTarget.ownerSVGElement?.getBoundingClientRect();
+    const at = horizontal ? e.clientY - (box?.top ?? 0) : e.clientX - (box?.left ?? 0);
+    let best = 0;
+    let bestDistance = Infinity;
+    for (let i = 0; i < n; i++) {
+      const d = Math.abs(pos(i) - at);
+      if (d < bestDistance) { best = i; bestDistance = d; }
+    }
+    return best;
+  };
+  /** A whole series (its line or area): click picks the nearest category, Enter / Space the last value. */
+  const seriesMark = (x: { s: ReportChartSeries }, focusable: boolean) => {
+    const base = selectable(x.s.label, () => pick(x.s.key, lastIndex(x.s.values)), focusable);
+    return { ...base, onClick: (e: { clientX: number; clientY: number; currentTarget: SVGElement }) => pick(x.s.key, nearest(e)), className: SELECTABLE_CLASS, 'data-select-series': x.s.key };
+  };
+  const pointMark = (x: { s: ReportChartSeries }, i: number) => ({
+    ...selectable(`${x.s.label}: ${catLabel(i)}`, () => pick(x.s.key, i)),
+    className: SELECTABLE_CLASS,
+    'data-select-series': x.s.key,
+    'data-select-index': i,
+    onPointerEnter: () => setActive(i),
+    onFocus: () => setActive(i),
+    onBlur: () => setActive(null),
+  });
   const tooltipPos = (() => {
     if (active === null) return null;
     const ys = visible.flatMap(x => (isNumber(x.s.values[active]) ? [scale(x.axis, x.s.values[active] as number)] : []));
     if (horizontal) return { x: ys.length ? Math.max(...ys) : margin.left, y: pos(active) + 8 };
     return { x: pos(active), y: ys.length ? Math.min(...ys) : margin.top };
   })();
+
+  /* One hit area per category: pointer and keyboard (with onSelect the marks are the keyboard stops and sit above these) */
+  const hitRects = (
+    <>
+          {data.categories.map((_, i) => {
+            const center = pos(i);
+            const size = xRange ? Math.max(12, plotW / Math.max(1, n)) : slot;
+            return (
+              <rect
+                key={i}
+                data-category={i}
+                role="img"
+                aria-label={hit(i)}
+                tabIndex={onSelect ? -1 : 0}
+                x={horizontal ? margin.left : center - size / 2}
+                y={horizontal ? center - size / 2 : margin.top}
+                width={horizontal ? plotW : size}
+                height={horizontal ? size : plotH}
+                fill="transparent"
+                className="outline-none focus-visible:stroke-[var(--qcli-primary)]"
+                onPointerEnter={() => setActive(i)}
+                onFocus={() => setActive(i)}
+                onBlur={() => setActive(null)}
+              />
+            );
+          })}
+    </>
+  );
 
   return (
     <div ref={ref} className="relative select-none" onPointerLeave={() => setActive(null)}>
@@ -310,16 +421,18 @@ function Cartesian({ data, options, hidden, height, ariaLabel, locale, timeZone 
             )
           ))}
 
+          {onSelect && hitRects}
           {areaPaths.map(({ x, fill, line }) => (
             <g key={x.s.key}>
-              <path data-series={x.s.key} data-kind="area" d={fill} fill={seriesColor(x.index, x.s.label)} opacity={0.18} />
-              <path d={line} fill="none" stroke={seriesColor(x.index, x.s.label)} strokeWidth={2} strokeLinejoin="round" />
+              <path data-series={x.s.key} data-kind="area" d={fill} fill={colorFor(x.s.key, x.index, x.s.label)} opacity={0.18} />
+              <path d={line} fill="none" stroke={colorFor(x.s.key, x.index, x.s.label)} strokeWidth={2} strokeLinejoin="round" />
+              {onSelect && <path d={fill} fill="transparent" {...seriesMark(x, true)} />}
             </g>
           ))}
 
           {bars.map((x, b) => <g key={x.s.key}>{x.s.values.map((v, i) => {
             if (!isNumber(v)) return null;
-            const color = seriesColor(x.index, x.s.label);
+            const color = colorFor(x.s.key, x.index, x.s.label);
             // Stacked: offset by the bars below in the same direction
             let offset = 0;
             if (stacked) for (const other of bars.slice(0, b)) { const o = other.s.values[i]; if (isNumber(o) && (o >= 0) === (v >= 0)) offset += o; }
@@ -327,7 +440,7 @@ function Cartesian({ data, options, hidden, height, ariaLabel, locale, timeZone 
             const to = scale(x.axis, stacked ? offset + v : v);
             const lane = stacked ? 0 : b * barWidth - (barWidth * bars.length) / 2;
             const center = pos(i);
-            const common = { 'data-series': x.s.key, 'data-kind': 'bar', fill: color, rx: 2 } as const;
+            const common = { 'data-series': x.s.key, 'data-kind': 'bar', fill: color, rx: 2, ...(onSelect ? { ...pointMark(x, i), 'aria-label': `${x.s.label}: ${catLabel(i)}: ${chartValue(v, x.axis, options, locale)}` } : {}) } as const;
             return horizontal
               ? <rect key={i} {...common} x={Math.min(from, to)} width={Math.max(1, Math.abs(to - from))} y={center + lane - (stacked ? barWidth / 2 : 0)} height={Math.max(1, barWidth - (stacked ? 0 : 1))} />
               : <rect key={i} {...common} y={Math.min(from, to)} height={Math.max(1, Math.abs(to - from))} x={center + lane - (stacked ? barWidth / 2 : 0)} width={Math.max(1, barWidth - (stacked ? 0 : 1))} />;
@@ -335,13 +448,15 @@ function Cartesian({ data, options, hidden, height, ariaLabel, locale, timeZone 
 
           {visible.filter(x => x.kind === 'line').map(x => (
             <g key={x.s.key}>
-              <path data-series={x.s.key} data-kind="line" d={linePath(x.s.values, x.axis)} fill="none" stroke={seriesColor(x.index, x.s.label)} strokeWidth={2} strokeLinejoin="round" strokeLinecap="round" strokeDasharray={x.axis === 'right' ? '5 3' : undefined} />
-              {n <= 40 && x.s.values.map((v, i) => isNumber(v) && <circle key={i} cx={pos(i)} cy={scale(x.axis, v)} r={2.5} fill={seriesColor(x.index, x.s.label)} />)}
+              <path data-series={x.s.key} data-kind="line" d={linePath(x.s.values, x.axis)} fill="none" stroke={colorFor(x.s.key, x.index, x.s.label)} strokeWidth={2} strokeLinejoin="round" strokeLinecap="round" strokeDasharray={x.axis === 'right' ? '5 3' : undefined} />
+              {n <= 40 && x.s.values.map((v, i) => isNumber(v) && <circle key={i} cx={pos(i)} cy={scale(x.axis, v)} r={2.5} fill={colorFor(x.s.key, x.index, x.s.label)} />)}
+              {onSelect && <path d={linePath(x.s.values, x.axis)} fill="none" stroke="transparent" strokeWidth={14} pointerEvents="stroke" {...seriesMark(x, n > 40)} />}
+              {onSelect && n <= 40 && x.s.values.map((v, i) => isNumber(v) && <circle key={i} cx={pos(i)} cy={scale(x.axis, v)} r={7} fill="transparent" {...pointMark(x, i)} />)}
             </g>
           ))}
           {visible.filter(x => x.kind === 'scatter').map(x => (
             <g key={x.s.key} data-series={x.s.key} data-kind="scatter">
-              {x.s.values.map((v, i) => isNumber(v) && <circle key={i} cx={pos(i)} cy={scale(x.axis, v)} r={4} fill={seriesColor(x.index, x.s.label)} fillOpacity={0.75} />)}
+              {x.s.values.map((v, i) => isNumber(v) && <circle key={i} cx={pos(i)} cy={scale(x.axis, v)} r={4} fill={colorFor(x.s.key, x.index, x.s.label)} fillOpacity={0.75} {...(onSelect ? pointMark(x, i) : {})} />)}
             </g>
           ))}
 
@@ -350,29 +465,7 @@ function Cartesian({ data, options, hidden, height, ariaLabel, locale, timeZone 
             ? <line x1={margin.left} x2={margin.left + plotW} y1={pos(active)} y2={pos(active)} stroke="var(--qcli-subtle)" strokeDasharray="3 3" />
             : <line x1={pos(active)} x2={pos(active)} y1={margin.top} y2={margin.top + plotH} stroke="var(--qcli-subtle)" strokeDasharray="3 3" />)}
 
-          {/* One hit area per category: pointer and keyboard */}
-          {data.categories.map((_, i) => {
-            const center = pos(i);
-            const size = xRange ? Math.max(12, plotW / Math.max(1, n)) : slot;
-            return (
-              <rect
-                key={i}
-                data-category={i}
-                role="img"
-                aria-label={hit(i)}
-                tabIndex={0}
-                x={horizontal ? margin.left : center - size / 2}
-                y={horizontal ? center - size / 2 : margin.top}
-                width={horizontal ? plotW : size}
-                height={horizontal ? size : plotH}
-                fill="transparent"
-                className="outline-none focus-visible:stroke-[var(--qcli-primary)]"
-                onPointerEnter={() => setActive(i)}
-                onFocus={() => setActive(i)}
-                onBlur={() => setActive(null)}
-              />
-            );
-          })}
+          {!onSelect && hitRects}
         </svg>
       )}
       {active !== null && tooltipPos && (
@@ -381,7 +474,7 @@ function Cartesian({ data, options, hidden, height, ariaLabel, locale, timeZone 
           y={tooltipPos.y}
           width={width}
           title={categoryLabel(data.categories[active], data.xType, data.categories, locale, timeZone)}
-          rows={visible.map(x => ({ label: x.s.label, value: chartValue(x.s.values[active] ?? null, x.axis, options, locale), color: seriesColor(x.index, x.s.label) }))}
+          rows={visible.map(x => ({ label: x.s.label, value: chartValue(x.s.values[active] ?? null, x.axis, options, locale), color: colorFor(x.s.key, x.index, x.s.label) }))}
         />
       )}
     </div>
