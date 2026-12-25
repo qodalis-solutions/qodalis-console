@@ -6,6 +6,7 @@ import {
   RECONNECT_MAX_MS,
   STABLE_CONNECTION_MS,
   WebSocketProvider,
+  V2_OPEN_TIMEOUT_MS,
   matchesPattern,
   reconnectDelay,
   useWebSocket,
@@ -283,6 +284,18 @@ describe('an older server (no v2 upgrade)', () => {
     expect(seen).toHaveLength(1);
     expect(seen[0]).toMatchObject({ type: 'job:started', time: '2026-12-25T10:00:00Z', data: { jobId: 'a' } });
     expect(other).toEqual([]);
+  });
+});
+
+describe('a server that leaves the v2 upgrade hanging', () => {
+  it('is taken for an older one after the timeout, and spoken to in v1', async () => {
+    render(<WebSocketProvider><Probe /></WebSocketProvider>);
+    await flush();
+    expect(last().url).toContain('/ws/v2/');
+    await advance(V2_OPEN_TIMEOUT_MS + 10); // never opened, never closed
+    expect(last().url).toContain('/ws/v1/qcli/events');
+    await act(async () => { last().open(); });
+    expect(ctx.protocol).toBe(1);
   });
 });
 
