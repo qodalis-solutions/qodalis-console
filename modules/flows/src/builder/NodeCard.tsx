@@ -16,6 +16,8 @@ export interface CardData extends Record<string, unknown> {
   /** A run's step status on this node (a read-only view of a run), and whether the node did not run. */
   status?: string;
   dimmed?: boolean;
+  /** Debugging (spec 23.5): the marker that sets or clears a breakpoint before this step, and the step the run stands before. */
+  debug?: { breakpoint: boolean; paused: boolean; toggle: (id: string) => void; label: string };
   texts: { unavailable: string; issues: (count: number) => string; target: string; status?: (status: string) => string };
 }
 
@@ -33,7 +35,7 @@ const portLabel = (port: string) => (port.startsWith('case:') ? port.slice(5) : 
 
 /** A step on the canvas: icon, name (or id), type, a one-line summary, an issue mark, one handle per port. */
 export default function NodeCard({ data, selected }: NodeProps) {
-  const { node, entry, ports, summary, issues, unavailable, texts, status, dimmed } = data as CardData;
+  const { node, entry, ports, summary, issues, unavailable, texts, status, dimmed, debug } = data as CardData;
   const trigger = node.id === 'trigger' || entry?.group === 'trigger';
   const errors = issues.filter(i => i.severity === 'error').length;
   const width = cardWidth(ports.length);
@@ -43,9 +45,20 @@ export default function NodeCard({ data, selected }: NodeProps) {
     <div
       data-testid={`node-${node.id}`}
       style={{ width, height: NODE_HEIGHT }}
-      className={`flex flex-col overflow-visible rounded-xl border bg-popover text-text shadow-sm ${selected ? 'border-primary ring-2 ring-primary/40' : status ? STATUS_STYLE[status] ?? 'border-border' : errors > 0 ? 'border-error/70' : 'border-border'} ${unavailable ? 'opacity-60 border-dashed' : ''} ${dimmed ? 'opacity-40' : ''}`}
+      className={`flex flex-col overflow-visible rounded-xl border bg-popover text-text shadow-sm ${selected ? 'border-primary ring-2 ring-primary/40' : status ? STATUS_STYLE[status] ?? 'border-border' : errors > 0 ? 'border-error/70' : 'border-border'} ${unavailable ? 'opacity-60 border-dashed' : ''} ${dimmed ? 'opacity-40' : ''} ${debug?.paused ? 'ring-4 ring-warning/60' : ''}`}
       data-status={status}
+      data-paused={debug?.paused ? 'true' : undefined}
     >
+      {debug && !trigger && (
+        <button
+          type="button"
+          aria-label={debug.label}
+          aria-pressed={debug.breakpoint}
+          title={debug.label}
+          onClick={e => { e.stopPropagation(); debug.toggle(node.id); }}
+          className={`nodrag absolute -left-2 -top-2 z-10 h-4 w-4 rounded-full border ${debug.breakpoint ? 'bg-error border-error' : 'bg-surface border-border hover:border-error'}`}
+        />
+      )}
       {!trigger && <Handle type="target" position={Position.Top} id="in" aria-label={texts.target} />}
       <div className="px-3 pt-2 pb-1.5 space-y-0.5">
         <div className="flex items-center gap-2 min-w-0">

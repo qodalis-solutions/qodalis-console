@@ -35,7 +35,7 @@ export function errorLabel(code: string, t: Translate): string {
   return KNOWN_ERRORS.has(code) ? t(`flows.error.${code}` as Parameters<Translate>[0]) : code;
 }
 
-function ErrorBlock({ error }: { error: RunError }) {
+export function ErrorBlock({ error }: { error: RunError }) {
   const { t } = useI18n();
   return (
     <div role="alert" className="rounded-lg border border-error/40 bg-error/10 px-3 py-2 text-xs space-y-0.5">
@@ -97,7 +97,7 @@ function WaitingLine({ waiting, can, nodeName }: { waiting: WaitingFor; can: Abi
 }
 
 /** What a debug run recorded for a step: the evaluations as "text → value", the variables, the decision and the engine's events. */
-function TraceBlock({ trace }: { trace: StepTrace }) {
+export function TraceBlock({ trace }: { trace: StepTrace }) {
   const { t, formatDate } = useI18n();
   const show = (v: unknown) => (typeof v === 'string' ? v : JSON.stringify(v));
   return (
@@ -168,7 +168,7 @@ function RunAgainDialog({ run, can, onClose, onStarted }: { run: FlowRunDetail; 
   );
 }
 
-function Value({ label, value }: { label: string; value: unknown }) {
+export function Value({ label, value }: { label: string; value: unknown }) {
   const { t } = useI18n();
   if (value === undefined) return null;
   const shown = shownValue(value);
