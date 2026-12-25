@@ -310,6 +310,8 @@ export function flowsServer(options: Options = {}) {
       if (flowFilter) list = list.filter(r => r.flowId === flowFilter || r.flowName === flowFilter);
       if (q.get('status')) list = list.filter(r => r.status === q.get('status'));
       if (q.get('from')) list = list.filter(r => r.createdAt >= q.get('from')!);
+      if (q.get('waitingFor')) list = list.filter(r => q.get('waitingFor')!.split(',').includes(r.waitingFor?.kind ?? ''));
+      if (q.get('debug')) list = list.filter(r => !!r.debug === (q.get('debug') === 'true'));
       return json(pageOf(list, q));
     }
     const runRoute = /^\/runs\/([^/]+)(?:\/(steps|cancel|retry))?$/.exec(route);

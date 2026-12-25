@@ -1,7 +1,7 @@
 import { errorText, type ExtensionApi } from '@qodalis/console-kit';
 import type {
   ActionDefinition, ActionDetail, ActionListItem, ActionTestResult, FlowActors, FlowDefinition, FlowTask, TaskCount, TaskStatus, FlowDetail, FlowListItem, FlowRun, FlowRunDetail, FlowRunStep, FlowSource, FlowVersion, FlowVersionDetail, FlowIssue,
-  ImportResult, Page, RunStatus, StepCatalogEntry, YamlCheckResult,
+  ImportResult, Page, RunStatus, StepCatalogEntry, WaitKind, YamlCheckResult,
 } from './types';
 
 /** The flows plugin's API (spec `2026-12-24-flows-and-events-design.md`, section 11). One function per route. */
@@ -93,7 +93,24 @@ export const restoreVersion = (api: ExtensionApi, id: string, version: number) =
 // --- Runs ---
 
 /** `version`: a version number, or `draft` (also needs `flows:edit`); the published version by default. */
-export const runFlow = (api: ExtensionApi, id: string, body: { input?: unknown; version?: number | 'draft' } = {}) => api.post<{ runId: string }>(`${API}/${enc(id)}/run`, body);
+export interface RunBody {
+  input?: unknown;
+  version?: number | 'draft';
+  /** A debug run (spec 23.2): needs `flows:edit` besides `flows:run`. */
+  debug?: boolean;
+  /** Pause before the first step or before every step. */
+  pause?: 'first' | 'each';
+  /** Step ids to pause before. */
+  breakpoints?: string[];
+  /** Steps not executed: they end `completed` by `port` with `output`. */
+  mocks?: Record<string, { port: string; output?: unknown }>;
+  /** A run whose input and trigger payload are used instead of `input`. */
+  fromRun?: string;
+}
+export const runFlow = (api: ExtensionApi, id: string, body: RunBody = {}) => api.post<{ runId: string }>(`${API}/${enc(id)}/run`, body);
+
+/** `POST /runs/{id}/debug` (spec 23.3): `breakpoints` and `mocks` replace the run's. 409 `not_paused` / `not_debug`. */
+export const debugRun = (api: ExtensionApi, id: string, body: { action: 'step' | 'continue' | 'stop'; breakpoints?: string[]; mocks?: RunBody['mocks'] }) => api.post<unknown>(`${API}/runs/${enc(id)}/debug`, body);
 
 export interface RunListQuery extends PageQuery {
   /** A flow's id or name. */
@@ -102,9 +119,19 @@ export interface RunListQuery extends PageQuery {
   /** ISO times, on `createdAt`. */
   from?: string;
   to?: string;
+  /** Kinds a queued or waiting run waits for (comma-separated on the wire). */
+  waitingFor?: WaitKind[];
+  /** A duration (`1h`, `2d`): waiting since longer than that. */
+  waitingOver?: string;
+  debug?: boolean;
+  sort?: 'waiting';
 }
 export const listRuns = (api: ExtensionApi, query: RunListQuery = {}) =>
-  api.get<Page<FlowRun>>(`${API}/runs${queryString({ flow: query.flow, status: query.status, from: query.from, to: query.to, page: query.page, size: query.size })}`);
+  api.get<Page<FlowRun>>(`${API}/runs${queryString({
+    flow: query.flow, status: query.status, from: query.from, to: query.to,
+    waitingFor: query.waitingFor?.length ? query.waitingFor.join(',') : undefined, waitingOver: query.waitingOver, debug: query.debug === undefined ? undefined : String(query.debug), sort: query.sort,
+    page: query.page, size: query.size,
+  })}`);
 export const getRun = (api: ExtensionApi, id: string) => api.get<FlowRunDetail>(`${API}/runs/${enc(id)}`);
 export const listRunSteps = (api: ExtensionApi, id: string, query: PageQuery = {}) => api.get<Page<FlowRunStep>>(`${API}/runs/${enc(id)}/steps${queryString({ page: query.page, size: query.size })}`);
 export const cancelRun = (api: ExtensionApi, id: string) => api.post<unknown>(`${API}/runs/${enc(id)}/cancel`);
