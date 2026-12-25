@@ -440,6 +440,10 @@ const it = {
   'step.trigger.schedule.f.timeZone': 'Fuso orario',
   'step.trigger.schedule.h.timeZone': 'Un fuso orario IANA, UTC per impostazione predefinita',
   'versions.metaNote': 'Titolo e descrizione di un flusso non sono versionati: appaiono come sono ora.',
+  'actions.section.permissions': 'Permessi',
+  'actions.permissionsHint': 'Ciò che questa azione può usare. Al suo interno un permesso conta solo se lo ha anche il flusso o il job che la usa; un’azione senza permessi non può eseguire nulla che ne richieda. Per salvare devi averli.',
+  'actions.col.permissions': 'Permessi',
+  'actions.editor.escalation': 'Non hai tutti i permessi elencati da questa azione: {detail}',
 };
 
 export default it;

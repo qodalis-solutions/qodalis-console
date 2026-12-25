@@ -433,6 +433,10 @@ const ko = {
   'step.trigger.schedule.f.timeZone': '시간대',
   'step.trigger.schedule.h.timeZone': 'IANA 시간대. 기본값은 UTC',
   'versions.metaNote': '플로우의 제목과 설명은 버전으로 관리되지 않습니다. 현재 값이 표시됩니다.',
+  'actions.section.permissions': '권한',
+  'actions.permissionsHint': '이 액션이 사용할 수 있는 권한입니다. 액션 안에서는 이를 사용하는 플로우나 작업도 가진 권한만 유효하며, 권한이 없는 액션은 권한이 필요한 일을 실행할 수 없습니다. 저장하려면 본인도 이 권한을 가지고 있어야 합니다.',
+  'actions.col.permissions': '권한',
+  'actions.editor.escalation': '이 액션이 나열한 권한을 모두 가지고 있지 않습니다: {detail}',
 };
 
 export default ko;

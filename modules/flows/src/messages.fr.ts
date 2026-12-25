@@ -440,6 +440,10 @@ const fr = {
   'step.trigger.schedule.f.timeZone': 'Fuseau horaire',
   'step.trigger.schedule.h.timeZone': 'Un fuseau horaire IANA, UTC par défaut',
   'versions.metaNote': 'Le titre et la description d’un flux ne sont pas versionnés : ils s’affichent tels qu’ils sont maintenant.',
+  'actions.section.permissions': 'Permissions',
+  'actions.permissionsHint': 'Ce que cette action peut utiliser. Dans l’action, une permission ne compte que si le flux ou la tâche qui l’utilise la détient aussi ; une action sans permission ne peut rien exécuter qui en exige. Pour enregistrer, vous devez les détenir.',
+  'actions.col.permissions': 'Permissions',
+  'actions.editor.escalation': 'Vous ne détenez pas toutes les permissions listées par cette action : {detail}',
 };
 
 export default fr;

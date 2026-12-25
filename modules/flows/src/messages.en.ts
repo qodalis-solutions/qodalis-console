@@ -440,6 +440,10 @@ const en = {
   'step.trigger.schedule.f.timeZone': 'Time zone',
   'step.trigger.schedule.h.timeZone': 'An IANA time zone, UTC by default',
   'versions.metaNote': 'A flow’s title and description are not versioned: they show as they are now.',
+  'actions.section.permissions': 'Permissions',
+  'actions.permissionsHint': 'What this action may use. Inside it a permission counts only when the flow or job that uses the action holds it too; an action with none can run nothing that needs a permission. Saving needs you to hold them.',
+  'actions.col.permissions': 'Permissions',
+  'actions.editor.escalation': 'You do not hold every permission this action lists: {detail}',
 };
 
 export default en;
