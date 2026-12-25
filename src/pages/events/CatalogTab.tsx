@@ -12,7 +12,7 @@ import { useExtensions } from '../../context/ExtensionsContext';
 import { useApi } from '../../hooks/useApi';
 import { useClampSearchPage, useSearchPaging } from '../../hooks/useSearchPaging';
 import { useI18n } from '../../i18n';
-import { audienceText } from './eventParts';
+import { audienceText } from './eventModel';
 import CustomTypeDialog from './CustomTypeDialog';
 import PublishDialog from './PublishDialog';
 
