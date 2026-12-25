@@ -81,9 +81,28 @@ export function getEventHistory({ page, size, type, q, correlationId, subscriber
   return apiFetch<PagedAnswer<HistoryEvent> & { recorded?: boolean }>(`/api/v1/qcli/events/history?${query}`);
 }
 
-/** `POST /publish` (`events:publish`): 403 `reserved_event_type`, 400 `invalid_data` with the issues. */
-export const publishEvent = (type: string, data?: Record<string, unknown>) =>
-  apiFetch<unknown>('/api/v1/qcli/events/publish', { method: 'POST', body: JSON.stringify(data === undefined ? { type } : { type, data }) });
+/** When to deliver an event later: a delay in seconds, or a moment (ISO, with a zone). At most 7 days ahead (the server refuses more). */
+export interface PublishDelay { delaySeconds?: number; notBefore?: string }
+
+/** The longest delay the server accepts (contract 28.1): 7 days. */
+export const MAX_DELAY_SECONDS = 7 * 24 * 3600;
+
+/** `POST /publish` (`events:publish`): 403 `reserved_event_type`, 400 `invalid_data` with the issues; with a delay also 409 `delay_needs_database`, 429 `too_many_scheduled`. */
+export const publishEvent = (type: string, data?: Record<string, unknown>, delay?: PublishDelay) =>
+  apiFetch<{ id?: string; type?: string; notBefore?: string }>('/api/v1/qcli/events/publish', { method: 'POST', body: JSON.stringify({ type, ...(data === undefined ? {} : { data }), ...(delay?.delaySeconds !== undefined ? { delaySeconds: delay.delaySeconds } : {}), ...(delay?.notBefore ? { notBefore: delay.notBefore } : {}) }) });
+
+/** The machine code and the words of a refused request (`{ error, code }`), or the plain message. */
+export function errorParts(err: unknown): { code?: string; text: string; status?: number } {
+  const text = err instanceof Error ? err.message : String(err);
+  if (!(err instanceof ApiError)) return { text };
+  try {
+    const body = JSON.parse(err.body) as { error?: unknown; code?: unknown; message?: unknown };
+    const words = typeof body.error === 'string' ? body.error : typeof body.message === 'string' ? body.message : undefined;
+    return { code: typeof body.code === 'string' ? body.code : typeof body.error === 'string' && /^[a-z_]+$/.test(body.error) ? body.error : undefined, text: words ?? text, status: err.status };
+  } catch {
+    return { text, status: err.status };
+  }
+}
 
 /** A custom event type (section 3A.2). */
 export interface CustomEventType {
@@ -123,6 +142,8 @@ export interface EventGroupStats {
   inFlight: number;
   dead: number;
   lastDeliveredAt?: string;
+  /** `paused` on a transport that can pause the group (contract 28.1). */
+  state?: GroupState;
 }
 
 export interface EventTransportInfo {
@@ -240,6 +261,8 @@ export interface StatsTotals {
   connections: number;
   /** Per second, over the last minute. */
   rates: { published: number; delivered: number; failed: number };
+  /** Events waiting for their time (a server with delayed events). */
+  scheduled?: number;
 }
 
 export interface TypeStatsRow {
@@ -324,3 +347,102 @@ export async function statsOrNull<T extends { enabled: boolean }>(request: Promi
 /** The Console path of a type's page, and of a subscriber's (`from`: the Events tab the person came from, for the way back). */
 export const typePath = (type: string, from?: string) => `/events/types/${encodeURIComponent(type)}${from ? `?from=${from}` : ''}`;
 export const subscriberPath = (key: string, from?: string) => `/events/subscribers/${encodeURIComponent(key)}${from ? `?from=${from}` : ''}`;
+
+
+// --- Queues: groups, their actions and delayed events (events transport contract, section 28) ---
+
+export type GroupState = 'running' | 'paused';
+
+/** One consumer group as `GET /groups` lists it. */
+export interface EventGroup {
+  group: string;
+  pattern: string;
+  source: string;
+  title?: string;
+  /** One of the server's own groups: its actions need its name typed. */
+  system?: boolean;
+  /** `false`: the group may not be purged. */
+  purge: boolean;
+  /** What a pause does to the server (a sentence), for a group that has one. */
+  pauseEffect?: string;
+  state: GroupState;
+  /** `false`: the pause is lost when the server restarts. */
+  durable: boolean;
+  parallel: number;
+  ratePerSecond?: number;
+  maxAttempts: number;
+  pending: number;
+  inFlight: number;
+  dead: number;
+  /** The copies of the server that consume the group (this copy only: 1 or 0). */
+  consumers: number;
+}
+
+/** `GET /groups` (`events:admin`): 404 on a server from before the queues; see `isNotFound`. */
+export function getEventGroups({ page, size, q }: { page: number; size: number; q?: string }): Promise<PagedAnswer<EventGroup>> {
+  const query = new URLSearchParams({ page: String(page), size: String(size) });
+  if (q?.trim()) query.set('q', q.trim());
+  return apiFetch<PagedAnswer<EventGroup>>(`/api/v1/qcli/events/groups?${query}`);
+}
+
+/** One group by its name (null where the server has no queues, or no such group). */
+export async function getEventGroup(name: string): Promise<EventGroup | null> {
+  try {
+    const answer = await getEventGroups({ page: 1, size: 100, q: name });
+    return answer.items.find(g => g.group === name) ?? null;
+  } catch (error) {
+    if (isMissing(error)) return null;
+    throw error;
+  }
+}
+
+const groupUrl = (group: string, action: string) => `/api/v1/qcli/events/groups/${encodeURIComponent(group)}/${action}`;
+/** A system group needs `confirm=<group>` (the Console sends it in the query once the person typed the name). */
+const confirmQuery = (group: string, confirm: boolean) => (confirm ? `?${new URLSearchParams({ confirm: group })}` : '');
+
+export interface GroupStateChange { group: string; state: GroupState; previous: GroupState; durable: boolean; pauseEffect?: string }
+export const pauseGroup = (group: string, confirm = false) => apiFetch<GroupStateChange>(groupUrl(group, 'pause') + confirmQuery(group, confirm), { method: 'POST' });
+export const resumeGroup = (group: string, confirm = false) => apiFetch<GroupStateChange>(groupUrl(group, 'resume') + confirmQuery(group, confirm), { method: 'POST' });
+export const purgeGroup = (group: string, confirm = false) => apiFetch<{ group: string; purged: number }>(groupUrl(group, 'purge') + confirmQuery(group, confirm), { method: 'POST' });
+
+/** One call of Replay all or Discard all (the server does 500 at a time): `more` says to call again. */
+export interface DeadBatch { group: string; count: number; more: boolean }
+export const replayAllDead = (group: string, confirm = false) => apiFetch<DeadBatch>(groupUrl(group, 'dead-letters/replay-all') + confirmQuery(group, confirm), { method: 'POST' });
+export const discardAllDead = (group: string, confirm = false) => apiFetch<DeadBatch>(groupUrl(group, 'dead-letters/discard-all') + confirmQuery(group, confirm), { method: 'POST' });
+
+/** An event that waits for its time (`GET /scheduled`). */
+export interface ScheduledEvent {
+  id: string;
+  type: string;
+  source: string;
+  notBefore: string;
+  requestedAt: string;
+  correlationId?: string;
+  causationId?: string;
+  hops: number;
+  /** Only for `events:admin` or a caller inside the type's audience. */
+  data?: unknown;
+}
+
+/** `GET /scheduled` (`events:read`; `type` is a pattern). 404 or 409 `not_supported` on a server or transport without delayed events. */
+export function getScheduledEvents({ page, size, type }: { page: number; size: number; type?: string }): Promise<PagedAnswer<ScheduledEvent>> {
+  const query = new URLSearchParams({ page: String(page), size: String(size) });
+  if (type) query.set('type', type);
+  return apiFetch<PagedAnswer<ScheduledEvent>>(`/api/v1/qcli/events/scheduled?${query}`);
+}
+
+/** The scheduled events, or `null` where the server has no such route or the transport cannot delay (404, 409 `not_supported`) or the person may not read them (403). */
+export async function getScheduledOrNull(params: { page: number; size: number; type?: string }): Promise<PagedAnswer<ScheduledEvent> | null> {
+  try {
+    return await getScheduledEvents(params);
+  } catch (error) {
+    if (isMissing(error) || (error instanceof ApiError && error.status === 409 && errorParts(error).code === 'not_supported')) return null;
+    throw error;
+  }
+}
+
+/** `DELETE /scheduled/<id>` (`events:operate`): 404 `unknown_scheduled` when it was released meanwhile. */
+export const cancelScheduled = (id: string) => apiFetch<void>(`/api/v1/qcli/events/scheduled/${encodeURIComponent(id)}`, { method: 'DELETE' });
+
+/** The Console path of a group's page: the subscriber page of the group key. */
+export const groupPath = (group: string, from = 'queues') => subscriberPath(group, from);

@@ -9,21 +9,21 @@ import { useApi, type AsyncResult } from '../../hooks/useApi';
 import { useI18n } from '../../i18n';
 import CatalogTab from './CatalogTab';
 import ConnectionsTab from './ConnectionsTab';
-import DeliveryTab from './DeliveryTab';
 import HistoryTab from './HistoryTab';
 import LiveTab from './LiveTab';
 import MapTab from './map/MapTab';
 import OverviewTab from './overview/OverviewTab';
+import QueuesTab from './queues/QueuesTab';
 
-type EventsTab = 'overview' | 'live' | 'history' | 'catalog' | 'map' | 'delivery' | 'connections';
-const KEYS: Record<EventsTab, 'tabOverview' | 'tabLive' | 'tabHistory' | 'tabCatalog' | 'tabMap' | 'tabDelivery' | 'tabConnections'> = {
-  overview: 'tabOverview', live: 'tabLive', history: 'tabHistory', catalog: 'tabCatalog', map: 'tabMap', delivery: 'tabDelivery', connections: 'tabConnections',
+type EventsTab = 'overview' | 'live' | 'history' | 'catalog' | 'map' | 'queues' | 'connections';
+const KEYS: Record<EventsTab, string> = {
+  overview: 'eventsAdmin.tabOverview', live: 'eventsAdmin.tabLive', history: 'eventsAdmin.tabHistory', catalog: 'eventsAdmin.tabCatalog', map: 'eventsAdmin.tabMap', queues: 'eventsQueues.tabQueues', connections: 'eventsAdmin.tabConnections',
 };
 
 /**
- * Events (`events:read`): Overview (numbers, `events:admin`), Live (what the person chose to watch), History, Catalog, Delivery (the transport's groups and dead
- * letters) and the Map (who reacts to what, `events:admin`) and Connections (`events:admin`); the tab in the URL (`?tab=`). A tab whose route an older server does not have
- * (history, delivery, map) is left out.
+ * Events (`events:read`): Overview (numbers, `events:admin`), Live (what the person chose to watch), History, Catalog, Queues (the groups of the transport as queues with their actions and the scheduled events; on a server without them the transport's groups and
+ * dead letters) and the Map (who reacts to what, `events:admin`) and Connections (`events:admin`); the tab in the URL (`?tab=`). A tab whose route an older server does not have
+ * (history, queues, map) is left out.
  */
 export default function EventsPage() {
   const { t } = useI18n();
@@ -44,10 +44,12 @@ export default function EventsPage() {
       </div>
     );
   }
-  const present: EventsTab[] = [...(canAdmin ? ['overview' as const] : []), 'live', ...(history.data === false ? [] : ['history' as const]), 'catalog', ...(subscribers.data === true ? ['map' as const] : []), ...(transport.data === null ? [] : ['delivery' as const]), ...(canAdmin ? ['connections' as const] : [])];
-  const requested = params.get('tab') as EventsTab | null;
+  const present: EventsTab[] = [...(canAdmin ? ['overview' as const] : []), 'live', ...(history.data === false ? [] : ['history' as const]), 'catalog', ...(subscribers.data === true ? ['map' as const] : []), ...(transport.data === null ? [] : ['queues' as const]), ...(canAdmin ? ['connections' as const] : [])];
+  // `tab=delivery` is the old name of the Queues tab
+  const asked = params.get('tab');
+  const requested = (asked === 'delivery' ? 'queues' : asked) as EventsTab | null;
   const tab: EventsTab = requested && present.includes(requested) ? requested : present[0];
-  const tabs: PageTab<EventsTab>[] = present.map(id => ({ id, label: t(`eventsAdmin.${KEYS[id]}`) }));
+  const tabs: PageTab<EventsTab>[] = present.map(id => ({ id, label: t(KEYS[id] as never) }));
   const select = (next: EventsTab) => setParams(() => {
     const query = new URLSearchParams();
     if (next !== present[0]) query.set('tab', next);
@@ -63,12 +65,12 @@ export default function EventsPage() {
           <div hidden={tab !== 'live'}>
             <ErrorBoundary label={t('eventsAdmin.tabLive')}><LiveTab /></ErrorBoundary>
           </div>
-          <ErrorBoundary label={t(`eventsAdmin.${KEYS[tab]}`)}>
+          <ErrorBoundary label={t(KEYS[tab] as never)}>
             {tab === 'overview' && <OverviewTab transport={transport.data} />}
             {tab === 'history' && <HistoryTab />}
             {tab === 'catalog' && <CatalogTab />}
             {tab === 'map' && <MapTab copies={transport.data?.instances} />}
-            {tab === 'delivery' && <DeliveryTab transport={transport as AsyncResult<EventTransportInfo>} />}
+            {tab === 'queues' && <QueuesTab transport={transport as AsyncResult<EventTransportInfo>} />}
             {tab === 'connections' && <ConnectionsTab />}
           </ErrorBoundary>
         </div>

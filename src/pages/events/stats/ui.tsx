@@ -84,8 +84,8 @@ export function StatsChart({ title, data, loading, empty, height = 180, stacked 
 /** "Events › Map › name": the way back to the Events tab the person came from. */
 export function Breadcrumb({ from, current }: { from: string; current: string }) {
   const { t } = useI18n();
-  const tab = ['live', 'history', 'catalog', 'map', 'delivery', 'connections', 'overview'].includes(from) ? from : 'overview';
-  const labels: Record<string, string> = { overview: t('eventsAdmin.tabOverview'), live: t('eventsAdmin.tabLive'), history: t('eventsAdmin.tabHistory'), catalog: t('eventsAdmin.tabCatalog'), map: t('eventsAdmin.tabMap'), delivery: t('eventsAdmin.tabDelivery'), connections: t('eventsAdmin.tabConnections') };
+  const tab = ['live', 'history', 'catalog', 'map', 'queues', 'delivery', 'connections', 'overview'].includes(from) ? (from === 'delivery' ? 'queues' : from) : 'overview';
+  const labels: Record<string, string> = { overview: t('eventsAdmin.tabOverview'), live: t('eventsAdmin.tabLive'), history: t('eventsAdmin.tabHistory'), catalog: t('eventsAdmin.tabCatalog'), map: t('eventsAdmin.tabMap'), queues: t('eventsQueues.tabQueues'), connections: t('eventsAdmin.tabConnections') };
   const link = 'text-accent hover:underline rounded focus:outline-none focus-visible:ring-2 focus-visible:ring-primary';
   return (
     <nav aria-label={t('eventsStats.breadcrumb')} className="text-xs text-subtle">

@@ -17,7 +17,7 @@ import { useLiveReload } from '../../hooks/useLiveReload';
 const BUTTON = 'px-3 py-1.5 text-xs rounded-lg bg-control hover:bg-control-hover text-text transition-colors disabled:opacity-50 focus:outline-none focus-visible:ring-2 focus-visible:ring-primary';
 
 /** The dead letters of one group: paged, with Replay and Discard for the selection and for all of the group, each after a confirmation. */
-export function DeadLetters({ group, onChanged }: { group: string; onChanged: () => void }) {
+export function DeadLetters({ group, onChanged, bulk = true }: { group: string; onChanged: () => void; /** `false`: Replay all and Discard all are the group's Actions (they repeat while the server says `more`). */ bulk?: boolean }) {
   const { t, formatDate } = useI18n();
   const { confirm, dialog } = useConfirm();
   const paging = useSearchPaging({ prefix: 'dead' });
@@ -66,8 +66,8 @@ export function DeadLetters({ group, onChanged }: { group: string; onChanged: ()
         <h3 className="text-sm font-medium text-heading mr-auto">{t('eventsAdmin.deadTitle', { group })}</h3>
         <button type="button" className={BUTTON} disabled={busy || ids.length === 0} onClick={() => void run('replay', ids)}>{t('eventsAdmin.replaySelected', { count: ids.length })}</button>
         <button type="button" className={BUTTON} disabled={busy || ids.length === 0} onClick={() => void run('discard', ids)}>{t('eventsAdmin.discardSelected', { count: ids.length })}</button>
-        <button type="button" className={BUTTON} disabled={busy || !list.data?.total} onClick={() => void run('replay')}>{t('eventsAdmin.replayAll')}</button>
-        <button type="button" className={`${BUTTON} text-error`} disabled={busy || !list.data?.total} onClick={() => void run('discard')}>{t('eventsAdmin.discardAll')}</button>
+        {bulk && <button type="button" className={BUTTON} disabled={busy || !list.data?.total} onClick={() => void run('replay')}>{t('eventsAdmin.replayAll')}</button>}
+        {bulk && <button type="button" className={`${BUTTON} text-error`} disabled={busy || !list.data?.total} onClick={() => void run('discard')}>{t('eventsAdmin.discardAll')}</button>}
       </div>
       {result && <div role={result.error ? 'alert' : 'status'} className={`rounded-lg border px-3 py-2 text-xs ${result.error ? 'border-error/40 bg-error/10 text-error' : 'border-info/30 bg-info/[0.06] text-info'}`}>{result.text}</div>}
       {list.loading && !list.data ? (
@@ -137,7 +137,7 @@ export default function DeliveryTab({ transport }: { transport: AsyncResult<Even
               ? <button type="button" aria-label={t('eventsAdmin.openDead', { group: g.group })} onClick={() => open(group === g.group ? null : g.group)} className="font-mono text-xs text-accent hover:underline">{g.group}</button>
               : <span className="font-mono text-xs text-heading">{g.group}</span>),
           },
-          ...(canAdmin ? [{ key: 'page', header: '', className: 'w-px whitespace-nowrap', render: (g: EventGroupStats) => <Link to={subscriberPath(g.group, 'delivery')} aria-label={t('eventsStats.openSubscriberOf', { name: g.group })} className="text-xs text-accent hover:underline">{t('eventsStats.details')}</Link> }] : []),
+          ...(canAdmin ? [{ key: 'page', header: '', className: 'w-px whitespace-nowrap', render: (g: EventGroupStats) => <Link to={subscriberPath(g.group, 'queues')} aria-label={t('eventsStats.openSubscriberOf', { name: g.group })} className="text-xs text-accent hover:underline">{t('eventsStats.details')}</Link> }] : []),
           { key: 'pattern', header: t('eventsAdmin.colPattern'), className: 'hidden sm:table-cell', render: (g: EventGroupStats) => <span className="font-mono text-xs text-muted">{g.pattern}</span> },
           { key: 'source', header: t('eventsAdmin.colPlugin'), className: 'hidden md:table-cell', render: (g: EventGroupStats) => <SourceName name={g.source} className="text-xs text-muted" /> },
           { key: 'pending', header: t('eventsAdmin.colPending'), render: (g: EventGroupStats) => <span className="text-xs text-text">{g.pending}</span> },

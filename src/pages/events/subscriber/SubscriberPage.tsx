@@ -4,7 +4,7 @@ import { EmptyState, ErrorState, NoAccessState, Pagination, SkeletonPage, pageOr
 import Badge from '../../../components/Badge';
 import DataTable from '../../../components/DataTable';
 import PageHeader from '../../../components/PageHeader';
-import { getEventCatalogUpTo, getEventHistory, getEventStatsHistory, getEventTransport, getEventSubscribers, getSubscriberStats, isMissing, typePath, type EventCatalogItem, type EventSubscriber, type StatsPoint, type SubscriberStats } from '../../../api/events';
+import { getEventCatalogUpTo, getEventGroup, getEventHistory, getEventStatsHistory, getEventTransport, getEventSubscribers, getSubscriberStats, isMissing, typePath, type EventCatalogItem, type EventSubscriber, type StatsPoint, type SubscriberStats } from '../../../api/events';
 import { matchesPattern } from '../../../context/WebSocketContext';
 import { useExtensions } from '../../../context/ExtensionsContext';
 import { useApi } from '../../../hooks/useApi';
@@ -12,6 +12,8 @@ import { useClampSearchPage, useSearchPaging } from '../../../hooks/useSearchPag
 import { useI18n } from '../../../i18n';
 import { DeadLetters } from '../DeliveryTab';
 import { kindLabel, consolePath } from '../map/subscriberText';
+import GroupActions from '../queues/GroupActions';
+import { StateBadge } from '../queues/StateBadge';
 import SourceName from '../SourceName';
 import { shortSource } from '../sourceNames';
 import RecentEvents from '../stats/RecentEvents';
@@ -82,9 +84,13 @@ export default function SubscriberPage() {
   const catalog = useApi(() => (canAdmin ? getEventCatalogUpTo(500).then(a => a.items, () => [] as EventCatalogItem[]) : Promise.resolve([] as EventCatalogItem[])), [canAdmin]);
   // Does a transport record what each subscriber received? Only a listed subscriber can be asked (the server answers 404 for the others)
   const recorded = useApi(() => (counted && !!first ? getEventHistory({ page: 1, size: 1, subscriber: key }).then(a => a.recorded === true, () => false) : Promise.resolve(false)), [key, counted, !!first]);
-  usePoll(() => { stats.refresh(); history.refresh(); setTick(n => n + 1); }, refresh, canAdmin);
 
   const transport = useApi(() => (canAdmin ? getEventTransport() : Promise.resolve(null)), [canAdmin]);
+  // The queue behind the key (a server with queues; `null` for an older one or a key that is no group): its state, limits and actions
+  const queue = useApi(() => (canAdmin ? getEventGroup(key).then(info => ({ info })) : Promise.resolve({ info: null })), [key, canAdmin]);
+  const info = queue.data?.info ?? null;
+  const canOperate = hasPermission('events:operate');
+  usePoll(() => { stats.refresh(); history.refresh(); queue.refresh(); setTick(n => n + 1); }, refresh, canAdmin);
   const live = valueOf(stats.data);
   // A subscriber the list does not show (a group a plugin replaced by its flows or jobs) still has its pattern in the transport
   const groupPattern = transport.data?.groups.find(g => g.group === key)?.pattern;
@@ -106,8 +112,8 @@ export default function SubscriberPage() {
   const kind = first?.kind ?? live?.kind;
   const title = first?.title ?? live?.title ?? first?.id ?? live?.id ?? first?.group ?? live?.group ?? first?.pattern ?? key;
   const source = first?.source ?? live?.source;
-  const group = first?.group ?? live?.group;
-  const known = !!first || !!live;
+  const group = first?.group ?? live?.group ?? info?.group;
+  const known = !!first || !!live || !!info;
   const flowOrJob = first?.link ? consolePath(first.link) : undefined;
   const count = (n: number) => formatCount(n, formatNumber);
   const rows = entries.data?.items ?? [];
@@ -131,11 +137,16 @@ export default function SubscriberPage() {
             {patterns.length > 0 && <div><dt className="text-subtle">{t('eventsStats.listensTo')}</dt><dd className="flex flex-wrap gap-1">{patterns.map(p => <span key={p} className="rounded-full bg-control px-2 py-0.5 font-mono text-text">{p}</span>)}</dd></div>}
             {first?.kind === 'flow-wait' && <div><dt className="text-subtle">{t('eventsStats.waitingRuns')}</dt><dd className="text-text">{first.count ?? 0}</dd></div>}
             {first?.kind === 'socket' && <div><dt className="text-subtle">{t('eventsStats.connections')}</dt><dd className="text-text"><Link to="/events?tab=connections" className="text-accent hover:underline">{first.count ?? 0}</Link></dd></div>}
-            {first?.system && <div className="self-end"><Badge variant="info">{t('eventsAdmin.mapSystem')}</Badge></div>}
+            {(first?.system || info?.system) && <div className="self-end"><Badge variant="info">{t('eventsAdmin.mapSystem')}</Badge></div>}
+            {info && <div><dt className="text-subtle">{t('eventsQueues.colState')}</dt><dd><StateBadge state={info.state} /></dd></div>}
+            {info && <div><dt className="text-subtle">{t('eventsQueues.colLimits')}</dt><dd className="text-text">{t('eventsQueues.limitParallel', { count: info.parallel })}{info.ratePerSecond !== undefined && ` · ${t('eventsQueues.limitRate', { rate: formatNumber(info.ratePerSecond) })}`}</dd></div>}
+            {info && <div><dt className="text-subtle">{t('eventsQueues.colConsumers')}</dt><dd className="text-text">{info.consumers}</dd></div>}
           </dl>
         )}
         {first?.kind === 'socket' && <p className="text-xs text-muted">{t('eventsStats.socketNote')}</p>}
         {first?.title && first.title !== title && <p className="text-sm text-text">{first.title}</p>}
+
+        {info && <GroupActions group={info} canOperate={canOperate} onChanged={() => { queue.refresh(); stats.refresh(); setTick(n => n + 1); }} />}
 
         <div className="flex flex-wrap items-center justify-end gap-2"><RangeControl value={range} onChange={setRange} /><RefreshControl value={refresh} onChange={setRefresh} /></div>
         {stats.data && stats.data.kind !== 'ok' && <div role="note" className="rounded-lg border border-warning/30 bg-warning/[0.06] px-3 py-2 text-xs text-warning">{t(stats.data.kind === 'off' ? 'eventsStats.off' : first?.kind === 'socket' ? 'eventsStats.noSocketNumbers' : 'eventsStats.unsupportedSubscriber')}</div>}
@@ -165,7 +176,7 @@ export default function SubscriberPage() {
           </>
         )}
 
-        {group && <DeadLetters key={group} group={group} onChanged={stats.refresh} />}
+        {group && <DeadLetters key={group} group={group} bulk={!info} onChanged={() => { stats.refresh(); queue.refresh(); }} />}
 
         {patterns.length > 0 && <MatchedTypes patterns={patterns} catalog={catalog.data ?? []} />}
 
