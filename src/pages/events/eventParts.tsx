@@ -3,7 +3,7 @@ import { Link } from 'react-router';
 import { SkeletonText } from '@qodalis/console-kit';
 import Modal from '../../components/Modal';
 import MonoPanel from '../../components/MonoPanel';
-import { getEventHistory } from '../../api/events';
+import { getEventHistory, typePath } from '../../api/events';
 import { chainOf, ownerLink, type DetailEvent } from './eventModel';
 import { useApi } from '../../hooks/useApi';
 import { useI18n } from '../../i18n';
@@ -37,7 +37,7 @@ function Related({ event }: { event: DetailEvent }) {
 }
 
 /** One event: its envelope and data, Copy as JSON and the related events by correlation id. */
-export function EventDetail({ event, onClose }: { event: DetailEvent; onClose: () => void }) {
+export function EventDetail({ event, onClose, from }: { event: DetailEvent; onClose: () => void; from?: string }) {
   const { t } = useI18n();
   const [copied, setCopied] = useState(false);
   const envelope = { id: event.id, type: event.type, time: event.time, source: event.source, ...(event.correlationId ? { correlationId: event.correlationId } : {}), ...(event.causationId ? { causationId: event.causationId } : {}), data: event.data ?? {} };
@@ -65,6 +65,7 @@ export function EventDetail({ event, onClose }: { event: DetailEvent; onClose: (
     >
       <div className="space-y-3 text-sm">
         <dl className="flex flex-wrap gap-x-6 gap-y-1 text-xs">
+          <div><dt className="text-subtle">{t('eventsAdmin.colType')}</dt><dd><Link to={typePath(event.type, from)} className="font-mono text-accent underline break-all" aria-label={t('eventsStats.openTypeOf', { type: event.type })}>{event.type}</Link></dd></div>
           <div><dt className="text-subtle">{t('eventsAdmin.colSource')}</dt><dd className="font-mono text-text"><SourceName name={event.source} /></dd></div>
           {event.correlationId && <div><dt className="text-subtle">{t('eventsAdmin.correlation')}</dt><dd className="font-mono text-text break-all">{event.correlationId}</dd></div>}
           {event.causationId && <div><dt className="text-subtle">{t('eventsAdmin.causation')}</dt><dd className="font-mono text-text break-all">{event.causationId}</dd></div>}

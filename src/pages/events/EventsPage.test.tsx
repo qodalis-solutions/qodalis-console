@@ -106,15 +106,18 @@ const sendEvent = (type: string, data: Record<string, unknown> = {}, extra: Reco
 });
 
 describe('Events tabs', () => {
-  it('has Live, History, Catalog, Delivery and Connections, the tab in the URL, and Live by default', async () => {
+  it('has Overview, Live, History, Catalog, Delivery and Connections, the tab in the URL, and Overview by default', async () => {
     serve();
     await mount('/events');
     expect(await screen.findByRole('tab', { name: 'Delivery' })).toBeTruthy();
-    for (const name of ['Live', 'History', 'Catalog', 'Connections']) expect(tab(name)).toBeTruthy();
-    expect(tab('Live').getAttribute('aria-selected')).toBe('true');
+    for (const name of ['Overview', 'Live', 'History', 'Catalog', 'Connections']) expect(tab(name)).toBeTruthy();
+    expect(screen.getAllByRole('tab')[0].textContent).toBe('Overview');
+    expect(tab('Overview').getAttribute('aria-selected')).toBe('true');
     fireEvent.click(tab('Catalog'));
     await waitFor(() => expect(where()).toBe('/events?tab=catalog'));
     fireEvent.click(tab('Live'));
+    await waitFor(() => expect(where()).toBe('/events?tab=live'));
+    fireEvent.click(tab('Overview'));
     await waitFor(() => expect(where()).toBe('/events'));
   });
 
@@ -142,7 +145,7 @@ describe('Events tabs', () => {
 describe('Live', () => {
   it('watches nothing until a pattern is chosen, then subscribes to exactly it and shows the events', async () => {
     serve();
-    await mount('/events');
+    await mount('/events?tab=live');
     await act(async () => { sockets()[0].open(); });
     expect(screen.getByText(/Nothing is watched yet/)).toBeTruthy();
     expect([...sockets()[0].subscriptions.values()]).toEqual([]);
@@ -161,7 +164,7 @@ describe('Live', () => {
     const copied: string[] = [];
     Object.defineProperty(navigator, 'clipboard', { configurable: true, value: { writeText: async (v: string) => { copied.push(v); } } });
     serve();
-    await mount('/events');
+    await mount('/events?tab=live');
     await act(async () => { sockets()[0].open(); });
     await waitFor(() => expect([...sockets()[0].subscriptions.values()]).toEqual([['flow:*']]));
     await sendEvent('flow:run-started', { runId: 'run-9' }, { correlationId: 'corr-1' });
@@ -180,7 +183,7 @@ describe('Live', () => {
   it('counts the events the server dropped (lagged) and pauses and clears', async () => {
     localStorage.setItem('qcli_events_live_patterns', JSON.stringify(['job:*']));
     serve();
-    await mount('/events');
+    await mount('/events?tab=live');
     await act(async () => { sockets()[0].open(); });
     await act(async () => { sockets()[0].emit({ op: 'lagged', dropped: 4 }); });
     expect(await screen.findByText(/4 events dropped/)).toBeTruthy();
@@ -215,7 +218,7 @@ describe('Live across tabs', () => {
   it('keeps what arrived while another tab was open, so a test event published from the Catalog is in Live', async () => {
     serve();
     localStorage.setItem('qcli_events_live_patterns', JSON.stringify(['store:*']));
-    await mount('/events');
+    await mount('/events?tab=live');
     await act(async () => { sockets()[0].open(); });
     fireEvent.click(tab('Catalog'));
     await screen.findByText('job:completed');

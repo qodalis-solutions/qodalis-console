@@ -1,0 +1,142 @@
+import { useMemo, useRef } from 'react';
+import { Link } from 'react-router';
+import { EmptyState, ErrorState, SkeletonTable } from '@qodalis/console-kit';
+import Badge from '../../../components/Badge';
+import DataTable from '../../../components/DataTable';
+import { getEventStats, getEventStatsHistory, subscriberPath, typePath, type EventStats, type EventTransportInfo, type StatsHistory, type SubscriberStatsRow, type TypeStatsRow } from '../../../api/events';
+import { useApi } from '../../../hooks/useApi';
+import { useI18n } from '../../../i18n';
+import { kindLabel } from '../map/subscriberText';
+import SourceName from '../SourceName';
+import { backlogChart, formatCount, formatRate, needsAttention, pendingByKey, rangeWindow, rateChart, type AttentionReason } from '../stats/model';
+import { useRangeAndRefresh } from '../stats/refresh';
+import { serve, valueOf, type Served } from '../stats/served';
+import { Panel, RangeControl, RefreshControl, StatsChart, Tile, usePoll } from '../stats/ui';
+
+const REASON_KEY: Record<AttentionReason, 'reasonDead' | 'reasonFailing' | 'reasonBacklog'> = { dead: 'reasonDead', failing: 'reasonFailing', backlog: 'reasonBacklog' };
+
+/**
+ * The Events Overview (`events:admin`), in the manner of RabbitMQ's: tiles of what is happening now, rates and backlog over a
+ * range, the busiest types and the subscribers that need a look; every row opens its page. On a server without the numbers
+ * (404) or with them off it shows the tiles the transport can fill and says so.
+ */
+export default function OverviewTab({ transport }: { transport: EventTransportInfo | null }) {
+  const { t, formatNumber, formatDate } = useI18n();
+  const { range, refresh, setRange, setRefresh } = useRangeAndRefresh();
+  const stats = useApi<Served<EventStats>>(() => serve(getEventStats({ types: 10, subscribers: 100 })), []);
+  const history = useApi<Served<StatsHistory>>(() => serve(getEventStatsHistory(rangeWindow(range, Date.now()))), [range]);
+  const loadedAt = useRef<number | null>(null);
+  const previous = useRef<ReadonlyMap<string, number> | undefined>(undefined);
+  const live = valueOf(stats.data);
+  // The refresh reads what the last answer held, so a backlog "grows" against the previous reading
+  const reload = () => { previous.current = live ? pendingByKey(live.subscribers) : previous.current; stats.refresh(); history.refresh(); };
+  usePoll(reload, refresh);
+  if (stats.data) loadedAt.current = Date.now();
+
+  const attention = useMemo(() => (live ? needsAttention(live.subscribers, Date.now(), previous.current).slice(0, 10) : []), [live]);
+  const points = valueOf(history.data)?.points ?? [];
+  const step = valueOf(history.data)?.step ?? 10;
+  const rates = useMemo(() => rateChart(points, step, { published: t('eventsStats.published'), delivered: t('eventsStats.delivered'), failed: t('eventsStats.failed') }), [points, step, t]);
+  const backlog = useMemo(() => backlogChart(points, step, { pending: t('eventsStats.pending'), inFlight: t('eventsStats.inFlight'), dead: t('eventsStats.dead') }), [points, step, t]);
+
+  const controls = (
+    <div className="flex flex-wrap items-center gap-2">
+      {loadedAt.current && <span className="text-[11px] text-subtle mr-auto sm:mr-2">{t('eventsStats.updated', { time: formatDate(loadedAt.current, { timeStyle: 'medium' }) })}</span>}
+      <RangeControl value={range} onChange={setRange} />
+      <RefreshControl value={refresh} onChange={setRefresh} />
+    </div>
+  );
+
+  if (stats.loading && !stats.data) {
+    return <div className="space-y-4" data-testid="events-overview"><div className="flex justify-end">{controls}</div><SkeletonTable rows={4} columns={4} /></div>;
+  }
+  if (!stats.data) {
+    return <ErrorState title={t('eventsStats.failedTitle')} error={stats.error} onRetry={stats.refetch} />;
+  }
+
+  const kind = stats.data.kind;
+  const groups = transport?.groups ?? [];
+  const sum = (pick: (g: (typeof groups)[number]) => number) => groups.reduce((n, g) => n + pick(g), 0);
+  const count = (n: number) => formatCount(n, formatNumber);
+
+  return (
+    <div className="space-y-4 min-w-0" data-testid="events-overview">
+      <div className="flex flex-wrap items-center justify-end gap-2">{controls}</div>
+      {kind !== 'ok' && <div role="note" className="rounded-lg border border-warning/30 bg-warning/[0.06] px-3 py-2 text-xs text-warning">{t(kind === 'off' ? 'eventsStats.off' : 'eventsStats.unsupported')}</div>}
+      {live && live.instances > 1 && <div role="note" className="rounded-lg border border-info/30 bg-info/[0.06] px-3 py-2 text-xs text-info">{t('eventsStats.copiesNote', { copies: live.instances })}</div>}
+
+      <div data-testid="events-tiles" className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-4 xl:grid-cols-8 gap-3">
+        {live ? (
+          <>
+            <Tile label={t('eventsStats.tilePublished')} value={formatRate(live.totals.rates.published, formatNumber)} hint={t('eventsStats.totalSince', { count: count(live.totals.published) })} />
+            <Tile label={t('eventsStats.tileDelivered')} value={formatRate(live.totals.rates.delivered, formatNumber)} hint={t('eventsStats.totalSince', { count: count(live.totals.delivered) })} />
+            <Tile label={t('eventsStats.tileFailing')} value={formatRate(live.totals.rates.failed, formatNumber)} hint={t('eventsStats.totalSince', { count: count(live.totals.failed) })} tone={live.totals.failed > 0 ? 'error' : undefined} />
+            <Tile label={t('eventsStats.tileBacklog')} value={count(live.totals.pending + live.totals.inFlight)} hint={t('eventsStats.backlogHint', { pending: live.totals.pending, inFlight: live.totals.inFlight })} tone={live.totals.pending > 0 ? 'warning' : undefined} />
+            <Tile label={t('eventsStats.tileDead')} value={count(live.totals.dead)} tone={live.totals.dead > 0 ? 'error' : undefined} to={live.totals.dead > 0 ? '/events?tab=delivery' : undefined} hint={t('eventsStats.deadHint')} />
+            <Tile label={t('eventsStats.tileConnections')} value={count(live.totals.connections)} hint={t('eventsStats.socketsHint', { sent: count(live.totals.socketsSent), dropped: count(live.totals.socketsDropped) })} to="/events?tab=connections" />
+            <Tile label={t('eventsStats.tileCopies')} value={count(live.instances)} hint={live.instanceId.slice(0, 8)} title={live.instanceId} />
+            <Tile label={t('eventsStats.tileTransport')} value={transport?.name ?? '—'} hint={transport ? t(transport.durable ? 'eventsAdmin.durable' : 'eventsAdmin.notDurableBadge') : undefined} to={transport ? '/events?tab=delivery' : undefined} />
+          </>
+        ) : (
+          <>
+            <Tile label={t('eventsStats.tileBacklog')} value={transport ? count(sum(g => g.pending + g.inFlight)) : '—'} hint={transport ? t('eventsStats.backlogHint', { pending: sum(g => g.pending), inFlight: sum(g => g.inFlight) }) : undefined} />
+            <Tile label={t('eventsStats.tileDead')} value={transport ? count(sum(g => g.dead)) : '—'} tone={sum(g => g.dead) > 0 ? 'error' : undefined} to={transport && sum(g => g.dead) > 0 ? '/events?tab=delivery' : undefined} />
+            <Tile label={t('eventsStats.tileCopies')} value={transport?.instances !== undefined ? count(transport.instances) : '—'} />
+            <Tile label={t('eventsStats.tileTransport')} value={transport?.name ?? '—'} hint={transport ? t(transport.durable ? 'eventsAdmin.durable' : 'eventsAdmin.notDurableBadge') : undefined} to={transport ? '/events?tab=delivery' : undefined} />
+          </>
+        )}
+      </div>
+
+      {live && (
+        <>
+          <div className="grid gap-3 grid-cols-1 xl:grid-cols-2 items-start">
+            <StatsChart title={t('eventsStats.chartRates')} data={rates} loading={history.loading} empty={history.error && !history.data ? t('eventsStats.historyFailed') : t('eventsStats.chartEmpty')} />
+            <StatsChart title={t('eventsStats.chartBacklog')} data={backlog} loading={history.loading} empty={t('eventsStats.backlogEmpty')} />
+          </div>
+          <div className="grid gap-3 grid-cols-1 xl:grid-cols-2 items-start">
+            <Panel title={t('eventsStats.busiestTypes')} actions={<Link to="/events?tab=catalog" className="text-xs text-accent hover:underline">{t('eventsStats.openCatalog')}</Link>}>
+              <DataTable<TypeStatsRow>
+                plain
+                data={live.types}
+                keyExtractor={r => r.type}
+                emptyMessage={<EmptyState message={t('eventsStats.typesEmpty')} />}
+                columns={[
+                  { key: 'type', header: t('eventsAdmin.colType'), render: r => <Link to={typePath(r.type, 'overview')} className="font-mono text-xs text-accent hover:underline break-all">{r.type}</Link> },
+                  { key: 'published', header: t('eventsStats.published'), className: 'text-right', render: r => <span className="tabular-nums text-xs">{count(r.published)}</span> },
+                  { key: 'delivered', header: t('eventsStats.delivered'), className: 'text-right hidden sm:table-cell', render: r => <span className="tabular-nums text-xs">{count(r.delivered)}</span> },
+                  { key: 'rate', header: t('eventsStats.rate'), className: 'text-right', render: r => <span className="tabular-nums text-xs whitespace-nowrap">{formatRate(r.rate, formatNumber)}</span> },
+                  { key: 'last', header: t('eventsStats.lastPublished'), className: 'hidden md:table-cell whitespace-nowrap', render: r => <span className="text-xs text-muted">{r.lastPublishedAt ? formatDate(r.lastPublishedAt, { timeStyle: 'medium' }) : '—'}</span> },
+                ]}
+              />
+            </Panel>
+            <Panel title={t('eventsStats.needsAttention')}>
+              <DataTable<{ row: SubscriberStatsRow; reasons: AttentionReason[] }>
+                plain
+                data={attention}
+                keyExtractor={r => r.row.key}
+                emptyMessage={<EmptyState message={t('eventsStats.attentionNone')} />}
+                columns={[
+                  {
+                    key: 'subscriber',
+                    header: t('eventsStats.subscriber'),
+                    render: r => (
+                      <div className="min-w-0">
+                        <Link to={subscriberPath(r.row.key, 'overview')} className="text-xs text-accent hover:underline break-all">{r.row.title ?? r.row.group ?? r.row.key}</Link>
+                        <div className="text-[11px] text-subtle"><span>{kindLabel(r.row.kind, t)}</span> · <SourceName name={r.row.source} /></div>
+                      </div>
+                    ),
+                  },
+                  { key: 'why', header: t('eventsStats.why'), render: r => <div className="flex flex-wrap gap-1">{r.reasons.map(x => <Badge key={x} variant={x === 'backlog' ? 'warning' : 'error'}>{t(`eventsStats.${REASON_KEY[x]}`)}</Badge>)}</div> },
+                  { key: 'dead', header: t('eventsStats.dead'), className: 'text-right', render: r => <span className="tabular-nums text-xs">{count(r.row.dead)}</span> },
+                  { key: 'failed', header: t('eventsStats.failed'), className: 'text-right hidden sm:table-cell', render: r => <span className="tabular-nums text-xs">{count(r.row.failed)}</span> },
+                  { key: 'pending', header: t('eventsStats.pending'), className: 'text-right hidden sm:table-cell', render: r => <span className="tabular-nums text-xs">{count(r.row.pending)}</span> },
+                ]}
+              />
+            </Panel>
+          </div>
+          <p className="text-[11px] text-subtle">{t('eventsStats.sinceNote', { since: formatDate(live.since, { dateStyle: 'medium', timeStyle: 'short' }) })}</p>
+        </>
+      )}
+    </div>
+  );
+}

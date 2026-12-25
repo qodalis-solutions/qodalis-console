@@ -6,7 +6,7 @@ import DataTable from '../../components/DataTable';
 import Modal from '../../components/Modal';
 import MonoPanel from '../../components/MonoPanel';
 import { useConfirm } from '../../components/useConfirm';
-import { deleteCustomType, getEventCatalog, getEventSubscribers, getEventTransport, isMissing, listCustomTypes, type CustomEventType, type EventCatalogItem } from '../../api/events';
+import { deleteCustomType, getEventCatalog, getEventSubscribers, getEventTransport, isMissing, listCustomTypes, subscriberPath, typePath, type CustomEventType, type EventCatalogItem } from '../../api/events';
 import { matchesPattern } from '../../context/WebSocketContext';
 import { useExtensions } from '../../context/ExtensionsContext';
 import { useApi } from '../../hooks/useApi';
@@ -23,7 +23,7 @@ const json = (value: unknown) => JSON.stringify(value, null, 2) ?? '';
 const BUTTON = 'px-3 py-1.5 text-xs rounded-lg bg-control hover:bg-control-hover text-text transition-colors';
 
 /** The fields of a type's schema as a list: name, type, whether required, description. */
-function Fields({ schema }: { schema: NonNullable<EventCatalogItem['schema']> }) {
+export function Fields({ schema }: { schema: NonNullable<EventCatalogItem['schema']> }) {
   const { t } = useI18n();
   const props = Object.entries(schema.properties ?? {});
   if (props.length === 0) return null;
@@ -66,6 +66,7 @@ function Details({ item, onClose, onPublish, onEdit, onDelete, canPublish, canAd
       size="lg"
       actions={
         <>
+          <Link to={typePath(item.type, 'catalog')} className={BUTTON}>{t('eventsStats.openTypePage')}</Link>
           {canPublish && item.publishable && <button type="button" className={BUTTON} onClick={onPublish}>{t('eventsAdmin.publishTest')}</button>}
           {canAdmin && item.custom && <button type="button" className={BUTTON} onClick={onEdit}>{t('eventsAdmin.edit')}</button>}
           {canAdmin && item.custom && <button type="button" className={`${BUTTON} text-error`} onClick={onDelete}>{t('eventsAdmin.deleteType')}</button>}
@@ -106,6 +107,7 @@ function Details({ item, onClose, onPublish, onEdit, onDelete, canPublish, canAd
                       {s.system && <Badge variant="info">{t('eventsAdmin.mapSystem')}</Badge>}
                       <Badge variant="neutral">{chipOf(s, t)}</Badge>
                       {s.link ? <Link to={consolePath(s.link)} className="text-accent underline">{titleOf(s)}</Link> : <span className="text-heading">{titleOf(s)}</span>}
+                      {s.key && <Link to={subscriberPath(s.key, 'catalog')} className="text-accent underline">{t('eventsStats.details')}</Link>}
                       {s.pattern !== item.type && <span className="font-mono text-muted">{s.pattern}</span>}
                       <SourceName name={s.source} paren className="text-muted" />
                     </li>
@@ -230,6 +232,7 @@ export default function CatalogTab() {
                     ),
                   },
                   { key: 'description', header: t('eventsAdmin.colDescription'), className: 'hidden sm:table-cell', render: (e: EventCatalogItem) => <span className="text-xs text-muted">{e.description ?? ''}</span> },
+                  { key: 'page', header: '', className: 'w-px whitespace-nowrap', render: (e: EventCatalogItem) => <Link to={typePath(e.type, 'catalog')} onClick={ev => ev.stopPropagation()} aria-label={t('eventsStats.openTypeOf', { type: e.type })} className="text-xs text-accent hover:underline">{t('eventsStats.details')}</Link> },
                   ...(knowsAudiences ? [{ key: 'audience', header: t('eventsAdmin.whoMaySee'), className: 'hidden md:table-cell', render: (e: EventCatalogItem) => <span className="text-xs text-muted">{audienceText(e.audience, t) ?? ''}</span> }] : []),
                 ]}
               />

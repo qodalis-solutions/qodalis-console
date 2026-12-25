@@ -110,7 +110,7 @@ describe('Map tab', () => {
     await waitFor(() => expect(calls.some(c => c.includes('/events/subscribers'))).toBe(true));
     await act(async () => {});
     expect(screen.queryByRole('tab', { name: 'Map' })).toBeNull();
-    expect(screen.getByRole('tab', { name: 'Live' }).getAttribute('aria-selected')).toBe('true');
+    expect(screen.getByRole('tab', { name: 'Overview' }).getAttribute('aria-selected')).toBe('true');
     cleanup();
     granted = ['events:read'];
     serve();
@@ -364,7 +364,8 @@ describe('Map tab', () => {
       expect(nodes()).toEqual([]);
       const list = screen.getByRole('region', { name: 'Map as a list' });
       expect(within(list).getByRole('region', { name: 'jobs' })).toBeTruthy();
-      expect(within(list).getByRole('link', { name: 'job:completed' }).getAttribute('href')).toContain('tab=catalog');
+      expect(within(list).getByRole('link', { name: 'job:completed' }).getAttribute('href')).toBe('/events/types/job%3Acompleted?from=map');
+      expect(within(list).getAllByRole('link', { name: 'Open in the Catalog' })[0].getAttribute('href')).toContain('tab=catalog');
       expect(within(list).getAllByRole('link', { name: 'Nightly cleanup' })[0].getAttribute('href')).toBe('/x/jobs/j1');
       expect(within(list).getByRole('region', { name: 'Every event' })).toBeTruthy();
       expect(within(list).getByRole('region', { name: 'Subscribers that match no declared type' }).textContent).toContain('Ghost flow');

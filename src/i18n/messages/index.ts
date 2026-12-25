@@ -6,6 +6,7 @@ import commands from './commands';
 import plugins from './plugins';
 import events from './events';
 import eventsAdmin from './eventsAdmin';
+import eventsStats from './eventsStats';
 import cache from './cache';
 import system from './system';
 import config from './config';
@@ -26,5 +27,5 @@ import { identityMessages as identity } from '@qodalis/console-kit';
 
 /** Every message namespace; keys are used as `namespace.key`. */
 export const messages = {
-  common, nav, login, overview, commands, plugins, events, eventsAdmin, cache, system, config, logs, terminal, components, serverEvents, link, extensions, marketplace, restart, serverMarketplace, notifications, updates, dependencies, identity, access,
+  common, nav, login, overview, commands, plugins, events, eventsAdmin, eventsStats, cache, system, config, logs, terminal, components, serverEvents, link, extensions, marketplace, restart, serverMarketplace, notifications, updates, dependencies, identity, access,
 };
