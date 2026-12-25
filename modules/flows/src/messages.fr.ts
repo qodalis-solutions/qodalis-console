@@ -355,6 +355,7 @@ const fr = {
   'overview.failedToday': 'Échecs du jour',
   'overview.failing_one': '{count} exécution échouée ces dernières 24 heures',
   'overview.failing_other': '{count} exécutions échouées ces dernières 24 heures',
+  'overview.sourceError': 'La source a une erreur : {error}',
   'palette.flow': 'Flux : {title}',
   'sources.title': 'Sources de définitions',
   'sources.subtitle': 'D’où viennent les flux définis dans des fichiers ou dans le code',

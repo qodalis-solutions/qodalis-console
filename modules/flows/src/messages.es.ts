@@ -355,6 +355,7 @@ const es = {
   'overview.failedToday': 'Fallidas hoy',
   'overview.failing_one': '{count} ejecución fallida en las últimas 24 horas',
   'overview.failing_other': '{count} ejecuciones fallidas en las últimas 24 horas',
+  'overview.sourceError': 'La fuente tiene un error: {error}',
   'palette.flow': 'Flujo: {title}',
   'sources.title': 'Fuentes de definiciones',
   'sources.subtitle': 'De dónde vienen los flujos definidos en archivos o en código',

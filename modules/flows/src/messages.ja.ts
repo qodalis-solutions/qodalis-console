@@ -348,6 +348,7 @@ const ja = {
   'overview.runsToday': '今日の実行',
   'overview.failedToday': '今日の失敗',
   'overview.failing_other': '過去24時間に失敗した実行 {count} 件',
+  'overview.sourceError': 'ソースにエラーがあります: {error}',
   'palette.flow': 'フロー: {title}',
   'sources.title': '定義の提供元',
   'sources.subtitle': 'ファイルやコードで定義したフローの出どころ',

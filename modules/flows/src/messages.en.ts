@@ -355,6 +355,7 @@ const en = {
   'overview.failedToday': 'Failed today',
   'overview.failing_one': '{count} failed run in the last 24 hours',
   'overview.failing_other': '{count} failed runs in the last 24 hours',
+  'overview.sourceError': 'The source has an error: {error}',
   'palette.flow': 'Flow: {title}',
   'sources.title': 'Definition sources',
   'sources.subtitle': 'Where flows defined in files or in code come from',

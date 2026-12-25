@@ -369,6 +369,7 @@ const ru = {
   'overview.failing_few': '{count} неудачных запуска за последние 24 часа',
   'overview.failing_many': '{count} неудачных запусков за последние 24 часа',
   'overview.failing_other': '{count} неудачных запусков за последние 24 часа',
+  'overview.sourceError': 'В источнике ошибка: {error}',
   'palette.flow': 'Поток: {title}',
   'sources.title': 'Источники определений',
   'sources.subtitle': 'Откуда берутся потоки, заданные в файлах или в коде',

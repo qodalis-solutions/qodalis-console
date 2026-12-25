@@ -362,6 +362,7 @@ const ro = {
   'overview.failing_one': '{count} rulare eșuată în ultimele 24 de ore',
   'overview.failing_few': '{count} rulări eșuate în ultimele 24 de ore',
   'overview.failing_other': '{count} de rulări eșuate în ultimele 24 de ore',
+  'overview.sourceError': 'Sursa are o eroare: {error}',
   'palette.flow': 'Flux: {title}',
   'sources.title': 'Surse de definiții',
   'sources.subtitle': 'De unde vin fluxurile definite în fișiere sau în cod',
