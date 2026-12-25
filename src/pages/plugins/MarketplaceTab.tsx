@@ -1,4 +1,4 @@
-import { useCallback, useState } from 'react';
+import { useCallback, useRef, useState } from 'react';
 import { useSearchParams } from 'react-router';
 import { SearchBox, Badge, ButtonGroup, DEFAULT_PAGE_SIZE, EmptyState, ErrorState, Pagination, Spinner, Tooltip } from '@qodalis/console-kit';
 import { canInstallConsolePlugins, getMarketplaceInfo, searchMarketplace } from '../../api/marketplace';
@@ -115,7 +115,7 @@ function MarketplaceCard({ plugin, canInstall, busy, working, onAction, onDetail
 }
 
 /** The marketplace's Console plugins: search, a page of cards, paging; install, update and remove with the permission. */
-function MarketplaceList({ info }: { info: MarketplaceInfo }) {
+function MarketplaceList({ info, forceRefresh }: { info: MarketplaceInfo; forceRefresh: { current: boolean } }) {
   const { t } = useI18n();
   const { hasPermission } = useExtensions();
   const reason = useMarketplaceErrorText();
@@ -128,7 +128,12 @@ function MarketplaceList({ info }: { info: MarketplaceInfo }) {
   const byInstalled = installedFilter(params);
 
 
-  const fetcher = useCallback(() => searchMarketplace({ query, page: page + 1, pageSize }), [query, page, pageSize]);
+  const fetcher = useCallback(() => {
+    // Only the first load after a Refresh asks the Plugin store to look again
+    const refresh = forceRefresh.current;
+    forceRefresh.current = false;
+    return searchMarketplace({ query, page: page + 1, pageSize, refresh });
+  }, [query, page, pageSize, forceRefresh]);
   const { data, loading, error, refetch, refresh } = useApi(fetcher, [fetcher]);
   useExtensionsChanged(refresh);
   const { run, busy, status } = useMarketplaceActions(refresh);
@@ -190,7 +195,7 @@ function MarketplaceList({ info }: { info: MarketplaceInfo }) {
 }
 
 /** The Console plugins of the Marketplace tab; a note on servers that have no marketplace. */
-function ConsolePluginsMarketplace({ info }: { info: AsyncResult<MarketplaceInfo | null> }) {
+function ConsolePluginsMarketplace({ info, forceRefresh }: { info: AsyncResult<MarketplaceInfo | null>; forceRefresh: { current: boolean } }) {
   const { t } = useI18n();
   const reason = useMarketplaceErrorText();
 
@@ -205,7 +210,7 @@ function ConsolePluginsMarketplace({ info }: { info: AsyncResult<MarketplaceInfo
       />
     );
   }
-  return <MarketplaceList info={info.data} />;
+  return <MarketplaceList info={info.data} forceRefresh={forceRefresh} />;
 }
 
 const KINDS: ReadonlyArray<{ id: MarketplaceKind; label: 'serverMarketplace.kindConsole' | 'serverMarketplace.kindServer' }> = [
@@ -217,10 +222,12 @@ const KINDS: ReadonlyArray<{ id: MarketplaceKind; label: 'serverMarketplace.kind
  * The Plugins page's Marketplace tab: a switch between Console plugins and server plugins, kept in the URL
  * (`?tab=marketplace&kind=server`; Console plugins without `kind`).
  */
-export default function MarketplaceTab() {
+export default function MarketplaceTab({ refreshed = false }: { refreshed?: boolean }) {
   const { t } = useI18n();
   const [params, setParams] = useSearchParams();
   const kind = marketplaceKind(params);
+  // Set when the page's Refresh remounted the tab: the list that loads first asks the Plugin store to look again, once
+  const forceRefresh = useRef(refreshed);
   const info = useApi(getMarketplaceInfo, []);
   const site = marketplaceSite(info.data?.marketplaceUrl, kind);
   const select = (next: MarketplaceKind) => setParams(prev => {
@@ -249,7 +256,7 @@ export default function MarketplaceTab() {
           </a>
         )}
       </div>
-      {kind === 'server' ? <ServerMarketplaceTab /> : <ConsolePluginsMarketplace info={info} />}
+      {kind === 'server' ? <ServerMarketplaceTab forceRefresh={forceRefresh} /> : <ConsolePluginsMarketplace info={info} forceRefresh={forceRefresh} />}
     </div>
   );
 }

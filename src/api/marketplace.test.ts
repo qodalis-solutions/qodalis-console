@@ -89,6 +89,12 @@ describe('searching the marketplace', () => {
     expect(calls[0].url).toBe('/api/v1/qcli/console/marketplace/plugins?page=1&pageSize=20');
   });
 
+  it('asks the Plugin store to look again with refresh=1 (after a Refresh)', async () => {
+    answer = () => json({ items: [], total: 0, page: 1, pageSize: 20 });
+    await searchMarketplace({ refresh: true });
+    expect(calls[0].url).toBe('/api/v1/qcli/console/marketplace/plugins?page=1&pageSize=20&refresh=1');
+  });
+
   it('reads missing fields safely: not installed, not allowed, the short name as title', () => {
     expect(readPluginItem({ name: '@acme/x', shortName: 'x', version: '0.1.0', blockedReason: 'unverified publisher' })).toEqual({
       name: '@acme/x', title: 'x', description: '', publisher: { name: '', verified: false }, latest: '0.1.0',

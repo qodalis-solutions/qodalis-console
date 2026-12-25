@@ -186,10 +186,14 @@ export async function getMarketplaceInfo(): Promise<MarketplaceInfo | null> {
   }
 }
 
-/** One page (1-based) of the marketplace's Console plugins matching `query`. */
-export async function searchMarketplace({ query = '', page = 1, pageSize = 20 }: { query?: string; page?: number; pageSize?: number } = {}): Promise<MarketplacePage> {
+/**
+ * One page (1-based) of the marketplace's Console plugins matching `query`. `refresh` asks the Plugin store to look
+ * again instead of answering from its cache (a Refresh click; the server honours it at most once every 10 seconds).
+ */
+export async function searchMarketplace({ query = '', page = 1, pageSize = 20, refresh = false }: { query?: string; page?: number; pageSize?: number; refresh?: boolean } = {}): Promise<MarketplacePage> {
   const params = new URLSearchParams({ page: String(page), pageSize: String(pageSize) });
   if (query.trim()) params.set('query', query.trim());
+  if (refresh) params.set('refresh', '1');
   const res = await consoleFetch<Json>(`${MARKETPLACE_PATH}/plugins?${params}`);
   const items = Array.isArray(res?.items) ? res.items.filter(isObject).map(readPluginItem) : [];
   return {

@@ -230,6 +230,25 @@ describe('Marketplace kind switch', () => {
   });
 });
 
+describe('Refresh on the Store tab', () => {
+  it('asks the Plugin store to look again (refresh=1) once, for Console plugins and for server plugins', async () => {
+    renderPage('/plugins?tab=marketplace');
+    expect(await screen.findByRole('article', { name: 'Jobs board' })).toBeTruthy();
+    const consoleList = () => server.requests.filter(r => r.url.startsWith(`${DASH}/plugins?`));
+    expect(consoleList()[0].url).not.toContain('refresh');
+    fireEvent.click(screen.getByRole('button', { name: 'Refresh' }));
+    await waitFor(() => expect(consoleList().some(r => r.url.includes('refresh=1'))).toBe(true));
+    const afterRefresh = consoleList().length;
+    fireEvent.click(await screen.findByRole('button', { name: 'Server plugins' }));
+    await screen.findByRole('article', { name: 'Weather' });
+    expect(consoleList()).toHaveLength(afterRefresh);
+    // The kind switch is an ordinary load again
+    expect(requests('GET', `${API}/plugins?`)[0].url).not.toContain('refresh');
+    fireEvent.click(screen.getByRole('button', { name: 'Refresh' }));
+    await waitFor(() => expect(requests('GET', `${API}/plugins?`).some(r => r.url.includes('refresh=1'))).toBe(true));
+  });
+});
+
 describe('Server plugin cards', () => {
   it('shows Node, Python and .NET with this server’s platform highlighted', async () => {
     renderPage();
