@@ -571,7 +571,7 @@ export default function PluginsPage() {
         </div>
         <div role="tabpanel" id={`plugins-panel-${tab}`} aria-labelledby={`plugins-tab-${tab}`}>
           {tab === 'installed' && <InstalledTab modules={modules} installed={installed} round={round} />}
-          {tab === 'marketplace' && <MarketplaceTab key={round} />}
+          {tab === 'marketplace' && <MarketplaceTab key={round} refreshed={round > 0} />}
           {tab === 'updates' && <UpdatesTab updates={updates} />}
           {tab === 'dependencies' && <DependencyGraphTab round={round} packages={installed.data} />}
         </div>

@@ -179,10 +179,11 @@ export function ownPlatform(info: ServerMarketplaceInfo | null, item?: ServerPlu
   return null;
 }
 
-/** One page (1-based) of the marketplace's server plugins for this server's platform matching `query`. */
-export async function searchServerPlugins({ query = '', page = 1, pageSize = 20 }: { query?: string; page?: number; pageSize?: number } = {}): Promise<ServerPluginPage> {
+/** One page (1-based) of the marketplace's server plugins for this server's platform matching `query`; `refresh` as in `searchMarketplace`. */
+export async function searchServerPlugins({ query = '', page = 1, pageSize = 20, refresh = false }: { query?: string; page?: number; pageSize?: number; refresh?: boolean } = {}): Promise<ServerPluginPage> {
   const params = new URLSearchParams({ page: String(page), pageSize: String(pageSize) });
   if (query.trim()) params.set('query', query.trim());
+  if (refresh) params.set('refresh', '1');
   const res = await apiFetch<Json>(`${SERVER_MARKETPLACE_API}/plugins?${params}`);
   const items = Array.isArray(res?.items) ? res.items.filter(isObject).map(readServerPluginItem) : [];
   return {

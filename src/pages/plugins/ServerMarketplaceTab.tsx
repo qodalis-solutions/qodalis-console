@@ -102,7 +102,7 @@ function ServerPluginCard({ plugin, info, viewing, canInstall, busy, working, on
 }
 
 /** The marketplace's server plugins for this server's platform: search, cards, paging; install, update and remove with `plugins:install`. */
-function ServerPluginList({ info }: { info: ServerMarketplaceInfo }) {
+function ServerPluginList({ info, forceRefresh }: { info: ServerMarketplaceInfo; forceRefresh: { current: boolean } }) {
   const { t } = useI18n();
   const { hasPermission } = useExtensions();
   const reason = useServerPluginErrorText(info.platform);
@@ -119,7 +119,11 @@ function ServerPluginList({ info }: { info: ServerMarketplaceInfo }) {
   const viewing = byPlatform !== 'this' && byPlatform !== 'all' && byPlatform !== info.platform ? byPlatform : null;
 
 
-  const fetcher = useCallback(() => searchServerPlugins({ query, page: page + 1, pageSize }), [query, page, pageSize]);
+  const fetcher = useCallback(() => {
+    const refresh = forceRefresh.current;
+    forceRefresh.current = false;
+    return searchServerPlugins({ query, page: page + 1, pageSize, refresh });
+  }, [query, page, pageSize, forceRefresh]);
   const { data, loading, error, refetch, refresh } = useApi(fetcher, [fetcher]);
   useServerPluginsChanged(refresh);
   const { run, busy, status } = useServerPluginActions(refresh);
@@ -199,7 +203,7 @@ function ServerPluginList({ info }: { info: ServerMarketplaceInfo }) {
 }
 
 /** The Marketplace tab's server plugins; a note on servers that do not install them. */
-export default function ServerMarketplaceTab() {
+export default function ServerMarketplaceTab({ forceRefresh }: { forceRefresh: { current: boolean } }) {
   const { t } = useI18n();
   const info = useApi(getServerMarketplaceInfo, []);
   const reason = useServerPluginErrorText();
@@ -215,5 +219,5 @@ export default function ServerMarketplaceTab() {
       />
     );
   }
-  return <ServerPluginList info={info.data} />;
+  return <ServerPluginList info={info.data} forceRefresh={forceRefresh} />;
 }
