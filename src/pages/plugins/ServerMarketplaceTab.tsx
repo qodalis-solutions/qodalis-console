@@ -102,7 +102,7 @@ function ServerPluginCard({ plugin, info, viewing, canInstall, busy, working, on
 }
 
 /** The marketplace's server plugins for this server's platform: search, cards, paging; install, update and remove with `plugins:install`. */
-function ServerPluginList({ info, forceRefresh }: { info: ServerMarketplaceInfo; forceRefresh: { current: boolean } }) {
+function ServerPluginList({ info, refreshRef }: { info: ServerMarketplaceInfo; refreshRef: { current: boolean } }) {
   const { t } = useI18n();
   const { hasPermission } = useExtensions();
   const reason = useServerPluginErrorText(info.platform);
@@ -120,10 +120,10 @@ function ServerPluginList({ info, forceRefresh }: { info: ServerMarketplaceInfo;
 
 
   const fetcher = useCallback(() => {
-    const refresh = forceRefresh.current;
-    forceRefresh.current = false;
+    const refresh = refreshRef.current;
+    refreshRef.current = false;
     return searchServerPlugins({ query, page: page + 1, pageSize, refresh });
-  }, [query, page, pageSize, forceRefresh]);
+  }, [query, page, pageSize, refreshRef]);
   const { data, loading, error, refetch, refresh } = useApi(fetcher, [fetcher]);
   useServerPluginsChanged(refresh);
   const { run, busy, status } = useServerPluginActions(refresh);
@@ -203,7 +203,7 @@ function ServerPluginList({ info, forceRefresh }: { info: ServerMarketplaceInfo;
 }
 
 /** The Marketplace tab's server plugins; a note on servers that do not install them. */
-export default function ServerMarketplaceTab({ forceRefresh }: { forceRefresh: { current: boolean } }) {
+export default function ServerMarketplaceTab({ refreshRef }: { refreshRef: { current: boolean } }) {
   const { t } = useI18n();
   const info = useApi(getServerMarketplaceInfo, []);
   const reason = useServerPluginErrorText();
@@ -219,5 +219,5 @@ export default function ServerMarketplaceTab({ forceRefresh }: { forceRefresh: {
       />
     );
   }
-  return <ServerPluginList info={info.data} forceRefresh={forceRefresh} />;
+  return <ServerPluginList info={info.data} refreshRef={refreshRef} />;
 }
