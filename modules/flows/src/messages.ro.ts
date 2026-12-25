@@ -153,6 +153,7 @@ const ro = {
   'builder.redo': 'Refă',
   'builder.save': 'Salvează',
   'builder.save.invalid': 'Corectează setările pentru: {nodes}',
+  'builder.save.limits': 'Corectează limitele din setările fluxului',
   'builder.saved': 'Salvat',
   'builder.saving': 'Se salvează…',
   'builder.section.fails': 'Când eșuează',

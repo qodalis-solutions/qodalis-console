@@ -70,3 +70,16 @@ export function invalidNodes(def: FlowDefinition, catalog: Catalog): FlowNode[] 
 export function unavailableNodes(def: FlowDefinition, catalog: Catalog): FlowNode[] {
   return def.nodes.filter(n => !catalog.find(e => e.type === n.type)?.available);
 }
+
+/** The flow's limits (shown in its settings panel): the ranges the server accepts. */
+export const LIMITS_SCHEMA: JsonSchemaSubset = {
+  type: 'object',
+  properties: {
+    maxConcurrentRuns: { type: 'integer', minimum: 1, maximum: 100 },
+    overlap: { type: 'string', enum: ['queue', 'skip'] },
+    maxQueued: { type: 'integer', minimum: 1, maximum: 100000 },
+  },
+};
+
+/** True while the flow's limits are out of range (what keeps Save and Publish off, as {@link invalidNodes} does for steps). */
+export const invalidLimits = (def: FlowDefinition): boolean => Object.keys(validateAgainstSchema(LIMITS_SCHEMA, (def.limits ?? {}) as Record<string, unknown>)).length > 0;

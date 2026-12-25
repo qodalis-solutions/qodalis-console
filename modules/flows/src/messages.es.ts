@@ -150,6 +150,7 @@ const es = {
   'builder.redo': 'Rehacer',
   'builder.save': 'Guardar',
   'builder.save.invalid': 'Corrige los ajustes de: {nodes}',
+  'builder.save.limits': 'Corrige los límites en los ajustes del flujo',
   'builder.saved': 'Guardado',
   'builder.saving': 'Guardando…',
   'builder.section.fails': 'Cuando falla',

@@ -150,6 +150,7 @@ const it = {
   'builder.redo': 'Ripristina',
   'builder.save': 'Salva',
   'builder.save.invalid': 'Correggi le impostazioni di: {nodes}',
+  'builder.save.limits': 'Correggi i limiti nelle impostazioni del flusso',
   'builder.saved': 'Salvato',
   'builder.saving': 'Salvataggio…',
   'builder.section.fails': 'Quando fallisce',

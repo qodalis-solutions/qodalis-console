@@ -150,6 +150,7 @@ const de = {
   'builder.redo': 'Wiederholen',
   'builder.save': 'Speichern',
   'builder.save.invalid': 'Korrigieren Sie die Einstellungen von: {nodes}',
+  'builder.save.limits': 'Korrigieren Sie die Limits in den Flow-Einstellungen',
   'builder.saved': 'Gespeichert',
   'builder.saving': 'Wird gespeichert…',
   'builder.section.fails': 'Wenn es fehlschlägt',

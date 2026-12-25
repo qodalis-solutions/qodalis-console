@@ -150,6 +150,7 @@ const en = {
   'builder.redo': 'Redo',
   'builder.save': 'Save',
   'builder.save.invalid': 'Fix the settings of: {nodes}',
+  'builder.save.limits': 'Fix the limits in the flow settings',
   'builder.saved': 'Saved',
   'builder.saving': 'Saving…',
   'builder.section.fails': 'When it fails',

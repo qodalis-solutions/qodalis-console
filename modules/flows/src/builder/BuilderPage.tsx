@@ -16,7 +16,7 @@ import {
   addNode, changeTrigger, connect, disconnect, edgeFrom, emptyDefinition, moveNode, portsOf, removeNode, triggerOf,
 } from './definition';
 import { createHistory } from './history';
-import { invalidNodes, issuesByNode, localIssues, mergeIssues, unavailableNodes, type BuilderIssue } from './issues';
+import { invalidLimits, invalidNodes, issuesByNode, localIssues, mergeIssues, unavailableNodes, type BuilderIssue } from './issues';
 import Palette from './Palette';
 import SettingsPanel from './SettingsPanel';
 
@@ -189,6 +189,7 @@ function Editor({ flow, steps, can, go, onReload }: { flow: FlowDetail; steps: i
   const issues = useMemo(() => mergeIssues(local, serverIssues), [local, serverIssues]);
   const byNode = useMemo(() => issuesByNode(issues), [issues]);
   const invalid = useMemo(() => invalidNodes(def, catalog), [def, catalog]);
+  const limitsBad = useMemo(() => invalidLimits(def), [def]);
   const unavailable = useMemo(() => unavailableNodes(def, catalog), [def, catalog]);
   const nameOf = (id: string) => def.nodes.find(n => n.id === id)?.name || id;
 
@@ -330,11 +331,11 @@ function Editor({ flow, steps, can, go, onReload }: { flow: FlowDetail; steps: i
 
   // --- What may be done now
   const codeBlocked = view === 'code' && codeStatus.blocked;
-  const saveOff = readOnly || !dirty || saving || invalid.length > 0 || codeBlocked;
-  const saveTitle = invalid.length > 0 ? t('flows.builder.save.invalid', { nodes: invalid.map(n => nameOf(n.id)).join(', ') }) : undefined;
+  const saveOff = readOnly || !dirty || saving || invalid.length > 0 || limitsBad || codeBlocked;
+  const saveTitle = invalid.length > 0 ? t('flows.builder.save.invalid', { nodes: invalid.map(n => nameOf(n.id)).join(', ') }) : limitsBad ? t('flows.builder.save.limits') : undefined;
   const nothingToPublish = !dirty && !draftChanged;
-  const publishOff = readOnly || !can.publish || saving || codeBlocked || unavailable.length > 0 || invalid.length > 0 || nothingToPublish;
-  const publishTitle = nothingToPublish ? t('flows.builder.publish.nothing') : unavailable.length > 0 ? t('flows.builder.publish.unavailable', { nodes: unavailable.map(n => nameOf(n.id)).join(', ') }) : invalid.length > 0 ? t('flows.builder.save.invalid', { nodes: invalid.map(n => nameOf(n.id)).join(', ') }) : undefined;
+  const publishOff = readOnly || !can.publish || saving || codeBlocked || unavailable.length > 0 || invalid.length > 0 || limitsBad || nothingToPublish;
+  const publishTitle = nothingToPublish ? t('flows.builder.publish.nothing') : unavailable.length > 0 ? t('flows.builder.publish.unavailable', { nodes: unavailable.map(n => nameOf(n.id)).join(', ') }) : invalid.length > 0 ? t('flows.builder.save.invalid', { nodes: invalid.map(n => nameOf(n.id)).join(', ') }) : limitsBad ? t('flows.builder.save.limits') : undefined;
 
   const canvasTexts = useMemo(() => ({
     unavailable: t('flows.builder.node.unavailable'),
@@ -378,7 +379,7 @@ function Editor({ flow, steps, can, go, onReload }: { flow: FlowDetail; steps: i
           <button type="button" className={BUTTON} onClick={() => void exportDraft()}>{t('flows.builder.export')}</button>
           <button type="button" className={BUTTON} disabled={validating} onClick={() => void validate()}>{t('flows.builder.validate')}</button>
           <button type="button" className={BUTTON} disabled={saveOff} title={saveTitle} onClick={() => void save()}>{saving ? t('flows.builder.saving') : t('flows.builder.save')}</button>
-          {can.run && can.edit && !readOnly && <button type="button" className={BUTTON} disabled={saving || codeBlocked || invalid.length > 0} onClick={() => void startRunDraft()}>{t('flows.builder.runDraft')}</button>}
+          {can.run && can.edit && !readOnly && <button type="button" className={BUTTON} disabled={saving || codeBlocked || invalid.length > 0 || limitsBad} onClick={() => void startRunDraft()}>{t('flows.builder.runDraft')}</button>}
           {can.publish && <button type="button" className={PRIMARY_BUTTON} disabled={publishOff} title={publishTitle} onClick={() => void startPublish()}>{t('flows.builder.publish')}</button>}
         </div>
       </div>

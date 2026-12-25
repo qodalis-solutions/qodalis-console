@@ -150,6 +150,7 @@ const fr = {
   'builder.redo': 'Rétablir',
   'builder.save': 'Enregistrer',
   'builder.save.invalid': 'Corrigez les réglages de : {nodes}',
+  'builder.save.limits': 'Corrigez les limites dans les réglages du flux',
   'builder.saved': 'Enregistré',
   'builder.saving': 'Enregistrement…',
   'builder.section.fails': 'En cas d’échec',
