@@ -124,9 +124,9 @@ describe('Map tab', () => {
     serve();
     await mount('/events?tab=map');
     await waitFor(() => expect(nodes().length).toBeGreaterThan(0));
-    expect(nodes().filter(n => n!.startsWith('p:'))).toEqual(['p:cache', 'p:jobs', 'p:payroll', 'p:store', 'p:users']);
-    expect(nodes().filter(n => n!.startsWith('t:'))).toHaveLength(7);
-    expect(nodes().filter(n => n!.startsWith('s:'))).toHaveLength(7);
+    expect(nodes().filter(n => n!.startsWith('p:'))).toEqual(['p:cache', 'p:core', 'p:jobs', 'p:payroll', 'p:store', 'p:users']);
+    expect(nodes().filter(n => n!.startsWith('t:'))).toHaveLength(8);
+    expect(nodes().filter(n => n!.startsWith('s:'))).toHaveLength(9);
     expect(nodes()).toContain('every');
     for (const n of document.querySelectorAll('[data-node]')) expect(n.tagName).toBe('BUTTON');
     // 7 publisher lines, 2 + 2 + 1 + 1 + 1... see the model's tests for the rest
@@ -161,9 +161,9 @@ describe('Map tab', () => {
     expect(node('t:payroll:run').textContent).toContain('Nobody reacts');
     expect(node('t:payroll:run').className).toContain('border-dashed');
     expect(node('t:job:completed').textContent).toContain('Reacting: 2');
-    expect(node('s:6').textContent).toContain('Matches no declared type');
-    expect(node('s:6').className).toContain('border-dashed');
-    expect(edges().some(e => e!.endsWith('>s:6'))).toBe(false);
+    expect(node('s:8').textContent).toContain('Matches no declared type');
+    expect(node('s:8').className).toContain('border-dashed');
+    expect(edges().some(e => e!.endsWith('>s:8'))).toBe(false);
   });
 
   it('labels subscribers by kind: flow, waiting runs with their count, job, code with its group, sockets with their count', async () => {
@@ -222,8 +222,7 @@ describe('Map tab', () => {
       fireEvent.click(box);
       await waitFor(() => expect(where()).toContain('mlive=1'));
       expect(nodes()).not.toContain('t:payroll:run');
-      expect(nodes()).not.toContain('t:cache:invalidated');
-      expect(nodes().filter(n => n!.startsWith('t:'))).toHaveLength(5);
+      expect(nodes().filter(n => n!.startsWith('t:'))).toHaveLength(7);
     });
 
     it('is on by default above 40 types, and the person can turn it off', async () => {
@@ -250,6 +249,29 @@ describe('Map tab', () => {
       serve();
       await mount('/events?tab=map&mq=zzzz');
       expect(await screen.findByText('Nothing matches the filters.')).toBeTruthy();
+    });
+  });
+
+  describe('system subscribers', () => {
+    it('are shown with a System badge, title first, and hidden by msystem=0', async () => {
+      serve();
+      await mount('/events?tab=map');
+      await waitFor(() => expect(node('s:core:types')).toBeTruthy());
+      expect(node('s:core:types').textContent).toContain('System');
+      expect(node('s:core:types').textContent).toContain('Reloads custom event types');
+      expect(node('s:core:types').textContent).toContain('events:types-changed · core');
+      expect(node('s:3').textContent).not.toContain('System');
+      fireEvent.click(screen.getByRole('checkbox', { name: 'Show system subscribers and types' }));
+      await waitFor(() => expect(where()).toContain('msystem=0'));
+      expect(nodes()).not.toContain('s:core:types');
+      expect(nodes()).not.toContain('t:events:types-changed');
+    });
+    it('is read from the URL', async () => {
+      serve();
+      await mount('/events?tab=map&msystem=0');
+      await waitFor(() => expect(node('every')).toBeTruthy());
+      expect(nodes()).not.toContain('s:core:types');
+      expect((screen.getByRole('checkbox', { name: 'Show system subscribers and types' }) as HTMLInputElement).checked).toBe(false);
     });
   });
 
@@ -346,7 +368,7 @@ describe('Map tab', () => {
       expect(within(list).getAllByRole('link', { name: 'Nightly cleanup' })[0].getAttribute('href')).toBe('/x/jobs/j1');
       expect(within(list).getByRole('region', { name: 'Every event' })).toBeTruthy();
       expect(within(list).getByRole('region', { name: 'Subscribers that match no declared type' }).textContent).toContain('Ghost flow');
-      expect(within(list).getAllByText('Nobody reacts')).toHaveLength(2);
+      expect(within(list).getAllByText('Nobody reacts')).toHaveLength(1);
       fireEvent.click(screen.getByRole('button', { name: 'Show as diagram' }));
       await waitFor(() => expect(nodes().length).toBeGreaterThan(0));
     });

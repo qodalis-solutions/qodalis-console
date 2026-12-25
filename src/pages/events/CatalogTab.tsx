@@ -101,6 +101,7 @@ function Details({ item, onClose, onPublish, onEdit, onDelete, canPublish, canAd
                 <ul className="text-xs space-y-1">
                   {reaction.data.subscribers.map((s, i) => (
                     <li key={i} className="flex flex-wrap items-baseline gap-x-2">
+                      {s.system && <Badge variant="info">{t('eventsAdmin.mapSystem')}</Badge>}
                       <Badge variant="neutral">{chipOf(s, t)}</Badge>
                       {s.link ? <Link to={consolePath(s.link)} className="text-accent underline">{titleOf(s)}</Link> : <span className="text-heading">{titleOf(s)}</span>}
                       {s.pattern !== item.type && <span className="font-mono text-muted">{s.pattern}</span>}

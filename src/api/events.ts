@@ -186,6 +186,10 @@ export interface EventSubscriber {
   group?: string;
   /** `flow-wait`: the waiting runs; `socket`: the connections that hold the pattern. */
   count?: number;
+  /** One of the server's own subscriptions (cache, sign-in cache, custom types, …); its `title` says what it does. */
+  system?: boolean;
+  /** Stable identity of the subscriber. */
+  key?: string;
 }
 
 export interface SubscribersAnswer extends PagedAnswer<EventSubscriber> {

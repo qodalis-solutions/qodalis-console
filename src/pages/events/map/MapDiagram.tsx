@@ -8,7 +8,7 @@ import { catalogPath, chipOf, consolePath, titleOf } from './subscriberText';
 /** The width used where the page cannot be measured (tests). */
 const FALLBACK_WIDTH = 960;
 
-interface Display { id: string; column: 0 | 1 | 2; title: string; sub: string; chip?: string; mono?: boolean; muted?: boolean; open?: { to: string; label: string } }
+interface Display { id: string; system?: boolean; column: 0 | 1 | 2; title: string; sub: string; chip?: string; mono?: boolean; muted?: boolean; open?: { to: string; label: string } }
 
 /**
  * The diagram: three columns of nodes (real buttons, in reading order) over curved lines drawn as SVG by `layoutMap`.
@@ -29,7 +29,7 @@ export default function MapDiagram({ model, width }: { model: MapModel; width: n
     ...model.types.map<Display>(x => ({ id: x.id, column: 1, title: x.item.type, mono: true, muted: x.orphan, sub: x.orphan ? t('eventsAdmin.mapNobody') : t('eventsAdmin.mapSubsCount', { count: x.reactions }), open: { to: catalogPath(x.item.type), label: t('eventsAdmin.mapOpenType') } })),
     ...(model.every ? [{ id: EVERY_ID, column: 1 as const, title: t('eventsAdmin.mapEvery'), sub: t('eventsAdmin.mapEveryHint') }] : []),
     ...model.subscribers.map<Display>(s => ({
-      id: s.id, column: 2, title: titleOf(s.subscriber), chip: chipOf(s.subscriber, t), muted: s.orphan, mono: !s.subscriber.title && !s.subscriber.id,
+      id: s.id, system: s.subscriber.system, column: 2, title: titleOf(s.subscriber), chip: chipOf(s.subscriber, t), muted: s.orphan, mono: !s.subscriber.title && !s.subscriber.id,
       sub: s.orphan ? t('eventsAdmin.mapNoType') : [s.subscriber.title || s.subscriber.id ? s.subscriber.pattern : '', s.subscriber.source].filter(Boolean).join(' · '),
       open: s.subscriber.link ? { to: consolePath(s.subscriber.link), label: t('eventsAdmin.mapOpenSubscriber') } : undefined,
     })),
@@ -71,7 +71,7 @@ export default function MapDiagram({ model, width }: { model: MapModel; width: n
                   type="button"
                   data-node={n.id}
                   aria-pressed={n.id === selected}
-                  aria-label={[n.chip, n.title, n.sub].filter(Boolean).join(' — ')}
+                  aria-label={[n.system ? t('eventsAdmin.mapSystem') : '', n.chip, n.title, n.sub].filter(Boolean).join(' — ')}
                   title={[n.title, n.sub].join(' — ')}
                   onMouseEnter={() => setHover(n.id)}
                   onMouseLeave={() => setHover(h => (h === n.id ? null : h))}
@@ -82,6 +82,7 @@ export default function MapDiagram({ model, width }: { model: MapModel; width: n
                   style={{ top: rect.y, height: NODE_HEIGHT }}
                 >
                   <span className="flex items-center gap-1.5 min-w-0">
+                    {n.system && <span className="shrink-0 rounded-full border border-info/30 bg-info/15 px-1.5 text-[10px] leading-4 text-info whitespace-nowrap">{t('eventsAdmin.mapSystem')}</span>}
                     {n.chip && <span className="shrink-0 rounded-full border border-border bg-control px-1.5 text-[10px] leading-4 text-muted whitespace-nowrap max-w-[55%] truncate">{n.chip}</span>}
                     <span className={`truncate text-xs ${n.mono ? 'font-mono' : 'font-medium'} ${n.muted ? '' : 'text-heading'}`}>{n.title}</span>
                   </span>

@@ -9,8 +9,8 @@ describe('buildMap', () => {
   const model = buildMap(CATALOG, SUBSCRIBERS, NONE);
 
   it('has one publisher per source and the types grouped under them, sorted', () => {
-    expect(model.publishers.map(p => [p.source, p.types])).toEqual([['cache', 1], ['jobs', 2], ['payroll', 1], ['store', 1], ['users', 2]]);
-    expect(model.types.map(x => x.item.type)).toEqual(['cache:invalidated', 'job:completed', 'job:started', 'payroll:run', 'store:order.created', 'user:created', 'user:deleted']);
+    expect(model.publishers.map(p => [p.source, p.types])).toEqual([['cache', 1], ['core', 1], ['jobs', 2], ['payroll', 1], ['store', 1], ['users', 2]]);
+    expect(model.types.map(x => x.item.type)).toEqual(['cache:invalidated', 'events:types-changed', 'job:completed', 'job:started', 'payroll:run', 'store:order.created', 'user:created', 'user:deleted']);
   });
 
   it('joins a publisher to each of its types', () => {
@@ -36,7 +36,7 @@ describe('buildMap', () => {
   });
 
   it('flags the types nobody reacts to (a `*` subscriber does not count) and the subscribers that match no type', () => {
-    expect(model.types.filter(x => x.orphan).map(x => x.item.type).sort()).toEqual(['cache:invalidated', 'payroll:run']);
+    expect(model.types.filter(x => x.orphan).map(x => x.item.type).sort()).toEqual(['payroll:run']);
     expect(model.types.find(x => x.item.type === 'job:completed')!.reactions).toBe(2);
     const orphans = model.subscribers.filter(s => s.orphan);
     expect(orphans.map(s => s.subscriber.id)).toEqual(['f9']);
@@ -66,7 +66,7 @@ describe('filters', () => {
   it('kind keeps the subscribers of one kind, and the types stay', () => {
     const m = buildMap(CATALOG, SUBSCRIBERS, { ...NONE, kind: 'job' });
     expect(m.subscribers.map(s => s.subscriber.id)).toEqual(['j1']);
-    expect(m.types).toHaveLength(7);
+    expect(m.types).toHaveLength(8);
     expect(m.every).toBe(false);
     // a type is orphan against all subscribers, not the filtered ones
     expect(m.types.find(x => x.item.type === 'user:created')!.orphan).toBe(false);
@@ -103,15 +103,33 @@ describe('filters', () => {
   it('"only types somebody reacts to" drops the types nobody reacts to, `*` aside', () => {
     const m = buildMap(CATALOG, SUBSCRIBERS, { ...NONE, live: true });
     expect(m.types.map(x => x.item.type)).not.toContain('payroll:run');
-    expect(m.types.map(x => x.item.type)).not.toContain('cache:invalidated');
-    expect(m.types).toHaveLength(5);
-    expect(m.publishers.map(p => p.source)).toEqual(['jobs', 'store', 'users']);
+    expect(m.types).toHaveLength(7);
+    expect(m.publishers.map(p => p.source)).toEqual(['cache', 'core', 'jobs', 'store', 'users']);
   });
 
   it('combines the filters', () => {
     const m = buildMap(CATALOG, SUBSCRIBERS, { q: 'job', source: 'jobs', kind: 'flow-wait', live: true });
     expect(m.types.map(x => x.item.type)).toEqual(['job:completed']);
     expect(m.subscribers.map(s => s.subscriber.id)).toEqual(['f2']);
+  });
+});
+
+describe('system subscribers', () => {
+  it('are part of the picture by default, joined to the types they react to', () => {
+    const m = buildMap(CATALOG, SUBSCRIBERS, NONE);
+    const sys = m.subscribers.filter(s => s.subscriber.system);
+    expect(sys.map(s => s.subscriber.title)).toEqual(expect.arrayContaining(['Reloads custom event types', 'Drops the entries another copy invalidated']));
+    expect(edgeIds(m)).toContain('t:cache:invalidated>s:7');
+  });
+  it('are left out, with the internal types, when system is false', () => {
+    const m = buildMap(CATALOG, SUBSCRIBERS, { ...NONE, system: false });
+    expect(m.subscribers.some(s => s.subscriber.system)).toBe(false);
+    expect(m.types.map(x => x.item.type)).not.toContain('events:types-changed');
+    expect(m.types.map(x => x.item.type)).toContain('cache:invalidated');
+  });
+  it('use the subscriber\'s key as the node id when there is one', () => {
+    const m = buildMap(CATALOG, SUBSCRIBERS, NONE);
+    expect(m.subscribers.some(s => s.id === 's:core:types')).toBe(true);
   });
 });
 
@@ -126,6 +144,6 @@ describe('liveOn', () => {
 
 describe('sourcesOf', () => {
   it('lists each publisher once, sorted', () => {
-    expect(sourcesOf(CATALOG)).toEqual(['cache', 'jobs', 'payroll', 'store', 'users']);
+    expect(sourcesOf(CATALOG)).toEqual(['cache', 'core', 'jobs', 'payroll', 'store', 'users']);
   });
 });

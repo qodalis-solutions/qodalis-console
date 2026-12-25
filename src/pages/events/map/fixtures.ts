@@ -8,6 +8,7 @@ export const CATALOG: EventCatalogItem[] = [
   { type: 'store:order.created', source: 'store', description: 'An order was placed' },
   { type: 'cache:invalidated', source: 'cache' },
   { type: 'payroll:run', source: 'payroll' },
+  { type: 'events:types-changed', source: 'core', audience: 'internal' },
 ];
 
 export const SUBSCRIBERS: EventSubscriber[] = [
@@ -17,5 +18,7 @@ export const SUBSCRIBERS: EventSubscriber[] = [
   { kind: 'handler', pattern: 'user:*', source: 'core', group: 'audit.users' },
   { kind: 'handler', pattern: '*', source: 'audit', group: 'audit.sink' },
   { kind: 'socket', pattern: '*', source: 'core', count: 3 },
+  { kind: 'handler', pattern: 'events:types-changed', source: 'core', title: 'Reloads custom event types', system: true, key: 'core:types' },
+  { kind: 'handler', pattern: 'cache:invalidated', source: 'cache', title: 'Drops the entries another copy invalidated', system: true },
   { kind: 'flow', pattern: 'ghost:thing', source: 'flows', id: 'f9', title: 'Ghost flow', link: '/flows/f9' },
 ];

@@ -10,6 +10,8 @@ export interface MapFilters {
   kind: SubscriberKind | '';
   /** Only the types somebody reacts to. */
   live: boolean;
+  /** `false`: the server's own subscribers and internal event types are left out (`msystem=0`). Default: shown. */
+  system?: boolean;
 }
 
 /** More types than this and "only types somebody reacts to" is on unless the person turned it off. */
@@ -18,7 +20,7 @@ export const LIVE_DEFAULT_ABOVE = 40;
 export const EVERY_ID = 'every';
 export const publisherId = (source: string) => `p:${source}`;
 export const typeId = (type: string) => `t:${type}`;
-export const subscriberId = (index: number) => `s:${index}`;
+export const subscriberId = (index: number, key?: string) => `s:${key ?? index}`;
 
 export interface PublisherNode { id: string; source: string; types: number }
 export interface TypeNode { id: string; item: EventCatalogItem; /** Subscribers (not counting `*`) whose pattern matches it, among all of them. */ reactions: number; /** Nobody (but a `*` subscriber) reacts to it. */ orphan: boolean }
@@ -60,8 +62,9 @@ export function buildMap(catalog: readonly EventCatalogItem[], all: readonly Eve
   for (const t of catalog) reacting.set(t.type, all.filter(s => s.pattern !== '*' && matchesPattern(s.pattern, t.type)).length);
   const declared = (s: EventSubscriber) => catalog.some(t => matchesPattern(s.pattern, t.type));
 
-  let types = catalog.filter(t => !filters.source || (t.source ?? '') === filters.source);
-  let subs = all.map((subscriber, i) => ({ subscriber, i })).filter(({ subscriber }) => !filters.kind || subscriber.kind === filters.kind);
+  const hideSystem = filters.system === false;
+  let types = catalog.filter(t => (!filters.source || (t.source ?? '') === filters.source) && !(hideSystem && t.audience === 'internal'));
+  let subs = all.map((subscriber, i) => ({ subscriber, i })).filter(({ subscriber }) => (!filters.kind || subscriber.kind === filters.kind) && !(hideSystem && subscriber.system));
   // A publisher keeps the subscribers that match one of its types (and the `*` ones); the others are not about it
   if (filters.source) subs = subs.filter(({ subscriber: s }) => s.pattern === '*' || types.some(t => matchesPattern(s.pattern, t.type)));
 
@@ -85,7 +88,7 @@ export function buildMap(catalog: readonly EventCatalogItem[], all: readonly Eve
     return hits.length === 0 ? Number.MAX_SAFE_INTEGER : hits.reduce((a, b) => a + b, 0) / hits.length;
   };
   const subscribers: SubscriberNode[] = subs
-    .map(({ subscriber, i }) => ({ node: { id: subscriberId(i), subscriber, every: subscriber.pattern === '*', orphan: subscriber.pattern !== '*' && !declared(subscriber) }, rank: rank(subscriber), i }))
+    .map(({ subscriber, i }) => ({ node: { id: subscriberId(i, subscriber.key), subscriber, every: subscriber.pattern === '*', orphan: subscriber.pattern !== '*' && !declared(subscriber) }, rank: rank(subscriber), i }))
     .sort((a, b) => a.rank - b.rank || a.i - b.i)
     .map(x => x.node);
 
