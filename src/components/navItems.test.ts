@@ -92,14 +92,14 @@ describe('permittedNavItems', () => {
 
   it('gates the pages whose data needs more than admin:access', () => {
     expect(navItems.filter(i => i.permission).map(i => [i.path, i.permission])).toEqual([
-      ['/terminal', 'commands:execute'], ['/logs', 'logs:read'], ['/cache', 'cache:read'], ['/config', 'config:read'],
+      ['/terminal', 'commands:execute'], ['/events', 'events:read'], ['/logs', 'logs:read'], ['/cache', 'cache:read'], ['/config', 'config:read'],
     ]);
   });
 
   it('keeps the pages the permissions allow, wildcards included', () => {
-    expect(paths(['admin:access'])).toEqual(['/', '/commands', '/plugins', '/events']);
-    expect(paths(['admin:access', 'config:read'])).toEqual(['/', '/commands', '/plugins', '/events', '/config']);
-    expect(paths(['logs:*', 'commands:execute'])).toEqual(['/', '/commands', '/plugins', '/terminal', '/events', '/logs']);
+    expect(paths(['admin:access'])).toEqual(['/', '/commands', '/plugins']);
+    expect(paths(['admin:access', 'events:read', 'config:read'])).toEqual(['/', '/commands', '/plugins', '/events', '/config']);
+    expect(paths(['logs:*', 'commands:execute', 'events:*'])).toEqual(['/', '/commands', '/plugins', '/terminal', '/events', '/logs']);
     expect(paths(['*'])).toEqual(navItems.map(i => i.path));
   });
 });

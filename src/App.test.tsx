@@ -484,7 +484,7 @@ describe('pages the user may not open', () => {
     nav.getAllByRole('link').map(a => a.textContent?.replace(/^\W+/u, '').trim());
 
   it('hides the built-in pages whose permission the user lacks', async () => {
-    installFakeServer({ routes: { '/api/v1/qcli/sessions/current': session('admin:access') } });
+    installFakeServer({ routes: { '/api/v1/qcli/sessions/current': session('admin:access', 'events:read') } });
     setToken('good-token');
     renderApp('/');
     const nav = within(await screen.findByRole('navigation'));
@@ -504,7 +504,7 @@ describe('pages the user may not open', () => {
   });
 
   it('shows a page once the user holds its permission (wildcards too)', async () => {
-    installFakeServer({ routes: { '/api/v1/qcli/sessions/current': session('admin:access', 'config:read', 'logs:*') } });
+    installFakeServer({ routes: { '/api/v1/qcli/sessions/current': session('admin:access', 'events:read', 'config:read', 'logs:*') } });
     setToken('good-token');
     renderApp('/');
     const nav = within(await screen.findByRole('navigation'));
@@ -513,7 +513,7 @@ describe('pages the user may not open', () => {
   });
 
   it('lists the Cache page on a server that has the cache API, for a user who may read it', async () => {
-    installFakeServer({ routes: { '/api/v1/qcli/sessions/current': session('admin:access', 'cache:read', 'config:read'), '/api/v1/qcli/cache/stats': { backend: 'memory', shared: false, lists: true, entries: 0, bytes: 0, defaultTtl: 300, namespaces: [] } } });
+    installFakeServer({ routes: { '/api/v1/qcli/sessions/current': session('admin:access', 'events:read', 'cache:read', 'config:read'), '/api/v1/qcli/cache/stats': { backend: 'memory', shared: false, lists: true, entries: 0, bytes: 0, defaultTtl: 300, namespaces: [] } } });
     setToken('good-token');
     renderApp('/');
     const nav = within(await screen.findByRole('navigation'));

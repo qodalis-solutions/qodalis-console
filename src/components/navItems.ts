@@ -119,7 +119,7 @@ export const navItems: NavItem[] = [
   // The web CLI over the server's commands: every server has it (an OS shell is only its `ssh` command)
   { path: '/terminal', label: 'nav.terminal', icon: '>', group: 'general', order: 30, permission: 'commands:execute' },
   // Plugins' pages (jobs 10, audit 30) come before these
-  { path: '/events', label: 'nav.events', icon: '⚡', group: 'activity', order: 40 },
+  { path: '/events', label: 'nav.events', icon: '⚡', group: 'activity', order: 40, permission: 'events:read' },
   { path: '/logs', label: 'nav.logs', icon: '📜', group: 'activity', order: 50, permission: 'logs:read' },
   // Needs a server that has the cache API (hidden on an older one: `useVisibleNavItems`)
   { path: '/cache', label: 'nav.cache', icon: '▤', group: 'settings', order: 40, permission: 'cache:read' },
