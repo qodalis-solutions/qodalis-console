@@ -1,7 +1,7 @@
 {
   "name": "@qodalis/cli-server-portal",
   "version": "1.0.0-beta.47",
-  "description": "Developer portal of the Qodalis CLI servers: markdown guides and an API reference from an OpenAPI document, embedded by the servers' portal plugin",
+  "description": "Developer portal of a Qodalis server: markdown guides and an API reference from an OpenAPI document, embedded by the servers' portal plugin",
   "license": "MIT",
   "private": false,
   "type": "module",

@@ -1,7 +1,7 @@
 {
   "name": "@qodalis/console-module-reports",
   "version": "1.0.0-beta.47",
-  "description": "Reports page of Qodalis Console, the Qodalis CLI servers' admin UI: define a report once (datasets, parameters, charts, stats, tables), view it, export it and schedule it. A Console extension the servers' reports plugins embed",
+  "description": "Reports page of Qodalis Console, the web interface of a Qodalis server: define a report once (datasets, parameters, charts, stats, tables), view it, export it and schedule it. A Console extension the servers' reports plugins embed",
   "license": "MIT",
   "private": false,
   "type": "module",

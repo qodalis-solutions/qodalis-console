@@ -1,7 +1,7 @@
 {
   "name": "@qodalis/console-kit",
   "version": "1.0.0-beta.47",
-  "description": "Components, theme and extension API of Qodalis Console, the Qodalis CLI servers' admin UI: build pages that plugins add to the Console",
+  "description": "Components, theme and extension API of Qodalis Console, the web interface of a Qodalis server: build pages that plugins add to the Console",
   "license": "MIT",
   "private": false,
   "type": "module",
