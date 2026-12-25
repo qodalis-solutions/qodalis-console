@@ -6,7 +6,7 @@ import {
   RECONNECT_MAX_MS,
   STABLE_CONNECTION_MS,
   WebSocketProvider,
-  V2_OPEN_TIMEOUT_MS,
+  RACE_V1_AFTER_MS,
   matchesPattern,
   reconnectDelay,
   useWebSocket,
@@ -288,14 +288,46 @@ describe('an older server (no v2 upgrade)', () => {
 });
 
 describe('a server that leaves the v2 upgrade hanging', () => {
-  it('is taken for an older one after the timeout, and spoken to in v1', async () => {
+  it('says Connecting, then races v1 after a second and keeps the one that opens first', async () => {
     render(<WebSocketProvider><Probe /></WebSocketProvider>);
     await flush();
-    expect(last().url).toContain('/ws/v2/');
-    await advance(V2_OPEN_TIMEOUT_MS + 10); // never opened, never closed
+    expect(ctx.status).toBe('connecting');
+    const v2 = last();
+    expect(v2.url).toContain('/ws/v2/');
+    await advance(RACE_V1_AFTER_MS - 10);
+    expect(sockets()).toHaveLength(1); // not yet
+    await advance(20);
+    expect(sockets()).toHaveLength(2);
     expect(last().url).toContain('/ws/v1/qcli/events');
+    expect(ctx.status).toBe('connecting');
     await act(async () => { last().open(); });
     expect(ctx.protocol).toBe(1);
+    expect(ctx.status).toBe('connected');
+    expect(v2.readyState).toBe(FakeWebSocket.CLOSED); // the v2 attempt is let go
+    // later reconnects speak v1 at once
+    act(() => last().drop(1006));
+    await advance(1000);
+    expect(last().url).toContain('/ws/v1/');
+  });
+
+  it('prefers v2 when it opens first, and closes the v1 racer', async () => {
+    render(<WebSocketProvider><Probe /></WebSocketProvider>);
+    await flush();
+    const v2 = last();
+    await advance(RACE_V1_AFTER_MS + 10);
+    const v1 = last();
+    expect(v1).not.toBe(v2);
+    await act(async () => { v2.open(); });
+    expect(ctx.protocol).toBe(2);
+    expect(v1.readyState).toBe(FakeWebSocket.CLOSED);
+  });
+
+  it('does not start v1 at all when v2 opens within the second', async () => {
+    render(<WebSocketProvider><Probe /></WebSocketProvider>);
+    await open();
+    await advance(RACE_V1_AFTER_MS * 3);
+    expect(sockets()).toHaveLength(1);
+    expect(ctx.protocol).toBe(2);
   });
 });
 
