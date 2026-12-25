@@ -150,6 +150,22 @@ export type RunTrigger =
   | { kind: 'event'; event: string; data?: unknown; id?: string; timestamp?: string; source?: string }
   | { kind: 'schedule'; scheduledAt: string };
 
+export const WAIT_KINDS = ['task', 'event', 'timer', 'retry', 'subflow', 'debugger', 'queue', 'worker'] as const;
+export type WaitKind = (typeof WAIT_KINDS)[number];
+
+/** Why a queued or waiting run stands still (spec 23.1). */
+export interface WaitingFor {
+  kind: WaitKind;
+  /** The step; absent for `queue` and `worker`. */
+  nodeId?: string;
+  since?: string;
+  /** When the wait ends by itself. */
+  until?: string;
+  /** The task id, the event type or the child run id, by `kind`. */
+  ref?: string;
+  detail?: string;
+}
+
 export interface FlowRun {
   id: string;
   flowId: string;
@@ -166,6 +182,10 @@ export interface FlowRun {
   hops?: number;
   dedupKey?: string;
   cancelRequested?: boolean;
+  /** Only for a queued or waiting run. */
+  waitingFor?: WaitingFor;
+  /** A debug run (spec 23.2): its steps carry a trace. */
+  debug?: boolean;
   startedBy?: { userId: string; userName: string };
   createdAt: string;
   startedAt?: string;
@@ -179,6 +199,16 @@ export interface FlowRunDetail extends FlowRun {
 }
 
 export type StepStatus = 'running' | 'waiting' | 'completed' | 'failed' | 'skipped' | 'cancelled' | 'timed_out';
+
+/** What a debug run recorded for a step (spec 23.2). */
+export interface StepTrace {
+  evaluations?: { path: string; source: string; value: unknown }[];
+  vars?: Record<string, unknown>;
+  decision?: { expression?: string; value?: unknown; port?: string };
+  mocked?: boolean;
+  events?: { at: string; what: string; detail?: string }[];
+  truncated?: boolean;
+}
 
 export interface FlowRunStep {
   runId: string;
@@ -194,6 +224,8 @@ export interface FlowRunStep {
   error?: RunError;
   startedAt: string;
   completedAt?: string;
+  /** Debug runs only. */
+  trace?: StepTrace;
 }
 
 // --- Step catalog (section 7) ---

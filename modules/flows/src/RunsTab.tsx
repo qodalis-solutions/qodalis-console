@@ -8,10 +8,11 @@ import { NONE } from './flowParts';
 import { STATUS_VARIANT } from './flowsView';
 import { useI18n } from './i18n';
 import { durationOf, formatDuration } from './runView';
-import { RUN_STATUSES, type FlowRun, type RunStatus } from './types';
+import { RUN_STATUSES, WAIT_KINDS, type FlowRun, type RunStatus, type WaitKind, type WaitingFor } from './types';
 import { BUTTON, MobileMeta, Toolbar } from './ui';
 
 const PREFIX = 'r';
+const WAIT_OVER = ['10m', '1h', '1d', '7d'] as const;
 
 /** Sets `?run=` (opens the run's detail), keeping the rest of the URL. */
 export function useRunParam(): [string | null, (id: string | null) => void] {
@@ -32,6 +33,20 @@ export function RunStatusBadge({ status }: { status: RunStatus }) {
   return <Badge variant={STATUS_VARIANT[status] ?? 'neutral'}>{t(`flows.run.status.${status}`)}</Badge>;
 }
 
+/** What a queued or waiting run waits for: the kind as a badge, the detail and how long it has been. */
+export function WaitingText({ waiting }: { waiting?: WaitingFor }) {
+  const { t, formatDate } = useI18n();
+  if (!waiting) return <span className="text-xs text-subtle">{NONE}</span>;
+  const ms = waiting.since ? Date.now() - Date.parse(waiting.since) : null;
+  return (
+    <div className="min-w-0 space-y-0.5">
+      <Badge variant={waiting.kind === 'worker' ? 'warning' : 'neutral'}>{t(`flows.waiting.kind.${waiting.kind}`)}</Badge>
+      {waiting.detail && <div className="text-xs text-muted truncate max-w-[22rem]" title={waiting.detail}>{waiting.detail}</div>}
+      {ms !== null && ms >= 0 && <div className="text-[11px] text-subtle" title={waiting.since ? formatDate(waiting.since) : undefined}>{t('flows.waiting.for', { duration: formatDuration(ms) })}</div>}
+    </div>
+  );
+}
+
 export function VersionText({ run }: { run: Pick<FlowRun, 'flowVersion'> }) {
   const { t } = useI18n();
   return <span className="text-xs text-muted">{run.flowVersion === 0 ? t('flows.runs.draft') : `v${run.flowVersion}`}</span>;
@@ -49,6 +64,8 @@ export default function RunsTab({ flowId, allFlows = false }: { flowId?: string;
   const paging = useQueryPaging({ prefix: PREFIX });
   const status = (params.get(`${PREFIX}status`) as RunStatus | null) ?? '';
   const flowName = params.get(`${PREFIX}flow`) ?? '';
+  const waiting = (params.get(`${PREFIX}waiting`) as WaitKind | null) ?? '';
+  const waitingOver = params.get(`${PREFIX}waitover`) ?? '';
   const set = (patch: Record<string, string>) => setParams(prev => {
     const next = new URLSearchParams(prev);
     for (const [k, v] of Object.entries(patch)) {
@@ -60,12 +77,12 @@ export default function RunsTab({ flowId, allFlows = false }: { flowId?: string;
   });
   const flow = flowId ?? (flowName || undefined);
   const list = useAsync(
-    () => listRuns(api, { flow, status: status || undefined, page: paging.page + 1, size: paging.pageSize }),
-    [api, flow, status, paging.page, paging.pageSize],
+    () => listRuns(api, { flow, status: status || undefined, waitingFor: waiting ? [waiting] : undefined, waitingOver: waitingOver || undefined, sort: waiting || waitingOver ? 'waiting' : undefined, page: paging.page + 1, size: paging.pageSize }),
+    [api, flow, status, waiting, waitingOver, paging.page, paging.pageSize],
   );
   useClampPage(paging, list.data?.total);
   useLiveReload('flow:run-*', list.refresh, { delay: 1000 });
-  const filtered = !!status || (allFlows && !!flowName);
+  const filtered = !!status || !!waiting || !!waitingOver || (allFlows && !!flowName);
   // "Failed or timed out" is what the overview's failed tile counts: the server takes several statuses, comma separated
   const options = useMemo(() => [...RUN_STATUSES.map(s => ({ value: s as string, label: t(`flows.run.status.${s}`) })), { value: FAILED_OR_TIMED_OUT, label: t('flows.run.status.failed_or_timed_out') }], [t]);
 
@@ -81,7 +98,23 @@ export default function RunsTab({ flowId, allFlows = false }: { flowId?: string;
           onClear={() => set({ [`${PREFIX}status`]: '' })}
           options={options}
         />
-        {filtered && <button type="button" className={BUTTON} onClick={() => set({ [`${PREFIX}status`]: '', [`${PREFIX}flow`]: '' })}>{t('flows.filter.clear')}</button>}
+        <Select<string>
+          label={t('flows.runs.waitingFilter')}
+          placeholder={t('flows.runs.waitingFilter')}
+          value={waiting || null}
+          onChange={v => set({ [`${PREFIX}waiting`]: v })}
+          onClear={() => set({ [`${PREFIX}waiting`]: '' })}
+          options={WAIT_KINDS.map(k => ({ value: k as string, label: t(`flows.waiting.kind.${k}`) }))}
+        />
+        <Select<string>
+          label={t('flows.runs.waitingOverFilter')}
+          placeholder={t('flows.runs.waitingOverFilter')}
+          value={waitingOver || null}
+          onChange={v => set({ [`${PREFIX}waitover`]: v })}
+          onClear={() => set({ [`${PREFIX}waitover`]: '' })}
+          options={WAIT_OVER.map(v => ({ value: v, label: t(`flows.runs.waitingOver.${v}`) }))}
+        />
+        {filtered && <button type="button" className={BUTTON} onClick={() => set({ [`${PREFIX}status`]: '', [`${PREFIX}flow`]: '', [`${PREFIX}waiting`]: '', [`${PREFIX}waitover`]: '' })}>{t('flows.filter.clear')}</button>}
       </Toolbar>
       {list.loading && !list.data ? (
         <SkeletonTable rows={5} columns={5} label={t('flows.loading')} />
@@ -103,6 +136,7 @@ export default function RunsTab({ flowId, allFlows = false }: { flowId?: string;
                     <button type="button" onClick={e => { e.stopPropagation(); openRun(r.id); }} aria-label={t('flows.runs.open', { id: r.id })} className="focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/50 rounded">
                       <RunStatusBadge status={r.status} />
                     </button>
+                    {r.debug && <span className="ml-1"><Badge variant="info">{t('flows.runs.debug')}</Badge></span>}
                     <MobileMeta>
                       <VersionText run={r} />
                       <span>{r.startedAt ? formatRelative(r.startedAt) : NONE}</span>
@@ -111,6 +145,7 @@ export default function RunsTab({ flowId, allFlows = false }: { flowId?: string;
                 ),
               },
               ...(allFlows ? [{ key: 'flow', header: t('flows.runs.col.flow'), render: (r: FlowRun) => <ExtensionLink to={`/${encodeURIComponent(r.flowId)}`} onClick={e => e.stopPropagation()} className="font-mono text-xs text-heading hover:underline">{r.flowName}</ExtensionLink> }] : []),
+              { key: 'waiting', header: t('flows.runs.col.waiting'), className: 'hidden md:table-cell', render: (r: FlowRun) => <WaitingText waiting={r.waitingFor} /> },
               { key: 'version', header: t('flows.runs.col.version'), className: 'hidden sm:table-cell', render: (r: FlowRun) => <VersionText run={r} /> },
               { key: 'by', header: t('flows.runs.col.startedBy'), className: 'hidden md:table-cell', render: (r: FlowRun) => <span className="text-xs text-muted">{r.startedBy?.userName ?? NONE}</span> },
               {

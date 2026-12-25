@@ -256,6 +256,27 @@ describe('versions', () => {
 });
 
 describe('runs', () => {
+  it('shows what a waiting run waits for, a Debug badge, and filters by kind and by how long, in the URL', async () => {
+    const since = new Date(Date.now() - 3 * 3_600_000).toISOString();
+    const all = [
+      runOf('w1', { status: 'waiting', waitingFor: { kind: 'task', nodeId: 'review', since, detail: 'Finance reviews the order: groups finance' } }),
+      runOf('w2', { status: 'queued', debug: true, waitingFor: { kind: 'worker', since, detail: 'no worker picked it up' } }),
+      runOf('done'),
+    ];
+    const s = await open('/id-big-orders?tab=runs', { runs: all });
+    expect(await screen.findByText('Finance reviews the order: groups finance')).toBeTruthy();
+    expect(screen.getByText('no worker picked it up')).toBeTruthy();
+    expect(screen.getAllByText('for 3 h 0 m').length).toBeGreaterThan(0);
+    expect(screen.getByText('Debug')).toBeTruthy();
+    const { chooseOption } = await import('@qodalis/console-kit/testing');
+    await chooseOption('Waiting for', 'Task');
+    await waitFor(() => expect(fake.state.path).toContain('rwaiting=task'));
+    await waitFor(() => expect(calls(s, 'GET', /\/runs\?.*waitingFor=task.*sort=waiting/)).toHaveLength(1));
+    await chooseOption('Waiting longer than', '1 hour');
+    await waitFor(() => expect(fake.state.path).toContain('rwaitover=1h'));
+    await waitFor(() => expect(calls(s, 'GET', /\/runs\?.*waitingFor=task.*waitingOver=1h/)).toHaveLength(1));
+  });
+
   it('runs are paged and filtered by status on the server, both in the URL', async () => {
     const all = [...many(30), ...Array.from({ length: 5 }, (_, i) => runOf(`bad-${i}`, { status: 'failed' }))];
     const s = await open('/id-big-orders?tab=runs', { runs: all });
