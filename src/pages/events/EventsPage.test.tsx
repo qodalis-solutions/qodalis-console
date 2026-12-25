@@ -106,10 +106,10 @@ const sendEvent = (type: string, data: Record<string, unknown> = {}, extra: Reco
 });
 
 describe('Events tabs', () => {
-  it('has Overview, Live, History, Catalog, Delivery and Connections, the tab in the URL, and Overview by default', async () => {
+  it('has Overview, Live, History, Catalog, Queues and Connections, the tab in the URL, and Overview by default', async () => {
     serve();
     await mount('/events');
-    expect(await screen.findByRole('tab', { name: 'Delivery' })).toBeTruthy();
+    expect(await screen.findByRole('tab', { name: 'Queues' })).toBeTruthy();
     for (const name of ['Overview', 'Live', 'History', 'Catalog', 'Connections']) expect(tab(name)).toBeTruthy();
     expect(screen.getAllByRole('tab')[0].textContent).toBe('Overview');
     expect(tab('Overview').getAttribute('aria-selected')).toBe('true');
@@ -127,7 +127,7 @@ describe('Events tabs', () => {
     await mount('/events?tab=delivery');
     await waitFor(() => expect(calls.some(c => c.url.includes('/events/transport'))).toBe(true));
     await act(async () => {});
-    expect(screen.queryByRole('tab', { name: 'Delivery' })).toBeNull();
+    expect(screen.queryByRole('tab', { name: 'Queues' })).toBeNull();
     expect(screen.queryByRole('tab', { name: 'History' })).toBeNull();
     expect(screen.queryByRole('tab', { name: 'Connections' })).toBeNull();
     expect(tab('Live').getAttribute('aria-selected')).toBe('true');
@@ -394,7 +394,7 @@ describe('Catalog on a server from before audiences', () => {
   });
 });
 
-describe('Delivery', () => {
+describe('Delivery (a server without queues)', () => {
   it('shows the transport, its groups and, when not durable, that groups and dead letters are lost at restart', async () => {
     serve();
     await mount('/events?tab=delivery');

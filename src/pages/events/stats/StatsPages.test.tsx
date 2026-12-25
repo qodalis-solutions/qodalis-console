@@ -264,14 +264,14 @@ describe('Subscriber page', () => {
 });
 
 describe('Links into the pages', () => {
-  it('open from the Catalog, the Map, Live, History and Delivery', async () => {
+  it('open from the Catalog, the Map, Live, History and the Delivery fallback', async () => {
     serve();
     await mount('/events?tab=catalog');
     expect((await screen.findAllByRole('link', { name: 'Open the page of job:completed' }))[0].getAttribute('href')).toBe('/events/types/job%3Acompleted?from=catalog');
     cleanup();
     serve();
     await mount('/events?tab=delivery');
-    expect((await screen.findByRole('link', { name: 'Open the page of audit.users' })).getAttribute('href')).toBe('/events/subscribers/audit.users?from=delivery');
+    expect((await screen.findByRole('link', { name: 'Open the page of audit.users' })).getAttribute('href')).toBe('/events/subscribers/audit.users?from=queues');
     cleanup();
     serve();
     await mount('/events?tab=map&mview=list');
