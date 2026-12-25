@@ -118,6 +118,8 @@ export default function CatalogTab() {
   const list = useApi(() => getEventCatalog({ page: paging.page + 1, size: paging.pageSize, q, source: source || undefined }), [paging.page, paging.pageSize, q, source]);
   useClampSearchPage(paging, list.data?.total);
 
+  // A server from before audiences and custom types sends neither: no column, no "New event type"
+  const knowsAudiences = (list.data?.items ?? []).some(e => e.audience !== undefined);
   const groups = useMemo(() => {
     const by = new Map<string, EventCatalogItem[]>();
     for (const item of list.data?.items ?? []) by.set(item.source ?? '', [...(by.get(item.source ?? '') ?? []), item]);
@@ -150,7 +152,7 @@ export default function CatalogTab() {
       <div className="flex flex-wrap items-center gap-2">
         <SearchBox value={q} onApply={v => set({ cq: v })} label={t('eventsAdmin.catalogSearch')} />
         {source && <button type="button" className={BUTTON} onClick={() => set({ csource: '' })}>{t('eventsAdmin.colSource')}: {source} ×</button>}
-        {canAdmin && <button type="button" className={`${BUTTON} ml-auto`} onClick={() => setEditing(true)}>{t('eventsAdmin.newType')}</button>}
+        {canAdmin && knowsAudiences && <button type="button" className={`${BUTTON} ml-auto`} onClick={() => setEditing(true)}>{t('eventsAdmin.newType')}</button>}
       </div>
       {note && <div role="status" className="rounded-lg border border-info/30 bg-info/[0.06] px-3 py-2 text-xs text-info">{note}</div>}
       {list.loading && !list.data ? (
@@ -182,7 +184,7 @@ export default function CatalogTab() {
                     ),
                   },
                   { key: 'description', header: t('eventsAdmin.colDescription'), className: 'hidden sm:table-cell', render: (e: EventCatalogItem) => <span className="text-xs text-muted">{e.description ?? ''}</span> },
-                  { key: 'audience', header: t('eventsAdmin.whoMaySee'), className: 'hidden md:table-cell', render: (e: EventCatalogItem) => <span className="text-xs text-muted">{audienceText(e.audience, t) ?? ''}</span> },
+                  ...(knowsAudiences ? [{ key: 'audience', header: t('eventsAdmin.whoMaySee'), className: 'hidden md:table-cell', render: (e: EventCatalogItem) => <span className="text-xs text-muted">{audienceText(e.audience, t) ?? ''}</span> }] : []),
                 ]}
               />
             </section>
