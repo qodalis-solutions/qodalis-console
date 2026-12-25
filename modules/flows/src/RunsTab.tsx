@@ -8,6 +8,7 @@ import { NONE } from './flowParts';
 import { STATUS_VARIANT } from './flowsView';
 import { useI18n } from './i18n';
 import { durationOf, formatDuration } from './runView';
+import { waitingLines } from './waitingText';
 import { RUN_STATUSES, WAIT_KINDS, type FlowRun, type RunStatus, type WaitKind, type WaitingFor } from './types';
 import { BUTTON, MobileMeta, Toolbar } from './ui';
 
@@ -34,7 +35,7 @@ export function RunStatusBadge({ status }: { status: RunStatus }) {
 }
 
 /** What a queued or waiting run waits for: the kind as a badge, the detail and how long it has been. */
-export function WaitingText({ waiting }: { waiting?: WaitingFor }) {
+export function WaitingText({ waiting, nodeName }: { waiting?: WaitingFor; nodeName?: (id: string) => string }) {
   const { t, formatDate } = useI18n();
   // "How long" moves on while the page is open
   const [now, setNow] = useState(() => Date.now());
@@ -43,11 +44,12 @@ export function WaitingText({ waiting }: { waiting?: WaitingFor }) {
     return () => clearInterval(timer);
   }, []);
   if (!waiting) return <span className="text-xs text-subtle">{NONE}</span>;
+  const lines = waitingLines(waiting, t, iso => formatDate(iso), nodeName);
   const ms = waiting.since ? now - Date.parse(waiting.since) : null;
   return (
     <div className="min-w-0 space-y-0.5">
       <Badge variant={waiting.kind === 'worker' ? 'warning' : 'neutral'}>{t(`flows.waiting.kind.${waiting.kind}`)}</Badge>
-      {waiting.detail && <div className="text-xs text-muted truncate max-w-[22rem]" title={waiting.detail}>{waiting.detail}</div>}
+      {lines.map((line, i) => <div key={i} className="text-xs text-muted truncate max-w-[22rem]" title={line}>{line}</div>)}
       {ms !== null && ms >= 0 && <div className="text-[11px] text-subtle" title={waiting.since ? formatDate(waiting.since) : undefined}>{t('flows.waiting.for', { duration: formatDuration(ms) })}</div>}
     </div>
   );

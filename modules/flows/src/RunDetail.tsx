@@ -85,10 +85,10 @@ function WaitingLine({ waiting, can, nodeName }: { waiting: WaitingFor; can: Abi
     <section aria-label={t('flows.runs.col.waiting')} className="rounded-lg border border-warning/40 bg-warning/10 px-3 py-2 space-y-1 text-xs">
       <div className="flex flex-wrap items-center gap-x-3 gap-y-1">
         <h4 className="font-semibold text-warning">{t('flows.runs.col.waiting')}</h4>
-        <WaitingText waiting={waiting} />
+        <WaitingText waiting={waiting} nodeName={nodeName} />
         {waiting.nodeId && <span className="text-muted">{t('flows.waiting.atStep', { node: nodeName(waiting.nodeId) })}</span>}
         {waiting.since && <span className="text-muted">{t('flows.waiting.since', { when: formatDate(waiting.since) })}</span>}
-        {waiting.until && <span className="text-muted">{t('flows.waiting.until', { when: formatDate(waiting.until) })}</span>}
+        {waiting.until && waiting.kind !== 'timer' && waiting.kind !== 'retry' && <span className="text-muted">{t('flows.waiting.until', { when: formatDate(waiting.until) })}</span>}
         {link}
       </div>
       {(waiting.kind === 'queue' || waiting.kind === 'worker') && <p className="text-muted">{t(`flows.waiting.advice.${waiting.kind}`)}</p>}
