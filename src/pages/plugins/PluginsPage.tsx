@@ -37,7 +37,7 @@ import { useDependencyNotifications } from './dependencyText';
 import DependencyGraphTab from './DependencyGraphTab';
 
 /** The card's link and its look: the whole card opens the details page, with a hover and a keyboard focus ring. */
-const CARD_LINK = 'block h-full bg-surface border rounded-xl transition-colors hover:border-primary/50 hover:bg-control/40 '
+const CARD_LINK = 'block h-full bg-surface border rounded-xl transition-colors hover:border-primary/50 hover:bg-control '
   + 'focus:outline-none focus-visible:ring-2 focus-visible:ring-primary';
 
 function PluginCard({ plugin, onToggle }: { plugin: PluginInfo; onToggle: (id: string) => Promise<void> }) {

@@ -62,7 +62,7 @@ export default function RunCommand({ id, running }: { id: string; running: boole
             {t('docker.run.exitCode')} <Badge variant={result.exitCode === 0 ? 'success' : 'error'}>{result.exitCode}</Badge>
             {result.truncated && <span className="text-warning">{t('docker.run.truncated')}</span>}
           </div>
-          {result.stdout && <pre aria-label="stdout" className="font-mono text-xs bg-control/50 border border-border rounded-lg p-3 overflow-auto max-h-80 whitespace-pre-wrap break-all">{result.stdout}</pre>}
+          {result.stdout && <pre aria-label="stdout" className="font-mono text-xs bg-control border border-border rounded-lg p-3 overflow-auto max-h-80 whitespace-pre-wrap break-all">{result.stdout}</pre>}
           {result.stderr && <pre aria-label="stderr" className="font-mono text-xs text-warning bg-warning/[0.06] border border-warning/30 rounded-lg p-3 overflow-auto max-h-60 whitespace-pre-wrap break-all">{result.stderr}</pre>}
           {!result.stdout && !result.stderr && <p className="text-sm text-subtle">{t('docker.run.noOutput')}</p>}
         </div>

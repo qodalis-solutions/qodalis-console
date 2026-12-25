@@ -211,7 +211,7 @@ export default function CommandPalette() {
           onChange={e => { setQuery(e.target.value); setActive(0); }}
           onKeyDown={onKeyDown}
           placeholder={t('components.palettePlaceholder')}
-          className="w-full px-4 py-3 bg-transparent border-b border-border/75 text-sm text-text placeholder-subtle focus:outline-none"
+          className="w-full px-4 py-3 bg-transparent border-b border-border text-sm text-text placeholder-subtle focus:outline-none"
         />
         <ul id="command-palette-results" ref={listRef} role="listbox" className="max-h-[50vh] overflow-y-auto py-1">
           {results.length === 0 && <li className="px-4 py-6 text-center text-sm text-subtle">{t('components.paletteEmpty')}</li>}
@@ -237,7 +237,7 @@ export default function CommandPalette() {
             </li>
           ))}
         </ul>
-        <div className="px-4 py-2 border-t border-border/75 text-[11px] text-subtle flex gap-4">
+        <div className="px-4 py-2 border-t border-border text-[11px] text-subtle flex gap-4">
           <span>↑↓ {t('components.paletteMove')}</span>
           <span>↵ {t('components.paletteOpenItem')}</span>
           <span>Esc {t('components.paletteClose')}</span>

@@ -40,7 +40,7 @@ export function Readme({ text, format }: { text: string; format?: string }) {
   return (
     <div
       data-testid="readme"
-      className="bg-control/40 border border-border rounded-lg p-3 max-h-[28rem] overflow-y-auto text-xs text-text"
+      className="bg-control border border-border rounded-lg p-3 max-h-[28rem] overflow-y-auto text-xs text-text"
     >
       {markdown ? (
         <div className="qcli-readme">

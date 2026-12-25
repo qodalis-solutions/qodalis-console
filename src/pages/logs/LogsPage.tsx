@@ -425,7 +425,7 @@ export default function LogsPage() {
                 className={`px-2.5 py-1 text-xs font-medium rounded-lg border transition-colors ${
                   enabledLevels.has(level)
                     ? `${LEVEL_BG[level]} ${LEVEL_COLORS[level]} border-current/30`
-                    : 'bg-surface/75 text-subtle border-border/75'
+                    : 'bg-surface/75 text-subtle border-border'
                 }`}
               >
                 {level}
@@ -487,7 +487,7 @@ export default function LogsPage() {
         {/* Log Viewer */}
         {!initialLoading && !reloading && (
           <div className="bg-surface border border-border rounded-xl overflow-hidden">
-            <div className="px-4 py-3 border-b border-border/75 flex items-center justify-between">
+            <div className="px-4 py-3 border-b border-border flex items-center justify-between">
               <span className="text-sm font-medium text-heading">{t('logs.output')}</span>
               <div className="flex items-center gap-2">
               <button
@@ -616,7 +616,7 @@ const LINE_WIDTHS = ['72%', '54%', '88%', '64%', '80%', '46%', '70%', '60%'];
 function LogLinesSkeleton({ label }: { label: string }) {
   return (
     <SkeletonGroup label={label} className="bg-surface border border-border rounded-xl overflow-hidden">
-      <div className="px-4 py-3.5 border-b border-border/75 flex justify-between">
+      <div className="px-4 py-3.5 border-b border-border flex justify-between">
         <Skeleton className="h-3.5 w-20" />
         <Skeleton className="h-3.5 w-28" />
       </div>

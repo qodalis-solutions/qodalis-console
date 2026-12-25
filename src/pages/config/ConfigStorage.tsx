@@ -90,7 +90,7 @@ export function ConfigStoreBanner({ defaultStore, stores }: { defaultStore: Conf
       role={warn ? 'alert' : 'note'}
       data-store-kind={defaultStore?.kind}
       className={`px-4 sm:px-6 py-2 border-b text-xs flex flex-wrap items-center gap-x-4 gap-y-1 ${
-        warn ? 'bg-warning/10 border-warning/30 text-warning' : 'border-border/75 text-muted'
+        warn ? 'bg-warning/10 border-warning/30 text-warning' : 'border-border text-muted'
       }`}
     >
       {defaultStore && (

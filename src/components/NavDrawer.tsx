@@ -88,10 +88,10 @@ export default function NavDrawer({ open, onClose, returnFocusTo }: Props) {
           const end = e.changedTouches[0];
           if (start && end && isSwipeLeft(start, { x: end.clientX, y: end.clientY })) onClose();
         }}
-        className={`absolute inset-y-0 left-0 w-[min(85vw,300px)] bg-sidebar border-r border-border/75 shadow-xl flex flex-col pt-[env(safe-area-inset-top)] pb-[env(safe-area-inset-bottom)] pl-[env(safe-area-inset-left)] motion-safe:transition-transform motion-safe:duration-200 motion-safe:ease-out ${open ? 'translate-x-0' : '-translate-x-full'}`}
+        className={`absolute inset-y-0 left-0 w-[min(85vw,300px)] bg-sidebar border-r border-border shadow-xl flex flex-col pt-[env(safe-area-inset-top)] pb-[env(safe-area-inset-bottom)] pl-[env(safe-area-inset-left)] motion-safe:transition-transform motion-safe:duration-200 motion-safe:ease-out ${open ? 'translate-x-0' : '-translate-x-full'}`}
       >
         {/* Logo and close */}
-        <div className="shrink-0 pl-4 pr-2 pt-2 pb-3 border-b border-border/75">
+        <div className="shrink-0 pl-4 pr-2 pt-2 pb-3 border-b border-border">
           <div className="flex items-center gap-2 min-h-11">
             <AppLogo size={28} />
             <span className="flex-1 min-w-0 font-bold text-heading truncate">{appName}</span>
@@ -152,7 +152,7 @@ export default function NavDrawer({ open, onClose, returnFocusTo }: Props) {
         </nav>
 
         {/* User, language and theme */}
-        <div className="shrink-0 px-3 pt-3 pb-3 border-t border-border/75 space-y-2">
+        <div className="shrink-0 px-3 pt-3 pb-3 border-t border-border space-y-2">
           <div className="flex items-center gap-2">
             <div className="w-8 h-8 shrink-0 rounded-full bg-gradient-to-br from-primary to-accent flex items-center justify-center text-xs text-on-primary font-medium">
               {user?.username?.[0]?.toUpperCase() ?? 'A'}

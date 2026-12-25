@@ -145,9 +145,9 @@ export default function DropdownMenu({ items, children, label, align = 'start', 
             : { left: 0, top: 0, visibility: 'hidden' }}
           className="fixed z-[60] min-w-[11rem] max-w-[min(20rem,calc(100vw-1rem))] overflow-y-auto p-1 rounded-lg border border-border bg-popover shadow-xl focus:outline-none motion-safe:animate-pop-in"
         >
-          {header && <div className="px-2.5 py-2 mb-1 border-b border-border/75 text-xs text-muted">{header}</div>}
+          {header && <div className="px-2.5 py-2 mb-1 border-b border-border text-xs text-muted">{header}</div>}
           {items.map((item, i) => {
-            if (item === MENU_SEPARATOR) return <div key={`sep-${i}`} role="separator" className="my-1 h-px bg-border/75" />;
+            if (item === MENU_SEPARATOR) return <div key={`sep-${i}`} role="separator" className="my-1 h-px bg-border" />;
             const at = ++index;
             return (
               <button

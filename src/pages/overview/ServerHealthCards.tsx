@@ -43,10 +43,10 @@ export function ServicesCard() {
   return (
     <ErrorBoundary label={t('overview.outsideServices')}>
       <section className="bg-surface border border-border rounded-xl overflow-hidden" data-testid="services-card">
-        <div className="px-4 py-3 border-b border-border/75">
+        <div className="px-4 py-3 border-b border-border">
           <h3 className="text-sm font-medium text-heading">{t('overview.outsideServices')}</h3>
         </div>
-        <ul className="divide-y divide-border/50">
+        <ul className="divide-y divide-border">
           {services.map(service => {
             const checks = service.checks24h ?? 0;
             const failures = service.failures24h ?? 0;

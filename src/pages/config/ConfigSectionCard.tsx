@@ -81,7 +81,7 @@ export default function ConfigSectionCard(props: ConfigSectionCardProps) {
       data-highlighted={highlighted || undefined}
       className={`bg-surface border rounded-xl overflow-hidden scroll-mt-4 ${highlighted ? 'border-primary ring-2 ring-primary/40' : 'border-border'}`}
     >
-      <div className="px-4 sm:px-5 py-3 border-b border-border/75 flex flex-wrap items-center gap-x-3 gap-y-1">
+      <div className="px-4 sm:px-5 py-3 border-b border-border flex flex-wrap items-center gap-x-3 gap-y-1">
         <h3 id={`cfg-${providerId}-${section.id}`} className="text-sm font-semibold text-heading">{section.title || section.id}</h3>
         {!sectionWritable && <Badge variant="neutral">{t('config.readOnly')}</Badge>}
         {section.description && <p className="basis-full text-xs text-subtle">{section.description}</p>}
@@ -107,7 +107,7 @@ export default function ConfigSectionCard(props: ConfigSectionCardProps) {
         <div className="px-5 py-4 text-xs text-subtle">{t('config.noEntries')}</div>
       )}
 
-      <div className="divide-y divide-border/50">
+      <div className="divide-y divide-border">
         {pageSlice(entries, page, pageSize).map(entry => (
           <EntryRow
             key={entry.key}
@@ -127,7 +127,7 @@ export default function ConfigSectionCard(props: ConfigSectionCardProps) {
         ))}
       </div>
       {entries.length > paging.sizes[0] && (
-        <div className="px-4 sm:px-5 pb-3 border-t border-border/50">
+        <div className="px-4 sm:px-5 pb-3 border-t border-border">
           <Pagination page={page} pageSize={pageSize} total={entries.length} onPage={paging.setPage} onPageSize={paging.setPageSize} sizes={paging.sizes} />
         </div>
       )}
@@ -269,7 +269,7 @@ function AddKeyRow({ taken, disabled, onAdd }: { taken: (key: string) => boolean
   const errorText = useFormErrorText();
 
   return (
-    <form id={form.formId} onSubmit={add} noValidate className="px-4 sm:px-5 py-3 border-t border-border/75">
+    <form id={form.formId} onSubmit={add} noValidate className="px-4 sm:px-5 py-3 border-t border-border">
       <div className="text-xs font-medium text-muted mb-2">{t('config.addKey')}</div>
       <div className="flex flex-wrap items-center gap-2">
         <input

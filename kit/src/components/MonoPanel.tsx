@@ -31,7 +31,7 @@ function MonoPanelContent({ lines, maxLines = 500, title, className = '' }: Prop
   return (
     <div className={`bg-surface border border-border rounded-xl overflow-hidden ${className}`}>
       {title && (
-        <div className="px-4 py-3 border-b border-border/75 flex items-center justify-between">
+        <div className="px-4 py-3 border-b border-border flex items-center justify-between">
           <span className="text-sm font-medium text-heading">{title}</span>
           <button
             onClick={() => setAutoScroll(!autoScroll)}

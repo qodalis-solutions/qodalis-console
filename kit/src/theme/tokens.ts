@@ -2,7 +2,7 @@
  * Color tokens of the Console. Every color in the UI comes from one of these,
  * as the CSS custom property `--qcli-<kebab-name>` (e.g. `--qcli-primary-hover`).
  * Tailwind exposes each one as a color (`bg-primary`, `text-muted`,
- * `border-border/50`, ...), see tailwind.config.ts.
+ * `border-border`, ...), see tailwind.config.ts.
  *
  * Integrators override them through the admin plugin's `theme` option, which the
  * server publishes at `<Console>/theme.json` (see README, "Color scheme").

@@ -142,4 +142,28 @@ describe('components', () => {
     }
     expect(offenders).toEqual([]);
   });
+
+  /**
+   * Resting separators, outlines and fills are full strength: `border-border` at 50% is gone on a light card and
+   * `bg-control` at 40% is 3% black. Reduced strength is only for a disabled or unavailable look, listed here.
+   */
+  const FAINT = /(?:border|divide|bg)-border\/\d+|bg-control\/\d+/g;
+  const FAINT_ALLOWED: Record<string, string[]> = {
+    // A disabled plugin's card
+    'src/pages/plugins/PluginsPage.tsx': ['border-border/50'],
+    // An unavailable chip (also struck through and at 60% opacity)
+    'src/pages/plugins/ServerPluginParts.tsx': ['border-border/50'],
+    'src/pages/plugins/ServerPluginDetails.tsx': ['border-border/50'],
+  };
+
+  it('keep separators and control fills at full strength', () => {
+    const offenders: string[] = [];
+    for (const file of sources) {
+      const allowed = FAINT_ALLOWED[rel(file)] ?? [];
+      for (const match of readFileSync(file, 'utf8').matchAll(FAINT)) {
+        if (!allowed.includes(match[0])) offenders.push(`${rel(file)}: ${match[0]}`);
+      }
+    }
+    expect(offenders).toEqual([]);
+  });
 });

@@ -13,7 +13,7 @@ export default function PageSkeleton({ columns, rows, label }: { columns?: numbe
 export function AppSkeleton() {
   return (
     <div className="flex min-h-screen">
-      <div aria-hidden className="hidden lg:block w-[220px] flex-shrink-0 bg-sidebar border-r border-border/75" />
+      <div aria-hidden className="hidden lg:block w-[220px] flex-shrink-0 bg-sidebar border-r border-border" />
       <div className="flex-1 min-w-0">
         <PageSkeleton />
       </div>

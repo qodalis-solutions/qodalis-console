@@ -9,7 +9,7 @@ import { readRecentPlaces, withRecentPlace, writeRecentPlaces } from './recentPl
 const BUTTON = 'px-3 py-1.5 text-xs bg-control hover:bg-control-hover text-text rounded-lg transition-colors disabled:opacity-40 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary';
 const PRIMARY_BUTTON = 'px-3 py-2 text-sm font-medium bg-primary hover:bg-primary-hover text-on-primary rounded-lg transition-colors disabled:opacity-50 disabled:cursor-not-allowed focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary';
 const INPUT = 'w-full px-3 py-2 text-sm bg-field border border-field-border rounded-lg text-text placeholder:text-subtle focus:outline-none focus:border-primary focus:ring-1 focus:ring-primary';
-const CHIP = 'px-2.5 py-1 text-xs rounded-full border border-border bg-control/60 text-text hover:bg-control-hover transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary';
+const CHIP = 'px-2.5 py-1 text-xs rounded-full border border-border bg-control text-text hover:bg-control-hover transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary';
 const CARD = 'bg-surface border border-border rounded-xl';
 
 /** The weather of a place (`?place=`; none: the weather plugin's default location): now and the next 3 days. */
@@ -177,7 +177,7 @@ function CurrentCard({ current }: { current: CurrentWeather }) {
       </div>
       <dl className="mt-4 grid grid-cols-2 lg:grid-cols-4 gap-3">
         {metrics.map(([label, value]) => (
-          <div key={label} className="rounded-lg bg-control/40 border border-border/60 px-3 py-2 min-w-0">
+          <div key={label} className="rounded-lg bg-control border border-border px-3 py-2 min-w-0">
             <dt className="text-[11px] text-subtle uppercase tracking-wide">{label}</dt>
             <dd className="text-sm font-medium text-heading tabular-nums mt-0.5 truncate">{value}</dd>
           </div>

@@ -109,7 +109,7 @@ function DataView({ data, options, locale, timeZone }: { data: ReportChartData; 
     <div className="overflow-auto max-h-80 border border-border rounded-lg">
       <table className="w-full text-xs">
         <thead className="sticky top-0 bg-surface">
-          <tr className="border-b border-border/75 text-subtle">
+          <tr className="border-b border-border text-subtle">
             <th scope="col" className="px-3 py-2 text-left font-medium">{t('reportCategory')}</th>
             {donut ? (
               <>
@@ -121,7 +121,7 @@ function DataView({ data, options, locale, timeZone }: { data: ReportChartData; 
         </thead>
         <tbody>
           {data.categories.map((category, i) => (
-            <tr key={i} className="border-b border-border/50 last:border-0">
+            <tr key={i} className="border-b border-border last:border-0">
               <th scope="row" className="px-3 py-1.5 text-left font-normal text-text whitespace-nowrap">{categoryLabel(category, data.xType, data.categories, locale, timeZone)}</th>
               {donut ? (
                 <>

@@ -431,7 +431,7 @@ function Revisions({ article, can, onRestored, t, formatDate, notify, confirm }:
       {open && (
         <div className="mt-3">
           {list.loading && !list.data ? <p className="text-xs text-subtle">{t('content.loading')}</p> : list.error ? <p role="alert" className="text-xs text-error">{list.error}</p> : (
-            <ul className="divide-y divide-border/60">
+            <ul className="divide-y divide-border">
               {(list.data?.items ?? []).map(info => (
                 <li key={info.revision} className="py-2 flex flex-wrap items-center gap-x-3 gap-y-1 text-sm">
                   <span className="font-medium text-heading">#{info.revision}</span>

@@ -123,7 +123,7 @@ export default function Modal({
         } pb-[env(safe-area-inset-bottom)] sm:pb-0 pl-[env(safe-area-inset-left)] pr-[env(safe-area-inset-right)] sm:px-0`}
       >
         {!full && <div aria-hidden className="sm:hidden mx-auto mt-2 h-1 w-10 rounded-full bg-border" />}
-        <div className="flex items-start gap-3 px-5 py-4 border-b border-border/75">
+        <div className="flex items-start gap-3 px-5 py-4 border-b border-border">
           <div className="flex-1 min-w-0">
             <h3 id={titleId} className="text-base font-semibold text-heading break-words">{title}</h3>
             {description && <p id={descriptionId} className="mt-1 text-xs text-muted">{description}</p>}
@@ -144,7 +144,7 @@ export default function Modal({
         </div>
         <div ref={body} className="flex-1 min-h-0 overflow-y-auto overscroll-contain px-5 py-4 text-sm text-text">{children}</div>
         {actions && (
-          <div className="px-5 py-3 border-t border-border/75 flex flex-wrap justify-end gap-2 [&>button]:min-h-11 sm:[&>button]:min-h-0">{actions}</div>
+          <div className="px-5 py-3 border-t border-border flex flex-wrap justify-end gap-2 [&>button]:min-h-11 sm:[&>button]:min-h-0">{actions}</div>
         )}
       </div>
     </div>,

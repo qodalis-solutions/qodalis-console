@@ -15,7 +15,7 @@ import { useServerPluginActions, type ServerActionTarget } from './useServerPlug
 const LINK = 'font-mono text-sm text-accent hover:underline break-all rounded focus:outline-none focus-visible:ring-2 focus-visible:ring-primary';
 const ACTION_PRIMARY = 'px-3 py-1.5 text-xs rounded-lg transition-colors inline-flex items-center gap-1.5 bg-primary text-on-primary '
   + 'hover:bg-primary/90 disabled:opacity-50 focus:outline-none focus-visible:ring-2 focus-visible:ring-primary';
-const KIND_CHIP = 'shrink-0 text-[10px] uppercase tracking-wide text-subtle bg-control border border-border/75 px-1.5 py-0.5 rounded';
+const KIND_CHIP = 'shrink-0 text-[10px] uppercase tracking-wide text-subtle bg-control border border-border px-1.5 py-0.5 rounded';
 
 /** A dependency's status (met, missing, incompatible, …); "Declared" while the server does not report it. */
 export function DependencyStatusBadge({ status, kind }: { status?: PluginDependencyStatus; kind?: PluginDependencyKind }) {
@@ -209,7 +209,7 @@ function DeclaredItem({ id, range }: { id: string; range?: string }) {
   const rangeText = useRangeText();
   const split = range !== undefined ? splitRange(range) : null;
   return (
-    <li className="inline-flex items-center gap-1.5 font-mono text-[11px] text-text bg-control border border-border/75 px-1.5 py-0.5 rounded">
+    <li className="inline-flex items-center gap-1.5 font-mono text-[11px] text-text bg-control border border-border px-1.5 py-0.5 rounded">
       <span className="break-all">{id}</span>
       {split && <span className="text-subtle">{rangeText(split.range)}</span>}
       {split?.order === 'before' && <span className="text-subtle font-sans">· {t('dependencies.loadsBefore')}</span>}

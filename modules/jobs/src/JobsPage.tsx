@@ -716,7 +716,7 @@ export default function JobsPage() {
             onClick={() => setFiltersOpen(!filtersOpen)}
             aria-expanded={filtersOpen}
             className={`inline-flex items-center gap-1.5 px-2.5 py-1 text-xs rounded-lg border transition-colors ${
-              filterCount > 0 ? 'bg-primary/20 text-accent border-primary/40' : 'bg-surface/75 text-muted border-border/75 hover:text-text'
+              filterCount > 0 ? 'bg-primary/20 text-accent border-primary/40' : 'bg-surface/75 text-muted border-border hover:text-text'
             }`}
           >
             <span aria-hidden className="text-[9px]">{filtersOpen ? '▼' : '▶'}</span>
@@ -736,7 +736,7 @@ export default function JobsPage() {
                     className={`px-2.5 py-1 text-xs rounded-lg border transition-colors ${
                       status === s
                         ? 'bg-primary/20 text-accent border-primary/40'
-                        : `bg-surface/75 text-muted border-border/75 hover:text-text ${s !== 'all' && statusCounts[s] === 0 ? 'opacity-60' : ''}`
+                        : `bg-surface/75 text-muted border-border hover:text-text ${s !== 'all' && statusCounts[s] === 0 ? 'opacity-60' : ''}`
                     }`}
                   >
                     {t(`jobs.statusFilter_${s}`)} <span className="tabular-nums text-subtle">{statusCounts[s]}</span>
@@ -818,7 +818,7 @@ export default function JobsPage() {
         )}
 
         {/* Jobs and their recent runs, one at a time */}
-        <div role="tablist" aria-label={t('jobs.views')} className="flex items-center gap-1 border-b border-border/75">
+        <div role="tablist" aria-label={t('jobs.views')} className="flex items-center gap-1 border-b border-border">
           {JOBS_TABS.map(name => (
             <button
               key={name}
@@ -915,7 +915,7 @@ export default function JobsPage() {
                         className={`px-2.5 py-1 text-xs rounded-lg border transition-colors ${
                           selected
                             ? 'bg-primary/20 text-accent border-primary/40'
-                            : `bg-surface/75 text-muted border-border/75 hover:text-text ${outcomeCounts && o !== 'all' && outcomeCounts[o] === 0 ? 'opacity-60' : ''}`
+                            : `bg-surface/75 text-muted border-border hover:text-text ${outcomeCounts && o !== 'all' && outcomeCounts[o] === 0 ? 'opacity-60' : ''}`
                         }`}
                       >
                         {o === 'all' ? t('jobs.statusFilter_all') : t(`jobs.outcome_${o}`)}

@@ -80,11 +80,11 @@ export function SkeletonTable({ rows = 5, columns = 4, label, plain = false, cla
   const cells = Array.from({ length: columns }, (_, c) => c);
   return (
     <SkeletonGroup label={label} className={`${plain ? '' : 'bg-surface border border-border rounded-xl'} overflow-hidden ${className}`}>
-      <div className="flex gap-4 px-4 py-3.5 border-b border-border/75">
+      <div className="flex gap-4 px-4 py-3.5 border-b border-border">
         {cells.map(c => <Skeleton key={c} className="h-2.5 flex-1" style={{ maxWidth: c === 0 ? '7rem' : '5rem' }} />)}
       </div>
       {Array.from({ length: rows }, (_, r) => (
-        <div key={r} className="flex gap-4 px-4 py-3.5 border-b border-border/50 last:border-0">
+        <div key={r} className="flex gap-4 px-4 py-3.5 border-b border-border last:border-0">
           {cells.map(c => <Skeleton key={c} className="h-3.5 flex-1" style={{ maxWidth: c === 0 ? '12rem' : LINE_WIDTHS[(r + c) % LINE_WIDTHS.length] }} />)}
         </div>
       ))}
@@ -126,11 +126,11 @@ export function SkeletonPage({ label, columns = 4, rows = 6 }: { label?: string;
         <Skeleton className="h-3.5 w-72 max-w-full" />
       </div>
       <div className="bg-surface border border-border rounded-xl overflow-hidden">
-        <div className="flex gap-4 px-4 py-3.5 border-b border-border/75">
+        <div className="flex gap-4 px-4 py-3.5 border-b border-border">
           {Array.from({ length: columns }, (_, c) => <Skeleton key={c} className="h-2.5 flex-1 max-w-[6rem]" />)}
         </div>
         {Array.from({ length: rows }, (_, r) => (
-          <div key={r} className="flex gap-4 px-4 py-3.5 border-b border-border/50 last:border-0">
+          <div key={r} className="flex gap-4 px-4 py-3.5 border-b border-border last:border-0">
             {Array.from({ length: columns }, (_, c) => <Skeleton key={c} className="h-3.5 flex-1" style={{ maxWidth: LINE_WIDTHS[(r + c) % LINE_WIDTHS.length] }} />)}
           </div>
         ))}

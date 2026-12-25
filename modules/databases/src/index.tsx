@@ -622,7 +622,7 @@ function Database({ name, tab }: { name: string; tab: Tab }) {
   const isLastApplied = (m: MigrationState) => detail.value?.lastDone === qualified(m);
 
   const tabs = (
-    <div role="tablist" aria-label={name} className="flex items-center gap-1 border-b border-border/75">
+    <div role="tablist" aria-label={name} className="flex items-center gap-1 border-b border-border">
       {(['overview', 'migrations', 'runs'] as const).map((key) => (
         <button
           key={key}

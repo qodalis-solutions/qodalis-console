@@ -230,7 +230,7 @@ function BuilderBody({ initial, isNew, caps, go }: { initial: ReportDefinition; 
         )}
         {serverProblem && <Alert>{serverProblem}</Alert>}
         {problems.length > 0 && (
-          <div id="builder-problems" role="status" aria-label={t('reports.builder.problems')} className="rounded-lg border border-border bg-control/40 px-3 py-2 text-xs text-muted space-y-0.5" data-testid="builder-problems">
+          <div id="builder-problems" role="status" aria-label={t('reports.builder.problems')} className="rounded-lg border border-border bg-control px-3 py-2 text-xs text-muted space-y-0.5" data-testid="builder-problems">
             <div className="font-medium text-text">{t('reports.builder.problems')}</div>
             <ul className="list-disc pl-4">
               {problems.map(p => <li key={`${p.path}:${p.code}`}><span className="font-mono">{p.path}</span> — {text(p)}</li>)}

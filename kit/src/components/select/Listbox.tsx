@@ -465,7 +465,7 @@ export function Listbox<V extends string>({
         </div>
       )}
       {withSearch && (
-        <div className="p-1.5 border-b border-border/75 shrink-0">
+        <div className="p-1.5 border-b border-border shrink-0">
           <input
             ref={search}
             type="text"
@@ -487,7 +487,7 @@ export function Listbox<V extends string>({
         </div>
       )}
       {multiple && (
-        <div className="flex items-center gap-1 px-1.5 py-1 border-b border-border/75 shrink-0">
+        <div className="flex items-center gap-1 px-1.5 py-1 border-b border-border shrink-0">
           <button type="button" tabIndex={-1} disabled={pickable().length === 0 || maxReached} onMouseDown={e => e.preventDefault()} onClick={selectAll} aria-keyshortcuts="Control+A Meta+A" className={actionButton}>{text('selectAll')}</button>
           <button type="button" tabIndex={-1} disabled={selected.length === 0} onMouseDown={e => e.preventDefault()} onClick={selectNone} aria-keyshortcuts="Control+Shift+A Meta+Shift+A" className={actionButton}>{text('selectNone')}</button>
           {maxReached && <span role="status" className="ml-auto text-[11px] text-subtle">{text('selectMax', { max: max as number })}</span>}

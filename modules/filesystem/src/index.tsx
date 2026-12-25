@@ -381,7 +381,7 @@ function FilesystemPage() {
         {/* File Content Viewer */}
         {fileLoading && (
           <div className="bg-surface border border-border rounded-xl overflow-hidden">
-            <div className="px-4 py-3.5 border-b border-border/75"><Skeleton className="h-3.5 w-40" /></div>
+            <div className="px-4 py-3.5 border-b border-border"><Skeleton className="h-3.5 w-40" /></div>
             <SkeletonText lines={6} label={t('filesystem.loadingFile')} className="p-4" />
           </div>
         )}

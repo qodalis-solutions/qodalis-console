@@ -44,7 +44,7 @@ export default function StatsTiles() {
             </thead>
             <tbody>
               {stats.data!.byProvider.map(p => (
-                <tr key={p.provider} className="border-t border-border/60 text-text">
+                <tr key={p.provider} className="border-t border-border text-text">
                   <td className="py-1 pr-4 font-medium">{p.provider}</td>
                   <td className="pr-4">{formatNumber(p.sent)}</td>
                   <td className="pr-4">{formatNumber(p.delivered)}</td>

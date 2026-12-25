@@ -48,7 +48,7 @@ function DataTableContent<T>({ columns, data, onRowClick, keyExtractor, defaultS
     <div className={plain ? 'relative overflow-x-auto' : 'relative bg-surface border border-border rounded-xl overflow-x-auto'}>
       <table className="w-full text-sm">
         <thead>
-          <tr className="border-b border-border/75">
+          <tr className="border-b border-border">
             {columns.map(col => {
               const active = sort?.key === col.key && !!col.sortValue;
               return (
@@ -92,7 +92,7 @@ function DataTableContent<T>({ columns, data, onRowClick, keyExtractor, defaultS
                 onRowClick(row);
               } : undefined}
               tabIndex={onRowClick ? 0 : undefined}
-              className={`border-b border-border/50 last:border-0 ${onRowClick
+              className={`border-b border-border last:border-0 ${onRowClick
                 ? 'cursor-pointer hover:bg-control focus-visible:bg-control focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-primary'
                 : ''}`}
             >

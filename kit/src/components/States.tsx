@@ -32,7 +32,7 @@ export function NoAccessState({ permission, title, className = '' }: {
 }) {
   const { t } = useKitText();
   return (
-    <div role="status" className={`rounded-lg border border-border bg-control/40 p-4 flex items-start gap-3 ${className}`}>
+    <div role="status" className={`rounded-lg border border-border bg-control p-4 flex items-start gap-3 ${className}`}>
       <span aria-hidden className="text-lg leading-none text-subtle">🔒</span>
       <div className="min-w-0">
         <div className="text-sm font-medium text-heading">{title ?? t('noAccess')}</div>
