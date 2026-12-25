@@ -163,3 +163,57 @@ export const replayDeadLetters = (group: string, ids?: string[]) =>
   apiFetch<{ replayed: number }>('/api/v1/qcli/events/dead-letters/replay', { method: 'POST', body: JSON.stringify(ids ? { group, ids } : { group }) });
 export const discardDeadLetters = (group: string, ids?: string[]) =>
   apiFetch<{ discarded: number }>('/api/v1/qcli/events/dead-letters/discard', { method: 'POST', body: JSON.stringify(ids ? { group, ids } : { group }) });
+
+// --- Subscribers (events transport contract, section 26) ---
+
+export type SubscriberKind = 'flow' | 'flow-wait' | 'job' | 'handler' | 'socket';
+/** The kinds in the order the server lists them. */
+export const SUBSCRIBER_KINDS: readonly SubscriberKind[] = ['flow', 'flow-wait', 'job', 'handler', 'socket'];
+
+/** One thing that reacts to events (section 26.1). */
+export interface EventSubscriber {
+  kind: SubscriberKind;
+  /** An event type or a pattern (`user:*`, `*`), as the subscriber gave it. */
+  pattern: string;
+  /** The plugin that owns the subscriber. */
+  source: string;
+  /** The flow or job; left out for a caller who may not read it. */
+  id?: string;
+  title?: string;
+  /** A Console path that opens the flow or job (`/flows/<id>`, `/jobs/<id>`). */
+  link?: string;
+  /** The consumer group of a handler that has one. */
+  group?: string;
+  /** `flow-wait`: the waiting runs; `socket`: the connections that hold the pattern. */
+  count?: number;
+}
+
+export interface SubscribersAnswer extends PagedAnswer<EventSubscriber> {
+  /** A plugin did not answer in time: the list may lack some of its subscribers. */
+  incomplete?: boolean;
+}
+
+/** `GET /subscribers` (`events:admin`; `size` up to 500). 404 on a server from before it, 403 without the permission: see `isMissing`. */
+export function getEventSubscribers({ type, kind, q, page = 1, size = 100 }: { type?: string; kind?: SubscriberKind; q?: string; page?: number; size?: number } = {}): Promise<SubscribersAnswer> {
+  const query = new URLSearchParams({ page: String(page), size: String(size) });
+  if (type) query.set('type', type);
+  if (kind) query.set('kind', kind);
+  if (q?.trim()) query.set('q', q.trim());
+  return apiFetch<SubscribersAnswer>(`/api/v1/qcli/events/subscribers?${query}`);
+}
+
+/** At most this many types and subscribers are loaded for the map. */
+export const MAP_LIMIT = 500;
+
+/** The catalog in pages of 100, up to `limit` types; `total` is what the server has. */
+export async function getEventCatalogUpTo(limit = MAP_LIMIT): Promise<{ items: EventCatalogItem[]; total: number }> {
+  const items: EventCatalogItem[] = [];
+  let total = 0;
+  for (let page = 1; items.length < limit; page++) {
+    const answer = await getEventCatalog({ page, size: 100 });
+    total = answer.total;
+    items.push(...answer.items);
+    if (answer.items.length === 0 || items.length >= total) break;
+  }
+  return { items: items.slice(0, limit), total };
+}
