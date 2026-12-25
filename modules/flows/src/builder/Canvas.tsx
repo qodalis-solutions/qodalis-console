@@ -36,6 +36,8 @@ export interface CanvasProps {
   nodeStatus?: Record<string, string>;
   takenEdges?: Set<string>;
   onNodeClick?: (id: string) => void;
+  /** Debugging: breakpoints (ids) and the step the run stands before; clicking a step's marker toggles its breakpoint. */
+  debug?: { breakpoints: ReadonlySet<string>; pausedAt?: string; toggle: (id: string) => void; label: (id: string, set: boolean) => string };
   /** Replaces the default height classes. */
   className?: string;
 }
@@ -76,7 +78,20 @@ const EDGE_TYPES = { port: PortEdge };
 
 const widthsOf = (def: FlowDefinition, catalog: CanvasProps['catalog']) => new Map(def.nodes.map(n => [n.id, cardWidth(portsOf(n, catalog).length)] as const));
 
-function toNodes(p: CanvasProps): Node[] {
+/** The data of two cards is the same when every member is (lists by their items): an unchanged card is not drawn again. */
+function sameData(a: CardData, b: CardData): boolean {
+  const keys = Object.keys(a);
+  if (keys.length !== Object.keys(b).length) return false;
+  return keys.every(k => {
+    const x = a[k]; const y = b[k];
+    if (x === y) return true;
+    if (Array.isArray(x) && Array.isArray(y)) return x.length === y.length && x.every((v, i) => v === y[i]);
+    if (k === 'debug' && x && y) { const d = x as NonNullable<CardData['debug']>; const e = y as NonNullable<CardData['debug']>; return d.breakpoint === e.breakpoint && d.paused === e.paused && d.toggle === e.toggle && d.label === e.label; }
+    return false;
+  });
+}
+
+export function toNodes(p: CanvasProps, prev?: Map<string, Node>): Node[] {
   const bands: Node[] = laneBands(p.definition, widthsOf(p.definition, p.catalog)).map(b => ({
     id: `lane:${b.lane}`, type: 'lane', position: { x: b.x, y: b.y }, data: { lane: b.lane, width: b.width, height: b.height },
     width: b.width, height: b.height, zIndex: -1, draggable: false, selectable: false, connectable: false, deletable: false, focusable: false,
@@ -90,7 +105,13 @@ function toNodes(p: CanvasProps): Node[] {
       // With a run's statuses a node without one did not run (the trigger has no row: it always ran)
       status: p.nodeStatus ? p.nodeStatus[node.id] : undefined,
       dimmed: !!p.nodeStatus && !trigger && !p.nodeStatus[node.id],
+      debug: p.debug ? { breakpoint: p.debug.breakpoints.has(node.id), paused: p.debug.pausedAt === node.id, toggle: p.debug.toggle, label: p.debug.label(node.id, p.debug.breakpoints.has(node.id)) } : undefined,
     };
+    const before = prev?.get(node.id);
+    const selected = node.id === p.selectedId;
+    const position = node.position ?? { x: 0, y: 0 };
+    // Nothing of this card changed: the same node object goes back to React Flow, which then leaves it alone
+    if (before && before.selected === selected && before.position.x === position.x && before.position.y === position.y && before.deletable === (!trigger && !p.readOnly) && before.draggable === !p.readOnly && sameData(before.data as CardData, data)) return before;
     return {
       id: node.id,
       type: 'card',
@@ -148,11 +169,11 @@ function Inner(props: CanvasProps) {
   const [nodes, setNodes] = useState<Node[]>(() => toNodes(props));
   const [edges, setEdges] = useState<Edge[]>(() => toEdges(definition, readOnly, catalog, props.takenEdges));
   // Rebuilt from the definition (and what is drawn from it) when one of them changes: state adjusted while rendering
-  const nodeInputs = [definition, catalog, selectedId, issues, readOnly, props.texts, props.nodeStatus] as const;
+  const nodeInputs = [definition, catalog, selectedId, issues, readOnly, props.texts, props.nodeStatus, props.debug] as const;
   const [seenNodes, setSeenNodes] = useState(nodeInputs);
   if (nodeInputs.some((input, i) => input !== seenNodes[i])) {
     setSeenNodes(nodeInputs);
-    setNodes(toNodes(props));
+    setNodes(ns => toNodes(props, new Map(ns.map(n => [n.id, n]))));
   }
   const [seenEdges, setSeenEdges] = useState<readonly [FlowDefinition, boolean, Set<string> | undefined, unknown]>([definition, readOnly, props.takenEdges, catalog]);
   if (seenEdges[0] !== definition || seenEdges[1] !== readOnly || seenEdges[2] !== props.takenEdges || seenEdges[3] !== catalog) {

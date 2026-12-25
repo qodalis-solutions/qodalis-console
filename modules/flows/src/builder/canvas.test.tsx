@@ -3,7 +3,7 @@ import { afterAll, afterEach, beforeAll, describe, expect, it, vi } from 'vitest
 import { cleanup, fireEvent, render, screen, within } from '@testing-library/react';
 import { CATALOG } from '../test/catalog';
 import type { FlowDefinition } from '../types';
-import Canvas, { selfLoopPath, type CanvasProps } from './Canvas';
+import Canvas, { selfLoopPath, toNodes, type CanvasProps } from './Canvas';
 import { issuesByNode } from './issues';
 
 // jsdom has no layout: React Flow measures its container and its nodes
@@ -169,5 +169,30 @@ describe('Canvas (the real React Flow in jsdom)', () => {
     await screen.findByTestId('node-check');
     expect(screen.getByTestId('node-tell').getAttribute('data-status')).toBeNull();
     expect(screen.getByTestId('node-old').className).not.toContain('opacity-40');
+  });
+});
+
+describe('Canvas debugging', () => {
+  const debug = (breakpoints: string[], pausedAt?: string, toggle = vi.fn()) => ({ breakpoints: new Set(breakpoints), pausedAt, toggle, label: (id: string, set: boolean) => `${set ? 'Remove' : 'Set'} breakpoint ${id}` });
+
+  it('a step’s marker toggles its breakpoint, and the step the run stands before is marked', async () => {
+    const toggle = vi.fn();
+    render(<Canvas {...props({ readOnly: true, debug: debug(['tell'], 'check', toggle) })} />);
+    await screen.findByTestId('node-check');
+    expect(screen.getByTestId('node-check').getAttribute('data-paused')).toBe('true');
+    expect(screen.getByRole('button', { name: 'Remove breakpoint tell' }).getAttribute('aria-pressed')).toBe('true');
+    fireEvent.click(screen.getByRole('button', { name: 'Set breakpoint check' }));
+    expect(toggle).toHaveBeenCalledWith('check');
+    // no marker on the trigger, and none outside debugging
+    expect(screen.queryByRole('button', { name: /breakpoint trigger/ })).toBeNull();
+  });
+
+  it('a run event changing one step’s status hands back the same node objects for every other step', () => {
+    const toggle = vi.fn();
+    const base = props({ nodeStatus: { check: 'completed' }, debug: debug([], undefined, toggle) });
+    const first = toNodes(base);
+    const next = toNodes({ ...base, nodeStatus: { check: 'completed', tell: 'running' }, debug: debug([], undefined, toggle) }, new Map(first.map(n => [n.id, n])));
+    const changed = next.filter(n => !first.includes(n)).map(n => n.id);
+    expect(changed).toEqual(['tell']);
   });
 });

@@ -143,6 +143,8 @@ export interface Options {
   runSteps?: Record<string, FlowRunStep[]>;
   /** `POST /runs/{id}/cancel` and `/retry` (default: 200). */
   onCancel?: (id: string) => Response;
+  /** `POST /runs/{id}/debug` (default: 200). */
+  onDebug?: (id: string, body: Record<string, any>) => Response;
   onRetry?: (id: string) => Response;
   /** `POST /{id}/run` (default: `run`, else `{ runId: 'run-77' }`). */
   onRun?: (id: string, body: Record<string, any>) => Response;
@@ -314,11 +316,12 @@ export function flowsServer(options: Options = {}) {
       if (q.get('debug')) list = list.filter(r => !!r.debug === (q.get('debug') === 'true'));
       return json(pageOf(list, q));
     }
-    const runRoute = /^\/runs\/([^/]+)(?:\/(steps|cancel|retry))?$/.exec(route);
+    const runRoute = /^\/runs\/([^/]+)(?:\/(steps|cancel|retry|debug))?$/.exec(route);
     if (runRoute) {
       const runId = decodeURIComponent(runRoute[1]);
       const sub = runRoute[2];
       if (sub === 'cancel' && method === 'POST') return options.onCancel ? options.onCancel(runId) : json({});
+      if (sub === 'debug' && method === 'POST') return options.onDebug ? options.onDebug(runId, body ?? {}) : json({});
       if (sub === 'retry' && method === 'POST') return options.onRetry ? options.onRetry(runId) : json({});
       if (sub === 'steps') return json(pageOf(options.runSteps?.[runId] ?? [], q));
       const run = options.runDetails?.[runId] ?? (options.runs?.find(r => r.id === runId) ? { ...options.runs.find(r => r.id === runId)!, definition: sampleDefinition() } : undefined);

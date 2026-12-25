@@ -19,6 +19,8 @@ import { createHistory } from './history';
 import { invalidLimits, invalidNodes, issuesByNode, localIssues, mergeIssues, unavailableNodes, type BuilderIssue } from './issues';
 import Palette from './Palette';
 import SettingsPanel from './SettingsPanel';
+import { DebugBar, DebugPanel, useBreakpoints, useDebugSession, type Mocks } from './debug';
+import { statusByNode, takenEdges } from '../runView';
 
 // React Flow is loaded when a builder opens, not with the list page
 const Canvas = lazy(() => import('./Canvas'));
@@ -135,7 +137,13 @@ function Editor({ flow, steps, can, go, onReload }: { flow: FlowDetail; steps: i
   const { notify } = useConsole();
   const { confirm, dialog } = useConfirm();
   const [params, setParams] = useQueryParams();
-  const readOnly = !can.edit || flow.origin === 'code';
+  // While a debug run of the draft is open the builder only shows it (spec 23.5)
+  const [debugRunId, setDebugRunId] = useState<string | null>(null);
+  const [startingDebug, setStartingDebug] = useState(false);
+  const [mocks, setMocks] = useState<Mocks>({});
+  const [breakpoints, toggleBreakpoint] = useBreakpoints(flow.id);
+  const debugging = debugRunId !== null;
+  const readOnly = !can.edit || flow.origin === 'code' || debugging;
   const initial = useMemo(() => draftOf(flow), [flow]);
   const [history] = useState(() => createHistory<Draft>(initial));
   const [, bump] = useReducer((n: number) => n + 1, 0);
@@ -329,6 +337,20 @@ function Editor({ flow, steps, can, go, onReload }: { flow: FlowDetail; steps: i
     setRunningDraft(true);
   };
 
+  const startDebug = async () => {
+    if (dirty && !(await save())) return;
+    setStartingDebug(true);
+  };
+  const session = useDebugSession(debugRunId);
+  const debugStatus = useMemo(() => (debugging ? statusByNode(session.rows) : undefined), [debugging, session.rows]);
+  const debugTaken = useMemo(() => (debugging ? takenEdges(def, session.rows) : undefined), [debugging, def, session.rows]);
+  const pausedAt = session.run?.waitingFor?.kind === 'debugger' ? session.run.waitingFor.nodeId : undefined;
+  const debugProps = useMemo(() => (debugging ? {
+    breakpoints, pausedAt, toggle: toggleBreakpoint,
+    label: (id: string, set: boolean) => t(set ? 'flows.debug.breakpoint.clear' : 'flows.debug.breakpoint.set', { node: def.nodes.find(n => n.id === id)?.name || id }),
+  } : undefined), [debugging, breakpoints, pausedAt, toggleBreakpoint, t, def.nodes]);
+  const closeDebug = () => { setDebugRunId(null); setMocks({}); };
+
   // --- What may be done now
   const codeBlocked = view === 'code' && codeStatus.blocked;
   const saveOff = readOnly || !dirty || saving || invalid.length > 0 || limitsBad || codeBlocked;
@@ -342,6 +364,7 @@ function Editor({ flow, steps, can, go, onReload }: { flow: FlowDetail; steps: i
     issues: (count: number) => t('flows.builder.node.issues', { count }),
     target: t('flows.builder.node.input'),
     label: t('flows.builder.canvas'),
+    status: (status: string) => t(`flows.step.status.${status}` as Parameters<typeof t>[0]),
     minimap: t('flows.builder.minimap'),
   }), [t]);
 
@@ -380,6 +403,7 @@ function Editor({ flow, steps, can, go, onReload }: { flow: FlowDetail; steps: i
           <button type="button" className={BUTTON} disabled={validating} onClick={() => void validate()}>{t('flows.builder.validate')}</button>
           <button type="button" className={BUTTON} disabled={saveOff} title={saveTitle} onClick={() => void save()}>{saving ? t('flows.builder.saving') : t('flows.builder.save')}</button>
           {can.run && can.edit && !readOnly && <button type="button" className={BUTTON} disabled={saving || codeBlocked || invalid.length > 0 || limitsBad} onClick={() => void startRunDraft()}>{t('flows.builder.runDraft')}</button>}
+          {can.run && can.edit && flow.origin !== 'code' && !debugging && <button type="button" className={BUTTON} disabled={saving || codeBlocked || invalid.length > 0 || limitsBad} onClick={() => void startDebug()}>{t('flows.builder.debug')}</button>}
           {can.publish && <button type="button" className={PRIMARY_BUTTON} disabled={publishOff} title={publishTitle} onClick={() => void startPublish()}>{t('flows.builder.publish')}</button>}
         </div>
       </div>
@@ -389,6 +413,8 @@ function Editor({ flow, steps, can, go, onReload }: { flow: FlowDetail; steps: i
           {t('flows.builder.codeFlow', { source: flow.originTitle ?? flow.originSource ?? t('flows.origin.code'), detail: flow.originDetail ?? '' })}
         </Notice>
       )}
+      {debugging && <Notice>{t('flows.debug.readOnly')}</Notice>}
+      {debugging && debugRunId && <DebugBar flowId={flow.id} session={session} runId={debugRunId} breakpoints={breakpoints} mocks={mocks} nameOf={nameOf} onRestarted={setDebugRunId} onClose={closeDebug} />}
       {flow.origin !== 'code' && !can.edit && <Notice>{t('flows.builder.readOnly')}</Notice>}
       {conflict && (
         <Notice tone="warning" action={<><button type="button" className={BUTTON} onClick={onReload}>{t('flows.builder.conflict.reload')}</button><button type="button" className={BUTTON} disabled={saving} onClick={() => void overwrite()}>{t('flows.builder.conflict.overwrite')}</button></>}>
@@ -436,6 +462,9 @@ function Editor({ flow, steps, can, go, onReload }: { flow: FlowDetail; steps: i
                 readOnly={readOnly}
                 focus={focus}
                 texts={canvasTexts}
+                nodeStatus={debugStatus}
+                takenEdges={debugTaken}
+                debug={debugProps}
                 className="h-[28rem] lg:h-full min-h-[20rem]"
                 onSelect={setSelected}
                 onDropStep={addFromPalette}
@@ -447,6 +476,16 @@ function Editor({ flow, steps, can, go, onReload }: { flow: FlowDetail; steps: i
               />
             </Suspense>
           </div>
+          {debugging ? (
+            <DebugPanel
+              node={def.nodes.find(n => n.id === current) ?? null}
+              session={session}
+              catalog={catalog}
+              mock={current ? mocks[current] : undefined}
+              onMock={(id, mock) => setMocks(m => ({ ...m, [id]: mock }))}
+              onUnmock={id => setMocks(m => { const { [id]: _gone, ...rest } = m; void _gone; return rest; })}
+            />
+          ) : (
           <SettingsPanel
             flowId={flow.id}
             def={def}
@@ -463,6 +502,7 @@ function Editor({ flow, steps, can, go, onReload }: { flow: FlowDetail; steps: i
             onSelect={select}
             onEditAction={can.edit ? name => void leave(`/actions/${encodeURIComponent(name)}`) : undefined}
           />
+          )}
         </div>
       )}
 
@@ -474,6 +514,16 @@ function Editor({ flow, steps, can, go, onReload }: { flow: FlowDetail; steps: i
           draftOnly
           onClose={() => setRunningDraft(false)}
           onStarted={runId => { setRunningDraft(false); notify(t('flows.run.started', { name: flow.name, runId }), 'success'); go(`/${encodeURIComponent(flow.id)}?run=${encodeURIComponent(runId)}`); }}
+        />
+      )}
+      {startingDebug && (
+        <RunDialog
+          flow={{ id: flow.id, name: flow.name, publishedVersion: flow.publishedVersion, hasDraftChanges: true }}
+          canEdit
+          definition={history.present.definition}
+          debug={{ breakpoints: [...breakpoints] }}
+          onClose={() => setStartingDebug(false)}
+          onStarted={runId => { setStartingDebug(false); setMocks({}); setDebugRunId(runId); }}
         />
       )}
       {publishing && (
