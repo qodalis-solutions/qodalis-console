@@ -12,7 +12,7 @@ function Subscriber({ s, showPattern = true }: { s: EventSubscriber; showPattern
     <li className="flex flex-wrap items-baseline gap-x-2 gap-y-0.5 text-xs">
       <Badge variant="neutral">{chipOf(s, t)}</Badge>
       {s.link ? <Link to={consolePath(s.link)} className="text-accent underline">{title}</Link> : <span className="text-heading">{title}</span>}
-      {showPattern && <span className="font-mono text-muted">{s.pattern}</span>}
+      {showPattern && s.pattern !== title && <span className="font-mono text-muted">{s.pattern}</span>}
       <span className="text-subtle">{s.source}</span>
     </li>
   );

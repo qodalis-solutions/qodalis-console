@@ -29,7 +29,7 @@ export default function MapDiagram({ model, width }: { model: MapModel; width: n
     ...model.types.map<Display>(x => ({ id: x.id, column: 1, title: x.item.type, mono: true, muted: x.orphan, sub: x.orphan ? t('eventsAdmin.mapNobody') : t('eventsAdmin.mapSubsCount', { count: x.reactions }), open: { to: catalogPath(x.item.type), label: t('eventsAdmin.mapOpenType') } })),
     ...(model.every ? [{ id: EVERY_ID, column: 1 as const, title: t('eventsAdmin.mapEvery'), sub: t('eventsAdmin.mapEveryHint') }] : []),
     ...model.subscribers.map<Display>(s => ({
-      id: s.id, column: 2, title: titleOf(s.subscriber), chip: chipOf(s.subscriber, t), muted: s.orphan,
+      id: s.id, column: 2, title: titleOf(s.subscriber), chip: chipOf(s.subscriber, t), muted: s.orphan, mono: !s.subscriber.title && !s.subscriber.id,
       sub: s.orphan ? t('eventsAdmin.mapNoType') : [s.subscriber.title || s.subscriber.id ? s.subscriber.pattern : '', s.subscriber.source].filter(Boolean).join(' · '),
       open: s.subscriber.link ? { to: consolePath(s.subscriber.link), label: t('eventsAdmin.mapOpenSubscriber') } : undefined,
     })),
@@ -78,7 +78,7 @@ export default function MapDiagram({ model, width }: { model: MapModel; width: n
                   onFocus={() => setHover(n.id)}
                   onBlur={() => setHover(h => (h === n.id ? null : h))}
                   onClick={() => setPicked(p => (p === n.id ? null : n.id))}
-                  className={`absolute left-0 right-0 flex flex-col justify-center gap-0.5 rounded-lg border bg-surface-solid px-2.5 text-left transition-[border-color,opacity] focus:outline-none focus-visible:ring-2 focus-visible:ring-primary ${style} ${dim ? 'opacity-40' : ''} ${n.muted ? 'text-muted' : 'text-text'}`}
+                  className={`absolute left-0 right-0 flex flex-col justify-center gap-0.5 rounded-lg border bg-surface-solid px-2.5 text-left transition-[border-color,opacity] focus:outline-none focus-visible:ring-2 focus-visible:ring-primary ${style} ${dim ? 'opacity-50' : ''} ${n.muted ? 'text-muted' : 'text-text'}`}
                   style={{ top: rect.y, height: NODE_HEIGHT }}
                 >
                   <span className="flex items-center gap-1.5 min-w-0">
