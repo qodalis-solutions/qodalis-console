@@ -97,7 +97,7 @@ function DeadLetters({ group, onChanged }: { group: string; onChanged: () => voi
 }
 
 /** The transport: its name, whether it is durable, this copy's id, the copies and the groups; a group with dead letters opens them (`events:admin`). */
-export default function TransportTab({ transport }: { transport: AsyncResult<EventTransportInfo> }) {
+export default function DeliveryTab({ transport }: { transport: AsyncResult<EventTransportInfo> }) {
   const { t, formatDate } = useI18n();
   const { hasPermission } = useExtensions();
   const [params, setParams] = useSearchParams();
