@@ -127,7 +127,7 @@ export default function NotificationBell({ compact = false }: { compact?: boolea
             : { left: 0, top: 0, visibility: 'hidden' }}
           className="fixed z-[60] w-[min(24rem,calc(100vw-1rem))] flex flex-col overflow-hidden rounded-xl border border-border bg-popover shadow-xl focus:outline-none motion-safe:animate-pop-in"
         >
-          <div className="shrink-0 flex items-center gap-2 px-3 py-2.5 border-b border-border/75">
+          <div className="shrink-0 flex items-center gap-2 px-3 py-2.5 border-b border-border">
             <h2 className="flex-1 text-sm font-semibold text-heading">{t('notifications.title')}</h2>
             {unreadCount > 0 && (
               <button
@@ -150,7 +150,7 @@ export default function NotificationBell({ compact = false }: { compact?: boolea
               </div>
             )}
             {latest && latest.length > 0 && (
-              <ul className="divide-y divide-border/60">
+              <ul className="divide-y divide-border">
                 {latest.map(n => (
                   <li key={n.id}>
                     <button
@@ -172,7 +172,7 @@ export default function NotificationBell({ compact = false }: { compact?: boolea
               </ul>
             )}
           </div>
-          <div className="shrink-0 border-t border-border/75">
+          <div className="shrink-0 border-t border-border">
             <Link
               to={NOTIFICATIONS_PATH}
               onClick={() => close(false)}

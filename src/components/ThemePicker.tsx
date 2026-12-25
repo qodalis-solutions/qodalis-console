@@ -53,7 +53,7 @@ export default function ThemePicker({ touch = false }: { touch?: boolean }) {
     <div
       role="radiogroup"
       aria-label={t('common.theme')}
-      className="inline-flex shrink-0 items-stretch rounded-lg border border-border/75 bg-control p-0.5 gap-0.5"
+      className="inline-flex shrink-0 items-stretch rounded-lg border border-border bg-control p-0.5 gap-0.5"
     >
       {THEME_CHOICES.map((value, index) => {
         const checked = value === choice;

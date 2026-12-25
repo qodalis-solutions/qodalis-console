@@ -15,7 +15,7 @@ import { hasDeclarations } from '../../api/pluginDependencies';
 import { VersionDependencies } from './DependencyParts';
 import type { ServerPluginVersion } from '../../types';
 
-const CHIP = 'font-mono text-[11px] text-muted bg-control border border-border/75 px-1.5 py-0.5 rounded';
+const CHIP = 'font-mono text-[11px] text-muted bg-control border border-border px-1.5 py-0.5 rounded';
 
 /** A command with a copy button that says "Copied" for a moment. */
 function CopyCommand({ platform, command }: { platform: ServerPlatform; command: string }) {
@@ -37,7 +37,7 @@ function CopyCommand({ platform, command }: { platform: ServerPlatform; command:
   return (
     <li className="flex items-center gap-2" data-platform={platform}>
       <span className="w-14 shrink-0 text-xs text-subtle">{platformLabel(platform)}</span>
-      <code className="flex-1 min-w-0 truncate font-mono text-xs text-text bg-control/60 border border-border rounded px-2 py-1" title={command}>{command}</code>
+      <code className="flex-1 min-w-0 truncate font-mono text-xs text-text bg-control border border-border rounded px-2 py-1" title={command}>{command}</code>
       <button
         type="button"
         onClick={() => void copy()}

@@ -391,7 +391,7 @@ export default function ConfigEditor({ providers: only, layout, onDirtyChange, o
                 </thead>
                 <tbody>
                   {section.rows.map(row => (
-                    <tr key={row.key} className="border-t border-border/50 align-top" data-diff-key={row.key}>
+                    <tr key={row.key} className="border-t border-border align-top" data-diff-key={row.key}>
                       <td className="py-1.5 pr-3 text-text break-words w-1/3">{row.label}{row.requiresRestart && <span className="text-warning"> *</span>}</td>
                       <td className="py-1.5 pr-3 font-mono text-error/90 line-through decoration-error/40 break-all">{row.before}</td>
                       <td className="py-1.5 font-mono text-success break-all">{row.after}</td>
@@ -491,7 +491,7 @@ export default function ConfigEditor({ providers: only, layout, onDirtyChange, o
 
             {searching && shown.length === 0 && <EmptyState message={t('config.noMatches')} />}
             {missingSection && (
-              <div role="note" className="p-3 rounded-lg text-sm border border-border bg-control/40 text-muted">
+              <div role="note" className="p-3 rounded-lg text-sm border border-border bg-control text-muted">
                 {t('config.sectionMissing', { section: sectionParam })}
               </div>
             )}

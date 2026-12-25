@@ -70,7 +70,7 @@ function Layout() {
       {desktop && <Sidebar />}
       <div className="flex-1 min-w-0 flex flex-col">
         {!desktop && (
-          <header className="sticky top-0 z-20 bg-sidebar border-b border-border/75 pt-[env(safe-area-inset-top)] pl-[max(0.5rem,env(safe-area-inset-left))] pr-[max(0.5rem,env(safe-area-inset-right))]">
+          <header className="sticky top-0 z-20 bg-sidebar border-b border-border pt-[env(safe-area-inset-top)] pl-[max(0.5rem,env(safe-area-inset-left))] pr-[max(0.5rem,env(safe-area-inset-right))]">
             <div className="flex items-center gap-2 h-14">
               <button
                 ref={menuButton}

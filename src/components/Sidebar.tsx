@@ -19,9 +19,9 @@ export default function Sidebar() {
   const visibleItems = useVisibleNavItems();
 
   return (
-    <aside id="sidebar" className="w-[220px] flex-shrink-0 bg-sidebar border-r border-border/75 flex flex-col h-screen sticky top-0">
+    <aside id="sidebar" className="w-[220px] flex-shrink-0 bg-sidebar border-r border-border flex flex-col h-screen sticky top-0">
       {/* Logo */}
-      <div className="shrink-0 px-4 py-5 border-b border-border/75">
+      <div className="shrink-0 px-4 py-5 border-b border-border">
         <div className="flex items-center gap-2">
           <AppLogo size={28} />
           <span className="font-bold text-heading">{appName}</span>
@@ -64,7 +64,7 @@ export default function Sidebar() {
       </nav>
 
       {/* User */}
-      <div className="shrink-0 px-2 py-2 border-t border-border/75">
+      <div className="shrink-0 px-2 py-2 border-t border-border">
         <AccountMenu />
       </div>
       <div className="shrink-0 px-4 pb-3 flex items-center gap-2">

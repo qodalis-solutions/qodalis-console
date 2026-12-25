@@ -138,7 +138,7 @@ function MarketplaceList({ info }: { info: MarketplaceInfo }) {
   return (
     <div className="space-y-4">
       {info.install === 'off' && (
-        <div role="note" className="rounded-lg border border-border bg-control/40 px-3 py-2 text-xs text-muted">
+        <div role="note" className="rounded-lg border border-border bg-control px-3 py-2 text-xs text-muted">
           {t('marketplace.installOff')}
         </div>
       )}

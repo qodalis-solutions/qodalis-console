@@ -57,7 +57,7 @@ export default function CaptureTab({ can }: { can: Abilities }) {
       ) : (
         <div className="grid gap-4 lg:grid-cols-[20rem_minmax(0,1fr)]">
           <div className={`min-w-0 ${current ? 'hidden lg:block' : ''}`}>
-          <ul className={`${CARD} divide-y divide-border/60 max-h-[70vh] overflow-y-auto`} aria-label={t('messaging.capture.title')}>
+          <ul className={`${CARD} divide-y divide-border max-h-[70vh] overflow-y-auto`} aria-label={t('messaging.capture.title')}>
             {items.map(item => (
               <li key={item.id}>
                 <button type="button" onClick={() => setPicked(item.id)} aria-current={item.id === picked} className={`w-full text-left px-3 py-2 hover:bg-control-hover ${item.id === picked ? 'bg-control' : ''}`}>

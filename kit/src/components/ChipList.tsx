@@ -108,7 +108,7 @@ export default function ChipList({
             onClick={() => setOpen(true)}
             aria-haspopup="dialog"
             title={text('chipListShowAll', { count: all.length })}
-            className="text-[11px] font-medium text-accent px-1.5 py-0.5 rounded border border-border/75 bg-surface hover:bg-control-hover whitespace-nowrap focus:outline-none focus-visible:ring-2 focus-visible:ring-primary"
+            className="text-[11px] font-medium text-accent px-1.5 py-0.5 rounded border border-border bg-surface hover:bg-control-hover whitespace-nowrap focus:outline-none focus-visible:ring-2 focus-visible:ring-primary"
           >
             {text('chipListMore', { count: hidden })}
           </button>

@@ -44,7 +44,7 @@ function CommandRow({ cmd, depth = 0, usage, search = '' }: {
   return (
     <>
       <tr
-        className={`border-b border-border/50 last:border-0 ${hasDetails ? 'cursor-pointer hover:bg-control' : ''}`}
+        className={`border-b border-border last:border-0 ${hasDetails ? 'cursor-pointer hover:bg-control' : ''}`}
         onClick={() => hasDetails && setExpanded(!expanded)}
       >
         <td className="px-4 py-3">
@@ -93,7 +93,7 @@ function CommandRow({ cmd, depth = 0, usage, search = '' }: {
         {usage && depth > 0 && <><td /><td /></>}
       </tr>
       {expanded && hasDetails && (
-        <tr className="border-b border-border/50">
+        <tr className="border-b border-border">
           <td colSpan={usage ? 7 : 5} className="px-4 py-3 bg-surface/50">
             {/* On a phone the table scrolls sideways: the text stays in view, as wide as the screen */}
             <div className="sticky left-4 max-w-[calc(100vw-4.5rem)] md:static md:max-w-none">
@@ -102,10 +102,10 @@ function CommandRow({ cmd, depth = 0, usage, search = '' }: {
             {cmd.processors && cmd.processors.length > 0 && (
               <div>
                 <div className="text-[10px] text-subtle uppercase tracking-wider font-medium mb-1.5">{t('commands.subCommands')}</div>
-                <div className="bg-surface/75 border border-border/75 rounded-lg overflow-x-auto">
+                <div className="bg-surface/75 border border-border rounded-lg overflow-x-auto">
                   <table className="w-full">
                     <thead>
-                      <tr className="border-b border-border/75">
+                      <tr className="border-b border-border">
                         <th className="px-3 py-2 text-left text-[10px] text-subtle uppercase tracking-wide font-medium">{t('commands.colCommand')}</th>
                         <th className="px-3 py-2 text-left text-[10px] text-subtle uppercase tracking-wide font-medium">{t('commands.colDescription')}</th>
                         <th className="px-3 py-2 text-left text-[10px] text-subtle uppercase tracking-wide font-medium">{t('commands.colModule')}</th>
@@ -252,7 +252,7 @@ export default function CommandsPage() {
           <div className="bg-surface border border-border rounded-xl overflow-x-auto">
             <table className="w-full text-sm">
               <thead>
-                <tr className="border-b border-border/75">
+                <tr className="border-b border-border">
                   <th className="px-4 py-3 text-left text-xs text-subtle font-medium uppercase tracking-wide">{t('commands.colCommand')}</th>
                   <th className="px-4 py-3 text-left text-xs text-subtle font-medium uppercase tracking-wide">{t('commands.colDescription')}</th>
                   <th className="px-4 py-3 text-left text-xs text-subtle font-medium uppercase tracking-wide">{t('commands.colModule')}</th>

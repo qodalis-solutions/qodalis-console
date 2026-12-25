@@ -86,7 +86,7 @@ export default function NetworkDetail({ id, go, onClose, onChanged }: { id: stri
                   </thead>
                   <tbody>
                     {attached.map(c => (
-                      <tr key={c.id} className="border-t border-border/50">
+                      <tr key={c.id} className="border-t border-border">
                         <td className="py-1.5 pr-4 min-w-0">{go ? <button type="button" className={LINK} onClick={() => go({ tab: 'containers', container: c.id })}>{c.name}</button> : c.name}</td>
                         <td className="py-1.5 pr-4 font-mono text-xs">{c.ip || NONE}</td>
                         <td className="py-1.5 text-right whitespace-nowrap">

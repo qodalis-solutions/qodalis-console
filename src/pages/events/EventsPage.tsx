@@ -180,7 +180,7 @@ export default function EventsPage() {
           {/* Left panel: Live events */}
           <ErrorBoundary label={t('events.liveEvents')} resetKeys={[events, filter]}>
           <div className="flex-[2] flex flex-col max-lg:h-[60vh] bg-surface border border-border rounded-xl overflow-hidden">
-            <div className="px-4 py-3 border-b border-border/75 flex items-center gap-3 flex-wrap">
+            <div className="px-4 py-3 border-b border-border flex items-center gap-3 flex-wrap">
               <span className="text-sm font-medium text-heading">{t('events.liveEvents')}</span>
               <span className="text-xs text-subtle">{t('events.shown', { shown: events.length, max: MAX_EVENTS })}</span>
 
@@ -266,7 +266,7 @@ export default function EventsPage() {
           <ErrorBoundary label={t('events.connectedClients')} resetKeys={[clients]}>
           <div className="flex-1 flex flex-col max-lg:h-72">
             <div className="bg-surface border border-border rounded-xl overflow-hidden flex flex-col h-full">
-              <div className="px-4 py-3 border-b border-border/75 flex items-center justify-between">
+              <div className="px-4 py-3 border-b border-border flex items-center justify-between">
                 <span className="text-sm font-medium text-heading">{t('events.connectedClients')}</span>
                 <div className="flex items-center gap-2">
                   {clientsAnswer && (
@@ -280,7 +280,7 @@ export default function EventsPage() {
                   </button>
                 </div>
               </div>
-              <div className="px-3 py-2 border-b border-border/75">
+              <div className="px-3 py-2 border-b border-border">
                 <SearchBox value={clientQuery} onApply={applyClientQuery} label={t('events.searchClients')} className="sm:!w-full" inputClassName="!text-xs !rounded !px-2 !py-1" />
               </div>
               <div className="flex-1 overflow-auto">

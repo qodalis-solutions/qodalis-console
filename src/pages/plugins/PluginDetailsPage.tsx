@@ -102,7 +102,7 @@ function Chips({ items, title, label }: { items: string[]; title: string; label:
       max={3}
       title={title}
       label={label}
-      chipClassName="font-mono text-[11px] text-muted bg-control border border-border/75 px-1.5 py-0.5 rounded"
+      chipClassName="font-mono text-[11px] text-muted bg-control border border-border px-1.5 py-0.5 rounded"
     />
   );
 }
@@ -229,7 +229,7 @@ function PluginLinkCard({ id, icon, name, version, detail, status }: {
   return (
     <Link
       to={pluginPath(id)}
-      className="flex items-start gap-3 bg-surface border border-border rounded-xl p-3 hover:border-primary/50 hover:bg-control/40 transition-colors focus:outline-none focus-visible:ring-2 focus-visible:ring-primary"
+      className="flex items-start gap-3 bg-surface border border-border rounded-xl p-3 hover:border-primary/50 hover:bg-control transition-colors focus:outline-none focus-visible:ring-2 focus-visible:ring-primary"
     >
       <ModuleIconView icon={icon} names={[id, name]} />
       <div className="flex-1 min-w-0">

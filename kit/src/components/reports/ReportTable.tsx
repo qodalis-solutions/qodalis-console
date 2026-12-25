@@ -97,7 +97,7 @@ export default function ReportTable({ columns, rows, sort, totals, pageSize = 25
       <div className="overflow-x-auto border border-border rounded-lg">
         <table aria-label={ariaLabel} className="w-full text-xs">
           <thead className="bg-surface">
-            <tr className="border-b border-border/75">
+            <tr className="border-b border-border">
               {shown.map(({ column }) => {
                 const on = order?.key === column.key;
                 return (
@@ -113,7 +113,7 @@ export default function ReportTable({ columns, rows, sort, totals, pageSize = 25
           </thead>
           <tbody>
             {visible.map((row, r) => (
-              <tr key={r} className="border-b border-border/50 last:border-0 hover:bg-control/40">
+              <tr key={r} className="border-b border-border last:border-0 hover:bg-control">
                 {shown.map(({ column, index }) => (
                   <td key={column.key} className={`px-3 py-1.5 whitespace-nowrap ${isNumeric(column) ? 'text-right tabular-nums' : 'text-left'} text-text`}>
                     {cell(column, row[index], row)}

@@ -169,7 +169,7 @@ export default function MarketplaceActionDialog({ action, target, busy, serverEr
         )}
         {loading && <Spinner label={t('marketplace.loadingSettings')} />}
         {!loading && entries === null && (
-          <p role="note" className="rounded-lg border border-border bg-control/40 px-3 py-2 text-xs text-muted">{t('marketplace.settingsFailed')}</p>
+          <p role="note" className="rounded-lg border border-border bg-control px-3 py-2 text-xs text-muted">{t('marketplace.settingsFailed')}</p>
         )}
         {otherErrors.length > 0 && (
           <ErrorState compact title={t('marketplace.settingsRejected', { message: otherErrors.map(([k, m]) => `${k}: ${m}`).join('; ') })} />
@@ -180,7 +180,7 @@ export default function MarketplaceActionDialog({ action, target, busy, serverEr
               <h3 id={`${hintId}-settings`} className="text-xs font-semibold uppercase tracking-wide text-subtle">{t('marketplace.settings')}</h3>
               <p className="text-xs text-subtle">{action === 'install' ? t('marketplace.settingsInstallHint') : t('marketplace.settingsUpdateHint')}</p>
             </div>
-            <div className="divide-y divide-border/50 rounded-lg border border-border">
+            <div className="divide-y divide-border rounded-lg border border-border">
               {fields.map(entry => {
                 const id = `${hintId}-${entry.key}`;
                 const error = fieldError(entry.key);

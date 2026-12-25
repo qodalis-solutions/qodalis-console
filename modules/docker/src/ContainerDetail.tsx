@@ -173,7 +173,7 @@ function Summary({ c }: { c: Detail }) {
         {c.env.length === 0 ? (
           <p className="text-sm text-subtle">{t('docker.none')}</p>
         ) : (
-          <pre className="font-mono text-xs bg-control/50 border border-border rounded-lg p-3 overflow-x-auto whitespace-pre-wrap break-all">{c.env.join('\n')}</pre>
+          <pre className="font-mono text-xs bg-control border border-border rounded-lg p-3 overflow-x-auto whitespace-pre-wrap break-all">{c.env.join('\n')}</pre>
         )}
       </Section>
     </div>

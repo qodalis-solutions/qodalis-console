@@ -68,7 +68,7 @@ export default function ButtonGroup({ items, label, labels = 'always', overflow 
     <div
       role="group"
       aria-label={label}
-      className={`inline-flex items-stretch rounded-lg border border-border/75 bg-control divide-x divide-border/75 overflow-hidden ${className}`}
+      className={`inline-flex items-stretch rounded-lg border border-border bg-control divide-x divide-border overflow-hidden ${className}`}
     >
       {items.map(item => {
         const disabled = item.disabled || item.loading;

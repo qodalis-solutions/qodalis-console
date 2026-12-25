@@ -16,7 +16,7 @@ export function AliasChips({ command, aliases }: { command: string; aliases?: st
       max={2}
       label={t('commands.aliases')}
       title={t('commands.aliasesOf', { command })}
-      chipClassName="font-mono text-[11px] px-1.5 py-0.5 rounded bg-control text-muted border border-border/75"
+      chipClassName="font-mono text-[11px] px-1.5 py-0.5 rounded bg-control text-muted border border-border"
     />
   );
 }
@@ -39,7 +39,7 @@ export function PermissionChips({ command, permissions }: { command: string; per
 function ParamRow({ param }: { param: ParameterDescriptor }) {
   const { t } = useI18n();
   return (
-    <tr className="border-b border-border/50 last:border-0 align-top">
+    <tr className="border-b border-border last:border-0 align-top">
       <td className="px-3 py-1.5 font-mono text-xs text-accent whitespace-nowrap">
         {param.name}
         {param.aliases?.length ? <span className="text-subtle"> ({param.aliases.join(', ')})</span> : null}
@@ -100,7 +100,7 @@ export default function CommandDetails({ cmd }: { cmd: CommandDescriptor }) {
       {cmd.examples && cmd.examples.length > 0 && (
         <div className="mb-3">
           <div className={SECTION_TITLE}>{t('commands.examples')}</div>
-          <ul className="bg-surface/75 border border-border/75 rounded-lg divide-y divide-border/50">
+          <ul className="bg-surface/75 border border-border rounded-lg divide-y divide-border">
             {cmd.examples.map((example, i) => (
               <li key={`${example.command}-${i}`} className="px-3 py-2 flex flex-col sm:flex-row sm:items-baseline gap-x-4 gap-y-0.5">
                 <code className="font-mono text-xs text-accent whitespace-pre-wrap break-all">{example.command}</code>
@@ -113,10 +113,10 @@ export default function CommandDetails({ cmd }: { cmd: CommandDescriptor }) {
       {cmd.parameters && cmd.parameters.length > 0 && (
         <div className="mb-3">
           <div className={SECTION_TITLE}>{t('commands.parameters')}</div>
-          <div className="bg-surface/75 border border-border/75 rounded-lg overflow-x-auto">
+          <div className="bg-surface/75 border border-border rounded-lg overflow-x-auto">
             <table className="w-full">
               <thead>
-                <tr className="border-b border-border/75">
+                <tr className="border-b border-border">
                   <th className={TH}>{t('commands.colName')}</th>
                   <th className={TH}>{t('commands.colType')}</th>
                   <th className={TH}>{t('commands.colDescription')}</th>

@@ -94,7 +94,7 @@ export default function ProvidersTab() {
         return (
           <section key={channel} className={`${CARD} p-3 space-y-2`} aria-label={t(`messaging.channel.${channel}` as MessageKey)}>
             <h3 className="text-sm font-medium text-heading">{t(`messaging.channel.${channel}` as MessageKey)}</h3>
-            <ol className="divide-y divide-border/60">
+            <ol className="divide-y divide-border">
               {onPage.map(({ provider: p, index: i }) => (
                 <li key={p.id} className="py-2 flex flex-wrap items-center gap-x-3 gap-y-2" data-testid={`provider-${channel}-${p.id}`}>
                   <span className="text-xs text-subtle w-5">{i + 1}.</span>

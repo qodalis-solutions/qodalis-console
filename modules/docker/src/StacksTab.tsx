@@ -333,7 +333,7 @@ function StackDetail({ name, go }: { name: string; go: Go }) {
       <section className="space-y-2" role="tabpanel" aria-labelledby="tab-file">
         {composeFile ? (
           <div className={`${CARD} overflow-hidden`}>
-            <div className="px-3 py-2 border-b border-border/75 text-xs font-mono text-subtle break-all">{composeFile.path}</div>
+            <div className="px-3 py-2 border-b border-border text-xs font-mono text-subtle break-all">{composeFile.path}</div>
             <pre aria-label={t('docker.composeFile')} tabIndex={0} className="m-0 p-3 max-h-[28rem] overflow-auto font-mono text-xs leading-5 text-text whitespace-pre">{composeFile.content}</pre>
           </div>
         ) : (

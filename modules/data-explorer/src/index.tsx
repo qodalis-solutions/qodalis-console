@@ -157,7 +157,7 @@ function ParametersPanel({ rows, onChange }: { rows: ParameterRow[]; onChange: (
   };
   const input = 'w-full px-2 py-1 text-xs font-mono bg-field border border-field-border rounded-lg text-text placeholder:text-subtle focus:outline-none focus:border-primary focus:ring-1 focus:ring-primary';
   return (
-    <div className="border border-border/75 rounded-lg">
+    <div className="border border-border rounded-lg">
       <button
         type="button"
         onClick={() => setOpen(v => !v)}
@@ -311,7 +311,7 @@ function SchemaPanel({ source, language, dialect, onPick }: { source: string; la
 function ExecutedQuery({ query, onUse }: { query: string; onUse: (query: string) => void }) {
   const { t } = useI18n();
   return (
-    <div className="flex flex-wrap items-start gap-x-2 gap-y-1 px-3 py-2 rounded-lg bg-control/40 border border-border/75 text-xs" title={t('dataExplorer.ranAsHint')}>
+    <div className="flex flex-wrap items-start gap-x-2 gap-y-1 px-3 py-2 rounded-lg bg-control border border-border text-xs" title={t('dataExplorer.ranAsHint')}>
       <span className="text-subtle shrink-0">{t('dataExplorer.ranAs')}</span>
       <code className="font-mono text-muted break-all min-w-0 flex-1 whitespace-pre-wrap">{query}</code>
       <button type="button" onClick={() => onUse(query)} className="text-accent hover:underline shrink-0">
@@ -384,7 +384,7 @@ function ResultRows({ result, note }: { result: DataExplorerResult; note: ReactN
         <div className="bg-surface border border-border rounded-xl overflow-auto max-h-[60vh]">
           <table className="w-full text-xs">
             <thead className="sticky top-0 bg-surface">
-              <tr className="border-b border-border/75">
+              <tr className="border-b border-border">
                 {table.columns.map(col => (
                   <th key={col} className="px-3 py-2 text-left font-mono font-medium text-subtle whitespace-nowrap">{col}</th>
                 ))}
@@ -392,7 +392,7 @@ function ResultRows({ result, note }: { result: DataExplorerResult; note: ReactN
             </thead>
             <tbody>
               {rows.map((row, i) => (
-                <tr key={i} className="border-b border-border/50 last:border-0 hover:bg-control/40">
+                <tr key={i} className="border-b border-border last:border-0 hover:bg-control">
                   {row.map((cell, j) => (
                     <td key={j} className={`px-3 py-1.5 font-mono whitespace-nowrap max-w-[24rem] truncate ${cell === 'NULL' ? 'text-subtle italic' : 'text-text'}`} title={cell}>
                       {cell}
@@ -541,7 +541,7 @@ function DataExplorerPage() {
                         type="button"
                         onClick={() => pickSource(source)}
                         aria-current={active ? 'true' : undefined}
-                        className={`w-full text-left p-3 rounded-xl border transition-colors ${active ? 'bg-control border-primary/50' : 'bg-surface border-border hover:bg-control/60'}`}
+                        className={`w-full text-left p-3 rounded-xl border transition-colors ${active ? 'bg-control border-primary/50' : 'bg-surface border-border hover:bg-control'}`}
                       >
                         <div className="font-mono text-sm text-accent truncate">{source.name}</div>
                         {source.description && <div className="text-xs text-muted mt-0.5 line-clamp-2">{source.description}</div>}
@@ -590,7 +590,7 @@ function DataExplorerPage() {
                     />
                   ) : textarea}
                   {schemaOpen && (
-                    <div className="bg-control/40 border border-border/75 rounded-lg p-3">
+                    <div className="bg-control border border-border rounded-lg p-3">
                       <div className="text-[10px] text-subtle uppercase tracking-wider font-medium mb-2">{t('dataExplorer.schema')}</div>
                       <SchemaPanel key={selected.name} source={selected.name} language={selected.language} dialect={dialect} onPick={setQuery} />
                     </div>

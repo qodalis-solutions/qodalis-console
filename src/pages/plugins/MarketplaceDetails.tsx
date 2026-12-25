@@ -11,7 +11,7 @@ import { BADGE_ROW, InstallStateBadges, META_ROW } from './InstallState';
 import { useMarketplaceErrorText } from './marketplaceText';
 import { Readme } from '../../components/Readme';
 
-const CHIP = 'font-mono text-[11px] text-muted bg-control border border-border/75 px-1.5 py-0.5 rounded';
+const CHIP = 'font-mono text-[11px] text-muted bg-control border border-border px-1.5 py-0.5 rounded';
 
 export function Section({ title, children }: { title: string; children: React.ReactNode }) {
   return (
@@ -31,7 +31,7 @@ export function SettingsTable({ entries }: { entries: MarketplaceConfigEntry[] }
   return (
     <div className="overflow-x-auto rounded-lg border border-border">
       <table className="w-full text-xs">
-        <thead className="bg-control/40 text-left text-subtle">
+        <thead className="bg-control text-left text-subtle">
           <tr>
             <th scope="col" className={`${CELL} font-medium`}>{t('marketplace.colKey')}</th>
             <th scope="col" className={`${CELL} font-medium`}>{t('marketplace.colType')}</th>
@@ -39,7 +39,7 @@ export function SettingsTable({ entries }: { entries: MarketplaceConfigEntry[] }
             <th scope="col" className={`${CELL} font-medium`}>{t('marketplace.colRule')}</th>
           </tr>
         </thead>
-        <tbody className="divide-y divide-border/50">
+        <tbody className="divide-y divide-border">
           {entries.map(entry => {
             const rules = ruleParts(entry, t);
             return (

@@ -129,9 +129,9 @@ function ServerPluginList({ info }: { info: ServerMarketplaceInfo }) {
   return (
     <div className="space-y-4">
       {!info.enabled ? (
-        <div role="note" className="rounded-lg border border-border bg-control/40 px-3 py-2 text-xs text-muted">{t('serverMarketplace.disabled')}</div>
+        <div role="note" className="rounded-lg border border-border bg-control px-3 py-2 text-xs text-muted">{t('serverMarketplace.disabled')}</div>
       ) : info.install === 'off' && (
-        <div role="note" className="rounded-lg border border-border bg-control/40 px-3 py-2 text-xs text-muted">{t('marketplace.installOff')}</div>
+        <div role="note" className="rounded-lg border border-border bg-control px-3 py-2 text-xs text-muted">{t('marketplace.installOff')}</div>
       )}
       <div className="flex flex-wrap items-center gap-3">
         <SearchBox value={query} onApply={v => { setQuery(v); setPage(0); }} label={t('serverMarketplace.search')} className="sm:!w-auto sm:flex-1 sm:min-w-[16rem] max-w-sm" inputClassName="!py-2" />

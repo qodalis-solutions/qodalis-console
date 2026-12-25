@@ -277,7 +277,7 @@ export default function OverviewPage() {
         {/* Needs attention */}
         <ErrorBoundary label={t('overview.attention')} resetKeys={[attentionRows, errorLogs]}>
           <section className="bg-surface border border-border rounded-xl overflow-hidden">
-            <div className="px-4 py-3 border-b border-border/75">
+            <div className="px-4 py-3 border-b border-border">
               <span className="text-sm font-medium text-heading">{t('overview.attention')}</span>
             </div>
             {attentionRows.length === 0 && recentErrors.length === 0 && (errorLogsLoading || modulesLoading || attentionPending || serverAttentionLoading) ? (
@@ -287,7 +287,7 @@ export default function OverviewPage() {
                 <span aria-hidden>✓</span>{t('overview.allClear')}
               </div>
             ) : (
-              <ul className="divide-y divide-border/50">
+              <ul className="divide-y divide-border">
                 {attentionRows.slice(0, 10).map(row => {
                   const className = 'flex items-center gap-3 px-4 py-2.5 hover:bg-control text-sm min-w-0';
                   const content = (

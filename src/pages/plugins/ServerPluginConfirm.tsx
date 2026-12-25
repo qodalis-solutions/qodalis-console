@@ -26,7 +26,7 @@ const BUTTON = 'px-3 py-1.5 text-sm sm:text-xs rounded-lg transition-colors disa
   + 'focus:outline-none focus-visible:ring-2 focus-visible:ring-primary';
 
 function PlanList({ title, testId, tone = 'default', children }: { title: string; testId: string; tone?: 'default' | 'error' | 'warning'; children: ReactNode }) {
-  const look = tone === 'error' ? 'border-error/30 bg-error/[0.06]' : tone === 'warning' ? 'border-warning/30 bg-warning/[0.06]' : 'border-border bg-control/30';
+  const look = tone === 'error' ? 'border-error/30 bg-error/[0.06]' : tone === 'warning' ? 'border-warning/30 bg-warning/[0.06]' : 'border-border bg-control';
   const heading = tone === 'error' ? 'text-error' : tone === 'warning' ? 'text-warning' : 'text-heading';
   return (
     <section data-testid={testId} className={`rounded-lg border px-3 py-2 space-y-1 ${look}`}>
