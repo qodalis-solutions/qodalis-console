@@ -104,7 +104,7 @@ export default function SubscriberPage() {
   if (entries.error && !entries.data) return <div><PageHeader title={key} /><div className="p-4 sm:p-6"><ErrorState title={t('eventsStats.subscriberFailed')} error={entries.error} onRetry={entries.refetch} /></div></div>;
 
   const kind = first?.kind ?? live?.kind;
-  const title = first?.title ?? live?.title ?? first?.id ?? live?.id ?? first?.group ?? live?.group ?? key;
+  const title = first?.title ?? live?.title ?? first?.id ?? live?.id ?? first?.group ?? live?.group ?? first?.pattern ?? key;
   const source = first?.source ?? live?.source;
   const group = first?.group ?? live?.group;
   const known = !!first || !!live;
@@ -150,7 +150,7 @@ export default function SubscriberPage() {
               <Tile label={t('eventsStats.pending')} value={count(live.pending)} tone={live.pending > 0 ? 'warning' : undefined} />
               <Tile label={t('eventsStats.inFlight')} value={count(live.inFlight)} />
               <Tile label={t('eventsStats.dead')} value={count(live.dead)} tone={live.dead > 0 ? 'error' : undefined} />
-              <Tile label={t('eventsStats.lastDelivered')} value={live.lastDeliveredAt ? formatDate(live.lastDeliveredAt, { timeStyle: 'medium' }) : '—'} hint={live.lastDeliveredAt ? formatDate(live.lastDeliveredAt, { dateStyle: 'medium' }) : undefined} />
+              <Tile label={t('eventsStats.lastDelivered')} value={live.lastDeliveredAt ? formatDate(live.lastDeliveredAt, { timeStyle: 'short' }) : '—'} hint={live.lastDeliveredAt ? formatDate(live.lastDeliveredAt, { dateStyle: 'medium' }) : undefined} />
             </div>
             {live.lastError && (
               <section aria-label={t('eventsStats.lastError')} className={`${CARD} p-4 space-y-1 border-error/40`}>
