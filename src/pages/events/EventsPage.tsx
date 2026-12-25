@@ -8,7 +8,12 @@ import Badge from '../../components/Badge';
 import DataTable from '../../components/DataTable';
 import { useWebSocket } from '../../context/WebSocketContext';
 import { useApi } from '../../hooks/useApi';
-import { getWsClientsPage } from '../../api/events';
+import { getEventTransport, getWsClientsPage } from '../../api/events';
+import type { AsyncResult } from '../../hooks/useApi';
+import type { EventTransportInfo } from '../../api/events';
+import PageTabs, { type PageTab } from '../../components/PageTabs';
+import CatalogTab from './CatalogTab';
+import TransportTab from './TransportTab';
 import { useClampSearchPage, useSearchPaging } from '../../hooks/useSearchPaging';
 import type { WsClientInfo } from '../../types';
 import { useI18n } from '../../i18n';
@@ -34,7 +39,7 @@ function clientTypeBadgeVariant(type: string): 'info' | 'success' | 'neutral' {
 
 const MAX_EVENTS = 200;
 
-export default function EventsPage() {
+function LiveTab() {
   const { t, formatDate } = useI18n();
   const { subscribe } = useWebSocket();
   const [events, setEvents] = useState<LiveEvent[]>([]);
@@ -169,13 +174,7 @@ export default function EventsPage() {
   ];
 
   return (
-    <div>
-      <PageHeader
-        title={t('nav.events')}
-        subtitle={t('events.subtitle')}
-      />
-
-      <div className="p-4 sm:p-6">
+      <div>
         <div className="flex flex-col lg:flex-row gap-4 lg:h-[calc(100vh-12rem)]">
           {/* Left panel: Live events */}
           <ErrorBoundary label={t('events.liveEvents')} resetKeys={[events, filter]}>
@@ -306,6 +305,46 @@ export default function EventsPage() {
               )}
             </div>
           </div>
+          </ErrorBoundary>
+        </div>
+      </div>
+  );
+}
+
+type EventsTab = 'live' | 'catalog' | 'transport';
+
+/**
+ * Events: the Live stream, the Catalog and the Transport (groups and dead letters), the tab kept in the URL (`?tab=`).
+ * A server that does not have `/events/transport` (an older one) shows Live and Catalog only.
+ */
+export default function EventsPage() {
+  const { t } = useI18n();
+  const [params, setParams] = useSearchParams();
+  const transport = useApi(getEventTransport, []);
+  // An older server has no route (404); a user without events:read is refused (403): either way the tab is left out
+  const hasTransport = transport.data !== null;
+  const requested = params.get('tab');
+  const tab: EventsTab = requested === 'catalog' ? 'catalog' : requested === 'transport' && hasTransport ? 'transport' : 'live';
+  const tabs: PageTab<EventsTab>[] = [
+    { id: 'live', label: t('eventsAdmin.tabLive') },
+    { id: 'catalog', label: t('eventsAdmin.tabCatalog') },
+    ...(hasTransport ? [{ id: 'transport' as const, label: t('eventsAdmin.tabTransport') }] : []),
+  ];
+  const select = (next: EventsTab) => setParams(() => {
+    const query = new URLSearchParams();
+    if (next !== 'live') query.set('tab', next);
+    return query;
+  }, { replace: true });
+  return (
+    <div>
+      <PageHeader title={t('nav.events')} subtitle={t('events.subtitle')} />
+      <div className="p-4 sm:p-6 space-y-4">
+        <PageTabs tabs={tabs} active={tab} label={t('eventsAdmin.tabs')} idPrefix="events" onSelect={select} />
+        <div role="tabpanel" id={`events-panel-${tab}`} aria-labelledby={`events-tab-${tab}`}>
+          <ErrorBoundary label={t(`eventsAdmin.${tab === 'live' ? 'tabLive' : tab === 'catalog' ? 'tabCatalog' : 'tabTransport'}`)}>
+            {tab === 'live' && <LiveTab />}
+            {tab === 'catalog' && <CatalogTab />}
+            {tab === 'transport' && <TransportTab transport={transport as AsyncResult<EventTransportInfo>} />}
           </ErrorBoundary>
         </div>
       </div>
