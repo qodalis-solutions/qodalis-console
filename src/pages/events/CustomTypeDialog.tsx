@@ -3,30 +3,10 @@ import { ApiError } from '../../api/client';
 import Modal from '../../components/Modal';
 import { createCustomType, updateCustomType, type CustomEventType } from '../../api/events';
 import { useI18n } from '../../i18n';
-
-export const CUSTOM_TYPE = /^app:[a-z][a-z0-9-]*(\.[a-z][a-z0-9-]*)*$/;
-const FIELD_NAME = /^[A-Za-z_][A-Za-z0-9_]*$/;
-const FIELD_TYPES = ['string', 'number', 'boolean', 'object', 'array'] as const;
-type FieldType = (typeof FIELD_TYPES)[number];
-type AudienceKind = 'internal' | 'authenticated' | 'permission';
-
-interface FieldRow { name: string; type: FieldType; description: string }
+import { CUSTOM_TYPE, FIELD_NAME, FIELD_TYPES, audienceKind, rowsOf, schemaOf, type AudienceKind, type FieldRow, type FieldType } from './customTypeModel';
 
 const INPUT = 'w-full text-sm bg-field border border-field-border text-text rounded px-2 py-1.5 focus:outline-none focus:border-primary';
 const BUTTON = 'px-3 py-1.5 text-xs rounded-lg bg-control hover:bg-control-hover text-text transition-colors disabled:opacity-50';
-
-/** The field list of a stored type's schema (names, types and descriptions; anything else in the schema is not editable here). */
-export function rowsOf(schema: CustomEventType['schema']): FieldRow[] {
-  const props = (schema?.properties ?? {}) as Record<string, { type?: string; description?: string }>;
-  return Object.entries(props).map(([name, p]) => ({ name, type: (FIELD_TYPES as readonly string[]).includes(p?.type ?? '') ? (p.type as FieldType) : 'string', description: p?.description ?? '' }));
-}
-
-/** The schema of a field list. */
-export function schemaOf(rows: readonly FieldRow[]): CustomEventType['schema'] {
-  return { type: 'object', properties: Object.fromEntries(rows.map(r => [r.name, { type: r.type, ...(r.description ? { description: r.description } : {}) }])) };
-}
-
-const audienceKind = (a: CustomEventType['audience'] | undefined): AudienceKind => (a === 'internal' || a === 'authenticated' ? a : a ? 'permission' : 'internal');
 
 /** Creates or edits a custom event type: name, description, who may see it and the list of data fields; Save is off while the form is invalid. */
 export default function CustomTypeDialog({ existing, onClose, onSaved }: { existing?: CustomEventType; onClose: () => void; onSaved: () => void }) {

@@ -8,7 +8,8 @@ import { useApi } from '../../hooks/useApi';
 import { useClampSearchPage, useSearchPaging } from '../../hooks/useSearchPaging';
 import { useI18n } from '../../i18n';
 import { eventVariant } from './eventSummary';
-import { EventDetail, fromHistory, type DetailEvent } from './eventParts';
+import { EventDetail } from './eventParts';
+import { fromHistory, type DetailEvent } from './eventModel';
 
 /** The server's recent events (the last 1,000 of this copy), filtered by type pattern, text and correlation id, paged; a row opens the event. */
 export default function HistoryTab() {
