@@ -490,6 +490,14 @@ describe('the run detail', () => {
       expect(calls(s, 'POST', '/run')[0].body).toEqual({ fromRun: 'run-1', debug: true });
       await waitFor(() => expect(fake.state.path).toContain('run=run-'));
     });
+
+    it('a refusal (not_runner) is shown in the dialog, which stays open', async () => {
+      await open('/id-big-orders?run=run-1', server({ runs: [runOf('run-1')], runSteps: {}, onRun: () => json({ error: 'not_runner', message: 'x' }, 403) }));
+      fireEvent.click(await screen.findByRole('button', { name: 'Run again with this input' }));
+      const dialog = await screen.findByRole('dialog', { name: 'Run again with this input' });
+      fireEvent.click(within(dialog).getByRole('button', { name: 'Run' }));
+      expect((await within(dialog).findByRole('alert')).textContent).toBe('You are not among the people who may start this flow.');
+    });
   });
 
   describe('Cancel and Retry', () => {
