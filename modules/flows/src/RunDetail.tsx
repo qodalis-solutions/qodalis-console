@@ -140,15 +140,18 @@ function RunAgainDialog({ run, can, onClose, onStarted }: { run: FlowRunDetail; 
   const [draft, setDraft] = useState(run.flowVersion === 0);
   const [debug, setDebug] = useState(!!run.debug);
   const [busy, setBusy] = useState(false);
+  const [error, setError] = useState<string | null>(null);
   const go = async () => {
     setBusy(true);
+    setError(null);
     try {
       const res = await runFlow(api, run.flowId, { fromRun: run.id, ...(draft ? { version: 'draft' as const } : {}), ...(debug ? { debug: true } : {}) });
       notify(t('flows.runAgain.done', { runId: res?.runId ?? '' }), 'success');
       onStarted(res?.runId ?? '');
     } catch (err) {
       const code = errorCode(err);
-      notify(code === 'permission_escalation' ? t('flows.run.error.escalation', { detail: errorMessage(err) }) : code === 'not_runner' ? t('flows.error.not_runner') : errorMessage(err), 'error');
+      // In the dialog: a toast would sit behind its overlay
+      setError(code === 'permission_escalation' ? t('flows.run.error.escalation', { detail: errorMessage(err) }) : code === 'not_runner' ? t('flows.error.not_runner') : errorMessage(err));
     } finally {
       setBusy(false);
     }
@@ -163,6 +166,7 @@ function RunAgainDialog({ run, can, onClose, onStarted }: { run: FlowRunDetail; 
             <label className="flex items-center gap-2"><input type="checkbox" checked={debug} onChange={e => setDebug(e.target.checked)} />{t('flows.runAgain.debug')}</label>
           </>
         )}
+        {error && <p role="alert" className="text-xs text-error">{error}</p>}
       </div>
     </Modal>
   );
