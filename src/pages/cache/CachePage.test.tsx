@@ -26,7 +26,7 @@ const LOCAL = { name: 'users (local)', entries: 2, bytes: 1024, hits: 5, misses:
 const STATS = { backend: 'memory', shared: false, lists: true, entries: 4, bytes: 2560, maxEntries: 1000, defaultTtl: 300, namespaces: NAMESPACES };
 const KEYS = Array.from({ length: 25 }, (_, i) => ({ key: `flows:k${i}`, bytes: 100, expiresAt: null, tags: i === 0 ? ['t1'] : [] }));
 
-function serve(options: { stats?: Response; lists?: boolean } = {}) {
+function serve(options: { stats?: Response; lists?: boolean; deleted?: number } = {}) {
   calls = [];
   vi.stubGlobal('fetch', vi.fn(async (input: RequestInfo | URL, init?: RequestInit) => {
     const url = String(input);
@@ -41,7 +41,7 @@ function serve(options: { stats?: Response; lists?: boolean } = {}) {
       return json({ items: found.slice((page - 1) * size, page * size), total: found.length });
     }
     if (path === '/api/v1/qcli/cache/entry') return json({ key: q.get('key'), bytes: 100, expiresAt: '2026-12-26T10:00:00Z', tags: ['t1'], value: '{"a":1}' });
-    if (path === '/api/v1/qcli/cache/clear') return json({ deleted: 3 });
+    if (path === '/api/v1/qcli/cache/clear') return json({ deleted: options.deleted ?? 3 });
     return json({ error: 'not found' }, 404);
   }));
 }
@@ -151,6 +151,15 @@ describe('Cache page', () => {
     fireEvent.click(within(await screen.findByRole('dialog')).getByRole('button', { name: 'Clear' }));
     await waitFor(() => expect(clearCalls()).toHaveLength(1));
     expect(clearCalls()[0].body).toEqual({ namespace: 'users (local)' });
+  });
+
+  it('says one entry in the singular', async () => {
+    serve({ deleted: 1 });
+    await mount();
+    await screen.findByText('memory');
+    fireEvent.click(screen.getByRole('button', { name: 'Clear: weather' }));
+    fireEvent.click(within(await screen.findByRole('dialog')).getByRole('button', { name: 'Clear' }));
+    expect(await screen.findByText('1 entry deleted')).toBeTruthy();
   });
 
   it('shows no note without a local namespace', async () => {
