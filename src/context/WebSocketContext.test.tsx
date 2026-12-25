@@ -6,7 +6,7 @@ import {
   RECONNECT_MAX_MS,
   STABLE_CONNECTION_MS,
   WebSocketProvider,
-  RACE_V1_AFTER_MS,
+  V2_PATIENCE_MS,
   matchesPattern,
   reconnectDelay,
   useWebSocket,
@@ -155,6 +155,7 @@ describe('WebSocketProvider', () => {
     }
     render(<WebSocketProvider><Handle /></WebSocketProvider>);
     await flush();
+    act(() => last().open()); // v2 was there: a later failure is a server that is down
     // Down for a while: the next attempt is 8s away
     for (const delay of [1000, 2000, 4000]) {
       act(() => last().drop());
@@ -288,46 +289,47 @@ describe('an older server (no v2 upgrade)', () => {
 });
 
 describe('a server that leaves the v2 upgrade hanging', () => {
-  it('says Connecting, then races v1 after a second and keeps the one that opens first', async () => {
+  it('says Connecting, lets v2 go after a second (a browser opens one socket per host at a time) and tries v1', async () => {
     render(<WebSocketProvider><Probe /></WebSocketProvider>);
     await flush();
     expect(ctx.status).toBe('connecting');
     const v2 = last();
     expect(v2.url).toContain('/ws/v2/');
-    await advance(RACE_V1_AFTER_MS - 10);
+    await advance(V2_PATIENCE_MS - 10);
     expect(sockets()).toHaveLength(1); // not yet
     await advance(20);
+    expect(v2.readyState).toBe(FakeWebSocket.CLOSED);
     expect(sockets()).toHaveLength(2);
     expect(last().url).toContain('/ws/v1/qcli/events');
     expect(ctx.status).toBe('connecting');
     await act(async () => { last().open(); });
     expect(ctx.protocol).toBe(1);
     expect(ctx.status).toBe('connected');
-    expect(v2.readyState).toBe(FakeWebSocket.CLOSED); // the v2 attempt is let go
-    // later reconnects speak v1 at once
-    act(() => last().drop(1006));
-    await advance(1000);
-    expect(last().url).toContain('/ws/v1/');
   });
 
-  it('prefers v2 when it opens first, and closes the v1 racer', async () => {
+  it('tries v2 first again after a v1 connection ends, so an updated server is found', async () => {
     render(<WebSocketProvider><Probe /></WebSocketProvider>);
     await flush();
-    const v2 = last();
-    await advance(RACE_V1_AFTER_MS + 10);
-    const v1 = last();
-    expect(v1).not.toBe(v2);
-    await act(async () => { v2.open(); });
+    await advance(V2_PATIENCE_MS + 10);
+    await act(async () => { last().open(); });
+    act(() => last().drop(1006));
+    await advance(1000);
+    expect(last().url).toContain('/ws/v2/');
+    await act(async () => { last().open(); });
     expect(ctx.protocol).toBe(2);
-    expect(v1.readyState).toBe(FakeWebSocket.CLOSED);
   });
 
-  it('does not start v1 at all when v2 opens within the second', async () => {
+  it('does not touch v1 when v2 opens within the second, and keeps v2 after a later failure', async () => {
     render(<WebSocketProvider><Probe /></WebSocketProvider>);
     await open();
-    await advance(RACE_V1_AFTER_MS * 3);
+    await advance(V2_PATIENCE_MS * 3);
     expect(sockets()).toHaveLength(1);
     expect(ctx.protocol).toBe(2);
+    act(() => last().drop(1006));
+    await advance(1000);
+    expect(last().url).toContain('/ws/v2/');
+    await advance(V2_PATIENCE_MS * 3); // the server is down: still v2, never v1
+    expect(sockets().every(sk => sk.url.includes('/ws/v2/'))).toBe(true);
   });
 });
 

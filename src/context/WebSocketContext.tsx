@@ -38,8 +38,8 @@ export const EVENTS_V2_PATH = '/ws/v2/qcli/events';
 export const EVENTS_V1_PATH = '/ws/v1/qcli/events';
 /** How often the client pings the server (protocol v2). */
 export const PING_MS = 30000;
-/** v1 starts in parallel when v2 has not opened after this long (an older server may leave the v2 path hanging); the first to open is kept. */
-export const RACE_V1_AFTER_MS = 1000;
+/** v2 is let go and v1 tried when v2 has not opened after this long (an older server may leave the v2 path hanging). */
+export const V2_PATIENCE_MS = 1000;
 
 /** Does `pattern` (`*`, `job:*`, `flow:run-failed`) match event type `type`? The bus's own rule: a trailing `*` is a prefix. */
 export function matchesPattern(pattern: string, type: string): boolean {
@@ -176,24 +176,12 @@ export function WebSocketProvider({ enabled = true, children }: { enabled?: bool
 
     // A ticket request in flight: reconnect() must not start a second one
     let connecting = false;
-    // While the protocol is not settled, a v1 socket may race the v2 one (see RACE_V1_AFTER_MS)
-    let racer: WebSocket | null = null;
     let raceTimer: ReturnType<typeof setTimeout> | undefined;
-    let v2Refused = false;
     // Once v2 has opened, a later failure is the server being down, not an older server
     let v2Ever = false;
 
     const detach = (socket: WebSocket) => {
       socket.onopen = socket.onclose = socket.onmessage = socket.onerror = null;
-    };
-    const stopRacer = () => {
-      clearTimeout(raceTimer);
-      v2Refused = false;
-      if (racer) {
-        detach(racer);
-        racer.close();
-        racer = null;
-      }
     };
 
     const opened = (socket: WebSocket, mine: 1 | 2) => {
@@ -219,44 +207,9 @@ export function WebSocketProvider({ enabled = true, children }: { enabled?: bool
       if (ws === socket) ws = null;
       sendRef.current = () => {};
       closeHandlersRef.current.forEach(fn => fn(typeof e?.code === 'number' ? e.code : 1006));
+      // A v1 socket (an older server) is followed by v2 first again: the server may have been updated
+      if (!v2Ever) version = 2;
       scheduleReconnect();
-    };
-
-    /** v1 started while v2 has not answered: whichever opens first is kept. */
-    const startRacer = async () => {
-      if (disposed || version !== 2 || racer) return;
-      let url: string | null;
-      try {
-        url = await buildWebSocketUrl(EVENTS_V1_PATH);
-      } catch {
-        return; // the v2 attempt carries on alone
-      }
-      if (!url || disposed || version !== 2 || racer || (ws && ws.readyState === WebSocket.OPEN)) return;
-      const socket = new WebSocket(url);
-      racer = socket;
-      socket.onopen = () => {
-        // v1 answered first: speak v1 from now on and let the v2 attempt go
-        racer = null;
-        clearTimeout(raceTimer);
-        version = 1;
-        if (ws) {
-          detach(ws);
-          ws.close();
-        }
-        ws = socket;
-        socket.onmessage = e => dispatch(e.data);
-        socket.onclose = (e: CloseEvent) => closed(socket, e);
-        opened(socket, 1);
-      };
-      socket.onclose = () => {
-        racer = null;
-        // v2 was refused too: nothing answers, try again later
-        if (v2Refused) {
-          v2Refused = false;
-          scheduleReconnect();
-        }
-      };
-      socket.onerror = () => socket.close();
     };
 
     const connect = async () => {
@@ -283,27 +236,33 @@ export function WebSocketProvider({ enabled = true, children }: { enabled?: bool
       ws = socket;
       let isOpen = false;
       const mine = version;
-      // An older server may leave the v2 path hanging instead of refusing it: v1 races it after a second
-      if (mine === 2 && !v2Ever) raceTimer = setTimeout(() => void startRacer(), RACE_V1_AFTER_MS);
+      // An older server may leave the v2 path hanging instead of refusing it, and a browser connects to a host one socket at
+      // a time: after a second without an answer v2 is let go and v1 tried (never both at once)
+      if (mine === 2 && !v2Ever) {
+        raceTimer = setTimeout(() => {
+          if (isOpen || disposed) return;
+          detach(socket);
+          socket.close();
+          if (ws === socket) ws = null;
+          version = 1;
+          void connect();
+        }, V2_PATIENCE_MS);
+      }
 
       socket.onopen = () => {
         isOpen = true;
+        clearTimeout(raceTimer);
         v2Ever ||= mine === 2;
-        stopRacer(); // v2 is preferred
         opened(socket, mine);
       };
       socket.onmessage = e => dispatch(e.data);
       socket.onclose = (e: CloseEvent) => {
-        // The upgrade to v2 never completed: an older server
+        clearTimeout(raceTimer);
+        // The upgrade to v2 was refused: an older server, so v1 at once
         if (mine === 2 && !isOpen && !v2Ever) {
-          clearTimeout(raceTimer);
           if (ws === socket) ws = null;
-          if (racer) {
-            v2Refused = true; // the racing v1 socket carries on
-          } else {
-            version = 1;
-            scheduleReconnect(0);
-          }
+          version = 1;
+          scheduleReconnect(0);
           return;
         }
         closed(socket, e);
@@ -332,7 +291,7 @@ export function WebSocketProvider({ enabled = true, children }: { enabled?: bool
       clearTimeout(retryTimer);
       clearTimeout(stableTimer);
       clearInterval(pingTimer);
-      stopRacer();
+      clearTimeout(raceTimer);
       if (ws) {
         ws.onclose = null;
         ws.close();
