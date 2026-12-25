@@ -4,7 +4,7 @@ import { act, cleanup, fireEvent, render, screen, waitFor, within } from '@testi
 import { MemoryRouter, Route, Routes, useLocation } from 'react-router';
 import SystemPage from './SystemPage';
 import CacheRedirect from './CacheRedirect';
-import { sortHealth } from './HealthTab';
+import { sortHealth } from './healthModel';
 import { I18nProvider } from '../../i18n';
 import { setToken } from '../../api/client';
 import { json } from '../../test/fakes';

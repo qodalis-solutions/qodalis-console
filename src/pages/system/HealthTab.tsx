@@ -5,13 +5,9 @@ import { getServiceHealth } from '../../api/status';
 import { useApi } from '../../hooks/useApi';
 import { useI18n } from '../../i18n';
 import type { ServiceHealth } from '../../types';
+import { sortHealth } from './healthModel';
 
-const ORDER: Record<ServiceHealth['state'], number> = { failing: 0, unknown: 1, ok: 2 };
 const VARIANT: Record<ServiceHealth['state'], 'success' | 'error' | 'neutral'> = { ok: 'success', failing: 'error', unknown: 'neutral' };
-
-/** Failing first, then the ones without a report yet, then the working ones; by name within each. */
-export const sortHealth = (entries: readonly ServiceHealth[]): ServiceHealth[] =>
-  [...entries].sort((a, b) => (ORDER[a.state] ?? 1) - (ORDER[b.state] ?? 1) || a.name.localeCompare(b.name));
 
 /** Health tab: the entries the server reports (name, state, message, since), failing ones first. */
 export default function HealthTab() {
