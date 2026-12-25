@@ -7,6 +7,7 @@ import { getEventHistory, type HistoryEvent } from '../../api/events';
 import { useApi } from '../../hooks/useApi';
 import { useClampSearchPage, useSearchPaging } from '../../hooks/useSearchPaging';
 import { useI18n } from '../../i18n';
+import SourceName from './SourceName';
 import { eventVariant } from './eventSummary';
 import { EventDetail } from './eventParts';
 import { fromHistory, type DetailEvent } from './eventModel';
@@ -54,7 +55,7 @@ export default function HistoryTab() {
             columns={[
               { key: 'time', header: t('eventsAdmin.colTime'), className: 'whitespace-nowrap', render: (e: HistoryEvent) => <span className="text-xs text-muted">{formatDate(e.timestamp, { timeStyle: 'medium', dateStyle: 'short' })}</span> },
               { key: 'type', header: t('eventsAdmin.colType'), render: (e: HistoryEvent) => <button type="button" onClick={ev => { ev.stopPropagation(); setOpen(fromHistory(e)); }} className="text-left"><Badge variant={eventVariant(e.type)}>{e.type}</Badge></button> },
-              { key: 'source', header: t('eventsAdmin.colSource'), className: 'hidden sm:table-cell', render: (e: HistoryEvent) => <span className="font-mono text-xs text-muted">{e.source}</span> },
+              { key: 'source', header: t('eventsAdmin.colSource'), className: 'hidden sm:table-cell', render: (e: HistoryEvent) => <SourceName name={e.source} className="font-mono text-xs text-muted" /> },
               { key: 'corr', header: t('eventsAdmin.correlation'), className: 'hidden lg:table-cell', render: (e: HistoryEvent) => <span className="font-mono text-[11px] text-subtle">{e.correlationId ?? ''}</span> },
             ]}
           />

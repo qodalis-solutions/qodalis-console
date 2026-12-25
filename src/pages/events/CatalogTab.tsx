@@ -12,6 +12,8 @@ import { useExtensions } from '../../context/ExtensionsContext';
 import { useApi } from '../../hooks/useApi';
 import { useClampSearchPage, useSearchPaging } from '../../hooks/useSearchPaging';
 import { useI18n } from '../../i18n';
+import SourceName from './SourceName';
+import { shortSource } from './sourceNames';
 import { audienceText } from './eventModel';
 import CustomTypeDialog from './CustomTypeDialog';
 import PublishDialog from './PublishDialog';
@@ -76,7 +78,7 @@ function Details({ item, onClose, onPublish, onEdit, onDelete, canPublish, canAd
         <dl className="flex flex-wrap gap-x-6 gap-y-1 text-xs">
           {audience && <div><dt className="text-subtle">{t('eventsAdmin.whoMaySee')}</dt><dd className="text-text">{audience}</dd></div>}
           {item.group && <div><dt className="text-subtle">{t('eventsAdmin.colGroup')}</dt><dd className="text-text">{item.group}</dd></div>}
-          {item.source && <div><dt className="text-subtle">{t('eventsAdmin.colSource')}</dt><dd className="font-mono text-text">{item.source}</dd></div>}
+          {item.source && <div><dt className="text-subtle">{t('eventsAdmin.colSource')}</dt><dd className="font-mono text-text"><SourceName name={item.source} /></dd></div>}
         </dl>
         <div className="flex flex-wrap gap-1.5">
           {item.local && <Badge variant="neutral">{t('eventsAdmin.local')}</Badge>}
@@ -105,7 +107,7 @@ function Details({ item, onClose, onPublish, onEdit, onDelete, canPublish, canAd
                       <Badge variant="neutral">{chipOf(s, t)}</Badge>
                       {s.link ? <Link to={consolePath(s.link)} className="text-accent underline">{titleOf(s)}</Link> : <span className="text-heading">{titleOf(s)}</span>}
                       {s.pattern !== item.type && <span className="font-mono text-muted">{s.pattern}</span>}
-                      <span className="text-muted">({s.source})</span>
+                      <SourceName name={s.source} paren className="text-muted" />
                     </li>
                   ))}
                 </ul>
@@ -194,7 +196,7 @@ export default function CatalogTab() {
     <div className="space-y-3">
       <div className="flex flex-wrap items-center gap-2">
         <SearchBox value={q} onApply={v => set({ cq: v })} label={t('eventsAdmin.catalogSearch')} />
-        {source && <button type="button" className={BUTTON} onClick={() => set({ csource: '' })}>{t('eventsAdmin.colSource')}: {source} ×</button>}
+        {source && <button type="button" className={BUTTON} onClick={() => set({ csource: '' })}>{t('eventsAdmin.colSource')}: {shortSource(source)} ×</button>}
         {canAdmin && knowsAudiences && <button type="button" className={`${BUTTON} ml-auto`} onClick={() => setEditing(true)}>{t('eventsAdmin.newType')}</button>}
       </div>
       {note && <div role="status" className="rounded-lg border border-info/30 bg-info/[0.06] px-3 py-2 text-xs text-info">{note}</div>}
@@ -207,8 +209,8 @@ export default function CatalogTab() {
       ) : (
         <>
           {groups.map(([name, items]) => (
-            <section key={name} aria-label={name || '—'} className="space-y-1">
-              <h3 className="text-xs font-semibold uppercase tracking-wide text-subtle"><button type="button" onClick={() => set({ csource: name })} className="hover:underline">{name || '—'}</button></h3>
+            <section key={name} aria-label={shortSource(name) || '—'} className="space-y-1">
+              <h3 className="text-xs font-semibold uppercase tracking-wide text-subtle"><button type="button" onClick={() => set({ csource: name })} className="hover:underline" title={shortSource(name) !== name ? name : undefined}>{shortSource(name) || '—'}</button></h3>
               <DataTable
                 data={items}
                 keyExtractor={e => e.type}

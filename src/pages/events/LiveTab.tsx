@@ -6,6 +6,8 @@ import { flattenEvent, useWebSocket, type EventEnvelope } from '../../context/We
 import { getEventCatalog, type EventCatalogItem } from '../../api/events';
 import { useApi } from '../../hooks/useApi';
 import { useI18n } from '../../i18n';
+import SourceName from './SourceName';
+import { shortSource } from './sourceNames';
 import { eventText, eventVariant } from './eventSummary';
 import { EventDetail } from './eventParts';
 
@@ -131,7 +133,7 @@ export default function LiveTab() {
               <ErrorState title={t('eventsAdmin.catalogFailed')} error={catalog.error} onRetry={catalog.refetch} compact />
             ) : groups.map(([source, items]) => (
               <fieldset key={source} className="space-y-0.5">
-                <legend className="text-[11px] uppercase tracking-wide text-subtle">{source || '—'}</legend>
+                <legend className="text-[11px] uppercase tracking-wide text-subtle">{shortSource(source) || '—'}</legend>
                 {items.map(item => (
                   <label key={item.type} className="flex items-center gap-2 text-xs text-text">
                     <input type="checkbox" checked={patterns.includes(item.type)} onChange={e => choose(e.target.checked ? [...patterns, item.type] : patterns.filter(x => x !== item.type))} />
@@ -177,7 +179,7 @@ export default function LiveTab() {
             <button key={ev.key} type="button" onClick={() => setOpen(ev.envelope)} className="flex w-full items-start gap-2 rounded px-1 py-0.5 text-left hover:bg-control">
               <span className="text-subtle shrink-0">[{formatDate(ev.envelope.time, { timeStyle: 'medium' })}]</span>
               <Badge variant={eventVariant(ev.envelope.type)}>{ev.envelope.type}</Badge>
-              <span className="text-muted shrink-0">{ev.envelope.source}</span>
+              <SourceName name={ev.envelope.source} className="text-muted shrink-0" />
               {summary && <span className="text-text truncate font-sans" title={summary}>{summary}</span>}
             </button>
           );

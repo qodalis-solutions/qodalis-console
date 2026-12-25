@@ -3,6 +3,8 @@ import Badge from '../../../components/Badge';
 import { useI18n } from '../../../i18n';
 import type { EventSubscriber } from '../../../api/events';
 import { EVERY_ID, type MapModel, type SubscriberNode } from './mapModel';
+import SourceName from '../SourceName';
+import { shortSource } from '../sourceNames';
 import { catalogPath, chipOf, consolePath, titleOf } from './subscriberText';
 
 function Subscriber({ s, showPattern = true }: { s: EventSubscriber; showPattern?: boolean }) {
@@ -14,7 +16,7 @@ function Subscriber({ s, showPattern = true }: { s: EventSubscriber; showPattern
       <Badge variant="neutral">{chipOf(s, t)}</Badge>
       {s.link ? <Link to={consolePath(s.link)} className="text-accent underline">{title}</Link> : <span className="text-heading">{title}</span>}
       {showPattern && s.pattern !== title && <span className="font-mono text-muted">{s.pattern}</span>}
-      <span className="text-subtle">{s.source}</span>
+      <SourceName name={s.source} className="text-subtle" />
     </li>
   );
 }
@@ -32,8 +34,8 @@ export default function MapList({ model }: { model: MapModel }) {
   return (
     <div aria-label={t('eventsAdmin.mapListLabel')} role="region" className="space-y-5">
       {model.publishers.map(p => (
-        <section key={p.id} aria-label={p.source || '—'} className="space-y-2">
-          <h3 className="text-xs font-semibold uppercase tracking-wide text-subtle">{p.source || '—'} <span className="font-normal normal-case">· {t('eventsAdmin.mapTypesCount', { count: p.types })}</span></h3>
+        <section key={p.id} aria-label={shortSource(p.source) || '—'} className="space-y-2">
+          <h3 className="text-xs font-semibold uppercase tracking-wide text-subtle"><SourceName name={p.source} /> <span className="font-normal normal-case">· {t('eventsAdmin.mapTypesCount', { count: p.types })}</span></h3>
           <ul className="space-y-2">
             {model.types.filter(x => (x.item.source ?? '') === p.source).map(x => (
               <li key={x.id} className="rounded-lg border border-border bg-surface px-3 py-2 space-y-1">
