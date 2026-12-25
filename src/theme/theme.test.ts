@@ -1,6 +1,6 @@
 import { describe, expect, it, vi } from 'vitest';
-import { readFileSync, readdirSync, statSync } from 'node:fs';
-import { join } from 'node:path';
+import { existsSync, readFileSync, readdirSync, statSync } from 'node:fs';
+import { join, relative, sep } from 'node:path';
 import { buildThemeCss, isColor, loadTheme, resolveTheme } from './theme';
 import { DARK_COLORS, DEFAULT_THEME, LIGHT_COLORS, THEME_TOKENS, cssVarName } from './tokens';
 
@@ -91,24 +91,53 @@ describe('loadTheme', () => {
 });
 
 describe('components', () => {
+  const root = join(__dirname, '..', '..');
   const files = (dir: string): string[] =>
     readdirSync(dir).flatMap(name => {
+      if (name === 'node_modules' || name === 'dist') return [];
       const path = join(dir, name);
-      return statSync(path).isDirectory() ? files(path) : /\.tsx?$/.test(name) ? [path] : [];
+      return statSync(path).isDirectory() ? files(path) : /\.(tsx?|css)$/.test(name) && !/\.test\.tsx?$/.test(name) ? [path] : [];
     });
+  /** Every source of the app, the kit, the modules and the portal. */
+  const sources = [
+    join(root, 'src'),
+    join(root, 'kit', 'src'),
+    ...readdirSync(join(root, 'modules')).map(m => join(root, 'modules', m, 'src')).filter(d => existsSync(d)),
+    join(root, 'portal', 'src'),
+  ].flatMap(files);
+  const rel = (file: string) => relative(root, file).split(sep).join('/');
+  // Files that define colors or hold text, not use colors
+  const definesColors = (file: string) => /^(src|kit\/src)\/theme\//.test(rel(file)) || rel(file).startsWith('src/i18n/') || /\/messages\.[a-z]{2}\.ts$/.test(rel(file)) || rel(file).startsWith('portal/src/test/') || /\/(tokens|tagColors|contrast[\w.]*|terminalColors)\.ts$/.test(rel(file));
   const tokenNames = new Set(THEME_TOKENS.map(t => t.replace(/[A-Z]/g, c => `-${c.toLowerCase()}`)));
   const colorUtility = /(?:^|[\s"'`:])(?:bg|text|border|divide|ring|from|via|to|placeholder|fill|stroke|outline|shadow|decoration|accent|caret)-([a-z]+(?:-[a-z]+)*?)(?:-\d{2,3})?(?:\/[\w.[\]]+)?(?=[\s"'`}])/g;
   const nonColor = /^(?:xs|sm|base|lg|xl|\dxl|left|right|center|justify|start|end|ellipsis|clip|wrap|nowrap|balance|pretty|r|l|t|b|x|y|0|2|4|8|none|solid|dashed|dotted|double|collapse|separate|opacity|transparent|current|inherit|gradient-to-[a-z]+|clip-[a-z]+|fixed|local|scroll|auto|cover|contain|no-repeat|repeat|top|bottom|origin-[a-z]+|offset-\d+|inset)$/;
 
+  // Deliberate exceptions, by file: the literal or utility, and why
+  const COLOR_EXCEPTIONS: Record<string, { literal?: string; utilities?: string[] }> = {
+    // An alpha mask (the color never shows) and a neutral black drop shadow
+    'src/index.css': { literal: 'mask alpha and neutral shadow' },
+    // The portal's syntax-highlight palette: its own tokens (--qp-*) for code blocks, dark and light
+    'portal/src/index.css': { literal: 'code highlight palette tokens' },
+    // The input's example value is text (a hex color), not a color in use
+    'modules/content/src/SourcesTab.tsx': { literal: 'placeholder text' },
+    // The scrim behind a phone's dropdown is black in both schemes, like the overlay token's base
+    'kit/src/components/select/Listbox.tsx': { utilities: ['bg-black/40'] },
+    // Email HTML is written for a white page, whatever the scheme
+    'modules/messaging/src/HtmlFrame.tsx': { utilities: ['bg-white'] },
+  };
+
   it('use only theme tokens for colors', () => {
+    expect(sources.length).toBeGreaterThan(100);
     const offenders: string[] = [];
-    for (const file of files(join(__dirname, '..'))) {
-      if (file.includes(`${join('src', 'theme')}`) || file.includes(`${join('src', 'i18n')}`)) continue;
+    for (const file of sources) {
+      if (definesColors(file)) continue;
       const source = readFileSync(file, 'utf8');
-      if (/#[0-9a-f]{3,8}\b|rgba?\(|hsla?\(/i.test(source)) offenders.push(`${file}: literal color`);
+      const exception = COLOR_EXCEPTIONS[rel(file)];
+      if (!exception?.literal && /#[0-9a-f]{3,8}\b|rgba?\(|hsla?\(/i.test(source)) offenders.push(`${rel(file)}: literal color`);
       for (const match of source.matchAll(colorUtility)) {
         const name = match[1];
-        if (!nonColor.test(name) && !tokenNames.has(name)) offenders.push(`${file}: ${match[0].trim()}`);
+        const used = match[0].trim().replace(/^[:"'`]/, '');
+        if (!nonColor.test(name) && !tokenNames.has(name) && !exception?.utilities?.includes(used)) offenders.push(`${rel(file)}: ${match[0].trim()}`);
       }
     }
     expect(offenders).toEqual([]);

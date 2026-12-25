@@ -2,34 +2,13 @@ import { useEffect, useRef, useState } from 'react';
 import { Terminal } from '@xterm/xterm';
 import { FitAddon } from '@xterm/addon-fit';
 import '@xterm/xterm/css/xterm.css';
-import { errorText, useConsole, useOpenSocket } from '@qodalis/console-kit';
+import { TERMINAL_FONT, errorText, terminalTokenColors, useConsole, useOpenSocket } from '@qodalis/console-kit';
 import { WS_EXEC } from './api';
 import { useDocker } from './DockerContext';
 import { useI18n } from './i18n';
 import { BUTTON, CARD } from './ui';
 
 type Status = { state: 'connecting' | 'open' | 'closed'; message?: string };
-
-/** ANSI colours with enough contrast on the light background (xterm's defaults are made for dark ones). */
-const LIGHT_ANSI = {
-  black: '#24292f', red: '#cf222e', green: '#116329', yellow: '#7d4e00', blue: '#0969da', magenta: '#8250df', cyan: '#1b7c83', white: '#57606a',
-  brightBlack: '#57606a', brightRed: '#a40e26', brightGreen: '#1a7f37', brightYellow: '#633c01', brightBlue: '#0550ae', brightMagenta: '#6639ba', brightCyan: '#0e5a60', brightWhite: '#424a53',
-};
-
-/** The Console's colours for the terminal (CSS variables of the theme), so it follows light and dark. */
-function terminalTheme(element: HTMLElement, mode: 'light' | 'dark'): NonNullable<ConstructorParameters<typeof Terminal>[0]>['theme'] {
-  const css = getComputedStyle(element);
-  const light = mode === 'light';
-  const color = (token: string, fallback: string) => css.getPropertyValue(`--qcli-${token}`).trim() || fallback;
-  return {
-    background: color('background', light ? '#f9fafb' : '#0d1117'),
-    foreground: color('heading', light ? '#111827' : '#e6edf3'),
-    cursor: color('primary', light ? '#4f46e5' : '#58a6ff'),
-    cursorAccent: color('background', light ? '#f9fafb' : '#0d1117'),
-    selectionBackground: light ? 'rgba(79, 70, 229, 0.25)' : 'rgba(88, 166, 255, 0.35)',
-    ...(light ? LIGHT_ANSI : {}),
-  };
-}
 
 /**
  * An interactive shell in the container: xterm on `/ws/v1/qcli/docker/exec` (opened with the kit's ticketed socket).
@@ -51,10 +30,11 @@ export default function ExecTerminal({ id }: { id: string }) {
     if (!element) return;
     const term = new Terminal({
       cursorBlink: true,
-      fontFamily: 'ui-monospace, SFMono-Regular, Menlo, Consolas, monospace',
+      fontFamily: TERMINAL_FONT,
       fontSize: 13,
+      minimumContrastRatio: 4.5,
       scrollback: 5000,
-      theme: terminalTheme(element, theme),
+      theme: terminalTokenColors(theme, element),
     });
     const fit = new FitAddon();
     term.loadAddon(fit);
