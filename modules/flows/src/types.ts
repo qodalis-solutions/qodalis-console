@@ -163,7 +163,25 @@ export interface WaitingFor {
   until?: string;
   /** The task id, the event type or the child run id, by `kind`. */
   ref?: string;
+  /** English text for terminals and logs: shown only when `data` is absent (a server from before it). */
   detail?: string;
+  /** The facts of the wait, by kind (flows spec 23.1): the Console words the sentence from these. */
+  data?: WaitData;
+}
+
+export interface WaitData {
+  title?: string;
+  actors?: FlowActors;
+  type?: string;
+  match?: Record<string, unknown>;
+  attempt?: number;
+  maxAttempts?: number;
+  error?: string;
+  flow?: string;
+  status?: string;
+  step?: string;
+  active?: number;
+  max?: number;
 }
 
 export interface FlowRun {

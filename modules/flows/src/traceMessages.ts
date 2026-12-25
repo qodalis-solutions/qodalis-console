@@ -1,6 +1,7 @@
 /* Tracing and debugging a run (spec section 23.5) in the 11 languages: merged into the Flows page's messages (`messages.ts`). */
 export const traceMessages = {
   en: {
+    "waiting.s.matching": "Matching {match}",
     "waiting.s.timer": "Until {when}",
     "waiting.s.retry": "Next attempt {when}",
     "waiting.s.retryAttempt": "Attempt {n} of {max}: {error}",
@@ -79,6 +80,7 @@ export const traceMessages = {
     "debug.error.forbidden": "Debugging needs the permission to edit flows as well as to run them.",
   },
   es: {
+    "waiting.s.matching": "Con {match}",
     "waiting.s.timer": "Hasta {when}",
     "waiting.s.retry": "Próximo intento {when}",
     "waiting.s.retryAttempt": "Intento {n} de {max}: {error}",
@@ -157,6 +159,7 @@ export const traceMessages = {
     "debug.error.forbidden": "Depurar requiere el permiso de editar flujos además del de ejecutarlos.",
   },
   fr: {
+    "waiting.s.matching": "Avec {match}",
     "waiting.s.timer": "Jusqu’à {when}",
     "waiting.s.retry": "Prochaine tentative {when}",
     "waiting.s.retryAttempt": "Tentative {n} sur {max} : {error}",
@@ -235,6 +238,7 @@ export const traceMessages = {
     "debug.error.forbidden": "Le débogage exige la permission de modifier les flux en plus de celle de les exécuter.",
   },
   de: {
+    "waiting.s.matching": "Passend zu {match}",
     "waiting.s.timer": "Bis {when}",
     "waiting.s.retry": "Nächster Versuch {when}",
     "waiting.s.retryAttempt": "Versuch {n} von {max}: {error}",
@@ -313,6 +317,7 @@ export const traceMessages = {
     "debug.error.forbidden": "Debuggen erfordert zusätzlich zur Ausführung die Berechtigung, Abläufe zu bearbeiten.",
   },
   pt: {
+    "waiting.s.matching": "Com {match}",
     "waiting.s.timer": "Até {when}",
     "waiting.s.retry": "Próxima tentativa {when}",
     "waiting.s.retryAttempt": "Tentativa {n} de {max}: {error}",
@@ -391,6 +396,7 @@ export const traceMessages = {
     "debug.error.forbidden": "Depurar exige a permissão de editar fluxos além da de os executar.",
   },
   it: {
+    "waiting.s.matching": "Con {match}",
     "waiting.s.timer": "Fino a {when}",
     "waiting.s.retry": "Prossimo tentativo {when}",
     "waiting.s.retryAttempt": "Tentativo {n} di {max}: {error}",
@@ -469,6 +475,7 @@ export const traceMessages = {
     "debug.error.forbidden": "Il debug richiede il permesso di modificare i flussi oltre a quello di eseguirli.",
   },
   ja: {
+    "waiting.s.matching": "条件: {match}",
     "waiting.s.timer": "{when} まで",
     "waiting.s.retry": "次の試行: {when}",
     "waiting.s.retryAttempt": "試行 {n}/{max}: {error}",
@@ -547,6 +554,7 @@ export const traceMessages = {
     "debug.error.forbidden": "デバッグにはフローの実行権限に加えて編集権限が必要です。",
   },
   ko: {
+    "waiting.s.matching": "조건: {match}",
     "waiting.s.timer": "{when}까지",
     "waiting.s.retry": "다음 시도: {when}",
     "waiting.s.retryAttempt": "시도 {n}/{max}: {error}",
@@ -625,6 +633,7 @@ export const traceMessages = {
     "debug.error.forbidden": "디버깅에는 플로우 실행 권한과 함께 편집 권한이 필요합니다.",
   },
   zh: {
+    "waiting.s.matching": "匹配 {match}",
     "waiting.s.timer": "直到 {when}",
     "waiting.s.retry": "下次尝试：{when}",
     "waiting.s.retryAttempt": "第 {n}/{max} 次尝试：{error}",
@@ -703,6 +712,7 @@ export const traceMessages = {
     "debug.error.forbidden": "调试除运行权限外还需要编辑流程的权限。",
   },
   ru: {
+    "waiting.s.matching": "Условие: {match}",
     "waiting.s.timer": "До {when}",
     "waiting.s.retry": "Следующая попытка: {when}",
     "waiting.s.retryAttempt": "Попытка {n} из {max}: {error}",
@@ -781,6 +791,7 @@ export const traceMessages = {
     "debug.error.forbidden": "Для отладки нужно право редактировать потоки, помимо права их запускать.",
   },
   ro: {
+    "waiting.s.matching": "Potrivire: {match}",
     "waiting.s.timer": "Până la {when}",
     "waiting.s.retry": "Următoarea încercare: {when}",
     "waiting.s.retryAttempt": "Încercarea {n} din {max}: {error}",

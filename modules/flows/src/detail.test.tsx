@@ -259,19 +259,33 @@ describe('what a run waits for, in the Console’s words', () => {
   const since = '2026-12-25T10:00:00Z';
   const wait = (waitingFor: Record<string, unknown>) => runOf('w', { status: 'waiting', waitingFor: { since, ...waitingFor } as never });
 
-  it('builds the sentence per kind from the fields, not from the server’s English detail', async () => {
+  it('builds the sentence per kind from `data` and the structured fields, never from the English detail', async () => {
     await open('/id-big-orders?tab=runs', { runs: [
       wait({ kind: 'timer', nodeId: 'a', until: '2026-12-25T11:00:00Z', detail: 'until 2026-12-25T11:00:00.000Z' }),
-      wait({ kind: 'debugger', nodeId: 'tell', detail: 'paused before tell' }),
-      wait({ kind: 'queue', detail: '3 of 5 runs of this flow are active' }),
-      wait({ kind: 'retry', nodeId: 'a', until: '2026-12-25T10:05:00Z', detail: 'attempt 2 of 3: connection refused' }),
+      wait({ kind: 'debugger', nodeId: 'tell', data: { step: 'Tell sales' }, detail: 'paused before tell' }),
+      wait({ kind: 'queue', data: { active: 3, max: 5 }, detail: 'x of y' }),
+      wait({ kind: 'retry', nodeId: 'a', until: '2026-12-25T10:05:00Z', data: { attempt: 2, maxAttempts: 3, error: 'connection refused' }, detail: 'zzz' }),
+      wait({ kind: 'task', nodeId: 'r', data: { title: 'Approve order 7', actors: { groups: ['finance'], users: [] } }, detail: 'zzz' }),
+      wait({ kind: 'event', nodeId: 'e', data: { type: 'order:paid', match: { id: 7 } }, detail: 'zzz' }),
+      wait({ kind: 'subflow', nodeId: 's', ref: 'child-1', data: { flow: 'refund-check', status: 'running' }, detail: 'zzz' }),
     ] });
     expect(await screen.findByText(/^Until /)).toBeTruthy();
     expect(screen.queryByText(/2026-12-25T11:00/)).toBeNull();
-    expect(screen.getByText('Paused before tell')).toBeTruthy();
+    expect(screen.getByText('Paused before Tell sales')).toBeTruthy();
     expect(screen.getByText('3 of 5 runs of this flow are active')).toBeTruthy();
     expect(screen.getByText('Attempt 2 of 3: connection refused')).toBeTruthy();
     expect(screen.getByText(/^Next attempt /)).toBeTruthy();
+    expect(screen.getByText('Approve order 7')).toBeTruthy();
+    expect(screen.getByText('May act: Groups: finance')).toBeTruthy();
+    expect(screen.getByText('order:paid')).toBeTruthy();
+    expect(screen.getByText('Matching id = 7')).toBeTruthy();
+    expect(screen.getByText('refund-check · Running')).toBeTruthy();
+    expect(screen.queryByText('zzz')).toBeNull();
+  });
+
+  it('shows the server’s detail only when `data` is absent (a server from before it)', async () => {
+    await open('/id-big-orders?tab=runs', { runs: [wait({ kind: 'retry', nodeId: 'a', detail: 'attempt 2 of 3: connection refused' })] });
+    expect(await screen.findByText('attempt 2 of 3: connection refused')).toBeTruthy();
   });
 
   it('a waiting run without waitingFor shows a dash, and the filters still work', async () => {
