@@ -367,6 +367,14 @@ function MapControl(p: ControlProps) {
   const locale = useKitLocale();
   const [asJson, setAsJson] = useState(() => !isStringMap(p.value));
   const [rows, setRows] = useState<[string, string][]>(() => (isStringMap(p.value) ? Object.entries(p.value ?? {}) : []));
+  // The value changed from outside (undo, redo, another selection): the rows follow it; rows without a key yet are not part of the value
+  const rowsRef = useRef(rows);
+  rowsRef.current = rows;
+  useEffect(() => {
+    if (!isStringMap(p.value)) return;
+    const own = JSON.stringify(Object.fromEntries(rowsRef.current.filter(([k]) => k !== '')));
+    if (JSON.stringify(p.value ?? {}) !== own) setRows(Object.entries(p.value ?? {}));
+  }, [p.value]);
   const emit = (next: [string, string][]) => {
     setRows(next);
     const obj: Record<string, string> = {};

@@ -103,6 +103,32 @@ describe('SchemaForm: one control per field kind', () => {
     expect(screen.getByRole('button', { name: 'Add plain' })).toBeTruthy();
   });
 
+  it('a key/value map follows the value when it is changed from outside (undo), and keeps a row with no key yet', async () => {
+    function Undoable() {
+      const [value, setValue] = useState<Record<string, unknown>>({ vars: { x: '1' } });
+      return (
+        <>
+          <SchemaForm schema={object({ vars: { type: 'object', additionalProperties: { type: 'string' }, title: 'Variables' } })} value={value} onChange={setValue} />
+          <button type="button" onClick={() => setValue({})}>undo</button>
+          <output data-testid="value">{JSON.stringify(value)}</output>
+        </>
+      );
+    }
+    requests = [];
+    const fake = fakeConsole('t', { server: okServer });
+    unmount = await mountExtension(defineExtension(() => <Undoable />), fake.context);
+    await act(async () => {});
+    expect((screen.getByLabelText('variables key 1') as HTMLInputElement).value).toBe('x');
+    // a row whose key is still empty stays while the person types the value
+    fireEvent.click(screen.getByRole('button', { name: 'Add variables' }));
+    expect(screen.getByLabelText('variables key 2')).toBeTruthy();
+    type(screen.getByLabelText('variables value 2'), 'v');
+    expect(screen.getByLabelText('variables key 2')).toBeTruthy();
+    fireEvent.click(screen.getByRole('button', { name: 'undo' }));
+    expect(screen.queryByLabelText('variables key 1')).toBeNull();
+    expect(screen.queryByLabelText('variables key 2')).toBeNull();
+  });
+
   it('a list of text accepts numbers, keeps them numbers until touched, and typed values stay text', async () => {
     const schema = object({ codes: { type: 'array', items: { type: 'string' }, title: 'Codes' } });
     expect(validateAgainstSchema(schema, { codes: [200, '2xx'] })).toEqual({});
