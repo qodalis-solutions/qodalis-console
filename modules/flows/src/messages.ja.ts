@@ -433,6 +433,10 @@ const ja = {
   'step.trigger.schedule.f.timeZone': 'タイムゾーン',
   'step.trigger.schedule.h.timeZone': 'IANA タイムゾーン。既定は UTC',
   'versions.metaNote': 'フローのタイトルと説明はバージョン管理されません。現在のものが表示されます。',
+  'actions.section.permissions': '権限',
+  'actions.permissionsHint': 'このアクションが使える権限です。アクション内では、それを使うフローやジョブも持っている権限だけが有効です。権限のないアクションは、権限が必要なことを何も実行できません。保存にはあなたもこれらを持っている必要があります。',
+  'actions.col.permissions': '権限',
+  'actions.editor.escalation': 'このアクションが挙げる権限をすべては持っていません: {detail}',
 };
 
 export default ja;

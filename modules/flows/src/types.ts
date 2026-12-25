@@ -272,6 +272,8 @@ export interface ActionDefinition {
   description?: string;
   icon?: string;
   group?: string;
+  /** What the action may use (spec 22.1): inside it a permission is held only when the flow or job that uses it holds it too. */
+  permissions?: string[];
   inputs?: ActionInput[];
   /** `{ type: 'command' | 'http' | 'flow', ...the kind's keys }` (those of a runtime job's `run`). */
   run: { type: ActionKind } & Record<string, unknown>;
@@ -287,6 +289,8 @@ export interface ActionListItem {
   group?: string;
   /** The step type, `custom.<name>`. */
   type?: string;
+  /** The action's own permission list (the same as `definition.permissions`). */
+  permissions?: string[];
   /** The server sends the definition with every row: the kind is `definition.run.type`. */
   definition?: ActionDefinition;
   origin?: 'ui' | 'code';

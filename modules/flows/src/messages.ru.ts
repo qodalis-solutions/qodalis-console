@@ -454,6 +454,10 @@ const ru = {
   'step.trigger.schedule.f.timeZone': 'Часовой пояс',
   'step.trigger.schedule.h.timeZone': 'Часовой пояс IANA, по умолчанию UTC',
   'versions.metaNote': 'Название и описание потока не версионируются: показаны текущие.',
+  'actions.section.permissions': 'Разрешения',
+  'actions.permissionsHint': 'Что может использовать это действие. Внутри него разрешение действует, только если оно есть и у потока или задания, которые его используют; действие без разрешений не может выполнить ничего, что их требует. Чтобы сохранить, они должны быть и у вас.',
+  'actions.col.permissions': 'Разрешения',
+  'actions.editor.escalation': 'У вас нет всех разрешений, перечисленных в этом действии: {detail}',
 };
 
 export default ru;

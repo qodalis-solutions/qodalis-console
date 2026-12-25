@@ -447,6 +447,10 @@ const ro = {
   'step.trigger.schedule.f.timeZone': 'Fus orar',
   'step.trigger.schedule.h.timeZone': 'Un fus orar IANA, implicit UTC',
   'versions.metaNote': 'Titlul și descrierea unui flux nu sunt versionate: apar așa cum sunt acum.',
+  'actions.section.permissions': 'Permisiuni',
+  'actions.permissionsHint': 'Ce poate folosi această acțiune. În interiorul ei o permisiune contează doar dacă o are și fluxul sau jobul care folosește acțiunea; o acțiune fără permisiuni nu poate rula nimic ce are nevoie de ele. Pentru a salva, trebuie să le ai și tu.',
+  'actions.col.permissions': 'Permisiuni',
+  'actions.editor.escalation': 'Nu ai toate permisiunile enumerate de această acțiune: {detail}',
 };
 
 export default ro;

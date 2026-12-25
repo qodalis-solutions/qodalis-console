@@ -440,6 +440,10 @@ const es = {
   'step.trigger.schedule.f.timeZone': 'Zona horaria',
   'step.trigger.schedule.h.timeZone': 'Una zona horaria IANA, UTC por defecto',
   'versions.metaNote': 'El título y la descripción de un flujo no tienen versiones: se muestran como están ahora.',
+  'actions.section.permissions': 'Permisos',
+  'actions.permissionsHint': 'Lo que puede usar esta acción. Dentro de ella un permiso cuenta solo si el flujo o el trabajo que la usa también lo tiene; una acción sin permisos no puede ejecutar nada que los requiera. Para guardar debes tenerlos.',
+  'actions.col.permissions': 'Permisos',
+  'actions.editor.escalation': 'No tienes todos los permisos que lista esta acción: {detail}',
 };
 
 export default es;

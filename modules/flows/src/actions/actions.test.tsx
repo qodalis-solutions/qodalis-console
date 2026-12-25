@@ -117,6 +117,27 @@ describe('the actions list', () => {
   });
 });
 
+describe('an action’s permissions', () => {
+  it('are chosen in the editor, saved with the action, and a refusal for ones you lack is told with their names', async () => {
+    const s = await open('/actions/new', { onActionCreate: () => json({ error: 'permission_escalation', message: 'commands:execute' }, 403) });
+    await screen.findByLabelText(/^Name/);
+    type(screen.getByLabelText(/^Name/), 'run_it');
+    fireEvent.click(screen.getByRole('button', { name: 'Add commands' }));
+    type(screen.getByLabelText('commands 1'), 'echo hi');
+    await chooseOption('Permissions', /commands/);
+    await waitFor(() => expect(save().disabled).toBe(false));
+    fireEvent.click(save());
+    await waitFor(() => expect(calls(s, 'POST')).toHaveLength(1));
+    expect((calls(s, 'POST')[0].body as { definition: ActionDefinition }).definition.permissions).toEqual(['commands:execute']);
+    await waitFor(() => expect(fake.state.notices).toContainEqual({ message: 'You do not hold every permission this action lists: commands:execute', kind: 'error' }));
+  });
+
+  it('are listed with the action', async () => {
+    await open('/actions', { actions: [action('with_perm', {}, { permissions: ['commands:execute'] })] });
+    expect(await screen.findByText('commands:execute')).toBeTruthy();
+  });
+});
+
 describe('creating an action', () => {
   it('a command action: Save is off until the form is valid, then creates it and opens it', async () => {
     const s = await open('/actions/new');

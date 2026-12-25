@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import {
-  CreatableSelect, ErrorState, NoAccessState, PageHeader, ParameterListEditor, SchemaForm, Select, SkeletonText, useApi, useAsync, useConfirm, useConsole,
+  CreatableSelect, ErrorState, NoAccessState, PermissionMultiSelect, PageHeader, ParameterListEditor, SchemaForm, Select, SkeletonText, useApi, useAsync, useConfirm, useConsole,
   validateAgainstSchema, type FormError, type JsonSchemaSubset,
 } from '@qodalis/console-kit';
 import { createAction, errorCode, errorMessage, getAction, updateAction, validateAction } from '../api';
@@ -98,6 +98,7 @@ function Editor({ detail, copyOf, can, go, onReload }: { detail: ActionDetail | 
       const body = (err as { body?: { revision?: number; issues?: FlowIssue[] } }).body;
       if (status === 'conflict') setConflict({ revision: body?.revision });
       else if (status === 'name_taken') setNameTaken(true);
+      else if (status === 'permission_escalation') notify(t('flows.actions.editor.escalation', { detail: errorMessage(err) }), 'error');
       else if (Array.isArray(body?.issues)) setServed({ key, issues: body!.issues! });
       else notify(errorMessage(err), 'error');
     } finally {
@@ -186,6 +187,11 @@ function Editor({ detail, copyOf, can, go, onReload }: { detail: ActionDetail | 
           <Field id="action-description" label={t('flows.actions.f.description')} error={fieldError('description')}>
             <textarea id="action-description" rows={2} className={INPUT} disabled={readOnly} value={form.description} onChange={e => patch({ description: e.target.value })} />
           </Field>
+        </Card>
+
+        <Card title={t('flows.actions.section.permissions')}>
+          <p className="text-xs text-subtle">{t('flows.actions.permissionsHint')}</p>
+          <PermissionMultiSelect label={t('flows.builder.permissions')} size="md" width="full" disabled={readOnly} value={form.permissions} onChange={permissions => patch({ permissions })} />
         </Card>
 
         <Card title={t('flows.actions.section.inputs')}>

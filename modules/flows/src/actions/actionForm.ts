@@ -17,6 +17,7 @@ export interface ActionForm {
   description: string;
   icon: string;
   group: string;
+  permissions: string[];
   inputs: ParameterDef[];
   kind: ActionKind;
   /** The kind's settings, the keys of `run` without `type`. */
@@ -30,7 +31,7 @@ export interface ActionForm {
 
 export type OutputMode = 'expression' | 'fields' | 'json';
 
-export const emptyForm = (): ActionForm => ({ name: '', title: '', description: '', icon: '', group: '', inputs: [], kind: 'command', run: {}, outputMode: 'expression', output: '', outputFields: {}, outputJson: '' });
+export const emptyForm = (): ActionForm => ({ name: '', title: '', description: '', icon: '', group: '', permissions: [], inputs: [], kind: 'command', run: {}, outputMode: 'expression', output: '', outputFields: {}, outputJson: '' });
 
 const isPlainFields = (v: unknown): v is Record<string, string> =>
   !!v && typeof v === 'object' && !Array.isArray(v) && Object.values(v).every(x => typeof x === 'string');
@@ -40,7 +41,7 @@ export function formFromDefinition(def: ActionDefinition): ActionForm {
   const out = def.output;
   const outputMode: OutputMode = out === undefined || typeof out === 'string' ? 'expression' : isPlainFields(out) ? 'fields' : 'json';
   return {
-    name: def.name ?? '', title: def.title ?? '', description: def.description ?? '', icon: def.icon ?? '', group: def.group ?? '',
+    name: def.name ?? '', title: def.title ?? '', description: def.description ?? '', icon: def.icon ?? '', group: def.group ?? '', permissions: [...(def.permissions ?? [])],
     inputs: (def.inputs ?? []).map(i => ({ ...i, options: i.options ? [...i.options] : undefined })), kind: type ?? 'command', run, outputMode,
     output: typeof out === 'string' ? out : '', outputFields: outputMode === 'fields' ? { ...(out as Record<string, string>) } : {}, outputJson: outputMode === 'json' ? JSON.stringify(out, null, 2) : '',
   };
@@ -59,6 +60,7 @@ export function definitionFromForm(form: ActionForm): ActionDefinition {
   if (form.description.trim()) def.description = form.description.trim();
   if (form.icon.trim()) def.icon = form.icon.trim();
   if (form.group.trim()) def.group = form.group.trim();
+  if (form.permissions.length > 0) def.permissions = [...form.permissions];
   if (inputs.length > 0) def.inputs = inputs;
   if (form.outputMode === 'expression' && form.output.trim()) def.output = form.output.trim();
   if (form.outputMode === 'fields' && Object.keys(form.outputFields).length > 0) def.output = form.outputFields;
@@ -140,7 +142,7 @@ export function issuesByField(issues: FlowIssue[]): { byField: Record<string, st
   const loose: FlowIssue[] = [];
   for (const issue of issues) {
     const field = issue.field ? normalizeField(issue.field) : '';
-    if (field && /^(name|title|description|icon|group|output|inputs\.\d+\.[a-z]+|run\.[A-Za-z]+)$/.test(field)) byField[field] ??= issue.message;
+    if (field && /^(name|title|description|icon|group|permissions|output|inputs\.\d+\.[a-z]+|run\.[A-Za-z]+)$/.test(field)) byField[field] ??= issue.message;
     else loose.push(issue);
   }
   return { byField, loose };

@@ -440,6 +440,10 @@ const de = {
   'step.trigger.schedule.f.timeZone': 'Zeitzone',
   'step.trigger.schedule.h.timeZone': 'Eine IANA-Zeitzone, standardmäßig UTC',
   'versions.metaNote': 'Titel und Beschreibung eines Ablaufs werden nicht versioniert: Sie erscheinen, wie sie jetzt sind.',
+  'actions.section.permissions': 'Berechtigungen',
+  'actions.permissionsHint': 'Was diese Aktion nutzen darf. In ihr zählt eine Berechtigung nur, wenn auch der Ablauf oder Job, der die Aktion nutzt, sie besitzt; eine Aktion ohne Berechtigungen kann nichts ausführen, was eine braucht. Zum Speichern müssen Sie sie besitzen.',
+  'actions.col.permissions': 'Berechtigungen',
+  'actions.editor.escalation': 'Sie besitzen nicht alle Berechtigungen, die diese Aktion auflistet: {detail}',
 };
 
 export default de;
