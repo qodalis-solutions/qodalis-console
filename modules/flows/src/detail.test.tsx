@@ -205,6 +205,17 @@ describe('versions', () => {
     expect(fake.state.notices).toContainEqual({ message: 'Version 5 is now the draft', kind: 'success' });
   });
 
+  it('picking another version does not show the previous one’s graph under the new heading', async () => {
+    await open('/id-big-orders?tab=versions&version=2');
+    await screen.findByRole('region', { name: 'Graph stand-in' });
+    fireEvent.click(screen.getByRole('button', { name: 'Version 1' }));
+    // before the answer arrives
+    expect(screen.queryByRole('region', { name: 'Graph stand-in' })).toBeNull();
+    expect(screen.queryByLabelText('Code of version 2')).toBeNull();
+    await screen.findByRole('region', { name: 'Graph stand-in' });
+    expect(screen.getByLabelText('Code of version 1')).toBeTruthy();
+  });
+
   it('declining the confirmation restores nothing', async () => {
     const s = await open('/id-big-orders?tab=versions&version=2');
     await screen.findByRole('region', { name: 'Graph stand-in' });
