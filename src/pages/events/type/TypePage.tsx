@@ -1,4 +1,4 @@
-import { useMemo, useState } from 'react';
+import { useState } from 'react';
 import { Link, useParams, useSearchParams } from 'react-router';
 import { EmptyState, ErrorState, NoAccessState, SkeletonPage } from '@qodalis/console-kit';
 import Badge from '../../../components/Badge';
@@ -18,11 +18,13 @@ import { useWidth } from '../map/useWidth';
 import PublishDialog from '../PublishDialog';
 import SourceName from '../SourceName';
 import RecentEvents from '../stats/RecentEvents';
-import { formatCount, formatRate, rangeWindow, rateChart } from '../stats/model';
+import { cutLast, formatCount, formatRate, rangeSeconds, rangeWindow, rateChart } from '../stats/model';
 import { useRangeAndRefresh } from '../stats/refresh';
 import { serve, valueOf } from '../stats/served';
-import { Breadcrumb, Panel, RangeControl, RefreshControl, StatsChart, Tile, usePoll } from '../stats/ui';
+import { usePoll } from '../stats/usePoll';
+import { Breadcrumb, CARD, Panel, RangeControl, RefreshControl, StatsChart, Tile } from '../stats/ui';
 
+const NONE: EventSubscriber[] = [];
 const BUTTON = 'px-3 py-1.5 text-xs rounded-lg bg-control hover:bg-control-hover text-text transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary';
 
 /**
@@ -51,7 +53,8 @@ export default function TypePage() {
     return answer.items.find(i => i.type === type) ?? null;
   }, [type, canRead]);
   const stats = useApi(() => (canAdmin ? serve<TypeStats>(getTypeStats(type)) : Promise.resolve({ kind: 'unsupported' as const })), [type, canAdmin]);
-  const history = useApi(() => (canAdmin ? serve(getEventStatsHistory({ ...rangeWindow(range, Date.now()), type })) : Promise.resolve({ kind: 'unsupported' as const })), [type, range, canAdmin]);
+  // The type's own answer holds the last hour; only a longer range asks the history (which has the busiest types only)
+  const history = useApi(() => (canAdmin && range === '24h' ? serve(getEventStatsHistory({ ...rangeWindow(range, Date.now()), type })) : Promise.resolve({ kind: 'unsupported' as const })), [type, range, canAdmin]);
   const reacting = useApi(async () => {
     if (!canAdmin) return null;
     try {
@@ -64,16 +67,16 @@ export default function TypePage() {
   usePoll(() => { stats.refresh(); history.refresh(); reacting.refresh(); setTick(n => n + 1); }, refresh, canAdmin);
 
   const item = entry.data ?? null;
-  const subscribers: EventSubscriber[] = reacting.data?.items ?? [];
-  const model = useMemo(() => buildMap([item ?? { type, source: '' }], subscribers, { q: '', source: '', kind: '', live: false, system: true, single: true }), [item, type, subscribers]);
+  const subscribers: EventSubscriber[] = reacting.data?.items ?? NONE;
+  const model = buildMap([item ?? { type, source: '' }], subscribers, { q: '', source: '', kind: '', live: false, system: true, single: true });
   const live = valueOf(stats.data);
   // The history route has the busiest types only; any other type has the last hour in its own answer
   const rangePoints: { points: StatsPoint[]; step: number } | null = (() => {
     const h = valueOf(history.data);
     if (h) return { points: h.points, step: h.step };
-    return live ? { points: live.points, step: live.step } : null;
+    return live ? { points: cutLast(live.points, rangeSeconds(range)), step: live.step } : null;
   })();
-  const chart = useMemo(() => (rangePoints ? rateChart(rangePoints.points, rangePoints.step, { published: t('eventsStats.published'), delivered: t('eventsStats.delivered'), failed: t('eventsStats.failed') }, ['published', 'delivered']) : null), [rangePoints, t]);
+  const chart = rangePoints ? rateChart(rangePoints.points, rangePoints.step, { published: t('eventsStats.published'), delivered: t('eventsStats.delivered'), failed: t('eventsStats.failed') }, ['published', 'delivered']) : null;
 
   if (!canRead) return <div><PageHeader title={t('nav.events')} /><div className="p-4 sm:p-6"><NoAccessState permission="events:read" /></div></div>;
   if (entry.loading && !entry.data && !entry.error) return <SkeletonPage label={type} />;
@@ -143,7 +146,7 @@ export default function TypePage() {
 
         {(item?.schema || item?.sample !== undefined) && (
           <div className="grid gap-3 grid-cols-1 lg:grid-cols-2 items-start">
-            {item?.schema && <Panel title={t('eventsAdmin.fields')}><Fields schema={item.schema} /></Panel>}
+            {item?.schema && <div className={`${CARD} p-4`}><Fields schema={item.schema} /></div>}
             {item?.sample !== undefined && <Panel title={t('eventsAdmin.sample')}><MonoPanel lines={(JSON.stringify(item.sample, null, 2) ?? '').split('\n')} className="max-h-48" /></Panel>}
           </div>
         )}

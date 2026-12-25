@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import type { StatsPoint, SubscriberStatsRow } from '../../../api/events';
-import { backlogChart, formatCount, formatRate, gridOf, hasActivity, needsAttention, parseRange, parseRefresh, rangeWindow, rateChart } from './model';
+import { backlogChart, cutLast, formatCount, formatRate, gridOf, hasActivity, needsAttention, parseRange, parseRefresh, rangeWindow, rateChart } from './model';
 
 const fmt = (n: number, o?: Intl.NumberFormatOptions) => new Intl.NumberFormat('en', o).format(n);
 const point = (t: number, over: Partial<StatsPoint> = {}): StatsPoint => ({ t, published: 0, delivered: 0, failed: 0, pending: 0, inFlight: 0, dead: 0, ...over });
@@ -84,5 +84,14 @@ describe('needsAttention', () => {
   });
   it('says nothing when all is well', () => {
     expect(needsAttention([row({ delivered: 5, lastDeliveredAt: ago(1000) })], now)).toEqual([]);
+  });
+});
+
+describe('cutLast', () => {
+  it('keeps the points of the last seconds before the newest', () => {
+    const points = [point(100), point(400), point(650), point(700)];
+    expect(cutLast(points, 600).map(p => p.t)).toEqual([400, 650, 700]);
+    expect(cutLast(points, 100).map(p => p.t)).toEqual([650, 700]);
+    expect(cutLast([], 600)).toEqual([]);
   });
 });

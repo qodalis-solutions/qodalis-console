@@ -36,7 +36,7 @@ export default function MapDiagram({ model, width, current }: { model: MapModel;
       sub: s.orphan ? t('eventsAdmin.mapNoType') : [s.subscriber.title || s.subscriber.id ? s.subscriber.pattern : '', shortSource(s.subscriber.source)].filter(Boolean).join(' · '),
       opens: [...(s.subscriber.key ? [{ to: subscriberPath(s.subscriber.key, 'map'), label: t('eventsStats.openSubscriberPage') }] : []), ...(s.subscriber.link ? [{ to: consolePath(s.subscriber.link), label: t('eventsAdmin.mapOpenSubscriber') }] : [])],
     })),
-  ], [model, t]);
+  ], [model, t, current]);
   const pickedNode = nodes.find(n => n.id === selected);
 
   const titles = [t('eventsAdmin.mapColPublishers'), t('eventsAdmin.mapColTypes'), t('eventsAdmin.mapColSubscribers')];

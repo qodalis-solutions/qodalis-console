@@ -1,4 +1,4 @@
-import { useMemo, useRef } from 'react';
+import { useRef } from 'react';
 import { Link } from 'react-router';
 import { EmptyState, ErrorState, SkeletonTable } from '@qodalis/console-kit';
 import Badge from '../../../components/Badge';
@@ -11,7 +11,8 @@ import SourceName from '../SourceName';
 import { backlogChart, formatCount, formatRate, needsAttention, pendingByKey, rangeWindow, rateChart, type AttentionReason } from '../stats/model';
 import { useRangeAndRefresh } from '../stats/refresh';
 import { serve, valueOf, type Served } from '../stats/served';
-import { Panel, RangeControl, RefreshControl, StatsChart, Tile, usePoll } from '../stats/ui';
+import { usePoll } from '../stats/usePoll';
+import { Panel, RangeControl, RefreshControl, StatsChart, Tile } from '../stats/ui';
 
 const REASON_KEY: Record<AttentionReason, 'reasonDead' | 'reasonFailing' | 'reasonBacklog'> = { dead: 'reasonDead', failing: 'reasonFailing', backlog: 'reasonBacklog' };
 
@@ -23,25 +24,27 @@ const REASON_KEY: Record<AttentionReason, 'reasonDead' | 'reasonFailing' | 'reas
 export default function OverviewTab({ transport }: { transport: EventTransportInfo | null }) {
   const { t, formatNumber, formatDate } = useI18n();
   const { range, refresh, setRange, setRefresh } = useRangeAndRefresh();
-  const stats = useApi<Served<EventStats>>(() => serve(getEventStats({ types: 10, subscribers: 100 })), []);
+  // The pending counts of the last answer, to tell a backlog that grows from one that stays (read in the fetch, never while rendering)
+  const lastPending = useRef<ReadonlyMap<string, number> | undefined>(undefined);
+  const stats = useApi(async () => {
+    const served = await serve<EventStats>(getEventStats({ types: 10, subscribers: 100 }));
+    const previous = lastPending.current;
+    if (served.kind === 'ok') lastPending.current = pendingByKey(served.value.subscribers);
+    return { served, previous, at: Date.now() };
+  }, []);
   const history = useApi<Served<StatsHistory>>(() => serve(getEventStatsHistory(rangeWindow(range, Date.now()))), [range]);
-  const loadedAt = useRef<number | null>(null);
-  const previous = useRef<ReadonlyMap<string, number> | undefined>(undefined);
-  const live = valueOf(stats.data);
-  // The refresh reads what the last answer held, so a backlog "grows" against the previous reading
-  const reload = () => { previous.current = live ? pendingByKey(live.subscribers) : previous.current; stats.refresh(); history.refresh(); };
-  usePoll(reload, refresh);
-  if (stats.data) loadedAt.current = Date.now();
+  const live = valueOf(stats.data?.served);
+  usePoll(() => { stats.refresh(); history.refresh(); }, refresh);
 
-  const attention = useMemo(() => (live ? needsAttention(live.subscribers, Date.now(), previous.current).slice(0, 10) : []), [live]);
+  const attention = live && stats.data ? needsAttention(live.subscribers, stats.data.at, stats.data.previous).slice(0, 10) : [];
   const points = valueOf(history.data)?.points ?? [];
   const step = valueOf(history.data)?.step ?? 10;
-  const rates = useMemo(() => rateChart(points, step, { published: t('eventsStats.published'), delivered: t('eventsStats.delivered'), failed: t('eventsStats.failed') }), [points, step, t]);
-  const backlog = useMemo(() => backlogChart(points, step, { pending: t('eventsStats.pending'), inFlight: t('eventsStats.inFlight'), dead: t('eventsStats.dead') }), [points, step, t]);
+  const rates = rateChart(points, step, { published: t('eventsStats.published'), delivered: t('eventsStats.delivered'), failed: t('eventsStats.failed') });
+  const backlog = backlogChart(points, step, { pending: t('eventsStats.pending'), inFlight: t('eventsStats.inFlight'), dead: t('eventsStats.dead') });
 
   const controls = (
     <div className="flex flex-wrap items-center gap-2">
-      {loadedAt.current && <span className="text-[11px] text-subtle mr-auto sm:mr-2">{t('eventsStats.updated', { time: formatDate(loadedAt.current, { timeStyle: 'medium' }) })}</span>}
+      {stats.data && <span className="text-[11px] text-subtle mr-auto sm:mr-2">{t('eventsStats.updated', { time: formatDate(stats.data.at, { timeStyle: 'medium' }) })}</span>}
       <RangeControl value={range} onChange={setRange} />
       <RefreshControl value={refresh} onChange={setRefresh} />
     </div>
@@ -54,7 +57,7 @@ export default function OverviewTab({ transport }: { transport: EventTransportIn
     return <ErrorState title={t('eventsStats.failedTitle')} error={stats.error} onRetry={stats.refetch} />;
   }
 
-  const kind = stats.data.kind;
+  const kind = stats.data.served.kind;
   const groups = transport?.groups ?? [];
   const sum = (pick: (g: (typeof groups)[number]) => number) => groups.reduce((n, g) => n + pick(g), 0);
   const count = (n: number) => formatCount(n, formatNumber);
@@ -65,7 +68,7 @@ export default function OverviewTab({ transport }: { transport: EventTransportIn
       {kind !== 'ok' && <div role="note" className="rounded-lg border border-warning/30 bg-warning/[0.06] px-3 py-2 text-xs text-warning">{t(kind === 'off' ? 'eventsStats.off' : 'eventsStats.unsupported')}</div>}
       {live && live.instances > 1 && <div role="note" className="rounded-lg border border-info/30 bg-info/[0.06] px-3 py-2 text-xs text-info">{t('eventsStats.copiesNote', { copies: live.instances })}</div>}
 
-      <div data-testid="events-tiles" className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-4 xl:grid-cols-8 gap-3">
+      <div data-testid="events-tiles" className="grid grid-cols-2 lg:grid-cols-4 gap-3">
         {live ? (
           <>
             <Tile label={t('eventsStats.tilePublished')} value={formatRate(live.totals.rates.published, formatNumber)} hint={t('eventsStats.totalSince', { count: count(live.totals.published) })} />
@@ -89,11 +92,11 @@ export default function OverviewTab({ transport }: { transport: EventTransportIn
 
       {live && (
         <>
-          <div className="grid gap-3 grid-cols-1 xl:grid-cols-2 items-start">
+          <div className="grid gap-3 grid-cols-1 xl:grid-cols-2">
             <StatsChart title={t('eventsStats.chartRates')} data={rates} loading={history.loading} empty={history.error && !history.data ? t('eventsStats.historyFailed') : t('eventsStats.chartEmpty')} />
             <StatsChart title={t('eventsStats.chartBacklog')} data={backlog} loading={history.loading} empty={t('eventsStats.backlogEmpty')} />
           </div>
-          <div className="grid gap-3 grid-cols-1 xl:grid-cols-2 items-start">
+          <div className="grid gap-3 grid-cols-1 xl:grid-cols-2">
             <Panel title={t('eventsStats.busiestTypes')} actions={<Link to="/events?tab=catalog" className="text-xs text-accent hover:underline">{t('eventsStats.openCatalog')}</Link>}>
               <DataTable<TypeStatsRow>
                 plain
@@ -101,11 +104,11 @@ export default function OverviewTab({ transport }: { transport: EventTransportIn
                 keyExtractor={r => r.type}
                 emptyMessage={<EmptyState message={t('eventsStats.typesEmpty')} />}
                 columns={[
-                  { key: 'type', header: t('eventsAdmin.colType'), render: r => <Link to={typePath(r.type, 'overview')} className="font-mono text-xs text-accent hover:underline break-all">{r.type}</Link> },
+                  { key: 'type', header: t('eventsAdmin.colType'), className: 'whitespace-nowrap', render: r => <Link to={typePath(r.type, 'overview')} className="font-mono text-xs text-accent hover:underline">{r.type}</Link> },
                   { key: 'published', header: t('eventsStats.published'), className: 'text-right', render: r => <span className="tabular-nums text-xs">{count(r.published)}</span> },
                   { key: 'delivered', header: t('eventsStats.delivered'), className: 'text-right hidden sm:table-cell', render: r => <span className="tabular-nums text-xs">{count(r.delivered)}</span> },
                   { key: 'rate', header: t('eventsStats.rate'), className: 'text-right', render: r => <span className="tabular-nums text-xs whitespace-nowrap">{formatRate(r.rate, formatNumber)}</span> },
-                  { key: 'last', header: t('eventsStats.lastPublished'), className: 'hidden md:table-cell whitespace-nowrap', render: r => <span className="text-xs text-muted">{r.lastPublishedAt ? formatDate(r.lastPublishedAt, { timeStyle: 'medium' }) : '—'}</span> },
+                  { key: 'last', header: t('eventsStats.lastPublished'), className: 'hidden 2xl:table-cell whitespace-nowrap', render: r => <span className="text-xs text-muted">{r.lastPublishedAt ? formatDate(r.lastPublishedAt, { timeStyle: 'medium' }) : '—'}</span> },
                 ]}
               />
             </Panel>
