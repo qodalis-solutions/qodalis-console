@@ -1,7 +1,7 @@
 {
   "name": "@qodalis/console-module-flows",
   "version": "1.0.0-beta.45",
-  "description": "Flows page of Qodalis Console, the Qodalis CLI servers' admin UI: build, publish, run and watch automations (triggers, steps, runs) as a graph or as YAML. A Console extension the servers' flows plugins embed",
+  "description": "Flows page of Qodalis Console, the web interface of a Qodalis server: build, publish, run and watch automations (triggers, steps, runs) as a graph or as YAML. A Console extension the servers' flows plugins embed",
   "license": "MIT",
   "private": false,
   "type": "module",
