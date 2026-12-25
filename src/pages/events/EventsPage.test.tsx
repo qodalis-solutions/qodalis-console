@@ -21,6 +21,7 @@ const CATALOG = [
   { type: 'cache:invalidated', description: 'A cache tag was cleared', group: 'Cache', source: 'cache', audience: 'authenticated', triggers: false },
   { type: 'session-kicked', description: 'Your session ended', group: 'Access', source: 'users', audience: { user: true }, local: true },
   { type: 'store:order.created', description: 'An order was placed', group: 'Store', source: 'store', audience: 'internal', publishable: true, schema: { type: 'object', properties: { id: { type: 'number', title: 'Order' } }, required: ['id'] }, sample: { id: 7 } },
+  { type: 'demo:ping', description: 'A ping', group: 'Demo', source: 'demo', audience: 'authenticated', publishable: true, schema: { type: 'object', properties: { note: {} } }, sample: { note: 'hi' } },
   { type: 'app:order-shipped', description: 'Shipped', group: 'Custom', source: 'custom', audience: 'authenticated', custom: true, publishable: true, schema: { type: 'object', properties: { orderId: { type: 'string' } } } },
 ];
 const GROUPS = [
@@ -251,6 +252,18 @@ describe('Catalog', () => {
     await waitFor(() => expect(calls.filter(c => c.url.endsWith('/events/publish'))).toHaveLength(1));
     expect(calls.find(c => c.url.endsWith('/events/publish'))!.body).toEqual({ type: 'store:order.created', data: { id: 7 } });
     expect(await screen.findByText(/Published/)).toBeTruthy();
+  });
+
+  it('publishes a type whose schema names its fields without types, typing them from the sample', async () => {
+    serve();
+    await mount('/events?tab=catalog');
+    fireEvent.click(await screen.findByRole('button', { name: 'demo:ping' }));
+    fireEvent.click(within(await screen.findByRole('dialog')).getByRole('button', { name: 'Publish a test event' }));
+    const publish = await screen.findByRole('button', { name: 'Publish' });
+    await waitFor(() => expect((publish as HTMLButtonElement).disabled).toBe(false));
+    fireEvent.click(publish);
+    await waitFor(() => expect(calls.some(c => c.url.endsWith('/events/publish'))).toBe(true));
+    expect(calls.find(c => c.url.endsWith('/events/publish'))!.body).toEqual({ type: 'demo:ping', data: { note: 'hi' } });
   });
 
   it('without events:publish there is no way to publish', async () => {
