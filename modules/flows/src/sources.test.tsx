@@ -73,6 +73,13 @@ describe('sources', () => {
     expect(screen.queryByText(/Faulty items/)).toBeNull();
   });
 
+  it('ignores faults that are not { item, message } entries instead of showing garbage', async () => {
+    await open('/sources', { sources: [{ id: 'odd', title: 'Odd', kind: 'files', mode: 'code', flows: 0, error: 'boom', faults: ['a.flow.yaml: broken'] as unknown as FlowSource['faults'] }] });
+    expect((await screen.findByRole('alert')).textContent).toBe('boom');
+    expect(screen.queryByText(/Faulty items/)).toBeNull();
+    expect(screen.queryByText(/undefined/)).toBeNull();
+  });
+
   it('Reload posts to that source, says so and loads the list again', async () => {
     const s = await open();
     await screen.findByText('Seed flows');
