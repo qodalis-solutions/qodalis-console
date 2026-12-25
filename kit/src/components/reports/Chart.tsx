@@ -417,7 +417,7 @@ function Cartesian({ data, options, hidden, height, ariaLabel, locale, timeZone,
             horizontal ? (
               <text key={i} x={margin.left - 8} y={pos(i)} dy="0.32em" textAnchor="end" className="fill-subtle text-[10px]">{truncate(categoryLabel(c, data.xType, data.categories, locale, timeZone), 16)}</text>
             ) : (
-              <text key={i} x={pos(i)} y={height - 4} textAnchor="middle" className="fill-subtle text-[10px]">{categoryLabel(c, data.xType, data.categories, locale, timeZone)}</text>
+              <text key={i} x={pos(i)} y={height - 4} textAnchor={pos(i) > width - 40 ? 'end' : 'middle'} className="fill-subtle text-[10px]">{categoryLabel(c, data.xType, data.categories, locale, timeZone)}</text>
             )
           ))}
 
