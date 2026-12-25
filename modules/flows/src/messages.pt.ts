@@ -373,6 +373,8 @@ const pt = {
   'sources.loadFailed': 'Não foi possível carregar as fontes',
   'sources.ok': 'OK',
   'sources.never': 'Ainda não carregada',
+  'sources.faults': 'Itens com falha: {count}',
+  'sources.faultsMore': 'e mais {count}',
   'sources.mode.code': 'Código (só de leitura)',
   'sources.mode.seed': 'Semente (cópia editável)',
   'builder.minimap': 'Mapa geral',

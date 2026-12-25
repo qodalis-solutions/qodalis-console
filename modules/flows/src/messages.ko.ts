@@ -366,6 +366,8 @@ const ko = {
   'sources.loadFailed': '소스를 불러오지 못했습니다',
   'sources.ok': 'OK',
   'sources.never': '아직 불러오지 않음',
+  'sources.faults': '오류가 있는 항목: {count}',
+  'sources.faultsMore': '외 {count}개',
   'sources.mode.code': '코드(읽기 전용)',
   'sources.mode.seed': '시드(편집 가능한 사본)',
   'builder.minimap': '개요 지도',

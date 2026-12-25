@@ -366,6 +366,8 @@ const ja = {
   'sources.loadFailed': '提供元を読み込めませんでした',
   'sources.ok': 'OK',
   'sources.never': 'まだ読み込まれていません',
+  'sources.faults': '不具合のある項目: {count}',
+  'sources.faultsMore': 'ほか {count} 件',
   'sources.mode.code': 'コード（読み取り専用）',
   'sources.mode.seed': 'シード（編集できるコピー）',
   'builder.minimap': '全体マップ',

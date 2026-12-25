@@ -373,6 +373,8 @@ const it = {
   'sources.loadFailed': 'Impossibile caricare le fonti',
   'sources.ok': 'OK',
   'sources.never': 'Non ancora caricata',
+  'sources.faults': 'Elementi difettosi: {count}',
+  'sources.faultsMore': 'e altri {count}',
   'sources.mode.code': 'Codice (sola lettura)',
   'sources.mode.seed': 'Seme (copia modificabile)',
   'builder.minimap': 'Mappa panoramica',

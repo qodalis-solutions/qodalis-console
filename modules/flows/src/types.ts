@@ -309,6 +309,8 @@ export interface FlowSource {
   flows: number;
   lastLoadedAt?: string;
   error?: string;
+  /** The items (files) of the source that are faulty, each with its message (spec section 24); the others are loaded. */
+  faults?: Array<{ item: string; message: string }>;
 }
 
 // --- Custom actions (spec section 7a) ---

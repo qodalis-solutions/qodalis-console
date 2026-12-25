@@ -380,6 +380,8 @@ const ro = {
   'sources.loadFailed': 'Sursele nu au putut fi încărcate',
   'sources.ok': 'OK',
   'sources.never': 'Încă neîncărcată',
+  'sources.faults': 'Elemente cu erori: {count}',
+  'sources.faultsMore': 'și încă {count}',
   'sources.mode.code': 'Cod (doar citire)',
   'sources.mode.seed': 'Sămânță (copie editabilă)',
   'builder.minimap': 'Hartă generală',

@@ -373,6 +373,8 @@ const fr = {
   'sources.loadFailed': 'Les sources n’ont pas pu être chargées',
   'sources.ok': 'OK',
   'sources.never': 'Pas encore chargée',
+  'sources.faults': 'Éléments défectueux : {count}',
+  'sources.faultsMore': 'et {count} de plus',
   'sources.mode.code': 'Code (lecture seule)',
   'sources.mode.seed': 'Amorce (copie modifiable)',
   'builder.minimap': 'Carte d’ensemble',

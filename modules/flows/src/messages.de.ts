@@ -373,6 +373,8 @@ const de = {
   'sources.loadFailed': 'Die Quellen konnten nicht geladen werden',
   'sources.ok': 'OK',
   'sources.never': 'Noch nicht geladen',
+  'sources.faults': 'Fehlerhafte Elemente: {count}',
+  'sources.faultsMore': 'und {count} weitere',
   'sources.mode.code': 'Code (schreibgeschützt)',
   'sources.mode.seed': 'Vorlage (bearbeitbare Kopie)',
   'builder.minimap': 'Übersichtskarte',
