@@ -12,11 +12,24 @@ import VolumesTab from './VolumesTab';
 import NetworksTab from './NetworksTab';
 import SystemTab from './SystemTab';
 import RegistriesTab from './RegistriesTab';
+import OverviewTab from './overview/OverviewTab';
 
-export const TABS = ['containers', 'stacks', 'images', 'volumes', 'networks', 'registries', 'system'] as const;
+export const TABS = ['overview', 'containers', 'stacks', 'images', 'volumes', 'networks', 'registries', 'system'] as const;
 export type TabId = (typeof TABS)[number];
 const PAGING_KEYS = ['page', 'size', 'regpage', 'regsize', 'evpage', 'evsize'];
 const isTab = (value: string | null): value is TabId => !!value && (TABS as readonly string[]).includes(value);
+
+/**
+ * The tab a URL opens: `?tab=` when it names an allowed tab; without it the Overview, except for the links from before
+ * the Overview existed: `container`, `view`, `form` or `image` open Containers, `stack` opens Stacks.
+ */
+export function tabOf(params: URLSearchParams, allowed: readonly TabId[] = TABS): TabId {
+  const wanted = params.get('tab');
+  if (isTab(wanted) && allowed.includes(wanted)) return wanted;
+  if (['container', 'view', 'form', 'image'].some(key => params.has(key))) return 'containers';
+  if (params.has('stack')) return 'stacks';
+  return 'overview';
+}
 
 /** The Docker page (`/x/docker`): the selected host in `?host=`, the tab in `?tab=`, a container or stack in `?container=` / `?stack=`. */
 export default function DockerPage() {
@@ -37,13 +50,17 @@ export default function DockerPage() {
     [hostParam, hostInfo, readOnly, hasPermission],
   );
   const tabs = TABS.filter(id => id !== 'registries' || hasPermission('docker:admin'));
-  const wanted = params.get('tab');
-  const tab: TabId = isTab(wanted) && tabs.includes(wanted) ? wanted : 'containers';
+  const tab = tabOf(params, tabs);
 
   const go = useCallback(
     (patch: Record<string, string | undefined>) =>
       setParams(prev => {
         const next = new URLSearchParams(prev);
+        // An old link without `?tab=` opens Containers or Stacks: make that explicit before its `container` / `stack` goes away
+        if (!next.has('tab') && !('tab' in patch)) {
+          const opened = tabOf(next);
+          if (opened !== 'overview') next.set('tab', opened);
+        }
         // Another tab or host is another list: it starts from its first page and the default size
         if ('tab' in patch || 'host' in patch) for (const key of PAGING_KEYS) next.delete(key);
         for (const [key, value] of Object.entries(patch)) {
@@ -93,6 +110,7 @@ export default function DockerPage() {
   } else {
     body = (
       <div role="tabpanel" aria-labelledby={`tab-${tab}`} key={`${hostParam ?? ''}:${tab}`}>
+        {tab === 'overview' && <OverviewTab range={params.get('range')} chart={params.get('chart')} go={go} />}
         {tab === 'containers' && <ContainersTab container={params.get('container')} view={params.get('view')} form={params.get('form')} image={params.get('image')} go={go} />}
         {tab === 'stacks' && <StacksTab stack={params.get('stack')} go={go} />}
         {tab === 'images' && <ImagesTab go={go} />}
@@ -116,7 +134,7 @@ export default function DockerPage() {
           </>
         }
       />
-      {!needsProtectedServer(hosts.error) && <Tabs tabs={tabItems} active={tab} label={t('docker.title')} onChange={id => go({ tab: id === 'containers' ? undefined : id, container: undefined, stack: undefined, view: undefined, image: undefined, form: undefined })} />}
+      {!needsProtectedServer(hosts.error) && <Tabs tabs={tabItems} active={tab} label={t('docker.title')} onChange={id => go({ tab: id === 'overview' ? undefined : id, container: undefined, stack: undefined, view: undefined, image: undefined, form: undefined })} />}
       <div className="p-4 sm:p-6 space-y-4">{body}</div>
     </DockerProvider>
   );

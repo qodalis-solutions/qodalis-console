@@ -48,7 +48,7 @@ let unmount: (() => void) | undefined;
 
 async function openTerminal(permissions = ['docker:read', 'docker:exec'], options: Parameters<typeof fakeConsole>[1] extends infer O ? Partial<O> : never = {}) {
   const docker = dockerServer();
-  const fake = fakeConsole('docker', { server: docker.server, permissions, ...options } as never);
+  const fake = fakeConsole('docker', { server: docker.server, permissions, path: '/?tab=containers', ...options } as never);
   unmount = await mountExtension(module, fake.context);
   fireEvent.click(await screen.findByRole('button', { name: 'web' }));
   fireEvent.click(await screen.findByRole('tab', { name: 'Terminal' }));
@@ -134,7 +134,7 @@ describe('Terminal tab', () => {
 
   it('is not offered without docker:exec, in read-only mode or on a protected container', async () => {
     const docker = dockerServer();
-    const noExec = fakeConsole('docker', { server: docker.server, permissions: ['docker:read', 'docker:manage'] });
+    const noExec = fakeConsole('docker', { server: docker.server, permissions: ['docker:read', 'docker:manage'], path: '/?tab=containers' });
     unmount = await mountExtension(module, noExec.context);
     fireEvent.click(await screen.findByRole('button', { name: 'web' }));
     await screen.findByRole('tab', { name: 'Summary' });
@@ -143,7 +143,7 @@ describe('Terminal tab', () => {
     cleanup();
 
     const readOnly = dockerServer({ readOnly: true });
-    const ro = fakeConsole('docker', { server: readOnly.server, permissions: ['docker:read', 'docker:exec'] });
+    const ro = fakeConsole('docker', { server: readOnly.server, permissions: ['docker:read', 'docker:exec'], path: '/?tab=containers' });
     unmount = await mountExtension(module, ro.context);
     fireEvent.click(await screen.findByRole('button', { name: 'web' }));
     await screen.findByRole('tab', { name: 'Summary' });
@@ -152,7 +152,7 @@ describe('Terminal tab', () => {
     cleanup();
 
     const prot = dockerServer({ containers: [{ ...WEB, protected: true }] });
-    const p = fakeConsole('docker', { server: prot.server, permissions: ['docker:read', 'docker:exec'] });
+    const p = fakeConsole('docker', { server: prot.server, permissions: ['docker:read', 'docker:exec'], path: '/?tab=containers' });
     unmount = await mountExtension(module, p.context);
     fireEvent.click(await screen.findByRole('button', { name: 'web' }));
     await screen.findByRole('tab', { name: 'Summary' });

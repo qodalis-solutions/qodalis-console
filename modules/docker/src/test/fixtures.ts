@@ -1,5 +1,5 @@
 import { json, type FakeServer } from '@qodalis/console-kit/testing';
-import type { ComposeInfo, Container, ContainerSpec, Host, Image, Network, Operation, Registry, SpecAnswer, Stack, Stats, Volume } from '../api';
+import type { ComposeInfo, Container, ContainerSpec, EventsSummary, HistoryPoint, Host, Image, Network, Operation, Registry, SpecAnswer, Stack, Stats, StatsHistory, Volume } from '../api';
 
 export const container = (name: string, extra: Partial<Container> = {}): Container => ({
   id: `${name}0123456789abcdef0123456789abcdef0123456789abcdef0123456789ab`.slice(0, 64),
@@ -23,6 +23,37 @@ export const WEB = container('web', { health: 'healthy', stack: 'shop', service:
 export const DB = container('db', { image: 'postgres:17', health: 'unhealthy', ports: [{ private: 5432, type: 'tcp' }], stack: 'shop', service: 'db' });
 export const OLD = container('old', { state: 'exited', status: 'Exited (0) 3 days ago', ports: [] });
 export const KEEP = container('keeper', { protected: true, ports: [] });
+
+const MIB = 1024 * 1024;
+/** A history sample: `[t, cpu %, memory, limit, rx, tx, block read, block write]`. */
+export const point = (t: number, cpu: number, memMiB: number, rx = 0, tx = 0, read = 0, write = 0): HistoryPoint => [t, cpu, memMiB * MIB, 512 * MIB, rx, tx, read, write];
+
+/** Five samples 30 seconds apart: web is busy, db is heavier on memory; web's network counter resets at the fourth. */
+export const HISTORY_FROM = 1796400000;
+const at = (i: number) => HISTORY_FROM + i * 30;
+const WEB_POINTS = [point(at(0), 1, 60, 1000, 500, 0, 0), point(at(1), 3, 62, 4000, 1500, 0, 4096), point(at(2), 2, 61, 7000, 2500, 0, 8192), point(at(3), 5, 64, 100, 50, 0, 8192), point(at(4), 4, 63, 3100, 1050, 0, 12288)];
+const DB_POINTS = [point(at(0), 0.5, 200), point(at(1), 0.7, 210), point(at(2), 0.6, 220), point(at(3), 0.9, 230), point(at(4), 0.8, 240)];
+const sumPoints = (all: HistoryPoint[][]): HistoryPoint[] => all[0].map((p, i) => [p[0], ...[1, 2, 3, 4, 5, 6, 7].map(k => (k === 3 ? 0 : all.reduce((sum, series) => sum + series[i][k], 0)))] as HistoryPoint);
+
+export const HISTORY: StatsHistory = {
+  host: 'local', enabled: true, intervalSeconds: 30, from: HISTORY_FROM, to: at(4), step: 30,
+  series: [{ id: WEB.id, name: 'web', points: WEB_POINTS }, { id: DB.id, name: 'db', points: DB_POINTS }],
+  totals: sumPoints([WEB_POINTS, DB_POINTS]),
+};
+export const HISTORY_OFF: StatsHistory = { ...HISTORY, enabled: false, intervalSeconds: 0, series: [], totals: [] };
+
+const HOUR_ZERO = { start: 0, stop: 0, die: 0, oom: 0, restart: 0, health_status: 0 };
+/** Events of the last 24 hours: the current hour is `EVENTS_NOW_HOUR`; db died, restarted and was killed for memory. */
+export const EVENTS_NOW_HOUR = 1796385600;
+export const EVENTS_SUMMARY: EventsSummary = {
+  host: 'local', hours: 24, from: EVENTS_NOW_HOUR - 23 * 3600, to: EVENTS_NOW_HOUR + 3600, step: 3600,
+  actions: ['start', 'stop', 'die', 'oom', 'restart', 'health_status'],
+  buckets: Array.from({ length: 24 }, (_, i) => ({ t: EVENTS_NOW_HOUR - (23 - i) * 3600, ...HOUR_ZERO, ...(i === 21 ? { start: 2, die: 1, restart: 1 } : {}), ...(i === 22 ? { die: 2, oom: 2, health_status: 3 } : {}) })),
+  containers: [
+    { id: DB.id, name: 'db', start: 1, stop: 0, die: 3, oom: 2, restart: 1, health_status: 3 },
+    { id: WEB.id, name: 'web', start: 1, stop: 0, die: 0, oom: 0, restart: 0, health_status: 0 },
+  ],
+};
 
 export const IMAGES: Image[] = [
   { id: 'sha256:aaa', shortId: 'aaa111', tags: ['nginx:latest'], sizeBytes: 150 * 1024 * 1024, createdAt: '2026-12-01T10:00:00Z', containers: 1, dangling: false },
@@ -125,6 +156,10 @@ export interface Options {
   volumes?: Volume[];
   networks?: Network[];
   events?: Array<{ time: string; type: string; action: string; id: string; name: string; attributes: Record<string, string> }>;
+  /** `GET /stats/history` (default: `HISTORY`; the sampler off: `HISTORY_OFF`) */
+  history?: StatsHistory;
+  /** `GET /events/summary` (default: `EVENTS_SUMMARY`) */
+  eventsSummary?: EventsSummary;
   /** A server that does not page yet: the lists answer the old `{ host, <key>: [...] }` and ignore `page`, `size` and `q` */
   oldServer?: boolean;
   /** Route (`GET /containers`) → answer, tried before the defaults */
@@ -157,6 +192,8 @@ export function dockerServer(options: Options = {}): { server: FakeServer; calls
       const wanted = containers.filter(c => (query.get('all') !== 'false' || ['running', 'restarting', 'paused'].includes(c.state)) && (!query.get('state') || c.state === query.get('state')) && (!query.get('stack') || c.stack === query.get('stack')) && has(query.get('q'), c.name, c.image, c.id, c.stack, c.status));
       return json(pageOf(host, 'containers', old ? containers : wanted, query, old));
     }
+    if (key === 'GET /stats/history') return json({ ...(options.history ?? HISTORY), host });
+    if (key === 'GET /events/summary') return json({ ...(options.eventsSummary ?? EVENTS_SUMMARY), host });
     if (key === 'GET /stats') return json({ host, at: '2026-12-04T10:00:00Z', stats: containers.filter(c => c.state === 'running' && (old || !query.get('ids') || query.get('ids')!.split(',').includes(c.id))).map((c, i): Stats => ({ id: c.id, name: c.name, cpuPercent: 1.5 + i, memoryBytes: (64 + i) * 1024 * 1024, memoryLimitBytes: 512 * 1024 * 1024, memoryPercent: 12.5, netRxBytes: 1024, netTxBytes: 2048, blockReadBytes: 0, blockWriteBytes: 4096, pids: 5 })) });
     if ((m = route.match(/^\/containers\/([^/]+)\/logs$/)) && method === 'GET') {
       return json({ host, lines: options.logs ? options.logs(url.searchParams) : [{ stream: 'stdout', time: '2026-12-04T10:00:01.100Z', text: 'listening on :80' }] });

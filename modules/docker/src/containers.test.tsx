@@ -14,7 +14,7 @@ let fake: ReturnType<typeof fakeConsole>;
 
 async function renderPage(options: Options = {}, consoleOptions: { permissions?: string[]; path?: string } = {}) {
   const docker = dockerServer(options);
-  fake = fakeConsole('docker', { server: docker.server, permissions: ALL, ...consoleOptions });
+  fake = fakeConsole('docker', { server: docker.server, permissions: ALL, path: '/?tab=containers', ...consoleOptions });
   unmount = await mountExtension(module, fake.context);
   return docker;
 }

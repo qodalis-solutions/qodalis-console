@@ -113,7 +113,7 @@ describe('Pull image', () => {
 
 describe('Run command', () => {
   it('is disabled while the command is blank', async () => {
-    const docker = await renderPage();
+    const docker = await renderPage({}, '/?tab=containers');
     fireEvent.click(await screen.findByRole('button', { name: 'web' }));
     fireEvent.click(await screen.findByRole('tab', { name: 'Run command' }));
     const run = button(screen, 'Run');
