@@ -92,6 +92,17 @@ describe('a task', () => {
     expect(await screen.findByText('Nobody has claimed it')).toBeTruthy();
   });
 
+  it('claiming a task keeps the comment and the form values typed so far', async () => {
+    const s = await open('/tasks/t1');
+    fireEvent.change(await screen.findByLabelText('Comment'), { target: { value: 'half written' } });
+    fireEvent.change(screen.getByLabelText(/^Note/), { target: { value: 'a note' } });
+    fireEvent.click(screen.getByRole('button', { name: 'Claim' }));
+    await waitFor(() => expect(posts(s, '/claim')).toHaveLength(1));
+    expect(await screen.findByText('root')).toBeTruthy();
+    expect((screen.getByLabelText('Comment') as HTMLTextAreaElement).value).toBe('half written');
+    expect((screen.getByLabelText(/^Note/) as HTMLInputElement).value).toBe('a note');
+  });
+
   it('completes with an outcome: the form is checked, the comment sent, the buttons carry the outcome styles', async () => {
     const s = await open('/tasks/t1');
     const approve = (await screen.findByRole('button', { name: 'Approve' })) as HTMLButtonElement;
