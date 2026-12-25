@@ -46,7 +46,7 @@ describe('withExtensions', () => {
     const section = (group: string) => groupNavItems(items).find(s => s.group === group)!.items.map(i => i.path);
     expect(section('data')).toEqual(['/x/a', '/x/b', '/x/c']);
     expect(section('activity')).toEqual(['/x/jobs', '/x/audit', '/events', '/logs', '/x/late']);
-    expect(section('settings')).toEqual(['/x/tokens', '/config']);
+    expect(section('settings')).toEqual(['/x/tokens', '/cache', '/config']);
     expect(items.find(i => i.path === '/x/jobs')).toMatchObject({ group: 'activity', icon: '⏱', title: 'jobs' });
     // The sidebar's flat list follows the sections
     expect(items.map(i => i.group)).toEqual([...items.map(i => i.group)].sort((x, y) => NAV_GROUPS.indexOf(x) - NAV_GROUPS.indexOf(y)));
@@ -92,7 +92,7 @@ describe('permittedNavItems', () => {
 
   it('gates the pages whose data needs more than admin:access', () => {
     expect(navItems.filter(i => i.permission).map(i => [i.path, i.permission])).toEqual([
-      ['/terminal', 'commands:execute'], ['/logs', 'logs:read'], ['/config', 'config:read'],
+      ['/terminal', 'commands:execute'], ['/logs', 'logs:read'], ['/cache', 'cache:read'], ['/config', 'config:read'],
     ]);
   });
 

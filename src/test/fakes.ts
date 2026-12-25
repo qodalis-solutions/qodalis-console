@@ -136,6 +136,9 @@ export function installFakeServer(overrides: Partial<FakeServer> = {}): FakeServ
         return json(server.audit);
       case '/api/v1/qcli/config':
         return json({ sections: [] });
+      // A server without the cache API unless a test gives it one
+      case '/api/v1/qcli/cache/stats':
+        return json({ error: 'not found' }, 404);
       case '/api/v1/qcli/logs':
         return json({ entries: [], total: 0, limit: 100, offset: 0 });
       default:

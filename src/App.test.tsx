@@ -1,5 +1,6 @@
 // @vitest-environment jsdom
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { resetCacheSupport } from './hooks/useCacheSupport';
 import { act, cleanup, fireEvent, render, screen, waitFor, within } from '@testing-library/react';
 import { MemoryRouter } from 'react-router';
 import { useLocation } from 'react-router';
@@ -38,6 +39,7 @@ vi.mock('./pages/extension/loadExtension', async original => ({
 const sidebar = () => screen.getByRole('navigation');
 
 beforeEach(() => {
+  resetCacheSupport();
   localStorage.clear();
   localStorage.setItem('qcli_admin_locale', 'en');
   window.history.replaceState(null, '', '/qcli/admin/');
@@ -508,6 +510,15 @@ describe('pages the user may not open', () => {
     const nav = within(await screen.findByRole('navigation'));
     await nav.findByRole('link', { name: /Config/ });
     expect(navLinks(nav)).toEqual(['Overview', 'Commands', 'Plugins', 'Events', 'Logs', 'Config']);
+  });
+
+  it('lists the Cache page on a server that has the cache API, for a user who may read it', async () => {
+    installFakeServer({ routes: { '/api/v1/qcli/sessions/current': session('admin:access', 'cache:read', 'config:read'), '/api/v1/qcli/cache/stats': { backend: 'memory', shared: false, lists: true, entries: 0, bytes: 0, defaultTtl: 300, namespaces: [] } } });
+    setToken('good-token');
+    renderApp('/');
+    const nav = within(await screen.findByRole('navigation'));
+    await nav.findByRole('link', { name: /Cache/ });
+    expect(navLinks(nav)).toEqual(['Overview', 'Commands', 'Plugins', 'Events', 'Cache', 'Config']);
   });
 
   it('keeps every page on a server without sessions', async () => {
