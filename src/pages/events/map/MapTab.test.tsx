@@ -264,13 +264,13 @@ describe('Map tab', () => {
       expect(lit).toEqual(['p:jobs>t:job:completed', 't:job:completed>s:1', 't:job:completed>s:2']);
       expect(edge('p:jobs>t:job:completed').getAttribute('class')).toContain('stroke-primary');
       expect(edge('t:user:created>s:3').getAttribute('class')).not.toContain('stroke-primary');
-      expect(node('p:jobs').className).not.toContain('opacity-40');
-      expect(node('s:2').className).not.toContain('opacity-40');
-      expect(node('s:0').className).toContain('opacity-40');
-      expect(node('p:users').className).toContain('opacity-40');
+      expect(node('p:jobs').className).not.toContain('opacity-50');
+      expect(node('s:2').className).not.toContain('opacity-50');
+      expect(node('s:0').className).toContain('opacity-50');
+      expect(node('p:users').className).toContain('opacity-50');
       fireEvent.blur(node('t:job:completed'));
       expect(document.querySelector('[data-active]')).toBeNull();
-      expect(node('s:0').className).not.toContain('opacity-40');
+      expect(node('s:0').className).not.toContain('opacity-50');
     });
 
     it('pointing at a node does the same', async () => {
