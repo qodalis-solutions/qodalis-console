@@ -5,6 +5,14 @@ import Modal from '../../components/Modal';
 import { publishEvent, type EventCatalogItem } from '../../api/events';
 import { useI18n } from '../../i18n';
 
+/** The JSON Schema type of a sample value (text when there is none). */
+function kindOf(value: unknown): 'string' | 'number' | 'boolean' | 'object' | 'array' {
+  if (typeof value === 'number') return 'number';
+  if (typeof value === 'boolean') return 'boolean';
+  if (Array.isArray(value)) return 'array';
+  return value && typeof value === 'object' ? 'object' : 'string';
+}
+
 const BUTTON = 'px-3 py-1.5 text-xs rounded-lg bg-control hover:bg-control-hover text-text transition-colors disabled:opacity-50';
 
 /** "Publish a test event": a form built from the type's schema (a JSON text when it has none); Publish is off while the data is invalid. */
@@ -12,8 +20,12 @@ export default function PublishDialog({ item, onClose, onPublished }: { item: Ev
   const { t } = useI18n();
   const schema = useMemo<JsonSchemaSubset | null>(() => {
     const s = item.schema;
-    return s && s.properties && Object.keys(s.properties).length > 0 ? ({ ...s, type: 'object' } as JsonSchemaSubset) : null;
-  }, [item.schema]);
+    if (!s || !s.properties || Object.keys(s.properties).length === 0) return null;
+    // A server that knows only the names of the fields sends `{}` for each: the sample says what they hold
+    const sample = item.sample && typeof item.sample === 'object' ? (item.sample as Record<string, unknown>) : {};
+    const properties = Object.fromEntries(Object.entries(s.properties).map(([name, p]) => [name, p.type ? p : { ...p, type: kindOf(sample[name]) }]));
+    return { ...s, type: 'object', properties } as JsonSchemaSubset;
+  }, [item.schema, item.sample]);
   const [value, setValue] = useState<Record<string, unknown>>(() => (item.sample && typeof item.sample === 'object' && !Array.isArray(item.sample) ? (item.sample as Record<string, unknown>) : {}));
   const [text, setText] = useState(() => JSON.stringify(item.sample ?? {}, null, 2));
   const [touched, setTouched] = useState(false);
