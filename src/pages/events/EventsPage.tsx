@@ -13,14 +13,15 @@ import DeliveryTab from './DeliveryTab';
 import HistoryTab from './HistoryTab';
 import LiveTab from './LiveTab';
 import MapTab from './map/MapTab';
+import OverviewTab from './overview/OverviewTab';
 
-type EventsTab = 'live' | 'history' | 'catalog' | 'map' | 'delivery' | 'connections';
-const KEYS: Record<EventsTab, 'tabLive' | 'tabHistory' | 'tabCatalog' | 'tabMap' | 'tabDelivery' | 'tabConnections'> = {
-  live: 'tabLive', history: 'tabHistory', catalog: 'tabCatalog', map: 'tabMap', delivery: 'tabDelivery', connections: 'tabConnections',
+type EventsTab = 'overview' | 'live' | 'history' | 'catalog' | 'map' | 'delivery' | 'connections';
+const KEYS: Record<EventsTab, 'tabOverview' | 'tabLive' | 'tabHistory' | 'tabCatalog' | 'tabMap' | 'tabDelivery' | 'tabConnections'> = {
+  overview: 'tabOverview', live: 'tabLive', history: 'tabHistory', catalog: 'tabCatalog', map: 'tabMap', delivery: 'tabDelivery', connections: 'tabConnections',
 };
 
 /**
- * Events (`events:read`): Live (what the person chose to watch), History, Catalog, Delivery (the transport's groups and dead
+ * Events (`events:read`): Overview (numbers, `events:admin`), Live (what the person chose to watch), History, Catalog, Delivery (the transport's groups and dead
  * letters) and the Map (who reacts to what, `events:admin`) and Connections (`events:admin`); the tab in the URL (`?tab=`). A tab whose route an older server does not have
  * (history, delivery, map) is left out.
  */
@@ -43,13 +44,13 @@ export default function EventsPage() {
       </div>
     );
   }
-  const present: EventsTab[] = ['live', ...(history.data === false ? [] : ['history' as const]), 'catalog', ...(subscribers.data === true ? ['map' as const] : []), ...(transport.data === null ? [] : ['delivery' as const]), ...(canAdmin ? ['connections' as const] : [])];
+  const present: EventsTab[] = [...(canAdmin ? ['overview' as const] : []), 'live', ...(history.data === false ? [] : ['history' as const]), 'catalog', ...(subscribers.data === true ? ['map' as const] : []), ...(transport.data === null ? [] : ['delivery' as const]), ...(canAdmin ? ['connections' as const] : [])];
   const requested = params.get('tab') as EventsTab | null;
-  const tab: EventsTab = requested && present.includes(requested) ? requested : 'live';
+  const tab: EventsTab = requested && present.includes(requested) ? requested : present[0];
   const tabs: PageTab<EventsTab>[] = present.map(id => ({ id, label: t(`eventsAdmin.${KEYS[id]}`) }));
   const select = (next: EventsTab) => setParams(() => {
     const query = new URLSearchParams();
-    if (next !== 'live') query.set('tab', next);
+    if (next !== present[0]) query.set('tab', next);
     return query;
   }, { replace: true });
   return (
@@ -63,6 +64,7 @@ export default function EventsPage() {
             <ErrorBoundary label={t('eventsAdmin.tabLive')}><LiveTab /></ErrorBoundary>
           </div>
           <ErrorBoundary label={t(`eventsAdmin.${KEYS[tab]}`)}>
+            {tab === 'overview' && <OverviewTab transport={transport.data} />}
             {tab === 'history' && <HistoryTab />}
             {tab === 'catalog' && <CatalogTab />}
             {tab === 'map' && <MapTab copies={transport.data?.instances} />}

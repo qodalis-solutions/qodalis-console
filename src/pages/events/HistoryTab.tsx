@@ -62,7 +62,7 @@ export default function HistoryTab() {
           <Pagination page={paging.page} pageSize={paging.pageSize} total={list.data.total} onPage={paging.setPage} onPageSize={paging.setPageSize} sizes={paging.sizes} />
         </>
       )}
-      {open && <EventDetail event={open} onClose={() => setOpen(null)} />}
+      {open && <EventDetail event={open} onClose={() => setOpen(null)} from="history" />}
     </div>
   );
 }

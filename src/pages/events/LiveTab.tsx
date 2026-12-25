@@ -185,7 +185,7 @@ export default function LiveTab() {
           );
         })}
       </div>
-      {open && <EventDetail event={open} onClose={() => setOpen(null)} />}
+      {open && <EventDetail event={open} onClose={() => setOpen(null)} from="live" />}
     </div>
   );
 }

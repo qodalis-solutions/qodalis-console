@@ -12,6 +12,8 @@ export interface MapFilters {
   live: boolean;
   /** `false`: the server's own subscribers and internal event types are left out (`msystem=0`). Default: shown. */
   system?: boolean;
+  /** The map of one type (its page): a `*` subscriber is joined to the type itself, not to the "every event" mark. */
+  single?: boolean;
 }
 
 /** More types than this and "only types somebody reacts to" is on unless the person turned it off. */
@@ -88,7 +90,7 @@ export function buildMap(catalog: readonly EventCatalogItem[], all: readonly Eve
     return hits.length === 0 ? Number.MAX_SAFE_INTEGER : hits.reduce((a, b) => a + b, 0) / hits.length;
   };
   const subscribers: SubscriberNode[] = subs
-    .map(({ subscriber, i }) => ({ node: { id: subscriberId(i, subscriber.key), subscriber, every: subscriber.pattern === '*', orphan: subscriber.pattern !== '*' && !declared(subscriber) }, rank: rank(subscriber), i }))
+    .map(({ subscriber, i }) => ({ node: { id: subscriberId(i, subscriber.key), subscriber, every: subscriber.pattern === '*' && !filters.single, orphan: subscriber.pattern !== '*' && !declared(subscriber) }, rank: rank(subscriber), i }))
     .sort((a, b) => a.rank - b.rank || a.i - b.i)
     .map(x => x.node);
 

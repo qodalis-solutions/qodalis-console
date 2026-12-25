@@ -21,6 +21,8 @@ const CommandsPage = lazy(() => import('./pages/commands/CommandsPage'));
 const PluginsPage = lazy(() => import('./pages/plugins/PluginsPage'));
 const PluginDetailsPage = lazy(() => import('./pages/plugins/PluginDetailsPage'));
 const EventsPage = lazy(() => import('./pages/events/EventsPage'));
+const EventTypePage = lazy(() => import('./pages/events/type/TypePage'));
+const EventSubscriberPage = lazy(() => import('./pages/events/subscriber/SubscriberPage'));
 const SystemPage = lazy(() => import('./pages/system/SystemPage'));
 const ConfigPage = lazy(() => import('./pages/config/ConfigPage'));
 const LogsPage = lazy(() => import('./pages/logs/LogsPage'));
@@ -85,6 +87,8 @@ function AppRoutes() {
           <Route path="plugins/:id" element={<Lazy><PluginDetailsPage /></Lazy>} />
           {MOVED_PAGES.map(id => <Route key={id} path={`${id}/*`} element={<MovedPage id={id} />} />)}
           <Route path="events" element={<Lazy><EventsPage /></Lazy>} />
+          <Route path="events/types/:type" element={<Lazy><EventTypePage /></Lazy>} />
+          <Route path="events/subscribers/:key" element={<Lazy><EventSubscriberPage /></Lazy>} />
           <Route path="system/:tab?" element={<Lazy><SystemPage /></Lazy>} />
           <Route path="cache" element={<CacheRedirect />} />
           <Route path="config" element={<Lazy><ConfigPage /></Lazy>} />

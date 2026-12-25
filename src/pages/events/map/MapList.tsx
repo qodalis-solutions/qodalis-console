@@ -1,5 +1,6 @@
 import { Link } from 'react-router';
 import Badge from '../../../components/Badge';
+import { subscriberPath, typePath } from '../../../api/events';
 import { useI18n } from '../../../i18n';
 import type { EventSubscriber } from '../../../api/events';
 import { EVERY_ID, type MapModel, type SubscriberNode } from './mapModel';
@@ -17,6 +18,7 @@ function Subscriber({ s, showPattern = true }: { s: EventSubscriber; showPattern
       {s.link ? <Link to={consolePath(s.link)} className="text-accent underline">{title}</Link> : <span className="text-heading">{title}</span>}
       {showPattern && s.pattern !== title && <span className="font-mono text-muted">{s.pattern}</span>}
       <SourceName name={s.source} className="text-subtle" />
+      {s.key && <Link to={subscriberPath(s.key, 'map')} className="text-accent underline">{t('eventsStats.details')}</Link>}
     </li>
   );
 }
@@ -40,7 +42,8 @@ export default function MapList({ model }: { model: MapModel }) {
             {model.types.filter(x => (x.item.source ?? '') === p.source).map(x => (
               <li key={x.id} className="rounded-lg border border-border bg-surface px-3 py-2 space-y-1">
                 <div className="flex flex-wrap items-center gap-2">
-                  <Link to={catalogPath(x.item.type)} className="font-mono text-xs text-heading hover:underline">{x.item.type}</Link>
+                  <Link to={typePath(x.item.type, 'map')} className="font-mono text-xs text-heading hover:underline">{x.item.type}</Link>
+                  <Link to={catalogPath(x.item.type)} className="text-[11px] text-accent underline">{t('eventsAdmin.mapOpenType')}</Link>
                   {x.orphan && <Badge variant="neutral">{t('eventsAdmin.mapNobody')}</Badge>}
                 </div>
                 {reactingTo(x.id).length > 0 && <ul className="space-y-1 pl-3 border-l border-border">{reactingTo(x.id).map(s => <Subscriber key={s.id} s={s.subscriber} />)}</ul>}
