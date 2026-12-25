@@ -348,6 +348,7 @@ const zh = {
   'overview.runsToday': '今日运行',
   'overview.failedToday': '今日失败',
   'overview.failing_other': '最近 24 小时内有 {count} 个失败的运行',
+  'overview.sourceError': '来源有错误：{error}',
   'palette.flow': '流程：{title}',
   'sources.title': '定义来源',
   'sources.subtitle': '用文件或代码定义的流程来自哪里',

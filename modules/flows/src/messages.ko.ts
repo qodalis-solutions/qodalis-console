@@ -348,6 +348,7 @@ const ko = {
   'overview.runsToday': '오늘의 실행',
   'overview.failedToday': '오늘 실패',
   'overview.failing_other': '최근 24시간 동안 실패한 실행 {count}개',
+  'overview.sourceError': '소스에 오류가 있습니다: {error}',
   'palette.flow': '플로우: {title}',
   'sources.title': '정의 소스',
   'sources.subtitle': '파일이나 코드로 정의한 플로우의 출처',

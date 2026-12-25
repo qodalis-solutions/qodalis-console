@@ -355,6 +355,7 @@ const it = {
   'overview.failedToday': 'Fallite oggi',
   'overview.failing_one': '{count} esecuzione fallita nelle ultime 24 ore',
   'overview.failing_other': '{count} esecuzioni fallite nelle ultime 24 ore',
+  'overview.sourceError': 'La sorgente ha un errore: {error}',
   'palette.flow': 'Flusso: {title}',
   'sources.title': 'Fonti di definizioni',
   'sources.subtitle': 'Da dove vengono i flussi definiti in file o nel codice',

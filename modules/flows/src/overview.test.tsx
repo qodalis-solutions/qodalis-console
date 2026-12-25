@@ -111,6 +111,30 @@ describe('attention', () => {
     expect(await module.overview!.attention!(fake.context)).toEqual([]);
   });
 
+  it('lists a definition source with an error, linking to the sources page, for flows:admin', async () => {
+    const sources = [
+      { id: 'files', title: 'Files', kind: 'directory', mode: 'code' as const, flows: 2, lastLoadedAt: iso(1) },
+      { id: 'one', title: 'Team one', kind: 'directory', mode: 'code' as const, flows: 0, lastLoadedAt: iso(2), error: 'one/a.flow.yaml: line 3: unknown key foo' },
+    ];
+    const { server, fake } = setup({ sources });
+    const items = await module.overview!.attention!(fake.context);
+    expect(items).toEqual([{ id: 'source:one', level: 'error', title: 'Team one', detail: 'The source has an error: one/a.flow.yaml: line 3: unknown key foo', time: sources[1].lastLoadedAt, path: '/sources' }]);
+    expect(server.calls.some(c => c.path.endsWith('/sources'))).toBe(true);
+  });
+
+  it('does not ask for the sources without flows:admin', async () => {
+    const { server, fake } = setup({ sources: [{ id: 'one', title: 'Team one', kind: 'directory', mode: 'code', flows: 0, error: 'bad' }] }, ['flows:read']);
+    expect(await module.overview!.attention!(fake.context)).toEqual([]);
+    expect(server.calls.some(c => c.path.endsWith('/sources'))).toBe(false);
+  });
+
+  it('still lists the failing flows when the sources cannot be read', async () => {
+    const { fake } = setup({ runs: [failedRun('1', { flowId: 'id-a', flowName: 'a-flow', status: 'failed', createdAt: iso(2) })] });
+    const real = fake.context.fetch;
+    fake.context.fetch = (path, init) => (String(path).endsWith('/sources') ? Promise.reject(new Error('boom')) : real(path, init));
+    expect((await module.overview!.attention!(fake.context)).map(i => i.id)).toEqual(['id-a']);
+  });
+
   it('shows at most ten flows', async () => {
     const runs = Array.from({ length: 14 }, (_, i) => failedRun(`r${i}`, { flowId: `id-f${i}`, flowName: `f${String(i).padStart(2, '0')}`, status: 'failed', createdAt: iso(1) }));
     const { fake } = setup({ runs });

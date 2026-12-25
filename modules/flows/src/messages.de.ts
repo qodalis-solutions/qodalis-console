@@ -355,6 +355,7 @@ const de = {
   'overview.failedToday': 'Heute fehlgeschlagen',
   'overview.failing_one': '{count} fehlgeschlagene Ausführung in den letzten 24 Stunden',
   'overview.failing_other': '{count} fehlgeschlagene Ausführungen in den letzten 24 Stunden',
+  'overview.sourceError': 'Die Quelle hat einen Fehler: {error}',
   'palette.flow': 'Ablauf: {title}',
   'sources.title': 'Definitionsquellen',
   'sources.subtitle': 'Woher Abläufe aus Dateien oder Code stammen',

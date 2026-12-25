@@ -2,7 +2,7 @@ import {
   StatCard, SkeletonStatCard, createApi, createTranslations, useApi, useAsync, useConsole, useLiveReload,
   type AttentionItem, type ConsoleExtensionContext, type PaletteEntry,
 } from '@qodalis/console-kit';
-import { listFlows, listRuns, taskCount } from './api';
+import { listFlows, listRuns, listSources, taskCount } from './api';
 import { useI18n } from './i18n';
 import { messages } from './messages';
 import type { FlowRun } from './types';
@@ -55,8 +55,31 @@ export function FlowsCard() {
   );
 }
 
-/** "Needs attention": flows with runs that failed in the last 24 hours, one item per flow, the most failing first. */
+/** "Needs attention": flows with runs that failed in the last 24 hours (one item per flow, the most failing first), then the definition sources with an error. */
 export async function failingFlows(context: ConsoleExtensionContext, now = Date.now()): Promise<AttentionItem[]> {
+  const [flows, sources] = await Promise.all([failedRuns(context, now), sourceErrors(context)]);
+  return [...flows, ...sources];
+}
+
+/** The sources with an error: only for `flows:admin` (the sources are theirs to see), and never a reason to lose the other items. */
+async function sourceErrors(context: ConsoleExtensionContext): Promise<AttentionItem[]> {
+  if (!context.hasPermission('flows:admin')) return [];
+  const api = createApi(context.fetch);
+  const { t } = createTranslations(messages, context.language);
+  const sources = await listSources(api).catch(() => null);
+  return (sources ?? [])
+    .filter(source => !!source.error)
+    .map(source => ({
+      id: `source:${source.id}`,
+      level: 'error' as const,
+      title: source.title || source.id,
+      detail: t('flows.overview.sourceError', { error: source.error ?? '' }),
+      time: source.lastLoadedAt,
+      path: '/sources',
+    }));
+}
+
+async function failedRuns(context: ConsoleExtensionContext, now = Date.now()): Promise<AttentionItem[]> {
   const api = createApi(context.fetch);
   const { t } = createTranslations(messages, context.language);
   const from = new Date(now - DAY).toISOString();

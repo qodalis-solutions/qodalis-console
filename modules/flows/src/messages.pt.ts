@@ -355,6 +355,7 @@ const pt = {
   'overview.failedToday': 'Falhadas hoje',
   'overview.failing_one': '{count} execução falhada nas últimas 24 horas',
   'overview.failing_other': '{count} execuções falhadas nas últimas 24 horas',
+  'overview.sourceError': 'A origem tem um erro: {error}',
   'palette.flow': 'Fluxo: {title}',
   'sources.title': 'Fontes de definições',
   'sources.subtitle': 'De onde vêm os fluxos definidos em ficheiros ou em código',
