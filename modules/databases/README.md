@@ -1,6 +1,6 @@
 # @qodalis/console-module-databases
 
-The databases page of Qodalis Console (the Qodalis CLI servers' admin UI), a [Console extension](../../docs/extensions.md) built with
+The databases page of Qodalis Console (the web interface of a Qodalis server), a [Console extension](../../docs/extensions.md) built with
 the kit. The servers' databases plugins (Node `@qodalis/cli-server-plugin-databases`, .NET
 `Qodalis.Cli.Plugin.Databases`, Python `qodalis-cli-server-plugin-databases`) embed its build and register it
 (id `databases`, group Data, permission `databases:read`); hosts install nothing else.

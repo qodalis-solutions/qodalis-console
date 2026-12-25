@@ -1,6 +1,6 @@
 # @qodalis/console-module-jobs
 
-The jobs page of Qodalis Console (the Qodalis CLI servers' admin UI), a [Console extension](../../docs/extensions.md) built with the
+The jobs page of Qodalis Console (the web interface of a Qodalis server), a [Console extension](../../docs/extensions.md) built with the
 kit. The servers' jobs plugins (Node `@qodalis/cli-server-plugin-jobs`, .NET and Python alike) embed its build and
 register it (id `jobs`, group Operations, permission `jobs:read`, `widgets: ["overview", "palette"]`, `search: "/?q="`);
 hosts install nothing else.

@@ -1,6 +1,6 @@
 # @qodalis/console-module-reports
 
-The Reports page of Qodalis Console (the Qodalis CLI servers' admin UI), a [Console extension](../../docs/extensions.md)
+The Reports page of Qodalis Console (the web interface of a Qodalis server), a [Console extension](../../docs/extensions.md)
 built with the kit. The servers' reports plugins (Node `@qodalis/cli-server-plugin-reports`, Python
 `qodalis-cli-server-plugin-reports`, .NET `Qodalis.Cli.Plugin.Reports`) embed its build and register it (id `reports`,
 group `insights`, permission `reports:read`, icon 📊). The contract between the page and the plugins is

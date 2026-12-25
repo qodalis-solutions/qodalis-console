@@ -1,6 +1,6 @@
 # @qodalis/console-module-data-explorer
 
-The data explorer page of Qodalis Console (the Qodalis CLI servers' admin UI), a [Console extension](../../docs/extensions.md) built
+The data explorer page of Qodalis Console (the web interface of a Qodalis server), a [Console extension](../../docs/extensions.md) built
 with the kit. The servers' data explorer plugins embed its build and register it (id `data-explorer`, group Data,
 permission `data:query`, served at `/qcli/modules/data-explorer`); hosts install nothing else.
 

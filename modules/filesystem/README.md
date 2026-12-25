@@ -1,6 +1,6 @@
 # @qodalis/console-module-filesystem
 
-The filesystem page of Qodalis Console (the Qodalis CLI servers' admin UI), a [Console extension](../../docs/extensions.md) built with
+The filesystem page of Qodalis Console (the web interface of a Qodalis server), a [Console extension](../../docs/extensions.md) built with
 the kit. The servers' filesystem plugins embed its build and register it (id `filesystem`, group Data, permission
 `files:read`, served at `/qcli/modules/filesystem`); hosts install nothing else.
 

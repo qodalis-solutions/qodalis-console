@@ -1,6 +1,6 @@
 # @qodalis/cli-server-portal
 
-The developer portal of the Qodalis CLI servers: a prebuilt static site that shows a host application's **guides**
+The developer portal of a Qodalis server: a prebuilt static site that shows a host application's **guides**
 (markdown pages from the docs plugin) and its **API reference** (from the public-api plugin's OpenAPI document), in one
 navigation, light and dark, on desktops and phones.
 

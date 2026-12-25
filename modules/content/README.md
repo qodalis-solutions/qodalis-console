@@ -1,6 +1,6 @@
 # @qodalis/console-module-content
 
-The Content page of Qodalis Console (the Qodalis CLI servers' admin UI), a [Console extension](../../docs/extensions.md)
+The Content page of Qodalis Console (the web interface of a Qodalis server), a [Console extension](../../docs/extensions.md)
 built with the kit. The servers' content plugins (Node `@qodalis/cli-server-plugin-content`, Python
 `qodalis-cli-server-plugin-content`, .NET `Qodalis.Cli.Plugin.Content`) embed its build and register it (id `content`,
 group `content`, permission `content:read`). The contract between the page and the plugins is

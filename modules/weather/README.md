@@ -1,6 +1,6 @@
 # @qodalis/console-module-weather
 
-The weather page of Qodalis Console (the Qodalis CLI servers' admin UI), a [Console extension](../../docs/extensions.md)
+The weather page of Qodalis Console (the web interface of a Qodalis server), a [Console extension](../../docs/extensions.md)
 built with the kit. The servers' weather plugins (Node `@qodalis/cli-server-plugin-weather`, .NET and Python alike)
 embed its build and register it (id `weather`, group Data, order 30, widget `overview`); hosts install nothing else.
 

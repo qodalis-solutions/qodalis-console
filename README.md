@@ -1,8 +1,16 @@
 # Qodalis Console
 
-**The admin UI of every Qodalis CLI server.** You can watch your background jobs and look into each run, follow
-the logs and events live, browse files, query data sources, manage API tokens and open a terminal on the server. The
-same React app runs on the Node.js, .NET and Python servers at `/qcli/admin`.
+**Qodalis** is a platform for building and running the back office of an application or a site: a server you
+extend with plugins, a web Console to operate it, and a command line for everything the Console does. The server
+(Node.js, .NET or Python, the same API on all three) runs inside your application or on its own; **Qodalis Console**
+is the web interface of a server; **Qodalis CLI** is the terminal, which you can embed in Angular, React, Vue or plain
+TypeScript and where every server feature is also a command. It all runs on your own machines: on premise, in your
+cloud account, or in a container next to your app. A hosted service with a private instance per organization is
+planned and not available yet.
+
+**This repository is the Console**: the React app that each server's admin plugin serves at `/qcli/admin`. It has a
+page for every plugin: jobs and their runs, flows, logs and events, files, data sources, API tokens, a terminal on the
+server and more, with permissions per person and group.
 
 [![npm](https://img.shields.io/npm/v/@qodalis/console)](https://www.npmjs.com/package/@qodalis/console)
 [![Build](https://github.com/qodalis-solutions/qodalis-console/actions/workflows/build.yml/badge.svg)](https://github.com/qodalis-solutions/qodalis-console/actions/workflows/build.yml)
@@ -13,6 +21,11 @@ same React app runs on the Node.js, .NET and Python servers at `/qcli/admin`.
 </picture>
 
 ## Highlights
+
+**Flows and automation**
+- Flows: build automations in a visual builder (or as YAML), publish, run and watch them. Runs show a trace of every step, and Debug mode steps through a run with breakpoints and lets you skip a step with an output of your choosing.
+- Tasks, and jobs defined at runtime: create and change them from the Console without a deploy.
+- Custom actions: define your own steps for flows, with inputs, a result and the permissions they need.
 
 **Jobs, runs and retention**
 - The jobs and their recent runs are on separate tabs, and the tab is kept in the URL. Filters fold away and show how many are set: search, status, group, time range, and tags picked from a multi-select with each tag in its own colour.
@@ -25,7 +38,7 @@ same React app runs on the Node.js, .NET and Python servers at `/qcli/admin`.
 
 **Logs, events and audit**
 - Logs: level, text, service and time filters, a volume chart by level, older entries loaded when you scroll up, a live tail that can be paused, and collapsed exceptions.
-- Events: the server's WebSocket event stream, with a readable summary of each event, and the connected clients.
+- Events: Live (watch the event types you choose), History, a Catalog of every type with who may see it and who reacts to it, Delivery (groups and dead letters) and Connections. Custom event types can be created, and a test event published.
 - Audit: who did what to whom, an activity chart, the most frequent events and users, filters and CSV export.
 
 **Data and files**
@@ -38,6 +51,7 @@ same React app runs on the Node.js, .NET and Python servers at `/qcli/admin`.
 - Plugins: the installed server packages with their icons, plus command modules you can turn on and off. Commands: what is registered and what is used most.
 - Users and API tokens: server sign-in, sessions and WebSocket tickets, and API tokens for MCP clients, CI and scripts, each scoped to permissions you choose.
 - Config: the server's configuration, with its mutable settings editable.
+- Cache: the server's cache, its namespaces and entries, with the ability to clear them.
 
 **Everywhere**
 - **Ctrl+K / ⌘K** opens a command palette for pages, jobs and commands, and searches the jobs, logs and audit log.
