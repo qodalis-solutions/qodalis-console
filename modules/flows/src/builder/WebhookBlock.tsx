@@ -11,7 +11,9 @@ import { BUTTON, INPUT } from '../ui';
 export default function WebhookBlock({ flowId, saved, readOnly }: { flowId: string; saved: boolean; readOnly: boolean }) {
   const { t } = useI18n();
   const api = useApi();
-  const { notify } = useConsole();
+  const { notify, hasPermission } = useConsole();
+  // The address needs flows:edit on the server, so a viewer is not offered it
+  const canShow = hasPermission('flows:edit');
   const { confirm, dialog } = useConfirm();
   const [url, setUrl] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
@@ -46,7 +48,7 @@ export default function WebhookBlock({ flowId, saved, readOnly }: { flowId: stri
     <div className="space-y-2" role="group" aria-label={t('flows.builder.webhook.title')}>
       <div className="text-xs font-medium text-heading">{t('flows.builder.webhook.title')}</div>
       <p className="text-xs text-subtle">{saved ? t('flows.builder.webhook.hint') : t('flows.builder.webhook.saveFirst')}</p>
-      {saved && url === null && <button type="button" className={BUTTON} disabled={busy} onClick={() => void run(() => getWebhook(api, flowId))}>{t('flows.builder.webhook.show')}</button>}
+      {saved && canShow && url === null && <button type="button" className={BUTTON} disabled={busy} onClick={() => void run(() => getWebhook(api, flowId))}>{t('flows.builder.webhook.show')}</button>}
       {url !== null && (
         <>
           <div className="flex items-center gap-2">

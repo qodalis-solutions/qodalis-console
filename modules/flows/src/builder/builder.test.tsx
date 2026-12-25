@@ -609,6 +609,16 @@ describe('the new blocks', () => {
     expect(calls(s, 'POST', '/webhook/rotate')).toHaveLength(1);
   });
 
+  it('the webhook address is not offered to someone without flows:edit', async () => {
+    const options = { ...nodesOf() } as Record<string, any>;
+    options.details = { 'id-big-orders': detailOf(BIG, { definition: { schema: 1, nodes: [{ id: 'trigger', type: 'trigger.webhook', config: {}, position: { x: 0, y: 0 } }], edges: [] } }) };
+    await open('/id-big-orders/edit', options, ['flows:read']);
+    await loaded();
+    select('trigger');
+    await screen.findByRole('group', { name: 'Web address' });
+    expect(screen.queryByRole('button', { name: 'Show the address and token' })).toBeNull();
+  });
+
   it('Run a flow offers the server\u2019s flows, Generate a report its reports, Query a database its databases and SQL editor, Docker its containers', async () => {
     const options = {
       ...nodesOf({ id: 'sub', type: 'control.subflow', name: 'Sub' }, { id: 'rep', type: 'reports.generate', name: 'Rep' }, { id: 'db', type: 'databases.query', name: 'Db' }, { id: 'dock', type: 'docker.container', name: 'Dock' }),

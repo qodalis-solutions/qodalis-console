@@ -369,7 +369,7 @@ function MapControl(p: ControlProps) {
   const [rows, setRows] = useState<[string, string][]>(() => (isStringMap(p.value) ? Object.entries(p.value ?? {}) : []));
   // The value changed from outside (undo, redo, another selection): the rows follow it; rows without a key yet are not part of the value
   const rowsRef = useRef(rows);
-  rowsRef.current = rows;
+  useEffect(() => { rowsRef.current = rows; });
   useEffect(() => {
     if (!isStringMap(p.value)) return;
     const own = JSON.stringify(Object.fromEntries(rowsRef.current.filter(([k]) => k !== '')));
