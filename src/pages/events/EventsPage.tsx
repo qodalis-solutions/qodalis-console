@@ -54,8 +54,11 @@ export default function EventsPage() {
       <div className="p-4 sm:p-6 space-y-4">
         <PageTabs tabs={tabs} active={tab} label={t('eventsAdmin.tabs')} idPrefix="events" onSelect={select} />
         <div role="tabpanel" id={`events-panel-${tab}`} aria-labelledby={`events-tab-${tab}`}>
+          {/* Live stays mounted while another tab is open, so what a test event from the Catalog (or anything else) sent is there when the person comes back */}
+          <div hidden={tab !== 'live'}>
+            <ErrorBoundary label={t('eventsAdmin.tabLive')}><LiveTab /></ErrorBoundary>
+          </div>
           <ErrorBoundary label={t(`eventsAdmin.${KEYS[tab]}`)}>
-            {tab === 'live' && <LiveTab />}
             {tab === 'history' && <HistoryTab />}
             {tab === 'catalog' && <CatalogTab />}
             {tab === 'delivery' && <DeliveryTab transport={transport as AsyncResult<EventTransportInfo>} />}
