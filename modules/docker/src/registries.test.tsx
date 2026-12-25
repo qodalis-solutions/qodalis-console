@@ -33,7 +33,7 @@ afterEach(() => {
 });
 
 describe('Registries tab', () => {
-  it('is a tab only with docker:admin, and ?tab=registries falls back to containers without it', async () => {
+  it('is a tab only with docker:admin, and ?tab=registries falls back to the Overview without it', async () => {
     await renderPage();
     expect(await screen.findByRole('tab', { name: 'Registries' })).toBeTruthy();
     unmount?.();
@@ -42,7 +42,7 @@ describe('Registries tab', () => {
     await screen.findByRole('tab', { name: 'Containers' });
     expect(screen.queryByRole('tab', { name: 'Registries' })).toBeNull();
     expect(screen.queryByText('ghcr.io')).toBeNull();
-    expect(screen.getByRole('tab', { name: 'Containers' }).getAttribute('aria-selected')).toBe('true');
+    expect(screen.getByRole('tab', { name: 'Overview' }).getAttribute('aria-selected')).toBe('true');
   });
 
   it('lists the registries with the user, who added them and the update time', async () => {

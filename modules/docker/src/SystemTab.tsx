@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { DataTable, EmptyState, ErrorState, Pagination, Select, SkeletonPage, StatCard, formatBytes, useAsync, useClampPage, useQueryPaging } from '@qodalis/console-kit';
+import { DataTable, EmptyState, ErrorState, Pagination, Select, SkeletonPage, StatCard, formatBytes, useAsync, useClampPage, useQueryPaging, useQueryParams } from '@qodalis/console-kit';
 import { getDiskUsage, getEvents, getInfo, type Usage } from './api';
 import { useApi, useDocker } from './DockerContext';
 import { NONE } from './format';
@@ -9,12 +9,21 @@ import { CARD, KeyValue } from './ui';
 const SINCE = [3600, 21600, 86400] as const;
 const PERIOD = { 3600: 'docker.sys.last1h', 21600: 'docker.sys.last6h', 86400: 'docker.sys.last24h' } as const;
 
+/** `?evsince=` (seconds back from now, 1 to 86400), as the Overview's events timeline opens the list from an hour on. */
+export function sinceOf(value: string | null): number {
+  const n = Number(value);
+  return value !== null && Number.isInteger(n) && n >= 1 && n <= 86400 ? n : 3600;
+}
+
 /** System: engine information, disk usage with reclaimable sizes, recent events. */
 export default function SystemTab() {
   const { t, formatNumber, formatDate } = useI18n();
   const api = useApi();
   const { host } = useDocker();
-  const [since, setSince] = useState<number>(3600);
+  const [params, setParams] = useQueryParams();
+  const since = sinceOf(params.get('evsince'));
+  // The moment the page opened: a period that is not one of the three is labelled by the time it starts at
+  const [openedAt] = useState(() => Date.now());
   const paging = useQueryPaging({ prefix: 'ev' });
   const info = useAsync(() => getInfo(api, host), [api, host]);
   const df = useAsync(() => getDiskUsage(api, host), [api, host]);
@@ -73,8 +82,17 @@ export default function SystemTab() {
           <Select
             label={t('docker.sys.period')}
             value={String(since)}
-            onChange={v => { setSince(Number(v)); paging.setPage(0); }}
-            options={SINCE.map(s => ({ value: String(s), label: t(PERIOD[s]) }))}
+            onChange={v => setParams(prev => {
+              const next = new URLSearchParams(prev);
+              if (Number(v) === 3600) next.delete('evsince');
+              else next.set('evsince', v);
+              next.delete('evpage');
+              return next;
+            })}
+            options={[
+              ...(SINCE as readonly number[]).includes(since) ? [] : [{ value: String(since), label: t('docker.sys.since', { time: formatDate(openedAt - since * 1000, { weekday: 'short', hour: '2-digit', minute: '2-digit' }) }) }],
+              ...SINCE.map(s => ({ value: String(s), label: t(PERIOD[s]) })),
+            ]}
           />
         </div>
         {events.error && !events.data ? (

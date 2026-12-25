@@ -6,7 +6,7 @@ import { fakeConsole, json, mountExtension } from '@qodalis/console-kit/testing'
 import extension from './index';
 import { messages } from './messages';
 import { splitCommand, portsText, progressPercent, filterContainers } from './format';
-import { DB, DOWN_STACK, KEEP, LOCAL, OLD, STACKS, WEB, dockerServer, operation, type Options } from './test/fixtures';
+import { DB, DOWN_STACK, HISTORY_OFF, KEEP, LOCAL, OLD, STACKS, WEB, container, dockerServer, operation, type Options } from './test/fixtures';
 
 const module = extension as ConsoleExtension;
 const ALL = ['docker:read', 'docker:manage', 'docker:exec', 'docker:admin'];
@@ -16,7 +16,7 @@ let fake: ReturnType<typeof fakeConsole>;
 
 async function renderPage(options: Options = {}, consoleOptions: { permissions?: string[]; path?: string; language?: string } = {}) {
   const docker = dockerServer(options);
-  fake = fakeConsole('docker', { server: docker.server, permissions: ALL, ...consoleOptions });
+  fake = fakeConsole('docker', { server: docker.server, permissions: ALL, path: '/?tab=containers', ...consoleOptions });
   unmount = await mountExtension(module, fake.context);
   return docker;
 }
@@ -301,7 +301,7 @@ describe('Container detail', () => {
           return [{ stream: 'stderr', time: '2026-12-04T10:00:02.200Z', text: 'second' }, { stream: 'stdout', time: '2026-12-04T10:00:03.300Z', text: 'third' }];
         },
       });
-      fake = fakeConsole('docker', { server: d.server, permissions: ALL });
+      fake = fakeConsole('docker', { server: d.server, permissions: ALL, path: '/?tab=containers' });
       unmount = await mountExtension(module, fake.context);
       return d;
     })();
@@ -764,21 +764,70 @@ describe('Volumes, Networks and System', () => {
 });
 
 describe('Overview card and the page declaration', () => {
-  it('shows running / total containers of the default host and the unhealthy count', async () => {
-    const docker = dockerServer();
+  const mountCard = async (options: Options = {}) => {
+    const docker = dockerServer(options);
     const card = fakeConsole('docker', { server: docker.server, permissions: ALL });
     const un = await mountExtension({ mount: module.overview!.cards![0].mount } as unknown as ConsoleExtension, card.context);
+    return { docker, card, un };
+  };
+
+  it('shows running / total containers of the default host and the unhealthy count', async () => {
+    const { docker, card, un } = await mountCard();
     expect(await screen.findByText('2 / 3')).toBeTruthy();
     expect(screen.getByText('1 unhealthy')).toBeTruthy();
-    expect(screen.getByRole('button', { name: /Open the Docker page: 2 of 3 containers running, 1 unhealthy/ })).toBeTruthy();
-    // The total is a count (size 1); the running ones are read for the unhealthy count
-    expect(docker.calls.to('GET', '/containers').map(c => c.path)).toEqual([
+    expect(screen.getByRole('button', { name: /Open the Docker page: 2 of 3 containers running, 1 unhealthy, 0 restarting/ })).toBeTruthy();
+    // The total and the restarting ones are counts (size 1); the running ones are read for the unhealthy count
+    expect(docker.calls.to('GET', '/containers').map(c => c.path).sort()).toEqual([
       '/api/v1/qcli/docker/containers?all=true&page=1&size=1',
+      '/api/v1/qcli/docker/containers?all=true&state=restarting&page=1&size=1',
       '/api/v1/qcli/docker/containers?all=true&state=running&page=1&size=100',
-    ]);
+    ].sort());
     fireEvent.click(screen.getByRole('button'));
     expect(card.state.path).toBe('/');
     un();
+  });
+
+  it('draws the CPU and memory of the last hour from the history, and counts the restarting containers', async () => {
+    const { docker, un } = await mountCard({ containers: [WEB, DB, container('flaky', { state: 'restarting' })] });
+    expect(await screen.findByText('1 restarting')).toBeTruthy();
+    const trends = await screen.findByTestId('card-trends');
+    expect(within(trends).getByRole('img', { name: 'CPU · last hour' }).querySelector('path')!.getAttribute('d')).toMatch(/^M/);
+    expect(within(trends).getByRole('img', { name: 'Memory · last hour' })).toBeTruthy();
+    const [call] = docker.calls.to('GET', '/stats/history');
+    const q = new URLSearchParams(call.path.split('?')[1]);
+    expect(Number(q.get('to')) - Number(q.get('from'))).toBe(3600);
+    un();
+  });
+
+  it('has no trends, but still the counts, on a server without the history or with the sampler off', async () => {
+    const old = await mountCard({ override: { 'GET /stats/history': () => json({ error: 'no route' }, 404) } });
+    expect(await screen.findByText('2 / 3')).toBeTruthy();
+    expect(screen.queryByTestId('card-trends')).toBeNull();
+    old.un();
+    cleanup();
+    const off = await mountCard({ history: HISTORY_OFF });
+    expect(await screen.findByText('2 / 3')).toBeTruthy();
+    expect(screen.queryByTestId('card-trends')).toBeNull();
+    off.un();
+  });
+
+  it('lists unhealthy containers and out-of-memory kills of the last 24 hours under "Needs attention", linking to each', async () => {
+    const docker = dockerServer();
+    const context = fakeConsole('docker', { server: docker.server, permissions: ALL }).context;
+    const items = await module.overview!.attention!(context);
+    expect(items.map(i => [i.id, i.level, i.title, i.detail])).toEqual([
+      [`unhealthy:${DB.id}`, 'error', 'db', 'Unhealthy'],
+      [`oom:${DB.id}`, 'warning', 'db', '2 out-of-memory kills · last 24 hours'],
+    ]);
+    expect(items[0].path).toBe(`/?tab=containers&container=${DB.id}`);
+  });
+
+  it('lists the unhealthy containers alone on a server without the events summary', async () => {
+    const docker = dockerServer({ override: { 'GET /events/summary': () => json({ error: 'no route' }, 404) } });
+    const context = fakeConsole('docker', { server: docker.server, permissions: ALL, language: 'de' }).context;
+    const items = await module.overview!.attention!(context);
+    expect(items.map(i => i.title)).toEqual(['db']);
+    expect(items[0].detail).toBe('Fehlerhaft');
   });
 
   it('says it could not load when the host is unreachable', async () => {

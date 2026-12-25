@@ -1,4 +1,4 @@
-import { fetchAllPages, pageOrSlice, type ExtensionApi, type PagedAnswer } from '@qodalis/console-kit';
+import { ApiError, fetchAllPages, pageOrSlice, type ExtensionApi, type PagedAnswer } from '@qodalis/console-kit';
 
 /**
  * The Docker plugin's REST API (`/api/v1/qcli/docker`, contract: web-cli docs/superpowers/specs/2026-12-04-docker-plugin-design.md,
@@ -312,6 +312,56 @@ export interface DiskUsage {
   buildCache: Usage;
 }
 
+/**
+ * One sample of a container: `[t, cpuPercent, memoryBytes, memoryLimitBytes, netRxBytes, netTxBytes, blockReadBytes,
+ * blockWriteBytes]` (`t` in epoch seconds; the network and block values are the engine's running totals, not rates).
+ */
+export type HistoryPoint = [number, number, number, number, number, number, number, number];
+
+export interface HistorySeries {
+  id: string;
+  name: string;
+  points: HistoryPoint[];
+}
+
+/** `GET /stats/history`: the samples the server keeps in memory (web-cli plugin docker, stats history). */
+export interface StatsHistory {
+  host: string;
+  /** False when the sampler is off (`statsIntervalSeconds` 0): `series` and `totals` are empty. */
+  enabled: boolean;
+  intervalSeconds: number;
+  from: number;
+  to: number;
+  step: number;
+  series: HistorySeries[];
+  /** Per bucket over every container of the host (the memory limit is always 0). */
+  totals: HistoryPoint[];
+}
+
+export type EventAction = 'start' | 'stop' | 'die' | 'oom' | 'restart' | 'health_status';
+
+export interface EventBucket extends Record<EventAction, number> {
+  /** Start of the hour, epoch seconds. */
+  t: number;
+}
+
+export interface EventContainer extends Record<EventAction, number> {
+  id: string;
+  name: string;
+}
+
+/** `GET /events/summary`: counts of container events per hour and per container. */
+export interface EventsSummary {
+  host: string;
+  hours: number;
+  from: number;
+  to: number;
+  step: number;
+  actions: EventAction[];
+  buckets: EventBucket[];
+  containers: EventContainer[];
+}
+
 export interface ExecResult {
   exitCode: number;
   stdout: string;
@@ -351,6 +401,21 @@ const enc = encodeURIComponent;
 export const getHosts = (api: ExtensionApi) => api.get<HostsAnswer>(`${API}/hosts`);
 export const getInfo = (api: ExtensionApi, host?: string) => api.get<Info>(`${API}/info${q(host)}`);
 export const getDiskUsage = (api: ExtensionApi, host?: string) => api.get<DiskUsage>(`${API}/df${q(host)}`);
+/** A route a server may not have yet (older server: 404 or 405): null instead of an error. */
+async function ifServed<T>(call: Promise<T>): Promise<T | null> {
+  try {
+    return await call;
+  } catch (error) {
+    if (error instanceof ApiError && (error.status === 404 || error.status === 405)) return null;
+    throw error;
+  }
+}
+/** The stats history of `[from, to]` (epoch seconds); null on a server without the route. */
+export const getStatsHistory = (api: ExtensionApi, host: string | undefined, range: { from: number; to: number; step?: number }) =>
+  ifServed(api.get<StatsHistory>(`${API}/stats/history${q(host, { from: range.from, to: range.to, step: range.step })}`));
+/** The counts of container events per hour of the last `hours` hours; null on a server without the route. */
+export const getEventsSummary = (api: ExtensionApi, host: string | undefined, hours = 24) =>
+  ifServed(api.get<EventsSummary>(`${API}/events/summary${q(host, { hours })}`));
 /** Page and size of a paged list (1-based page, size 1..100) and its text search. */
 export interface PageQuery {
   page?: number;

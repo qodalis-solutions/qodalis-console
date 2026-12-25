@@ -34,7 +34,7 @@ export function abilities(hasPermission: (permission: string) => boolean, readOn
   };
 }
 
-/** Calls `fn` every `ms` while `enabled` and the browser tab is visible (and once more when it becomes visible). */
+/** Calls `fn` every `ms` while `enabled` and the browser tab is visible, and once more when it becomes visible again. */
 export function usePolling(fn: () => void, ms: number, enabled = true): void {
   const ref = useRef(fn);
   useEffect(() => {
@@ -42,11 +42,18 @@ export function usePolling(fn: () => void, ms: number, enabled = true): void {
   });
   useEffect(() => {
     if (!enabled) return;
-    const tick = () => {
-      if (typeof document === 'undefined' || document.visibilityState !== 'hidden') ref.current();
+    const visible = () => typeof document === 'undefined' || document.visibilityState !== 'hidden';
+    const timer = setInterval(() => {
+      if (visible()) ref.current();
+    }, ms);
+    const onVisible = () => {
+      if (visible()) ref.current();
     };
-    const timer = setInterval(tick, ms);
-    return () => clearInterval(timer);
+    if (typeof document !== 'undefined') document.addEventListener('visibilitychange', onVisible);
+    return () => {
+      clearInterval(timer);
+      if (typeof document !== 'undefined') document.removeEventListener('visibilitychange', onVisible);
+    };
   }, [ms, enabled]);
 }
 

@@ -8,6 +8,18 @@ group Operations, order 20, permission `docker:read`, widget `overview`). The co
 
 Tabs (`?tab=`), a host picker when there is more than one Docker host (`?host=`):
 
+- **Overview** (the first tab and the default one, `?tab=` absent; an old link without `?tab=` that has `container`, `view`,
+  `form` or `image` opens Containers, one with `stack` opens Stacks): per host, summary tiles (containers running, stopped,
+  unhealthy, restarting; images, volumes, networks; Docker version; the host's CPUs and memory); **CPU and memory over time**
+  from `GET /stats/history` (range 15 min, 1 h, 6 h or 24 h in `?range=`; the whole host, or the five busiest containers and
+  the rest in `?chart=top`, each container in its own color and a click on its series opens it); **Top containers now**
+  (`/stats`: CPU, a CPU trend, memory against its limit, network and block I/O per second computed from the history's
+  running totals, a decrease of a total being a counter reset that is skipped); **Disk usage** (`/df`, reclaimable space, a
+  link to System); **Container states** (by state and health) and **Stacks** (a bar per compose project); **Events, last 24
+  hours** from `GET /events/summary` (a click on a bar opens System's events list from that hour on, `?evsince=`) and the
+  containers that restarted, died or were killed for memory. A server without the two routes (404) or with the sampler off
+  gets a short explanation in the affected panels; the rest works. Every part refreshes on its own interval while the browser
+  tab is visible (the history never faster than the server's sampling interval).
 - **Containers**: name, image, state, status, health, ports, stack, CPU and memory (`/stats`, refreshed every 5 s), a
   search field and a "show stopped" switch; start, stop, restart (`docker:manage`), pause, unpause, kill (asks) and remove
   (`docker:admin`, asks; a running container is force-removed). A container (`?container=`) opens its **Summary**
@@ -29,13 +41,13 @@ Tabs (`?tab=`), a host picker when there is more than one Docker host (`?host=`)
 - **Images**: pull (a field and the operation's progress, from `docker:operation` events with `/operations/:id` polled every
   2 s as the fallback), remove and prune (`docker:admin`, ask).
 - **Volumes**, **Networks**: create, remove, prune (`docker:admin`; built-in networks cannot be removed).
-- **Registries** (only with `docker:admin`; `?tab=registries` falls back to Containers without it): the logins of private
+- **Registries** (only with `docker:admin`; `?tab=registries` falls back to the Overview without it): the logins of private
   registries (server, username, added by, updated). **Add registry** and **Edit** check the login on the engine
   ("Test and save"; the engine's refusal is shown in the form); passwords are write-only (never listed, never pre-filled,
   an empty password on an edit keeps the current one); **Test** re-checks a stored login; **Remove** asks. Read-only mode
   shows the list only.
 - **System**: engine information, disk usage with reclaimable sizes, recent events (1, 6 or 24 hours).
-- **Overview card**: running / total containers of the default host and the unhealthy ones; opens the page.
+- **Overview card** (of the Console's Overview page): running / total containers of the default host, CPU and memory of the last hour as sparklines, the unhealthy and restarting ones; opens the page. **Needs attention** lists unhealthy containers and the ones killed for memory in the last 24 hours, each linking to the container.
 
 Nothing a viewer may not do is shown: no action without its permission, none at all when the plugin is read-only
 (`readOnly` of `GET /hosts`), none on a protected container. The server enforces the same rules. An unreachable host shows

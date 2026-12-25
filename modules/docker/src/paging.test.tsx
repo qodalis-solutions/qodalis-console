@@ -57,7 +57,7 @@ interface Case {
 
 const CASES: Case[] = [
   {
-    name: 'containers', path: '/?', route: '/containers', prefix: '',
+    name: 'containers', path: '/?tab=containers', route: '/containers', prefix: '',
     rows: n => ({ containers: many(n, i => container(`box${i}`)) }),
     label: i => `box${i}`,
     search: { name: 'Search containers', text: 'box4', options: n => ({ containers: many(n, i => container(`box${i}`)) }) },
@@ -178,7 +178,7 @@ describe('Search on networks and volumes also covers subnets and stacks', () => 
 
 describe('Pagination: containers, the rest', () => {
   it('asks for the stats of the containers on the page only', async () => {
-    const docker = await renderAt('/', { containers: many(25, i => container(`box${i}`)) });
+    const docker = await renderAt('/?tab=containers', { containers: many(25, i => container(`box${i}`)) });
     await screen.findByText('box1');
     await waitFor(() => expect(requests(docker, '/stats').length).toBeGreaterThan(0));
     const ids = (p: URLSearchParams) => (p.get('ids') ?? '').split(',');
@@ -191,7 +191,7 @@ describe('Pagination: containers, the rest', () => {
   });
 
   it('Show stopped goes to the server and back to the first page', async () => {
-    const docker = await renderAt('/?page=2', { containers: [...many(20, i => container(`up${i}`)), ...many(10, i => container(`down${i}`, { state: 'exited' }))] });
+    const docker = await renderAt('/?tab=containers&page=2', { containers: [...many(20, i => container(`up${i}`)), ...many(10, i => container(`down${i}`, { state: 'exited' }))] });
     await screen.findByText('down1');
     fireEvent.click(screen.getByRole('switch', { name: 'Show stopped' }));
     await waitFor(() => expect(requests(docker, '/containers').some(p => p.get('all') === 'false' && p.get('page') === '1')).toBe(true));
@@ -203,7 +203,7 @@ describe('Pagination: containers, the rest', () => {
   it('keeps polling the current page', async () => {
     vi.useFakeTimers({ shouldAdvanceTime: true });
     try {
-      const docker = await renderAt('/?page=2', { containers: many(45, i => container(`box${i}`)) });
+      const docker = await renderAt('/?tab=containers&page=2', { containers: many(45, i => container(`box${i}`)) });
       await screen.findByText('box21');
       const before = requests(docker, '/containers').length;
       await vi.advanceTimersByTimeAsync(5100);
