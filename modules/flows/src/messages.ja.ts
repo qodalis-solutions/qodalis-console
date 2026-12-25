@@ -309,6 +309,8 @@ const ja = {
   'step.status.completed': '完了',
   'step.status.failed': '失敗',
   'step.status.skipped': 'スキップ',
+  'step.status.cancelled': 'キャンセル済み',
+  'step.status.timed_out': 'タイムアウト',
   'tab.overview': '概要',
   'tab.versions': 'バージョン',
   'tab.runs': '実行',

@@ -309,6 +309,8 @@ const zh = {
   'step.status.completed': '已完成',
   'step.status.failed': '失败',
   'step.status.skipped': '已跳过',
+  'step.status.cancelled': '已取消',
+  'step.status.timed_out': '已超时',
   'tab.overview': '概览',
   'tab.versions': '版本',
   'tab.runs': '运行',

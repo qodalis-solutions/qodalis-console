@@ -25,6 +25,8 @@ const STATUS_STYLE: Record<string, string> = {
   waiting: 'border-warning ring-1 ring-warning/40',
   running: 'border-primary ring-2 ring-primary/40 animate-pulse',
   skipped: 'border-border border-dashed',
+  cancelled: 'border-border border-dashed ring-1 ring-border',
+  timed_out: 'border-warning border-dashed ring-1 ring-warning/40',
 };
 
 const portLabel = (port: string) => (port.startsWith('case:') ? port.slice(5) : port);

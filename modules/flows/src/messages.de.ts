@@ -315,6 +315,8 @@ const de = {
   'step.status.completed': 'Abgeschlossen',
   'step.status.failed': 'Fehlgeschlagen',
   'step.status.skipped': 'Übersprungen',
+  'step.status.cancelled': 'Abgebrochen',
+  'step.status.timed_out': 'Zeitlimit überschritten',
   'tab.overview': 'Übersicht',
   'tab.versions': 'Versionen',
   'tab.runs': 'Ausführungen',

@@ -24,6 +24,8 @@ const STEP_VARIANT: Record<StepStatus, 'success' | 'error' | 'info' | 'warning' 
   running: 'info',
   waiting: 'warning',
   skipped: 'neutral',
+  cancelled: 'neutral',
+  timed_out: 'warning',
 };
 
 const KNOWN_ERRORS = new Set(['command_failed', 'permission_denied', 'http_blocked', 'http_status', 'http_error', 'step_timeout', 'step_unavailable', 'config_error', 'step_error', 'step_limit', 'run_timeout', 'state_too_large', 'failed']);

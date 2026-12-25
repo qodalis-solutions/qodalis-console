@@ -315,6 +315,8 @@ const pt = {
   'step.status.completed': 'Concluído',
   'step.status.failed': 'Falhado',
   'step.status.skipped': 'Ignorado',
+  'step.status.cancelled': 'Cancelado',
+  'step.status.timed_out': 'Tempo esgotado',
   'tab.overview': 'Resumo',
   'tab.versions': 'Versões',
   'tab.runs': 'Execuções',

@@ -315,6 +315,8 @@ const en = {
   'step.status.completed': 'Completed',
   'step.status.failed': 'Failed',
   'step.status.skipped': 'Skipped',
+  'step.status.cancelled': 'Cancelled',
+  'step.status.timed_out': 'Timed out',
   'tab.overview': 'Overview',
   'tab.versions': 'Versions',
   'tab.runs': 'Runs',

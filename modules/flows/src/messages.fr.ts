@@ -315,6 +315,8 @@ const fr = {
   'step.status.completed': 'Terminée',
   'step.status.failed': 'Échouée',
   'step.status.skipped': 'Ignorée',
+  'step.status.cancelled': 'Annulé',
+  'step.status.timed_out': 'Délai dépassé',
   'tab.overview': 'Aperçu',
   'tab.versions': 'Versions',
   'tab.runs': 'Exécutions',

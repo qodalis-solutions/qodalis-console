@@ -327,6 +327,8 @@ const ru = {
   'step.status.completed': 'Завершён',
   'step.status.failed': 'Неудача',
   'step.status.skipped': 'Пропущен',
+  'step.status.cancelled': 'Отменён',
+  'step.status.timed_out': 'Время истекло',
   'tab.overview': 'Обзор',
   'tab.versions': 'Версии',
   'tab.runs': 'Запуски',

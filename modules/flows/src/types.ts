@@ -178,7 +178,7 @@ export interface FlowRunDetail extends FlowRun {
   definition: FlowDefinition;
 }
 
-export type StepStatus = 'running' | 'waiting' | 'completed' | 'failed' | 'skipped';
+export type StepStatus = 'running' | 'waiting' | 'completed' | 'failed' | 'skipped' | 'cancelled' | 'timed_out';
 
 export interface FlowRunStep {
   runId: string;

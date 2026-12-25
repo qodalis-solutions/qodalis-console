@@ -309,6 +309,8 @@ const ko = {
   'step.status.completed': '완료',
   'step.status.failed': '실패',
   'step.status.skipped': '건너뜀',
+  'step.status.cancelled': '취소됨',
+  'step.status.timed_out': '시간 초과',
   'tab.overview': '개요',
   'tab.versions': '버전',
   'tab.runs': '실행',
