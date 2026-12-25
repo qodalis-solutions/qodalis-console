@@ -383,7 +383,7 @@ function ResultRows({ result, note }: { result: DataExplorerResult; note: ReactN
       ) : (
         <div className="bg-surface border border-border rounded-xl overflow-auto max-h-[60vh]">
           <table className="w-full text-xs">
-            <thead className="sticky top-0 bg-surface">
+            <thead className="sticky top-0 bg-surface-solid">
               <tr className="border-b border-border">
                 {table.columns.map(col => (
                   <th key={col} className="px-3 py-2 text-left font-mono font-medium text-subtle whitespace-nowrap">{col}</th>

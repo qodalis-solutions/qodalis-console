@@ -20,6 +20,21 @@ const colors = Object.fromEntries(
   ]),
 );
 
+/**
+ * `bg-surface-solid`: the card color, opaque. The dark theme's `surface` is a translucent white, so a sticky
+ * table header or pinned column painted with `bg-surface` shows the rows scrolling behind it. This paints the
+ * surface over the opaque page color: the same look as a card, and nothing shows through.
+ */
+export const SURFACE_SOLID = {
+  '.bg-surface-solid': {
+    'background-color': `var(${cssVarName('background')})`,
+    'background-image': `linear-gradient(var(${cssVarName('surface')}), var(${cssVarName('surface')}))`,
+  },
+};
+
+const surfaceSolid = ({ addUtilities }: { addUtilities: (utilities: Record<string, Record<string, string>>) => void }) =>
+  addUtilities(SURFACE_SOLID);
+
 const preset = {
   theme: {
     // Replace (not extend) the palette so stock colors such as slate-400 cannot bypass the tokens.
@@ -43,7 +58,7 @@ const preset = {
       },
     },
   },
-  plugins: [],
+  plugins: [surfaceSolid],
 };
 
 export default preset;
