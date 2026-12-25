@@ -89,7 +89,8 @@ function Overview({ flow, can }: { flow: FlowDetail; can: Abilities }) {
   const published = (flow.publishedVersion ?? 0) > 0;
   const shown = useAsync<FlowDefinition>(
     () => (published ? getVersion(api, flow.id, flow.publishedVersion!).then(v => v.definition) : Promise.resolve(flow.definition)),
-    [api, flow.id, flow.publishedVersion, flow.definition, published],
+    // The draft matters only while nothing is published: a refreshed flow has a new definition object but the same published version
+    [api, flow.id, flow.publishedVersion, published ? null : flow.definition, published],
   );
   const edit = can.edit ? <ExtensionLink to={`/${encodeURIComponent(flow.id)}/edit`} className={BUTTON}>{t('flows.action.edit')}</ExtensionLink> : undefined;
   return (

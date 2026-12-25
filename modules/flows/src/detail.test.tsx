@@ -499,6 +499,18 @@ describe('the run detail', () => {
     const gets = (s: S) => calls(s, 'GET', '/runs/run-1').length;
     const event = (runId: string, type = 'flow:run-waiting') => fake.emit({ type, data: { flowId: 'id-big-orders', name: 'big-orders', runId, status: 'running' } });
 
+    it('a flow event refreshes the flow but does not fetch the published version again', async () => {
+      const s = await open('/id-big-orders', server({}));
+      await screen.findByRole('region', { name: 'Graph stand-in' });
+      const flowGets = () => calls(s, 'GET', '/id-big-orders').length;
+      const versionGets = () => calls(s, 'GET', '/versions/3').length;
+      const before = { flow: flowGets(), version: versionGets() };
+      event('run-9');
+      await wait(1100);
+      expect(flowGets()).toBe(before.flow + 1);
+      expect(versionGets()).toBe(before.version);
+    });
+
     it('the page refreshes on flow:run-* events of this run, at most once a second', async () => {
       const s = await open('/id-big-orders?run=run-1', server({ runs: [runOf('run-1', { status: 'running' })] }));
       await screen.findByRole('dialog', { name: 'Run run-1' });
