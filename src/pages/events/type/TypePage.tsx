@@ -120,7 +120,7 @@ export default function TypePage() {
                 <Tile label={t('eventsStats.published')} value={formatCount(live.published, formatNumber)} hint={t('eventsStats.sinceStart')} />
                 <Tile label={t('eventsStats.delivered')} value={formatCount(live.delivered, formatNumber)} hint={t('eventsStats.deliveredHint')} />
                 <Tile label={t('eventsStats.rate')} value={formatRate(live.rate, formatNumber)} hint={t('eventsStats.publishedPerSecond')} />
-                <Tile label={t('eventsStats.lastPublished')} value={live.lastPublishedAt ? formatDate(live.lastPublishedAt, { timeStyle: 'medium' }) : '—'} hint={live.lastPublishedAt ? formatDate(live.lastPublishedAt, { dateStyle: 'medium' }) : t('eventsStats.neverPublished')} />
+                <Tile label={t('eventsStats.lastPublished')} value={live.lastPublishedAt ? formatDate(live.lastPublishedAt, { timeStyle: 'short' }) : '—'} hint={live.lastPublishedAt ? formatDate(live.lastPublishedAt, { dateStyle: 'medium' }) : t('eventsStats.neverPublished')} />
               </div>
             )}
             {live && <StatsChart title={t('eventsStats.chartTypeRates')} data={chart} loading={history.loading || stats.loading} empty={t('eventsStats.chartEmpty')} height={160} />}
