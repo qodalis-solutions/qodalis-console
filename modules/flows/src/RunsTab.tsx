@@ -1,4 +1,4 @@
-import { useMemo } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import {
   Badge, DataTable, EmptyState, ErrorState, ExtensionLink, Pagination, SearchBox, Select, SkeletonTable,
   useApi, useAsync, useClampPage, useLiveReload, useQueryParams, useQueryPaging,
@@ -36,8 +36,14 @@ export function RunStatusBadge({ status }: { status: RunStatus }) {
 /** What a queued or waiting run waits for: the kind as a badge, the detail and how long it has been. */
 export function WaitingText({ waiting }: { waiting?: WaitingFor }) {
   const { t, formatDate } = useI18n();
+  // "How long" moves on while the page is open
+  const [now, setNow] = useState(() => Date.now());
+  useEffect(() => {
+    const timer = setInterval(() => setNow(Date.now()), 30_000);
+    return () => clearInterval(timer);
+  }, []);
   if (!waiting) return <span className="text-xs text-subtle">{NONE}</span>;
-  const ms = waiting.since ? Date.now() - Date.parse(waiting.since) : null;
+  const ms = waiting.since ? now - Date.parse(waiting.since) : null;
   return (
     <div className="min-w-0 space-y-0.5">
       <Badge variant={waiting.kind === 'worker' ? 'warning' : 'neutral'}>{t(`flows.waiting.kind.${waiting.kind}`)}</Badge>
