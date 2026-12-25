@@ -9,6 +9,7 @@ import { useWidth } from './useWidth';
 import MapList from './MapList';
 import { buildMap, liveOn, sourcesOf } from './mapModel';
 import { MIN_DIAGRAM_WIDTH } from './mapLayout';
+import { shortSource } from '../sourceNames';
 import { kindLabel } from './subscriberText';
 
 const ALL = '';
@@ -60,7 +61,7 @@ export default function MapTab({ copies = 1 }: { copies?: number }) {
     <div className="space-y-3" ref={ref}>
       <div className="flex flex-wrap items-center gap-2">
         <SearchBox value={q} onApply={v => set({ mq: v })} label={t('eventsAdmin.mapSearch')} />
-        <Select<string> label={t('eventsAdmin.mapSource')} value={source || ALL} onChange={v => set({ msource: v })} options={[{ value: ALL, label: t('eventsAdmin.mapAllSources') }, ...sources.map(s => ({ value: s, label: s || '—' }))]} />
+        <Select<string> label={t('eventsAdmin.mapSource')} value={source || ALL} onChange={v => set({ msource: v })} options={[{ value: ALL, label: t('eventsAdmin.mapAllSources') }, ...sources.map(s => ({ value: s, label: shortSource(s) || '—' }))]} />
         <Select<string> label={t('eventsAdmin.mapKind')} value={kind || ALL} onChange={v => set({ mkind: v })} options={[{ value: ALL, label: t('eventsAdmin.mapAllKinds') }, ...SUBSCRIBER_KINDS.map(k => ({ value: k, label: kindLabel(k, t) }))]} />
         <label className="inline-flex items-center gap-2 text-xs text-text">
           <input type="checkbox" checked={live} onChange={e => set({ mlive: e.target.checked ? '1' : '0' })} className="accent-primary" />

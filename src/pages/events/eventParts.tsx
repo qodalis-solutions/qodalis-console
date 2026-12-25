@@ -7,6 +7,7 @@ import { getEventHistory } from '../../api/events';
 import { chainOf, ownerLink, type DetailEvent } from './eventModel';
 import { useApi } from '../../hooks/useApi';
 import { useI18n } from '../../i18n';
+import SourceName from './SourceName';
 
 /** The events with the same correlation id, drawn as the chain by causation; nothing on a server without history. */
 function Related({ event }: { event: DetailEvent }) {
@@ -26,7 +27,7 @@ function Related({ event }: { event: DetailEvent }) {
         <ol className="space-y-0.5 text-xs">
           {chain.map(({ event: e, depth }) => (
             <li key={e.id} style={{ paddingLeft: `${depth * 16}px` }} className={e.id === event.id ? 'font-medium text-heading' : 'text-text'}>
-              <span className="text-subtle">{formatDate(e.timestamp, { timeStyle: 'medium' })}</span> <span className="font-mono">{e.type}</span> <span className="text-muted">{e.source}</span>
+              <span className="text-subtle">{formatDate(e.timestamp, { timeStyle: 'medium' })}</span> <span className="font-mono">{e.type}</span> <SourceName name={e.source} className="text-muted" />
             </li>
           ))}
         </ol>
@@ -64,7 +65,7 @@ export function EventDetail({ event, onClose }: { event: DetailEvent; onClose: (
     >
       <div className="space-y-3 text-sm">
         <dl className="flex flex-wrap gap-x-6 gap-y-1 text-xs">
-          <div><dt className="text-subtle">{t('eventsAdmin.colSource')}</dt><dd className="font-mono text-text">{event.source}</dd></div>
+          <div><dt className="text-subtle">{t('eventsAdmin.colSource')}</dt><dd className="font-mono text-text"><SourceName name={event.source} /></dd></div>
           {event.correlationId && <div><dt className="text-subtle">{t('eventsAdmin.correlation')}</dt><dd className="font-mono text-text break-all">{event.correlationId}</dd></div>}
           {event.causationId && <div><dt className="text-subtle">{t('eventsAdmin.causation')}</dt><dd className="font-mono text-text break-all">{event.causationId}</dd></div>}
         </dl>

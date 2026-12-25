@@ -3,12 +3,13 @@ import { Link } from 'react-router';
 import { useI18n } from '../../../i18n';
 import { EVERY_ID, type MapModel } from './mapModel';
 import { layoutMap, NODE_HEIGHT, type Rect } from './mapLayout';
+import { shortSource } from '../sourceNames';
 import { catalogPath, chipOf, consolePath, titleOf } from './subscriberText';
 
 /** The width used where the page cannot be measured (tests). */
 const FALLBACK_WIDTH = 960;
 
-interface Display { id: string; system?: boolean; column: 0 | 1 | 2; title: string; sub: string; chip?: string; mono?: boolean; muted?: boolean; open?: { to: string; label: string } }
+interface Display { id: string; full?: string; system?: boolean; column: 0 | 1 | 2; title: string; sub: string; chip?: string; mono?: boolean; muted?: boolean; open?: { to: string; label: string } }
 
 /**
  * The diagram: three columns of nodes (real buttons, in reading order) over curved lines drawn as SVG by `layoutMap`.
@@ -25,12 +26,12 @@ export default function MapDiagram({ model, width }: { model: MapModel; width: n
   const near = active ? model.neighbors.get(active) : undefined;
 
   const nodes: Display[] = useMemo(() => [
-    ...model.publishers.map<Display>(p => ({ id: p.id, column: 0, title: p.source || '—', sub: t('eventsAdmin.mapTypesCount', { count: p.types }) })),
+    ...model.publishers.map<Display>(p => ({ id: p.id, column: 0, title: shortSource(p.source) || '—', full: p.source, sub: t('eventsAdmin.mapTypesCount', { count: p.types }) })),
     ...model.types.map<Display>(x => ({ id: x.id, column: 1, title: x.item.type, mono: true, muted: x.orphan, sub: x.orphan ? t('eventsAdmin.mapNobody') : t('eventsAdmin.mapSubsCount', { count: x.reactions }), open: { to: catalogPath(x.item.type), label: t('eventsAdmin.mapOpenType') } })),
     ...(model.every ? [{ id: EVERY_ID, column: 1 as const, title: t('eventsAdmin.mapEvery'), sub: t('eventsAdmin.mapEveryHint') }] : []),
     ...model.subscribers.map<Display>(s => ({
       id: s.id, system: s.subscriber.system, column: 2, title: titleOf(s.subscriber), chip: chipOf(s.subscriber, t), muted: s.orphan, mono: !s.subscriber.title && !s.subscriber.id,
-      sub: s.orphan ? t('eventsAdmin.mapNoType') : [s.subscriber.title || s.subscriber.id ? s.subscriber.pattern : '', s.subscriber.source].filter(Boolean).join(' · '),
+      sub: s.orphan ? t('eventsAdmin.mapNoType') : [s.subscriber.title || s.subscriber.id ? s.subscriber.pattern : '', shortSource(s.subscriber.source)].filter(Boolean).join(' · '),
       open: s.subscriber.link ? { to: consolePath(s.subscriber.link), label: t('eventsAdmin.mapOpenSubscriber') } : undefined,
     })),
   ], [model, t]);
@@ -72,7 +73,7 @@ export default function MapDiagram({ model, width }: { model: MapModel; width: n
                   data-node={n.id}
                   aria-pressed={n.id === selected}
                   aria-label={[n.system ? t('eventsAdmin.mapSystem') : '', n.chip, n.title, n.sub].filter(Boolean).join(' — ')}
-                  title={[n.title, n.sub].join(' — ')}
+                  title={[n.full && n.full !== n.title ? n.full : n.title, n.sub].join(' — ')}
                   onMouseEnter={() => setHover(n.id)}
                   onMouseLeave={() => setHover(h => (h === n.id ? null : h))}
                   onFocus={() => setHover(n.id)}

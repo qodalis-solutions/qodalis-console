@@ -13,8 +13,10 @@ export const kindLabel = (kind: SubscriberKind, t: T) => t(`eventsAdmin.${KIND_K
 export function chipOf(s: EventSubscriber, t: T): string {
   if (s.kind === 'flow-wait') return t('eventsAdmin.mapWaiting', { count: s.count ?? 0 });
   if (s.kind === 'socket') return t('eventsAdmin.mapSockets', { count: s.count ?? 0 });
-  if (s.kind === 'handler' && s.group) return `${kindLabel('handler', t)} · ${s.group}`;
-  return kindLabel(s.kind, t);
+  // Several subscriptions can share one key (a group): "×2"
+  const times = s.kind === 'handler' && (s.count ?? 1) > 1 ? ` ×${s.count}` : '';
+  if (s.kind === 'handler' && s.group) return `${kindLabel('handler', t)} · ${s.group}${times}`;
+  return `${kindLabel(s.kind, t)}${times}`;
 }
 
 /** What names a subscriber: the flow or job's title, its id, else the pattern it listens to. */

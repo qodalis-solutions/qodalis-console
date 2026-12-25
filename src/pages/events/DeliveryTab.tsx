@@ -11,6 +11,7 @@ import { useApi } from '../../hooks/useApi';
 import { useExtensions } from '../../context/ExtensionsContext';
 import { useClampSearchPage, useSearchPaging } from '../../hooks/useSearchPaging';
 import { useI18n } from '../../i18n';
+import SourceName from './SourceName';
 import { useLiveReload } from '../../hooks/useLiveReload';
 
 const BUTTON = 'px-3 py-1.5 text-xs rounded-lg bg-control hover:bg-control-hover text-text transition-colors disabled:opacity-50 focus:outline-none focus-visible:ring-2 focus-visible:ring-primary';
@@ -137,7 +138,7 @@ export default function DeliveryTab({ transport }: { transport: AsyncResult<Even
               : <span className="font-mono text-xs text-heading">{g.group}</span>),
           },
           { key: 'pattern', header: t('eventsAdmin.colPattern'), className: 'hidden sm:table-cell', render: (g: EventGroupStats) => <span className="font-mono text-xs text-muted">{g.pattern}</span> },
-          { key: 'source', header: t('eventsAdmin.colPlugin'), className: 'hidden md:table-cell', render: (g: EventGroupStats) => <span className="text-xs text-muted">{g.source}</span> },
+          { key: 'source', header: t('eventsAdmin.colPlugin'), className: 'hidden md:table-cell', render: (g: EventGroupStats) => <SourceName name={g.source} className="text-xs text-muted" /> },
           { key: 'pending', header: t('eventsAdmin.colPending'), render: (g: EventGroupStats) => <span className="text-xs text-text">{g.pending}</span> },
           { key: 'inFlight', header: t('eventsAdmin.colInFlight'), className: 'hidden sm:table-cell', render: (g: EventGroupStats) => <span className="text-xs text-text">{g.inFlight}</span> },
           { key: 'dead', header: t('eventsAdmin.colDead'), render: (g: EventGroupStats) => (g.dead > 0 ? <Badge variant="error">{g.dead}</Badge> : <span className="text-xs text-subtle">0</span>) },

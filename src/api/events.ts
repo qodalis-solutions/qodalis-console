@@ -72,12 +72,13 @@ export interface HistoryEvent {
   data?: Record<string, unknown>;
 }
 
-export function getEventHistory({ page, size, type, q, correlationId }: { page: number; size: number; type?: string; q?: string; correlationId?: string }): Promise<PagedAnswer<HistoryEvent>> {
+export function getEventHistory({ page, size, type, q, correlationId, subscriber }: { page: number; size: number; type?: string; q?: string; correlationId?: string; subscriber?: string }): Promise<PagedAnswer<HistoryEvent> & { recorded?: boolean }> {
   const query = new URLSearchParams({ page: String(page), size: String(size) });
+  if (subscriber?.trim()) query.set('subscriber', subscriber.trim());
   if (type?.trim()) query.set('type', type.trim());
   if (q?.trim()) query.set('q', q.trim());
   if (correlationId?.trim()) query.set('correlationId', correlationId.trim());
-  return apiFetch<PagedAnswer<HistoryEvent>>(`/api/v1/qcli/events/history?${query}`);
+  return apiFetch<PagedAnswer<HistoryEvent> & { recorded?: boolean }>(`/api/v1/qcli/events/history?${query}`);
 }
 
 /** `POST /publish` (`events:publish`): 403 `reserved_event_type`, 400 `invalid_data` with the issues. */
@@ -221,3 +222,105 @@ export async function getEventCatalogUpTo(limit = MAP_LIMIT): Promise<{ items: E
   }
   return { items: items.slice(0, limit), total };
 }
+
+// --- Numbers (events transport contract, section 27) ---
+
+/** What a stats route answers when the server keeps no numbers (`eventStats: false`). */
+export interface StatsOff { enabled: false }
+
+export interface StatsTotals {
+  published: number;
+  delivered: number;
+  failed: number;
+  pending: number;
+  inFlight: number;
+  dead: number;
+  socketsSent: number;
+  socketsDropped: number;
+  connections: number;
+  /** Per second, over the last minute. */
+  rates: { published: number; delivered: number; failed: number };
+}
+
+export interface TypeStatsRow {
+  type: string;
+  published: number;
+  delivered: number;
+  /** Published per second. */
+  rate: number;
+  lastPublishedAt?: string;
+}
+
+export interface SubscriberStatsRow {
+  key: string;
+  kind: SubscriberKind;
+  source: string;
+  group?: string;
+  id?: string;
+  title?: string;
+  delivered: number;
+  failed: number;
+  retried: number;
+  deadLettered: number;
+  pending: number;
+  inFlight: number;
+  dead: number;
+  /** Delivered per second. */
+  rate: number;
+  lastDeliveredAt?: string;
+  lastFailedAt?: string;
+  lastError?: string;
+}
+
+export interface EventStats {
+  enabled: true;
+  instanceId: string;
+  instances: number;
+  since: string;
+  totals: StatsTotals;
+  types: TypeStatsRow[];
+  subscribers: SubscriberStatsRow[];
+}
+
+/** One point of a history: `published`, `delivered` and `failed` count what happened in the interval that ends at `t` (epoch seconds), the rest are gauges. */
+export interface StatsPoint { t: number; published: number; delivered: number; failed: number; pending: number; inFlight: number; dead: number }
+
+export interface StatsHistory { enabled: true; step: number; points: StatsPoint[] }
+export type TypeStats = TypeStatsRow & { enabled: true; step: number; points: StatsPoint[] };
+export type SubscriberStats = SubscriberStatsRow & { enabled: true; step: number; points: StatsPoint[] };
+
+/** `GET /stats` (`events:admin`): the totals, the busiest types (`types`, 1..100) and the subscribers that need a look first (`subscribers`, 1..100). */
+export const getEventStats = ({ types = 10, subscribers = 100 }: { types?: number; subscribers?: number } = {}) =>
+  apiFetch<EventStats | StatsOff>(`/api/v1/qcli/events/stats?${new URLSearchParams({ types: String(types), subscribers: String(subscribers) })}`);
+
+/** `GET /stats/history`: the totals, or one type or subscriber (404 `no_history` when it was never among the busiest). `from` and `to` are epoch seconds. */
+export function getEventStatsHistory({ from, to, step, type, subscriber }: { from?: number; to?: number; step?: number; type?: string; subscriber?: string } = {}) {
+  const query = new URLSearchParams();
+  if (from !== undefined) query.set('from', String(from));
+  if (to !== undefined) query.set('to', String(to));
+  if (step !== undefined) query.set('step', String(step));
+  if (type) query.set('type', type);
+  if (subscriber) query.set('subscriber', subscriber);
+  return apiFetch<StatsHistory | StatsOff>(`/api/v1/qcli/events/stats/history?${query}`);
+}
+
+/** `GET /types/<type>/stats`; 404 `unknown_type` for a type nobody declared or published. */
+export const getTypeStats = (type: string) => apiFetch<TypeStats | StatsOff>(`/api/v1/qcli/events/types/${encodeURIComponent(type)}/stats`);
+
+/** `GET /subscribers/<key>/stats`; 404 `unknown_subscriber`. */
+export const getSubscriberStats = (key: string) => apiFetch<SubscriberStats | StatsOff>(`/api/v1/qcli/events/subscribers/${encodeURIComponent(key)}/stats`);
+
+/** The answer of a stats route, or `null` when the server has no such route (404) or numbers are off. */
+export async function statsOrNull<T extends { enabled: boolean }>(request: Promise<T | StatsOff>): Promise<Exclude<T, StatsOff> | null> {
+  try {
+    const answer = await request;
+    return answer.enabled ? (answer as Exclude<T, StatsOff>) : null;
+  } catch (error) {
+    if (isNotFound(error)) return null;
+    throw error;
+  }
+}
+
+/** The Console path of a type's page, and of a subscriber's (`from`: the Events tab the person came from, for the way back). */
+export const typePath = (type: string, from?: string) => `/events/types/${encodeURIComponent(type)}${from ? `?from=${from}` : ''}`;
+export const subscriberPath = (key: string, from?: string) => `/events/subscribers/${encodeURIComponent(key)}${from ? `?from=${from}` : ''}`;
