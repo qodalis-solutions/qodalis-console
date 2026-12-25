@@ -316,7 +316,7 @@ describe('Catalog on a server from before audiences', () => {
       const res = await (original as typeof fetch)(input, init);
       if (!String(input).includes('/events/catalog')) return res;
       const body = await res.json() as { items: Record<string, unknown>[]; total: number };
-      return json({ ...body, items: body.items.map(({ audience: _a, ...rest }) => rest) });
+      return json({ ...body, items: body.items.map(item => Object.fromEntries(Object.entries(item).filter(([k]) => k !== 'audience'))) });
     }));
     await mount('/events?tab=catalog');
     expect(await screen.findByText('job:completed')).toBeTruthy();
