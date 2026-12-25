@@ -132,7 +132,7 @@ function Details({ item, onClose, onPublish, onEdit, onDelete, canPublish, canAd
  * publishable type can be tried; with `events:admin` custom types are created, edited and deleted (after a confirmation).
  */
 export default function CatalogTab() {
-  const { t } = useI18n();
+  const { t, formatDate } = useI18n();
   const { hasPermission } = useExtensions();
   const canPublish = hasPermission('events:publish');
   const canAdmin = hasPermission('events:admin');
@@ -252,7 +252,7 @@ export default function CatalogTab() {
           onDelete={() => void remove(current)}
         />
       )}
-      {publishing && <PublishDialog item={publishing} onClose={() => setPublishing(null)} onPublished={() => { setPublishing(null); setNote(t('eventsAdmin.publishDone')); }} />}
+      {publishing && <PublishDialog item={publishing} onClose={() => setPublishing(null)} onPublished={info => { setPublishing(null); setNote(info?.scheduledFor ? t('eventsQueues.scheduledAs', { when: formatDate(info.scheduledFor, { dateStyle: 'medium', timeStyle: 'medium' }) }) : t('eventsAdmin.publishDone')); }} />}
       {editing && <CustomTypeDialog existing={editing === true ? undefined : editing} onClose={() => setEditing(null)} onSaved={() => { setEditing(null); setNote(t('eventsAdmin.typeSaved')); list.refresh(); }} />}
       {dialog}
     </div>

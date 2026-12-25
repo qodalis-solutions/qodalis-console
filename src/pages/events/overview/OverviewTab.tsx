@@ -3,7 +3,7 @@ import { Link } from 'react-router';
 import { EmptyState, ErrorState, SkeletonTable } from '@qodalis/console-kit';
 import Badge from '../../../components/Badge';
 import DataTable from '../../../components/DataTable';
-import { getEventStats, getEventStatsHistory, subscriberPath, typePath, type EventStats, type EventTransportInfo, type StatsHistory, type SubscriberStatsRow, type TypeStatsRow } from '../../../api/events';
+import { getEventStats, getEventStatsHistory, getScheduledOrNull, subscriberPath, typePath, type EventStats, type EventTransportInfo, type StatsHistory, type SubscriberStatsRow, type TypeStatsRow } from '../../../api/events';
 import { useApi } from '../../../hooks/useApi';
 import { useI18n } from '../../../i18n';
 import { kindLabel } from '../map/subscriberText';
@@ -13,6 +13,24 @@ import { useRangeAndRefresh } from '../stats/refresh';
 import { serve, valueOf, type Served } from '../stats/served';
 import { usePoll } from '../stats/usePoll';
 import { Panel, RangeControl, RefreshControl, StatsChart, Tile } from '../stats/ui';
+
+/** The card of the events that wait for their time: how many and when the next is due; absent on a server (or transport) without delayed events. */
+function ScheduledTile({ refreshKey }: { refreshKey: unknown }) {
+  const { t, formatNumber, formatRelative } = useI18n();
+  const scheduled = useApi(() => getScheduledOrNull({ page: 1, size: 1 }).then(answer => ({ answer })), [refreshKey]);
+  const answer = scheduled.data?.answer;
+  if (!answer) return null;
+  const next = answer.items[0];
+  return (
+    <Tile
+      label={t('eventsQueues.scheduledCard')}
+      value={formatNumber(answer.total)}
+      hint={next ? t('eventsQueues.scheduledNext', { when: formatRelative(next.notBefore) }) : t('eventsQueues.scheduledNone')}
+      to="/events?tab=queues&view=scheduled"
+      title={t('eventsQueues.scheduledTitle')}
+    />
+  );
+}
 
 const REASON_KEY: Record<AttentionReason, 'reasonDead' | 'reasonFailing' | 'reasonBacklog'> = { dead: 'reasonDead', failing: 'reasonFailing', backlog: 'reasonBacklog' };
 
@@ -75,17 +93,19 @@ export default function OverviewTab({ transport }: { transport: EventTransportIn
             <Tile label={t('eventsStats.tileDelivered')} value={formatRate(live.totals.rates.delivered, formatNumber)} hint={t('eventsStats.totalSince', { count: count(live.totals.delivered) })} />
             <Tile label={t('eventsStats.tileFailing')} value={formatRate(live.totals.rates.failed, formatNumber)} hint={t('eventsStats.totalSince', { count: count(live.totals.failed) })} tone={live.totals.failed > 0 ? 'error' : undefined} />
             <Tile label={t('eventsStats.tileBacklog')} value={count(live.totals.pending + live.totals.inFlight)} hint={t('eventsStats.backlogHint', { pending: live.totals.pending, inFlight: live.totals.inFlight })} tone={live.totals.pending > 0 ? 'warning' : undefined} />
-            <Tile label={t('eventsStats.tileDead')} value={count(live.totals.dead)} tone={live.totals.dead > 0 ? 'error' : undefined} to={live.totals.dead > 0 ? '/events?tab=delivery' : undefined} hint={t('eventsStats.deadHint')} />
+            <Tile label={t('eventsStats.tileDead')} value={count(live.totals.dead)} tone={live.totals.dead > 0 ? 'error' : undefined} to={live.totals.dead > 0 ? '/events?tab=queues' : undefined} hint={t('eventsStats.deadHint')} />
             <Tile label={t('eventsStats.tileConnections')} value={count(live.totals.connections)} hint={t('eventsStats.socketsHint', { sent: count(live.totals.socketsSent), dropped: count(live.totals.socketsDropped) })} to="/events?tab=connections" />
             <Tile label={t('eventsStats.tileCopies')} value={count(live.instances)} hint={live.instanceId.slice(0, 8)} title={live.instanceId} />
-            <Tile label={t('eventsStats.tileTransport')} value={transport?.name ?? '—'} hint={transport ? t(transport.durable ? 'eventsAdmin.durable' : 'eventsAdmin.notDurableBadge') : undefined} to={transport ? '/events?tab=delivery' : undefined} />
+            <Tile label={t('eventsStats.tileTransport')} value={transport?.name ?? '—'} hint={transport ? t(transport.durable ? 'eventsAdmin.durable' : 'eventsAdmin.notDurableBadge') : undefined} to={transport ? '/events?tab=queues' : undefined} />
+            <ScheduledTile refreshKey={stats.data.at} />
           </>
         ) : (
           <>
             <Tile label={t('eventsStats.tileBacklog')} value={transport ? count(sum(g => g.pending + g.inFlight)) : '—'} hint={transport ? t('eventsStats.backlogHint', { pending: sum(g => g.pending), inFlight: sum(g => g.inFlight) }) : undefined} />
-            <Tile label={t('eventsStats.tileDead')} value={transport ? count(sum(g => g.dead)) : '—'} tone={sum(g => g.dead) > 0 ? 'error' : undefined} to={transport && sum(g => g.dead) > 0 ? '/events?tab=delivery' : undefined} />
+            <Tile label={t('eventsStats.tileDead')} value={transport ? count(sum(g => g.dead)) : '—'} tone={sum(g => g.dead) > 0 ? 'error' : undefined} to={transport && sum(g => g.dead) > 0 ? '/events?tab=queues' : undefined} />
             <Tile label={t('eventsStats.tileCopies')} value={transport?.instances !== undefined ? count(transport.instances) : '—'} />
-            <Tile label={t('eventsStats.tileTransport')} value={transport?.name ?? '—'} hint={transport ? t(transport.durable ? 'eventsAdmin.durable' : 'eventsAdmin.notDurableBadge') : undefined} to={transport ? '/events?tab=delivery' : undefined} />
+            <Tile label={t('eventsStats.tileTransport')} value={transport?.name ?? '—'} hint={transport ? t(transport.durable ? 'eventsAdmin.durable' : 'eventsAdmin.notDurableBadge') : undefined} to={transport ? '/events?tab=queues' : undefined} />
+            <ScheduledTile refreshKey={stats.data.at} />
           </>
         )}
       </div>
