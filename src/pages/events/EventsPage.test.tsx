@@ -43,6 +43,7 @@ function serve(options: Options = {}) {
     const q = new URLSearchParams(url.split('?')[1] ?? '');
     calls.push({ method: init?.method ?? 'GET', url, body: init?.body ? JSON.parse(String(init.body)) : undefined });
     const paged = <T,>(items: T[]) => { const page = Number(q.get('page') ?? 1); const size = Number(q.get('size') ?? 20); return json({ items: items.slice((page - 1) * size, page * size), total: items.length }); };
+    if (path === '/api/v1/qcli/capabilities') return json({ os: 'linux', shell: false, platform: 'node', version: '1', features: [], sockets: { events: [1, 2] } });
     if (path === '/api/v1/qcli/ws/clients') return json([{ id: 'c1', type: 'events', connectedAt: '2026-12-25T10:00:00Z', remoteAddress: '10.0.0.1' }]);
     if (path === '/api/v1/qcli/events/catalog') {
       const text = (q.get('q') ?? '').toLowerCase();

@@ -6,7 +6,6 @@ import {
   RECONNECT_MAX_MS,
   STABLE_CONNECTION_MS,
   WebSocketProvider,
-  V2_PATIENCE_MS,
   matchesPattern,
   reconnectDelay,
   useWebSocket,
@@ -27,6 +26,8 @@ function Consumer({ onEvent }: { onEvent: (e: EventEnvelope) => void }) {
   return null;
 }
 
+let serverSockets: number[] | null = [1, 2];
+let capsStatus = 200;
 const sockets = () => FakeWebSocket.instances;
 const last = () => sockets()[sockets().length - 1];
 
@@ -35,8 +36,15 @@ beforeEach(() => {
   localStorage.clear();
   setToken('good-token');
   FakeWebSocket.install();
-  // Servers without the users plugin: no ticket endpoint, legacy token parameter
-  vi.stubGlobal('fetch', vi.fn(async () => new Response('', { status: 404 })));
+  // Servers without the users plugin: no ticket endpoint, legacy token parameter; the capabilities say which socket protocols
+  serverSockets = [1, 2];
+  capsStatus = 200;
+  vi.stubGlobal('fetch', vi.fn(async (input: RequestInfo | URL) => {
+    if (String(input).includes('/capabilities')) {
+      return capsStatus === 200 ? new Response(JSON.stringify(serverSockets ? { sockets: { events: serverSockets } } : {}), { status: 200, headers: { 'content-type': 'application/json' } }) : new Response('', { status: capsStatus });
+    }
+    return new Response('', { status: 404 });
+  }));
 });
 
 afterEach(() => {
@@ -155,7 +163,6 @@ describe('WebSocketProvider', () => {
     }
     render(<WebSocketProvider><Handle /></WebSocketProvider>);
     await flush();
-    act(() => last().open()); // v2 was there: a later failure is a server that is down
     // Down for a while: the next attempt is 8s away
     for (const delay of [1000, 2000, 4000]) {
       act(() => last().drop());
@@ -266,18 +273,41 @@ describe('protocol v2', () => {
   });
 });
 
-describe('an older server (no v2 upgrade)', () => {
-  it('falls back to v1 at once, with the flat messages as envelopes matched by pattern in the browser', async () => {
+describe('which protocol: the capabilities say', () => {
+  it('uses v2 when `sockets.events` lists 2, and says Connecting until it opens', async () => {
     render(<WebSocketProvider><Probe /></WebSocketProvider>);
     await flush();
-    const first = last();
-    expect(first.url).toContain('/ws/v2/');
-    act(() => first.drop(1006)); // closed before it ever opened
-    await advance(0);
-    expect(last()).not.toBe(first);
+    expect(ctx.status).toBe('connecting');
+    expect(sockets()).toHaveLength(1);
+    expect(last().url).toContain('/ws/v2/qcli/events');
+    await act(async () => { last().open(); });
+    expect(ctx.status).toBe('connected');
+    expect(ctx.protocol).toBe(2);
+  });
+
+  it.each([[null, 'no sockets field'], [[1], 'only 1 listed']])('goes straight to v1, never trying v2, with %s (%s)', async (events: number[] | null) => {
+    serverSockets = events;
+    render(<WebSocketProvider><Probe /></WebSocketProvider>);
+    await flush();
+    await advance(10_000);
+    expect(sockets()).toHaveLength(1);
     expect(last().url).toContain('/ws/v1/qcli/events');
     await act(async () => { last().open(); });
     expect(ctx.protocol).toBe(1);
+  });
+
+  it('a server without the capabilities route (404) is spoken to in v1', async () => {
+    capsStatus = 404;
+    render(<WebSocketProvider><Probe /></WebSocketProvider>);
+    await flush();
+    expect(last().url).toContain('/ws/v1/');
+  });
+
+  it('delivers flat v1 messages as envelopes matched by pattern in the browser', async () => {
+    serverSockets = [1];
+    render(<WebSocketProvider><Probe /></WebSocketProvider>);
+    await flush();
+    await act(async () => { last().open(); });
     const seen: EventEnvelope[] = []; const other: string[] = [];
     act(() => { ctx.subscribe('job:*', e => seen.push(e)); ctx.subscribe('flow:*', e => other.push(e.type)); });
     expect(last().sent).toEqual([]); // v1 has no subscribe frames
@@ -286,50 +316,36 @@ describe('an older server (no v2 upgrade)', () => {
     expect(seen[0]).toMatchObject({ type: 'job:started', time: '2026-12-25T10:00:00Z', data: { jobId: 'a' } });
     expect(other).toEqual([]);
   });
-});
 
-describe('a server that leaves the v2 upgrade hanging', () => {
-  it('says Connecting, lets v2 go after a second (a browser opens one socket per host at a time) and tries v1', async () => {
+  it('a v2 socket that fails after the capabilities promised it is the server being down: v2 again, never v1', async () => {
     render(<WebSocketProvider><Probe /></WebSocketProvider>);
     await flush();
-    expect(ctx.status).toBe('connecting');
-    const v2 = last();
-    expect(v2.url).toContain('/ws/v2/');
-    await advance(V2_PATIENCE_MS - 10);
-    expect(sockets()).toHaveLength(1); // not yet
-    await advance(20);
-    expect(v2.readyState).toBe(FakeWebSocket.CLOSED);
-    expect(sockets()).toHaveLength(2);
-    expect(last().url).toContain('/ws/v1/qcli/events');
-    expect(ctx.status).toBe('connecting');
-    await act(async () => { last().open(); });
-    expect(ctx.protocol).toBe(1);
-    expect(ctx.status).toBe('connected');
-  });
-
-  it('tries v2 first again after a v1 connection ends, so an updated server is found', async () => {
-    render(<WebSocketProvider><Probe /></WebSocketProvider>);
-    await flush();
-    await advance(V2_PATIENCE_MS + 10);
-    await act(async () => { last().open(); });
-    act(() => last().drop(1006));
+    act(() => last().drop(1006)); // never opened
     await advance(1000);
     expect(last().url).toContain('/ws/v2/');
-    await act(async () => { last().open(); });
-    expect(ctx.protocol).toBe(2);
-  });
-
-  it('does not touch v1 when v2 opens within the second, and keeps v2 after a later failure', async () => {
-    render(<WebSocketProvider><Probe /></WebSocketProvider>);
-    await open();
-    await advance(V2_PATIENCE_MS * 3);
-    expect(sockets()).toHaveLength(1);
-    expect(ctx.protocol).toBe(2);
-    act(() => last().drop(1006));
-    await advance(1000);
-    expect(last().url).toContain('/ws/v2/');
-    await advance(V2_PATIENCE_MS * 3); // the server is down: still v2, never v1
+    await advance(60_000);
     expect(sockets().every(sk => sk.url.includes('/ws/v2/'))).toBe(true);
+  });
+
+  it('reads the capabilities again at every attempt, so an updated server is found', async () => {
+    serverSockets = [1];
+    render(<WebSocketProvider><Probe /></WebSocketProvider>);
+    await flush();
+    expect(last().url).toContain('/ws/v1/');
+    serverSockets = [1, 2];
+    act(() => last().drop(1006));
+    await advance(1000);
+    expect(last().url).toContain('/ws/v2/');
+  });
+
+  it('retries when the capabilities cannot be read now (not a 404)', async () => {
+    capsStatus = 500;
+    render(<WebSocketProvider><Probe /></WebSocketProvider>);
+    await flush();
+    expect(sockets()).toHaveLength(0);
+    capsStatus = 200;
+    await advance(1000);
+    expect(sockets()).toHaveLength(1);
   });
 });
 

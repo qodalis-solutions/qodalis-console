@@ -466,6 +466,8 @@ export interface CapabilitiesResponse {
   platform: string;
   version: string;
   features: string[];
+  /** The protocol versions of each socket the server offers (`events: [1, 2]`); absent on older servers. */
+  sockets?: { events?: number[] };
   [key: string]: unknown;
 }
 

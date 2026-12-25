@@ -137,7 +137,7 @@ export function installFakeServer(overrides: Partial<FakeServer> = {}): FakeServ
     }
     if (path === '/api/v1/qcli/auth/login') return server.login();
     if (path === '/api/v1/qcli/capabilities') {
-      return json({ os: 'linux', shell: server.shell, platform: 'dotnet', version: '1.0.0', features: [] });
+      return json({ os: 'linux', shell: server.shell, platform: 'dotnet', version: '1.0.0', features: [], sockets: { events: [1, 2] } });
     }
     if (path === '/api/v1/qcli/sessions/ws-ticket') return new Response('', { status: 404 });
     if (!signedIn || server.unauthorized.has(path)) return json({ error: 'Unauthorized', code: 'UNAUTHORIZED' }, 401);
