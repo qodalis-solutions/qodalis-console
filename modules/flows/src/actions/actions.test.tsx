@@ -352,6 +352,24 @@ describe('editing an action', () => {
     expect(calls(s, 'PUT')[1].body).toMatchObject({ expectedRevision: 5 });
   });
 
+  it('leaving the editor with unsaved edits asks first, from the back link and from Duplicate', async () => {
+    await open('/actions/say_hello');
+    await screen.findAllByLabelText('Title');
+    type(top('Title'), 'Greet');
+    await waitFor(() => expect(screen.getByText('Unsaved changes')).toBeTruthy());
+    fireEvent.click(screen.getByRole('button', { name: 'Custom actions' }));
+    fireEvent.click(within(await screen.findByRole('dialog')).getByRole('button', { name: 'Stay' }));
+    await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull());
+    expect(fake.state.path).toBe('/actions/say_hello');
+    fireEvent.click(screen.getByRole('button', { name: 'Duplicate' }));
+    fireEvent.click(within(await screen.findByRole('dialog')).getByRole('button', { name: 'Stay' }));
+    await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull());
+    expect(fake.state.path).toBe('/actions/say_hello');
+    fireEvent.click(screen.getByRole('button', { name: 'Custom actions' }));
+    fireEvent.click(within(await screen.findByRole('dialog')).getByRole('button', { name: 'Leave without saving' }));
+    await waitFor(() => expect(fake.state.path).toBe('/actions'));
+  });
+
   it('a code action opens read-only with its origin and can be duplicated', async () => {
     await open('/actions/from_code');
     expect(await screen.findByText(/comes from code \(host\)/)).toBeTruthy();
