@@ -1,5 +1,6 @@
 import { createContext, useContext, useEffect, useMemo, useRef, useState, useCallback, type ReactNode } from 'react';
-import { buildWebSocketUrl } from '../api/client';
+import { ApiError, buildWebSocketUrl } from '../api/client';
+import { getCapabilities } from '../api/status';
 
 type WsStatus = 'connected' | 'connecting' | 'disconnected' | 'reconnecting';
 type CloseHandler = (code: number) => void;
@@ -38,8 +39,6 @@ export const EVENTS_V2_PATH = '/ws/v2/qcli/events';
 export const EVENTS_V1_PATH = '/ws/v1/qcli/events';
 /** How often the client pings the server (protocol v2). */
 export const PING_MS = 30000;
-/** v2 is let go and v1 tried when v2 has not opened after this long (an older server may leave the v2 path hanging). */
-export const V2_PATIENCE_MS = 1000;
 
 /** Does `pattern` (`*`, `job:*`, `flow:run-failed`) match event type `type`? The bus's own rule: a trailing `*` is a prefix. */
 export function matchesPattern(pattern: string, type: string): boolean {
@@ -124,8 +123,8 @@ export function WebSocketProvider({ enabled = true, children }: { enabled?: bool
     let retryTimer: ReturnType<typeof setTimeout> | undefined;
     let stableTimer: ReturnType<typeof setTimeout> | undefined;
     let pingTimer: ReturnType<typeof setInterval> | undefined;
-    // Protocol 2 first; a server that refuses the upgrade (an older one) is spoken to in v1 from then on
-    let version: 1 | 2 = 2;
+    // The protocol the server offers (`capabilities.sockets.events`): v2 when it lists 2, else v1 directly
+    let version: 1 | 2 = 1;
 
     const scheduleReconnect = (delay = reconnectDelay(attempt)) => {
       if (disposed) return;
@@ -176,14 +175,6 @@ export function WebSocketProvider({ enabled = true, children }: { enabled?: bool
 
     // A ticket request in flight: reconnect() must not start a second one
     let connecting = false;
-    let raceTimer: ReturnType<typeof setTimeout> | undefined;
-    // Once v2 has opened, a later failure is the server being down, not an older server
-    let v2Ever = false;
-
-    const detach = (socket: WebSocket) => {
-      socket.onopen = socket.onclose = socket.onmessage = socket.onerror = null;
-    };
-
     const opened = (socket: WebSocket, mine: 1 | 2) => {
       setStatus('connected');
       setProtocol(mine);
@@ -207,15 +198,27 @@ export function WebSocketProvider({ enabled = true, children }: { enabled?: bool
       if (ws === socket) ws = null;
       sendRef.current = () => {};
       closeHandlersRef.current.forEach(fn => fn(typeof e?.code === 'number' ? e.code : 1006));
-      // A v1 socket (an older server) is followed by v2 first again: the server may have been updated
-      if (!v2Ever) version = 2;
       scheduleReconnect();
     };
 
     const connect = async () => {
+      connecting = true;
+      // Which protocol to speak: read at every attempt, so a server that was updated is found
+      try {
+        const caps = await getCapabilities();
+        const events = (caps?.sockets as { events?: unknown } | undefined)?.events;
+        version = Array.isArray(events) && events.includes(2) ? 2 : 1;
+      } catch (err) {
+        // A server without the route is an older one (v1); any other failure is a server that cannot be reached now
+        if (err instanceof ApiError && (err.status === 404 || err.status === 405)) version = 1;
+        else {
+          connecting = false;
+          if (!disposed) scheduleReconnect();
+          return;
+        }
+      }
       // A fresh single-use ticket per attempt (see buildWebSocketUrl)
       let url: string | null;
-      connecting = true;
       try {
         url = await buildWebSocketUrl(version === 2 ? EVENTS_V2_PATH : EVENTS_V1_PATH);
       } catch {
@@ -234,39 +237,11 @@ export function WebSocketProvider({ enabled = true, children }: { enabled?: bool
 
       const socket = new WebSocket(url);
       ws = socket;
-      let isOpen = false;
       const mine = version;
-      // An older server may leave the v2 path hanging instead of refusing it, and a browser connects to a host one socket at
-      // a time: after a second without an answer v2 is let go and v1 tried (never both at once)
-      if (mine === 2 && !v2Ever) {
-        raceTimer = setTimeout(() => {
-          if (isOpen || disposed) return;
-          detach(socket);
-          socket.close();
-          if (ws === socket) ws = null;
-          version = 1;
-          void connect();
-        }, V2_PATIENCE_MS);
-      }
-
-      socket.onopen = () => {
-        isOpen = true;
-        clearTimeout(raceTimer);
-        v2Ever ||= mine === 2;
-        opened(socket, mine);
-      };
+      socket.onopen = () => opened(socket, mine);
       socket.onmessage = e => dispatch(e.data);
-      socket.onclose = (e: CloseEvent) => {
-        clearTimeout(raceTimer);
-        // The upgrade to v2 was refused: an older server, so v1 at once
-        if (mine === 2 && !isOpen && !v2Ever) {
-          if (ws === socket) ws = null;
-          version = 1;
-          scheduleReconnect(0);
-          return;
-        }
-        closed(socket, e);
-      };
+      // A v2 socket that fails after the capabilities promised it is the server being down: the same retry as for v1
+      socket.onclose = (e: CloseEvent) => closed(socket, e);
       socket.onerror = () => socket.close();
     };
 
@@ -291,7 +266,6 @@ export function WebSocketProvider({ enabled = true, children }: { enabled?: bool
       clearTimeout(retryTimer);
       clearTimeout(stableTimer);
       clearInterval(pingTimer);
-      clearTimeout(raceTimer);
       if (ws) {
         ws.onclose = null;
         ws.close();
