@@ -610,7 +610,7 @@ describe('the new blocks', () => {
   });
 
   it('the webhook address is not offered to someone without flows:edit', async () => {
-    const options = { ...nodesOf() } as Record<string, any>;
+    const options: Parameters<typeof open>[1] = { ...nodesOf() };
     options.details = { 'id-big-orders': detailOf(BIG, { definition: { schema: 1, nodes: [{ id: 'trigger', type: 'trigger.webhook', config: {}, position: { x: 0, y: 0 } }], edges: [] } }) };
     await open('/id-big-orders/edit', options, ['flows:read']);
     await loaded();
