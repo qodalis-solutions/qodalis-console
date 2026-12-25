@@ -22,6 +22,7 @@ const NAMESPACES = [
   { name: 'flows', entries: 3, bytes: 2048, hits: 30, misses: 10, sets: 5, evictions: 1, rejected: 0, factoryCount: 2, factoryMs: 40 },
   { name: 'weather', entries: 1, bytes: 512, hits: 0, misses: 0, sets: 1, evictions: 0, rejected: 0, factoryCount: 0, factoryMs: 0 },
 ];
+const LOCAL = { name: 'users (local)', entries: 2, bytes: 1024, hits: 5, misses: 1, sets: 2, evictions: 0, rejected: 0, factoryCount: 1, factoryMs: 3 };
 const STATS = { backend: 'memory', shared: false, lists: true, entries: 4, bytes: 2560, maxEntries: 1000, defaultTtl: 300, namespaces: NAMESPACES };
 const KEYS = Array.from({ length: 25 }, (_, i) => ({ key: `flows:k${i}`, bytes: 100, expiresAt: null, tags: i === 0 ? ['t1'] : [] }));
 
@@ -129,6 +130,34 @@ describe('Cache page', () => {
     fireEvent.click(within(await screen.findByRole('dialog', { name: 'Delete this entry?' })).getByRole('button', { name: 'Delete' }));
     await waitFor(() => expect(clearCalls()).toHaveLength(1));
     expect(clearCalls()[0].body).toEqual({ key: 'flows:k2' });
+  });
+
+  it('marks the namespaces of the process-local cache: Local, a note, Clear offered, never in the key filter', async () => {
+    serve({ stats: json({ ...STATS, namespaces: [...NAMESPACES, LOCAL] }) });
+    await mount();
+    await screen.findByText('memory');
+    const table = screen.getByRole('region', { name: 'Namespaces' });
+    const row = within(table).getByText('users (local)').closest('tr') as HTMLElement;
+    expect(within(row).getByText('Local')).toBeTruthy();
+    expect(within(table).getAllByText('Local')).toHaveLength(1);
+    expect(screen.getByText(/stay in this process’s memory/)).toBeTruthy();
+    // Its keys are never listed: the namespace is not a filter choice
+    fireEvent.click(screen.getByRole('combobox', { name: 'Namespace' }));
+    expect(screen.queryByRole('option', { name: 'users (local)' })).toBeNull();
+    expect(screen.getByRole('option', { name: 'flows' })).toBeTruthy();
+    fireEvent.keyDown(document.activeElement ?? document.body, { key: 'Escape' });
+    // Clear by namespace is still offered, with the name as the server lists it
+    fireEvent.click(within(row).getByRole('button', { name: 'Clear: users (local)' }));
+    fireEvent.click(within(await screen.findByRole('dialog')).getByRole('button', { name: 'Clear' }));
+    await waitFor(() => expect(clearCalls()).toHaveLength(1));
+    expect(clearCalls()[0].body).toEqual({ namespace: 'users (local)' });
+  });
+
+  it('shows no note without a local namespace', async () => {
+    serve();
+    await mount();
+    await screen.findByText('memory');
+    expect(screen.queryByText(/stay in this process’s memory/)).toBeNull();
   });
 
   it('says when the backend cannot list its keys', async () => {

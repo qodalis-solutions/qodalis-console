@@ -17,6 +17,8 @@ import { useClampSearchPage, useSearchPaging } from '../../hooks/useSearchPaging
 import { useI18n } from '../../i18n';
 
 const BUTTON = 'px-3 py-1.5 text-xs rounded-lg bg-control hover:bg-control-hover text-text transition-colors disabled:opacity-50 focus:outline-none focus-visible:ring-2 focus-visible:ring-primary';
+/** The server lists the namespaces of its process-local cache with this suffix: stats only, no keys, no entries. */
+const isLocalNamespace = (name: string) => name.endsWith(' (local)');
 const hitRate = (hits: number, misses: number) => (hits + misses === 0 ? null : hits / (hits + misses));
 
 /** The entry of one key: its size, expiry, tags and value (the JSON text); Delete after a confirmation. */
@@ -84,7 +86,7 @@ function KeysList({ stats, canManage, onOpen }: { stats: CacheStats; canManage: 
           <div className="flex flex-wrap items-center gap-2">
             <Select
               label={t('cache.filterNamespace')}
-              options={[{ value: '', label: t('cache.allNamespaces') }, ...stats.namespaces.map(n => ({ value: n.name, label: n.name }))]}
+              options={[{ value: '', label: t('cache.allNamespaces') }, ...stats.namespaces.filter(n => !isLocalNamespace(n.name)).map(n => ({ value: n.name, label: n.name }))]}
               value={namespace}
               onChange={v => set({ ns: v })}
               onClear={namespace ? () => set({ ns: '' }) : undefined}
@@ -211,7 +213,7 @@ export default function CachePage() {
                 keyExtractor={n => n.name}
                 emptyMessage={<EmptyState message={t('cache.noNamespaces')} />}
                 columns={[
-                  { key: 'name', header: t('cache.colNamespace'), render: (n: CacheNamespaceStats) => <span className="font-mono text-xs text-heading">{n.name}</span> },
+                  { key: 'name', header: t('cache.colNamespace'), render: (n: CacheNamespaceStats) => <span className="inline-flex flex-wrap items-center gap-2"><span className="font-mono text-xs text-heading">{n.name}</span>{isLocalNamespace(n.name) && <Badge variant="neutral">{t('cache.local')}</Badge>}</span> },
                   { key: 'entries', header: t('cache.colEntries'), render: (n: CacheNamespaceStats) => <span className="text-xs text-text">{formatNumber(n.entries)}</span> },
                   { key: 'bytes', header: t('cache.colSize'), className: 'hidden sm:table-cell', render: (n: CacheNamespaceStats) => <span className="text-xs text-muted">{formatBytes(n.bytes, formatNumber)}</span> },
                   { key: 'hits', header: t('cache.colHits'), className: 'hidden md:table-cell', render: (n: CacheNamespaceStats) => <span className="text-xs text-muted">{formatNumber(n.hits)}</span> },
@@ -221,6 +223,7 @@ export default function CachePage() {
                   { key: 'clear', header: '', className: 'w-px whitespace-nowrap', render: (n: CacheNamespaceStats) => (canManage ? <button type="button" aria-label={`${t('cache.clear')}: ${n.name}`} className={`${BUTTON} text-error`} onClick={() => void clearNamespace(n.name)}>{t('cache.clear')}</button> : null) },
                 ]}
               />
+              {data.namespaces.some(n => isLocalNamespace(n.name)) && <p className="text-xs text-muted">{t('cache.localNote')}</p>}
             </section>
             <KeysList stats={data} canManage={canManage} onOpen={setOpenKey} />
           </ErrorBoundary>
