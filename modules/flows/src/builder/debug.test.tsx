@@ -42,9 +42,9 @@ afterEach(() => {
 const BIG = flow('big-orders', { title: 'Tell sales about big orders', hasDraftChanges: true });
 const waitingRun = (extra = {}) => runOf('dbg-1', { status: 'waiting', debug: true, flowVersion: 0, waitingFor: { kind: 'debugger', nodeId: 'check', since: '2026-12-25T10:00:00Z', detail: 'paused before Big order?' }, ...extra });
 
-async function open(options: Options = {}, permissions = ['*']) {
+async function open(options: Options = {}, permissions = ['*'], path = '/id-big-orders/edit') {
   const server = flowsServer({ flows: [BIG, ...FLOWS.filter(f => f.name !== 'big-orders')], runs: [waitingRun()], runSteps: { 'dbg-1': [] }, onRun: () => json({ runId: 'dbg-1' }, 202), ...options });
-  fake = fakeConsole('flows', { server: server.server, permissions, path: '/id-big-orders/edit' });
+  fake = fakeConsole('flows', { server: server.server, permissions, path });
   unmount = await mountExtension(module, fake.context);
   await screen.findByRole('region', { name: 'Canvas stand-in' });
   return server;
@@ -74,9 +74,21 @@ describe('the builder’s Debug', () => {
     expect(button('Step').disabled).toBe(false);
   });
 
-  it('is offered only to people who may edit and run, and not for a code flow', async () => {
+  it('is offered only to people who may edit and run', async () => {
     await open({}, ['flows:read', 'flows:run']);
     expect(screen.queryByRole('button', { name: 'Debug' })).toBeNull();
+  });
+
+  it('debugs the published version of a code flow, which has no draft', async () => {
+    const s = await open({}, ['*'], '/id-from-file/edit');
+    fireEvent.click(button('Debug'));
+    const dialog = await screen.findByRole('dialog', { name: 'Debug from-file' });
+    fireEvent.click(within(dialog).getByRole('button', { name: 'Start debugging' }));
+    await waitFor(() => expect(calls(s, 'POST', '/run')).toHaveLength(1));
+    const body = calls(s, 'POST', '/run')[0].body as Record<string, unknown>;
+    expect(body).toMatchObject({ debug: true, pause: 'first' });
+    expect(body).not.toHaveProperty('version');
+    expect(calls(s, 'PUT')).toHaveLength(0);
   });
 
   it('Step, Continue and Stop post the action with the breakpoints and mocks; Close leaves the run as it is', async () => {

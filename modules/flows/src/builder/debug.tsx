@@ -71,8 +71,8 @@ export function useDebugSession(runId: string | null): DebugSession {
 export type Mocks = Record<string, { port: string; output?: unknown }>;
 
 /** The toolbar of a debug run: where it stands and Step, Continue, Stop, Restart, Close. */
-export function DebugBar({ flowId, session, runId, breakpoints, mocks, nameOf, onRestarted, onClose }: {
-  flowId: string; session: DebugSession; runId: string; breakpoints: ReadonlySet<string>; mocks: Mocks; nameOf: (id: string) => string; onRestarted: (runId: string) => void; onClose: () => void;
+export function DebugBar({ flowId, published = false, session, runId, breakpoints, mocks, nameOf, onRestarted, onClose }: {
+  flowId: string; /** A code flow has no draft. */ published?: boolean; session: DebugSession; runId: string; breakpoints: ReadonlySet<string>; mocks: Mocks; nameOf: (id: string) => string; onRestarted: (runId: string) => void; onClose: () => void;
 }) {
   const { t } = useI18n();
   const api = useApi();
@@ -100,7 +100,7 @@ export function DebugBar({ flowId, session, runId, breakpoints, mocks, nameOf, o
     setBusy(true);
     try {
       if (run && !ended) await debugRun(api, runId, { action: 'stop' }).catch(() => undefined);
-      const res = await runFlow(api, flowId, { version: 'draft', debug: true, pause: 'first', fromRun: runId, ...(breakpoints.size > 0 ? { breakpoints: [...breakpoints] } : {}), ...(Object.keys(mocks).length > 0 ? { mocks } : {}) });
+      const res = await runFlow(api, flowId, { ...(published ? {} : { version: 'draft' as const }), debug: true, pause: 'first', fromRun: runId, ...(breakpoints.size > 0 ? { breakpoints: [...breakpoints] } : {}), ...(Object.keys(mocks).length > 0 ? { mocks } : {}) });
       if (res?.runId) onRestarted(res.runId);
     } catch (err) {
       fail(err);

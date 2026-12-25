@@ -9,7 +9,8 @@ import type { FlowDefinition, FlowListItem } from './types';
 import { BUTTON, INPUT } from './ui';
 
 /** Starts a debug run of the draft instead of a plain run: the breakpoints kept for the flow go with it. */
-export interface DebugStart { breakpoints: string[] }
+/** `published`: a code or file flow has no draft, so its published version is debugged. */
+export interface DebugStart { breakpoints: string[]; published?: boolean }
 
 export type RunnableFlow = Pick<FlowListItem, 'id' | 'name'> & Partial<Pick<FlowListItem, 'publishedVersion' | 'hasDraftChanges'>>;
 
@@ -112,7 +113,7 @@ function RunForm({ flow, defs, canEdit, draftOnly, debug, onClose, onStarted }: 
           const params = paramsFor(values.draft);
           const input = params ? applyParameterDefaults(params, values.data) : schema ? values.data : JSON.parse(values.text || '{}');
           const res = await runFlow(api, flow.id, debug
-            ? { ...(values.fromRun ? { fromRun: values.fromRun } : { input }), version: 'draft' as const, debug: true, ...(values.pause ? { pause: 'first' as const } : {}), ...(debug.breakpoints.length > 0 ? { breakpoints: debug.breakpoints } : {}) }
+            ? { ...(values.fromRun ? { fromRun: values.fromRun } : { input }), ...(debug.published ? {} : { version: 'draft' as const }), debug: true, ...(values.pause ? { pause: 'first' as const } : {}), ...(debug.breakpoints.length > 0 ? { breakpoints: debug.breakpoints } : {}) }
             : { input, ...(values.draft ? { version: 'draft' as const } : {}) });
           onStarted(res?.runId ?? '');
         } catch (err) {
