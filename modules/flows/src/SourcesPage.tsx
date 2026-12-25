@@ -5,6 +5,32 @@ import type { Abilities } from './flowsView';
 import { useI18n } from './i18n';
 import { useState } from 'react';
 import { BUTTON } from './ui';
+import type { FlowSource } from './types';
+
+/** Faulty items shown at most (the source's error and the notification carry the rest). */
+const MAX_FAULTS = 50;
+
+/** The items of a source that are faulty and why (spec section 24): the other items of the source are loaded. */
+function Faults({ source }: { source: FlowSource }) {
+  const { t } = useI18n();
+  const faults = source.faults ?? [];
+  if (faults.length === 0) return null;
+  return (
+    <details className="mt-1">
+      <summary className="cursor-pointer text-xs text-error">{t('flows.sources.faults', { count: faults.length })}</summary>
+      <ul className="mt-1 space-y-1">
+        {faults.slice(0, MAX_FAULTS).map((f, i) => (
+          <li key={`${f.item}:${i}`} className="text-xs break-words">
+            <span className="font-mono text-heading">{f.item}</span>
+            <span className="text-muted">{': '}</span>
+            <span className="text-error">{f.message}</span>
+          </li>
+        ))}
+        {faults.length > MAX_FAULTS && <li className="text-xs text-subtle">{t('flows.sources.faultsMore', { count: faults.length - MAX_FAULTS })}</li>}
+      </ul>
+    </details>
+  );
+}
 
 /**
  * `/x/flows/sources` (`flows:admin`): where flows defined in files or in code come from, when each source was loaded and
@@ -56,7 +82,9 @@ export default function SourcesPage({ can }: { can: Abilities }) {
               {
                 key: 'status',
                 header: t('flows.sources.col.status'),
-                render: s => (s.error ? <span role="alert" className="text-xs text-error break-words">{s.error}</span> : <span className="text-xs text-subtle">{s.lastLoadedAt ? t('flows.sources.ok') : NONE}</span>),
+                render: s => (s.error || s.faults?.length
+                  ? <>{s.error && <span role="alert" className="text-xs text-error break-words">{s.error}</span>}<Faults source={s} /></>
+                  : <span className="text-xs text-subtle">{s.lastLoadedAt ? t('flows.sources.ok') : NONE}</span>),
               },
               { key: 'actions', header: '', className: 'w-px whitespace-nowrap', render: s => <button type="button" className={BUTTON} disabled={busy === s.id} aria-label={`${t('flows.sources.reload')}: ${s.id}`} onClick={() => void reload(s.id)}>{t('flows.sources.reload')}</button> },
             ]}

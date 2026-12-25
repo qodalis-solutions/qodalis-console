@@ -373,6 +373,8 @@ const es = {
   'sources.loadFailed': 'No se pudieron cargar las fuentes',
   'sources.ok': 'OK',
   'sources.never': 'Aún no cargada',
+  'sources.faults': 'Elementos con fallos: {count}',
+  'sources.faultsMore': 'y {count} más',
   'sources.mode.code': 'Código (solo lectura)',
   'sources.mode.seed': 'Semilla (copia editable)',
   'builder.minimap': 'Mapa general',

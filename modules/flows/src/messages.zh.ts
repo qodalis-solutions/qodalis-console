@@ -366,6 +366,8 @@ const zh = {
   'sources.loadFailed': '无法加载来源',
   'sources.ok': '正常',
   'sources.never': '尚未加载',
+  'sources.faults': '有问题的项目：{count}',
+  'sources.faultsMore': '另有 {count} 项',
   'sources.mode.code': '代码（只读）',
   'sources.mode.seed': '种子（可编辑的副本）',
   'builder.minimap': '概览图',

@@ -373,6 +373,8 @@ const en = {
   'sources.loadFailed': 'The sources could not be loaded',
   'sources.ok': 'OK',
   'sources.never': 'Not loaded yet',
+  'sources.faults': 'Faulty items: {count}',
+  'sources.faultsMore': 'and {count} more',
   'sources.mode.code': 'Code (read-only)',
   'sources.mode.seed': 'Seed (editable copy)',
   'builder.minimap': 'Overview map',

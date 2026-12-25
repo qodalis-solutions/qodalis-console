@@ -387,6 +387,8 @@ const ru = {
   'sources.loadFailed': 'Не удалось загрузить источники',
   'sources.ok': 'OK',
   'sources.never': 'Ещё не загружен',
+  'sources.faults': 'Элементы с ошибками: {count}',
+  'sources.faultsMore': 'и ещё {count}',
   'sources.mode.code': 'Код (только чтение)',
   'sources.mode.seed': 'Заготовка (копия для правки)',
   'builder.minimap': 'Обзорная карта',

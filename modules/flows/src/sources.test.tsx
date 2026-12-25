@@ -21,7 +21,7 @@ afterEach(() => {
 const SOURCES: FlowSource[] = [
   { id: 'files', title: 'Files', kind: 'files', mode: 'code', flows: 3, lastLoadedAt: '2026-12-24T09:00:00Z' },
   { id: 'seed', title: 'Seed flows', kind: 'directory', mode: 'seed', flows: 1 },
-  { id: 'broken', title: 'Broken', kind: 'files', mode: 'code', flows: 0, lastLoadedAt: '2026-12-24T08:00:00Z', error: 'Flows: source broken: flows/a.flow.yaml: line 3, column 1: unknown key' },
+  { id: 'broken', title: 'Broken', kind: 'files', mode: 'code', flows: 0, lastLoadedAt: '2026-12-24T08:00:00Z', error: 'Flows: source broken: flows/a.flow.yaml: line 3, column 1: unknown key (and 1 more faulty items)', faults: [{ item: 'flows/a.flow.yaml', message: 'line 3, column 1: unknown key' }, { item: 'flows/b.flow.yaml', message: 'duplicate name "refund"' }] },
 ];
 
 async function open(path = '/sources', options: Options = {}, permissions = ['*']) {
@@ -53,6 +53,24 @@ describe('sources', () => {
     expect(broken.getAttribute('data-error')).toBe('true');
     expect(within(rowOf('broken')).getByRole('alert').textContent).toContain('line 3, column 1: unknown key');
     expect(screen.getAllByText('files')[0].getAttribute('data-error')).toBeNull();
+  });
+
+  it('lists the faulty items of a source with their messages, and none for a source without faults', async () => {
+    await open();
+    await screen.findByText('broken');
+    const broken = within(rowOf('broken'));
+    expect(broken.getByText('Faulty items: 2')).toBeTruthy();
+    expect(broken.getByText('flows/a.flow.yaml')).toBeTruthy();
+    expect(broken.getByText('line 3, column 1: unknown key')).toBeTruthy();
+    expect(broken.getByText('flows/b.flow.yaml')).toBeTruthy();
+    expect(broken.getByText('duplicate name "refund"')).toBeTruthy();
+    expect(within(rowOf('files')).queryByText(/Faulty items/)).toBeNull();
+  });
+
+  it('shows a source with an error and no list of faults (an older server) as before', async () => {
+    await open('/sources', { sources: [{ id: 'old', title: 'Old', kind: 'files', mode: 'code', flows: 0, error: 'boom' }] });
+    expect((await screen.findByRole('alert')).textContent).toBe('boom');
+    expect(screen.queryByText(/Faulty items/)).toBeNull();
   });
 
   it('Reload posts to that source, says so and loads the list again', async () => {
