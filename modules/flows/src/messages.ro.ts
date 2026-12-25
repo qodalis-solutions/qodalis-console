@@ -453,6 +453,10 @@ const ro = {
   'actions.editor.escalation': 'Nu ai toate permisiunile enumerate de această acțiune: {detail}',
   'run.error.escalation': 'Nu ai toate permisiunile pe care le acordă acest flux, deci nu îl poți rula: {detail}',
   'error.not_runner': 'Nu te numeri printre persoanele care pot porni acest flux.',
+  'builder.webhook.secret': 'Secret',
+  'builder.webhook.secretHint': 'Numele unui secret salvat. Fluxul păstrează referința {{ secrets.<nume> }}, niciodată secretul însuși.',
+  'builder.webhook.secretInvalid': 'Folosește litere, cifre, puncte, cratime și liniuțe de subliniere.',
+  'builder.webhook.secretLiteral': 'Secretul este scris ca text, lucru pe care serverul îl refuză. Introdu în schimb numele unui secret salvat.',
 };
 
 export default ro;

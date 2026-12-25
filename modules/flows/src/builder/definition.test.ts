@@ -317,6 +317,15 @@ describe('upstreamOf and availableVariables', () => {
     expect(paths(changeTrigger(sample(), 'trigger.schedule', C), 'if')).toEqual(['trigger.scheduledAt']);
   });
 
+  it('offers secrets only in a step type whose catalog entry allows them', () => {
+    const catalog = C.map(e => (e.type === 'action.command' ? { ...e, secrets: true } : e));
+    const def = sample();
+    expect(availableVariables(def, 'command', catalog, 'Secrets').map(v => v.path)).toContain('secrets.name');
+    expect(availableVariables(def, 'command', catalog, 'Secrets').find(v => v.path === 'secrets.name')!.label).toBe('Secrets');
+    expect(availableVariables(def, 'if', catalog, 'Secrets').map(v => v.path)).not.toContain('secrets.name');
+    expect(availableVariables(def, 'command', C, 'Secrets').map(v => v.path)).not.toContain('secrets.name');
+  });
+
   it('offers outputs of the nodes that can run before, with their output schema one level deep, and not later ones', () => {
     let def = connect(sample(), 'command', 'out', 'set', C);
     const p = paths(def, 'set');

@@ -446,6 +446,10 @@ const it = {
   'actions.editor.escalation': 'Non hai tutti i permessi elencati da questa azione: {detail}',
   'run.error.escalation': 'Non hai tutti i permessi che questo flusso concede, quindi non puoi eseguirlo: {detail}',
   'error.not_runner': 'Non sei tra le persone che possono avviare questo flusso.',
+  'builder.webhook.secret': 'Segreto',
+  'builder.webhook.secretHint': 'Il nome di un segreto salvato. Il flusso conserva il riferimento {{ secrets.<nome> }}, mai il segreto stesso.',
+  'builder.webhook.secretInvalid': 'Usa lettere, cifre, punti, trattini e trattini bassi.',
+  'builder.webhook.secretLiteral': 'Il segreto è scritto come testo, cosa che il server rifiuta. Inserisci invece il nome di un segreto salvato.',
 };
 
 export default it;

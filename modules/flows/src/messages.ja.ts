@@ -439,6 +439,10 @@ const ja = {
   'actions.editor.escalation': 'このアクションが挙げる権限をすべては持っていません: {detail}',
   'run.error.escalation': 'このフローが付与する権限をすべては持っていないため、実行できません: {detail}',
   'error.not_runner': 'あなたはこのフローを開始できる人に含まれていません。',
+  'builder.webhook.secret': 'シークレット',
+  'builder.webhook.secretHint': '保存済みシークレットの名前です。フローには {{ secrets.<名前> }} という参照だけが保存され、シークレット自体は保存されません。',
+  'builder.webhook.secretInvalid': '英数字、ドット、ハイフン、アンダースコアを使ってください。',
+  'builder.webhook.secretLiteral': 'シークレットが文字列として書かれており、サーバーは受け付けません。代わりに保存済みシークレットの名前を入力してください。',
 };
 
 export default ja;
