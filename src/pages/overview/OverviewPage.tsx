@@ -6,7 +6,10 @@ import StatCard from '../../components/StatCard';
 import PageHeader from '../../components/PageHeader';
 import MonoPanel from '../../components/MonoPanel';
 import { useApi } from '../../hooks/useApi';
-import { useWebSocket } from '../../context/WebSocketContext';
+import { flattenEvent, useWebSocket } from '../../context/WebSocketContext';
+
+/** The event types `eventText` describes: the overview's activity follows these and nothing else. */
+const ACTIVITY_PATTERNS = ['job:*', 'user:*', 'group:*', 'token:*', 'session:*', 'fs:changed', 'command:executed', 'audit:recorded', 'connected', 'access-changed', 'session-kicked', 'session-ended'];
 import { useRestart } from '../../context/RestartContext';
 import { getAttention, getStatus } from '../../api/status';
 import { getCapabilities } from '../../api/status';
@@ -88,9 +91,9 @@ export default function OverviewPage() {
   const { canRestart, requestRestart } = useRestart();
 
   useEffect(() => {
-    const unsub = subscribe('*', (event) => {
-      if (String(event.type ?? '').startsWith('log:')) return;
-      setEvents(prev => [...prev.slice(-(MAX_EVENT_LINES - 1)), { time: new Date(), event }]);
+    // Only the types the activity lines describe
+    const unsub = subscribe(ACTIVITY_PATTERNS, (event) => {
+      setEvents(prev => [...prev.slice(-(MAX_EVENT_LINES - 1)), { time: new Date(), event: flattenEvent(event) }]);
     });
     return unsub;
   }, [subscribe]);

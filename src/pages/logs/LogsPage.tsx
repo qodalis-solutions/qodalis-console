@@ -250,7 +250,7 @@ export default function LogsPage() {
   // Stream live log events
   useEffect(() => {
     const unsub = subscribe('log:entry', (event) => {
-      const entry = event as unknown as LogEntry;
+      const entry = event.data as unknown as LogEntry;
       if (!entry.timestamp || !entry.level || !entry.message) return;
       // A filtered history only takes what matches; otherwise every entry is kept and the page filters.
       if (serverSideRef.current && !acceptsLiveEntry(entry, filtersRef.current)) return;

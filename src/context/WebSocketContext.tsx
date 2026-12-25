@@ -2,19 +2,78 @@ import { createContext, useContext, useEffect, useMemo, useRef, useState, useCal
 import { buildWebSocketUrl } from '../api/client';
 
 type WsStatus = 'connected' | 'disconnected' | 'reconnecting';
-type EventHandler = (event: Record<string, unknown>) => void;
 type CloseHandler = (code: number) => void;
 
-interface WsState {
+/** An event as protocol v2 delivers it (events transport contract, section 3A.4). */
+export interface EventEnvelope {
+  id: string;
+  type: string;
+  time: string;
+  source: string;
+  correlationId?: string;
+  causationId?: string;
+  data: Record<string, unknown>;
+}
+type EventHandler = (event: EventEnvelope) => void;
+
+export interface WsState {
   status: WsStatus;
-  subscribe: (type: string, handler: EventHandler) => () => void;
+  /**
+   * Calls `handler` with the envelope of every event matching one of `patterns` (`job:*`, `flow:run-failed`; `*` is
+   * for the Live tab on request). One socket serves every subscriber: identical patterns share one server
+   * subscription, and all are sent again after a reconnect. Returns the unsubscribe.
+   */
+  subscribe: (patterns: string | readonly string[], handler: EventHandler) => () => void;
   /** Called with the close code whenever the server (or the network) closes the socket (1012: service restart). */
   onClose: (handler: CloseHandler) => () => void;
   /** Connects again now, with the backoff started over (the server is back after a restart). */
   reconnect: () => void;
+  /** The protocol in use: 2, or 1 against an older server (null before the first connection). */
+  protocol: 1 | 2 | null;
+  /** Events the server dropped for this socket because the browser was slow (sum of its `lagged` frames). */
+  lagged: number;
 }
 
-export const EVENTS_SOCKET_PATH = '/ws/v1/qcli/events';
+export const EVENTS_V2_PATH = '/ws/v2/qcli/events';
+export const EVENTS_V1_PATH = '/ws/v1/qcli/events';
+/** How often the client pings the server (protocol v2). */
+export const PING_MS = 30000;
+
+/** Does `pattern` (`*`, `job:*`, `flow:run-failed`) match event type `type`? The bus's own rule: a trailing `*` is a prefix. */
+export function matchesPattern(pattern: string, type: string): boolean {
+  if (pattern === '*') return true;
+  if (pattern.endsWith('*')) return type.startsWith(pattern.slice(0, -1));
+  return pattern === type;
+}
+
+/** The v1 shape of an event (`{ ...data, type, timestamp }`, plus `data` and the envelope's fields), for code written for it. */
+export function flattenEvent(event: EventEnvelope): Record<string, unknown> {
+  return { ...event.data, id: event.id, type: event.type, timestamp: event.time, time: event.time, source: event.source, correlationId: event.correlationId, causationId: event.causationId, data: event.data };
+}
+
+/**
+ * {@link WsState.subscribe} for code that takes the kit's `(pattern, listener(flat event))` shape (the extension host's
+ * `onServerEvent`, which published modules use): the listener gets {@link flattenEvent} of the envelope. Kept so the
+ * kit's public signature does not change; the Console's own code reads envelopes.
+ */
+export function flatSubscribe(subscribe: WsState['subscribe']): (pattern: string, listener: (event: Record<string, unknown>) => void) => () => void {
+  return (pattern, listener) => subscribe(pattern, event => listener(flattenEvent(event)));
+}
+
+/** A v1 message (`{ ...data, type, timestamp }`) as an envelope. */
+function fromV1(message: Record<string, unknown>): EventEnvelope {
+  const { type, timestamp, id, source, correlationId, causationId, ...data } = message;
+  return {
+    id: typeof id === 'string' ? id : '',
+    type: String(type ?? ''),
+    time: typeof timestamp === 'string' ? timestamp : new Date().toISOString(),
+    source: typeof source === 'string' ? source : '',
+    ...(typeof correlationId === 'string' ? { correlationId } : {}),
+    ...(typeof causationId === 'string' ? { causationId } : {}),
+    data: (data.data && typeof data.data === 'object' && Object.keys(data).length === 1 ? data.data : data) as Record<string, unknown>,
+  };
+}
+
 /** First reconnect delay; doubles per failed attempt. */
 export const RECONNECT_BASE_MS = 1000;
 /** Longest reconnect delay. */
@@ -35,11 +94,20 @@ const WsContext = createContext<WsState | null>(null);
 /**
  * The app's single events WebSocket. Mount it once, above the routes: it connects while
  * `enabled` (signed in) and is never re-created by route changes or re-renders; subscribers
- * come and go through {@link WsState.subscribe} without touching the socket.
+ * come and go through {@link WsState.subscribe} without touching the socket. It speaks protocol v2
+ * (`/ws/v2/qcli/events`: the client subscribes, the server filters by subscription and audience) and falls back to v1
+ * (every event, matched here) on a server that refuses the v2 upgrade.
  */
 export function WebSocketProvider({ enabled = true, children }: { enabled?: boolean; children: ReactNode }) {
   const [status, setStatus] = useState<WsStatus>('disconnected');
-  const listenersRef = useRef(new Map<string, Set<EventHandler>>());
+  const [protocol, setProtocol] = useState<1 | 2 | null>(null);
+  const [lagged, setLagged] = useState(0);
+  const entriesRef = useRef(new Map<number, { patterns: string[]; handler: EventHandler }>());
+  const entryCount = useRef(0);
+  // One server subscription per distinct pattern: its id and how many entries use it
+  const patternsRef = useRef(new Map<string, { id: string; refs: number }>());
+  const patternCount = useRef(0);
+  const sendRef = useRef<(frame: Record<string, unknown>) => void>(() => {});
   const closeHandlersRef = useRef(new Set<CloseHandler>());
   const reconnectRef = useRef<() => void>(() => {});
 
@@ -53,13 +121,29 @@ export function WebSocketProvider({ enabled = true, children }: { enabled?: bool
     let attempt = 0;
     let retryTimer: ReturnType<typeof setTimeout> | undefined;
     let stableTimer: ReturnType<typeof setTimeout> | undefined;
+    let pingTimer: ReturnType<typeof setInterval> | undefined;
+    // Protocol 2 first; a server that refuses the upgrade (an older one) is spoken to in v1 from then on
+    let version: 1 | 2 = 2;
 
-    const scheduleReconnect = () => {
+    const scheduleReconnect = (delay = reconnectDelay(attempt)) => {
       if (disposed) return;
       setStatus('reconnecting');
-      const delay = reconnectDelay(attempt);
       attempt++;
       retryTimer = setTimeout(() => void connect(), delay);
+    };
+
+    const deliver = (event: EventEnvelope, ids: readonly string[] | null) => {
+      for (const entry of [...entriesRef.current.values()]) {
+        const wanted = ids
+          ? entry.patterns.some(p => { const id = patternsRef.current.get(p)?.id; return id !== undefined && ids.includes(id); })
+          : entry.patterns.some(p => matchesPattern(p, event.type));
+        if (!wanted) continue;
+        try {
+          entry.handler(event);
+        } catch (err) {
+          console.error('Event handler failed', err);
+        }
+      }
     };
 
     const dispatch = (raw: unknown) => {
@@ -69,18 +153,23 @@ export function WebSocketProvider({ enabled = true, children }: { enabled?: bool
       } catch {
         return; // ignore non-JSON
       }
-      const type = String(data.type ?? '');
-      const listeners = listenersRef.current;
-      // Exact type subscribers
-      listeners.get(type)?.forEach(fn => fn(data));
-      // Prefix subscribers ("job:*" matches "job:started"); "*" is handled below
-      listeners.forEach((handlers, pattern) => {
-        if (pattern !== '*' && pattern.endsWith('*') && type.startsWith(pattern.slice(0, -1))) {
-          handlers.forEach(fn => fn(data));
-        }
-      });
-      // All-events subscribers
-      listeners.get('*')?.forEach(fn => fn(data));
+      if (version === 1) {
+        deliver(fromV1(data), null);
+        return;
+      }
+      switch (data.op) {
+        case 'event':
+          if (data.event && typeof data.event === 'object') deliver(data.event as EventEnvelope, Array.isArray(data.subs) ? (data.subs as string[]) : []);
+          break;
+        case 'lagged':
+          if (typeof data.dropped === 'number') setLagged(n => n + (data.dropped as number));
+          break;
+        case 'ping':
+          sendRef.current({ op: 'pong' });
+          break;
+        default:
+          break; // hello, subscribed, unsubscribed, pong, error: nothing to do
+      }
     };
 
     // A ticket request in flight: reconnect() must not start a second one
@@ -91,7 +180,7 @@ export function WebSocketProvider({ enabled = true, children }: { enabled?: bool
       let url: string | null;
       connecting = true;
       try {
-        url = await buildWebSocketUrl(EVENTS_SOCKET_PATH);
+        url = await buildWebSocketUrl(version === 2 ? EVENTS_V2_PATH : EVENTS_V1_PATH);
       } catch {
         connecting = false;
         // No ticket now (server down or failing): try again later, never with the token in the URL
@@ -108,9 +197,21 @@ export function WebSocketProvider({ enabled = true, children }: { enabled?: bool
 
       const socket = new WebSocket(url);
       ws = socket;
+      let opened = false;
+      const mine = version;
 
       socket.onopen = () => {
+        opened = true;
         setStatus('connected');
+        setProtocol(mine);
+        // v1 has no frames: the server sends everything and the patterns are matched here
+        if (mine === 2) {
+          sendRef.current = frame => { if (socket.readyState === WebSocket.OPEN) socket.send(JSON.stringify(frame)); };
+          // Every subscription is sent again on a new connection
+          for (const [pattern, { id }] of patternsRef.current) sendRef.current({ op: 'subscribe', id, patterns: [pattern] });
+          clearInterval(pingTimer);
+          pingTimer = setInterval(() => sendRef.current({ op: 'ping' }), PING_MS);
+        }
         clearTimeout(stableTimer);
         stableTimer = setTimeout(() => {
           attempt = 0;
@@ -119,8 +220,16 @@ export function WebSocketProvider({ enabled = true, children }: { enabled?: bool
       socket.onmessage = e => dispatch(e.data);
       socket.onclose = (e: CloseEvent) => {
         clearTimeout(stableTimer);
+        clearInterval(pingTimer);
         if (ws === socket) ws = null;
+        sendRef.current = () => {};
         closeHandlersRef.current.forEach(fn => fn(typeof e?.code === 'number' ? e.code : 1006));
+        // The upgrade to v2 never completed: an older server, so speak v1 (right away, once)
+        if (mine === 2 && !opened) {
+          version = 1;
+          scheduleReconnect(0);
+          return;
+        }
         scheduleReconnect();
       };
       socket.onerror = () => socket.close();
@@ -143,8 +252,10 @@ export function WebSocketProvider({ enabled = true, children }: { enabled?: bool
     return () => {
       disposed = true;
       reconnectRef.current = () => {};
+      sendRef.current = () => {};
       clearTimeout(retryTimer);
       clearTimeout(stableTimer);
+      clearInterval(pingTimer);
       if (ws) {
         ws.onclose = null;
         ws.close();
@@ -153,13 +264,29 @@ export function WebSocketProvider({ enabled = true, children }: { enabled?: bool
     };
   }, [enabled]);
 
-  const subscribe = useCallback((type: string, handler: EventHandler) => {
-    if (!listenersRef.current.has(type)) {
-      listenersRef.current.set(type, new Set());
+  const subscribe = useCallback((patterns: string | readonly string[], handler: EventHandler) => {
+    const list = [...new Set(typeof patterns === 'string' ? [patterns] : patterns)];
+    const key = ++entryCount.current;
+    entriesRef.current.set(key, { patterns: list, handler });
+    for (const pattern of list) {
+      const known = patternsRef.current.get(pattern);
+      if (known) known.refs++;
+      else {
+        const id = `p${++patternCount.current}`;
+        patternsRef.current.set(pattern, { id, refs: 1 });
+        sendRef.current({ op: 'subscribe', id, patterns: [pattern] });
+      }
     }
-    listenersRef.current.get(type)!.add(handler);
     return () => {
-      listenersRef.current.get(type)?.delete(handler);
+      if (!entriesRef.current.delete(key)) return;
+      for (const pattern of list) {
+        const known = patternsRef.current.get(pattern);
+        if (!known) continue;
+        if (--known.refs <= 0) {
+          patternsRef.current.delete(pattern);
+          sendRef.current({ op: 'unsubscribe', id: known.id });
+        }
+      }
     };
   }, []);
 
@@ -173,8 +300,8 @@ export function WebSocketProvider({ enabled = true, children }: { enabled?: bool
   const reconnect = useCallback(() => reconnectRef.current(), []);
 
   const value = useMemo(
-    () => ({ status: enabled ? status : ('disconnected' as const), subscribe, onClose, reconnect }),
-    [enabled, status, subscribe, onClose, reconnect],
+    () => ({ status: enabled ? status : ('disconnected' as const), subscribe, onClose, reconnect, protocol, lagged }),
+    [enabled, status, subscribe, onClose, reconnect, protocol, lagged],
   );
 
   return <WsContext.Provider value={value}>{children}</WsContext.Provider>;

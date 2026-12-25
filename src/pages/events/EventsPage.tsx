@@ -6,7 +6,7 @@ import { useSearchParams } from 'react-router';
 import PageHeader from '../../components/PageHeader';
 import Badge from '../../components/Badge';
 import DataTable from '../../components/DataTable';
-import { useWebSocket } from '../../context/WebSocketContext';
+import { flattenEvent, useWebSocket } from '../../context/WebSocketContext';
 import { useApi } from '../../hooks/useApi';
 import { getEventTransport, getWsClientsPage } from '../../api/events';
 import type { AsyncResult } from '../../hooks/useApi';
@@ -86,13 +86,14 @@ function LiveTab() {
 
   useEffect(() => {
     const unsub = subscribe('*', (event) => {
-      const type = (event.type as string) ?? 'unknown';
+      const type = event.type || 'unknown';
+      const flat = flattenEvent(event);
       const newEvent: LiveEvent = {
         id: ++eventCounter,
         time: new Date(),
         type,
-        event,
-        payload: JSON.stringify(event),
+        event: flat,
+        payload: JSON.stringify(flat),
       };
       const add = (prev: LiveEvent[]) => {
         const next = [...prev, newEvent];

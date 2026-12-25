@@ -134,6 +134,6 @@ export const DEPENDENCY_NOTIFICATION_PREFIX = 'plugin.needs-dependencies:';
 export function useDependencyNotifications(refresh: () => void) {
   const subscribe = useOptionalWebSocket()?.subscribe;
   useEffect(() => subscribe?.(NOTIFICATION_CHANGED_EVENT, event => {
-    if (typeof event.key === 'string' && event.key.startsWith(DEPENDENCY_NOTIFICATION_PREFIX)) refresh();
+    if (typeof event.data.key === 'string' && event.data.key.startsWith(DEPENDENCY_NOTIFICATION_PREFIX)) refresh();
   }), [subscribe, refresh]);
 }

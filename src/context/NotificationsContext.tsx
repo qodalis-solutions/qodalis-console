@@ -95,7 +95,8 @@ export function NotificationsProvider({ children }: { children: ReactNode }) {
     if (!subscribe) return;
     let timer: ReturnType<typeof setTimeout> | undefined;
     const off = subscribe(NOTIFICATION_CHANGED_EVENT, event => {
-      if (typeof event.unreadCount === 'number' && event.unreadCount >= 0) setUnreadCount(event.unreadCount);
+      const count = event.data.unreadCount;
+      if (typeof count === 'number' && count >= 0) setUnreadCount(count);
       setRevision(r => r + 1);
       clearTimeout(timer);
       timer = setTimeout(reload, NOTIFICATIONS_RELOAD_DELAY);

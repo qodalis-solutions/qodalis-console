@@ -3,7 +3,7 @@ import { errorText } from '@qodalis/console-kit';
 import { marketplaceErrorKind, type MarketplaceErrorKind } from '../../api/marketplace';
 import { subscribeExtensionsChanged } from '../../api/consoleCompat';
 import { ApiError } from '../../api/client';
-import { useOptionalWebSocket } from '../../context/WebSocketContext';
+import { flatSubscribe, useOptionalWebSocket } from '../../context/WebSocketContext';
 import { useI18n, type MessageKey } from '../../i18n';
 
 const ERROR_MESSAGES: Record<Exclude<MarketplaceErrorKind, 'other'>, MessageKey> = {
@@ -70,5 +70,5 @@ export function useBlockedText(): (reason: string) => string {
 /** Calls `refresh` when a Console plugin is installed, updated or removed anywhere (outside the events socket: never). */
 export function useExtensionsChanged(refresh: () => void) {
   const subscribe = useOptionalWebSocket()?.subscribe;
-  useEffect(() => (subscribe ? subscribeExtensionsChanged(subscribe, () => refresh()) : undefined), [subscribe, refresh]);
+  useEffect(() => (subscribe ? subscribeExtensionsChanged(flatSubscribe(subscribe), () => refresh()) : undefined), [subscribe, refresh]);
 }
