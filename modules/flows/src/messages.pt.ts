@@ -36,6 +36,7 @@ const pt = {
   'run.status.failed': 'Falhada',
   'run.status.cancelled': 'Cancelada',
   'run.status.timed_out': 'Tempo esgotado',
+  'run.status.failed_or_timed_out': 'Falhou ou tempo esgotado',
   'run.started': '{name}: execução {runId} iniciada',
   'list.empty': 'Ainda não há fluxos.',
   'list.noMatch': 'Nenhum fluxo corresponde aos filtros.',

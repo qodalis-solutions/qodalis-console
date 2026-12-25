@@ -25,6 +25,8 @@ export function useRunParam(): [string | null, (id: string | null) => void] {
   return [params.get('run'), set];
 }
 
+export const FAILED_OR_TIMED_OUT = 'failed,timed_out';
+
 export function RunStatusBadge({ status }: { status: RunStatus }) {
   const { t } = useI18n();
   return <Badge variant={STATUS_VARIANT[status] ?? 'neutral'}>{t(`flows.run.status.${status}`)}</Badge>;
@@ -64,7 +66,8 @@ export default function RunsTab({ flowId, allFlows = false }: { flowId?: string;
   useClampPage(paging, list.data?.total);
   useLiveReload('flow:run-*', list.refresh, { delay: 1000 });
   const filtered = !!status || (allFlows && !!flowName);
-  const options = useMemo(() => RUN_STATUSES.map(s => ({ value: s, label: t(`flows.run.status.${s}`) })), [t]);
+  // "Failed or timed out" is what the overview's failed tile counts: the server takes several statuses, comma separated
+  const options = useMemo(() => [...RUN_STATUSES.map(s => ({ value: s as string, label: t(`flows.run.status.${s}`) })), { value: FAILED_OR_TIMED_OUT, label: t('flows.run.status.failed_or_timed_out') }], [t]);
 
   return (
     <div className="space-y-3">

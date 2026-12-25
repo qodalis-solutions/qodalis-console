@@ -49,7 +49,7 @@ export function FlowsCard() {
     <div className="flex flex-wrap gap-3">
       {tile(t('flows.overview.enabled'), stats.data?.enabled, '/?enabled=true', t('flows.overview.enabled'))}
       {tile(t('flows.overview.runsToday'), stats.data?.today, '/runs', t('flows.overview.runsToday'))}
-      {tile(t('flows.overview.failedToday'), stats.data?.failed, '/runs?rstatus=failed', t('flows.overview.failedToday'))}
+      {tile(t('flows.overview.failedToday'), stats.data?.failed, '/runs?rstatus=failed,timed_out', t('flows.overview.failedToday'))}
       {tasks.data && tile(t('flows.overview.tasks'), tasks.data.open, '/tasks', t('flows.overview.tasks'))}
     </div>
   );
@@ -76,7 +76,7 @@ export async function failingFlows(context: ConsoleExtensionContext, now = Date.
       title: name,
       detail: t('flows.overview.failing', { count: runs.length }),
       time: runs.map(r => r.startedAt ?? r.createdAt).sort().reverse()[0],
-      path: `/${encodeURIComponent(flowId)}?tab=runs&rstatus=failed`,
+      path: `/${encodeURIComponent(flowId)}?tab=runs&rstatus=failed,timed_out`,
     }));
 }
 

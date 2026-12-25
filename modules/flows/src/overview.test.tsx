@@ -75,7 +75,7 @@ describe('overview card', () => {
     fireEvent.click(within(host).getByRole('button', { name: /Runs today/ }));
     expect(fake.state.path).toBe('/runs');
     fireEvent.click(within(host).getByRole('button', { name: /Failed today/ }));
-    expect(fake.state.path).toBe('/runs?rstatus=failed');
+    expect(fake.state.path).toBe('/runs?rstatus=failed,timed_out');
   });
 
   it('shows dashes when the numbers cannot be read', async () => {
@@ -99,8 +99,8 @@ describe('attention', () => {
     const { server, fake } = setup({ runs });
     const items = await module.overview!.attention!(fake.context);
     expect(items.map(i => [i.id, i.level, i.title, i.detail, i.path])).toEqual([
-      ['id-b', 'error', 'b-flow', '2 failed runs in the last 24 hours', '/id-b?tab=runs&rstatus=failed'],
-      ['id-a', 'error', 'a-flow', '1 failed run in the last 24 hours', '/id-a?tab=runs&rstatus=failed'],
+      ['id-b', 'error', 'b-flow', '2 failed runs in the last 24 hours', '/id-b?tab=runs&rstatus=failed,timed_out'],
+      ['id-a', 'error', 'a-flow', '1 failed run in the last 24 hours', '/id-a?tab=runs&rstatus=failed,timed_out'],
     ]);
     expect(items[0].time).toBe(runs[2].createdAt);
     expect(server.calls.some(c => c.path.includes('status=failed') && c.path.includes('from='))).toBe(true);

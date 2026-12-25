@@ -36,6 +36,7 @@ const ru = {
   'run.status.failed': 'Сбой',
   'run.status.cancelled': 'Отменён',
   'run.status.timed_out': 'Время истекло',
+  'run.status.failed_or_timed_out': 'Ошибка или время истекло',
   'run.started': '{name}: запуск {runId} начат',
   'list.empty': 'Потоков пока нет.',
   'list.noMatch': 'Нет потоков, подходящих под фильтры.',

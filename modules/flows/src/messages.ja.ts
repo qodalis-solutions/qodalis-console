@@ -36,6 +36,7 @@ const ja = {
   'run.status.failed': '失敗',
   'run.status.cancelled': 'キャンセル済み',
   'run.status.timed_out': 'タイムアウト',
+  'run.status.failed_or_timed_out': '失敗またはタイムアウト',
   'run.started': '{name}: 実行 {runId} を開始しました',
   'list.empty': 'フローはまだありません。',
   'list.noMatch': 'フィルターに一致するフローはありません。',
