@@ -68,7 +68,7 @@ export default defineMessages({
     thisCopyOnly: "This clears this copy only.",
     copyOnlyNote: "This store lives in the memory of this copy of the server. Clearing it does not reach the other copies.",
     limits: "Limits",
-    limitEntries: "{count} entries",
+    limitEntries: "{max} entries",
   },
   es: {
     subtitle: "Lo que el servidor guarda para después: su backend, espacios de nombres y claves",
@@ -136,7 +136,7 @@ export default defineMessages({
     thisCopyOnly: "Esto vacía solo esta copia.",
     copyOnlyNote: "Este almacén vive en la memoria de esta copia del servidor. Vaciarlo no afecta a las otras copias.",
     limits: "Límites",
-    limitEntries: "{count} entradas",
+    limitEntries: "{max} entradas",
   },
   fr: {
     subtitle: "Ce que le serveur garde pour plus tard : son backend, ses espaces de noms et ses clés",
@@ -204,7 +204,7 @@ export default defineMessages({
     thisCopyOnly: "Cela ne vide que cette copie.",
     copyOnlyNote: "Ce magasin vit dans la mémoire de cette copie du serveur. Le vider n’atteint pas les autres copies.",
     limits: "Limites",
-    limitEntries: "{count} entrées",
+    limitEntries: "{max} entrées",
   },
   de: {
     subtitle: "Was der Server für später aufbewahrt: Backend, Namensräume und Schlüssel",
@@ -272,7 +272,7 @@ export default defineMessages({
     thisCopyOnly: "Dies leert nur diese Kopie.",
     copyOnlyNote: "Dieser Speicher liegt im Arbeitsspeicher dieser Serverkopie. Leeren betrifft die anderen Kopien nicht.",
     limits: "Grenzen",
-    limitEntries: "{count} Einträge",
+    limitEntries: "{max} Einträge",
   },
   pt: {
     subtitle: "O que o servidor guarda para depois: o backend, os espaços de nomes e as chaves",
@@ -340,7 +340,7 @@ export default defineMessages({
     thisCopyOnly: "Isto limpa apenas esta cópia.",
     copyOnlyNote: "Este armazenamento vive na memória desta cópia do servidor. Limpá-lo não afeta as outras cópias.",
     limits: "Limites",
-    limitEntries: "{count} entradas",
+    limitEntries: "{max} entradas",
   },
   it: {
     subtitle: "Ciò che il server conserva per dopo: backend, namespace e chiavi",
@@ -408,7 +408,7 @@ export default defineMessages({
     thisCopyOnly: "Questo svuota solo questa copia.",
     copyOnlyNote: "Questo archivio vive nella memoria di questa copia del server. Svuotarlo non tocca le altre copie.",
     limits: "Limiti",
-    limitEntries: "{count} voci",
+    limitEntries: "{max} voci",
   },
   ja: {
     subtitle: "サーバーが後のために保持するもの：バックエンド、名前空間、キー",
@@ -475,7 +475,7 @@ export default defineMessages({
     thisCopyOnly: "このコピーのみがクリアされます。",
     copyOnlyNote: "このストアはサーバーのこのコピーのメモリにあります。クリアしても他のコピーには及びません。",
     limits: "上限",
-    limitEntries: "{count} 件",
+    limitEntries: "{max} 件",
   },
   ko: {
     subtitle: "서버가 나중을 위해 보관하는 것: 백엔드, 네임스페이스, 키",
@@ -542,7 +542,7 @@ export default defineMessages({
     thisCopyOnly: "이 사본만 비워집니다.",
     copyOnlyNote: "이 저장소는 서버의 이 사본 메모리에 있습니다. 비워도 다른 사본에는 영향이 없습니다.",
     limits: "한도",
-    limitEntries: "항목 {count}개",
+    limitEntries: "항목 {max}개",
   },
   zh: {
     subtitle: "服务器为稍后保留的内容：后端、命名空间和键",
@@ -609,7 +609,7 @@ export default defineMessages({
     thisCopyOnly: "这只会清除此副本。",
     copyOnlyNote: "此存储位于服务器此副本的内存中。清除不会影响其他副本。",
     limits: "限制",
-    limitEntries: "{count} 条",
+    limitEntries: "{max} 条",
   },
   ru: {
     subtitle: "Что сервер хранит на потом: бэкенд, пространства имён и ключи",
@@ -676,7 +676,7 @@ export default defineMessages({
     thisCopyOnly: "Очищается только эта копия.",
     copyOnlyNote: "Это хранилище находится в памяти этой копии сервера. Очистка не затрагивает другие копии.",
     limits: "Лимиты",
-    limitEntries: "{count} записей",
+    limitEntries: "{max} записей",
   },
   ro: {
     subtitle: "Ce păstrează serverul pentru mai târziu: backend, spații de nume și chei",
@@ -744,6 +744,6 @@ export default defineMessages({
     thisCopyOnly: "Aceasta golește doar această copie.",
     copyOnlyNote: "Acest depozit se află în memoria acestei copii a serverului. Golirea lui nu afectează celelalte copii.",
     limits: "Limite",
-    limitEntries: "{count} intrări",
+    limitEntries: "{max} intrări",
   },
 });

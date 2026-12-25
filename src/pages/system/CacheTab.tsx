@@ -275,7 +275,7 @@ export default function CacheTab() {
             <Badge variant={shared ? 'success' : 'neutral'}>{shared ? t('cache.shared') : t('cache.notShared')}</Badge>
             {(maxEntries || maxBytes) && (
               <span className="text-xs text-muted">
-                {t('cache.limits')}: {[maxEntries ? t('cache.limitEntries', { count: formatNumber(maxEntries) }) : null, maxBytes ? formatBytes(maxBytes, formatNumber) : null].filter(Boolean).join(' · ')}
+                {t('cache.limits')}: {[maxEntries ? t('cache.limitEntries', { max: formatNumber(maxEntries) }) : null, maxBytes ? formatBytes(maxBytes, formatNumber) : null].filter(Boolean).join(' · ')}
               </span>
             )}
           </div>

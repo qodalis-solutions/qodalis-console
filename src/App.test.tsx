@@ -446,7 +446,7 @@ describe("plugins' pages", () => {
     const nav = within(await screen.findByRole('navigation'));
     await nav.findByRole('link', { name: /Jobs/ });
     const links = nav.getAllByRole('link').map(a => a.textContent?.replace(/^\W+/u, '').trim());
-    expect(links).toEqual(['Overview', 'Commands', 'Plugins', 'Terminal', 'Jobs', 'Audit', 'Events', 'Logs', 'Filesystem', 'Config']);
+    expect(links).toEqual(['Overview', 'Commands', 'Plugins', 'Terminal', 'Jobs', 'Audit', 'Events', 'Logs', 'Filesystem', 'System', 'Config']);
   });
 
   it('has none of them on a server without the plugins', async () => {
@@ -490,7 +490,7 @@ describe('pages the user may not open', () => {
     const nav = within(await screen.findByRole('navigation'));
     await waitFor(() => expect(vi.mocked(fetch).mock.calls.some(([u]) => String(u).endsWith('/sessions/current'))).toBe(true));
     await nav.findByRole('link', { name: /Events/ });
-    expect(navLinks(nav)).toEqual(['Overview', 'Commands', 'Plugins', 'Events']);
+    expect(navLinks(nav)).toEqual(['Overview', 'Commands', 'Plugins', 'Events', 'System']);
     expect(nav.queryByRole('link', { name: /Config/ })).toBeNull();
     // The command palette offers the same pages, and no log search
     Element.prototype.scrollIntoView = vi.fn(); // not in jsdom
@@ -509,16 +509,17 @@ describe('pages the user may not open', () => {
     renderApp('/');
     const nav = within(await screen.findByRole('navigation'));
     await nav.findByRole('link', { name: /Config/ });
-    expect(navLinks(nav)).toEqual(['Overview', 'Commands', 'Plugins', 'Events', 'Logs', 'Config']);
+    expect(navLinks(nav)).toEqual(['Overview', 'Commands', 'Plugins', 'Events', 'Logs', 'System', 'Config']);
   });
 
-  it('lists the Cache page on a server that has the cache API, for a user who may read it', async () => {
+  it('lists System in place of Cache, and /cache opens its Cache tab on a server that has the cache API', async () => {
     installFakeServer({ routes: { '/api/v1/qcli/sessions/current': session('admin:access', 'events:read', 'cache:read', 'config:read'), '/api/v1/qcli/cache/stats': { backend: 'memory', shared: false, lists: true, entries: 0, bytes: 0, defaultTtl: 300, namespaces: [] } } });
     setToken('good-token');
-    renderApp('/');
+    renderApp('/cache?kq=x');
     const nav = within(await screen.findByRole('navigation'));
-    await nav.findByRole('link', { name: /Cache/ });
-    expect(navLinks(nav)).toEqual(['Overview', 'Commands', 'Plugins', 'Events', 'Cache', 'Config']);
+    await nav.findByRole('link', { name: /System/ });
+    expect(navLinks(nav)).toEqual(['Overview', 'Commands', 'Plugins', 'Events', 'System', 'Config']);
+    expect(await screen.findByRole('tab', { name: 'Cache', selected: true })).toBeTruthy();
   });
 
   it('keeps every page on a server without sessions', async () => {
@@ -527,7 +528,7 @@ describe('pages the user may not open', () => {
     renderApp('/');
     const nav = within(await screen.findByRole('navigation'));
     await nav.findByRole('link', { name: /Config/ });
-    expect(navLinks(nav)).toEqual(['Overview', 'Commands', 'Plugins', 'Terminal', 'Events', 'Logs', 'Config']);
+    expect(navLinks(nav)).toEqual(['Overview', 'Commands', 'Plugins', 'Terminal', 'Events', 'Logs', 'System', 'Config']);
   });
 
   it('says so on a direct visit, instead of a load failure', async () => {
