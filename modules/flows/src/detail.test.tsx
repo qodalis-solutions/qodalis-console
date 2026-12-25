@@ -255,6 +255,35 @@ describe('versions', () => {
   });
 });
 
+describe('what a run waits for, in the Console’s words', () => {
+  const since = '2026-12-25T10:00:00Z';
+  const wait = (waitingFor: Record<string, unknown>) => runOf('w', { status: 'waiting', waitingFor: { since, ...waitingFor } as never });
+
+  it('builds the sentence per kind from the fields, not from the server’s English detail', async () => {
+    await open('/id-big-orders?tab=runs', { runs: [
+      wait({ kind: 'timer', nodeId: 'a', until: '2026-12-25T11:00:00Z', detail: 'until 2026-12-25T11:00:00.000Z' }),
+      wait({ kind: 'debugger', nodeId: 'tell', detail: 'paused before tell' }),
+      wait({ kind: 'queue', detail: '3 of 5 runs of this flow are active' }),
+      wait({ kind: 'retry', nodeId: 'a', until: '2026-12-25T10:05:00Z', detail: 'attempt 2 of 3: connection refused' }),
+    ] });
+    expect(await screen.findByText(/^Until /)).toBeTruthy();
+    expect(screen.queryByText(/2026-12-25T11:00/)).toBeNull();
+    expect(screen.getByText('Paused before tell')).toBeTruthy();
+    expect(screen.getByText('3 of 5 runs of this flow are active')).toBeTruthy();
+    expect(screen.getByText('Attempt 2 of 3: connection refused')).toBeTruthy();
+    expect(screen.getByText(/^Next attempt /)).toBeTruthy();
+  });
+
+  it('a waiting run without waitingFor shows a dash, and the filters still work', async () => {
+    const s = await open('/id-big-orders?tab=runs', { runs: [runOf('old', { status: 'waiting' })] });
+    await screen.findByText('Waiting');
+    const { chooseOption } = await import('@qodalis/console-kit/testing');
+    await chooseOption('Waiting for', 'Timer');
+    await waitFor(() => expect(calls(s, 'GET', /\/runs\?.*waitingFor=timer/)).toHaveLength(1));
+    expect(screen.queryByRole('alert')).toBeNull();
+  });
+});
+
 describe('runs', () => {
   it('shows what a waiting run waits for, a Debug badge, and filters by kind and by how long, in the URL', async () => {
     const since = new Date(Date.now() - 3 * 3_600_000).toISOString();
@@ -262,10 +291,14 @@ describe('runs', () => {
       runOf('w1', { status: 'waiting', waitingFor: { kind: 'task', nodeId: 'review', since, detail: 'Finance reviews the order: groups finance' } }),
       runOf('w2', { status: 'queued', debug: true, waitingFor: { kind: 'worker', since, detail: 'no worker picked it up' } }),
       runOf('done'),
+      // parked before the server knew why: no waitingFor
+      runOf('old', { status: 'waiting' }),
     ];
     const s = await open('/id-big-orders?tab=runs', { runs: all });
+    // the task's title and actors are the server's; the worker sentence is the Console's own
     expect(await screen.findByText('Finance reviews the order: groups finance')).toBeTruthy();
-    expect(screen.getByText('no worker picked it up')).toBeTruthy();
+    expect(screen.getByText('No worker has picked it up')).toBeTruthy();
+    expect(screen.queryByText('no worker picked it up')).toBeNull();
     expect(screen.getAllByText('for 3 h 0 m').length).toBeGreaterThan(0);
     expect(screen.getByText('Debug')).toBeTruthy();
     const { chooseOption } = await import('@qodalis/console-kit/testing');
