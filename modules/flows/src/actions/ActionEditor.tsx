@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import {
-  CreatableSelect, ErrorState, ExtensionLink, NoAccessState, PageHeader, ParameterListEditor, SchemaForm, Select, SkeletonText, useApi, useAsync, useConsole,
+  CreatableSelect, ErrorState, NoAccessState, PageHeader, ParameterListEditor, SchemaForm, Select, SkeletonText, useApi, useAsync, useConfirm, useConsole,
   validateAgainstSchema, type FormError, type JsonSchemaSubset,
 } from '@qodalis/console-kit';
 import { createAction, errorCode, errorMessage, getAction, updateAction, validateAction } from '../api';
@@ -25,6 +25,7 @@ function Editor({ detail, copyOf, can, go, onReload }: { detail: ActionDetail | 
   const { t } = useI18n();
   const api = useApi();
   const { notify } = useConsole();
+  const { confirm, dialog } = useConfirm();
   const code = detail?.origin === 'code';
   const readOnly = !can.edit || code;
 
@@ -68,6 +69,15 @@ function Editor({ detail, copyOf, can, go, onReload }: { detail: ActionDetail | 
     window.addEventListener('beforeunload', warn);
     return () => window.removeEventListener('beforeunload', warn);
   }, [dirty]);
+
+  // Leaving with unsaved edits asks first, as the builder does
+  const leave = async (to: string) => {
+    if (dirty && !readOnly) {
+      const ok = await confirm({ title: t('flows.builder.leave.title'), message: t('flows.builder.leave.message'), confirmLabel: t('flows.builder.leave.confirm'), cancelLabel: t('flows.builder.leave.stay'), tone: 'danger' });
+      if (!ok) return;
+    }
+    go(to);
+  };
 
   const save = async (expected?: number) => {
     setSaving(true);
@@ -137,8 +147,8 @@ function Editor({ detail, copyOf, can, go, onReload }: { detail: ActionDetail | 
         actions={
           <div className="flex flex-wrap items-center gap-2">
             {dirty && !readOnly && <span className="text-xs text-warning">{t('flows.actions.editor.unsaved')}</span>}
-            <ExtensionLink to="/actions" className={BUTTON}>{t('flows.actions.title')}</ExtensionLink>
-            {saved && can.edit && <button type="button" className={BUTTON} onClick={() => go(`/actions/new?from=${encodeURIComponent(saved.name)}`)}>{t('flows.actions.duplicate')}</button>}
+            <button type="button" className={BUTTON} onClick={() => void leave('/actions')}>{t('flows.actions.title')}</button>
+            {saved && can.edit && <button type="button" className={BUTTON} onClick={() => void leave(`/actions/new?from=${encodeURIComponent(saved.name)}`)}>{t('flows.actions.duplicate')}</button>}
             {!readOnly && <button type="button" className={PRIMARY_BUTTON} disabled={saveOff} onClick={() => void save()}>{saving ? t('flows.actions.editor.saving') : t('flows.actions.editor.save')}</button>}
           </div>
         }
@@ -229,6 +239,7 @@ function Editor({ detail, copyOf, can, go, onReload }: { detail: ActionDetail | 
           <TestPanel actionId={saved?.id ?? null} inputs={form.inputs} unsaved={dirty} canRun={can.run} />
         </Card>
       </div>
+      {dialog}
     </>
   );
 }
