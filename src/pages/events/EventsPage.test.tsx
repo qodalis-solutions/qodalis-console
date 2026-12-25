@@ -211,6 +211,20 @@ describe('History', () => {
   });
 });
 
+describe('Live across tabs', () => {
+  it('keeps what arrived while another tab was open, so a test event published from the Catalog is in Live', async () => {
+    serve();
+    localStorage.setItem('qcli_events_live_patterns', JSON.stringify(['store:*']));
+    await mount('/events');
+    await act(async () => { sockets()[0].open(); });
+    fireEvent.click(tab('Catalog'));
+    await screen.findByText('job:completed');
+    await sendEvent('store:order.created', { id: 7 });
+    fireEvent.click(tab('Live'));
+    expect((await screen.findAllByText('store:order.created')).length).toBeGreaterThan(0);
+  });
+});
+
 describe('Catalog', () => {
   it('is paged and searched on the server, grouped by plugin, with who may see each type in words', async () => {
     serve();
