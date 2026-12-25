@@ -338,7 +338,7 @@ function Editor({ flow, steps, can, go, onReload }: { flow: FlowDetail; steps: i
   };
 
   const startDebug = async () => {
-    if (dirty && !(await save())) return;
+    if (flow.origin !== 'code' && dirty && !(await save())) return;
     setStartingDebug(true);
   };
   const session = useDebugSession(debugRunId);
@@ -403,7 +403,7 @@ function Editor({ flow, steps, can, go, onReload }: { flow: FlowDetail; steps: i
           <button type="button" className={BUTTON} disabled={validating} onClick={() => void validate()}>{t('flows.builder.validate')}</button>
           <button type="button" className={BUTTON} disabled={saveOff} title={saveTitle} onClick={() => void save()}>{saving ? t('flows.builder.saving') : t('flows.builder.save')}</button>
           {can.run && can.edit && !readOnly && <button type="button" className={BUTTON} disabled={saving || codeBlocked || invalid.length > 0 || limitsBad} onClick={() => void startRunDraft()}>{t('flows.builder.runDraft')}</button>}
-          {can.run && can.edit && flow.origin !== 'code' && !debugging && <button type="button" className={BUTTON} disabled={saving || codeBlocked || invalid.length > 0 || limitsBad} onClick={() => void startDebug()}>{t('flows.builder.debug')}</button>}
+          {can.run && can.edit && !debugging && <button type="button" className={BUTTON} disabled={saving || codeBlocked || invalid.length > 0 || limitsBad} onClick={() => void startDebug()}>{t('flows.builder.debug')}</button>}
           {can.publish && <button type="button" className={PRIMARY_BUTTON} disabled={publishOff} title={publishTitle} onClick={() => void startPublish()}>{t('flows.builder.publish')}</button>}
         </div>
       </div>
@@ -414,7 +414,7 @@ function Editor({ flow, steps, can, go, onReload }: { flow: FlowDetail; steps: i
         </Notice>
       )}
       {debugging && <Notice>{t('flows.debug.readOnly')}</Notice>}
-      {debugging && debugRunId && <DebugBar flowId={flow.id} session={session} runId={debugRunId} breakpoints={breakpoints} mocks={mocks} nameOf={nameOf} onRestarted={setDebugRunId} onClose={closeDebug} />}
+      {debugging && debugRunId && <DebugBar flowId={flow.id} published={flow.origin === 'code'} session={session} runId={debugRunId} breakpoints={breakpoints} mocks={mocks} nameOf={nameOf} onRestarted={setDebugRunId} onClose={closeDebug} />}
       {flow.origin !== 'code' && !can.edit && <Notice>{t('flows.builder.readOnly')}</Notice>}
       {conflict && (
         <Notice tone="warning" action={<><button type="button" className={BUTTON} onClick={onReload}>{t('flows.builder.conflict.reload')}</button><button type="button" className={BUTTON} disabled={saving} onClick={() => void overwrite()}>{t('flows.builder.conflict.overwrite')}</button></>}>
@@ -518,10 +518,10 @@ function Editor({ flow, steps, can, go, onReload }: { flow: FlowDetail; steps: i
       )}
       {startingDebug && (
         <RunDialog
-          flow={{ id: flow.id, name: flow.name, publishedVersion: flow.publishedVersion, hasDraftChanges: true }}
+          flow={{ id: flow.id, name: flow.name, publishedVersion: flow.publishedVersion, hasDraftChanges: flow.origin !== 'code' }}
           canEdit
           definition={history.present.definition}
-          debug={{ breakpoints: [...breakpoints] }}
+          debug={{ breakpoints: [...breakpoints], published: flow.origin === 'code' }}
           onClose={() => setStartingDebug(false)}
           onStarted={runId => { setStartingDebug(false); setMocks({}); setDebugRunId(runId); }}
         />
