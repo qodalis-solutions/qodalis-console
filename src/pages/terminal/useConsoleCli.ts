@@ -61,6 +61,8 @@ export function terminalOptions(scheme: ConsoleTheme): CliOptions & { wasmUrl?: 
     terminalOptions: { fontFamily: TERMINAL_FONT, fontSize: 14, lineHeight: 1.25, minimumContrastRatio: 4.5 },
     // Shipped by scripts/copy-wasm.mjs; used by CLI versions that support wasmUrl
     wasmUrl: `${import.meta.env.BASE_URL}assets/wasm/qodalis_cli_wasm_bg.wasm`,
+    // The banner once per browser (the engine keeps the display in localStorage); `configure set system.welcomeMessage` still wins
+    welcome: { show: 'once' },
     ...(cli ? { branding: { name: cli.name } } : {}),
   };
 }

@@ -76,6 +76,11 @@ describe('TerminalPage theme', () => {
     expect(options?.minimumContrastRatio).toBe(4.5);
   });
 
+  it('shows the CLI\'s welcome banner once per browser, not on every open', () => {
+    render(<I18nProvider><TerminalPage /></I18nProvider>);
+    expect((seen.options as { welcome?: unknown }).welcome).toEqual({ show: 'once' });
+  });
+
   it('falls back to the CLI\'s light and dark terminal colors without tokens', () => {
     // The CLI's own palettes (no colors written here: the Console's sources use theme tokens only)
     expect(terminalTheme('light')).toEqual(resolvePanelTheme('light', false).terminal);
