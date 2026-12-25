@@ -110,8 +110,8 @@ export function responseErrorText(status: number, statusText: string, body: stri
   return message === text && text.startsWith('{') ? httpStatusText(status, statusText) : message;
 }
 
-/** The permissions a refusal names: `forbidden: missing permission a, b` (Node, Python), `permission denied: a` (.NET). */
-const MISSING_PERMISSION = /(?:missing permissions?|permission denied:)\s*([\w.*-]+:[\w.*-]+(?:\s*,\s*[\w.*-]+:[\w.*-]+)*)/i;
+/** The permissions a refusal names: `forbidden: missing permission a, b` (Node, Python), `missing permission: a` (Python's users and admin plugins), `permission denied: a` (.NET). */
+const MISSING_PERMISSION = /(?:missing permissions?:?|permission denied:)\s*([\w.*-]+:[\w.*-]+(?:\s*,\s*[\w.*-]+:[\w.*-]+)*)/i;
 
 /**
  * A refusal for lack of permission (HTTP 403), or null for any other failure: an error with `status` 403, or one whose

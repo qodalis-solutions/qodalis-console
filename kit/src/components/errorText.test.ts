@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { errorText, htmlErrorText, httpStatusText, isHtml, responseErrorText } from './errorText';
+import { accessDenied, errorText, htmlErrorText, httpStatusText, isHtml, responseErrorText } from './errorText';
 
 describe('errorText', () => {
   it("reads a server's JSON error body, never showing it raw", () => {
@@ -62,5 +62,14 @@ describe('errorText: HTML error pages are never shown raw', () => {
     expect(responseErrorText(404, '', '{"code":"x"}')).toBe('HTTP 404 Not Found');
     expect(responseErrorText(503, '', 'down for maintenance')).toBe('down for maintenance');
     expect(httpStatusText(418, '')).toBe('HTTP 418');
+  });
+
+  it('reads the permission of every server\'s refusal wording', () => {
+    expect(accessDenied(new Error('forbidden: missing permission config:read'))).toEqual({ permission: 'config:read' });
+    // Python's users and admin plugins put a colon after "permission"
+    expect(accessDenied('missing permission: config:read')).toEqual({ permission: 'config:read' });
+    expect(accessDenied('missing permission: a:b, c:d')).toEqual({ permission: 'a:b, c:d' });
+    expect(accessDenied('permission denied: config:read')).toEqual({ permission: 'config:read' });
+    expect(accessDenied('disk full')).toBeNull();
   });
 });
