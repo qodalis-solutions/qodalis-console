@@ -107,7 +107,7 @@ export default function VersionsTab({ flow, can, open }: { flow: FlowDetail; can
           </div>
           {version.error ? (
             <ErrorState title={t('flows.versions.loadFailed')} error={version.error} onRetry={version.refetch} />
-          ) : !version.data ? (
+          ) : !version.data || version.data.version !== selected ? (
             <SkeletonText lines={6} label={t('flows.loading')} />
           ) : (
             <>
