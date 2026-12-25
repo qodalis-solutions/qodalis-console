@@ -36,3 +36,9 @@ export async function getAttention(): Promise<ServerAttentionItem[] | null> {
   const response = await optional<{ items?: ServerAttentionItem[] }>('/api/v1/qcli/attention');
   return response && Array.isArray(response.items) ? response.items : null;
 }
+
+/** The server's version (`GET /version`); null on a server without the route. */
+export async function getServerVersion(): Promise<string | null> {
+  const response = await optional<{ version?: string }>('/api/v1/qcli/version');
+  return response && typeof response.version === 'string' ? response.version : null;
+}

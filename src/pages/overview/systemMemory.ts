@@ -31,3 +31,13 @@ export function systemMemoryNote(
   if (status.memoryLimited) return t(typeof used === 'number' ? 'overview.memoryContainer' : 'overview.memoryContainerLimit', params);
   return t(typeof used === 'number' ? 'overview.memoryMachine' : 'overview.memoryOfTotal', params);
 }
+
+/** `3d 4h`, `2h 5min` or `7min`. */
+export function formatUptime(seconds: number, t: Translate): string {
+  const days = Math.floor(seconds / 86400);
+  const hours = Math.floor((seconds % 86400) / 3600);
+  const minutes = Math.floor((seconds % 3600) / 60);
+  if (days > 0) return t('overview.uptimeDays', { days, hours });
+  if (hours > 0) return t('overview.uptimeHours', { hours, minutes });
+  return t('overview.uptimeMinutes', { minutes });
+}

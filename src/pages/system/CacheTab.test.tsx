@@ -1,13 +1,11 @@
 // @vitest-environment jsdom
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { act, cleanup, fireEvent, render, renderHook, screen, waitFor, within } from '@testing-library/react';
+import { act, cleanup, fireEvent, render, screen, waitFor, within } from '@testing-library/react';
 import { MemoryRouter, useLocation } from 'react-router';
-import CachePage from './CachePage';
+import CacheTab from './CacheTab';
 import { I18nProvider } from '../../i18n';
 import { setToken } from '../../api/client';
 import { json } from '../../test/fakes';
-import { useVisibleNavItems } from '../../hooks/useVisibleNavItems';
-import { resetCacheSupport } from '../../hooks/useCacheSupport';
 
 let permissions = ['*'];
 vi.mock('../../context/ExtensionsContext', async importOriginal => {
@@ -26,13 +24,15 @@ const LOCAL = { name: 'users (local)', entries: 2, bytes: 1024, hits: 5, misses:
 const STATS = { backend: 'memory', shared: false, lists: true, entries: 4, bytes: 2560, maxEntries: 1000, defaultTtl: 300, namespaces: NAMESPACES };
 const KEYS = Array.from({ length: 25 }, (_, i) => ({ key: `flows:k${i}`, bytes: 100, expiresAt: null, tags: i === 0 ? ['t1'] : [] }));
 
-function serve(options: { stats?: Response; lists?: boolean; deleted?: number } = {}) {
+function serve(options: { stats?: Response; lists?: boolean; deleted?: number; handler?: (path: string, q: URLSearchParams) => Response | undefined } = {}) {
   calls = [];
   vi.stubGlobal('fetch', vi.fn(async (input: RequestInfo | URL, init?: RequestInit) => {
     const url = String(input);
     const path = url.split('?')[0];
     const q = new URLSearchParams(url.split('?')[1] ?? '');
     calls.push({ method: init?.method ?? 'GET', url, body: init?.body ? JSON.parse(String(init.body)) : undefined });
+    const custom = options.handler?.(path, q);
+    if (custom) return custom;
     if (path === '/api/v1/qcli/cache/stats') return options.stats ?? json({ ...STATS, lists: options.lists !== false });
     if (path === '/api/v1/qcli/cache/keys') {
       const text = q.get('q') ?? '';
@@ -50,8 +50,8 @@ function Where() {
   const l = useLocation();
   return <output data-testid="where">{l.pathname + l.search}</output>;
 }
-async function mount(path = '/cache') {
-  render(<I18nProvider><MemoryRouter initialEntries={[path]}><CachePage /><Where /></MemoryRouter></I18nProvider>);
+async function mount(path = '/system/cache') {
+  render(<I18nProvider><MemoryRouter initialEntries={[path]}><CacheTab /><Where /></MemoryRouter></I18nProvider>);
   await act(async () => {});
 }
 const where = () => screen.getByTestId('where').textContent;
@@ -62,14 +62,13 @@ beforeEach(() => {
   localStorage.clear();
   localStorage.setItem('qcli_admin_locale', 'en');
   setToken('good-token');
-  resetCacheSupport();
 });
 afterEach(() => {
   cleanup();
   vi.unstubAllGlobals();
 });
 
-describe('Cache page', () => {
+describe('Cache tab (a server without stores)', () => {
   it('shows the backend, the tiles and the namespaces with their hit rates', async () => {
     serve();
     await mount();
@@ -172,7 +171,7 @@ describe('Cache page', () => {
   it('says when the backend cannot list its keys', async () => {
     serve({ lists: false });
     await mount();
-    expect(await screen.findByText('This backend cannot list its keys.')).toBeTruthy();
+    expect(await screen.findByText(/This backend cannot list its keys\./)).toBeTruthy();
     expect(calls.some(c => c.url.includes('/cache/keys'))).toBe(false);
   });
 
@@ -186,28 +185,136 @@ describe('Cache page', () => {
   });
 });
 
-describe('the Cache entry in the menu', () => {
-  const items = async () => {
-    const { result } = renderHook(() => useVisibleNavItems(), { wrapper: ({ children }) => <I18nProvider><MemoryRouter>{children}</MemoryRouter></I18nProvider> });
-    await act(async () => {});
-    await act(async () => {});
-    return result.current.map(i => i.path);
-  };
 
-  it('is there on a server that has /cache/stats and the user may read it', async () => {
-    serve();
-    expect(await items()).toContain('/cache');
+const info = (id: string, kind: string, extra: Record<string, unknown> = {}) => ({ id, kind, shared: kind === 'redis', lists: true, entries: 4, bytes: 2560, maxEntries: 1000, maxBytes: 1048576, hits: 30, misses: 10, evictions: 1, ...extra });
+const STORES = [info('main', 'redis'), info('memory', 'memory'), info('local', 'memory', { lists: false, entries: 2 })];
+const storeCalls = () => calls.filter(c => /\/cache\//.test(c.url));
+
+/** A server with the store switch: stats, keys, entry and clear answer per `store`. */
+function serveStores() {
+  serve({
+    handler: (path, q) => {
+      const store = q.get('store');
+      if (path === '/api/v1/qcli/cache/stats') {
+        if (store && !['main', 'memory', 'local'].includes(store)) return json({ error: 'unknown_store' }, 400);
+        const id = store ?? 'main';
+        const own = STORES.find(x => x.id === id)!;
+        return json({ backend: own.kind, shared: own.shared, lists: own.lists, entries: own.entries, bytes: own.bytes, defaultTtl: 300, namespaces: id === 'local' ? [{ ...NAMESPACES[0], name: 'users' }] : NAMESPACES, store: id, stores: STORES });
+      }
+      if (path === '/api/v1/qcli/cache/entry' && q.get('key') === 'users:1') return json({ key: 'users:1', private: true, size: 536, bytes: 536, expiresAt: null, value: '' });
+      return undefined;
+    },
+  });
+}
+
+describe('Cache tab (the store switch)', () => {
+  it('lists the stores with their kind, shows the limits and sends the store on every request', async () => {
+    serveStores();
+    await mount();
+    expect(await screen.findByRole('button', { name: /Main \(redis\)/ })).toBeTruthy();
+    expect(screen.getByRole('button', { name: /This copy’s memory \(memory\)/ })).toBeTruthy();
+    expect(screen.getByRole('button', { name: /Local \(this process\) \(memory\)/ })).toBeTruthy();
+    expect(screen.getByText(/Limits: 1,000 entries/)).toBeTruthy();
+    expect(await screen.findByRole('button', { name: 'Open the entry flows:k0' })).toBeTruthy();
+    expect(storeCalls().every(c => c.method === 'POST' || c.url.includes('store=main'))).toBe(true);
   });
 
-  it('is left out on a server without /cache/stats (404)', async () => {
-    serve({ stats: json({ error: 'not found' }, 404) });
-    expect(await items()).not.toContain('/cache');
+  it('keeps the chosen store in the URL, resets the key filters and asks for that store', async () => {
+    serveStores();
+    await mount('/system/cache?kq=k2&ns=flows');
+    fireEvent.click(await screen.findByRole('button', { name: /This copy’s memory/ }));
+    await waitFor(() => expect(where()).toBe('/system/cache?store=memory'));
+    await waitFor(() => expect(calls.some(c => /stats\?store=memory/.test(c.url))).toBe(true));
+    await waitFor(() => expect(calls.some(c => /keys\?.*store=memory/.test(c.url))).toBe(true));
+    fireEvent.click(screen.getByRole('button', { name: /Main/ }));
+    await waitFor(() => expect(where()).toBe('/system/cache'));
   });
 
-  it('is left out, and not asked for, without cache:read', async () => {
-    permissions = ['logs:read'];
+  it('opens an entry and clears by namespace, tag and everything in the chosen store', async () => {
+    serveStores();
+    await mount('/system/cache?store=memory');
+    fireEvent.click(await screen.findByRole('button', { name: 'Open the entry flows:k2' }));
+    const dialog = await screen.findByRole('dialog');
+    expect(await within(dialog).findByText('{"a":1}')).toBeTruthy();
+    expect(calls.some(c => /entry\?.*store=memory/.test(c.url))).toBe(true);
+    fireEvent.click(within(dialog).getByRole('button', { name: 'Delete' }));
+    fireEvent.click(within(await screen.findByRole('dialog', { name: 'Delete this entry?' })).getByRole('button', { name: 'Delete' }));
+    await waitFor(() => expect(clearCalls()).toHaveLength(1));
+    expect(clearCalls()[0].body).toEqual({ key: 'flows:k2', store: 'memory' });
+    fireEvent.click(screen.getByRole('button', { name: 'Clear: flows' }));
+    fireEvent.click(within(await screen.findByRole('dialog')).getByRole('button', { name: 'Clear' }));
+    await waitFor(() => expect(clearCalls()).toHaveLength(2));
+    expect(clearCalls()[1].body).toEqual({ namespace: 'flows', store: 'memory' });
+    fireEvent.click(screen.getByRole('button', { name: 'Clear by tag' }));
+    fireEvent.change(await screen.findByLabelText('Tag'), { target: { value: 'x' } });
+    fireEvent.click(within(screen.getByRole('dialog')).getByRole('button', { name: 'Clear' }));
+    fireEvent.click(within(await screen.findByRole('dialog', { name: 'Clear entries with a tag?' })).getByRole('button', { name: 'Clear' }));
+    await waitFor(() => expect(clearCalls()).toHaveLength(3));
+    expect(clearCalls()[2].body).toEqual({ tag: 'x', store: 'memory' });
+    fireEvent.click(screen.getByRole('button', { name: 'Clear everything' }));
+    fireEvent.click(within(await screen.findByRole('dialog')).getByRole('button', { name: 'Clear everything' }));
+    await waitFor(() => expect(clearCalls()).toHaveLength(4));
+    expect(clearCalls()[3].body).toEqual({ all: true, store: 'memory' });
+  });
+
+  it('says "this copy only" when clearing a memory or local store, and not for the main one', async () => {
+    serveStores();
+    await mount('/system/cache?store=memory');
+    fireEvent.click(await screen.findByRole('button', { name: 'Clear everything' }));
+    expect(within(await screen.findByRole('dialog')).getByText(/This clears this copy only\./)).toBeTruthy();
+    fireEvent.click(within(screen.getByRole('dialog')).getByRole('button', { name: 'Cancel' }));
+    cleanup();
+    serveStores();
+    await mount('/system/cache');
+    fireEvent.click(await screen.findByRole('button', { name: 'Clear everything' }));
+    expect(within(await screen.findByRole('dialog')).queryByText(/this copy only/)).toBeNull();
+  });
+
+  it('shows a private entry as private, with its size and no value', async () => {
+    serveStores();
+    await mount();
+    fireEvent.click(await screen.findByRole('button', { name: 'Open the entry flows:k0' }));
+    cleanup();
+    serve({ handler: (path, q) => (path === '/api/v1/qcli/cache/entry' ? json({ key: q.get('key'), private: true, size: 536, bytes: 536, expiresAt: null, value: '' }) : undefined) });
+    await mount();
+    fireEvent.click(await screen.findByRole('button', { name: 'Open the entry flows:k1' }));
+    const dialog = await screen.findByRole('dialog');
+    expect(await within(dialog).findByText('Private: the value is not shown')).toBeTruthy();
+    expect(within(dialog).getByText('536 B')).toBeTruthy();
+    expect(within(dialog).queryByText('Value')).toBeNull();
+  });
+
+  it('a store that cannot list offers stats and clear only, with a note', async () => {
+    serveStores();
+    await mount('/system/cache?store=local');
+    expect(await screen.findByText(/This backend cannot list its keys\. Only statistics and Clear are available\./)).toBeTruthy();
+    expect(calls.some(c => c.url.includes('/cache/keys'))).toBe(false);
+    expect(screen.getByRole('button', { name: 'Clear: users' })).toBeTruthy();
+  });
+
+  it('names the namespace literally when the server has stores (no suffix handling)', async () => {
+    serveStores();
+    await mount('/system/cache?store=local');
+    fireEvent.click(await screen.findByRole('button', { name: 'Clear: users' }));
+    fireEvent.click(within(await screen.findByRole('dialog')).getByRole('button', { name: 'Clear' }));
+    await waitFor(() => expect(clearCalls()).toHaveLength(1));
+    expect(clearCalls()[0].body).toEqual({ namespace: 'users', store: 'local' });
+  });
+
+  it('goes back to the main store when the URL names one the server does not have', async () => {
+    serveStores();
+    await mount('/system/cache?store=nope');
+    await waitFor(() => expect(where()).toBe('/system/cache'));
+    expect(await screen.findByRole('button', { name: /Main/ })).toBeTruthy();
+  });
+
+  it('a server without stores sends no store with a clear', async () => {
     serve();
-    expect(await items()).not.toContain('/cache');
-    expect(calls.some(c => c.url.includes('/cache/stats'))).toBe(false);
+    await mount();
+    await screen.findByText('memory');
+    fireEvent.click(screen.getByRole('button', { name: 'Clear: flows' }));
+    fireEvent.click(within(await screen.findByRole('dialog')).getByRole('button', { name: 'Clear' }));
+    await waitFor(() => expect(clearCalls()).toHaveLength(1));
+    expect(clearCalls()[0].body).toEqual({ namespace: 'flows' });
   });
 });

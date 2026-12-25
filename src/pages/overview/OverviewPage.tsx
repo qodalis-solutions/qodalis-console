@@ -17,7 +17,7 @@ import type { CapabilitiesResponse } from '../../types';
 import { getLogs } from '../../api/logs';
 import { entryLogsPath } from '../logs/logFilters';
 import { useStatusHistory } from './useStatusHistory';
-import { systemMemoryNote } from './systemMemory';
+import { formatUptime, systemMemoryNote } from './systemMemory';
 import { eventText } from '../events/eventSummary';
 import { extensionPath, extensionTitle } from '../../components/navItems';
 import { useVisibleNavItems } from '../../hooks/useVisibleNavItems';
@@ -40,14 +40,6 @@ import { ErrorState, LineChart, Skeleton, SkeletonGroup, SkeletonList, SkeletonS
 
 type Translate = (key: MessageKey, params?: MessageParams) => string;
 
-function formatUptime(seconds: number, t: Translate): string {
-  const days = Math.floor(seconds / 86400);
-  const hours = Math.floor((seconds % 86400) / 3600);
-  const minutes = Math.floor((seconds % 3600) / 60);
-  if (days > 0) return t('overview.uptimeDays', { days, hours });
-  if (hours > 0) return t('overview.uptimeHours', { hours, minutes });
-  return t('overview.uptimeMinutes', { minutes });
-}
 
 function formatTimestamp(time: Date): string {
   return time.toISOString().replace('T', ' ').slice(0, 19);

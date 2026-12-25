@@ -12,11 +12,11 @@ export function resetCacheSupport() {
 }
 
 /**
- * Whether this server has the cache API, asked once per session when `wanted` (the user holds `cache:read`): the Cache
- * page is left out of the menu on a server that answers 404 (an older one). Not known yet counts as no, so the entry
- * appears when it is certain instead of showing and vanishing.
+ * Whether this server has the cache API, asked once per session when `wanted` (the user holds `cache:read`): the System
+ * page leaves its Cache tab out on a server that answers 404 (an older one). `undefined` until it is known, so a deep link
+ * to the tab waits for the answer instead of being sent elsewhere; not wanted is `false`.
  */
-export function useCacheSupport(wanted: boolean): boolean {
+export function useCacheAvailability(wanted: boolean): boolean | undefined {
   const key = getToken() ?? '';
   const [, setTick] = useState(0);
   useEffect(() => {
@@ -30,5 +30,6 @@ export function useCacheSupport(wanted: boolean): boolean {
     void promise.then(() => { if (live) setTick(n => n + 1); });
     return () => { live = false; };
   }, [wanted, key]);
-  return wanted && known.get(key) === true;
+  if (!wanted) return false;
+  return known.get(key);
 }
