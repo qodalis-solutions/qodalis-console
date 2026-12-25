@@ -183,7 +183,7 @@ export default function TaskPage({ id, can }: { id: string; can: Abilities }) {
       ) : !task ? (
         <div className="p-4 sm:p-6"><SkeletonText lines={6} label={t('flows.loading')} /></div>
       ) : (
-        <Detail key={`${task.id}:${task.status}:${personName(task.claimedBy) ?? ''}`} task={task} can={can} onChanged={load.refresh} />
+        <Detail key={`${task.id}:${task.status}`} task={task} can={can} onChanged={load.refresh} />
       )}
     </>
   );
