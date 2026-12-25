@@ -20,6 +20,8 @@ export interface CanvasProps {
   selectedId: string | null;
   issues: Map<string, BuilderIssue[]>;
   readOnly: boolean;
+  /** `all`: always fit the whole graph (a run's picture); default: fit to the width when the graph is too tall to stay readable. */
+  fit?: 'all' | 'readable';
   /** Centre on a node (a new `tick` centres again). */
   focus?: { id: string; tick: number } | null;
   texts: CardData['texts'] & { label: string; minimap?: string };
@@ -137,10 +139,10 @@ function Inner(props: CanvasProps) {
     if (!width || !height || !bounds.width || !bounds.height) { void rf.fitView({ padding: { top: '24px', right: '24px', bottom: '24px', left: '56px' }, maxZoom: 1 }); return; }
     const byWidth = Math.min(1, (width - 80) / bounds.width);
     const both = Math.min(byWidth, (height - 48) / bounds.height);
-    if (both >= 0.6) { void rf.fitView({ padding: { top: '24px', right: '24px', bottom: '24px', left: '56px' }, maxZoom: 1 }); return; }
+    if (props.fit === 'all' || both >= 0.6) { void rf.fitView({ padding: { top: '24px', right: '24px', bottom: '24px', left: '56px' }, maxZoom: 1 }); return; }
     const zoom = Math.max(byWidth, 0.3);
     void rf.setViewport({ x: 56 - bounds.x * zoom + Math.max(0, (width - 80 - bounds.width * zoom) / 2), y: 24 - bounds.y * zoom, zoom });
-  }, [rf, store]);
+  }, [rf, store, props.fit]);
   const [map, setMap] = useState(false);
   // React Flow keeps positions while a node is dragged; the definition gets the final one on drop
   const [nodes, setNodes] = useState<Node[]>(() => toNodes(props));

@@ -42,6 +42,7 @@ export default function FlowGraph({ definition, selectedId = null, focus, nodeSt
         selectedId={selectedId}
         issues={NO_ISSUES}
         readOnly
+        fit="all"
         focus={focus}
         texts={texts}
         nodeStatus={nodeStatus}

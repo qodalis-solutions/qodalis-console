@@ -271,7 +271,7 @@ export default function RunDetail({ id, can, onClose, showFlowLink }: { id: stri
           {data.error && <ErrorBlock error={data.error} />}
           {data.status === 'waiting' && <WaitingTasks runId={id} can={can} />}
 
-          <FlowGraph definition={data.definition} nodeStatus={status} takenEdges={taken} selectedId={selected} focus={focus} onNodeClick={fromGraph} className="h-[22rem] sm:h-[30rem]" />
+          <FlowGraph definition={data.definition} nodeStatus={status} takenEdges={taken} selectedId={selected} focus={focus} onNodeClick={fromGraph} className="h-[26rem] sm:h-[42rem]" />
 
           <section aria-label={t('flows.runDetail.steps')} className="space-y-2">
             <h4 className="text-sm font-medium text-heading">{t('flows.runDetail.steps')}</h4>
