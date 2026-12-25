@@ -223,6 +223,7 @@ export default function RunDetail({ id, can, onClose, showFlowLink }: { id: stri
     } catch (err) {
       const code = errorCode(err);
       if (code === 'not_cancellable' || code === 'not_retryable') notify(t(`flows.runDetail.error.${code}`), 'error');
+      else if (code === 'not_runner') notify(t('flows.error.not_runner'), 'error');
       else notify(errorMessage(err), 'error');
       refresh();
     } finally {

@@ -437,6 +437,8 @@ const ja = {
   'actions.permissionsHint': 'このアクションが使える権限です。アクション内では、それを使うフローやジョブも持っている権限だけが有効です。権限のないアクションは、権限が必要なことを何も実行できません。保存にはあなたもこれらを持っている必要があります。',
   'actions.col.permissions': '権限',
   'actions.editor.escalation': 'このアクションが挙げる権限をすべては持っていません: {detail}',
+  'run.error.escalation': 'このフローが付与する権限をすべては持っていないため、実行できません: {detail}',
+  'error.not_runner': 'あなたはこのフローを開始できる人に含まれていません。',
 };
 
 export default ja;

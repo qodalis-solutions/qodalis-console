@@ -444,6 +444,8 @@ const fr = {
   'actions.permissionsHint': 'Ce que cette action peut utiliser. Dans l’action, une permission ne compte que si le flux ou la tâche qui l’utilise la détient aussi ; une action sans permission ne peut rien exécuter qui en exige. Pour enregistrer, vous devez les détenir.',
   'actions.col.permissions': 'Permissions',
   'actions.editor.escalation': 'Vous ne détenez pas toutes les permissions listées par cette action : {detail}',
+  'run.error.escalation': 'Vous ne détenez pas toutes les permissions accordées par ce flux, vous ne pouvez donc pas l’exécuter : {detail}',
+  'error.not_runner': 'Vous ne faites pas partie des personnes autorisées à démarrer ce flux.',
 };
 
 export default fr;

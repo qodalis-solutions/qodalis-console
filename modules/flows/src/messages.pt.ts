@@ -444,6 +444,8 @@ const pt = {
   'actions.permissionsHint': 'O que esta ação pode usar. Dentro dela uma permissão só conta se o fluxo ou a tarefa que a usa também a tiver; uma ação sem permissões não executa nada que as exija. Para guardar, tem de as ter.',
   'actions.col.permissions': 'Permissões',
   'actions.editor.escalation': 'Não tem todas as permissões que esta ação lista: {detail}',
+  'run.error.escalation': 'Não tem todas as permissões que este fluxo concede, por isso não o pode executar: {detail}',
+  'error.not_runner': 'Não está entre as pessoas que podem iniciar este fluxo.',
 };
 
 export default pt;

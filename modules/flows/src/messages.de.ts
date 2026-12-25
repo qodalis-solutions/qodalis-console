@@ -444,6 +444,8 @@ const de = {
   'actions.permissionsHint': 'Was diese Aktion nutzen darf. In ihr zählt eine Berechtigung nur, wenn auch der Ablauf oder Job, der die Aktion nutzt, sie besitzt; eine Aktion ohne Berechtigungen kann nichts ausführen, was eine braucht. Zum Speichern müssen Sie sie besitzen.',
   'actions.col.permissions': 'Berechtigungen',
   'actions.editor.escalation': 'Sie besitzen nicht alle Berechtigungen, die diese Aktion auflistet: {detail}',
+  'run.error.escalation': 'Sie besitzen nicht alle Berechtigungen, die dieser Ablauf gewährt, und können ihn daher nicht ausführen: {detail}',
+  'error.not_runner': 'Sie gehören nicht zu den Personen, die diesen Ablauf starten dürfen.',
 };
 
 export default de;

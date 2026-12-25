@@ -437,6 +437,8 @@ const zh = {
   'actions.permissionsHint': '此操作可使用的权限。在操作内部，只有使用它的流程或作业也持有的权限才有效；没有权限的操作无法运行任何需要权限的内容。保存时您也必须持有这些权限。',
   'actions.col.permissions': '权限',
   'actions.editor.escalation': '您并未持有此操作列出的全部权限：{detail}',
+  'run.error.escalation': '您并未持有此流程授予的全部权限，因此无法运行：{detail}',
+  'error.not_runner': '您不在可以启动此流程的人员之列。',
 };
 
 export default zh;
