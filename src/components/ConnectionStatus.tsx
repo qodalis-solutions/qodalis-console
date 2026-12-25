@@ -9,6 +9,7 @@ export default function ConnectionStatus() {
     connected: 'bg-success',
     disconnected: 'bg-error',
     reconnecting: 'bg-warning',
+    connecting: 'bg-subtle',
   };
 
   return (
