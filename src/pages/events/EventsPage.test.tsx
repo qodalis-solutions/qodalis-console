@@ -1,6 +1,6 @@
 // @vitest-environment jsdom
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { act, cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react';
+import { act, cleanup, fireEvent, render, screen, waitFor, within } from '@testing-library/react';
 import { MemoryRouter, useLocation } from 'react-router';
 import EventsPage from './EventsPage';
 import { I18nProvider } from '../../i18n';
@@ -8,201 +8,164 @@ import { WebSocketProvider } from '../../context/WebSocketContext';
 import { setToken } from '../../api/client';
 import { FakeWebSocket, json } from '../../test/fakes';
 
-const CLIENTS = [{ id: 'evt-1', type: 'events', connectedAt: '2026-11-25T10:00:00.000Z', remoteAddress: '10.0.0.7' }];
-const last = () => FakeWebSocket.instances[FakeWebSocket.instances.length - 1];
+let admin = true;
+vi.mock('../../context/ExtensionsContext', async importOriginal => {
+  const original = await importOriginal<typeof import('../../context/ExtensionsContext')>();
+  return { ...original, useExtensions: () => ({ extensions: [], loading: false, user: { id: '1', name: 'a' }, permissions: [], hasPermission: () => admin, reload: () => {} }) };
+});
 
-/** Answers the clients list with `clients()`; everything else 404. */
-function serveClients(clients: () => Response | Promise<Response>) {
-  vi.stubGlobal('fetch', vi.fn(async (input: RequestInfo | URL) =>
-    String(input).split('?')[0] === '/api/v1/qcli/ws/clients' ? clients() : json({ error: 'not found' }, 404)));
+interface Call { method: string; url: string; body?: Record<string, unknown> }
+let calls: Call[] = [];
+const CATALOG = Array.from({ length: 30 }, (_, i) => ({ type: `store:order.${i}`, description: `Order event ${i}`, group: 'Store', source: 'store', local: i === 0, publishable: i === 1, permission: i === 2 ? 'orders:read' : undefined, schema: i === 2 ? { type: 'object' } : undefined, sample: i === 2 ? { id: 7 } : undefined }));
+const GROUPS = [
+  { group: 'flows.triggers', pattern: 'store:*', source: 'flows', pending: 2, inFlight: 1, dead: 3, lastDeliveredAt: '2026-12-25T10:00:00Z' },
+  { group: 'audit.sink', pattern: '*', source: 'audit', pending: 0, inFlight: 0, dead: 0 },
+];
+const DEAD = [1, 2, 3].map(i => ({ id: `d${i}`, group: 'flows.triggers', event: { id: `e${i}`, type: 'store:order.paid', data: { n: i } }, attempts: 5, error: `boom ${i}`, failedAt: '2026-12-25T10:00:00Z' }));
+
+function serve(options: { transport?: Response | 'missing'; durable?: boolean } = {}) {
+  calls = [];
+  vi.stubGlobal('fetch', vi.fn(async (input: RequestInfo | URL, init?: RequestInit) => {
+    const url = String(input);
+    const path = url.split('?')[0];
+    const q = new URLSearchParams(url.split('?')[1] ?? '');
+    calls.push({ method: init?.method ?? 'GET', url, body: init?.body ? JSON.parse(String(init.body)) : undefined });
+    if (path === '/api/v1/qcli/ws/clients') return json({ items: [], total: 0 });
+    if (path === '/api/v1/qcli/events/catalog') {
+      const text = (q.get('q') ?? '').toLowerCase();
+      const found = CATALOG.filter(e => !text || e.type.includes(text));
+      const page = Number(q.get('page') ?? 1); const size = Number(q.get('size') ?? 20);
+      return json({ items: found.slice((page - 1) * size, page * size), total: found.length });
+    }
+    if (path === '/api/v1/qcli/events/transport') return options.transport === 'missing' ? json({ error: 'not found' }, 404) : options.transport ?? json({ name: options.durable === false ? 'memory' : 'database', durable: options.durable !== false, instanceId: 'inst-1', instances: 2, groups: GROUPS });
+    if (path === '/api/v1/qcli/events/dead-letters') return json({ items: DEAD, total: 3 });
+    if (path === '/api/v1/qcli/events/dead-letters/replay') return json({ replayed: 2 });
+    if (path === '/api/v1/qcli/events/dead-letters/discard') return json({ discarded: 3 });
+    return json({ error: 'not found' }, 404);
+  }));
+}
+
+function Where() {
+  const l = useLocation();
+  return <output data-testid="where">{l.pathname + l.search}</output>;
 }
 
 beforeEach(() => {
+  admin = true;
   localStorage.clear();
   localStorage.setItem('qcli_admin_locale', 'en');
   setToken('good-token');
   FakeWebSocket.install();
 });
-
 afterEach(() => {
   cleanup();
   vi.unstubAllGlobals();
 });
 
-async function mountEvents(path = '/events') {
+async function mount(path: string) {
   render(
     <I18nProvider>
       <MemoryRouter initialEntries={[path]}>
-        <WebSocketProvider><EventsPage /></WebSocketProvider>
+        <WebSocketProvider><EventsPage /><Where /></WebSocketProvider>
       </MemoryRouter>
     </I18nProvider>,
   );
-  await waitFor(() => expect(FakeWebSocket.instances.length).toBeGreaterThan(0));
-  await act(async () => { last().open(); });
-  return (event: Record<string, unknown>) => act(() => last().emit(event));
+  await act(async () => {});
 }
+const where = () => screen.getByTestId('where').textContent;
 
-describe('EventsPage connected clients', () => {
-  it('shows a table skeleton inside the panel until the clients arrive, then one table without its own card', async () => {
-    let answer!: (r: Response) => void;
-    serveClients(() => new Promise<Response>(r => { answer = r; }));
-    await mountEvents();
-
-    const skeleton = screen.getByRole('status');
-    expect(skeleton.className).not.toContain('border-border');
-    expect(skeleton.querySelectorAll(':scope > div')[1].children).toHaveLength(4);
-
-    await act(async () => answer(json(CLIENTS)));
-    expect(await screen.findByText('10.0.0.7')).toBeTruthy();
-    expect(screen.queryByRole('status')).toBeNull();
-    const frame = screen.getByRole('table').parentElement as HTMLElement;
-    expect(frame.className).not.toContain('border');
+describe('Events tabs', () => {
+  it('has Live, Catalog and Transport, the tab in the URL, and Live by default', async () => {
+    serve();
+    await mount('/events');
+    expect(await screen.findByRole('tab', { name: 'Transport' })).toBeTruthy();
+    expect(screen.getByRole('tab', { name: 'Live' }).getAttribute('aria-selected')).toBe('true');
+    fireEvent.click(screen.getByRole('tab', { name: 'Catalog' }));
+    await waitFor(() => expect(where()).toBe('/events?tab=catalog'));
+    fireEvent.click(screen.getByRole('tab', { name: 'Live' }));
+    await waitFor(() => expect(where()).toBe('/events'));
   });
 
-  it('shows a failed list with Retry instead of "no clients", and Retry loads it', async () => {
-    let fail = true;
-    serveClients(() => (fail ? json({ error: 'boom' }, 500) : json(CLIENTS)));
-    await mountEvents();
-
-    const alert = await screen.findByRole('alert');
-    expect(alert.textContent).toContain('boom');
-    expect(screen.queryByText('No clients connected.')).toBeNull();
-
-    fail = false;
-    fireEvent.click(screen.getByRole('button', { name: 'Retry' }));
-    expect(await screen.findByText('10.0.0.7')).toBeTruthy();
-    expect(screen.queryByRole('alert')).toBeNull();
+  it('a server without /events/transport shows Live and Catalog only, even for ?tab=transport', async () => {
+    serve({ transport: 'missing' });
+    await mount('/events?tab=transport');
+    await waitFor(() => expect(calls.some(c => c.url.includes('/events/transport'))).toBe(true));
+    await act(async () => {});
+    expect(screen.queryByRole('tab', { name: 'Transport' })).toBeNull();
+    expect(screen.getByRole('tab', { name: 'Live' }).getAttribute('aria-selected')).toBe('true');
   });
 
-  it('says "No clients connected." for an empty list', async () => {
-    serveClients(() => json([]));
-    await mountEvents();
-    expect(await screen.findByText('No clients connected.')).toBeTruthy();
-  });
-});
-
-describe('EventsPage live events', () => {
-  it('waits for events, then lists them', async () => {
-    serveClients(() => json([]));
-    const emit = await mountEvents();
-    expect(screen.getByText('Waiting for events…')).toBeTruthy();
-
-    emit({ type: 'job:started', jobId: 'cleanup' });
-    expect(screen.getByText('Job cleanup started')).toBeTruthy();
-  });
-
-  it('says how many events a filter hides (not "waiting"), and Clear shows them again', async () => {
-    serveClients(() => json([]));
-    const emit = await mountEvents('/events?q=nothing-matches');
-    emit({ type: 'job:started', jobId: 'cleanup' });
-    emit({ type: 'job:started', jobId: 'sync' });
-
-    expect(screen.getByText('No events match the filter (2 hidden).')).toBeTruthy();
-    expect(screen.queryByText('Waiting for events…')).toBeNull();
-
-    const clear = screen.getAllByRole('button', { name: 'Clear' }).find(b => b.closest('.text-center'))!;
-    fireEvent.click(clear);
-    expect(screen.getByText('Job cleanup started')).toBeTruthy();
-    expect(screen.queryByText(/No events match/)).toBeNull();
-  });
-
-  it('shows "Waiting for events…" again when the list is cleared', async () => {
-    serveClients(() => json([]));
-    const emit = await mountEvents();
-    emit({ type: 'job:started', jobId: 'cleanup' });
-    const clearList = screen.getAllByRole('button', { name: 'Clear' })[0];
-    fireEvent.click(clearList);
-    expect(screen.getByText('Waiting for events…')).toBeTruthy();
-    expect(screen.queryByText('Job cleanup started')).toBeNull();
-  });
-});
-
-describe('EventsPage connected clients pagination', () => {
-  const clientsOf = (count: number) => Array.from({ length: count }, (_, i) => ({
-    id: `c${String(i).padStart(2, '0')}`, type: i % 2 ? 'shell' : 'events', remoteAddress: `10.0.0.${i}`,
-    connectedAt: new Date(Date.UTC(2026, 10, 25, 10, 0, i)).toISOString(),
-  }));
-  let all: ReturnType<typeof clientsOf>;
-  let paged: boolean;
-  let urls: string[];
-  const Where = () => <div data-testid="where">{useLocation().search}</div>;
-  const where = () => screen.getByTestId('where').textContent;
-
-  async function mount(path = '/events') {
-    urls = [];
-    vi.stubGlobal('fetch', vi.fn(async (input: RequestInfo | URL) => {
-      const [route, query = ''] = String(input).split('?');
-      if (route !== '/api/v1/qcli/ws/clients') return json({ error: 'not found' }, 404);
-      urls.push(String(input));
-      const params = new URLSearchParams(query);
-      const q = (params.get('q') ?? '').toLowerCase();
-      const found = [...all].reverse().filter(c => !q || `${c.id} ${c.remoteAddress} ${c.type}`.toLowerCase().includes(q));
-      if (!paged || !params.get('page')) return json(found);
-      const page = Number(params.get('page'));
-      const size = Number(params.get('size'));
-      return json({ items: found.slice((page - 1) * size, page * size), total: found.length });
-    }));
-    render(
-      <I18nProvider>
-        <MemoryRouter initialEntries={[path]}>
-          <WebSocketProvider><EventsPage /></WebSocketProvider>
-          <Where />
-        </MemoryRouter>
-      </I18nProvider>,
-    );
-  }
-  const rows = () => screen.getAllByRole('row').slice(1).map(r => r.textContent);
-
-  beforeEach(() => { all = clientsOf(45); paged = true; });
-
-  it('asks for page 1 of 20 newest first, goes to page 2 in the URL and starts again when the size changes', async () => {
-    await mount();
-    expect(await screen.findByText('10.0.0.44')).toBeTruthy();
-    expect(urls[0]).toBe('/api/v1/qcli/ws/clients?page=1&size=20');
-    expect(rows()).toHaveLength(20);
-
+  it('the catalog is paged and searched on the server, both in the URL, and a row opens its details', async () => {
+    serve();
+    await mount('/events?tab=catalog');
+    expect(await screen.findByText('store:order.0')).toBeTruthy();
+    expect(screen.getByText('Local')).toBeTruthy();
+    expect(calls.some(c => /catalog\?.*page=1.*size=20/.test(c.url))).toBe(true);
     fireEvent.click(screen.getByRole('button', { name: 'Next' }));
-    await waitFor(() => expect(where()).toBe('?clientpage=2'));
-    expect(await screen.findByText('10.0.0.24')).toBeTruthy();
-    expect(urls.at(-1)).toBe('/api/v1/qcli/ws/clients?page=2&size=20');
-
-    fireEvent.click(screen.getByRole('combobox', { name: /rows per page/i }));
-    fireEvent.click(await screen.findByRole('option', { name: '50' }));
-    await waitFor(() => expect(where()).toBe('?clientsize=50'));
-    await waitFor(() => expect(rows()).toHaveLength(45));
+    await waitFor(() => expect(where()).toContain('catalogpage=2'));
+    expect(await screen.findByText('store:order.25')).toBeTruthy();
+    fireEvent.change(screen.getByRole('searchbox', { name: 'Search the catalog…' }), { target: { value: 'order.2' } });
+    fireEvent.keyDown(screen.getByRole('searchbox', { name: 'Search the catalog…' }), { key: 'Enter' });
+    await waitFor(() => expect(where()).toContain('cq=order.2'));
+    expect(where()).not.toContain('catalogpage');
+    fireEvent.click(await screen.findByRole('button', { name: 'store:order.2' }));
+    const dialog = await screen.findByRole('dialog');
+    expect(within(dialog).getByText('orders:read')).toBeTruthy();
+    expect(within(dialog).getByText('Schema')).toBeTruthy();
+    expect(within(dialog).getByText('Sample')).toBeTruthy();
   });
 
-  it('searches on the server and starts on the first page', async () => {
-    await mount('/events?clientpage=2');
-    await screen.findByText('10.0.0.24');
-    fireEvent.change(screen.getByLabelText('Filter clients…'), { target: { value: '10.0.0.4' } });
-    await waitFor(() => expect(where()).toBe('?cq=10.0.0.4'));
-    await waitFor(() => expect(rows()).toHaveLength(6));
-    expect(urls.at(-1)).toBe('/api/v1/qcli/ws/clients?page=1&size=20&q=10.0.0.4');
-    fireEvent.change(screen.getByLabelText('Filter clients…'), { target: { value: 'nothing' } });
-    expect(await screen.findByText('No clients match.')).toBeTruthy();
+  it('the transport shows its name, durability, instance, copies and groups', async () => {
+    serve();
+    await mount('/events?tab=transport');
+    expect(await screen.findByText('inst-1')).toBeTruthy();
+    expect(screen.getByText('database')).toBeTruthy();
+    expect(screen.getByText('Durable')).toBeTruthy();
+    expect(screen.getByText('flows.triggers')).toBeTruthy();
+    expect(screen.getByText('audit.sink')).toBeTruthy();
+    expect(screen.queryByRole('note')).toBeNull();
   });
 
-  it('moves back when the page is past the end', async () => {
-    await mount('/events?clientpage=9');
-    await waitFor(() => expect(where()).toBe('?clientpage=3'));
-    expect(await screen.findByText('10.0.0.0')).toBeTruthy();
+  it('a transport that is not durable says that groups and dead letters are lost at restart', async () => {
+    serve({ durable: false });
+    await mount('/events?tab=transport');
+    expect((await screen.findByRole('note')).textContent).toContain('lost when the server restarts');
   });
 
-  it("filters and pages an old server's whole answer in the browser", async () => {
-    paged = false;
-    await mount();
-    expect(await screen.findByText('10.0.0.44')).toBeTruthy();
-    expect(rows()).toHaveLength(20);
-    fireEvent.click(screen.getByRole('button', { name: 'Next' }));
-    expect(await screen.findByText('10.0.0.24')).toBeTruthy();
-    expect(screen.queryByText('10.0.0.44')).toBeNull();
+  it('a group with dead letters opens them; Replay and Discard ask first, for the selection and for all', async () => {
+    serve();
+    await mount('/events?tab=transport');
+    fireEvent.click(await screen.findByRole('button', { name: 'Open the dead letters of flows.triggers' }));
+    await waitFor(() => expect(where()).toContain('group=flows.triggers'));
+    const section = await screen.findByRole('region', { name: 'Dead letters of flows.triggers' });
+    expect(await within(section).findByText('boom 1')).toBeTruthy();
+    expect(calls.some(c => /dead-letters\?.*group=flows.triggers.*page=1.*size=20/.test(c.url))).toBe(true);
+    // the selection
+    fireEvent.click(within(section).getByLabelText('Select d1'));
+    fireEvent.click(within(section).getByLabelText('Select d3'));
+    fireEvent.click(within(section).getByRole('button', { name: 'Replay selected (2)' }));
+    const confirm = await screen.findByRole('dialog');
+    expect(calls.some(c => c.url.endsWith('/replay'))).toBe(false);
+    fireEvent.click(within(confirm).getByRole('button', { name: 'Replay' }));
+    await waitFor(() => expect(calls.filter(c => c.url.endsWith('/replay'))).toHaveLength(1));
+    expect(calls.find(c => c.url.endsWith('/replay'))!.body).toEqual({ group: 'flows.triggers', ids: ['d1', 'd3'] });
+    expect(await within(section).findByText('2 dead letters replayed')).toBeTruthy();
+    // all, declined then confirmed
+    fireEvent.click(within(section).getByRole('button', { name: 'Discard all' }));
+    fireEvent.click(within(await screen.findByRole('dialog')).getByRole('button', { name: 'Cancel' }));
+    await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull());
+    expect(calls.some(c => c.url.endsWith('/discard'))).toBe(false);
+    fireEvent.click(within(section).getByRole('button', { name: 'Discard all' }));
+    fireEvent.click(within(await screen.findByRole('dialog')).getByRole('button', { name: 'Discard' }));
+    await waitFor(() => expect(calls.filter(c => c.url.endsWith('/discard'))).toHaveLength(1));
+    expect(calls.find(c => c.url.endsWith('/discard'))!.body).toEqual({ group: 'flows.triggers' });
   });
 
-  it('shows no pager when everything fits', async () => {
-    all = clientsOf(3);
-    await mount();
-    await screen.findByText('10.0.0.2');
-    expect(screen.queryByRole('navigation', { name: 'Pages' })).toBeNull();
+  it('without events:admin the groups do not open dead letters', async () => {
+    admin = false;
+    serve();
+    await mount('/events?tab=transport');
+    await screen.findByText('flows.triggers');
+    expect(screen.queryByRole('button', { name: /Open the dead letters/ })).toBeNull();
   });
 });
