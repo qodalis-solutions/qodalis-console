@@ -308,6 +308,23 @@ describe('Catalog', () => {
   });
 });
 
+describe('Catalog on a server from before audiences', () => {
+  it('has no audience column and no way to create a custom type', async () => {
+    serve();
+    const original = globalThis.fetch;
+    vi.stubGlobal('fetch', vi.fn(async (input: RequestInfo | URL, init?: RequestInit) => {
+      const res = await (original as typeof fetch)(input, init);
+      if (!String(input).includes('/events/catalog')) return res;
+      const body = await res.json() as { items: Record<string, unknown>[]; total: number };
+      return json({ ...body, items: body.items.map(({ audience: _a, ...rest }) => rest) });
+    }));
+    await mount('/events?tab=catalog');
+    expect(await screen.findByText('job:completed')).toBeTruthy();
+    expect(screen.queryByRole('columnheader', { name: 'Who may see it' })).toBeNull();
+    expect(screen.queryByRole('button', { name: 'New event type' })).toBeNull();
+  });
+});
+
 describe('Delivery', () => {
   it('shows the transport, its groups and, when not durable, that groups and dead letters are lost at restart', async () => {
     serve();
