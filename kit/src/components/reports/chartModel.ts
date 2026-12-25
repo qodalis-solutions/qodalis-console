@@ -60,21 +60,21 @@ export function extent(series: { values: (number | null)[] }[], stacked: boolean
 }
 
 /** `yyyy-MM-dd` style parts of an instant in a time zone (digits only, as the server's SVG labels them). */
-function zonedParts(date: Date, timeZone: string): { y: string; mo: string; d: string; h: string; mi: string } {
+function zonedParts(date: Date, timeZone: string): { y: string; mo: string; d: string; h: string; mi: string; s: string } {
   let parts: Intl.DateTimeFormatPart[];
   try {
-    parts = new Intl.DateTimeFormat('en-US', { timeZone, hourCycle: 'h23', year: 'numeric', month: '2-digit', day: '2-digit', hour: '2-digit', minute: '2-digit' }).formatToParts(date);
+    parts = new Intl.DateTimeFormat('en-US', { timeZone, hourCycle: 'h23', year: 'numeric', month: '2-digit', day: '2-digit', hour: '2-digit', minute: '2-digit', second: '2-digit' }).formatToParts(date);
   } catch {
     return zonedParts(date, 'UTC');
   }
   const get = (type: string) => parts.find(p => p.type === type)?.value ?? '00';
-  return { y: get('year'), mo: get('month'), d: get('day'), h: get('hour') === '24' ? '00' : get('hour'), mi: get('minute') };
+  return { y: get('year'), mo: get('month'), d: get('day'), h: get('hour') === '24' ? '00' : get('hour'), mi: get('minute'), s: get('second') };
 }
 
 /**
  * A category as an axis label: dates (ISO bucket starts) as the server's SVG writes them, in the run's time zone:
  * `yyyy-MM-dd`, `yyyy-MM` when every bucket starts a month (monthly or coarser), `MM-dd HH:mm` when any starts
- * within a day (hourly). Other categories (including the server's `Other` and `(empty)`) are shown as they are.
+ * within a day (hourly), `HH:mm:ss` when points lie less than a minute apart on one day (a live chart). Other categories (including the server's `Other` and `(empty)`) are shown as they are.
  */
 export function categoryLabel(category: string | number, xType: 'category' | 'date' | 'number', all: (string | number)[], locale: string, timeZone = 'UTC'): string {
   if (xType === 'number' && typeof category === 'number') return new Intl.NumberFormat(locale, { maximumFractionDigits: 2 }).format(category);
@@ -82,9 +82,11 @@ export function categoryLabel(category: string | number, xType: 'category' | 'da
   const date = new Date(category);
   if (Number.isNaN(date.getTime())) return String(category);
   const all2 = all.map(c => new Date(c)).filter(d => !Number.isNaN(d.getTime())).map(d => zonedParts(d, timeZone));
+  const subMinute = all2.some(p => p.s !== '00');
   const hourly = all2.some(p => p.h !== '00' || p.mi !== '00');
   const monthly = !hourly && all2.every(p => p.d === '01');
   const p = zonedParts(date, timeZone);
+  if (subMinute && all2.every(q => q.y === p.y && q.mo === p.mo && q.d === p.d)) return `${p.h}:${p.mi}:${p.s}`;
   return hourly ? `${p.mo}-${p.d} ${p.h}:${p.mi}` : monthly ? `${p.y}-${p.mo}` : `${p.y}-${p.mo}-${p.d}`;
 }
 

@@ -61,7 +61,7 @@ export default function HistoryCharts({ history, range, view, go }: { history: A
   return (
     <div className="space-y-3" data-testid="overview-history">
       <div className="flex justify-end">{controls}</div>
-      <div className="grid gap-3 grid-cols-1 xl:grid-cols-2">
+      <div className="grid gap-3 grid-cols-1 xl:grid-cols-2 items-start">
       {(['cpu', 'mem'] as const).map(metric => {
         const title = t(metric === 'cpu' ? 'docker.ov.cpuTitle' : 'docker.ov.memTitle');
         return (

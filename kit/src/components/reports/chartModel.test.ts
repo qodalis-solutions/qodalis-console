@@ -22,6 +22,13 @@ describe('chart model', () => {
     expect(categoryLabel(days[0], 'date', days, 'en', 'UTC')).toBe('2026-03-01');
     const months = ['2026-01-01T00:00:00Z', '2026-02-01T00:00:00Z'];
     expect(categoryLabel(months[1], 'date', months, 'en', 'UTC')).toBe('2026-02');
+    // Points less than a minute apart (a live chart) show seconds, and no date when they are all on one day
+    const live = ['2026-03-01T10:00:00Z', '2026-03-01T10:00:30Z', '2026-03-01T10:01:00Z'];
+    expect(categoryLabel(live[1], 'date', live, 'en', 'UTC')).toBe('10:00:30');
+    expect(categoryLabel(live[0], 'date', live, 'en', 'UTC')).toBe('10:00:00');
+    // Across midnight the date stays
+    const night = ['2026-03-01T23:59:30Z', '2026-03-02T00:00:30Z'];
+    expect(categoryLabel(night[1], 'date', night, 'en', 'UTC')).toBe('03-02 00:00');
     const years = ['2025-01-01T00:00:00Z', '2026-01-01T00:00:00Z'];
     expect(categoryLabel(years[1], 'date', years, 'en', 'UTC')).toBe('2026-01');
     const hours = ['2026-03-01T10:00:00Z', '2026-03-01T11:00:00Z'];

@@ -22,7 +22,7 @@ export default function OverviewTab({ range, chart, go }: { range: string | null
       <SummaryTiles containers={data.containers} info={data.info} counts={{ images: data.info.data?.images ?? null, volumes: data.volumes.data?.total ?? null, networks: data.networks.data?.total ?? null }} />
       <HistoryCharts history={data.history} range={rangeId} view={parseView(chart)} go={go} />
       <TopContainers stats={data.stats} history={data.history} go={go} />
-      <div className="grid gap-3 grid-cols-1 lg:grid-cols-2 xl:grid-cols-3">
+      <div className="grid gap-3 grid-cols-1 lg:grid-cols-2 xl:grid-cols-3 items-start">
         <DiskPanel disk={data.disk} go={go} />
         <StatesPanel containers={data.containers} go={go} />
       </div>

@@ -25,7 +25,7 @@ export default function EventsPanel({ events, go }: { events: AsyncResult<Served
   const loading = events.loading && !events.data;
 
   return (
-    <div className="grid gap-3 grid-cols-1 xl:grid-cols-2">
+    <div className="grid gap-3 grid-cols-1 xl:grid-cols-2 items-start">
       <Panel title={title}>
         {loading ? (
           <SkeletonChartCard height={220} label={t('docker.loading')} />

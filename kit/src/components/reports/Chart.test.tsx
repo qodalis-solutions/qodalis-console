@@ -145,6 +145,14 @@ describe('Chart', () => {
     expect(marks('b', 'line')[0].getAttribute('stroke')).toBe('var(--qcli-info)');
   });
 
+  it('keeps the last axis label inside the chart by ending it at the last point', () => {
+    draw(base({}));
+    const labels = Array.from(document.querySelectorAll('svg text')).filter(t => /^2026-03-0\d$/.test(t.textContent ?? ''));
+    expect(labels.length).toBeGreaterThan(1);
+    expect(labels[0].getAttribute('text-anchor')).toBe('middle');
+    expect(labels[labels.length - 1].getAttribute('text-anchor')).toBe('end');
+  });
+
   describe('colorOf and onSelect', () => {
     const bars = base({ kind: 'bar', xType: 'category', categories: ['x', 'y', 'z'], series: [{ key: 'a', label: 'A', values: [1, 2, 3] }, { key: 'b', label: 'B', values: [3, 2, 1] }] });
 
