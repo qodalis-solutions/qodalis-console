@@ -18,7 +18,10 @@ import { useI18n } from '../../i18n';
 
 const BUTTON = 'px-3 py-1.5 text-xs rounded-lg bg-control hover:bg-control-hover text-text transition-colors disabled:opacity-50 focus:outline-none focus-visible:ring-2 focus-visible:ring-primary';
 /** The server lists the namespaces of its process-local cache with this suffix: stats only, no keys, no entries. */
-const isLocalNamespace = (name: string) => name.endsWith(' (local)');
+const LOCAL_SUFFIX = ' (local)';
+const isLocalNamespace = (name: string) => name.endsWith(LOCAL_SUFFIX);
+/** What `POST /clear` takes: the namespace without the suffix the stats add to its name (the server clears by the bare name). */
+const clearName = (name: string) => (isLocalNamespace(name) ? name.slice(0, -LOCAL_SUFFIX.length) : name);
 const hitRate = (hits: number, misses: number) => (hits + misses === 0 ? null : hits / (hits + misses));
 
 /** The entry of one key: its size, expiry, tags and value (the JSON text); Delete after a confirmation. */
@@ -154,7 +157,7 @@ export default function CachePage() {
     }
   };
   const clearNamespace = async (name: string) => {
-    if (await confirm({ title: t('cache.clearNamespaceTitle', { namespace: name }), message: t('cache.clearNamespaceMessage', { namespace: name }), confirmLabel: t('cache.clear'), cancelLabel: t('cache.cancel'), tone: 'danger' })) await doClear({ namespace: name });
+    if (await confirm({ title: t('cache.clearNamespaceTitle', { namespace: name }), message: t('cache.clearNamespaceMessage', { namespace: name }), confirmLabel: t('cache.clear'), cancelLabel: t('cache.cancel'), tone: 'danger' })) await doClear({ namespace: clearName(name) });
   };
   const clearAll = async () => {
     if (await confirm({ title: t('cache.clearAllTitle'), message: t('cache.clearAllMessage'), confirmLabel: t('cache.clearAll'), cancelLabel: t('cache.cancel'), tone: 'danger' })) await doClear({ all: true });

@@ -146,11 +146,11 @@ describe('Cache page', () => {
     expect(screen.queryByRole('option', { name: 'users (local)' })).toBeNull();
     expect(screen.getByRole('option', { name: 'flows' })).toBeTruthy();
     fireEvent.keyDown(document.activeElement ?? document.body, { key: 'Escape' });
-    // Clear by namespace is still offered, with the name as the server lists it
+    // Clear by namespace is still offered; the request names the namespace without the suffix the stats add (the server clears by the bare name)
     fireEvent.click(within(row).getByRole('button', { name: 'Clear: users (local)' }));
     fireEvent.click(within(await screen.findByRole('dialog')).getByRole('button', { name: 'Clear' }));
     await waitFor(() => expect(clearCalls()).toHaveLength(1));
-    expect(clearCalls()[0].body).toEqual({ namespace: 'users (local)' });
+    expect(clearCalls()[0].body).toEqual({ namespace: 'users' });
   });
 
   it('says one entry in the singular', async () => {
