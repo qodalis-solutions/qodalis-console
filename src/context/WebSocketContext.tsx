@@ -38,6 +38,8 @@ export const EVENTS_V2_PATH = '/ws/v2/qcli/events';
 export const EVENTS_V1_PATH = '/ws/v1/qcli/events';
 /** How often the client pings the server (protocol v2). */
 export const PING_MS = 30000;
+/** How long the v2 upgrade may take before the server is taken for an older one (it may leave an unknown path hanging). */
+export const V2_OPEN_TIMEOUT_MS = 5000;
 
 /** Does `pattern` (`*`, `job:*`, `flow:run-failed`) match event type `type`? The bus's own rule: a trailing `*` is a prefix. */
 export function matchesPattern(pattern: string, type: string): boolean {
@@ -199,8 +201,11 @@ export function WebSocketProvider({ enabled = true, children }: { enabled?: bool
       ws = socket;
       let opened = false;
       const mine = version;
+      // A server that does not know the v2 path may leave the upgrade hanging instead of refusing it
+      const openTimer = mine === 2 ? setTimeout(() => { if (!opened) socket.close(); }, V2_OPEN_TIMEOUT_MS) : undefined;
 
       socket.onopen = () => {
+        clearTimeout(openTimer);
         opened = true;
         setStatus('connected');
         setProtocol(mine);
@@ -219,6 +224,7 @@ export function WebSocketProvider({ enabled = true, children }: { enabled?: bool
       };
       socket.onmessage = e => dispatch(e.data);
       socket.onclose = (e: CloseEvent) => {
+        clearTimeout(openTimer);
         clearTimeout(stableTimer);
         clearInterval(pingTimer);
         if (ws === socket) ws = null;
