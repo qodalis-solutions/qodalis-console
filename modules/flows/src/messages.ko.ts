@@ -439,6 +439,10 @@ const ko = {
   'actions.editor.escalation': '이 액션이 나열한 권한을 모두 가지고 있지 않습니다: {detail}',
   'run.error.escalation': '이 플로우가 부여하는 권한을 모두 가지고 있지 않아 실행할 수 없습니다: {detail}',
   'error.not_runner': '이 플로우를 시작할 수 있는 사람에 포함되어 있지 않습니다.',
+  'builder.webhook.secret': '시크릿',
+  'builder.webhook.secretHint': '저장된 시크릿의 이름입니다. 플로우에는 {{ secrets.<이름> }} 참조만 저장되고 시크릿 자체는 저장되지 않습니다.',
+  'builder.webhook.secretInvalid': '문자, 숫자, 점, 하이픈, 밑줄을 사용하세요.',
+  'builder.webhook.secretLiteral': '시크릿이 문자열로 적혀 있어 서버가 거부합니다. 대신 저장된 시크릿의 이름을 입력하세요.',
 };
 
 export default ko;

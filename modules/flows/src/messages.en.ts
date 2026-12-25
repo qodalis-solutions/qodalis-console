@@ -446,6 +446,10 @@ const en = {
   'actions.editor.escalation': 'You do not hold every permission this action lists: {detail}',
   'run.error.escalation': 'You do not hold every permission this flow grants, so you cannot run it: {detail}',
   'error.not_runner': 'You are not among the people who may start this flow.',
+  'builder.webhook.secret': 'Secret',
+  'builder.webhook.secretHint': 'The name of a stored secret. The flow keeps the reference {{ secrets.<name> }}, never the secret itself.',
+  'builder.webhook.secretInvalid': 'Use letters, digits, dots, dashes and underscores.',
+  'builder.webhook.secretLiteral': 'The secret is written out as text, which the server refuses. Enter the name of a stored secret instead.',
 };
 
 export default en;

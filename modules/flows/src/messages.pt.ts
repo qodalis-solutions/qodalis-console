@@ -446,6 +446,10 @@ const pt = {
   'actions.editor.escalation': 'Não tem todas as permissões que esta ação lista: {detail}',
   'run.error.escalation': 'Não tem todas as permissões que este fluxo concede, por isso não o pode executar: {detail}',
   'error.not_runner': 'Não está entre as pessoas que podem iniciar este fluxo.',
+  'builder.webhook.secret': 'Segredo',
+  'builder.webhook.secretHint': 'O nome de um segredo guardado. O fluxo guarda a referência {{ secrets.<nome> }}, nunca o próprio segredo.',
+  'builder.webhook.secretInvalid': 'Use letras, dígitos, pontos, hífenes e sublinhados.',
+  'builder.webhook.secretLiteral': 'O segredo está escrito como texto, o que o servidor recusa. Introduza antes o nome de um segredo guardado.',
 };
 
 export default pt;

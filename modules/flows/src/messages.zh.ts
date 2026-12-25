@@ -439,6 +439,10 @@ const zh = {
   'actions.editor.escalation': '您并未持有此操作列出的全部权限：{detail}',
   'run.error.escalation': '您并未持有此流程授予的全部权限，因此无法运行：{detail}',
   'error.not_runner': '您不在可以启动此流程的人员之列。',
+  'builder.webhook.secret': '密钥',
+  'builder.webhook.secretHint': '已存密钥的名称。流程只保存引用 {{ secrets.<名称> }}，绝不保存密钥本身。',
+  'builder.webhook.secretInvalid': '请使用字母、数字、点、短横线和下划线。',
+  'builder.webhook.secretLiteral': '密钥以文本形式写出，服务器会拒绝。请改为输入已存密钥的名称。',
 };
 
 export default zh;

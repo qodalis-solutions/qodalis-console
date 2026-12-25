@@ -446,6 +446,10 @@ const fr = {
   'actions.editor.escalation': 'Vous ne détenez pas toutes les permissions listées par cette action : {detail}',
   'run.error.escalation': 'Vous ne détenez pas toutes les permissions accordées par ce flux, vous ne pouvez donc pas l’exécuter : {detail}',
   'error.not_runner': 'Vous ne faites pas partie des personnes autorisées à démarrer ce flux.',
+  'builder.webhook.secret': 'Secret',
+  'builder.webhook.secretHint': 'Le nom d’un secret enregistré. Le flux garde la référence {{ secrets.<nom> }}, jamais le secret lui-même.',
+  'builder.webhook.secretInvalid': 'Utilisez des lettres, chiffres, points, tirets et tirets bas.',
+  'builder.webhook.secretLiteral': 'Le secret est écrit en clair, ce que le serveur refuse. Saisissez plutôt le nom d’un secret enregistré.',
 };
 
 export default fr;

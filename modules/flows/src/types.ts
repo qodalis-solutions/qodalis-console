@@ -211,6 +211,8 @@ export interface StepCatalogEntry {
   configSchema: Record<string, unknown>;
   outputSchema?: Record<string, unknown>;
   requiredPermissions: string[];
+  /** The settings of this step may read `secrets.<name>` (spec 22.2); in every other step a reference is refused. */
+  secrets?: boolean;
   available: boolean;
   plugin: string;
 }

@@ -446,6 +446,10 @@ const de = {
   'actions.editor.escalation': 'Sie besitzen nicht alle Berechtigungen, die diese Aktion auflistet: {detail}',
   'run.error.escalation': 'Sie besitzen nicht alle Berechtigungen, die dieser Ablauf gewährt, und können ihn daher nicht ausführen: {detail}',
   'error.not_runner': 'Sie gehören nicht zu den Personen, die diesen Ablauf starten dürfen.',
+  'builder.webhook.secret': 'Geheimnis',
+  'builder.webhook.secretHint': 'Der Name eines gespeicherten Geheimnisses. Der Ablauf speichert die Referenz {{ secrets.<name> }}, nie das Geheimnis selbst.',
+  'builder.webhook.secretInvalid': 'Verwenden Sie Buchstaben, Ziffern, Punkte, Bindestriche und Unterstriche.',
+  'builder.webhook.secretLiteral': 'Das Geheimnis steht als Text da, was der Server ablehnt. Geben Sie stattdessen den Namen eines gespeicherten Geheimnisses ein.',
 };
 
 export default de;

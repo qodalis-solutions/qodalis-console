@@ -292,7 +292,7 @@ const TRIGGER_VARIABLES: Record<string, { path: string; type?: string }[]> = {
 };
 
 /** What an expression or template at node `nodeId` can read: the trigger's data, outputs of earlier nodes, and `vars`. */
-export function availableVariables(def: FlowDefinition, nodeId: string, catalog: Catalog): SchemaFormVariable[] {
+export function availableVariables(def: FlowDefinition, nodeId: string, catalog: Catalog, secretsLabel = 'secrets'): SchemaFormVariable[] {
   const out: SchemaFormVariable[] = [];
   const seen = new Set<string>();
   const add = (v: SchemaFormVariable) => {
@@ -319,6 +319,9 @@ export function availableVariables(def: FlowDefinition, nodeId: string, catalog:
     const values = n.config.values;
     if (values && typeof values === 'object' && !Array.isArray(values)) for (const name of Object.keys(values)) add({ path: `vars.${name}` });
   }
+  // The root `secrets` exists only in the steps whose type allows it (spec 22.2)
+  const node = def.nodes.find(n => n.id === nodeId);
+  if (node && entryOf(node.type, catalog)?.secrets) add({ path: 'secrets.name', label: secretsLabel });
   return out;
 }
 

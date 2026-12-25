@@ -609,6 +609,42 @@ describe('the new blocks', () => {
     expect(calls(s, 'POST', '/webhook/rotate')).toHaveLength(1);
   });
 
+  it('a webhook’s secret is chosen by name and stored as a reference, a literal is flagged', async () => {
+    const hook = (config: Record<string, unknown>) => ({ ...nodesOf(), details: { 'id-big-orders': detailOf(BIG, { definition: { schema: 1, nodes: [{ id: 'trigger', type: 'trigger.webhook', config, position: { x: 0, y: 0 } }], edges: [] } }) } });
+    await open('/id-big-orders/edit', hook({}));
+    await loaded();
+    select('trigger');
+    type(await screen.findByLabelText('Secret'), 'hook_key');
+    expect(canvas().definition.nodes.find(n => n.id === 'trigger')!.config.secret).toBe('{{ secrets.hook_key }}');
+    type(screen.getByLabelText('Secret'), 'bad name');
+    expect(await screen.findByText(/Use letters, digits/)).toBeTruthy();
+    expect(canvas().definition.nodes.find(n => n.id === 'trigger')!.config.secret).toBe('{{ secrets.hook_key }}');
+    type(screen.getByLabelText('Secret'), '');
+    expect('secret' in canvas().definition.nodes.find(n => n.id === 'trigger')!.config).toBe(false);
+    cleanup(); unmount?.();
+    await open('/id-big-orders/edit', hook({ secret: 'plain-text-secret' }));
+    await loaded();
+    select('trigger');
+    expect(await screen.findByText(/written out as text/)).toBeTruthy();
+    expect((screen.getByLabelText('Secret') as HTMLInputElement).value).toBe('');
+  });
+
+  it('the variables menu offers secrets only in a step whose catalog entry allows them', async () => {
+    const def = sampleDefinition();
+    def.nodes.push({ id: 'note', type: 'action.notify', config: { title: 'Done', message: 'ok' }, position: { x: 0, y: 528 } });
+    def.edges.push({ id: 'e3', from: 'tell', to: 'note', port: 'out' });
+    const catalog = CATALOG.map(e => (e.type === 'action.notify' ? { ...e, secrets: true } : e));
+    await open('/id-big-orders/edit', { catalog, details: { 'id-big-orders': detailOf(BIG, { definition: def }) } });
+    await loaded();
+    select('note');
+    fireEvent.click(await screen.findByRole('button', { name: 'Variables: title' }));
+    expect(screen.getAllByRole('menuitem').map(i => i.textContent)).toContain('Secrets (secrets.name)');
+    fireEvent.keyDown(document.body, { key: 'Escape' });
+    select('check');
+    fireEvent.click(await screen.findByRole('button', { name: /^Variables/ }));
+    expect(screen.getAllByRole('menuitem').map(i => i.textContent).some(o => o?.includes('secrets'))).toBe(false);
+  });
+
   it('the webhook address is not offered to someone without flows:edit', async () => {
     const options: Parameters<typeof open>[1] = { ...nodesOf() };
     options.details = { 'id-big-orders': detailOf(BIG, { definition: { schema: 1, nodes: [{ id: 'trigger', type: 'trigger.webhook', config: {}, position: { x: 0, y: 0 } }], edges: [] } }) };

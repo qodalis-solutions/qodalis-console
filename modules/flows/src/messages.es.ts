@@ -446,6 +446,10 @@ const es = {
   'actions.editor.escalation': 'No tienes todos los permisos que lista esta acción: {detail}',
   'run.error.escalation': 'No tienes todos los permisos que concede este flujo, por lo que no puedes ejecutarlo: {detail}',
   'error.not_runner': 'No estás entre las personas que pueden iniciar este flujo.',
+  'builder.webhook.secret': 'Secreto',
+  'builder.webhook.secretHint': 'El nombre de un secreto guardado. El flujo guarda la referencia {{ secrets.<nombre> }}, nunca el secreto en sí.',
+  'builder.webhook.secretInvalid': 'Usa letras, dígitos, puntos, guiones y guiones bajos.',
+  'builder.webhook.secretLiteral': 'El secreto está escrito como texto, algo que el servidor rechaza. Introduce en su lugar el nombre de un secreto guardado.',
 };
 
 export default es;

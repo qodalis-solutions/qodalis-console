@@ -97,6 +97,34 @@ function ConnectSelect({ def, node, port, catalog, readOnly, onDef, text }: { de
   );
 }
 
+const SECRET_REF = /^\{\{\s*secrets\.([A-Za-z0-9_.-]+)\s*\}\}$/;
+
+/** A webhook's `secret`: the name of a stored secret, written as `{{ secrets.<name> }}`, never the secret itself (spec 22.2). */
+function WebhookSecret({ value, readOnly, onChange }: { value: unknown; readOnly: boolean; onChange: (secret: string) => void }) {
+  const { t } = useI18n();
+  const text = typeof value === 'string' ? value : '';
+  const name = SECRET_REF.exec(text)?.[1] ?? '';
+  const [typed, setTyped] = useState(name);
+  const invalid = typed !== '' && !/^[A-Za-z0-9_.-]+$/.test(typed);
+  // A secret saved as plain text is shown as a problem until a name replaces it
+  const literal = text !== '' && !SECRET_REF.test(text);
+  return (
+    <Field id="webhook-secret" label={t('flows.builder.webhook.secret')} hint={t('flows.builder.webhook.secretHint')} error={invalid ? t('flows.builder.webhook.secretInvalid') : literal && typed === '' ? t('flows.builder.webhook.secretLiteral') : null}>
+      <input
+        id="webhook-secret"
+        type="text"
+        spellCheck={false}
+        autoComplete="off"
+        className={`${INPUT} font-mono`}
+        disabled={readOnly}
+        value={typed}
+        aria-invalid={invalid || (literal && typed === '')}
+        onChange={e => { setTyped(e.target.value); if (!/[^A-Za-z0-9_.-]/.test(e.target.value)) onChange(e.target.value ? `{{ secrets.${e.target.value} }}` : ''); }}
+      />
+    </Field>
+  );
+}
+
 function NodeSettings({ def, node, catalog, entry, savedIds, readOnly, issues, onDef, onSelect, onEditAction, flowId }: {
   flowId?: string; def: FlowDefinition; node: FlowNode; catalog: Catalog; entry?: StepCatalogEntry; savedIds: ReadonlySet<string>; readOnly: boolean; issues: BuilderIssue[]; onDef: OnDefinition; onSelect: (id: string | null) => void; onEditAction?: (name: string) => void;
 }) {
@@ -126,6 +154,14 @@ function NodeSettings({ def, node, catalog, entry, savedIds, readOnly, issues, o
       const left = Object.fromEntries(Object.entries(s.properties ?? {}).filter(([k]) => !(TASK_OWN_KEYS as readonly string[]).includes(k)));
       return { ...s, properties: left, required: (s.required ?? []).filter(k => !(TASK_OWN_KEYS as readonly string[]).includes(k)) };
     }
+    // The SQL is not a template (spec 22.3): its editor offers no variables, values go in `parameters`
+    if (node.type === 'databases.query' && s.properties?.sql) return { ...s, properties: { ...s.properties, sql: { ...s.properties.sql, format: 'sql' } } };
+    // A webhook's secret is a reference, picked in a field of its own
+    if (node.type === 'trigger.webhook') {
+      const { secret: _s, ...left } = s.properties ?? {};
+      void _s;
+      return { ...s, properties: left };
+    }
     if (!isSwitch) return s;
     const { cases: _cases, ...rest } = s.properties ?? {};
     void _cases;
@@ -149,7 +185,7 @@ function NodeSettings({ def, node, catalog, entry, savedIds, readOnly, issues, o
   const setOnError = (value: NonNullable<FlowPolicy['onError']>) => onDef(updatePolicy(def, node.id, { ...policy, onError: value === 'fail' && !errorEdge ? undefined : value }));
   const goTo = (to: string) => onDef(updatePolicy(connect(def, node.id, 'error', to, catalog), node.id, { ...policy, onError: 'branch' }));
 
-  const variables = useMemo(() => availableVariables(def, node.id, catalog), [def, node.id, catalog]);
+  const variables = useMemo(() => availableVariables(def, node.id, catalog, t('flows.actions.var.secrets')), [def, node.id, catalog, t]);
   const nameId = `node-name-${node.id}`;
   const idId = `node-id-${node.id}`;
   const connectable = ports.filter(p => p !== 'error');
@@ -212,6 +248,7 @@ function NodeSettings({ def, node, catalog, entry, savedIds, readOnly, issues, o
             onChange={params => { const { params: _p, ...rest } = node.config ?? {}; void _p; onDef(updateConfig(def, node.id, params ? { ...rest, params } : rest, catalog), `config:${node.id}`); }}
           />
         )}
+        {node.type === 'trigger.webhook' && <WebhookSecret value={node.config?.secret} readOnly={readOnly} onChange={secret => { const { secret: _s, ...rest } = node.config ?? {}; void _s; onDef(updateConfig(def, node.id, secret ? { ...rest, secret } : rest, catalog), `config:${node.id}`); }} />}
         {node.type === 'trigger.webhook' && flowId && <WebhookBlock flowId={flowId} saved={savedIds.has(node.id)} readOnly={readOnly} />}
         {node.type === 'human.task' && <TaskSettings def={def} node={node} catalog={catalog} readOnly={readOnly} onDef={onDef} />}
         {node.type.startsWith('custom.') && onEditAction && (
