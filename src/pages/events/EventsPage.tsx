@@ -34,7 +34,7 @@ export default function EventsPage() {
   if (!allowed) {
     return (
       <div>
-        <PageHeader title={t('nav.events')} subtitle={t('events.subtitle')} />
+        <PageHeader title={t('nav.events')} subtitle={t('eventsAdmin.subtitle')} />
         <div className="p-4 sm:p-6"><NoAccessState permission="events:read" /></div>
       </div>
     );
@@ -50,7 +50,7 @@ export default function EventsPage() {
   }, { replace: true });
   return (
     <div>
-      <PageHeader title={t('nav.events')} subtitle={t('events.subtitle')} />
+      <PageHeader title={t('nav.events')} subtitle={t('eventsAdmin.subtitle')} />
       <div className="p-4 sm:p-6 space-y-4">
         <PageTabs tabs={tabs} active={tab} label={t('eventsAdmin.tabs')} idPrefix="events" onSelect={select} />
         <div role="tabpanel" id={`events-panel-${tab}`} aria-labelledby={`events-tab-${tab}`}>
