@@ -1,12 +1,12 @@
 import { useMemo, useState } from 'react';
-import { useSearchParams } from 'react-router';
+import { Link, useSearchParams } from 'react-router';
 import { EmptyState, ErrorState, Pagination, SearchBox, SkeletonTable } from '@qodalis/console-kit';
 import Badge from '../../components/Badge';
 import DataTable from '../../components/DataTable';
 import Modal from '../../components/Modal';
 import MonoPanel from '../../components/MonoPanel';
 import { useConfirm } from '../../components/useConfirm';
-import { deleteCustomType, getEventCatalog, getEventTransport, listCustomTypes, type CustomEventType, type EventCatalogItem } from '../../api/events';
+import { deleteCustomType, getEventCatalog, getEventSubscribers, getEventTransport, isMissing, listCustomTypes, type CustomEventType, type EventCatalogItem } from '../../api/events';
 import { matchesPattern } from '../../context/WebSocketContext';
 import { useExtensions } from '../../context/ExtensionsContext';
 import { useApi } from '../../hooks/useApi';
@@ -15,6 +15,7 @@ import { useI18n } from '../../i18n';
 import { audienceText } from './eventModel';
 import CustomTypeDialog from './CustomTypeDialog';
 import PublishDialog from './PublishDialog';
+import { chipOf, consolePath, titleOf } from './map/subscriberText';
 
 const json = (value: unknown) => JSON.stringify(value, null, 2) ?? '';
 const BUTTON = 'px-3 py-1.5 text-xs rounded-lg bg-control hover:bg-control-hover text-text transition-colors';
@@ -41,8 +42,19 @@ function Details({ item, onClose, onPublish, onEdit, onDelete, canPublish, canAd
   item: EventCatalogItem; onClose: () => void; onPublish: () => void; onEdit: () => void; onDelete: () => void; canPublish: boolean; canAdmin: boolean;
 }) {
   const { t } = useI18n();
-  const transport = useApi(() => getEventTransport().catch(() => null), []);
-  const reacts = (transport.data?.groups ?? []).filter(g => matchesPattern(g.pattern, item.type));
+  // Who reacts: the subscribers that match the type (`events:admin`); a server without the route, or a person without the permission, gets the delivery groups
+  const reaction = useApi(async () => {
+    if (canAdmin) {
+      try {
+        const answer = await getEventSubscribers({ type: item.type, size: 500 });
+        return { subscribers: answer.items, incomplete: answer.incomplete === true, groups: null };
+      } catch (error) {
+        if (!isMissing(error)) throw error;
+      }
+    }
+    const transport = await getEventTransport().catch(() => null);
+    return { subscribers: null, incomplete: false, groups: (transport?.groups ?? []).filter(g => matchesPattern(g.pattern, item.type)) };
+  }, [item.type, canAdmin]);
   const audience = audienceText(item.audience, t);
   return (
     <Modal
@@ -79,10 +91,30 @@ function Details({ item, onClose, onPublish, onEdit, onDelete, canPublish, canAd
         {item.sample !== undefined && <MonoPanel title={t('eventsAdmin.sample')} lines={json(item.sample).split('\n')} className="max-h-48" />}
         <section aria-label={t('eventsAdmin.reacts')} className="space-y-1">
           <h4 className="text-xs font-semibold text-heading">{t('eventsAdmin.reacts')}</h4>
-          {transport.loading && !transport.data ? null : reacts.length === 0 ? (
+          {reaction.loading && !reaction.data ? null : !reaction.data ? (
+            <p className="text-xs text-error">{t('eventsAdmin.reactsFailed')}</p>
+          ) : reaction.data.subscribers ? (
+            <>
+              {reaction.data.subscribers.length === 0 ? (
+                <p className="text-xs text-muted">{t('eventsAdmin.reactsNoneSub')}</p>
+              ) : (
+                <ul className="text-xs space-y-1">
+                  {reaction.data.subscribers.map((s, i) => (
+                    <li key={i} className="flex flex-wrap items-baseline gap-x-2">
+                      <Badge variant="neutral">{chipOf(s, t)}</Badge>
+                      {s.link ? <Link to={consolePath(s.link)} className="text-accent underline">{titleOf(s)}</Link> : <span className="text-heading">{titleOf(s)}</span>}
+                      {s.pattern !== item.type && <span className="font-mono text-muted">{s.pattern}</span>}
+                      <span className="text-muted">({s.source})</span>
+                    </li>
+                  ))}
+                </ul>
+              )}
+              {reaction.data.incomplete && <p className="text-xs text-warning">{t('eventsAdmin.mapIncomplete')}</p>}
+            </>
+          ) : reaction.data.groups!.length === 0 ? (
             <p className="text-xs text-muted">{t('eventsAdmin.reactsNone')}</p>
           ) : (
-            <ul className="text-xs space-y-0.5">{reacts.map(g => <li key={g.group}><span className="font-mono text-heading">{g.group}</span> <span className="text-muted">({g.source})</span></li>)}</ul>
+            <ul className="text-xs space-y-0.5">{reaction.data.groups!.map(g => <li key={g.group}><span className="font-mono text-heading">{g.group}</span> <span className="text-muted">({g.source})</span></li>)}</ul>
           )}
         </section>
       </div>
@@ -120,6 +152,13 @@ export default function CatalogTab() {
   }, { replace: true });
   const list = useApi(() => getEventCatalog({ page: paging.page + 1, size: paging.pageSize, q, source: source || undefined }), [paging.page, paging.pageSize, q, source]);
   useClampSearchPage(paging, list.data?.total);
+  // A link from the Map (`?ctype=<type>`) opens that type once the page has it; closing it drops the parameter
+  const wanted = params.get('ctype');
+  const current = open ?? (wanted ? list.data?.items.find(e => e.type === wanted) ?? null : null);
+  const closeDetails = () => {
+    setOpen(null);
+    if (wanted) setParams(prev => { const next = new URLSearchParams(prev); next.delete('ctype'); return next; }, { replace: true });
+  };
 
   // A server from before audiences and custom types sends neither: no column, no "New event type"
   const knowsAudiences = (list.data?.items ?? []).some(e => e.audience !== undefined);
@@ -132,7 +171,7 @@ export default function CatalogTab() {
   const edit = async (item: EventCatalogItem) => {
     try {
       const stored = (await listCustomTypes()).find(c => c.type === item.type);
-      setOpen(null);
+      closeDetails();
       setEditing(stored ?? { type: item.type, description: item.description ?? '', audience: 'internal' });
     } catch (err) {
       setNote(err instanceof Error ? err.message : String(err));
@@ -142,7 +181,7 @@ export default function CatalogTab() {
     if (!(await confirm({ title: t('eventsAdmin.deleteTypeTitle'), message: t('eventsAdmin.deleteTypeMessage', { type: item.type }), confirmLabel: t('eventsAdmin.deleteType'), cancelLabel: t('eventsAdmin.cancel'), tone: 'danger' }))) return;
     try {
       await deleteCustomType(item.type);
-      setOpen(null);
+      closeDetails();
       setNote(t('eventsAdmin.typeDeleted'));
       list.refresh();
     } catch (err) {
@@ -196,15 +235,15 @@ export default function CatalogTab() {
           <Pagination page={paging.page} pageSize={paging.pageSize} total={list.data.total} onPage={paging.setPage} onPageSize={paging.setPageSize} sizes={paging.sizes} />
         </>
       )}
-      {open && (
+      {current && (
         <Details
-          item={open}
+          item={current}
           canPublish={canPublish}
           canAdmin={canAdmin}
-          onClose={() => setOpen(null)}
-          onPublish={() => { setPublishing(open); setOpen(null); }}
-          onEdit={() => void edit(open)}
-          onDelete={() => void remove(open)}
+          onClose={closeDetails}
+          onPublish={() => { setPublishing(current); closeDetails(); }}
+          onEdit={() => void edit(current)}
+          onDelete={() => void remove(current)}
         />
       )}
       {publishing && <PublishDialog item={publishing} onClose={() => setPublishing(null)} onPublished={() => { setPublishing(null); setNote(t('eventsAdmin.publishDone')); }} />}
