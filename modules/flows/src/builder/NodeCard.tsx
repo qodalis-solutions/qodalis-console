@@ -80,7 +80,7 @@ export default function NodeCard({ data, selected }: NodeProps) {
         <div className="truncate font-mono text-[11px] text-muted min-h-4">{summary}</div>
       </div>
       {ports.length > 0 && (
-        <div className="relative mt-auto h-6 shrink-0 border-t border-border/60">
+        <div className="relative mt-auto h-6 shrink-0 border-t border-border">
           {ports.map((port, i) => (
             <div key={port} className="absolute inset-y-0 text-center text-[10px]" style={{ left: `${fractions[i] * 100}%`, width: slot, transform: 'translateX(-50%)' }}>
               <span className={`block truncate px-0.5 pt-1 ${port === 'error' ? 'text-error' : 'text-muted'}`}>{portLabel(port)}</span>

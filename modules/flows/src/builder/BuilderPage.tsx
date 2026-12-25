@@ -390,7 +390,7 @@ function Editor({ flow, steps, can, go, onReload }: { flow: FlowDetail; steps: i
           {dirty && <span className="ml-2 text-xs text-warning font-normal">{t('flows.builder.unsaved')}</span>}
         </h3>
         <div className="ml-auto flex flex-wrap items-center gap-2">
-          <div role="group" aria-label={t('flows.builder.view')} className="inline-flex rounded-lg border border-border/75 overflow-hidden">
+          <div role="group" aria-label={t('flows.builder.view')} className="inline-flex rounded-lg border border-border overflow-hidden">
             {(['visual', 'code'] as const).map(v => (
               <button key={v} type="button" aria-pressed={view === v} onClick={() => switchView(v)}
                 className={`px-3 py-1.5 text-xs ${view === v ? 'bg-primary text-on-primary' : 'bg-control text-text hover:bg-control-hover'}`}>{t(`flows.builder.view.${v}`)}</button>

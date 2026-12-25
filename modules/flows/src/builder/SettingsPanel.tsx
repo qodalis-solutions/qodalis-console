@@ -48,7 +48,7 @@ function Field({ id, label: text, hint, error, children }: { id: string; label: 
 
 function Section({ title, children }: { title: string; children: React.ReactNode }) {
   return (
-    <section aria-label={title} className="space-y-3 border-t border-border/60 pt-3 first:border-t-0 first:pt-0">
+    <section aria-label={title} className="space-y-3 border-t border-border pt-3 first:border-t-0 first:pt-0">
       <h3 className="text-[11px] font-semibold uppercase tracking-wide text-subtle">{title}</h3>
       {children}
     </section>

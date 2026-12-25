@@ -25,7 +25,7 @@ export default function HealthTab() {
   const label = { ok: t('overview.serviceOk'), failing: t('overview.serviceFailing'), unknown: t('overview.serviceUnknown') };
   const when = (iso: string) => formatDate(iso, { dateStyle: 'short', timeStyle: 'short' });
   return (
-    <ul className="bg-surface border border-border rounded-xl divide-y divide-border/50" aria-label={t('system.tabHealth')}>
+    <ul className="bg-surface border border-border rounded-xl divide-y divide-border" aria-label={t('system.tabHealth')}>
       {sortHealth(health.data).map(entry => {
         const failures = entry.failures24h ?? 0;
         return (

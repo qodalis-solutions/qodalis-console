@@ -83,7 +83,7 @@ export function ParameterListEditor({ value, onChange, disabled = false, issues 
         const id = (name: string) => `${base}-${i}-${name}`;
         const n = i + 1;
         return (
-          <div key={i} role="group" aria-label={t('paramItem', { n })} className="rounded-lg border border-border/75 bg-control/40 p-3 space-y-3">
+          <div key={i} role="group" aria-label={t('paramItem', { n })} className="rounded-lg border border-border bg-control p-3 space-y-3">
             <div className="flex items-center justify-between gap-2">
               <span className="text-xs font-medium text-heading">{t('paramItem', { n })}</span>
               <div className="flex gap-1">

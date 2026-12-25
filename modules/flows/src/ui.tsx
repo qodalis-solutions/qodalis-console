@@ -13,7 +13,7 @@ export interface TabItem {
 /** A row of tabs (a `tablist`); the panel is the caller's (`aria-labelledby` = `tab-<id>`). */
 export function Tabs({ tabs, active, onChange, label }: { tabs: TabItem[]; active: string; onChange: (id: string) => void; label: string }) {
   return (
-    <div role="tablist" aria-label={label} className="flex gap-1 overflow-x-auto border-b border-border/75">
+    <div role="tablist" aria-label={label} className="flex gap-1 overflow-x-auto border-b border-border">
       {tabs.map(tab => {
         const on = tab.id === active;
         return (
