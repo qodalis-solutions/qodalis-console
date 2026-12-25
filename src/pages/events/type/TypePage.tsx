@@ -16,6 +16,7 @@ import { MIN_DIAGRAM_WIDTH } from '../map/mapLayout';
 import { buildMap } from '../map/mapModel';
 import { useWidth } from '../map/useWidth';
 import PublishDialog from '../PublishDialog';
+import ScheduledList from '../queues/ScheduledList';
 import SourceName from '../SourceName';
 import RecentEvents from '../stats/RecentEvents';
 import { cutLast, formatCount, formatRate, rangeSeconds, rangeWindow, rateChart } from '../stats/model';
@@ -89,11 +90,12 @@ export default function TypePage() {
   return (
     <div>
       <PageHeader title={type} subtitle={item?.description} actions={<>
-        {canPublish && item?.publishable && <button type="button" className={BUTTON} onClick={() => setPublishing(item)}>{t('eventsAdmin.publishTest')}</button>}
+        {canPublish && item && <button type="button" className={`${BUTTON} disabled:opacity-50`} disabled={!item.publishable} aria-describedby={item.publishable ? undefined : 'publish-why'} onClick={() => setPublishing(item)}>{t('eventsAdmin.publishTest')}</button>}
         <Link to={`/events?${new URLSearchParams({ tab: 'catalog', cq: type, ctype: type })}`} className={BUTTON}>{t('eventsAdmin.mapOpenType')}</Link>
       </>} />
       <div className="p-4 sm:p-6 space-y-4 min-w-0">
         <Breadcrumb from={from} current={type} />
+        {canPublish && item && !item.publishable && <p id="publish-why" className="text-xs text-muted">{t('eventsQueues.publishNotAllowed')}</p>}
         {note && <div role="status" className="rounded-lg border border-info/30 bg-info/[0.06] px-3 py-2 text-xs text-info">{note}</div>}
         {!known && stats.data?.kind !== 'unsupported' && <EmptyState message={t('eventsStats.typeUnknown', { type })} />}
         {!item && <p className="text-xs text-muted">{t('eventsStats.typeNotDeclared')}</p>}
@@ -152,9 +154,11 @@ export default function TypePage() {
         )}
         {item && !item.schema && item.sample === undefined && item.audience !== undefined && item.audience !== 'internal' && <p className="text-xs text-muted">{t('eventsAdmin.fieldsHidden')}</p>}
 
+        <ScheduledList key={type} type={type} refreshKey={tick} />
+
         <RecentEvents type={type} title={t('eventsStats.latestEvents')} refreshKey={tick} />
       </div>
-      {publishing && <PublishDialog item={publishing} onClose={() => setPublishing(null)} onPublished={() => { setPublishing(null); setNote(t('eventsAdmin.publishDone')); setTick(n => n + 1); stats.refresh(); }} />}
+      {publishing && <PublishDialog item={publishing} onClose={() => setPublishing(null)} onPublished={info => { setPublishing(null); setNote(info?.scheduledFor ? t('eventsQueues.scheduledAs', { when: formatDate(info.scheduledFor, { dateStyle: 'medium', timeStyle: 'medium' }) }) : t('eventsAdmin.publishDone')); setTick(n => n + 1); stats.refresh(); }} />}
     </div>
   );
 }
