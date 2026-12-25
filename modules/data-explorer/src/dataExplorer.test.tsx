@@ -401,6 +401,26 @@ describe('data explorer page', () => {
     expect((screen.getByLabelText('Query') as HTMLTextAreaElement).value).toBe('SELECT * FROM users LIMIT 100;');
   });
 
+  it('Refresh schema asks the server to look again (refresh=1, on the first page only) and shows the new tables', async () => {
+    const fetchMock = server(() => json({}));
+    await renderPage();
+    await waitFor(() => expect(Object.keys(editorProps[editorProps.length - 1].schema ?? {})).toEqual(['users']));
+    fireEvent.click(screen.getByRole('button', { name: 'Schema' }));
+    await screen.findByRole('button', { name: 'Query this table' });
+    const schemaCalls = () => fetchMock.mock.calls.map(c => String(c[0])).filter(u => u.includes('/data-explorer/schema'));
+    expect(schemaCalls().some(u => u.includes('refresh'))).toBe(false);
+
+    tables = [table('users'), table('orders')];
+    fireEvent.click(screen.getByRole('button', { name: 'Refresh schema' }));
+    await waitFor(() => expect(Object.keys(editorProps[editorProps.length - 1].schema ?? {}).sort()).toEqual(['orders', 'users']));
+    const refreshing = schemaCalls().filter(u => u.includes('refresh=1'));
+    expect(refreshing).toHaveLength(1);
+    expect(refreshing[0]).toContain('source=demo-sqlite');
+    expect(refreshing[0]).toContain('page=1&');
+    // The open panel shows the new table too
+    expect(await screen.findAllByRole('button', { name: 'Query this table' })).toHaveLength(2);
+  });
+
   it('puts a result that answers after a switch on its own source', async () => {
     let answer: (r: Response) => void = () => {};
     server(() => new Promise<Response>(resolve => { answer = resolve; }));

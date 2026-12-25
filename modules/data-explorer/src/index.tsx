@@ -419,6 +419,7 @@ function DataExplorerPage() {
   const [outcomes, setOutcomes] = useState<Record<string, QueryOutcome>>({});
   const [schemas, setSchemas] = useState<Record<string, SchemaState>>({});
   const [schemaOpen, setSchemaOpen] = useState(false);
+  const [schemaRound, setSchemaRound] = useState(0);
   const [running, setRunning] = useState<string | null>(null);
   const [parameters, setParameters] = useState<Record<string, ParameterRow[]>>({});
 
@@ -442,11 +443,13 @@ function DataExplorerPage() {
     if (selected) setQueries(prev => ({ ...prev, [selected.name]: value }));
   };
 
-  async function loadSchema(source: string) {
+  async function loadSchema(source: string, refresh = false) {
     setSchemas(prev => ({ ...prev, [source]: { status: 'loading' } }));
     try {
-      const loaded = await getDataExplorerSchema(fetch, source);
+      const loaded = await getDataExplorerSchema(fetch, source, refresh);
       setSchemas(prev => ({ ...prev, [source]: { status: 'loaded', schema: loaded } }));
+      // The open panel then reads its page again, from the fresh schema
+      if (refresh) setSchemaRound(round => round + 1);
     } catch (err) {
       setSchemas(prev => ({ ...prev, [source]: { status: 'error', message: err instanceof Error ? err.message : String(err) } }));
     }
@@ -574,6 +577,9 @@ function DataExplorerPage() {
                   <button type="button" onClick={toggleSchema} aria-expanded={schemaOpen} className={BUTTON}>
                     {t('dataExplorer.schema')}
                   </button>
+                  <button type="button" onClick={() => void loadSchema(selected.name, true)} disabled={schema?.status === 'loading'} className={BUTTON}>
+                    {t('dataExplorer.refreshSchema')}
+                  </button>
                 </div>
                 {selected.readOnly === true && <p className="text-xs text-subtle">{t('dataExplorer.readOnlyHint')}</p>}
                 <div className={schemaOpen ? 'grid grid-cols-1 md:grid-cols-[minmax(0,1fr)_14rem] gap-3' : ''}>
@@ -592,7 +598,7 @@ function DataExplorerPage() {
                   {schemaOpen && (
                     <div className="bg-control border border-border rounded-lg p-3">
                       <div className="text-[10px] text-subtle uppercase tracking-wider font-medium mb-2">{t('dataExplorer.schema')}</div>
-                      <SchemaPanel key={selected.name} source={selected.name} language={selected.language} dialect={dialect} onPick={setQuery} />
+                      <SchemaPanel key={`${selected.name}:${schemaRound}`} source={selected.name} language={selected.language} dialect={dialect} onPick={setQuery} />
                     </div>
                   )}
                 </div>

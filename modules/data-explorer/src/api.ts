@@ -136,12 +136,12 @@ export interface DataExplorerSchemaPage {
 export async function getDataExplorerSchemaPage(
   fetch: Fetch,
   source: string,
-  query: { page: number; size: number; q?: string },
+  query: { page: number; size: number; q?: string; refresh?: boolean },
 ): Promise<DataExplorerSchemaPage | null> {
   const q = query.q?.trim() ?? '';
   let body: { source?: string; tables?: DataExplorerSchemaTable[]; items?: unknown; total?: unknown };
   try {
-    body = await getJson(fetch, `${BASE}/schema?source=${encodeURIComponent(source)}&page=${query.page}&size=${query.size}${q ? `&q=${encodeURIComponent(q)}` : ''}`);
+    body = await getJson(fetch, `${BASE}/schema?source=${encodeURIComponent(source)}&page=${query.page}&size=${query.size}${q ? `&q=${encodeURIComponent(q)}` : ''}${query.refresh ? '&refresh=1' : ''}`);
   } catch (err) {
     if (err instanceof DataExplorerError && err.status === 404) return null;
     throw err;
@@ -156,11 +156,15 @@ export async function getDataExplorerSchemaPage(
   return { source: body.source ?? source, ...pageOrSlice<DataExplorerSchemaTable>(tables, query.page, query.size) };
 }
 
-/** Every table of the source (pages of 100), for the editor's completion; null when it cannot describe its schema. */
-export async function getDataExplorerSchema(fetch: Fetch, source: string): Promise<DataExplorerSchema | null> {
+/**
+ * Every table of the source (pages of 100), for the editor's completion; null when it cannot describe its schema.
+ * `refresh` has the server read the schema again instead of answering from its cache: the first page asks it, the rest
+ * are then answered from the fresh schema.
+ */
+export async function getDataExplorerSchema(fetch: Fetch, source: string, refresh = false): Promise<DataExplorerSchema | null> {
   let unsupported = false;
   const tables = await fetchAllPages<DataExplorerSchemaTable>(async (query) => {
-    const page = await getDataExplorerSchemaPage(fetch, source, query);
+    const page = await getDataExplorerSchemaPage(fetch, source, { ...query, refresh: refresh && query.page === 1 });
     if (!page) {
       unsupported = true;
       return { items: [], total: 0 };
