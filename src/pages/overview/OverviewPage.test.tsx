@@ -359,6 +359,7 @@ describe('Overview server health', () => {
     expect(within(app).getByText('RateBell')).toBeTruthy();
     expect(within(app).getByText('1.7.0')).toBeTruthy();
     const services = await screen.findByTestId('services-card');
+    expect(within(services).getByRole('link', { name: 'All health entries' }).getAttribute('href')).toBe('/system/health');
     const mail = within(services).getByText('Mail').closest('li')!;
     expect(within(mail).getByText('Failing')).toBeTruthy();
     expect(within(mail).getByText('4 of 10 failed in 24 h')).toBeTruthy();
