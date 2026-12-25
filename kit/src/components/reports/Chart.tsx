@@ -108,7 +108,7 @@ function DataView({ data, options, locale, timeZone }: { data: ReportChartData; 
   return (
     <div className="overflow-auto max-h-80 border border-border rounded-lg">
       <table className="w-full text-xs">
-        <thead className="sticky top-0 bg-surface">
+        <thead className="sticky top-0 bg-surface-solid">
           <tr className="border-b border-border text-subtle">
             <th scope="col" className="px-3 py-2 text-left font-medium">{t('reportCategory')}</th>
             {donut ? (

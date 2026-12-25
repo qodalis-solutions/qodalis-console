@@ -5,7 +5,7 @@ export const BUTTON = 'px-3 py-1.5 text-xs bg-control enabled:hover:bg-control-h
 export const PRIMARY_BUTTON = 'px-3 py-1.5 text-xs font-medium bg-primary enabled:hover:bg-primary-hover text-on-primary disabled:bg-control disabled:text-subtle rounded-lg transition-colors disabled:opacity-60 disabled:cursor-not-allowed focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary';
 export const INPUT = 'w-full px-3 py-1.5 text-sm bg-field border border-field-border rounded-lg text-text placeholder:text-subtle focus:outline-none focus:border-primary focus:ring-1 focus:ring-primary';
 /** Actions column of a table: as wide as its buttons, never shrunk and pinned to the right edge while the table scrolls. */
-export const ACTIONS_COL = 'w-px whitespace-nowrap sticky right-0 bg-surface';
+export const ACTIONS_COL = 'w-px whitespace-nowrap sticky right-0 bg-surface-solid';
 export const TEXTAREA = `${'w-full px-3 py-1.5 text-sm bg-field border border-field-border rounded-lg text-text placeholder:text-subtle focus:outline-none focus:border-primary focus:ring-1 focus:ring-primary'} font-mono`;
 export const CARD = 'bg-surface border border-border rounded-xl';
 export const LINK = 'text-accent hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary rounded';
