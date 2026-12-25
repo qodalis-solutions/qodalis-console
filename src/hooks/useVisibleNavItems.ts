@@ -1,6 +1,8 @@
 import { useMemo } from 'react';
 import { useExtensions } from '../context/ExtensionsContext';
 import { useI18n } from '../i18n';
+import { cliHasPermission } from '@qodalis/cli-core';
+import { useCacheSupport } from './useCacheSupport';
 import { navItems, permittedNavItems, withExtensions, type NavItem } from '../components/navItems';
 
 /**
@@ -11,9 +13,11 @@ import { navItems, permittedNavItems, withExtensions, type NavItem } from '../co
 export function useVisibleNavItems({ includeHidden = false }: { includeHidden?: boolean } = {}): NavItem[] {
   const { extensions, permissions, loading } = useExtensions();
   const { locale } = useI18n();
+  // The Cache page needs a server that has the cache API
+  const cache = useCacheSupport(!loading && cliHasPermission(permissions, 'cache:read'));
   return useMemo(
     // Until the session is read, only the pages everyone may open: a gated link appears rather than vanishes
-    () => withExtensions(permittedNavItems(navItems, loading ? [] : permissions), extensions, locale, includeHidden),
-    [extensions, permissions, loading, locale, includeHidden],
+    () => withExtensions(permittedNavItems(navItems, loading ? [] : permissions).filter(item => item.path !== '/cache' || cache), extensions, locale, includeHidden),
+    [extensions, permissions, loading, locale, includeHidden, cache],
   );
 }

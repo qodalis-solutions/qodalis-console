@@ -121,6 +121,8 @@ export const navItems: NavItem[] = [
   // Plugins' pages (jobs 10, audit 30) come before these
   { path: '/events', label: 'nav.events', icon: '⚡', group: 'activity', order: 40 },
   { path: '/logs', label: 'nav.logs', icon: '📜', group: 'activity', order: 50, permission: 'logs:read' },
+  // Needs a server that has the cache API (hidden on an older one: `useVisibleNavItems`)
+  { path: '/cache', label: 'nav.cache', icon: '▤', group: 'settings', order: 40, permission: 'cache:read' },
   { path: '/config', label: 'nav.config', icon: '⚙', group: 'settings', order: 50, permission: 'config:read' },
 ];
 
