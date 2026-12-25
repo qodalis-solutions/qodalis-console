@@ -119,6 +119,15 @@ describe('the builder’s Debug', () => {
     expect(screen.getByTestId('node-tell').getAttribute('data-breakpoint')).toBe('true');
   });
 
+  it('shows the run’s variables as they are now, not as the last traced step saw them', async () => {
+    const rows = [stepOf('dbg-1', 1, 'check', { status: 'completed', port: 'true', trace: { vars: {} } })];
+    const s = await open({ runs: [waitingRun({ state: { vars: { fee: 30 } } })], runSteps: { 'dbg-1': rows } });
+    await startDebug(s);
+    fireEvent.click(screen.getByRole('button', { name: 'select check' }));
+    const panel = await screen.findByRole('complementary', { name: 'Debug panel' });
+    await waitFor(() => expect(within(panel).getByText(/"fee": 30/)).toBeTruthy());
+  });
+
   it('the panel shows a step’s input, output and trace, and a step that has not run can be skipped with an output', async () => {
     const rows = [stepOf('dbg-1', 1, 'check', { status: 'completed', port: 'true', input: { n: 1 }, output: { result: true }, trace: { decision: { expression: 'a > 1', value: true, port: 'true' }, vars: { total: 5 } } })];
     const s = await open({ runSteps: { 'dbg-1': rows } });
