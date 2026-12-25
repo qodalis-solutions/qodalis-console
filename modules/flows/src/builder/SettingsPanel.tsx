@@ -5,8 +5,9 @@ import { registerBlockChoices } from '../blockChoices';
 import { registerJobChoices } from '../jobChoices';
 import type { FlowDefinition, FlowLimits, FlowNode, FlowPolicy, StepCatalogEntry } from '../types';
 import { BUTTON, INPUT } from '../ui';
+import { useParkedEdges } from './parkedEdges';
 import {
-  TRIGGER_ID, availableVariables, checkNodeId, connect, disconnect, edgeFrom, isTrigger, portsOf, removeNode, renameNode, setCases, setFlowSettings, setLane, setName, updateConfig, updatePolicy,
+  TRIGGER_ID, availableVariables, checkNodeId, connect, disconnect, edgeFrom, isTrigger, portsOf, removeNode, renameNode, setCases, setFlowSettings, setLane, setName, updateConfig, updatePolicy, type PortChange,
   type Catalog,
 } from './definition';
 import type { BuilderIssue } from './issues';
@@ -58,14 +59,15 @@ function Section({ title, children }: { title: string; children: React.ReactNode
 function CasesEditor({ def, node, catalog, readOnly, onDef }: { def: FlowDefinition; node: FlowNode; catalog: Catalog; readOnly: boolean; onDef: OnDefinition }) {
   const { t } = useI18n();
   const cases = Array.isArray(node.config.cases) ? (node.config.cases as string[]) : [];
-  const set = (next: string[]) => onDef(setCases(def, node.id, next, catalog), `cases:${node.id}`);
+  const parked = useParkedEdges(def, node.id, 'case:');
+  const set = (next: string[], change?: PortChange) => onDef(setCases(def, node.id, next, catalog, change), `cases:${node.id}`);
   return (
     <div className="space-y-2" role="group" aria-label={t('flows.builder.cases')}>
       <div className="text-xs text-muted">{t('flows.builder.cases')}</div>
       {cases.map((c, i) => (
         <div key={i} className="flex items-center gap-2">
-          <input type="text" aria-label={t('flows.builder.case', { n: i + 1 })} value={c} disabled={readOnly} className={`${INPUT} font-mono`} onChange={e => set(cases.map((x, j) => (j === i ? e.target.value : x)))} />
-          <button type="button" className={BUTTON} disabled={readOnly} aria-label={t('flows.builder.caseRemove', { n: i + 1 })} onClick={() => set(cases.filter((_, j) => j !== i))}>×</button>
+          <input type="text" aria-label={t('flows.builder.case', { n: i + 1 })} value={c} disabled={readOnly} className={`${INPUT} font-mono`} onChange={e => set(cases.map((x, j) => (j === i ? e.target.value : x)), parked.rename(i, c, e.target.value))} />
+          <button type="button" className={BUTTON} disabled={readOnly} aria-label={t('flows.builder.caseRemove', { n: i + 1 })} onClick={() => set(cases.filter((_, j) => j !== i), parked.remove(i, cases.length, c))}>×</button>
         </div>
       ))}
       <button type="button" className={BUTTON} disabled={readOnly} onClick={() => set([...cases, ''])}>{t('flows.builder.caseAdd')}</button>
