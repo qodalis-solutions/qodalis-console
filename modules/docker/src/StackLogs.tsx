@@ -128,7 +128,7 @@ export default function StackLogs({ name }: { name: string }) {
           >
             {lines.length === 0 ? <span className="text-subtle">{t('docker.logs.empty')}</span> : lines.map((l, i) => (
               <div key={i} data-stream={l.stream} className={l.stream === 'stderr' ? 'text-warning' : undefined}>
-                <span data-container={l.container} className={`font-semibold mr-2 select-none ${containerColor(l.container)}`}>{l.container}</span>
+                <span data-container={l.container} className="font-semibold mr-2 select-none" style={{ color: containerColor(l.container) }}>{l.container}</span>
                 {l.time && <span className="text-subtle mr-2 select-none">{l.time.replace('T', ' ').replace(/\.\d+Z?$|Z$/, '')}</span>}
                 {stripAnsi(l.text)}
               </div>

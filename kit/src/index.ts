@@ -63,6 +63,7 @@ export type { Locale, NamespaceMessages, PluralSuffix, StripPlural } from './i18
 
 // Theme
 export * from './theme/tokens';
+export { TERMINAL_FONT, terminalTokenColors } from './theme/terminalColors';
 
 // Components
 export { default as Badge } from './components/Badge';

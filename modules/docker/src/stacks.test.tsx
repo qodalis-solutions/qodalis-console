@@ -216,9 +216,9 @@ describe('Stack logs', () => {
     const prefixes = Array.from(log.querySelectorAll<HTMLElement>('[data-container]'));
     expect(prefixes.map(p => p.textContent)).toEqual(['web', 'db', 'web']);
     // a stable colour per container, different between containers
-    expect(prefixes[0].className).toBe(prefixes[2].className);
-    expect(prefixes[0].className).not.toBe(prefixes[1].className);
-    expect(prefixes[0].className).toContain(containerColor('web'));
+    expect(prefixes[0].style.color).toBe(prefixes[2].style.color);
+    expect(prefixes[0].style.color).not.toBe(prefixes[1].style.color);
+    expect(prefixes[0].style.color).toBe(containerColor('web'));
     // stderr is distinguishable
     const rows = Array.from(log.querySelectorAll<HTMLElement>('[data-stream]'));
     expect(rows.map(r => r.dataset.stream)).toEqual(['stdout', 'stderr', 'stdout']);
