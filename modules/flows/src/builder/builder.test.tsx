@@ -790,6 +790,27 @@ describe('save', () => {
     expect((await screen.findByLabelText(/^Command/) as HTMLInputElement).value).toBe('echo hi');
   });
 
+  it('Reload mounts the editor with the server’s newer draft and revision, not the one from before', async () => {
+    const details: Record<string, ReturnType<typeof detailOf>> = {};
+    const s = await open('/id-big-orders/edit', { details, onPut: () => json({ error: 'conflict', message: 'x', draftRevision: 7 }, 409) });
+    const newer = detailOf(BIG);
+    newer.definition = { ...newer.definition, nodes: newer.definition.nodes.map(n => (n.id === 'tell' ? { ...n, config: { ...n.config, command: 'echo server' } } : n)) };
+    details['id-big-orders'] = { ...newer, draftRevision: 7 };
+    await loaded();
+    await editCommand('echo mine');
+    fireEvent.click(button('Save'));
+    fireEvent.click(await screen.findByRole('button', { name: 'Reload (discard mine)' }));
+    await waitFor(() => expect(screen.queryByText(/changed on the server/)).toBeNull());
+    await loaded();
+    select('tell');
+    expect((await screen.findByLabelText(/^Command/) as HTMLInputElement).value).toBe('echo server');
+    // the next Save carries the revision that was loaded
+    type(field(/^Command/), 'echo again');
+    fireEvent.click(button('Save'));
+    await waitFor(() => expect(calls(s, 'PUT')).toHaveLength(2));
+    expect(calls(s, 'PUT')[1].body).toMatchObject({ expectedRevision: 7 });
+  });
+
   it('Overwrite sends the draft again with the server’s revision', async () => {
     let first = true;
     const s = await open('/id-big-orders/edit', {

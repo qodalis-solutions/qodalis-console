@@ -242,9 +242,11 @@ export default function ActionEditorPage({ name, from, can, go }: { name: string
   const api = useApi();
   const [epoch, setEpoch] = useState(0);
   const target = name ?? from;
-  const load = useAsync(() => (target ? getAction(api, target) : Promise.resolve(null)), [api, target, epoch]);
+  // The answer carries the epoch it was asked for: after Reload the editor mounts only with freshly loaded data
+  const load = useAsync(async () => ({ epoch, action: target ? await getAction(api, target) : null }), [api, target, epoch]);
   if (name === null && !can.edit) return <NoAccessState permission="flows:edit" />;
   if (load.error) return <ErrorState title={t('flows.actions.editor.loadFailed')} error={load.error} onRetry={load.refetch} />;
-  if (target && !load.data) return <SkeletonText lines={6} label={t('flows.loading')} />;
-  return <Editor key={`${name ?? 'new'}:${from ?? ''}:${epoch}`} detail={name ? load.data : null} copyOf={name === null ? load.data : null} can={can} go={go} onReload={() => setEpoch(n => n + 1)} />;
+  if (!load.data || load.data.epoch !== epoch) return <SkeletonText lines={6} label={t('flows.loading')} />;
+  const action = load.data.action;
+  return <Editor key={`${name ?? 'new'}:${from ?? ''}:${epoch}`} detail={name ? action : null} copyOf={name === null ? action : null} can={can} go={go} onReload={() => setEpoch(n => n + 1)} />;
 }

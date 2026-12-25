@@ -504,10 +504,11 @@ export default function BuilderPage({ id, can, go }: { id: string | null; can: A
   const api = useApi();
   const catalog = useStepCatalog();
   const [epoch, setEpoch] = useState(0);
-  const load = useAsync(() => (id ? getFlow(api, id) : Promise.resolve(null)), [api, id, epoch]);
+  // The answer carries the epoch it was asked for: after Reload or Publish the editor mounts only with freshly loaded data
+  const load = useAsync(async () => (id ? { epoch, flow: await getFlow(api, id) } : null), [api, id, epoch]);
 
   if (id === null) return can.edit ? <NewFlowDialog go={go} /> : <NoAccessState permission="flows:edit" />;
   if (catalog.error || load.error) return <ErrorState title={t('flows.builder.loadFailed')} error={catalog.error ?? load.error} onRetry={() => { catalog.retry(); load.refetch(); }} />;
-  if (!load.data || !catalog.steps) return <SkeletonText lines={6} label={t('flows.loading')} />;
-  return <Editor key={`${load.data.id}:${epoch}`} flow={load.data} steps={catalog.steps} can={can} go={go} onReload={() => setEpoch(n => n + 1)} />;
+  if (!load.data || load.data.epoch !== epoch || !catalog.steps) return <SkeletonText lines={6} label={t('flows.loading')} />;
+  return <Editor key={`${load.data.flow.id}:${epoch}`} flow={load.data.flow} steps={catalog.steps} can={can} go={go} onReload={() => setEpoch(n => n + 1)} />;
 }

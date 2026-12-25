@@ -334,6 +334,24 @@ describe('editing an action', () => {
     await waitFor(() => expect(screen.queryByText(/changed on the server since you opened it/)).toBeNull());
   });
 
+  it('Reload after a conflict mounts the editor with the server’s newer action', async () => {
+    const actions = ACTIONS.map(a => ({ ...a }));
+    const s = await open('/actions/say_hello', { actions });
+    await screen.findAllByLabelText('Title');
+    type(top('Title'), 'Greet');
+    actions[1].revision = 5;
+    actions[1].definition = { ...actions[1].definition, title: 'Server title' };
+    await waitFor(() => expect(save().disabled).toBe(false));
+    fireEvent.click(save());
+    fireEvent.click(await screen.findByRole('button', { name: /^Reload/ }));
+    await waitFor(() => expect(top('Title').value).toBe('Server title'));
+    type(top('Title'), 'Again');
+    await waitFor(() => expect(save().disabled).toBe(false));
+    fireEvent.click(save());
+    await waitFor(() => expect(calls(s, 'PUT')).toHaveLength(2));
+    expect(calls(s, 'PUT')[1].body).toMatchObject({ expectedRevision: 5 });
+  });
+
   it('a code action opens read-only with its origin and can be duplicated', async () => {
     await open('/actions/from_code');
     expect(await screen.findByText(/comes from code \(host\)/)).toBeTruthy();
