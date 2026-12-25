@@ -2,16 +2,16 @@ import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import {
   Badge, ErrorState, ExtensionLink, Modal, MonoPanel, SkeletonText, useApi, useAsync, useConfirm, useConsole, useLiveReload,
 } from '@qodalis/console-kit';
-import { cancelRun, errorCode, errorMessage, getRun, listRunSteps, listTasks, retryRun } from './api';
+import { cancelRun, errorCode, errorMessage, getRun, listRunSteps, listTasks, retryRun, runFlow } from './api';
 import FlowGraph from './builder/FlowGraph';
 import { NONE } from './flowParts';
 import { actorLines } from './tasks/taskParts';
 import type { Abilities } from './flowsView';
 import { useI18n, type Translate } from './i18n';
-import { RunStatusBadge } from './RunsTab';
+import { RunStatusBadge, useRunParam, WaitingText } from './RunsTab';
 import { canCancel, canRetry, durationOf, formatDuration, isFinished, latestRowByNode, shownValue, statusByNode, takenEdges } from './runView';
-import type { FlowRunStep, RunError, RunTrigger, StepStatus } from './types';
-import { BUTTON } from './ui';
+import type { FlowRunDetail, FlowRunStep, RunError, RunTrigger, StepStatus, StepTrace, WaitingFor } from './types';
+import { BUTTON, PRIMARY_BUTTON } from './ui';
 
 /** Rows come from the server 100 at a time. */
 const STEP_PAGE = 100;
@@ -73,6 +73,101 @@ function WaitingTasks({ runId, can }: { runId: string; can: { tasks: boolean; ad
   );
 }
 
+/** Under the status of a queued or waiting run: what it waits for, since when and until when, with a link and what to do about it. */
+function WaitingLine({ waiting, can, nodeName }: { waiting: WaitingFor; can: Abilities; nodeName: (id: string) => string }) {
+  const { t, formatDate } = useI18n();
+  const link = waiting.kind === 'task' && waiting.ref && can.tasks
+    ? <ExtensionLink to={`/tasks/${encodeURIComponent(waiting.ref)}`} className="text-accent underline">{t('flows.waiting.openTask')}</ExtensionLink>
+    : waiting.kind === 'subflow' && waiting.ref
+      ? <ExtensionLink to={`/runs?run=${encodeURIComponent(waiting.ref)}`} className="text-accent underline">{t('flows.waiting.openRun')}</ExtensionLink>
+      : null;
+  return (
+    <section aria-label={t('flows.runs.col.waiting')} className="rounded-lg border border-warning/40 bg-warning/10 px-3 py-2 space-y-1 text-xs">
+      <div className="flex flex-wrap items-center gap-x-3 gap-y-1">
+        <h4 className="font-semibold text-warning">{t('flows.runs.col.waiting')}</h4>
+        <WaitingText waiting={waiting} />
+        {waiting.nodeId && <span className="text-muted">{t('flows.waiting.atStep', { node: nodeName(waiting.nodeId) })}</span>}
+        {waiting.since && <span className="text-muted">{t('flows.waiting.since', { when: formatDate(waiting.since) })}</span>}
+        {waiting.until && <span className="text-muted">{t('flows.waiting.until', { when: formatDate(waiting.until) })}</span>}
+        {link}
+      </div>
+      {(waiting.kind === 'queue' || waiting.kind === 'worker') && <p className="text-muted">{t(`flows.waiting.advice.${waiting.kind}`)}</p>}
+    </section>
+  );
+}
+
+/** What a debug run recorded for a step: the evaluations as "text → value", the variables, the decision and the engine's events. */
+function TraceBlock({ trace }: { trace: StepTrace }) {
+  const { t, formatDate } = useI18n();
+  const show = (v: unknown) => (typeof v === 'string' ? v : JSON.stringify(v));
+  return (
+    <section aria-label={t('flows.trace.title')} className="space-y-2 rounded-lg border border-border/60 bg-surface-alt/30 p-2 text-xs">
+      <h5 className="font-semibold text-heading">{t('flows.trace.title')}</h5>
+      {trace.mocked && <p className="text-warning">{t('flows.trace.mocked')}</p>}
+      {trace.evaluations && trace.evaluations.length > 0 && (
+        <div className="space-y-1">
+          <div className="text-subtle">{t('flows.trace.evaluations')}</div>
+          <ul className="space-y-0.5 font-mono">
+            {trace.evaluations.map((e, i) => <li key={i} className="break-words"><span className="text-muted">{e.path}:</span> {e.source} <span className="text-subtle">→</span> <span className="text-text">{show(e.value)}</span></li>)}
+          </ul>
+        </div>
+      )}
+      {trace.decision && (
+        <div className="space-y-1">
+          <div className="text-subtle">{t('flows.trace.decision')}</div>
+          <div className="font-mono break-words">{trace.decision.expression} <span className="text-subtle">→</span> {show(trace.decision.value)}{trace.decision.port && <span className="ml-2 text-muted">{t('flows.trace.decisionPort', { port: trace.decision.port })}</span>}</div>
+        </div>
+      )}
+      {trace.vars && Object.keys(trace.vars).length > 0 && <Value label={t('flows.trace.vars')} value={trace.vars} />}
+      {trace.events && trace.events.length > 0 && (
+        <div className="space-y-1">
+          <div className="text-subtle">{t('flows.trace.events')}</div>
+          <ul className="space-y-0.5">
+            {trace.events.map((e, i) => <li key={i}><span className="text-muted">{formatDate(e.at)}</span> <span className="text-text">{e.what}</span>{e.detail && <span className="text-muted"> · {e.detail}</span>}</li>)}
+          </ul>
+        </div>
+      )}
+      {trace.truncated && <p className="text-warning">{t('flows.trace.truncated')}</p>}
+    </section>
+  );
+}
+
+/** "Run again with this input": the published version or the draft, debug or not. */
+function RunAgainDialog({ run, can, onClose, onStarted }: { run: FlowRunDetail; can: Abilities; onClose: () => void; onStarted: (runId: string) => void }) {
+  const { t } = useI18n();
+  const api = useApi();
+  const { notify } = useConsole();
+  const [draft, setDraft] = useState(run.flowVersion === 0);
+  const [debug, setDebug] = useState(!!run.debug);
+  const [busy, setBusy] = useState(false);
+  const go = async () => {
+    setBusy(true);
+    try {
+      const res = await runFlow(api, run.flowId, { fromRun: run.id, ...(draft ? { version: 'draft' as const } : {}), ...(debug ? { debug: true } : {}) });
+      notify(t('flows.runAgain.done', { runId: res?.runId ?? '' }), 'success');
+      onStarted(res?.runId ?? '');
+    } catch (err) {
+      const code = errorCode(err);
+      notify(code === 'permission_escalation' ? t('flows.run.error.escalation', { detail: errorMessage(err) }) : code === 'not_runner' ? t('flows.error.not_runner') : errorMessage(err), 'error');
+    } finally {
+      setBusy(false);
+    }
+  };
+  return (
+    <Modal open onClose={onClose} title={t('flows.runAgain.button')} actions={<><button type="button" className={BUTTON} onClick={onClose}>{t('flows.cancel')}</button><button type="button" className={PRIMARY_BUTTON} disabled={busy} onClick={() => void go()}>{t('flows.runAgain.confirm')}</button></>}>
+      <div className="space-y-3 text-sm">
+        <p className="text-muted">{t('flows.runAgain.message', { name: run.flowName, id: run.id })}</p>
+        {can.edit && (
+          <>
+            <label className="flex items-center gap-2"><input type="checkbox" checked={draft} onChange={e => setDraft(e.target.checked)} />{t('flows.runAgain.draft')}</label>
+            <label className="flex items-center gap-2"><input type="checkbox" checked={debug} onChange={e => setDebug(e.target.checked)} />{t('flows.runAgain.debug')}</label>
+          </>
+        )}
+      </div>
+    </Modal>
+  );
+}
+
 function Value({ label, value }: { label: string; value: unknown }) {
   const { t } = useI18n();
   if (value === undefined) return null;
@@ -105,6 +200,7 @@ function StepRow({ row, name, selected, open, onToggle, onSelect }: { row: FlowR
           {row.error && <ErrorBlock error={row.error} />}
           <Value label={t('flows.step.input')} value={row.input} />
           <Value label={t('flows.step.output')} value={row.output} />
+          {row.trace && <TraceBlock trace={row.trace} />}
         </div>
       )}
     </li>
@@ -142,6 +238,8 @@ export default function RunDetail({ id, can, onClose, showFlowLink }: { id: stri
   const [selected, setSelected] = useState<string | null>(null);
   const [focus, setFocus] = useState<{ id: string; tick: number } | null>(null);
   const [busy, setBusy] = useState(false);
+  const [again, setAgain] = useState(false);
+  const [, openRun] = useRunParam();
 
   const refresh = useCallback(() => {
     run.refresh();
@@ -257,6 +355,7 @@ export default function RunDetail({ id, can, onClose, showFlowLink }: { id: stri
             {showFlowLink && <ExtensionLink to={`/${encodeURIComponent(data.flowId)}`} className="text-xs text-accent underline">{t('flows.runDetail.openFlow')}</ExtensionLink>}
             <div className="ml-auto flex gap-2">
               {can.run && canCancel(data.status) && <button type="button" className={BUTTON} disabled={busy} onClick={() => void doCancel()}>{t('flows.runDetail.cancel.button')}</button>}
+              {can.run && isFinished(data.status) && <button type="button" className={BUTTON} disabled={busy} onClick={() => setAgain(true)}>{t('flows.runAgain.button')}</button>}
               {can.run && canRetry(data.status) && <button type="button" className={BUTTON} disabled={busy} onClick={() => void doRetry()}>{t('flows.runDetail.retry.button')}</button>}
             </div>
           </div>
@@ -272,6 +371,7 @@ export default function RunDetail({ id, can, onClose, showFlowLink }: { id: stri
             <div><dt className="text-subtle">{t('flows.runDetail.correlation')}</dt><dd className="font-mono text-text break-all">{data.correlationId ?? NONE}</dd></div>
           </dl>
           {data.error && <ErrorBlock error={data.error} />}
+          {data.waitingFor && (data.status === 'waiting' || data.status === 'queued') && <WaitingLine waiting={data.waitingFor} can={can} nodeName={nodeName} />}
           {data.status === 'waiting' && <WaitingTasks runId={id} can={can} />}
 
           <FlowGraph definition={data.definition} nodeStatus={status} takenEdges={taken} selectedId={selected} focus={focus} onNodeClick={fromGraph} className="h-[26rem] sm:h-[42rem]" />
@@ -299,6 +399,7 @@ export default function RunDetail({ id, can, onClose, showFlowLink }: { id: stri
         </div>
       )}
       {dialog}
+      {again && data && <RunAgainDialog run={data} can={can} onClose={() => setAgain(false)} onStarted={newId => { setAgain(false); openRun(newId); }} />}
     </Modal>
   );
 }

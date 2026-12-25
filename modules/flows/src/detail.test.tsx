@@ -445,6 +445,53 @@ describe('the run detail', () => {
     expect(await screen.findByText('The run has no steps yet')).toBeTruthy();
   });
 
+  describe('waiting, traces and running again', () => {
+    it('says what a waiting run waits for, with a link to the task, and what to do about a queued one', async () => {
+      const since = '2026-12-25T10:00:00Z';
+      await open('/id-big-orders?run=run-1', server({ runs: [runOf('run-1', { status: 'waiting', waitingFor: { kind: 'task', nodeId: 'tell', since, until: '2026-12-27T10:00:00Z', ref: 'task-9', detail: 'Finance reviews the order' } })] }));
+      const section = await screen.findByRole('region', { name: 'Waiting for' });
+      expect(within(section).getByText('Finance reviews the order')).toBeTruthy();
+      expect(within(section).getByText(/at step/)).toBeTruthy();
+      expect(within(section).getByText(/Since /)).toBeTruthy();
+      expect(within(section).getByText(/until /)).toBeTruthy();
+      expect(within(section).getByRole('link', { name: 'Open the task' }).getAttribute('href')).toContain('/tasks/task-9');
+      cleanup(); unmount?.();
+      await open('/id-big-orders?run=run-1', server({ runs: [runOf('run-1', { status: 'queued', waitingFor: { kind: 'queue', detail: '10 of 10 runs of this flow are active' } })] }));
+      const queued = await screen.findByRole('region', { name: 'Waiting for' });
+      expect(within(queued).getByText(/raise the limit/)).toBeTruthy();
+    });
+
+    it('a debug step shows its trace: evaluations, decision, variables and the engine’s events', async () => {
+      const row = stepOf('run-1', 1, 'tell', { status: 'completed', trace: {
+        evaluations: [{ path: 'url', source: 'https://api/{{ trigger.data.id }}', value: 'https://api/42' }],
+        decision: { expression: 'vars.total > 1000', value: true, port: 'true' },
+        vars: { total: 1400 },
+        events: [{ at: '2026-12-25T10:00:00Z', what: 'started' }, { at: '2026-12-25T10:00:01Z', what: 'parked', detail: 'task 1' }],
+        truncated: true,
+      } });
+      await open('/id-big-orders?run=run-1', server({ runs: [runOf('run-1', { debug: true })], runSteps: { 'run-1': [row] } }));
+      fireEvent.click(await screen.findByRole('button', { name: /^Show: .* #1$/ }));
+      const trace = await screen.findByRole('region', { name: 'Trace' });
+      expect(within(trace).getByText('https://api/{{ trigger.data.id }}')).toBeTruthy();
+      expect(within(trace).getByText('https://api/42')).toBeTruthy();
+      expect(within(trace).getByText(/vars.total > 1000/)).toBeTruthy();
+      expect(within(trace).getByText('port true')).toBeTruthy();
+      expect(within(trace).getByText('parked')).toBeTruthy();
+      expect(within(trace).getByText(/was cut/)).toBeTruthy();
+    });
+
+    it('Run again with this input starts a run from this one, asking for draft and debug, and opens it', async () => {
+      const s = await open('/id-big-orders?run=run-1', server({ runs: [runOf('run-1')], runSteps: {} }));
+      fireEvent.click(await screen.findByRole('button', { name: 'Run again with this input' }));
+      const dialog = await screen.findByRole('dialog', { name: 'Run again with this input' });
+      fireEvent.click(within(dialog).getByLabelText(/Debug run/));
+      fireEvent.click(within(dialog).getByRole('button', { name: 'Run' }));
+      await waitFor(() => expect(calls(s, 'POST', '/run')).toHaveLength(1));
+      expect(calls(s, 'POST', '/run')[0].body).toEqual({ fromRun: 'run-1', debug: true });
+      await waitFor(() => expect(fake.state.path).toContain('run=run-'));
+    });
+  });
+
   describe('Cancel and Retry', () => {
     const shown = async (status: FlowRun['status'], permissions = ['*']) => {
       await open('/id-big-orders?run=run-1', server({ runs: [runOf('run-1', { status })] }), permissions);
