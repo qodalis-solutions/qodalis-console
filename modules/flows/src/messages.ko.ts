@@ -437,6 +437,8 @@ const ko = {
   'actions.permissionsHint': '이 액션이 사용할 수 있는 권한입니다. 액션 안에서는 이를 사용하는 플로우나 작업도 가진 권한만 유효하며, 권한이 없는 액션은 권한이 필요한 일을 실행할 수 없습니다. 저장하려면 본인도 이 권한을 가지고 있어야 합니다.',
   'actions.col.permissions': '권한',
   'actions.editor.escalation': '이 액션이 나열한 권한을 모두 가지고 있지 않습니다: {detail}',
+  'run.error.escalation': '이 플로우가 부여하는 권한을 모두 가지고 있지 않아 실행할 수 없습니다: {detail}',
+  'error.not_runner': '이 플로우를 시작할 수 있는 사람에 포함되어 있지 않습니다.',
 };
 
 export default ko;

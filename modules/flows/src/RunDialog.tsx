@@ -116,6 +116,8 @@ function RunForm({ flow, defs, canEdit, draftOnly, onClose, onStarted }: { flow:
             return;
           }
           if (code === 'not_published') form.setSubmitError(t('flows.run.error.not_published'));
+          else if (code === 'permission_escalation') form.setSubmitError(t('flows.run.error.escalation', { detail: errorMessage(err) }));
+          else if (code === 'not_runner') form.setSubmitError(t('flows.error.not_runner'));
           else if (code === 'flow_busy') form.setSubmitError(t('flows.run.error.flow_busy'));
           else form.setSubmitError(errorMessage(err));
         }

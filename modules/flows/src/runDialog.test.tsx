@@ -171,6 +171,16 @@ describe('RunDialog', () => {
     expect(await screen.findByText('The flow is busy with another run: try again in a moment.')).toBeTruthy();
   });
 
+  it('says permission_escalation (running a draft) and not_runner in words', async () => {
+    await mount(published, { onRun: () => json({ error: 'permission_escalation', message: 'commands:execute' }, 403) });
+    fireEvent.click(await runButton());
+    expect(await screen.findByText('You do not hold every permission this flow grants, so you cannot run it: commands:execute')).toBeTruthy();
+    cleanup(); unmount?.();
+    await mount(published, { onRun: () => json({ error: 'not_runner', message: 'x' }, 403) });
+    fireEvent.click(await runButton());
+    expect(await screen.findByText('You are not among the people who may start this flow.')).toBeTruthy();
+  });
+
   it('shows any other failure as its message', async () => {
     await mount(published, { onRun: () => json({ error: 'boom', message: 'The engine is down' }, 500) });
     fireEvent.click(await runButton());

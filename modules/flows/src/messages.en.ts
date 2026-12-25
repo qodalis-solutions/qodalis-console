@@ -444,6 +444,8 @@ const en = {
   'actions.permissionsHint': 'What this action may use. Inside it a permission counts only when the flow or job that uses the action holds it too; an action with none can run nothing that needs a permission. Saving needs you to hold them.',
   'actions.col.permissions': 'Permissions',
   'actions.editor.escalation': 'You do not hold every permission this action lists: {detail}',
+  'run.error.escalation': 'You do not hold every permission this flow grants, so you cannot run it: {detail}',
+  'error.not_runner': 'You are not among the people who may start this flow.',
 };
 
 export default en;

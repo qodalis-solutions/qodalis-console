@@ -483,6 +483,12 @@ describe('the run detail', () => {
       await waitFor(() => expect(fake.state.notices).toContainEqual({ message: 'The run cannot be retried: only failed and timed out runs can.', kind: 'error' }));
     });
 
+    it('a retry refused with not_runner is a notice in words', async () => {
+      await open('/id-big-orders?run=run-1', server({ onRetry: () => json({ error: 'not_runner', message: 'x' }, 403) }));
+      fireEvent.click(await screen.findByRole('button', { name: 'Retry' }));
+      await waitFor(() => expect(fake.state.notices).toContainEqual({ message: 'You are not among the people who may start this flow.', kind: 'error' }));
+    });
+
     it('not_cancellable and other failures are notices', async () => {
       await open('/id-big-orders?run=run-1', server({ runs: [runOf('run-1', { status: 'running' })], onCancel: () => json({ error: 'not_cancellable', message: 'x' }, 400) }));
       fireEvent.click(await screen.findByRole('button', { name: 'Cancel run' }));

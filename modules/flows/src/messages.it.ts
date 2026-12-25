@@ -444,6 +444,8 @@ const it = {
   'actions.permissionsHint': 'Ciò che questa azione può usare. Al suo interno un permesso conta solo se lo ha anche il flusso o il job che la usa; un’azione senza permessi non può eseguire nulla che ne richieda. Per salvare devi averli.',
   'actions.col.permissions': 'Permessi',
   'actions.editor.escalation': 'Non hai tutti i permessi elencati da questa azione: {detail}',
+  'run.error.escalation': 'Non hai tutti i permessi che questo flusso concede, quindi non puoi eseguirlo: {detail}',
+  'error.not_runner': 'Non sei tra le persone che possono avviare questo flusso.',
 };
 
 export default it;

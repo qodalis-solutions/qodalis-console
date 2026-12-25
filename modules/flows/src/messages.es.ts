@@ -444,6 +444,8 @@ const es = {
   'actions.permissionsHint': 'Lo que puede usar esta acción. Dentro de ella un permiso cuenta solo si el flujo o el trabajo que la usa también lo tiene; una acción sin permisos no puede ejecutar nada que los requiera. Para guardar debes tenerlos.',
   'actions.col.permissions': 'Permisos',
   'actions.editor.escalation': 'No tienes todos los permisos que lista esta acción: {detail}',
+  'run.error.escalation': 'No tienes todos los permisos que concede este flujo, por lo que no puedes ejecutarlo: {detail}',
+  'error.not_runner': 'No estás entre las personas que pueden iniciar este flujo.',
 };
 
 export default es;

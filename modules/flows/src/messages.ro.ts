@@ -451,6 +451,8 @@ const ro = {
   'actions.permissionsHint': 'Ce poate folosi această acțiune. În interiorul ei o permisiune contează doar dacă o are și fluxul sau jobul care folosește acțiunea; o acțiune fără permisiuni nu poate rula nimic ce are nevoie de ele. Pentru a salva, trebuie să le ai și tu.',
   'actions.col.permissions': 'Permisiuni',
   'actions.editor.escalation': 'Nu ai toate permisiunile enumerate de această acțiune: {detail}',
+  'run.error.escalation': 'Nu ai toate permisiunile pe care le acordă acest flux, deci nu îl poți rula: {detail}',
+  'error.not_runner': 'Nu te numeri printre persoanele care pot porni acest flux.',
 };
 
 export default ro;
