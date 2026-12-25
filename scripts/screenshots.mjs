@@ -102,6 +102,10 @@ try {
   await shoot('logs', DESKTOP, 'dark', async p => {
     // Info entries only: an error's stack trace would show the machine's paths
     await p.goto(`${admin}logs?level=INFO`);
+    await settle(p);
+    // The server's start-up lines show the machine's paths too (the content root): a search keeps them out
+    await p.getByPlaceholder('Search logs…').fill('WebSocket');
+    await p.waitForTimeout(800);
   });
   await shoot('audit', DESKTOP, 'dark', async p => {
     await p.goto(`${admin}audit`);
