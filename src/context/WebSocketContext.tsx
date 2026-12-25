@@ -40,6 +40,19 @@ export const EVENTS_V1_PATH = '/ws/v1/qcli/events';
 /** How often the client pings the server (protocol v2). */
 export const PING_MS = 30000;
 
+/** The most patterns the Console puts in one subscription (the server accepts 16). */
+const MAX_PATTERNS_PER_SUBSCRIPTION = 16;
+
+/**
+ * The pattern the server understands for `pattern`: an event type, `namespace:*` or `*`. A wildcard inside a name
+ * (`flow:run-*`) is asked as its namespace (`flow:*`) and matched here, so handlers still get only what they asked for.
+ */
+export function serverPattern(pattern: string): string {
+  if (pattern === '*' || !pattern.endsWith('*') || pattern.endsWith(':*')) return pattern;
+  const colon = pattern.lastIndexOf(':');
+  return colon < 0 ? '*' : `${pattern.slice(0, colon)}:*`;
+}
+
 /** Does `pattern` (`*`, `job:*`, `flow:run-failed`) match event type `type`? The bus's own rule: a trailing `*` is a prefix. */
 export function matchesPattern(pattern: string, type: string): boolean {
   if (pattern === '*') return true;
@@ -106,8 +119,12 @@ export function WebSocketProvider({ enabled = true, children }: { enabled?: bool
   const entriesRef = useRef(new Map<number, { patterns: string[]; handler: EventHandler }>());
   const entryCount = useRef(0);
   // One server subscription per distinct pattern: its id and how many entries use it
-  const patternsRef = useRef(new Map<string, { id: string; refs: number }>());
-  const patternCount = useRef(0);
+  const patternsRef = useRef(new Map<string, { id: string | null; refs: number }>());
+  // The server subscriptions: id -> the server patterns it carries
+  const subsRef = useRef(new Map<string, Set<string>>());
+  const subCount = useRef(0);
+  const pendingRef = useRef<string[]>([]);
+  const flushScheduled = useRef(false);
   const sendRef = useRef<(frame: Record<string, unknown>) => void>(() => {});
   const closeHandlersRef = useRef(new Set<CloseHandler>());
   const reconnectRef = useRef<() => void>(() => {});
@@ -136,7 +153,7 @@ export function WebSocketProvider({ enabled = true, children }: { enabled?: bool
     const deliver = (event: EventEnvelope, ids: readonly string[] | null) => {
       for (const entry of [...entriesRef.current.values()]) {
         const wanted = ids
-          ? entry.patterns.some(p => { const id = patternsRef.current.get(p)?.id; return id !== undefined && ids.includes(id); })
+          ? entry.patterns.some(p => { const id = patternsRef.current.get(serverPattern(p))?.id; return !!id && ids.includes(id) && matchesPattern(p, event.type); })
           : entry.patterns.some(p => matchesPattern(p, event.type));
         if (!wanted) continue;
         try {
@@ -182,7 +199,7 @@ export function WebSocketProvider({ enabled = true, children }: { enabled?: bool
       if (mine === 2) {
         sendRef.current = frame => { if (socket.readyState === WebSocket.OPEN) socket.send(JSON.stringify(frame)); };
         // Every subscription is sent again on a new connection
-        for (const [pattern, { id }] of patternsRef.current) sendRef.current({ op: 'subscribe', id, patterns: [pattern] });
+        for (const [id, set] of subsRef.current) if (set.size > 0) sendRef.current({ op: 'subscribe', id, patterns: [...set] });
         clearInterval(pingTimer);
         pingTimer = setInterval(() => sendRef.current({ op: 'ping' }), PING_MS);
       }
@@ -274,31 +291,54 @@ export function WebSocketProvider({ enabled = true, children }: { enabled?: bool
     };
   }, [enabled]);
 
+  // The patterns added in one tick go out as few subscriptions as possible (the server limits both)
+  const flushPending = useCallback(() => {
+    flushScheduled.current = false;
+    const wanted = [...new Set(pendingRef.current)].filter(pattern => patternsRef.current.get(pattern)?.id === null);
+    pendingRef.current = [];
+    for (let i = 0; i < wanted.length; i += MAX_PATTERNS_PER_SUBSCRIPTION) {
+      const chunk = wanted.slice(i, i + MAX_PATTERNS_PER_SUBSCRIPTION);
+      const id = `s${++subCount.current}`;
+      subsRef.current.set(id, new Set(chunk));
+      for (const pattern of chunk) patternsRef.current.get(pattern)!.id = id;
+      sendRef.current({ op: 'subscribe', id, patterns: chunk });
+    }
+  }, []);
+
   const subscribe = useCallback((patterns: string | readonly string[], handler: EventHandler) => {
     const list = [...new Set(typeof patterns === 'string' ? [patterns] : patterns)];
     const key = ++entryCount.current;
     entriesRef.current.set(key, { patterns: list, handler });
-    for (const pattern of list) {
+    for (const pattern of new Set(list.map(serverPattern))) {
       const known = patternsRef.current.get(pattern);
       if (known) known.refs++;
       else {
-        const id = `p${++patternCount.current}`;
-        patternsRef.current.set(pattern, { id, refs: 1 });
-        sendRef.current({ op: 'subscribe', id, patterns: [pattern] });
+        patternsRef.current.set(pattern, { id: null, refs: 1 });
+        pendingRef.current.push(pattern);
+        if (!flushScheduled.current) {
+          flushScheduled.current = true;
+          queueMicrotask(flushPending);
+        }
       }
     }
     return () => {
       if (!entriesRef.current.delete(key)) return;
-      for (const pattern of list) {
+      for (const pattern of new Set(list.map(serverPattern))) {
         const known = patternsRef.current.get(pattern);
-        if (!known) continue;
-        if (--known.refs <= 0) {
-          patternsRef.current.delete(pattern);
-          sendRef.current({ op: 'unsubscribe', id: known.id });
+        if (!known || --known.refs > 0) continue;
+        patternsRef.current.delete(pattern);
+        // A subscription ends when none of its patterns is wanted any more
+        if (known.id) {
+          const set = subsRef.current.get(known.id);
+          set?.delete(pattern);
+          if (set && set.size === 0) {
+            subsRef.current.delete(known.id);
+            sendRef.current({ op: 'unsubscribe', id: known.id });
+          }
         }
       }
     };
-  }, []);
+  }, [flushPending]);
 
   const onClose = useCallback((handler: CloseHandler) => {
     closeHandlersRef.current.add(handler);
