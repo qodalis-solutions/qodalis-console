@@ -1,17 +1,18 @@
-import { useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { Link, useSearchParams } from 'react-router';
 import { EmptyState, ErrorState, Pagination, SkeletonTable } from '@qodalis/console-kit';
 import Badge from '../../components/Badge';
 import DataTable from '../../components/DataTable';
 import MonoPanel from '../../components/MonoPanel';
 import Modal from '../../components/Modal';
-import { discardDeadLetters, errorParts, getDeadLetters, replayDeadLetters, subscriberPath, type DeadLetter, type EventGroupStats, type EventTransportInfo } from '../../api/events';
+import { discardAllDead, discardDeadLetters, errorParts, getDeadLetters, replayAllDead, replayDeadLetters, subscriberPath, type DeadLetter, type EventGroupStats, type EventTransportInfo } from '../../api/events';
 import type { AsyncResult } from '../../hooks/useApi';
 import { useApi } from '../../hooks/useApi';
 import { useExtensions } from '../../context/ExtensionsContext';
 import { useClampSearchPage, useSearchPaging } from '../../hooks/useSearchPaging';
 import { useI18n } from '../../i18n';
 import SourceName from './SourceName';
+import { runDeadBatches } from './queues/model';
 import { useLiveReload } from '../../hooks/useLiveReload';
 
 const BUTTON = 'px-3 py-1.5 text-xs rounded-lg bg-control hover:bg-control-hover text-text transition-colors disabled:opacity-50 focus:outline-none focus-visible:ring-2 focus-visible:ring-primary';
@@ -38,6 +39,10 @@ export function DeadLetters({ group, system = false, onChanged, bulk = true }: {
   const [askError, setAskError] = useState<string | null>(null);
   // The server asked for the name although the group was not known to be a system one
   const [forced, setForced] = useState(false);
+  // Replay all / Discard all repeat while the server says `more`: the total so far, and Stop
+  const [progress, setProgress] = useState<number | null>(null);
+  const stopped = useRef(false);
+  useEffect(() => () => { stopped.current = true; }, []);
   const list = useApi(() => getDeadLetters({ group, page: paging.page + 1, size: paging.pageSize }), [group, paging.page, paging.pageSize]);
   useClampSearchPage(paging, list.data?.total);
   const items = list.data?.items ?? [];
@@ -49,7 +54,7 @@ export function DeadLetters({ group, system = false, onChanged, bulk = true }: {
   });
 
   const needsName = system || forced;
-  const ask = (kind: 'replay' | 'discard', ids?: string[]) => { setAsking({ kind, ids }); setTyped(''); setAskError(null); setForced(false); };
+  const ask = (kind: 'replay' | 'discard', ids?: string[]) => { setAsking({ kind, ids }); setTyped(''); setAskError(null); setForced(false); setProgress(null); stopped.current = false; };
   const close = () => { if (!busy) setAsking(null); };
   const run = async () => {
     if (!asking) return;
@@ -57,9 +62,16 @@ export function DeadLetters({ group, system = false, onChanged, bulk = true }: {
     setBusy(true);
     setAskError(null);
     try {
-      const answer = kind === 'replay' ? await replayDeadLetters(group, ids, needsName) : await discardDeadLetters(group, ids, needsName);
-      const count = kind === 'replay' ? (answer as { replayed: number }).replayed : (answer as { discarded: number }).discarded;
-      setResult({ text: t(kind === 'replay' ? 'eventsAdmin.replayDone' : 'eventsAdmin.discardDone', { count }) });
+      if (ids) {
+        const answer = kind === 'replay' ? await replayDeadLetters(group, ids, needsName) : await discardDeadLetters(group, ids, needsName);
+        const count = kind === 'replay' ? (answer as { replayed: number }).replayed : (answer as { discarded: number }).discarded;
+        setResult({ text: t(kind === 'replay' ? 'eventsAdmin.replayDone' : 'eventsAdmin.discardDone', { count }) });
+      } else {
+        // All of the group: the server does 500 a call, so ask again (with `before`) while it says `more`, until the person stops it
+        const send = kind === 'replay' ? replayAllDead : discardAllDead;
+        const { total, more } = await runDeadBatches(before => send(group, needsName, before), { stopped: () => stopped.current, onProgress: setProgress });
+        setResult(more ? { text: t('eventsQueues.stoppedAfter', { count: total }) } : { text: t(kind === 'replay' ? 'eventsAdmin.replayDone' : 'eventsAdmin.discardDone', { count: total }) });
+      }
       setSelected(new Set());
       setAsking(null);
     } catch (err) {
@@ -74,6 +86,7 @@ export function DeadLetters({ group, system = false, onChanged, bulk = true }: {
   };
   const what = asking ? (asking.ids ? t('eventsAdmin.whatSelected', { count: asking.ids.length }) : t('eventsAdmin.whatAll')) : '';
   const discarding = asking?.kind === 'discard';
+  const looping = !!asking && !asking.ids && progress !== null;
 
   const ids = [...selected];
   return (
@@ -117,7 +130,7 @@ export function DeadLetters({ group, system = false, onChanged, bulk = true }: {
           title={t(discarding ? 'eventsAdmin.discardTitle' : 'eventsAdmin.replayTitle')}
           closeOnBackdrop={!busy}
           closeOnEscape={!busy}
-          actions={<><button type="button" className={BUTTON} disabled={busy} onClick={close}>{t('eventsAdmin.cancel')}</button><button type="button" className={discarding ? DANGER : PRIMARY} disabled={busy || (needsName && typed !== group)} onClick={() => void run()}>{t(discarding ? 'eventsAdmin.discardConfirm' : 'eventsAdmin.replayConfirm')}</button></>}
+          actions={looping && busy ? <button type="button" className={BUTTON} onClick={() => { stopped.current = true; }}>{t('eventsQueues.stop')}</button> : <><button type="button" className={BUTTON} disabled={busy} onClick={close}>{t('eventsAdmin.cancel')}</button><button type="button" className={discarding ? DANGER : PRIMARY} disabled={busy || (needsName && typed !== group)} onClick={() => void run()}>{t(discarding ? 'eventsAdmin.discardConfirm' : 'eventsAdmin.replayConfirm')}</button></>}
         >
           <div className="space-y-3 text-sm text-text">
             <p>{t(discarding ? 'eventsAdmin.discardMessage' : 'eventsAdmin.replayMessage', { what, group })}</p>
@@ -127,6 +140,7 @@ export function DeadLetters({ group, system = false, onChanged, bulk = true }: {
                 <input type="text" value={typed} onChange={e => setTyped(e.target.value)} disabled={busy} autoComplete="off" spellCheck={false} aria-label={t('eventsQueues.typeLabel')} placeholder={group} className="w-full text-xs font-mono bg-field border border-field-border text-text rounded px-2 py-1.5 focus:outline-none focus:border-primary" />
               </label>
             )}
+            {looping && <p role="status" className="text-xs text-info">{t(discarding ? 'eventsQueues.progressDiscard' : 'eventsQueues.progressReplay', { count: progress ?? 0 })}</p>}
             {askError && <p role="alert" className="text-xs text-error break-words">{askError}</p>}
           </div>
         </Modal>
