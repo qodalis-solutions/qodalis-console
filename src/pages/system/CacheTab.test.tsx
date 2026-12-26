@@ -318,3 +318,64 @@ describe('Cache tab (the store switch)', () => {
     expect(clearCalls()[0].body).toEqual({ namespace: 'flows' });
   });
 });
+
+describe('Cache tab (caches kept in this process)', () => {
+  const REGISTERED = [
+    { id: 'flows.compiled-graphs', kind: 'registered', title: 'Compiled flow graphs', plugin: 'flows', shared: false, lists: false, entries: 12, bytes: 4096, hits: 30, misses: 10, evictions: 0, canClear: true },
+    { id: 'events-database.groups', kind: 'registered', title: 'Group rows', plugin: 'events-database', shared: false, lists: false, entries: 2, evictions: 0, canClear: false },
+  ];
+  const mainStore = { id: 'main', kind: 'redis', shared: true, lists: true, entries: 4, bytes: 2560, hits: 1, misses: 1, evictions: 0 };
+  const serveRegistered = (deleted = 5) => serve({ stats: json({ ...STATS, stores: [mainStore, ...REGISTERED] }), deleted });
+
+  it('shows them in their own group, not in the store switch, with a dash for what is unknown', async () => {
+    serveRegistered();
+    await mount();
+    const group = await screen.findByRole('region', { name: 'Kept in this process' });
+    expect(within(group).getByText('flows.compiled-graphs')).toBeTruthy();
+    expect(within(group).getByText('Compiled flow graphs')).toBeTruthy();
+    expect(within(group).getByText('4 KB')).toBeTruthy();
+    expect(within(group).getByText('75 %')).toBeTruthy();
+    const rows = within(group).getAllByRole('row');
+    expect(within(rows[2]).getAllByText('—').length).toBe(2); // no size, no hit rate
+    expect(screen.queryByRole('group', { name: 'Store' })).toBeNull(); // one real store: no switch
+    expect(within(group).getByText(/this copy’s/)).toBeTruthy();
+  });
+
+  it('Clear only on rows the server says can be cleared; asks first, says this copy only, sends the name', async () => {
+    serveRegistered(5);
+    await mount();
+    const group = await screen.findByRole('region', { name: 'Kept in this process' });
+    expect(within(group).queryByRole('button', { name: 'Clear: events-database.groups' })).toBeNull();
+    fireEvent.click(within(group).getByRole('button', { name: 'Clear: flows.compiled-graphs' }));
+    const dialog = await screen.findByRole('dialog');
+    expect(within(dialog).getByText(/this copy of the server only/)).toBeTruthy();
+    expect(clearCalls()).toHaveLength(0);
+    fireEvent.click(within(dialog).getByRole('button', { name: 'Clear' }));
+    await waitFor(() => expect(clearCalls()).toHaveLength(1));
+    expect(clearCalls()[0].body).toEqual({ registered: 'flows.compiled-graphs' });
+    expect(await screen.findByText('5 entries deleted')).toBeTruthy();
+  });
+
+  it('shows an error when the clear fails', async () => {
+    serve({ stats: json({ ...STATS, stores: [mainStore, ...REGISTERED] }), handler: path => (path.endsWith('/clear') ? json({ error: 'clear_failed' }, 500) : undefined) });
+    await mount();
+    fireEvent.click(await screen.findByRole('button', { name: 'Clear: flows.compiled-graphs' }));
+    fireEvent.click(within(await screen.findByRole('dialog')).getByRole('button', { name: 'Clear' }));
+    expect((await screen.findByRole('alert')).textContent).toContain('The cache could not be cleared');
+  });
+
+  it('without cache:manage there is no Clear on them', async () => {
+    permissions = ['cache:read'];
+    serveRegistered();
+    await mount();
+    const group = await screen.findByRole('region', { name: 'Kept in this process' });
+    expect(within(group).queryByRole('button', { name: /^Clear/ })).toBeNull();
+  });
+
+  it('a registered id does not break the real store switch', async () => {
+    serve({ stats: json({ ...STATS, stores: [mainStore, { ...mainStore, id: 'memory', kind: 'memory', shared: false }, ...REGISTERED] }) });
+    await mount();
+    expect(await screen.findByRole('button', { name: /Main \(redis\)/ })).toBeTruthy();
+    expect(screen.getAllByRole('button', { pressed: false })).toHaveLength(1);
+  });
+});

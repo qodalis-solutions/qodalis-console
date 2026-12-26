@@ -33,6 +33,23 @@ export interface CacheStoreInfo {
   evictions: number;
 }
 
+/** A cache a feature keeps in this process, outside the cache store (`kind: "registered"`); `id` is its name, e.g. `flows.compiled-graphs`. Always this copy's numbers. */
+export interface RegisteredCacheInfo {
+  id: string;
+  kind: 'registered';
+  title: string;
+  plugin: string;
+  entries: number;
+  bytes?: number;
+  hits?: number;
+  misses?: number;
+  canClear?: boolean;
+  unavailable?: boolean;
+}
+
+export const isRegisteredStore = (store: CacheStoreInfo | RegisteredCacheInfo): store is RegisteredCacheInfo => store.kind === 'registered';
+export const isRealStore = (store: CacheStoreInfo | RegisteredCacheInfo): store is CacheStoreInfo => store.kind !== 'registered';
+
 /** The store a request names when the person chose none. */
 export const MAIN_STORE = 'main';
 
@@ -48,7 +65,7 @@ export interface CacheStats {
   defaultTtl: number;
   namespaces: CacheNamespaceStats[];
   /** Every cache the server holds; absent on a server older than the store switch (one store, as before). */
-  stores?: CacheStoreInfo[];
+  stores?: (CacheStoreInfo | RegisteredCacheInfo)[];
 }
 
 /** `store` omitted: the server's default (`main`); a server without stores ignores it. */
@@ -119,7 +136,7 @@ export const getCacheEntry = (key: string, store?: string) =>
 export const isPrivateEntry = (entry: CacheEntry | CachePrivateEntry): entry is CachePrivateEntry => (entry as CachePrivateEntry).private === true;
 
 /** Exactly one of a key, a tag, a namespace or everything. */
-export type CacheClear = { key: string } | { tag: string } | { namespace: string } | { all: true };
+export type CacheClear = { key: string } | { tag: string } | { namespace: string } | { all: true } | { registered: string };
 /** `store` omitted: the server's default (an older server has no stores and must not get the field). */
 export const clearCache = (what: CacheClear, store?: string) =>
   apiFetch<{ deleted: number }>(`${CACHE}/clear`, { method: 'POST', body: JSON.stringify(store ? { ...what, store } : what) });

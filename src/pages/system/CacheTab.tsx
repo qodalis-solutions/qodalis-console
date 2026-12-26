@@ -10,7 +10,7 @@ import MonoPanel from '../../components/MonoPanel';
 import Select from '../../components/Select';
 import StatCard from '../../components/StatCard';
 import { useConfirm } from '../../components/useConfirm';
-import { MAIN_STORE, clearCache, getCacheEntry, getCacheKeys, getCacheStats, isPrivateEntry, type CacheClear, type CacheKeyInfo, type CacheNamespaceStats, type CacheStats, type CacheStoreInfo } from '../../api/cache';
+import { MAIN_STORE, clearCache, isRealStore, isRegisteredStore, type RegisteredCacheInfo, getCacheEntry, getCacheKeys, getCacheStats, isPrivateEntry, type CacheClear, type CacheKeyInfo, type CacheNamespaceStats, type CacheStats, type CacheStoreInfo } from '../../api/cache';
 import { useExtensions } from '../../context/ExtensionsContext';
 import { useApi } from '../../hooks/useApi';
 import { useClampSearchPage, useSearchPaging } from '../../hooks/useSearchPaging';
@@ -140,6 +140,30 @@ function KeysList({ stats, store, lists, legacy, canManage, onOpen }: { stats: C
   );
 }
 
+/** The caches features keep in this process: their own group, this copy's numbers, Clear where the server allows it. */
+function RegisteredCaches({ rows, canManage, onClear }: { rows: RegisteredCacheInfo[]; canManage: boolean; onClear: (row: RegisteredCacheInfo) => void }) {
+  const { t, formatNumber } = useI18n();
+  const dash = <span className="text-xs text-muted">—</span>;
+  return (
+    <section aria-label={t('cache.registeredTitle')} className="space-y-3">
+      <h3 className="text-sm font-medium text-heading">{t('cache.registeredTitle')}</h3>
+      <p className="text-xs text-muted">{t('cache.registeredNote')}</p>
+      <DataTable
+        data={rows}
+        keyExtractor={r => r.id}
+        columns={[
+          { key: 'name', header: t('cache.colName'), render: (r: RegisteredCacheInfo) => <span className="inline-flex flex-wrap items-center gap-2"><span className="text-xs text-heading">{r.title}</span><span className="font-mono text-xs text-subtle">{r.id}</span>{r.unavailable && <Badge variant="neutral">{t('cache.unavailable')}</Badge>}</span> },
+          { key: 'plugin', header: t('cache.colPlugin'), className: 'hidden sm:table-cell', render: (r: RegisteredCacheInfo) => <span className="text-xs text-muted">{r.plugin}</span> },
+          { key: 'entries', header: t('cache.colEntries'), render: (r: RegisteredCacheInfo) => <span className="text-xs text-text">{formatNumber(r.entries)}</span> },
+          { key: 'bytes', header: t('cache.colSize'), className: 'hidden sm:table-cell', render: (r: RegisteredCacheInfo) => (r.bytes === undefined ? dash : <span className="text-xs text-muted">{formatBytes(r.bytes, formatNumber)}</span>) },
+          { key: 'rate', header: t('cache.colHitRate'), className: 'hidden sm:table-cell', render: (r: RegisteredCacheInfo) => { const rate = r.hits === undefined || r.misses === undefined ? null : hitRate(r.hits, r.misses); return rate === null ? dash : <span className="text-xs text-muted">{formatNumber(Math.round(rate * 1000) / 10)} %</span>; } },
+          { key: 'clear', header: '', className: 'w-px whitespace-nowrap', render: (r: RegisteredCacheInfo) => (canManage && r.canClear ? <button type="button" aria-label={`${t('cache.clear')}: ${r.id}`} className={`${BUTTON} text-error`} onClick={() => onClear(r)}>{t('cache.clear')}</button> : null) },
+        ]}
+      />
+    </section>
+  );
+}
+
 const STORE_RESET = { ns: '', kq: '', keyspage: '' };
 
 /** The caches the server holds, one button each (kind and, when it is not the default, a name); the chosen one is in the URL. */
@@ -201,7 +225,9 @@ export default function CacheTab() {
   const data = stats.data;
   const legacy = !!data && !data.stores;
   const sent = legacy ? undefined : store;
-  const info = data?.stores?.find(s => s.id === store);
+  const realStores = data?.stores?.filter(isRealStore);
+  const registered = (data?.stores ?? []).filter(isRegisteredStore);
+  const info = realStores?.find(s => s.id === store);
   const lists = info?.lists ?? data?.lists ?? false;
   const copyOnly = store === 'memory' || store === 'local';
   /** A confirmation's text; for a memory or local store it says the clear reaches this copy only. */
@@ -232,6 +258,18 @@ export default function CacheTab() {
     setTagging(false);
     if (await confirm({ title: t('cache.clearTagTitle'), message: text(t('cache.clearTagMessage', { tag: name })), confirmLabel: t('cache.clear'), cancelLabel: t('cache.cancel'), tone: 'danger' })) await doClear({ tag: name });
     setTag('');
+  };
+  const clearRegistered = async (row: RegisteredCacheInfo) => {
+    if (await confirm({ title: t('cache.clearRegisteredTitle', { name: row.title }), message: t('cache.clearRegisteredMessage', { name: row.title }), confirmLabel: t('cache.clear'), cancelLabel: t('cache.cancel'), tone: 'danger' })) {
+      try {
+        const answer = await clearCache({ registered: row.id });
+        setResult({ text: t('cache.cleared', { count: answer?.deleted ?? 0 }) });
+      } catch (err) {
+        setResult({ text: `${t('cache.clearFailed')}: ${err instanceof Error ? err.message : String(err)}`, error: true });
+      } finally {
+        refresh();
+      }
+    }
   };
   const deleteEntry = async (key: string) => {
     if (await confirm({ title: t('cache.deleteEntryTitle'), message: text(t('cache.deleteEntryMessage', { key })), confirmLabel: t('cache.delete'), cancelLabel: t('cache.cancel'), tone: 'danger' })) {
@@ -266,7 +304,7 @@ export default function CacheTab() {
         <ErrorState title={t('cache.loadFailed')} error={stats.error} onRetry={stats.refetch} />
       ) : (
         <ErrorBoundary label={t('system.tabCache')} resetKeys={[data]}>
-          {data.stores && data.stores.length > 1 && <StoreSwitch stores={data.stores} active={store} onSelect={selectStore} />}
+          {realStores && realStores.length > 1 && <StoreSwitch stores={realStores} active={store} onSelect={selectStore} />}
           <div className="flex flex-wrap items-center gap-3 text-sm">
             <span className="text-xs text-subtle">{t('cache.backend')}</span>
             <span className="font-mono text-heading">{kind}</span>
@@ -302,6 +340,7 @@ export default function CacheTab() {
             />
             {legacy && data.namespaces.some(n => isLocalNamespace(n.name)) && <p className="text-xs text-muted">{t('cache.localNote')}</p>}
           </section>
+          {registered.length > 0 && <RegisteredCaches rows={registered} canManage={canManage} onClear={r => void clearRegistered(r)} />}
           <KeysList stats={data} store={sent} lists={lists} legacy={legacy} canManage={canManage} onOpen={setOpenKey} />
         </ErrorBoundary>
       )}

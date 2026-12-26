@@ -3,7 +3,7 @@ import { cpuText } from './cpuText';
 import { usePoll } from '../events/stats/usePoll';
 import type { ReactNode } from 'react';
 import Badge from '../../components/Badge';
-import { getCacheStatsOptional } from '../../api/cache';
+import { getCacheStatsOptional, isRealStore } from '../../api/cache';
 import { getCopies } from '../../api/copies';
 import { getEventTransport } from '../../api/events';
 import { getCapabilities, getServerVersion, getStatus } from '../../api/status';
@@ -60,7 +60,7 @@ export default function ServerTab() {
   if (info.loading && !info.data) return <SkeletonTable rows={6} columns={2} />;
   if (!info.data) return <ErrorState title={t('system.serverFailed')} error={info.error} onRetry={info.refetch} />;
   const { status, version, transport, cache, copies } = info.data;
-  const main = cache?.stores?.find(s => s.id === 'main');
+  const main = cache?.stores?.filter(isRealStore).find(s => s.id === 'main');
   const cacheKind = main?.kind ?? cache?.backend;
   const cacheShared = main?.shared ?? cache?.shared;
   const memoryNote = systemMemoryNote(status, t, formatNumber);
