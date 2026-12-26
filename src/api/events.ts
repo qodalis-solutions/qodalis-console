@@ -297,8 +297,11 @@ export interface SubscriberStatsRow {
 
 export interface EventStats {
   enabled: true;
+  /** With `?copy=`: that copy's id. */
   instanceId: string;
   instances: number;
+  /** Copies whose heartbeat is counted (1 with `?copy=`); absent on a server from before the copies (29.1). */
+  copies?: number;
   since: string;
   totals: StatsTotals;
   types: TypeStatsRow[];
@@ -313,8 +316,12 @@ export type TypeStats = TypeStatsRow & { enabled: true; step: number; points: St
 export type SubscriberStats = SubscriberStatsRow & { enabled: true; step: number; points: StatsPoint[] };
 
 /** `GET /stats` (`events:admin`): the totals, the busiest types (`types`, 1..100) and the subscribers that need a look first (`subscribers`, 1..100). */
-export const getEventStats = ({ types = 10, subscribers = 100 }: { types?: number; subscribers?: number } = {}) =>
-  apiFetch<EventStats | StatsOff>(`/api/v1/qcli/events/stats?${new URLSearchParams({ types: String(types), subscribers: String(subscribers) })}`);
+export const getEventStats = ({ types = 10, subscribers = 100, copy }: { types?: number; subscribers?: number; copy?: string } = {}) => {
+  const query = new URLSearchParams({ types: String(types), subscribers: String(subscribers) });
+  // Summed over the copies by default; `copy` (an instance id) asks for one copy's own numbers (404 `unknown_copy`)
+  if (copy) query.set('copy', copy);
+  return apiFetch<EventStats | StatsOff>(`/api/v1/qcli/events/stats?${query}`);
+};
 
 /** `GET /stats/history`: the totals, or one type or subscriber (404 `no_history` when it was never among the busiest). `from` and `to` are epoch seconds. */
 export function getEventStatsHistory({ from, to, step, type, subscriber }: { from?: number; to?: number; step?: number; type?: string; subscriber?: string } = {}) {

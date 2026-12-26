@@ -1,10 +1,12 @@
 import { EmptyState, ErrorState, SkeletonTable } from '@qodalis/console-kit';
 import { useEffect } from 'react';
 import Badge from '../../components/Badge';
+import { getCopiesQuietly } from '../../api/copies';
 import { getServiceHealth } from '../../api/status';
 import { useApi } from '../../hooks/useApi';
 import { useI18n } from '../../i18n';
 import type { ServiceHealth } from '../../types';
+import { copyNames } from '../copies/model';
 import { sortHealth } from './healthModel';
 
 const VARIANT: Record<ServiceHealth['state'], 'success' | 'error' | 'neutral'> = { ok: 'success', failing: 'error', unknown: 'neutral' };
@@ -13,18 +15,24 @@ const VARIANT: Record<ServiceHealth['state'], 'success' | 'error' | 'neutral'> =
 export default function HealthTab() {
   const { t, formatDate, formatNumber } = useI18n();
   const health = useApi(getServiceHealth, []);
+  const copies = useApi(getCopiesQuietly, []);
   const refresh = health.refresh;
+  const refreshCopies = copies.refresh;
   useEffect(() => {
-    const timer = setInterval(refresh, 10_000);
+    const timer = setInterval(() => { refresh(); refreshCopies(); }, 10_000);
     return () => clearInterval(timer);
-  }, [refresh]);
+  }, [refresh, refreshCopies]);
   if (health.loading && !health.data && !health.error) return <SkeletonTable rows={4} columns={3} />;
   if (health.error && !health.data) return <ErrorState title={t('system.healthFailed')} error={health.error} onRetry={health.refetch} />;
   if (!health.data) return <EmptyState message={t('system.healthUnsupported')} />;
-  if (health.data.length === 0) return <EmptyState message={t('system.noHealth')} />;
+  const names = copyNames(copies.data?.items ?? []);
+  // This copy's own failing entries are in the list above already; the others' are listed with the copy's name
+  const remote = (copies.data?.items ?? []).filter(c => !c.self).flatMap(c => c.health.map(h => ({ copy: names.get(c.instanceId) ?? c.host, id: c.instanceId, entry: h })));
+  if (health.data.length === 0 && remote.length === 0) return <EmptyState message={t('system.noHealth')} />;
   const label = { ok: t('overview.serviceOk'), failing: t('overview.serviceFailing'), unknown: t('overview.serviceUnknown') };
   const when = (iso: string) => formatDate(iso, { dateStyle: 'short', timeStyle: 'short' });
   return (
+    <div className="space-y-4">
     <ul className="bg-surface border border-border rounded-xl divide-y divide-border" aria-label={t('system.tabHealth')}>
       {sortHealth(health.data).map(entry => {
         const failures = entry.failures24h ?? 0;
@@ -45,5 +53,23 @@ export default function HealthTab() {
         );
       })}
     </ul>
+    {remote.length > 0 && (
+      <section aria-label={t('copies.healthTitle')} className="bg-surface border border-border rounded-xl p-4 space-y-2" data-testid="health-copies">
+        <h3 className="text-sm font-semibold text-heading">{t('copies.healthTitle')}</h3>
+        <ul className="divide-y divide-border">
+          {remote.map(r => (
+            <li key={`${r.id}:${r.entry.id}`} className="py-2 text-sm space-y-0.5" data-copy-entry={`${r.id}:${r.entry.id}`}>
+              <div className="flex flex-wrap items-center gap-2 min-w-0">
+                <span className="text-text font-medium break-all">{r.entry.name}</span>
+                <Badge variant="error">{label.failing}</Badge>
+                <Badge variant="neutral">{t('copies.inCopy', { copy: r.copy })}</Badge>
+              </div>
+              {r.entry.error && <p className="text-xs text-error break-words">{r.entry.error}</p>}
+            </li>
+          ))}
+        </ul>
+      </section>
+    )}
+    </div>
   );
 }

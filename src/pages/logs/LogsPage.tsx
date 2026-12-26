@@ -557,6 +557,11 @@ export default function LogsPage() {
                         {entry.service}
                       </span>
                     )}
+                    {entry.copy && (
+                      <span className="shrink-0 text-[10px] px-1 rounded bg-info/20 text-info max-w-[90px] sm:max-w-[140px] truncate" title={t('logs.fromCopy', { copy: entry.instanceId ? `${entry.copy} (${entry.instanceId})` : entry.copy })} data-testid="log-copy">
+                        {entry.copy}
+                      </span>
+                    )}
                     {entry.source && (
                       <span className="text-subtle shrink-0 text-[10px] max-w-[80px] sm:max-w-[120px] truncate" title={entry.source}>
                         [{entry.source}]

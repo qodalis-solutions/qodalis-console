@@ -4,12 +4,14 @@ import { EmptyState, ErrorState, NoAccessState, Pagination, SkeletonPage, pageOr
 import Badge from '../../../components/Badge';
 import DataTable from '../../../components/DataTable';
 import PageHeader from '../../../components/PageHeader';
+import { getCopiesQuietly } from '../../../api/copies';
 import { getEventCatalogUpTo, getEventGroup, getEventHistory, getEventStatsHistory, getEventTransport, getEventSubscribers, getSubscriberStats, isMissing, typePath, type EventCatalogItem, type EventSubscriber, type StatsPoint, type SubscriberStats } from '../../../api/events';
 import { matchesPattern } from '../../../context/WebSocketContext';
 import { useExtensions } from '../../../context/ExtensionsContext';
 import { useApi } from '../../../hooks/useApi';
 import { useClampSearchPage, useSearchPaging } from '../../../hooks/useSearchPaging';
 import { useI18n } from '../../../i18n';
+import ConsumerCopies from '../../copies/ConsumerCopies';
 import { DeadLetters } from '../DeliveryTab';
 import { kindLabel, consolePath } from '../map/subscriberText';
 import GroupActions from '../queues/GroupActions';
@@ -88,6 +90,8 @@ export default function SubscriberPage() {
   // The queue behind the key (a server with queues; `null` for an older one or a key that is no group): its state, limits and actions
   const queue = useApi(() => (canAdmin ? getEventGroup(key).then(info => ({ info })) : Promise.resolve({ info: null })), [key, canAdmin]);
   const info = queue.data?.info ?? null;
+  // The copies, to name the ones that consume the group (nothing on a server without them)
+  const copies = useApi(() => (canAdmin ? getCopiesQuietly() : Promise.resolve(null)), [canAdmin]);
   const canOperate = hasPermission('events:operate');
   usePoll(() => { stats.refresh(); history.refresh(); queue.refresh(); setTick(n => n + 1); }, refresh, canAdmin);
   const live = valueOf(stats.data);
@@ -138,7 +142,7 @@ export default function SubscriberPage() {
             {first?.kind === 'socket' && <div><dt className="text-subtle">{t('eventsStats.connections')}</dt><dd className="text-text"><Link to="/events?tab=connections" className="text-accent hover:underline">{first.count ?? 0}</Link></dd></div>}
             {(first?.system || info?.system) && <div className="self-end"><Badge variant="info">{t('eventsAdmin.mapSystem')}</Badge></div>}
             {info && <div><dt className="text-subtle">{t('eventsQueues.colLimits')}</dt><dd className="text-text">{t('eventsQueues.limitParallel', { count: info.parallel })}{info.ratePerSecond !== undefined && ` · ${t('eventsQueues.limitRate', { rate: formatNumber(info.ratePerSecond) })}`}</dd></div>}
-            {info && <div><dt className="text-subtle">{t('eventsQueues.colConsumers')}</dt><dd className="text-text">{info.consumers}</dd></div>}
+            {info && <div><dt className="text-subtle">{t('eventsQueues.colConsumers')}</dt><dd className="text-text"><ConsumerCopies group={info.group} consumers={info.consumers} copies={copies.data ?? null} list /></dd></div>}
           </dl>
         )}
         {first?.kind === 'socket' && <p className="text-xs text-muted">{t('eventsStats.socketNote')}</p>}

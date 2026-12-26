@@ -3,12 +3,14 @@ import { Link, useSearchParams } from 'react-router';
 import { EmptyState, ErrorState, Pagination, SearchBox, SkeletonTable } from '@qodalis/console-kit';
 import Badge from '../../../components/Badge';
 import DataTable from '../../../components/DataTable';
+import { getCopiesQuietly } from '../../../api/copies';
 import { getEventGroups, getEventStats, groupPath, isMissing, type EventGroup, type EventTransportInfo } from '../../../api/events';
 import type { AsyncResult } from '../../../hooks/useApi';
 import { useApi } from '../../../hooks/useApi';
 import { useLiveReload } from '../../../hooks/useLiveReload';
 import { useClampSearchPage, useSearchPaging } from '../../../hooks/useSearchPaging';
 import { useI18n } from '../../../i18n';
+import ConsumerCopies from '../../copies/ConsumerCopies';
 import DeliveryTab from '../DeliveryTab';
 import SourceName from '../SourceName';
 import { formatRate } from '../stats/model';
@@ -36,7 +38,9 @@ function QueuesTable({ fallback }: { fallback: ReactNode }) {
   );
   // The rate of a group is the delivered per second of its subscriber (the busiest and the ones that need a look; the others show nothing)
   const stats = useApi(() => serve(getEventStats({ types: 1, subscribers: 100 })), []);
-  useLiveReload('events:*', () => { list.refresh(); stats.refresh(); });
+  // The copies, to name the ones that consume a group (null on a server without them: the number alone)
+  const copies = useApi(getCopiesQuietly, []);
+  useLiveReload('events:*', () => { list.refresh(); stats.refresh(); copies.refresh(); });
   useClampSearchPage(paging, list.data?.answer?.total);
   const rates = new Map((valueOf(stats.data)?.subscribers ?? []).map(s => [s.key, s.rate]));
 
@@ -69,7 +73,7 @@ function QueuesTable({ fallback }: { fallback: ReactNode }) {
           { key: 'dead', header: t('eventsQueues.colDead'), className: 'text-right', render: g => (g.dead > 0 ? <Badge variant="error"><span aria-hidden>⚠ </span>{formatNumber(g.dead)}</Badge> : <span className="tabular-nums text-xs text-subtle">0</span>) },
           { key: 'rate', header: t('eventsQueues.colRate'), className: 'hidden lg:table-cell text-right', render: g => <span className="tabular-nums text-xs text-muted whitespace-nowrap">{rates.has(g.group) ? formatRate(rates.get(g.group)!, formatNumber) : '—'}</span> },
           { key: 'limits', header: t('eventsQueues.colLimits'), className: 'hidden lg:table-cell', render: g => <span className="block text-xs text-muted whitespace-nowrap"><span className="block">{t('eventsQueues.limitParallel', { count: g.parallel })}</span>{g.ratePerSecond !== undefined && <span className="block">{t('eventsQueues.limitRate', { rate: formatNumber(g.ratePerSecond) })}</span>}</span> },
-          { key: 'consumers', header: t('eventsQueues.colConsumers'), className: 'hidden sm:table-cell text-right', render: g => <span className="tabular-nums text-xs text-text">{g.consumers}</span> },
+          { key: 'consumers', header: t('eventsQueues.colConsumers'), className: 'hidden sm:table-cell text-right', render: g => <ConsumerCopies group={g.group} consumers={g.consumers} copies={copies.data ?? null} list /> },
         ]}
       />
       <Pagination page={paging.page} pageSize={paging.pageSize} total={answer.total} onPage={paging.setPage} onPageSize={paging.setPageSize} sizes={paging.sizes} />
