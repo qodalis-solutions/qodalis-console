@@ -1,4 +1,5 @@
 import { niceScale } from '../charts/chartUtils';
+import { numberFormat } from '../intlCache';
 import { formatReportValue } from './formatReportValue';
 import type { ReportChartOptions } from './types';
 
@@ -59,16 +60,64 @@ export function extent(series: { values: (number | null)[] }[], stacked: boolean
   return { lo, hi };
 }
 
-/** `yyyy-MM-dd` style parts of an instant in a time zone (digits only, as the server's SVG labels them). */
-function zonedParts(date: Date, timeZone: string): { y: string; mo: string; d: string; h: string; mi: string; s: string } {
-  let parts: Intl.DateTimeFormatPart[];
-  try {
-    parts = new Intl.DateTimeFormat('en-US', { timeZone, hourCycle: 'h23', year: 'numeric', month: '2-digit', day: '2-digit', hour: '2-digit', minute: '2-digit', second: '2-digit' }).formatToParts(date);
-  } catch {
-    return zonedParts(date, 'UTC');
+type Parts = { y: string; mo: string; d: string; h: string; mi: string; s: string };
+
+/** One formatter per time zone; a zone the browser refuses is remembered as UTC, so it throws once, not per call. */
+const zoneFormats = new Map<string, Intl.DateTimeFormat>();
+
+function zoneFormat(timeZone: string): Intl.DateTimeFormat {
+  let format = zoneFormats.get(timeZone);
+  if (!format) {
+    const options = (zone: string): Intl.DateTimeFormatOptions => ({ timeZone: zone, hourCycle: 'h23', year: 'numeric', month: '2-digit', day: '2-digit', hour: '2-digit', minute: '2-digit', second: '2-digit' });
+    try {
+      format = new Intl.DateTimeFormat('en-US', options(timeZone));
+    } catch {
+      format = zoneFormat('UTC');
+    }
+    zoneFormats.set(timeZone, format);
   }
+  return format;
+}
+
+/** `yyyy-MM-dd` style parts of an instant in a time zone (digits only, as the server's SVG labels them). */
+function zonedParts(date: Date, timeZone: string): Parts {
+  const parts = zoneFormat(timeZone).formatToParts(date);
   const get = (type: string) => parts.find(p => p.type === type)?.value ?? '00';
   return { y: get('year'), mo: get('month'), d: get('day'), h: get('hour') === '24' ? '00' : get('hour'), mi: get('minute'), s: get('second') };
+}
+
+interface AxisShape {
+  subMinute: boolean;
+  hourly: boolean;
+  monthly: boolean;
+  /** The one day (`yyyy|mm|dd`) all the dates lie on, or null when they span several (or there are none). */
+  day: string | null;
+}
+
+/** What the whole axis looks like, worked out once per categories array and time zone (the array's identity is the key). */
+const shapes = new WeakMap<object, Map<string, AxisShape>>();
+
+function axisShape(all: (string | number)[], timeZone: string): AxisShape {
+  let byZone = shapes.get(all);
+  if (!byZone) {
+    byZone = new Map();
+    shapes.set(all, byZone);
+  }
+  let shape = byZone.get(timeZone);
+  if (!shape) {
+    const parts = all.map(c => new Date(c)).filter(d => !Number.isNaN(d.getTime())).map(d => zonedParts(d, timeZone));
+    const subMinute = parts.some(p => p.s !== '00');
+    const hourly = parts.some(p => p.h !== '00' || p.mi !== '00');
+    const dayOf = (p: Parts) => `${p.y}|${p.mo}|${p.d}`;
+    shape = {
+      subMinute,
+      hourly,
+      monthly: !hourly && parts.every(p => p.d === '01'),
+      day: parts.length > 0 && parts.every(p => dayOf(p) === dayOf(parts[0])) ? dayOf(parts[0]) : null,
+    };
+    byZone.set(timeZone, shape);
+  }
+  return shape;
 }
 
 /**
@@ -77,16 +126,14 @@ function zonedParts(date: Date, timeZone: string): { y: string; mo: string; d: s
  * within a day (hourly), `HH:mm:ss` when points lie less than a minute apart on one day (a live chart). Other categories (including the server's `Other` and `(empty)`) are shown as they are.
  */
 export function categoryLabel(category: string | number, xType: 'category' | 'date' | 'number', all: (string | number)[], locale: string, timeZone = 'UTC'): string {
-  if (xType === 'number' && typeof category === 'number') return new Intl.NumberFormat(locale, { maximumFractionDigits: 2 }).format(category);
+  if (xType === 'number' && typeof category === 'number') return numberFormat(locale, { maximumFractionDigits: 2 }).format(category);
   if (xType !== 'date') return String(category);
   const date = new Date(category);
   if (Number.isNaN(date.getTime())) return String(category);
-  const all2 = all.map(c => new Date(c)).filter(d => !Number.isNaN(d.getTime())).map(d => zonedParts(d, timeZone));
-  const subMinute = all2.some(p => p.s !== '00');
-  const hourly = all2.some(p => p.h !== '00' || p.mi !== '00');
-  const monthly = !hourly && all2.every(p => p.d === '01');
+  const { subMinute, hourly, monthly, day } = axisShape(all, timeZone);
   const p = zonedParts(date, timeZone);
-  if (subMinute && all2.every(q => q.y === p.y && q.mo === p.mo && q.d === p.d)) return `${p.h}:${p.mi}:${p.s}`;
+  // `all` need not contain the category: then it must lie on the same day as all of them
+  if (subMinute && day !== null && day === `${p.y}|${p.mo}|${p.d}`) return `${p.h}:${p.mi}:${p.s}`;
   return hourly ? `${p.mo}-${p.d} ${p.h}:${p.mi}` : monthly ? `${p.y}-${p.mo}` : `${p.y}-${p.mo}-${p.d}`;
 }
 
@@ -102,6 +149,6 @@ export function chartValue(value: number | null, axis: 'left' | 'right', options
 export function tickValue(value: number, axis: 'left' | 'right', options: ReportChartOptions, locale: string): string {
   const format = axis === 'right' ? options.y2Format : options.yFormat;
   if (format && format !== 'number') return chartValue(value, axis, options, locale);
-  const text = new Intl.NumberFormat(locale, { notation: 'compact', maximumFractionDigits: 1 }).format(value);
+  const text = numberFormat(locale, { notation: 'compact', maximumFractionDigits: 1 }).format(value);
   return options.percent ? `${text}%` : text;
 }

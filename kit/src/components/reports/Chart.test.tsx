@@ -244,3 +244,23 @@ describe('Chart', () => {
     });
   });
 });
+
+describe('Chart cost', () => {
+  it('builds few Intl formatters for 360 points and 3 series', async () => {
+    const { vi } = await import('vitest');
+    const counts = { date: 0, number: 0 };
+    const count = (name: 'DateTimeFormat' | 'NumberFormat', key: 'date' | 'number') => {
+      const Real = Intl[name] as unknown as new (...args: unknown[]) => unknown;
+      vi.spyOn(Intl, name).mockImplementation(new Proxy(Real, { construct: (t, a) => { counts[key]++; return Reflect.construct(t, a); }, apply: (t, _s, a) => { counts[key]++; return Reflect.apply(t, undefined, a); } }) as never);
+    };
+    count('DateTimeFormat', 'date');
+    count('NumberFormat', 'number');
+    const categories = Array.from({ length: 360 }, (_, i) => new Date(Date.parse('2026-03-01T10:00:00Z') + i * 10_000).toISOString());
+    const values = (k: number) => categories.map((_, i) => (i * k) % 97);
+    const { unmount } = draw({ kind: 'line', xType: 'date', categories, series: [{ key: 'a', label: 'A', values: values(3) }, { key: 'b', label: 'B', values: values(5) }, { key: 'c', label: 'C', values: values(7) }] }, {});
+    unmount();
+    vi.restoreAllMocks();
+    expect(counts.date).toBeLessThanOrEqual(5);
+    expect(counts.number).toBeLessThanOrEqual(10);
+  });
+});

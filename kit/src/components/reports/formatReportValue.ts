@@ -1,3 +1,4 @@
+import { dateFormat, numberFormat } from '../intlCache';
 import { formatBytes, shortDuration } from '../../format';
 import type { ReportColumn } from './types';
 
@@ -36,7 +37,7 @@ function toDate(value: unknown): Date | null {
 export function formatReportValue(value: unknown, column: Formatted, locale: string, row?: Record<string, unknown>): string {
   if (value === null || value === undefined) return '—';
   const format = column.format ?? defaultFormat(column.type);
-  const nf = (options: Intl.NumberFormatOptions) => new Intl.NumberFormat(locale, options);
+  const nf = (options: Intl.NumberFormatOptions) => numberFormat(locale, options);
   const decimals = column.decimals;
   switch (format) {
     case 'number': {
@@ -64,11 +65,11 @@ export function formatReportValue(value: unknown, column: Formatted, locale: str
       const date = toDate(value);
       if (!date) return String(value);
       // A date without a time is a calendar day: it must not move with the reader's time zone
-      return new Intl.DateTimeFormat(locale, { dateStyle: 'medium', ...(typeof value === 'string' && DATE_ONLY.test(value) ? { timeZone: 'UTC' } : {}) }).format(date);
+      return dateFormat(locale, { dateStyle: 'medium', ...(typeof value === 'string' && DATE_ONLY.test(value) ? { timeZone: 'UTC' } : {}) }).format(date);
     }
     case 'datetime': {
       const date = toDate(value);
-      return date ? new Intl.DateTimeFormat(locale, { dateStyle: 'medium', timeStyle: 'short' }).format(date) : String(value);
+      return date ? dateFormat(locale, { dateStyle: 'medium', timeStyle: 'short' }).format(date) : String(value);
     }
     case 'duration': {
       const n = numeric(value);

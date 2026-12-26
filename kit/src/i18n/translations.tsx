@@ -1,4 +1,5 @@
 import { useMemo } from 'react';
+import { numberFormat } from '../components/intlCache';
 import { useKitLocale } from './text';
 import type { NamespaceMessages, StripPlural } from './locales';
 
@@ -79,7 +80,7 @@ export function createTranslations<N extends Record<string, NamespaceMessages>>(
       const date = new Date(value);
       return Number.isNaN(date.getTime()) ? '—' : date.toLocaleString(locale, options);
     },
-    formatNumber: (value, options) => new Intl.NumberFormat(locale, options).format(value),
+    formatNumber: (value, options) => numberFormat(locale, options).format(value),
     formatRelative: value => {
       const time = new Date(value).getTime();
       if (Number.isNaN(time)) return '—';

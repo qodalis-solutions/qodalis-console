@@ -1,5 +1,5 @@
 import { createContext, useCallback, useContext, useEffect, useMemo, useState, type ReactNode } from 'react';
-import { KitProvider } from '@qodalis/console-kit';
+import { KitProvider, numberFormat } from '@qodalis/console-kit';
 import { messages } from './messages';
 import { isLocale, LOCALES, type Locale, type StripPlural } from './locales';
 
@@ -115,7 +115,7 @@ export function I18nProvider({ children }: { children: ReactNode }) {
         const d = new Date(v);
         return Number.isNaN(d.getTime()) ? '—' : d.toLocaleString(locale, options);
       },
-      formatNumber: (v, options) => new Intl.NumberFormat(locale, options).format(v),
+      formatNumber: (v, options) => numberFormat(locale, options).format(v),
       formatRelative,
     };
   }, [locale, setLocale]);
