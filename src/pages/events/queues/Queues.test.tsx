@@ -38,7 +38,7 @@ interface Options {
   queues?: boolean;
   scheduled?: 'ok' | 'missing' | 'unsupported';
   /** the answers of replay-all, one per call */
-  batches?: Array<{ count: number; more: boolean }>;
+  batches?: Array<{ count: number; more: boolean; before?: string }>;
   refuse?: { code: string; error: string; status: number };
   publishRefusal?: { code: string; error: string; status: number };
 }
@@ -78,7 +78,7 @@ function serve(o: Options = {}) {
       if (action[2] === 'purge') { const purged = g.pending; g.pending = 0; return json({ group: g.group, purged }); }
       await new Promise(resolve => setTimeout(resolve, 15));
       const batch = batches.shift() ?? { count: 0, more: false };
-      return json({ group: g.group, count: batch.count, more: batch.more });
+      return json({ group: g.group, count: batch.count, more: batch.more, ...(batch.before ? { before: batch.before } : {}) });
     }
     if (path === '/api/v1/qcli/events/scheduled' && method === 'GET') {
       if (o.scheduled === 'missing') return json({ error: 'nf' }, 404);
@@ -142,6 +142,8 @@ async function mount(path: string) {
   await act(async () => {});
 }
 const posts = (suffix: string) => calls.filter(c => c.method === 'POST' && c.url.includes(suffix));
+/** the `before` query of a call, null when it has none */
+const beforeOf = (call: Calls) => new URL(call.url, 'http://x').searchParams.get('before');
 const row = (name: string) => screen.getByRole('link', { name: `Open the page of ${name}` }).closest('tr') as HTMLElement;
 
 describe('Queues tab', () => {
@@ -268,6 +270,46 @@ describe('A group\'s page', () => {
     fireEvent.click(within(dialog).getByRole('button', { name: 'Replay all' }));
     await waitFor(() => expect(posts('/dead-letters/replay-all')).toHaveLength(3));
     expect((await within(actions).findByRole('status')).textContent).toContain('1,120 dead letters of demo.always-fails replayed');
+  });
+
+  it('Replay all sends no before on the first call and the first answer\'s before on every repeat', async () => {
+    const began = '2026-12-26T09:30:00.000Z';
+    serve({ batches: [{ count: 500, more: true, before: began }, { count: 500, more: true, before: '2026-12-26T09:45:00.000Z' }, { count: 7, more: false }] });
+    await mount('/events/subscribers/demo.always-fails');
+    const actions = await screen.findByRole('region', { name: 'Actions' });
+    fireEvent.click(within(actions).getByRole('button', { name: 'Replay all' }));
+    fireEvent.click(within(await screen.findByRole('dialog')).getByRole('button', { name: 'Replay all' }));
+    await waitFor(() => expect(posts('/dead-letters/replay-all')).toHaveLength(3));
+    const sent = posts('/dead-letters/replay-all');
+    expect(beforeOf(sent[0])).toBeNull();
+    expect(beforeOf(sent[1])).toBe(began);
+    expect(beforeOf(sent[2])).toBe(began);
+    expect((await within(actions).findByRole('status')).textContent).toContain('1,007 dead letters of demo.always-fails replayed');
+  });
+
+  it('Discard all carries the first answer\'s before on the repeats and keeps confirm for a system group', async () => {
+    const began = '2026-12-26T09:30:00.000Z';
+    serve({ batches: [{ count: 500, more: true, before: began }, { count: 5, more: false }] });
+    await mount('/events/subscribers/demo.always-fails');
+    const actions = await screen.findByRole('region', { name: 'Actions' });
+    fireEvent.click(within(actions).getByRole('button', { name: 'Discard all' }));
+    fireEvent.click(within(await screen.findByRole('dialog')).getByRole('button', { name: 'Discard all' }));
+    await waitFor(() => expect(posts('/dead-letters/discard-all')).toHaveLength(2));
+    const sent = posts('/dead-letters/discard-all');
+    expect(beforeOf(sent[0])).toBeNull();
+    expect(beforeOf(sent[1])).toBe(began);
+    expect(new URL(sent[1].url, 'http://x').searchParams.get('confirm')).toBeNull();
+  });
+
+  it('an older server that answers no before is called as before, without before on any call', async () => {
+    serve({ batches: [{ count: 500, more: true }, { count: 20, more: false }] });
+    await mount('/events/subscribers/demo.always-fails');
+    const actions = await screen.findByRole('region', { name: 'Actions' });
+    fireEvent.click(within(actions).getByRole('button', { name: 'Replay all' }));
+    fireEvent.click(within(await screen.findByRole('dialog')).getByRole('button', { name: 'Replay all' }));
+    await waitFor(() => expect(posts('/dead-letters/replay-all')).toHaveLength(2));
+    expect(posts('/dead-letters/replay-all').map(beforeOf)).toEqual([null, null]);
+    expect((await within(actions).findByRole('status')).textContent).toContain('520 dead letters of demo.always-fails replayed');
   });
 
   it('the loop can be stopped between two calls', async () => {

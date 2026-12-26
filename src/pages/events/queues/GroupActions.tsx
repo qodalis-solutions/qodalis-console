@@ -49,12 +49,17 @@ export default function GroupActions({ group, canOperate, onChanged }: { group: 
         const done = await purgeGroup(name, confirm);
         setNotice({ text: t('eventsQueues.purgeDone', { count: done.purged, group: name }) });
       } else {
-        // The server does a batch at a time: ask again while it says `more`, until the person stops it
+        // The server does a batch at a time: ask again while it says `more`, until the person stops it. The run's `before` (the time
+        // the first answer gives) goes back on every repeat, so the repeats only handle the dead letters that existed when it began.
+        const send = action === 'replay' ? replayAllDead : discardAllDead;
         let total = 0;
+        let calls = 0;
+        let before: string | undefined;
         let more = false;
         setProgress(0);
         do {
-          const batch: DeadBatch = await (action === 'replay' ? replayAllDead(name, confirm) : discardAllDead(name, confirm));
+          const batch: DeadBatch = await send(name, confirm, before);
+          if (calls++ === 0) before = batch.before;
           total += batch.count;
           more = batch.more && batch.count > 0;
           setProgress(total);
