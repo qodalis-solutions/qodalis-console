@@ -268,7 +268,7 @@ describe('Queues and the group page: consuming copies', () => {
     const rows = await screen.findAllByTestId('consumer-copies');
     await waitFor(() => expect(screen.getAllByTestId('consumer-copies')[0].textContent).toContain('alpha'));
     const [both, one, none] = screen.getAllByTestId('consumer-copies');
-    expect(both.textContent).toBe('2alpha, beta');
+    expect(both.textContent).toBe('2alphabeta');
     expect(one.textContent).toBe('1alpha');
     expect(none.textContent).toBe('0');
     expect(both.getAttribute('title')).toBe('Consumed by: alpha, beta');
@@ -301,7 +301,7 @@ describe('Logs: lines from another copy', () => {
     act(() => socket.emit({ type: 'log:entry', timestamp: '2026-12-26T10:00:01.000Z', level: 'WARN', message: 'disk almost full', source: 'disk', copy: 'beta', instanceId: 'copy-b' }));
     act(() => socket.emit({ type: 'log:entry', timestamp: '2026-12-26T10:00:02.000Z', level: 'INFO', message: 'local line', source: 'console' }));
     const badge = await screen.findByTestId('log-copy');
-    expect(badge.textContent).toBe('beta');
+    expect(badge.textContent).toBe('beta · copy-b');
     expect(badge.getAttribute('title')).toBe('From the copy beta (copy-b)');
     expect(screen.getAllByTestId('log-copy')).toHaveLength(1);
     expect(screen.getByText('local line')).toBeTruthy();

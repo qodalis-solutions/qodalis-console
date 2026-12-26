@@ -193,7 +193,7 @@ export default function OverviewTab({ transport }: { transport: EventTransportIn
               />
             </Panel>
           </div>
-          <p className="text-[11px] text-subtle">{t('eventsStats.sinceNote', { since: formatDate(live.since, { dateStyle: 'medium', timeStyle: 'short' }) })}</p>
+          <p className="text-[11px] text-subtle">{t(typeof live.copies === 'number' && live.copies > 1 ? 'copies.sinceSummed' : 'eventsStats.sinceNote', { since: formatDate(live.since, { dateStyle: 'medium', timeStyle: 'short' }) })}</p>
         </>
       )}
     </div>

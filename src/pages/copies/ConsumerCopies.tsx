@@ -14,7 +14,7 @@ export default function ConsumerCopies({ group, consumers, copies, list = false 
   return (
     <span className="inline-flex flex-col items-end" title={title} data-testid="consumer-copies">
       <span className="tabular-nums text-xs text-text">{consumers}</span>
-      {list && who.length > 0 && <span className="text-[11px] text-subtle break-words">{who.join(', ')}</span>}
+      {list && who.length > 0 && <span className="flex flex-col items-end text-[11px] text-subtle">{who.map(name => <span key={name} className="max-w-[11rem] truncate" title={name}>{name}</span>)}</span>}
     </span>
   );
 }

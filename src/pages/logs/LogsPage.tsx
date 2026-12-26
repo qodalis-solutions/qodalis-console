@@ -558,8 +558,9 @@ export default function LogsPage() {
                       </span>
                     )}
                     {entry.copy && (
-                      <span className="shrink-0 text-[10px] px-1 rounded bg-info/20 text-info max-w-[90px] sm:max-w-[140px] truncate" title={t('logs.fromCopy', { copy: entry.instanceId ? `${entry.copy} (${entry.instanceId})` : entry.copy })} data-testid="log-copy">
-                        {entry.copy}
+                      <span className="shrink-0 text-[10px] px-1 rounded bg-info/20 text-info max-w-[120px] sm:max-w-[220px] truncate" title={t('logs.fromCopy', { copy: entry.instanceId ? `${entry.copy} (${entry.instanceId})` : entry.copy })} data-testid="log-copy">
+                        {/* Two copies can share a host: the start of the id tells them apart */}
+                        {entry.instanceId ? `${entry.copy} · ${entry.instanceId.slice(0, 8)}` : entry.copy}
                       </span>
                     )}
                     {entry.source && (
