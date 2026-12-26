@@ -502,8 +502,13 @@ same utilities under the same class: with the class alone, a `.hidden` of an ext
 `sm:table-cell` of an extension loaded earlier (same specificity, later wins) and hide its table columns until the page
 is reloaded. With the id, each stylesheet applies only inside its own extension's mounts. The second part,
 `:not([data-qcli-ext])`, keeps the styles working on a Console that sets the class alone (older than the attribute; it
-then behaves as before). A wrong id makes the styles apply on an older Console only, so keep it equal to the id the
-server registers.
+then behaves as before), and does not match the dialogs and menus of a module built with an older kit.
+
+The kit sets the attribute itself, from the id your build put in the CSS, so it cannot disagree with the selector
+whatever id the server registers the module under: add the same id to the bundle in the Vite config,
+`define: { __QCLI_EXTENSION_IDS__: JSON.stringify(['my-extension']) }` (the official modules read both from one
+place, `modules/vite.module.ts` and `modules/tailwind.module.js`). Without it the kit uses the id the Console mounts the
+module under, which must then equal the one in `extensionScope(...)`.
 
 The preset maps every color to the Console's theme variables (`bg-surface`, `text-muted`, `border-border`,
 `text-error`, ...), so the page follows the server's color scheme. `@qodalis/console-kit/styles.css`

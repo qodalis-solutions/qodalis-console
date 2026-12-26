@@ -35,3 +35,25 @@ export function extensionScope(ids: string | readonly string[]): string {
   const own = list.map(id => `.${EXTENSION_SCOPE}[${EXTENSION_ID_ATTRIBUTE}="${id}"]`);
   return `:is(${[...own, `.${EXTENSION_SCOPE}:not([${EXTENSION_ID_ATTRIBUTE}])`].join(', ')})`;
 }
+
+declare const __QCLI_EXTENSION_IDS__: readonly string[] | undefined;
+
+/**
+ * The ids this bundle's CSS is scoped to (`extensionScope(ids)`), put into the bundle at build time by the module's
+ * Vite config (`define: { __QCLI_EXTENSION_IDS__ }`, from the same package.json as the Tailwind config). Empty for a
+ * bundle built without it.
+ */
+export function builtExtensionIds(): readonly string[] {
+  return typeof __QCLI_EXTENSION_IDS__ === 'undefined' ? [] : __QCLI_EXTENSION_IDS__;
+}
+
+/**
+ * The value of `data-qcli-ext` for a mount under `hostId` (the id the host registered the module under): the id the
+ * stylesheet was built for, so the attribute and the selector cannot disagree. When the build lists several (users and
+ * account), the host's id if it is one of them, else the first. A bundle without a build id keeps the host's.
+ */
+export function scopeIdFor(hostId?: string | null): string | null {
+  const built = builtExtensionIds();
+  if (built.length === 0) return hostId ?? null;
+  return hostId && built.includes(hostId) ? hostId : built[0];
+}

@@ -1,6 +1,6 @@
 // @vitest-environment jsdom
-import { afterEach, describe, expect, it } from 'vitest';
-import { cleanup, screen } from '@testing-library/react';
+import { afterEach, describe, expect, it, vi } from 'vitest';
+import { act, cleanup, screen } from '@testing-library/react';
 import { defineExtension, useConsole, useExtensionConfig } from './defineExtension';
 import Modal from '../components/Modal';
 import { scopeOverlays } from '../components/overlay';
@@ -8,6 +8,8 @@ import { fakeConsole, json, mountExtension } from '../testing';
 import type { ConsoleExtensionConfig, ConsoleExtensionContext } from './types';
 
 afterEach(() => {
+    vi.unstubAllGlobals();
+    scopeOverlays(null);
     cleanup();
     document.body.innerHTML = '';
 });
@@ -91,5 +93,45 @@ describe('defineExtension: the style scope of its overlays', () => {
         expect(scope?.parentElement).toBe(document.body);
         unmount();
         scopeOverlays(null);
+    });
+});
+
+describe('defineExtension: the id its build put in the CSS', () => {
+    const modalApp = () => <Modal open onClose={() => {}} title="Ask">x</Modal>;
+
+    async function mountUnder(hostId: string, app = modalApp) {
+        const { context } = fakeConsole(hostId, { server });
+        const host = document.createElement('div');
+        document.body.appendChild(host);
+        const ext = defineExtension(app);
+        await act(async () => {
+            await ext.mount(host, context);
+        });
+        return host;
+    }
+
+    it('is set on the mount target and on the overlay root, whatever id the host registered the module under', async () => {
+        vi.stubGlobal('__QCLI_EXTENSION_IDS__', ['flows']);
+        const host = await mountUnder('jobs-eu');
+        expect(host.getAttribute('data-qcli-ext')).toBe('flows');
+        expect(screen.getByRole('dialog').closest('.qcli-extension')?.getAttribute('data-qcli-ext')).toBe('flows');
+    });
+
+    it('is the one the host mounts under when the build lists several ids and the host id is among them (users, account)', async () => {
+        vi.stubGlobal('__QCLI_EXTENSION_IDS__', ['users', 'account']);
+        const host = await mountUnder('account');
+        expect(host.getAttribute('data-qcli-ext')).toBe('account');
+        expect(screen.getByRole('dialog').closest('.qcli-extension')?.getAttribute('data-qcli-ext')).toBe('account');
+    });
+
+    it('is the first listed id when the host id is none of them', async () => {
+        vi.stubGlobal('__QCLI_EXTENSION_IDS__', ['users', 'account']);
+        const host = await mountUnder('something-else');
+        expect(host.getAttribute('data-qcli-ext')).toBe('users');
+    });
+
+    it('falls back to the host id when the build carries no id (a module built without it)', async () => {
+        const host = await mountUnder('flows');
+        expect(host.getAttribute('data-qcli-ext')).toBe('flows');
     });
 });

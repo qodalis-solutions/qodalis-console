@@ -3,6 +3,7 @@ import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import react from '@vitejs/plugin-react';
 import { fileURLToPath } from 'node:url';
+import { moduleExtensionIds } from './tailwind.module.js';
 
 /**
  * The build of a Console module (modules/<name>): one ES module, `dist/extension.js` (React, the kit and every lazy
@@ -14,10 +15,10 @@ import { fileURLToPath } from 'node:url';
  * An app build rather than library mode: library mode leaves ES output unminified (it is meant for bundlers), while
  * this file goes to the browser as is. The entry keeps its exports (the extension).
  */
-export function moduleConfig(extra: UserConfig = {}) {
+export function moduleConfig(extra: UserConfig = {}, dir = process.cwd()) {
   return defineConfig({
-    plugins: [react(), moduleBanner()],
-    define: { 'process.env.NODE_ENV': JSON.stringify('production') },
+    plugins: [react(), moduleBanner(dir)],
+    define: { 'process.env.NODE_ENV': JSON.stringify('production'), ...moduleDefine(dir) },
     resolve: {
       alias: { '@qodalis/console-kit': fileURLToPath(new URL('../kit/src/index.ts', import.meta.url)) },
     },
@@ -37,6 +38,15 @@ export function moduleConfig(extra: UserConfig = {}) {
     },
     ...extra,
   });
+}
+
+/**
+ * The ids this module's CSS is scoped to (`__QCLI_EXTENSION_IDS__`), from the same package.json and the same rule as its
+ * Tailwind config (`moduleExtensionIds`), so the kit puts exactly those in `data-qcli-ext` at run time.
+ */
+export function moduleDefine(dir = process.cwd()): Record<string, string> {
+  const pkg = JSON.parse(readFileSync(join(dir, 'package.json'), 'utf8'));
+  return { __QCLI_EXTENSION_IDS__: JSON.stringify(moduleExtensionIds(pkg)) };
 }
 
 /**

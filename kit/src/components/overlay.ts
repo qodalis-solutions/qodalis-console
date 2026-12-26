@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useLayoutEffect, useRef, useState, type RefObject } from 'react';
-import { EXTENSION_ID_ATTRIBUTE, EXTENSION_SCOPE } from '../extensionScope';
+import { EXTENSION_ID_ATTRIBUTE, EXTENSION_SCOPE, scopeIdFor } from '../extensionScope';
 
 /**
  * The class that scopes an extension's styles (see `extensionScope`): its utility classes apply only inside elements
@@ -15,11 +15,12 @@ let scopedOverlays: HTMLElement | null = null;
 /**
  * Overlays (modals, menus, selects, tooltips) of this copy of the kit go into a body-level element with this class
  * and, when `extensionId` is given, the extension's id attribute, so the extension's styles reach them. The id is the
- * one the Console mounts the extension under; `defineExtension` sets it when it mounts.
+ * one this bundle's CSS was built for (`scopeIdFor`: the host's id when the bundle carries none); `defineExtension`
+ * sets it when it mounts.
  */
 export function scopeOverlays(className: string | null, extensionId?: string | null): void {
   overlayScope = className;
-  overlayExtension = extensionId ?? null;
+  overlayExtension = extensionId ? scopeIdFor(extensionId) : null;
   if (scopedOverlays?.isConnected) markOverlays(scopedOverlays);
 }
 

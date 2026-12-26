@@ -2,6 +2,7 @@ import { createContext, useContext, useEffect, useMemo, useRef, type ComponentTy
 import { createRoot } from 'react-dom/client';
 import { KitProvider } from '../i18n/text';
 import { EXTENSION_SCOPE, scopeOverlays } from '../components/overlay';
+import { EXTENSION_ID_ATTRIBUTE, scopeIdFor } from '../extensionScope';
 import { useLiveReloadFrom, type LiveReloadOptions } from '../hooks/liveReload';
 import { responseErrorText } from '../components/errorText';
 import { RequireServerPlugin } from './serverPlugin';
@@ -22,13 +23,22 @@ import type {
 const ExtensionContext = createContext<ConsoleExtensionContext | null>(null);
 
 /**
+ * Marks the element the Console gave this module and its overlays with the id this bundle's CSS is scoped to, so the
+ * attribute and the stylesheet's selector agree whatever id the host registered the module under.
+ */
+function scopeTo(element: HTMLElement, context: ConsoleExtensionContext): void {
+    const id = scopeIdFor(context.extension?.id);
+    if (id) element.setAttribute(EXTENSION_ID_ATTRIBUTE, id);
+    scopeOverlays(EXTENSION_SCOPE, context.extension?.id);
+}
+
+/**
  * Mounts a React root holding `App` with the Console's context and the kit's language; re-renders on theme, language,
  * path and settings changes.
  */
 function mountReact(App: ComponentType): ConsoleMount {
     return (element, context) => {
-        // Its modals and menus carry the id the Console mounts it under, next to the scope class
-        scopeOverlays(EXTENSION_SCOPE, context.extension?.id);
+        scopeTo(element, context);
         const root = createRoot(element);
         let current: ConsoleExtensionContext = { ...context };
         const render = () =>
@@ -89,7 +99,7 @@ export interface ExtensionOptions {
 /** A React config editor as a {@link ConfigEditorMount}: one root per entry, rendered again on every update. */
 export function mountConfigEditor(Editor: ComponentType<ConfigEditorProps>): ConfigEditorMount {
     return (element, props, context) => {
-        scopeOverlays(EXTENSION_SCOPE, context.extension?.id);
+        scopeTo(element, context);
         const root = createRoot(element);
         const render = (current: ConfigEditorProps) =>
             root.render(
