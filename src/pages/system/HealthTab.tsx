@@ -22,7 +22,7 @@ export default function HealthTab() {
   if (!health.data) return <EmptyState message={t('system.healthUnsupported')} />;
   const names = copyNames(copies.data?.items ?? []);
   // This copy's own failing entries are in the list above already; the others' are listed with the copy's name
-  const remote = (copies.data?.items ?? []).filter(c => !c.self).flatMap(c => c.health.map(h => ({ copy: names.get(c.instanceId) ?? c.host, id: c.instanceId, entry: h })));
+  const remote = (copies.data?.items ?? []).filter(c => !c.self).flatMap(c => (c.health ?? []).map(h => ({ copy: names.get(c.instanceId) ?? c.host, id: c.instanceId, entry: h })));
   if (health.data.length === 0 && remote.length === 0) return <EmptyState message={t('system.noHealth')} />;
   const label = { ok: t('overview.serviceOk'), failing: t('overview.serviceFailing'), unknown: t('overview.serviceUnknown') };
   const when = (iso: string) => formatDate(iso, { dateStyle: 'short', timeStyle: 'short' });
