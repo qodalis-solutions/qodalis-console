@@ -22,12 +22,28 @@ export function chipOf(s: EventSubscriber, t: T): string {
 /** What names a subscriber: the flow or job's title, its id, else the pattern it listens to. */
 export const titleOf = (s: EventSubscriber) => s.title ?? s.id ?? s.pattern;
 
+// Control characters, whitespace and backslashes never belong in a path of the Console
+const UNSAFE = /[\u0000-\u0020\u007f-\u009f\\]/;
+// One `/`, then not another `/` (a scheme-relative URL)
+const INSIDE = /^\/(?![/\\])/;
+
+// After decoding a space is only an encoded id (`/jobs/a%20b`)
+const UNSAFE_DECODED = /[\u0000-\u001f\u007f-\u009f\\]/;
+
+const inside = (path: string, unsafe = UNSAFE) => INSIDE.test(path) && !unsafe.test(path);
+
 /**
- * A subscriber's `link` as a path of this Console: the server names the page of a flow or job (`/flows/<id>`,
- * `/jobs/<id>`), and those pages live under `/x/` (the modules' pages).
+ * A server-provided `link` as a path of this Console, or null when it is anything else (the page then shows plain text).
+ * Accepted: a path that starts with exactly one `/` (not `//` or `/\`), without a scheme, whitespace or control characters,
+ * also after one round of percent-decoding. The server names the page of a flow or job as `/flows/<id>` or `/jobs/<id>`;
+ * those pages live under `/x/` (the modules' pages).
  */
-export function consolePath(link: string): string {
-  return /^\/(flows|jobs)(\/|$)/.test(link) ? `/x${link}` : link;
+export function consolePath(link: unknown): string | null {
+  if (typeof link !== 'string' || !inside(link)) return null;
+  let decoded: string;
+  try { decoded = decodeURIComponent(link); } catch { return null; }
+  if (!inside(decoded, UNSAFE_DECODED)) return null;
+  return /^\/(flows|jobs)(\/|$|\?|#)/.test(link) ? `/x${link}` : link;
 }
 
 /** The Catalog opened on one type (the Catalog opens the entry named by `ctype`). */

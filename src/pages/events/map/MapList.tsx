@@ -11,11 +11,12 @@ import { catalogPath, chipOf, consolePath, titleOf } from './subscriberText';
 function Subscriber({ s, showPattern = true }: { s: EventSubscriber; showPattern?: boolean }) {
   const { t } = useI18n();
   const title = titleOf(s);
+  const href = consolePath(s.link);
   return (
     <li className="flex flex-wrap items-baseline gap-x-2 gap-y-0.5 text-xs">
       {s.system && <Badge variant="info">{t('eventsAdmin.mapSystem')}</Badge>}
       <Badge variant="neutral">{chipOf(s, t)}</Badge>
-      {s.link ? <Link to={consolePath(s.link)} className="text-accent underline">{title}</Link> : <span className="text-heading">{title}</span>}
+      {href ? <Link to={href} className="text-accent underline">{title}</Link> : <span className="text-heading">{title}</span>}
       {showPattern && s.pattern !== title && <span className="font-mono text-muted">{s.pattern}</span>}
       <SourceName name={s.source} className="text-subtle" />
       {s.key && <Link to={subscriberPath(s.key, 'map')} className="text-accent underline">{t('eventsStats.details')}</Link>}

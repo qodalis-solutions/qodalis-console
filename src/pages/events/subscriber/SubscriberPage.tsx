@@ -93,7 +93,7 @@ export default function SubscriberPage() {
   // The copies, to name the ones that consume the group (nothing on a server without them)
   const copies = useApi(() => (canAdmin ? getCopiesQuietly() : Promise.resolve(null)), [canAdmin]);
   const canOperate = hasPermission('events:operate');
-  usePoll(() => { stats.refresh(); history.refresh(); queue.refresh(); setTick(n => n + 1); }, refresh, canAdmin);
+  usePoll(() => { setTick(n => n + 1); return Promise.all([stats.refresh(), history.refresh(), queue.refresh()]); }, refresh, canAdmin);
   const live = valueOf(stats.data);
   // A subscriber the list does not show (a group a plugin replaced by its flows or jobs) still has its pattern in the transport
   const groupPattern = transport.data?.groups.find(g => g.group === key)?.pattern;
@@ -117,7 +117,7 @@ export default function SubscriberPage() {
   const source = first?.source ?? live?.source;
   const group = first?.group ?? live?.group ?? info?.group;
   const known = !!first || !!live || !!info;
-  const flowOrJob = first?.link ? consolePath(first.link) : undefined;
+  const flowOrJob = consolePath(first?.link) ?? undefined;
   const count = (n: number) => formatCount(n, formatNumber);
   const rows = entries.data?.items ?? [];
   const times = rows.length > 1 ? rows.length : first?.count ?? 1;

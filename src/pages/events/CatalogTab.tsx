@@ -104,16 +104,19 @@ function Details({ item, onClose, onPublish, onEdit, onDelete, canPublish, canAd
                 <p className="text-xs text-muted">{t('eventsAdmin.reactsNoneSub')}</p>
               ) : (
                 <ul className="text-xs space-y-1">
-                  {reaction.data.subscribers.map((s, i) => (
+                  {reaction.data.subscribers.map((s, i) => {
+                    const href = consolePath(s.link);
+                    return (
                     <li key={i} className="flex flex-wrap items-baseline gap-x-2">
                       {s.system && <Badge variant="info">{t('eventsAdmin.mapSystem')}</Badge>}
                       <Badge variant="neutral">{chipOf(s, t)}</Badge>
-                      {s.link ? <Link to={consolePath(s.link)} className="text-accent underline">{titleOf(s)}</Link> : <span className="text-heading">{titleOf(s)}</span>}
+                      {href ? <Link to={href} className="text-accent underline">{titleOf(s)}</Link> : <span className="text-heading">{titleOf(s)}</span>}
                       {s.key && <Link to={subscriberPath(s.key, 'catalog')} className="text-accent underline">{t('eventsStats.details')}</Link>}
                       {s.pattern !== item.type && <span className="font-mono text-muted">{s.pattern}</span>}
                       <SourceName name={s.source} paren className="text-muted" />
                     </li>
-                  ))}
+                    );
+                  })}
                 </ul>
               )}
               {reaction.data.incomplete && <p className="text-xs text-warning">{t('eventsAdmin.mapIncomplete')}</p>}
