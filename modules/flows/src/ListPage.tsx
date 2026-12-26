@@ -97,14 +97,14 @@ export default function ListPage({ params, go, can, open }: { params: URLSearchP
                 className: 'hidden sm:table-cell',
                 render: f => (
                   <div className="min-w-0">
-                    {f.title ? <Trunc text={f.title} className="text-sm text-text" /> : <span className="text-xs text-subtle">{NONE}</span>}
-                    {f.description && <Trunc text={f.description} className="text-xs text-subtle" max="max-w-[16rem] xl:max-w-[26rem]" />}
+                    {f.title ? <Trunc text={f.title} className="text-sm text-text" max="max-w-[14rem] 2xl:max-w-[22rem]" /> : <span className="text-xs text-subtle">{NONE}</span>}
+                    {f.description && <Trunc text={f.description} className="text-xs text-subtle" max="max-w-[14rem] 2xl:max-w-[26rem]" />}
                   </div>
                 ),
               },
               { key: 'trigger', header: t('flows.col.trigger'), className: 'hidden md:table-cell whitespace-nowrap', render: f => <TriggerCell flow={f} /> },
               { key: 'state', header: t('flows.col.state'), className: 'hidden sm:table-cell whitespace-nowrap', render: f => <StateBadge flow={f} /> },
-              { key: 'origin', header: t('flows.col.origin'), className: 'hidden lg:table-cell whitespace-nowrap', render: f => <OriginBadge flow={f} /> },
+              { key: 'origin', header: t('flows.col.origin'), className: 'hidden 2xl:table-cell whitespace-nowrap', render: f => <OriginBadge flow={f} /> },
               { key: 'lastRun', header: t('flows.col.lastRun'), className: 'hidden md:table-cell', render: f => <LastRun flow={f} /> },
               { key: 'actions', header: '', className: 'w-px whitespace-nowrap', render: f => <div onClick={e => e.stopPropagation()}>{rowActions(f)}</div> },
             ]}
