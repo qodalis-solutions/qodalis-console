@@ -49,7 +49,11 @@ function EntryDialog({ cacheKey, store, canManage, onClose, onDelete }: { cacheK
       ) : isPrivateEntry(data) ? (
         <div className="space-y-2 text-sm">
           <p className="text-text">{t('cache.entryPrivate')}</p>
-          <dl className="text-xs"><dt className="text-subtle">{t('cache.colSize')}</dt><dd className="text-text">{formatBytes(data.size, formatNumber)}</dd></dl>
+          <dl className="flex flex-wrap gap-x-8 gap-y-2 text-xs">
+            <div><dt className="text-subtle">{t('cache.colSize')}</dt><dd className="text-text">{formatBytes(data.size ?? data.bytes ?? 0, formatNumber)}</dd></div>
+            <div><dt className="text-subtle">{t('cache.colExpires')}</dt><dd className="text-text">{data.expiresAt ? formatDate(data.expiresAt) : t('cache.never')}</dd></div>
+            {(data.tags ?? []).length > 0 && <div><dt className="text-subtle">{t('cache.colTags')}</dt><dd className="flex flex-wrap gap-1">{(data.tags ?? []).map(tag => <Badge key={tag} variant="neutral">{tag}</Badge>)}</dd></div>}
+          </dl>
         </div>
       ) : (
         <div className="space-y-3 text-sm">
@@ -263,7 +267,7 @@ export default function CacheTab() {
     if (await confirm({ title: t('cache.clearRegisteredTitle', { name: row.title }), message: t('cache.clearRegisteredMessage', { name: row.title }), confirmLabel: t('cache.clear'), cancelLabel: t('cache.cancel'), tone: 'danger' })) {
       try {
         const answer = await clearCache({ registered: row.id });
-        setResult({ text: t('cache.cleared', { count: answer?.deleted ?? 0 }) });
+        setResult({ text: answer?.copy ? t('cache.clearedOn', { copy: answer.copy }) : t('cache.cleared', { count: answer?.deleted ?? 0 }) });
       } catch (err) {
         setResult({ text: `${t('cache.clearFailed')}: ${err instanceof Error ? err.message : String(err)}`, error: true });
       } finally {
@@ -298,6 +302,7 @@ export default function CacheTab() {
         </div>
       </div>
       {result && <div role={result.error ? 'alert' : 'status'} className={`rounded-lg border px-3 py-2 text-xs ${result.error ? 'border-error/40 bg-error/10 text-error' : 'border-info/30 bg-info/[0.06] text-info'}`}>{result.text}</div>}
+      {!!data?.announceFailures && data.announceFailures > 0 && <div role="status" className="rounded-lg border border-warning/40 bg-warning/10 px-3 py-2 text-xs text-warning">{t('cache.announceFailures', { count: data.announceFailures })}</div>}
       {stats.loading && !data ? (
         <SkeletonTable rows={4} columns={5} />
       ) : !data ? (

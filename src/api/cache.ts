@@ -66,6 +66,8 @@ export interface CacheStats {
   namespaces: CacheNamespaceStats[];
   /** Every cache the server holds; absent on a server older than the store switch (one store, as before). */
   stores?: (CacheStoreInfo | RegisteredCacheInfo)[];
+  /** How many times a clear could not be announced to the other copies; absent on an older server. */
+  announceFailures?: number;
 }
 
 /** `store` omitted: the server's default (`main`); a server without stores ignores it. */
@@ -117,7 +119,14 @@ export function getCacheKeys({ store, namespace, q, page, size }: { store?: stri
 /** A private entry: that it exists and its size, never its value. */
 export interface CachePrivateEntry {
   private: true;
-  size: number;
+  key?: string;
+  /** Older servers send `size`, newer ones `bytes` too. */
+  size?: number;
+  bytes?: number;
+  expiresAt?: string | null;
+  tags?: string[];
+  /** Never sent (or empty): a private value is not shown. */
+  value?: string;
 }
 
 export interface CacheEntry {
@@ -139,4 +148,4 @@ export const isPrivateEntry = (entry: CacheEntry | CachePrivateEntry): entry is 
 export type CacheClear = { key: string } | { tag: string } | { namespace: string } | { all: true } | { registered: string };
 /** `store` omitted: the server's default (an older server has no stores and must not get the field). */
 export const clearCache = (what: CacheClear, store?: string) =>
-  apiFetch<{ deleted: number }>(`${CACHE}/clear`, { method: 'POST', body: JSON.stringify(store ? { ...what, store } : what) });
+  apiFetch<{ deleted?: number; cleared?: boolean; copy?: string }>(`${CACHE}/clear`, { method: 'POST', body: JSON.stringify(store ? { ...what, store } : what) });

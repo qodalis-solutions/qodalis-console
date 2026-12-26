@@ -279,9 +279,33 @@ describe('Cache tab (the store switch)', () => {
     await mount();
     fireEvent.click(await screen.findByRole('button', { name: 'Open the entry flows:k1' }));
     const dialog = await screen.findByRole('dialog');
-    expect(await within(dialog).findByText('Private: the value is not shown')).toBeTruthy();
+    expect(await within(dialog).findByText('This value is not shown')).toBeTruthy();
     expect(within(dialog).getByText('536 B')).toBeTruthy();
     expect(within(dialog).queryByText('Value')).toBeNull();
+  });
+
+  it('a private entry without a value shows its size, expiry and tags and nothing breaks', async () => {
+    serve({ handler: (path, q) => (path === '/api/v1/qcli/cache/entry' ? json({ key: q.get('key'), private: true, size: 536, expiresAt: '2030-01-01T00:00:00Z', tags: ['flow:a'] }) : undefined) });
+    await mount();
+    fireEvent.click(await screen.findByRole('button', { name: 'Open the entry flows:k1' }));
+    const dialog = await screen.findByRole('dialog');
+    expect(await within(dialog).findByText('This value is not shown')).toBeTruthy();
+    expect(within(dialog).getByText('536 B')).toBeTruthy();
+    expect(within(dialog).getByText('flow:a')).toBeTruthy();
+    expect(within(dialog).queryByText('Value')).toBeNull();
+  });
+
+  it('warns when cache clears could not be announced to the other copies', async () => {
+    serve({ stats: json({ ...STATS, announceFailures: 3 }) });
+    await mount();
+    expect(await screen.findByText('3 cache clears could not be announced to the other copies')).toBeTruthy();
+  });
+
+  it('shows no warning without announce failures', async () => {
+    serve({ stats: json({ ...STATS, announceFailures: 0 }) });
+    await mount();
+    await screen.findByText('Namespaces');
+    expect(screen.queryByText(/could not be announced/)).toBeNull();
   });
 
   it('a store that cannot list offers stats and clear only, with a note', async () => {
@@ -354,6 +378,14 @@ describe('Cache tab (caches kept in this process)', () => {
     await waitFor(() => expect(clearCalls()).toHaveLength(1));
     expect(clearCalls()[0].body).toEqual({ registered: 'flows.compiled-graphs' });
     expect(await screen.findByText('5 entries deleted')).toBeTruthy();
+  });
+
+  it('names the copy that was cleared when the server says it', async () => {
+    serve({ stats: json({ ...STATS, stores: [mainStore, ...REGISTERED] }), handler: path => (path.endsWith('/clear') ? json({ cleared: true, copy: 'copy-b' }) : undefined) });
+    await mount();
+    fireEvent.click(await screen.findByRole('button', { name: 'Clear: flows.compiled-graphs' }));
+    fireEvent.click(within(await screen.findByRole('dialog')).getByRole('button', { name: 'Clear' }));
+    expect(await screen.findByText('Cleared on copy-b')).toBeTruthy();
   });
 
   it('shows an error when the clear fails', async () => {
