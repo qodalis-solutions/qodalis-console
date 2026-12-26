@@ -129,6 +129,13 @@ describe('modules on the Overview', () => {
     expect(vi.mocked(loadExtension).mock.calls.map(c => c[0])).toEqual([JOBS.entry]);
   });
 
+  it("marks each card's element with the scope class and the module's id (its styles apply only there)", async () => {
+    renderWith(<Overview />);
+    const stat = (await screen.findByText('Active jobs 3')).closest('.qcli-extension');
+    expect(stat?.getAttribute('data-qcli-ext')).toBe('jobs');
+    expect(screen.getByRole('button', { name: 'Runs chart' }).closest('.qcli-extension')?.getAttribute('data-qcli-ext')).toBe('jobs');
+  });
+
   it("opens the module's page from a card", async () => {
     renderWith(<Overview />);
     await screen.findByText('Active jobs 3');

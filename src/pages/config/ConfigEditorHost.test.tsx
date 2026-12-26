@@ -54,6 +54,8 @@ describe('ConfigEditorHost', () => {
     expect(element.closest('[data-config-editor="scheduler:cron"]')).not.toBeNull();
     expect(p.value).toBe('0 * * * *');
     expect(context.extension.id).toBe('scheduler');
+    expect(element.className).toBe('qcli-extension');
+    expect(element.getAttribute('data-qcli-ext')).toBe('scheduler');
     expect(screen.getByText('mounted:0 * * * *')).toBeTruthy();
 
     view.rerender(host({ kind: 'module', extension: EXTENSION, mount }, props({ value: '*/5 * * * *', error: 'bad' })));

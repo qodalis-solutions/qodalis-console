@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from 'react';
 import { useLocation, useNavigate, useParams } from 'react-router';
-import { EXTENSION_SCOPE, type ConsoleExtensionInfo } from '@qodalis/console-kit';
+import { EXTENSION_ID_ATTRIBUTE, EXTENSION_SCOPE, type ConsoleExtensionInfo } from '@qodalis/console-kit';
 import ErrorBoundary from '../../components/ErrorBoundary';
 import PageSkeleton from '../../components/PageSkeleton';
 import { extensionPath, extensionTitle } from '../../components/navItems';
@@ -72,8 +72,9 @@ function ExtensionHost({ extension }: { extension: ConsoleExtensionInfo }) {
     let cancelled = false;
     let cleanup: void | (() => void);
     const target = document.createElement('div');
-    // The extension's styles are scoped to this element (its Tailwind `important` selector)
+    // The extension's styles are scoped to this element: the class and its id (its Tailwind `important` selector)
     target.className = EXTENSION_SCOPE;
+    target.setAttribute(EXTENSION_ID_ATTRIBUTE, extension.id);
     host.appendChild(target);
     setState({ status: 'loading' });
     (async () => {

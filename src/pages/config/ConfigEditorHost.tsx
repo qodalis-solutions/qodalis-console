@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from 'react';
-import { EXTENSION_SCOPE, type ConfigEditorHandle, type ConfigEditorMount, type ConfigEditorProps, type ConsoleExtensionInfo } from '@qodalis/console-kit';
+import { EXTENSION_ID_ATTRIBUTE, EXTENSION_SCOPE, type ConfigEditorHandle, type ConfigEditorMount, type ConfigEditorProps, type ConsoleExtensionInfo } from '@qodalis/console-kit';
 import { useExtensionHost } from '../extension/useExtensionHost';
 import type { ConfigEditor } from './configEditors';
 
@@ -22,6 +22,7 @@ function ModuleEditor({ extension, mount, props }: { extension: ConsoleExtension
     let cancelled = false;
     const target = document.createElement('div');
     target.className = EXTENSION_SCOPE;
+    target.setAttribute(EXTENSION_ID_ATTRIBUTE, extension.id);
     host.appendChild(target);
     (async () => {
       try {
@@ -42,7 +43,7 @@ function ModuleEditor({ extension, mount, props }: { extension: ConsoleExtension
       handle.current = undefined;
       target.remove();
     };
-  }, [mount, context]);
+  }, [mount, context, extension.id]);
 
   if (failed) return <div role="alert" className="text-xs text-error">{failed}</div>;
   return <div ref={element} data-config-editor={`${extension.id}:${props.entry.editor ?? ''}`} />;

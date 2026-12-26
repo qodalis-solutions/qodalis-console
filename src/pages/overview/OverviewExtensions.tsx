@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
-import { EXTENSION_SCOPE, SkeletonChartCard, SkeletonStatCard, type AttentionItem, type ConsoleExtensionInfo, type ConsoleOverview, type OverviewCard } from '@qodalis/console-kit';
+import { EXTENSION_ID_ATTRIBUTE, EXTENSION_SCOPE, SkeletonChartCard, SkeletonStatCard, type AttentionItem, type ConsoleExtensionInfo, type ConsoleOverview, type OverviewCard } from '@qodalis/console-kit';
 import ErrorBoundary from '../../components/ErrorBoundary';
 import { extensionPath, extensionTitle } from '../../components/navItems';
 import ClickableCard from './ClickableCard';
@@ -67,6 +67,7 @@ export function ExtensionCard({ module, card }: { module: OverviewModule; card: 
     // A stat card's StatCard is an item of the row itself (wrapper and target are `contents`), sized as the core's own
     // and the module's styles are scoped to it (its Tailwind `important` selector)
     target.className = `${EXTENSION_SCOPE} ${card.size === 'stat' ? 'contents' : 'h-full'}`;
+    target.setAttribute(EXTENSION_ID_ATTRIBUTE, module.extension.id);
     host.appendChild(target);
     (async () => {
       try {
@@ -88,7 +89,7 @@ export function ExtensionCard({ module, card }: { module: OverviewModule; card: 
       }
       target.remove();
     };
-  }, [card, context, ready]);
+  }, [card, context, ready, module.extension.id]);
 
   const label = extensionTitle(module.extension, locale);
   const stat = card.size === 'stat';

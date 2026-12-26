@@ -120,6 +120,11 @@ describe('ExtensionPage', () => {
     const links = document.head.querySelectorAll('link[data-qcli-extension-style]');
     expect([...links].map(l => l.getAttribute('href'))).toEqual([MARKETPLACE.styles[0]]);
 
+    // The module's styles apply only inside its own mount: the class and the extension's id
+    const mounted = screen.getByText('mounted marketplace for root').parentElement!;
+    expect(mounted.className).toBe('qcli-extension');
+    expect(mounted.getAttribute('data-qcli-ext')).toBe('marketplace');
+
     const context = calls.contexts[0];
     expect(context.extension).toEqual(MARKETPLACE);
     expect(context.user).toEqual({ id: 'u1', name: 'root', email: 'root@example.com' });
