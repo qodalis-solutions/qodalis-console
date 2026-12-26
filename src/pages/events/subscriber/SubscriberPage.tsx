@@ -1,5 +1,6 @@
 import { useState } from 'react';
 import { Link, useParams, useSearchParams } from 'react-router';
+import { usePathSegment } from '../../../hooks/usePathSegment';
 import { EmptyState, ErrorState, NoAccessState, Pagination, SkeletonPage, pageOrSlice } from '@qodalis/console-kit';
 import Badge from '../../../components/Badge';
 import DataTable from '../../../components/DataTable';
@@ -58,7 +59,8 @@ function MatchedTypes({ patterns, catalog }: { patterns: string[]; catalog: Even
  */
 export default function SubscriberPage() {
   const { t, formatNumber, formatDate } = useI18n();
-  const { key = '' } = useParams();
+  const { key: routed = '' } = useParams();
+  const key = usePathSegment('/events/subscribers/', routed);
   const [params] = useSearchParams();
   const from = params.get('from') ?? 'overview';
   const { hasPermission } = useExtensions();
