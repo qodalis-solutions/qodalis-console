@@ -1,4 +1,5 @@
 import { ErrorState, SkeletonTable } from '@qodalis/console-kit';
+import { cpuText } from './cpuText';
 import { usePoll } from '../events/stats/usePoll';
 import type { ReactNode } from 'react';
 import Badge from '../../components/Badge';
@@ -82,7 +83,7 @@ export default function ServerTab() {
           row(t('system.runtime'), status.platformVersion, true),
           row(t('system.uptime'), typeof status.uptimeSeconds === 'number' ? formatUptime(status.uptimeSeconds, t) : null),
           row(t('system.memory'), typeof status.memoryUsageMb === 'number' ? `${formatMemorySize(status.memoryUsageMb, formatNumber)}${memoryNote ? ` · ${memoryNote}` : ''}` : null),
-          row(t('system.cpu'), typeof status.cpuUsagePercent === 'number' ? `${formatNumber(status.cpuUsagePercent, { maximumFractionDigits: 1 })} %` : null),
+          row(t('system.cpu'), typeof status.cpuUsagePercent === 'number' ? cpuText(status.cpuUsagePercent, status.cpuCores, t, formatNumber) : null),
         ]}
       />
       <Section

@@ -19,7 +19,7 @@ vi.mock('../../context/ExtensionsContext', async importOriginal => {
 
 const copy = (over: Partial<CopyInfo>): CopyInfo => ({
   instanceId: 'copy-a', self: true, role: 'all', version: '1.0.0-beta.57', startedAt: '2026-12-26T10:00:00Z', host: 'alpha', heartbeatAge: 0, plugins: [],
-  runs: { jobs: true, flows: true, outbox: null, groups: ['jobs.events', 'flows.waits'] }, health: [], status: { cpu: 12.5, memory: 300 }, ...over,
+  runs: { jobs: true, flows: true, outbox: null, groups: ['jobs.events', 'flows.waits'] }, health: [], status: { cpu: 12.5, memory: 300, cores: 8 }, ...over,
 });
 const A = copy({});
 const B = copy({ instanceId: 'copy-b', self: false, host: 'beta', heartbeatAge: 7, runs: { jobs: false, flows: null, outbox: null, groups: ['jobs.events'] }, status: { cpu: null, memory: 2048 } });
@@ -103,7 +103,8 @@ describe('System → Server: Copies', () => {
     expect(within(a).getByText('this copy')).toBeTruthy();
     expect(within(a).getByText('now')).toBeTruthy();
     expect(within(b).queryByText('this copy')).toBeNull();
-    expect(within(a).getByText('12.5 %')).toBeTruthy();
+    // 12.5 % of one core is 1.6 % of the 8 cores of the machine
+    expect(within(a).getByText('1.6 % of 8 cores')).toBeTruthy();
     expect(within(a).getByText('300 MB')).toBeTruthy();
     expect(within(a).getByText('Jobs')).toBeTruthy();
     expect(within(a).getByText('Flows')).toBeTruthy();
@@ -113,6 +114,13 @@ describe('System → Server: Copies', () => {
     expect(within(b).getByText(/Jobs · off/)).toBeTruthy();
     expect(within(b).queryByText('Flows')).toBeNull();
     expect(within(section).queryByText('The server runs as a single copy.')).toBeNull();
+  });
+
+  it('says "of one core" for a copy that did not send its cores', async () => {
+    serve({ copies: answer([copy({ instanceId: 'copy-a', status: { cpu: 116, memory: 300 } })]) });
+    await mount('/system/server');
+    const section = await screen.findByTestId('system-copies');
+    expect(within(section).getByText('116 % of one core')).toBeTruthy();
   });
 
   it('adds the start of the id to the name when two copies run on one host', async () => {
