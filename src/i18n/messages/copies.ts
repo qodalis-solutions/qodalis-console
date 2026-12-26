@@ -3,6 +3,7 @@ import { defineMessages } from '../locales';
 /** Every copy of the server is visible (events transport contract 29.1): the System page, the Overview's selector and problems, the consumers of a group. */
 export default defineMessages({
   en: {
+    sinceSummed: "Counted by the copies since {since}.",
     title: "Copies of the server",
     list: "The copies of the server",
     single: "The server runs as a single copy.",
@@ -52,6 +53,7 @@ export default defineMessages({
     consumedByNone: "No copy consumes this group.",
   },
   es: {
+    sinceSummed: "Contado por las copias desde {since}.",
     title: "Copias del servidor",
     list: "Las copias del servidor",
     single: "El servidor se ejecuta como una sola copia.",
@@ -101,6 +103,7 @@ export default defineMessages({
     consumedByNone: "Ninguna copia consume este grupo.",
   },
   fr: {
+    sinceSummed: "Compté par les copies depuis {since}.",
     title: "Copies du serveur",
     list: "Les copies du serveur",
     single: "Le serveur tourne en une seule copie.",
@@ -150,6 +153,7 @@ export default defineMessages({
     consumedByNone: "Aucune copie ne consomme ce groupe.",
   },
   de: {
+    sinceSummed: "Von den Kopien gezählt seit {since}.",
     title: "Kopien des Servers",
     list: "Die Kopien des Servers",
     single: "Der Server läuft als einzelne Kopie.",
@@ -199,6 +203,7 @@ export default defineMessages({
     consumedByNone: "Keine Kopie verarbeitet diese Gruppe.",
   },
   pt: {
+    sinceSummed: "Contado pelas cópias desde {since}.",
     title: "Cópias do servidor",
     list: "As cópias do servidor",
     single: "O servidor roda como uma única cópia.",
@@ -248,6 +253,7 @@ export default defineMessages({
     consumedByNone: "Nenhuma cópia consome este grupo.",
   },
   it: {
+    sinceSummed: "Contato dalle copie dal {since}.",
     title: "Copie del server",
     list: "Le copie del server",
     single: "Il server gira come una sola copia.",
@@ -297,6 +303,7 @@ export default defineMessages({
     consumedByNone: "Nessuna copia consuma questo gruppo.",
   },
   ja: {
+    sinceSummed: "{since} からコピーが集計した数値です。",
     title: "サーバーのコピー",
     list: "サーバーのコピー一覧",
     single: "サーバーは1つのコピーで動いています。",
@@ -346,6 +353,7 @@ export default defineMessages({
     consumedByNone: "このグループを処理するコピーはありません。",
   },
   ko: {
+    sinceSummed: "{since}부터 사본들이 집계한 숫자입니다.",
     title: "서버 사본",
     list: "서버의 사본 목록",
     single: "서버가 사본 하나로 실행 중입니다.",
@@ -395,6 +403,7 @@ export default defineMessages({
     consumedByNone: "이 그룹을 처리하는 사본이 없습니다.",
   },
   zh: {
+    sinceSummed: "各副本自 {since} 起统计。",
     title: "服务器副本",
     list: "服务器的副本",
     single: "服务器只运行一个副本。",
@@ -444,6 +453,7 @@ export default defineMessages({
     consumedByNone: "没有副本消费此组。",
   },
   ru: {
+    sinceSummed: "Считают копии с {since}.",
     title: "Копии сервера",
     list: "Копии сервера",
     single: "Сервер работает в одной копии.",
@@ -493,6 +503,7 @@ export default defineMessages({
     consumedByNone: "Ни одна копия не обрабатывает эту группу.",
   },
   ro: {
+    sinceSummed: "Numărate de copii din {since}.",
     title: "Copiile serverului",
     list: "Copiile serverului",
     single: "Serverul rulează într-o singură copie.",
