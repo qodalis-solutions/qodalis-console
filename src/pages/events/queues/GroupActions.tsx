@@ -1,4 +1,4 @@
-import { useRef, useState, type ReactNode } from 'react';
+import { useEffect, useRef, useState, type ReactNode } from 'react';
 import Modal from '../../../components/Modal';
 import { discardAllDead, pauseGroup, purgeGroup, replayAllDead, resumeGroup, type DeadBatch, type EventGroup } from '../../../api/events';
 import { useI18n } from '../../../i18n';
@@ -25,6 +25,8 @@ export default function GroupActions({ group, canOperate, onChanged }: { group: 
   const [progress, setProgress] = useState<number | null>(null);
   const [notice, setNotice] = useState<{ text: string; warn?: boolean } | null>(null);
   const stopped = useRef(false);
+  // Leaving the page ends a Replay all / Discard all run (no Stop button is left to end it)
+  useEffect(() => () => { stopped.current = true; }, []);
   const name = group.group;
   const paused = group.state === 'paused';
 
