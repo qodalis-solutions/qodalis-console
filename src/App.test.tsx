@@ -446,7 +446,7 @@ describe("plugins' pages", () => {
     const nav = within(await screen.findByRole('navigation'));
     await nav.findByRole('link', { name: /Jobs/ });
     const links = nav.getAllByRole('link').map(a => a.textContent?.replace(/^\W+/u, '').trim());
-    expect(links).toEqual(['Overview', 'Commands', 'Plugins', 'Terminal', 'Jobs', 'Audit', 'Events', 'Logs', 'Filesystem', 'System', 'Config']);
+    expect(links).toEqual(['Overview', 'Commands', 'Plugins', 'Terminal', 'Jobs', 'Audit', 'Events', 'Logs', 'Filesystem', 'Config', 'System']);
   });
 
   it('has none of them on a server without the plugins', async () => {
@@ -509,7 +509,7 @@ describe('pages the user may not open', () => {
     renderApp('/');
     const nav = within(await screen.findByRole('navigation'));
     await nav.findByRole('link', { name: /Config/ });
-    expect(navLinks(nav)).toEqual(['Overview', 'Commands', 'Plugins', 'Events', 'Logs', 'System', 'Config']);
+    expect(navLinks(nav)).toEqual(['Overview', 'Commands', 'Plugins', 'Events', 'Logs', 'Config', 'System']);
   });
 
   it('lists System in place of Cache, and /cache opens its Cache tab on a server that has the cache API', async () => {
@@ -518,7 +518,7 @@ describe('pages the user may not open', () => {
     renderApp('/cache?kq=x');
     const nav = within(await screen.findByRole('navigation'));
     await nav.findByRole('link', { name: /System/ });
-    expect(navLinks(nav)).toEqual(['Overview', 'Commands', 'Plugins', 'Events', 'System', 'Config']);
+    expect(navLinks(nav)).toEqual(['Overview', 'Commands', 'Plugins', 'Events', 'Config', 'System']);
     expect(await screen.findByRole('tab', { name: 'Cache', selected: true })).toBeTruthy();
   });
 
@@ -528,7 +528,7 @@ describe('pages the user may not open', () => {
     renderApp('/');
     const nav = within(await screen.findByRole('navigation'));
     await nav.findByRole('link', { name: /Config/ });
-    expect(navLinks(nav)).toEqual(['Overview', 'Commands', 'Plugins', 'Terminal', 'Events', 'Logs', 'System', 'Config']);
+    expect(navLinks(nav)).toEqual(['Overview', 'Commands', 'Plugins', 'Terminal', 'Events', 'Logs', 'Config', 'System']);
   });
 
   it('says so on a direct visit, instead of a load failure', async () => {
