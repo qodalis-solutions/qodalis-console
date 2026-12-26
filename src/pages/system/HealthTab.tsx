@@ -1,5 +1,5 @@
 import { EmptyState, ErrorState, SkeletonTable } from '@qodalis/console-kit';
-import { useEffect } from 'react';
+import { usePoll } from '../events/stats/usePoll';
 import Badge from '../../components/Badge';
 import { getCopiesQuietly } from '../../api/copies';
 import { getServiceHealth } from '../../api/status';
@@ -16,12 +16,7 @@ export default function HealthTab() {
   const { t, formatDate, formatNumber } = useI18n();
   const health = useApi(getServiceHealth, []);
   const copies = useApi(getCopiesQuietly, []);
-  const refresh = health.refresh;
-  const refreshCopies = copies.refresh;
-  useEffect(() => {
-    const timer = setInterval(() => { refresh(); refreshCopies(); }, 10_000);
-    return () => clearInterval(timer);
-  }, [refresh, refreshCopies]);
+  usePoll(() => Promise.all([health.refresh(), copies.refresh()]), 10);
   if (health.loading && !health.data && !health.error) return <SkeletonTable rows={4} columns={3} />;
   if (health.error && !health.data) return <ErrorState title={t('system.healthFailed')} error={health.error} onRetry={health.refetch} />;
   if (!health.data) return <EmptyState message={t('system.healthUnsupported')} />;

@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'react';
+import { usePoll } from '../events/stats/usePoll';
 import { useSearchParams } from 'react-router';
 import { EmptyState, ErrorState, Pagination, SearchBox, SkeletonTable, formatBytes } from '@qodalis/console-kit';
 import Badge from '../../components/Badge';
@@ -181,10 +182,7 @@ export default function CacheTab() {
   const [tag, setTag] = useState('');
   const [result, setResult] = useState<{ text: string; error?: boolean } | null>(null);
   const refresh = stats.refresh;
-  useEffect(() => {
-    const timer = setInterval(refresh, 10_000);
-    return () => clearInterval(timer);
-  }, [refresh]);
+  usePoll(() => stats.refresh(), 10);
   const setStoreParam = (id: string) => setParams(prev => {
     const next = new URLSearchParams(prev);
     for (const key of Object.keys(STORE_RESET)) next.delete(key);

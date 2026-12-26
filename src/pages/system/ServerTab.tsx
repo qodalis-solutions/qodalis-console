@@ -1,5 +1,5 @@
 import { ErrorState, SkeletonTable } from '@qodalis/console-kit';
-import { useEffect } from 'react';
+import { usePoll } from '../events/stats/usePoll';
 import type { ReactNode } from 'react';
 import Badge from '../../components/Badge';
 import { getCacheStatsOptional } from '../../api/cache';
@@ -54,11 +54,7 @@ export default function ServerTab() {
     ]);
     return { status, version: version ?? capabilities?.version ?? null, transport, cache, copies };
   }, []);
-  const refresh = info.refresh;
-  useEffect(() => {
-    const timer = setInterval(refresh, 10_000);
-    return () => clearInterval(timer);
-  }, [refresh]);
+  usePoll(() => info.refresh(), 10);
 
   if (info.loading && !info.data) return <SkeletonTable rows={6} columns={2} />;
   if (!info.data) return <ErrorState title={t('system.serverFailed')} error={info.error} onRetry={info.refetch} />;

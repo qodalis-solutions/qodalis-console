@@ -65,7 +65,7 @@ export default function TypePage() {
       throw error;
     }
   }, [type, canAdmin]);
-  usePoll(() => { stats.refresh(); history.refresh(); reacting.refresh(); setTick(n => n + 1); }, refresh, canAdmin);
+  usePoll(() => { setTick(n => n + 1); return Promise.all([stats.refresh(), history.refresh(), reacting.refresh()]); }, refresh, canAdmin);
 
   const item = entry.data ?? null;
   const subscribers: EventSubscriber[] = reacting.data?.items ?? NONE;

@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react';
 import { ApiError } from '../../api/client';
+import { startPolling } from '../events/stats/usePoll';
 import { getStatus, getStatusHistory } from '../../api/status';
 import type { StatusSample } from '../../types';
 
@@ -25,26 +26,27 @@ export function useStatusHistory(minutes: number): { history: StatusHistory | nu
 
   useEffect(() => {
     let cancelled = false;
-    const load = async () => {
+    const load = async (): Promise<boolean> => {
       if (!local) {
         try {
           const response = await getStatusHistory(minutes);
-          if (cancelled) return;
+          if (cancelled) return true;
           // Anything but a history (an older server's fallback page, a proxy) means the page samples by itself
           if (Array.isArray(response?.samples)) {
             setHistory({ samples: response.samples, source: 'server' });
             setFailed(false);
           } else setLocal(true);
         } catch (err) {
-          if (cancelled) return;
-          if (err instanceof ApiError && (err.status === 404 || err.status === 501)) setLocal(true);
-          else setFailed(true);
+          if (cancelled) return true;
+          if (err instanceof ApiError && (err.status === 404 || err.status === 501)) { setLocal(true); return true; }
+          setFailed(true);
+          return false;
         }
-        return;
+        return true;
       }
       try {
         const status = await getStatus();
-        if (cancelled) return;
+        if (cancelled) return true;
         const sample: StatusSample = {
           timestamp: new Date().toISOString(),
           memoryMb: status.memoryUsageMb,
@@ -62,11 +64,12 @@ export function useStatusHistory(minutes: number): { history: StatusHistory | nu
       } catch {
         // The next tick tries again
         if (!cancelled) setFailed(true);
+        return false;
       }
+      return true;
     };
-    load();
-    const timer = setInterval(load, REFRESH_MS);
-    return () => { cancelled = true; clearInterval(timer); };
+    const polling = startPolling(load, REFRESH_MS, true);
+    return () => { cancelled = true; polling.stop(); };
   }, [minutes, local]);
 
   return { history, failed };
