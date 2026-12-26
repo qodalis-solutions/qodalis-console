@@ -60,6 +60,16 @@ export function matchesPattern(pattern: string, type: string): boolean {
   return pattern === type;
 }
 
+/**
+ * The server's rule for a subscriber's pattern, as the Map and the Catalog draw it: `*` is everything, only `ns:*` is a prefix
+ * (a subscriber named `job*` does not react to `jobs:x`), anything else is an exact name.
+ */
+export function matchesServerPattern(pattern: string, type: string): boolean {
+  if (pattern === '*') return true;
+  if (pattern.endsWith(':*')) return type.startsWith(pattern.slice(0, -1));
+  return pattern === type;
+}
+
 /** The v1 shape of an event (`{ ...data, type, timestamp }`, plus `data` and the envelope's fields), for code written for it. */
 export function flattenEvent(event: EventEnvelope): Record<string, unknown> {
   return { ...event.data, id: event.id, type: event.type, timestamp: event.time, time: event.time, source: event.source, correlationId: event.correlationId, causationId: event.causationId, data: event.data };

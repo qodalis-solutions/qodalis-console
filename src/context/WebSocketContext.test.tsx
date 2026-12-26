@@ -7,6 +7,7 @@ import {
   STABLE_CONNECTION_MS,
   WebSocketProvider,
   matchesPattern,
+  matchesServerPattern,
   serverPattern,
   reconnectDelay,
   useWebSocket,
@@ -368,6 +369,17 @@ describe('which protocol: the capabilities say', () => {
     capsStatus = 200;
     await advance(1000);
     expect(sockets()).toHaveLength(1);
+  });
+});
+
+describe('matchesServerPattern', () => {
+  it('follows the server: `*`, `ns:*` and exact names only', () => {
+    expect(matchesServerPattern('*', 'a:b')).toBe(true);
+    expect(matchesServerPattern('job:*', 'job:started')).toBe(true);
+    expect(matchesServerPattern('job:*', 'jobs:x')).toBe(false);
+    expect(matchesServerPattern('job*', 'jobs:x')).toBe(false);
+    expect(matchesServerPattern('flow:run-*', 'flow:run-started')).toBe(false);
+    expect(matchesServerPattern('flow:run-failed', 'flow:run-failed')).toBe(true);
   });
 });
 
