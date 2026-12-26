@@ -122,8 +122,9 @@ export const navItems: NavItem[] = [
   { path: '/events', label: 'nav.events', icon: '⚡', group: 'activity', order: 40, permission: 'events:read' },
   { path: '/logs', label: 'nav.logs', icon: '📜', group: 'activity', order: 50, permission: 'logs:read' },
   // Tabs: Server and Health (any Console user), Cache (`cache:read`, on a server that has the cache API); the page shows only the tabs the user may read
-  { path: '/system', label: 'nav.system', icon: '▤', group: 'settings', order: 40 },
   { path: '/config', label: 'nav.config', icon: '⚙', group: 'settings', order: 50, permission: 'config:read' },
+  // Last in the menu, after every plugin's page of the section (those default to 100)
+  { path: '/system', label: 'nav.system', icon: '▤', group: 'settings', order: 1000 },
 ];
 
 /** The items by section, in `NAV_GROUPS` order, keeping their order within a section; empty sections are left out. */
