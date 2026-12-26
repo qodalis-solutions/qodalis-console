@@ -8,13 +8,17 @@ export function failedShare(runs: FlowStats['runs']): number | null {
   return finished === 0 ? null : (runs.failed + runs.timedOut) / finished;
 }
 
-/** The three series of the buckets; theme tokens give their colours (`SERIES_COLOR`). */
+/**
+ * The three series of the buckets; theme tokens give their colours (`SERIES_COLOR`). Started are bars behind and
+ * Completed and Failed lines over them: when every started run completed, the two are equal and a line over a line
+ * would hide one of them.
+ */
 export function bucketChart(stats: FlowStats, labels: { started: string; completed: string; failed: string }): ReportChartData {
   return {
-    kind: 'line',
+    kind: 'combo',
     xType: 'date',
     categories: stats.buckets.map(b => b.at),
-    series: (['started', 'completed', 'failed'] as const).map(key => ({ key, label: labels[key], values: stats.buckets.map(b => b[key]) })),
+    series: (['started', 'completed', 'failed'] as const).map(key => ({ key, label: labels[key], kind: key === 'started' ? 'bar' as const : 'line' as const, values: stats.buckets.map(b => b[key]) })),
   };
 }
 
