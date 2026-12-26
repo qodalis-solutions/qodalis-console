@@ -37,7 +37,7 @@ const HISTORY = [
   ...Array.from({ length: 30 }, (_, i) => ({ id: `x${i}`, type: 'user:created', timestamp: `2026-12-24T10:00:${String(i).padStart(2, '0')}Z`, source: 'users', hops: 0, data: {} })),
 ];
 
-interface Options { transport?: 'missing' | 'durable' | 'memory'; history?: boolean; connections?: 'missing' | 'ok'; types?: unknown[] }
+interface Options { transport?: 'missing' | 'durable' | 'memory'; history?: boolean; connections?: 'missing' | 'ok'; types?: unknown[]; system?: boolean; dead?: 'forbidden' | 'needs-confirm' }
 function serve(options: Options = {}) {
   calls = [];
   vi.stubGlobal('fetch', vi.fn(async (input: RequestInfo | URL, init?: RequestInit) => {
@@ -56,13 +56,15 @@ function serve(options: Options = {}) {
       if (options.history === false) return json({ error: 'not found' }, 404);
       return paged(HISTORY.filter(e => (!q.get('correlationId') || e.correlationId === q.get('correlationId')) && (!q.get('type') || e.type.startsWith(q.get('type')!.replace('*', '')))));
     }
-    if (path === '/api/v1/qcli/events/transport') return options.transport === 'missing' ? json({ error: 'not found' }, 404) : json({ name: options.transport === 'memory' ? 'memory' : 'database', durable: options.transport !== 'memory', instanceId: 'inst-1', instances: 2, groups: GROUPS });
+    if (path === '/api/v1/qcli/events/transport') return options.transport === 'missing' ? json({ error: 'not found' }, 404) : json({ name: options.transport === 'memory' ? 'memory' : 'database', durable: options.transport !== 'memory', instanceId: 'inst-1', instances: 2, groups: options.system ? GROUPS.map(g => ({ ...g, system: true })) : GROUPS });
     if (path === '/api/v1/qcli/events/connections') return options.connections === 'missing' ? json({ error: 'not found' }, 404) : json({ items: [{ id: 'k1', connectedAt: '2026-12-25T10:00:00Z', protocol: 2, userName: 'alice', address: '10.0.0.5', subscriptions: 3, sent: 40, dropped: 2 }], total: 1 });
     if (path === '/api/v1/qcli/events/publish') return init?.method === 'POST' ? json({ ok: true }) : json({}, 405);
     if (path === '/api/v1/qcli/events/types' && !init?.method) return json({ items: options.types ?? [{ type: 'app:order-shipped', description: 'Shipped', audience: 'authenticated', schema: { type: 'object', properties: { orderId: { type: 'string', description: 'Order' } } } }] });
     if (path === '/api/v1/qcli/events/types' && init?.method === 'POST') return json({}, 201);
     if (path.startsWith('/api/v1/qcli/events/types/')) return json({});
     if (path === '/api/v1/qcli/events/dead-letters') return json({ items: DEAD, total: 3 });
+    if (path.startsWith('/api/v1/qcli/events/dead-letters/') && options.dead === 'forbidden') return json({ error: 'events:operate is required to replay or discard dead letters.' }, 403);
+    if (path.startsWith('/api/v1/qcli/events/dead-letters/') && options.dead === 'needs-confirm' && !q.get('confirm')) return json({ error: 'This is a system group: confirm it by its name.', code: 'confirm_required' }, 409);
     if (path === '/api/v1/qcli/events/dead-letters/replay') return json({ replayed: 2 });
     if (path === '/api/v1/qcli/events/dead-letters/discard') return json({ discarded: 3 });
     return json({ error: 'not found' }, 404);
@@ -430,6 +432,68 @@ describe('Delivery (a server without queues)', () => {
     fireEvent.click(within(section).getByRole('button', { name: 'Discard all' }));
     fireEvent.click(within(await screen.findByRole('dialog')).getByRole('button', { name: 'Discard' }));
     await waitFor(() => expect(calls.filter(c => c.url.endsWith('/discard'))).toHaveLength(1));
+  });
+
+  const openDead = async () => {
+    await mount('/events?tab=delivery');
+    fireEvent.click(await screen.findByRole('button', { name: 'Open the dead letters of flows.triggers' }));
+    const section = await screen.findByRole('region', { name: 'Dead letters of flows.triggers' });
+    await within(section).findByText('boom 1');
+    return section;
+  };
+
+  it('without events:operate the dead letters can be read but not replayed or discarded', async () => {
+    granted = ['events:read', 'events:admin'];
+    serve();
+    const section = await openDead();
+    expect(within(section).queryByRole('button', { name: /Replay|Discard/ })).toBeNull();
+    expect(within(section).queryByLabelText('Select d1')).toBeNull();
+    expect(within(section).getByText(/need the permission events:operate/)).toBeTruthy();
+  });
+
+  it('a system group asks for its name and sends it as confirm', async () => {
+    serve({ system: true });
+    const section = await openDead();
+    fireEvent.click(within(section).getByLabelText('Select d1'));
+    fireEvent.click(within(section).getByRole('button', { name: 'Replay selected (1)' }));
+    const dialog = await screen.findByRole('dialog');
+    const replay = within(dialog).getByRole('button', { name: 'Replay' }) as HTMLButtonElement;
+    expect(replay.disabled).toBe(true);
+    fireEvent.change(within(dialog).getByLabelText(/name/i), { target: { value: 'flows.trigger' } });
+    expect(replay.disabled).toBe(true);
+    fireEvent.change(within(dialog).getByLabelText(/name/i), { target: { value: 'flows.triggers' } });
+    expect(replay.disabled).toBe(false);
+    fireEvent.click(replay);
+    await waitFor(() => expect(calls.filter(c => c.url.includes('/dead-letters/replay'))).toHaveLength(1));
+    const call = calls.find(c => c.url.includes('/dead-letters/replay'))!;
+    expect(new URL(call.url, 'http://x').searchParams.get('confirm')).toBe('flows.triggers');
+    expect(call.body).toEqual({ group: 'flows.triggers', ids: ['d1'] });
+  });
+
+  it('a group that is not known to be a system group but needs its name (409) asks for it and sends it', async () => {
+    serve({ dead: 'needs-confirm' });
+    const section = await openDead();
+    fireEvent.click(within(section).getByLabelText('Select d1'));
+    fireEvent.click(within(section).getByRole('button', { name: 'Discard selected (1)' }));
+    const dialog = await screen.findByRole('dialog');
+    expect(within(dialog).queryByLabelText(/name/i)).toBeNull();
+    fireEvent.click(within(dialog).getByRole('button', { name: 'Discard' }));
+    expect((await within(dialog).findByRole('alert')).textContent).toBe('This is a system group: confirm it by its name.');
+    fireEvent.change(within(dialog).getByLabelText(/name/i), { target: { value: 'flows.triggers' } });
+    fireEvent.click(within(dialog).getByRole('button', { name: 'Discard' }));
+    await waitFor(() => expect(calls.filter(c => c.url.includes('/dead-letters/discard')).length).toBe(2));
+    expect(new URL(calls.filter(c => c.url.includes('/dead-letters/discard'))[1].url, 'http://x').searchParams.get('confirm')).toBe('flows.triggers');
+    await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull());
+  });
+
+  it('shows a refusal of the server (403) in its own words inside the dialog', async () => {
+    serve({ dead: 'forbidden' });
+    const section = await openDead();
+    fireEvent.click(within(section).getByLabelText('Select d1'));
+    fireEvent.click(within(section).getByRole('button', { name: 'Replay selected (1)' }));
+    const dialog = await screen.findByRole('dialog');
+    fireEvent.click(within(dialog).getByRole('button', { name: 'Replay' }));
+    expect((await within(dialog).findByRole('alert')).textContent).toBe('events:operate is required to replay or discard dead letters.');
   });
 
   it('without events:admin the groups do not open dead letters', async () => {

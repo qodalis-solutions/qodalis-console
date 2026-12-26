@@ -144,6 +144,8 @@ export interface EventGroupStats {
   lastDeliveredAt?: string;
   /** `paused` on a transport that can pause the group (contract 28.1). */
   state?: GroupState;
+  /** One of the server's own groups: acting on it needs its name typed. */
+  system?: boolean;
 }
 
 export interface EventTransportInfo {
@@ -180,11 +182,14 @@ export function getDeadLetters({ group, page, size }: { group: string; page: num
   return apiFetch<PagedAnswer<DeadLetter>>(`/api/v1/qcli/events/dead-letters?${query}`);
 }
 
-/** `ids` omitted: every dead letter of the group. */
-export const replayDeadLetters = (group: string, ids?: string[]) =>
-  apiFetch<{ replayed: number }>('/api/v1/qcli/events/dead-letters/replay', { method: 'POST', body: JSON.stringify(ids ? { group, ids } : { group }) });
-export const discardDeadLetters = (group: string, ids?: string[]) =>
-  apiFetch<{ discarded: number }>('/api/v1/qcli/events/dead-letters/discard', { method: 'POST', body: JSON.stringify(ids ? { group, ids } : { group }) });
+/**
+ * `ids` omitted: every dead letter of the group. Needs `events:operate`; a system group needs `confirm` (the Console sends
+ * `confirm=<group>` once the person typed the name; 409 `confirm_required` without it).
+ */
+export const replayDeadLetters = (group: string, ids?: string[], confirm = false) =>
+  apiFetch<{ replayed: number }>(`/api/v1/qcli/events/dead-letters/replay${confirmQuery(group, confirm)}`, { method: 'POST', body: JSON.stringify(ids ? { group, ids } : { group }) });
+export const discardDeadLetters = (group: string, ids?: string[], confirm = false) =>
+  apiFetch<{ discarded: number }>(`/api/v1/qcli/events/dead-letters/discard${confirmQuery(group, confirm)}`, { method: 'POST', body: JSON.stringify(ids ? { group, ids } : { group }) });
 
 // --- Subscribers (events transport contract, section 26) ---
 
@@ -446,19 +451,19 @@ export interface ScheduledEvent {
   data?: unknown;
 }
 
-/** `GET /scheduled` (`events:read`; `type` is a pattern). 404 or 409 `not_supported` on a server or transport without delayed events. */
+/** `GET /scheduled` (`events:admin`; `type` is a pattern). 404 or 409 `not_supported` on a server or transport without delayed events. */
 export function getScheduledEvents({ page, size, type }: { page: number; size: number; type?: string }): Promise<PagedAnswer<ScheduledEvent>> {
   const query = new URLSearchParams({ page: String(page), size: String(size) });
   if (type) query.set('type', type);
   return apiFetch<PagedAnswer<ScheduledEvent>>(`/api/v1/qcli/events/scheduled?${query}`);
 }
 
-/** The scheduled events, or `null` where the server has no such route or the transport cannot delay (404, 409 `not_supported`) or the person may not read them (403). */
+/** The scheduled events (`events:admin`), or `null` where the server has no such route or the transport cannot delay (404, 409 `not_supported`); a 403 is thrown, so the page can show the server's words. */
 export async function getScheduledOrNull(params: { page: number; size: number; type?: string }): Promise<PagedAnswer<ScheduledEvent> | null> {
   try {
     return await getScheduledEvents(params);
   } catch (error) {
-    if (isMissing(error) || (error instanceof ApiError && error.status === 409 && errorParts(error).code === 'not_supported')) return null;
+    if (isNotFound(error) || (error instanceof ApiError && error.status === 409 && errorParts(error).code === 'not_supported')) return null;
     throw error;
   }
 }
