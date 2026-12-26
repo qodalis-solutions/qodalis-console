@@ -184,7 +184,7 @@ export function Value({ label, value }: { label: string; value: unknown }) {
   );
 }
 
-function StepRow({ row, name, selected, open, onToggle, onSelect }: { row: FlowRunStep; name: string; selected: boolean; open: boolean; onToggle: () => void; onSelect: () => void }) {
+function StepRow({ row, name, config, selected, open, onToggle, onSelect }: { row: FlowRunStep; name: string; config: Record<string, unknown> | undefined; selected: boolean; open: boolean; onToggle: () => void; onSelect: () => void }) {
   const { t } = useI18n();
   const ms = durationOf(row.startedAt, row.completedAt);
   return (
@@ -196,7 +196,7 @@ function StepRow({ row, name, selected, open, onToggle, onSelect }: { row: FlowR
         {row.visit > 1 && <span className="text-muted">{t('flows.step.visit', { n: row.visit })}</span>}
         {row.attempt > 1 && <span className="text-muted">{t('flows.step.attempt', { n: row.attempt })}</span>}
         {row.port && <span className="font-mono text-muted">→ {row.port}</span>}
-        {isCached(row.output) && <Badge variant="info">{t('flows.step.fromCache')}</Badge>}
+        {isCached(row.output, config) && <Badge variant="info">{t('flows.step.fromCache')}</Badge>}
         <span className="ml-auto text-muted whitespace-nowrap">{ms === null ? NONE : formatDuration(ms)}</span>
         <button type="button" aria-expanded={open} aria-label={`${open ? t('flows.step.hide') : t('flows.step.show')}: ${name} #${row.seq}`} onClick={onToggle} className={BUTTON}>{open ? t('flows.step.hide') : t('flows.step.show')}</button>
       </div>
@@ -392,7 +392,7 @@ export default function RunDetail({ id, can, onClose, showFlowLink }: { id: stri
             ) : (
               <ol className="space-y-2">
                 {rows.map(row => (
-                  <StepRow key={row.seq} row={row} name={nodeName(row.nodeId)} selected={selected === row.nodeId} open={expanded.has(row.seq)} onToggle={() => toggle(row.seq)} onSelect={() => fromRow(row)} />
+                  <StepRow key={row.seq} row={row} name={nodeName(row.nodeId)} config={data.definition.nodes.find(n => n.id === row.nodeId)?.config} selected={selected === row.nodeId} open={expanded.has(row.seq)} onToggle={() => toggle(row.seq)} onSelect={() => fromRow(row)} />
                 ))}
               </ol>
             )}

@@ -79,6 +79,16 @@ describe('the step cache in the builder', () => {
     expect(within(panel).queryByText(/Only GET requests can be cached/)).toBeNull();
   });
 
+  it('compares the method as the server does: exactly GET, so get is a problem too', async () => {
+    const def = sampleDefinition();
+    def.nodes.push({ id: 'call', type: 'action.http', config: { method: 'get', url: 'https://x.test', cache: { key: 'k', ttlSeconds: 60 } }, position: { x: 0, y: 528 } });
+    def.edges.push({ id: 'e3', from: 'tell', to: 'call', port: 'out' });
+    await open(def);
+    fireEvent.click(screen.getByRole('button', { name: 'select call' }));
+    const panel = screen.getByRole('complementary', { name: /^Settings of/ });
+    expect(within(panel).getByText('Only GET requests can be cached: remove the cache setting or use GET.')).toBeTruthy();
+  });
+
   it('offers the Invalidate the cache step among the actions, with its icon', async () => {
     await open();
     const actions = within(screen.getByRole('region', { name: 'Actions' }));

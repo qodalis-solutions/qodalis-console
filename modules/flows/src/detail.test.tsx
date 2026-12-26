@@ -497,10 +497,19 @@ describe('the run detail', () => {
 
   it('marks a step whose output came from the cache', async () => {
     const rows = [...ROWS, stepOf('run-1', 3, 'tell', { output: { exitCode: 0, text: 'hi', cached: true } })];
-    await open('/id-big-orders?run=run-1', server({ runSteps: { 'run-1': rows } }));
+    const definition = sampleDefinition();
+    definition.nodes[2].config = { command: 'echo hi', cache: { key: 'k', ttlSeconds: 60 } };
+    await open('/id-big-orders?run=run-1', { runs: [runOf('run-1')], runDetails: { 'run-1': { ...runOf('run-1'), definition } }, runSteps: { 'run-1': rows } });
     expect(within(await screen.findByTestId('step-3')).getByText('From cache')).toBeTruthy();
     expect(within(screen.getByTestId('step-1')).queryByText('From cache')).toBeNull();
     expect(within(screen.getByTestId('step-2')).queryByText('From cache')).toBeNull();
+  });
+
+  it('does not mark a step that outputs cached: true without the cache option', async () => {
+    const rows = [...ROWS, stepOf('run-1', 3, 'tell', { output: { exitCode: 0, text: 'hi', cached: true } })];
+    await open('/id-big-orders?run=run-1', { runs: [runOf('run-1')], runSteps: { 'run-1': rows } });
+    await screen.findByTestId('step-3');
+    expect(within(screen.getByTestId('step-3')).queryByText('From cache')).toBeNull();
   });
 
   it('shows a run that cannot be loaded, and says when it has no steps yet', async () => {

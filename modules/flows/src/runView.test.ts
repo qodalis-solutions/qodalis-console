@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { canCancel, canRetry, durationOf, formatDuration, isFinished, latestRowByNode, shownValue, statusByNode, takenEdges } from './runView';
+import { canCancel, canRetry, durationOf, formatDuration, isCached, isFinished, latestRowByNode, shownValue, statusByNode, takenEdges } from './runView';
 import { sampleDefinition, stepOf } from './test/fixtures';
 import type { FlowDefinition } from './types';
 
@@ -84,5 +84,15 @@ describe('shownValue', () => {
     expect(shownValue({ truncated: true, preview: '{"big": [1, 2' })).toEqual({ text: '{"big": [1, 2', truncated: true });
     expect(shownValue({ truncated: false, preview: 'p' }).truncated).toBe(false);
     expect(shownValue(undefined)).toEqual({ text: '', truncated: false });
+  });
+});
+
+describe('isCached', () => {
+  it('needs cached: true in the output and the cache option on the step', () => {
+    const output = { text: 'hi', cached: true };
+    expect(isCached(output, { cache: { key: 'k', ttlSeconds: 60 } })).toBe(true);
+    expect(isCached(output, { command: 'echo' })).toBe(false);
+    expect(isCached(output, undefined)).toBe(false);
+    expect(isCached({ text: 'hi' }, { cache: { key: 'k', ttlSeconds: 60 } })).toBe(false);
   });
 });
