@@ -25,6 +25,9 @@ export default defineConfig({
   base: '/qcli/admin/',
   test: {
     setupFiles: ['src/test/setup.ts'],
+    // A whole run uses every core: a test that takes 300 ms alone can take seconds inside it. A real hang still fails, only later.
+    testTimeout: 30_000,
+    hookTimeout: 30_000,
     // The portal (portal/) is its own workspace with its own config: `npm test -w portal`
     exclude: [...configDefaults.exclude, 'portal/**', 'kit/example/**'],
   },
