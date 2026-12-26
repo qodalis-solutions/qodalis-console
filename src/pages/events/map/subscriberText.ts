@@ -22,15 +22,21 @@ export function chipOf(s: EventSubscriber, t: T): string {
 /** What names a subscriber: the flow or job's title, its id, else the pattern it listens to. */
 export const titleOf = (s: EventSubscriber) => s.title ?? s.id ?? s.pattern;
 
-// Control characters, whitespace and backslashes never belong in a path of the Console
-const UNSAFE = /[\u0000-\u0020\u007f-\u009f\\]/;
-// One `/`, then not another `/` (a scheme-relative URL)
+// One `/`, then not another `/` or a `\` (a scheme-relative URL)
 const INSIDE = /^\/(?![/\\])/;
 
-// After decoding a space is only an encoded id (`/jobs/a%20b`)
-const UNSAFE_DECODED = /[\u0000-\u001f\u007f-\u009f\\]/;
+/** Control characters (also C1), a backslash and, unless `allowSpace`, whitespace: none belongs in a path of the Console. */
+function unsafe(path: string, allowSpace: boolean): boolean {
+  for (const char of path) {
+    const code = char.charCodeAt(0);
+    if (code < 0x20 ? true : code === 0x20 ? !allowSpace : code >= 0x7f && code <= 0x9f) return true;
+    if (char === '\\') return true;
+  }
+  return false;
+}
 
-const inside = (path: string, unsafe = UNSAFE) => INSIDE.test(path) && !unsafe.test(path);
+// After decoding a space is only an encoded id (`/jobs/a%20b`)
+const inside = (path: string, allowSpace = false) => INSIDE.test(path) && !unsafe(path, allowSpace);
 
 /**
  * A server-provided `link` as a path of this Console, or null when it is anything else (the page then shows plain text).
@@ -42,7 +48,7 @@ export function consolePath(link: unknown): string | null {
   if (typeof link !== 'string' || !inside(link)) return null;
   let decoded: string;
   try { decoded = decodeURIComponent(link); } catch { return null; }
-  if (!inside(decoded, UNSAFE_DECODED)) return null;
+  if (!inside(decoded, true)) return null;
   return /^\/(flows|jobs)(\/|$|\?|#)/.test(link) ? `/x${link}` : link;
 }
 
