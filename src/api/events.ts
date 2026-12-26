@@ -399,16 +399,28 @@ export async function getEventGroup(name: string): Promise<EventGroup | null> {
 const groupUrl = (group: string, action: string) => `/api/v1/qcli/events/groups/${encodeURIComponent(group)}/${action}`;
 /** A system group needs `confirm=<group>` (the Console sends it in the query once the person typed the name). */
 const confirmQuery = (group: string, confirm: boolean) => (confirm ? `?${new URLSearchParams({ confirm: group })}` : '');
+/** The query of a Replay all / Discard all call: `confirm` for a system group, `before` on the repeats of one run. */
+const batchQuery = (group: string, confirm: boolean, before?: string) => {
+  const query = new URLSearchParams();
+  if (confirm) query.set('confirm', group);
+  if (before) query.set('before', before);
+  const text = query.toString();
+  return text ? `?${text}` : '';
+};
 
 export interface GroupStateChange { group: string; state: GroupState; previous: GroupState; durable: boolean; pauseEffect?: string }
 export const pauseGroup = (group: string, confirm = false) => apiFetch<GroupStateChange>(groupUrl(group, 'pause') + confirmQuery(group, confirm), { method: 'POST' });
 export const resumeGroup = (group: string, confirm = false) => apiFetch<GroupStateChange>(groupUrl(group, 'resume') + confirmQuery(group, confirm), { method: 'POST' });
 export const purgeGroup = (group: string, confirm = false) => apiFetch<{ group: string; purged: number }>(groupUrl(group, 'purge') + confirmQuery(group, confirm), { method: 'POST' });
 
-/** One call of Replay all or Discard all (the server does 500 at a time): `more` says to call again. */
-export interface DeadBatch { group: string; count: number; more: boolean }
-export const replayAllDead = (group: string, confirm = false) => apiFetch<DeadBatch>(groupUrl(group, 'dead-letters/replay-all') + confirmQuery(group, confirm), { method: 'POST' });
-export const discardAllDead = (group: string, confirm = false) => apiFetch<DeadBatch>(groupUrl(group, 'dead-letters/discard-all') + confirmQuery(group, confirm), { method: 'POST' });
+/**
+ * One call of Replay all or Discard all (the server does 500 at a time): `more` says to call again. `before` is the time the run began,
+ * which the server answers from the first call on; the repeats send it back so they only handle dead letters that existed then.
+ * An older server answers no `before` and is called as before.
+ */
+export interface DeadBatch { group: string; count: number; more: boolean; before?: string }
+export const replayAllDead = (group: string, confirm = false, before?: string) => apiFetch<DeadBatch>(groupUrl(group, 'dead-letters/replay-all') + batchQuery(group, confirm, before), { method: 'POST' });
+export const discardAllDead = (group: string, confirm = false, before?: string) => apiFetch<DeadBatch>(groupUrl(group, 'dead-letters/discard-all') + batchQuery(group, confirm, before), { method: 'POST' });
 
 /** An event that waits for its time (`GET /scheduled`). */
 export interface ScheduledEvent {
