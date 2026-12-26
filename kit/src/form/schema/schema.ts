@@ -72,7 +72,14 @@ function parsesAsJson(text: string): boolean {
   }
 }
 
-const isBlankValue = (v: unknown) => v === undefined || v === null || v === '' || (Array.isArray(v) && v.length === 0) || (typeof v === 'object' && !Array.isArray(v) && Object.keys(v).length === 0);
+/**
+ * Whether a value counts as not given. `{}` is blank only for an optional key/value input: a required one that holds `{}`
+ * is given (the server accepts it), and a group holding `{}` is checked member by member (the server reports its
+ * missing members), so the form and the server agree.
+ */
+const isBlankValue = (v: unknown, prop: JsonSchemaSubset, required: boolean) =>
+  v === undefined || v === null || v === '' || (Array.isArray(v) && v.length === 0) ||
+  (typeof v === 'object' && !Array.isArray(v) && Object.keys(v).length === 0 && !required && fieldKind(prop) !== 'group');
 
 /** The text of an object or list that a JSON textarea shows. */
 export const jsonText = (v: unknown): string => (v === undefined ? '' : typeof v === 'string' ? v : JSON.stringify(v, null, 2));
@@ -130,7 +137,7 @@ export function validateAgainstSchema(schema: JsonSchemaSubset, value: Record<st
   const required = new Set(schema.required ?? []);
   for (const [name, prop] of Object.entries(schema.properties ?? {})) {
     const v = value?.[name];
-    if (isBlankValue(v)) {
+    if (isBlankValue(v, prop, required.has(name))) {
       if (required.has(name)) errors[name] = { key: 'formRequired' };
       continue;
     }

@@ -525,8 +525,20 @@ describe('SchemaForm: only a closed object is a group', () => {
     expect(keys).toEqual(['a', 'extra']);
   });
 
-  it('an empty object is blank: it does not block Save', () => {
-    const optional = object({ o: { type: 'object', properties: { a: { type: 'string' } }, required: ['a'], additionalProperties: false } });
-    expect(validateAgainstSchema(optional, { o: {} })).toEqual({});
+  it('an optional map set to {} does not block Save, and a required one accepts it as the server does', () => {
+    const map = (required: string[]) => object({ headers: { type: 'object', additionalProperties: true } }, required);
+    expect(validateAgainstSchema(map([]), { headers: {} })).toEqual({});
+    expect(validateAgainstSchema(map(['headers']), { headers: {} })).toEqual({});
+    expect(validateAgainstSchema(map(['headers']), {})).toEqual({ headers: { key: 'formRequired' } });
+  });
+
+  it('a group stored as {} is checked member by member like the server does, optional or not', () => {
+    const group = { type: 'object', properties: { a: { type: 'string' } }, required: ['a'], additionalProperties: false } satisfies JsonSchemaSubset;
+    expect(validateAgainstSchema(object({ o: group }), { o: {} })).toEqual({ o: { key: 'formRequired' } });
+    expect(validateAgainstSchema(object({ o: group }, ['o']), { o: {} })).toEqual({ o: { key: 'formRequired' } });
+    // a group without required members is fine as {}
+    expect(validateAgainstSchema(object({ o: { ...group, required: [] } }), { o: {} })).toEqual({});
+    // absent stays absent: an untouched optional group is not a problem
+    expect(validateAgainstSchema(object({ o: group }), {})).toEqual({});
   });
 });
