@@ -26,8 +26,18 @@ export default function HealthTab() {
   if (health.data.length === 0 && remote.length === 0) return <EmptyState message={t('system.noHealth')} />;
   const label = { ok: t('overview.serviceOk'), failing: t('overview.serviceFailing'), unknown: t('overview.serviceUnknown') };
   const when = (iso: string) => formatDate(iso, { dateStyle: 'short', timeStyle: 'short' });
+  const count = health.data.length;
+  const failing = health.data.filter(e => e.state === 'failing').length;
+  const unknown = health.data.filter(e => e.state === 'unknown').length;
+  const numbers = { count: formatNumber(count), failing: formatNumber(failing), unknown: formatNumber(unknown), ok: formatNumber(count - failing - unknown) };
+  const summary = failing > 0
+    ? { text: t('system.healthFailing', numbers), tone: 'text-error' }
+    : unknown > 0
+      ? { text: t('system.healthSomeUnknown', numbers), tone: 'text-muted' }
+      : { text: t('system.healthAllOk', numbers), tone: 'text-text' };
   return (
     <div className="space-y-4">
+    {count > 0 && <p role="status" data-testid="health-summary" className={`text-sm ${summary.tone}`}>{summary.text}</p>}
     <ul className="bg-surface border border-border rounded-xl divide-y divide-border" aria-label={t('system.tabHealth')}>
       {sortHealth(health.data).map(entry => {
         const failures = entry.failures24h ?? 0;

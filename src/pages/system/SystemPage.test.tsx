@@ -138,6 +138,21 @@ describe('System page', () => {
     expect(within(list).getByText('connection refused')).toBeTruthy();
   });
 
+  it('the Health tab sums up the entries: failing, not checked yet, or all healthy', async () => {
+    const mk = (id: string, state: ServiceHealth['state']): ServiceHealth => ({ id, name: id, state });
+    serve({ '/api/v1/qcli/status/services': () => json({ items: [mk('a', 'ok'), mk('b', 'failing'), mk('c', 'unknown')] }) });
+    await mount('/system/health');
+    expect((await screen.findByTestId('health-summary')).textContent).toBe('1 of 3 failing');
+    cleanup();
+    serve({ '/api/v1/qcli/status/services': () => json({ items: [mk('a', 'ok'), mk('c', 'unknown')] }) });
+    await mount('/system/health');
+    expect((await screen.findByTestId('health-summary')).textContent).toBe('1 of 2 healthy, 1 not checked yet');
+    cleanup();
+    serve({ '/api/v1/qcli/status/services': () => json({ items: [mk('a', 'ok'), mk('b', 'ok')] }) });
+    await mount('/system/health');
+    expect((await screen.findByTestId('health-summary')).textContent).toBe('All services are healthy (2)');
+  });
+
   it('sortHealth puts failing first, then no report, then working, by name', () => {
     const mk = (id: string, state: ServiceHealth['state']): ServiceHealth => ({ id, name: id, state });
     expect(sortHealth([mk('z', 'ok'), mk('b', 'failing'), mk('a', 'ok'), mk('a2', 'failing'), mk('u', 'unknown')]).map(s => s.id)).toEqual(['a2', 'b', 'u', 'a', 'z']);
