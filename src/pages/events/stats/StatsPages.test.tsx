@@ -29,7 +29,8 @@ const SUBS: EventSubscriber[] = [
 const STATS = {
   enabled: true, instanceId: 'abcdef12-0000', instances: 1, since: '2026-12-26T10:00:00Z',
   totals: { published: 40, delivered: 63, failed: 3, pending: 4, inFlight: 1, dead: 2, socketsSent: 9, socketsDropped: 1, connections: 3, rates: { published: 0.5, delivered: 1.25, failed: 0.05 } },
-  types: [{ type: 'job:completed', published: 12, delivered: 30, rate: 0.2, lastPublishedAt: '2026-12-26T10:05:00Z' }],
+  // A server that ignores `internal=0` still sends the system type: the page leaves it out by itself
+  types: [{ type: 'job:completed', published: 12, delivered: 30, rate: 0.2, lastPublishedAt: '2026-12-26T10:05:00Z' }, { type: 'server:heartbeat', published: 99, delivered: 99, rate: 0.07, internal: true }],
   subscribers: [
     row({ key: 'audit.users', group: 'audit.users', source: 'core', dead: 2, failed: 1, lastFailedAt: new Date(NOW - 60_000).toISOString(), lastError: 'boom' }),
     row({ key: 'flow~f1', kind: 'flow', source: 'flows', id: 'f1', title: 'Notify on order', pending: 3, lastDeliveredAt: new Date(NOW - 600_000).toISOString() }),
@@ -126,6 +127,22 @@ describe('Overview', () => {
     expect(within(attention).getByRole('link', { name: 'Notify on order' })).toBeTruthy();
     expect(within(attention).queryByText('quiet')).toBeNull();
     expect(screen.queryByRole('note')).toBeNull();
+  });
+
+  it('leaves the system types out of the busiest by default and lists them, marked, behind the switch', async () => {
+    serve();
+    await mount('/events');
+    const types = await screen.findByRole('region', { name: 'Busiest types' });
+    expect(within(types).queryByRole('link', { name: 'server:heartbeat' })).toBeNull();
+    expect(calls.filter(c => c.url.includes('/events/stats?')).every(c => new URL(c.url, 'http://x').searchParams.get('internal') === '0')).toBe(true);
+    fireEvent.click(within(types).getByRole('checkbox', { name: 'Show system types' }));
+    expect(await within(types).findByRole('link', { name: 'server:heartbeat' })).toBeTruthy();
+    expect(within(types).getByText('System')).toBeTruthy();
+    expect(screen.getByTestId('where').textContent).toContain('systypes=1');
+    await waitFor(() => expect(calls.some(c => c.url.includes('/events/stats?') && !new URL(c.url, 'http://x').searchParams.has('internal'))).toBe(true));
+    fireEvent.click(within(types).getByRole('checkbox', { name: 'Show system types' }));
+    await waitFor(() => expect(within(types).queryByRole('link', { name: 'server:heartbeat' })).toBeNull());
+    expect(screen.getByTestId('where').textContent).not.toContain('systypes');
   });
 
   it('says numbers are off and shows what the transport can tell', async () => {

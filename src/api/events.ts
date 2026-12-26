@@ -272,6 +272,8 @@ export interface TypeStatsRow {
   /** Published per second. */
   rate: number;
   lastPublishedAt?: string;
+  /** The type is declared with an internal audience (a system type: `cache:invalidated`, `server:heartbeat`, ...). */
+  internal?: boolean;
 }
 
 export interface SubscriberStatsRow {
@@ -316,8 +318,9 @@ export type TypeStats = TypeStatsRow & { enabled: true; step: number; points: St
 export type SubscriberStats = SubscriberStatsRow & { enabled: true; step: number; points: StatsPoint[] };
 
 /** `GET /stats` (`events:admin`): the totals, the busiest types (`types`, 1..100) and the subscribers that need a look first (`subscribers`, 1..100). */
-export const getEventStats = ({ types = 10, subscribers = 100, copy }: { types?: number; subscribers?: number; copy?: string } = {}) => {
+export const getEventStats = ({ types = 10, subscribers = 100, copy, internal }: { types?: number; subscribers?: number; copy?: string; /** `false`: the rows of `types` leave out the internal types (`internal=0`; the totals do not change). */ internal?: boolean } = {}) => {
   const query = new URLSearchParams({ types: String(types), subscribers: String(subscribers) });
+  if (internal === false) query.set('internal', '0');
   // Summed over the copies by default; `copy` (an instance id) asks for one copy's own numbers (404 `unknown_copy`)
   if (copy) query.set('copy', copy);
   return apiFetch<EventStats | StatsOff>(`/api/v1/qcli/events/stats?${query}`);

@@ -51,23 +51,31 @@ export default function OverviewTab({ transport }: { transport: EventTransportIn
   // `copy` in the URL: one copy's own numbers instead of the sum over the copies (29.1); a copy that is gone falls back to all of them
   const [params, setParams] = useSearchParams();
   const copy = params.get('copy') ?? '';
+  // `systypes=1` in the URL: the system (internal) types are listed among the busiest too
+  const showSystem = params.get('systypes') === '1';
   const copies = useApi(getCopiesQuietly, []);
   const stats = useApi(async () => {
     let unknownCopy = false;
     // The server forgets a copy two minutes after its last heartbeat (404 `unknown_copy`): the numbers of everyone are shown, and the page says so
-    const request = getEventStats({ types: 10, subscribers: 100, copy: copy || undefined }).catch((error: unknown) => {
+    const request = getEventStats({ types: 10, subscribers: 100, copy: copy || undefined, internal: showSystem ? undefined : false }).catch((error: unknown) => {
       if (!copy || errorParts(error).code !== 'unknown_copy') throw error;
       unknownCopy = true;
-      return getEventStats({ types: 10, subscribers: 100 });
+      return getEventStats({ types: 10, subscribers: 100, internal: showSystem ? undefined : false });
     });
     const served = await serve<EventStats>(request);
     const previous = lastPending.current;
     if (served.kind === 'ok') lastPending.current = pendingByKey(served.value.subscribers);
     return { served, previous, at: Date.now(), unknownCopy };
-  }, [copy]);
+  }, [copy, showSystem]);
   const history = useApi<Served<StatsHistory>>(() => serve(getEventStatsHistory(rangeWindow(range, Date.now()))), [range]);
   const live = valueOf(stats.data?.served);
   usePoll(() => Promise.all([stats.refresh(), history.refresh(), copies.refresh()]), refresh);
+  const setSystem = (next: boolean) => setParams(prev => {
+    const out = new URLSearchParams(prev);
+    if (next) out.set('systypes', '1');
+    else out.delete('systypes');
+    return out;
+  }, { replace: true });
   const setCopy = (next: string) => setParams(prev => {
     const out = new URLSearchParams(prev);
     if (next) out.set('copy', next);
@@ -152,14 +160,20 @@ export default function OverviewTab({ transport }: { transport: EventTransportIn
             <StatsChart title={t('eventsStats.chartBacklog')} data={backlog} loading={history.loading} empty={t('eventsStats.backlogEmpty')} />
           </div>
           <div className="grid gap-3 grid-cols-1 xl:grid-cols-2">
-            <Panel title={t('eventsStats.busiestTypes')} actions={<Link to="/events?tab=catalog" className="text-xs text-accent hover:underline">{t('eventsStats.openCatalog')}</Link>}>
+            <Panel title={t('eventsStats.busiestTypes')} actions={<div className="flex items-center gap-3">
+              <label className="inline-flex items-center gap-1.5 text-xs text-text">
+                <input type="checkbox" checked={showSystem} onChange={e => setSystem(e.target.checked)} className="accent-primary" />
+                {t('eventsStats.showSystemTypes')}
+              </label>
+              <Link to="/events?tab=catalog" className="text-xs text-accent hover:underline">{t('eventsStats.openCatalog')}</Link>
+            </div>}>
               <DataTable<TypeStatsRow>
                 plain
-                data={live.types}
+                data={showSystem ? live.types : live.types.filter(r => !r.internal)}
                 keyExtractor={r => r.type}
                 emptyMessage={<EmptyState message={t('eventsStats.typesEmpty')} />}
                 columns={[
-                  { key: 'type', header: t('eventsAdmin.colType'), className: 'whitespace-nowrap', render: r => <Link to={typePath(r.type, 'overview')} className="font-mono text-xs text-accent hover:underline">{r.type}</Link> },
+                  { key: 'type', header: t('eventsAdmin.colType'), className: 'whitespace-nowrap', render: r => <span className="inline-flex items-baseline gap-2"><Link to={typePath(r.type, 'overview')} className="font-mono text-xs text-accent hover:underline">{r.type}</Link>{r.internal && <Badge variant="info">{t('eventsAdmin.mapSystem')}</Badge>}</span> },
                   { key: 'published', header: t('eventsStats.published'), className: 'text-right', render: r => <span className="tabular-nums text-xs">{count(r.published)}</span> },
                   { key: 'delivered', header: t('eventsStats.delivered'), className: 'text-right hidden sm:table-cell', render: r => <span className="tabular-nums text-xs">{count(r.delivered)}</span> },
                   { key: 'rate', header: t('eventsStats.rate'), className: 'text-right', render: r => <span className="tabular-nums text-xs whitespace-nowrap">{formatRate(r.rate, formatNumber)}</span> },
