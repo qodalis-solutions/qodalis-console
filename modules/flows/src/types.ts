@@ -426,3 +426,23 @@ export interface TaskCount {
   open: number;
   claimedByMe: number;
 }
+
+// --- Overview (spec section 25.1) ---
+
+export const STATS_RANGES = ['1h', '24h', '7d'] as const;
+export type StatsRange = (typeof STATS_RANGES)[number];
+
+/** The answer of `GET /flows/stats?range=`: times are ISO (UTC), durations milliseconds (`null` when no run finished in the range). */
+export interface FlowStats {
+  range: StatsRange;
+  from: string;
+  to: string;
+  bucketSeconds: number;
+  flows: { total: number; enabled: number };
+  now: { running: number; waiting: number; queued: number; waitingSince: string | null };
+  runs: { total: number; completed: number; failed: number; timedOut: number; cancelled: number; active: number };
+  durationMs: { avg: number | null; p95: number | null; max: number | null; sample: number };
+  buckets: Array<{ at: string; started: number; completed: number; failed: number }>;
+  topFlows: Array<{ flowId: string; flowName: string; runs: number; failed: number; avgMs: number | null; lastRunAt: string | null }>;
+  failing: Array<{ flowId: string; flowName: string; failed: number; lastFailedAt: string | null; lastError: string | null }>;
+}

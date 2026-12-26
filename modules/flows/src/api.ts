@@ -1,7 +1,7 @@
 import { errorText, type ExtensionApi } from '@qodalis/console-kit';
 import type {
   ActionDefinition, ActionDetail, ActionListItem, ActionTestResult, FlowActors, FlowDefinition, FlowTask, TaskCount, TaskStatus, FlowDetail, FlowListItem, FlowRun, FlowRunDetail, FlowRunStep, FlowSource, FlowVersion, FlowVersionDetail, FlowIssue,
-  ImportResult, Page, RunStatus, StepCatalogEntry, WaitKind, YamlCheckResult,
+  FlowStats, ImportResult, Page, RunStatus, StatsRange, StepCatalogEntry, WaitKind, YamlCheckResult,
 } from './types';
 
 /** The flows plugin's API (spec `2026-12-24-flows-and-events-design.md`, section 11). One function per route. */
@@ -210,3 +210,8 @@ export interface WebhookAddress {
 }
 export const getWebhook = (api: ExtensionApi, id: string) => api.get<WebhookAddress>(`${API}/${enc(id)}/webhook`, { quiet: true });
 export const rotateWebhook = (api: ExtensionApi, id: string) => api.post<WebhookAddress>(`${API}/${enc(id)}/webhook/rotate`);
+
+// --- Overview (spec section 25.1) ---
+
+/** `GET /flows/stats?range=1h|24h|7d` (`flows:read`): the counts, durations, buckets and tables of the Overview page. */
+export const getStats = (api: ExtensionApi, range: StatsRange) => api.get<FlowStats>(`${API}/stats${queryString({ range })}`, { quiet: true });
