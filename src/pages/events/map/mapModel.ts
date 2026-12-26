@@ -1,5 +1,5 @@
 import type { EventCatalogItem, EventSubscriber, SubscriberKind } from '../../../api/events';
-import { matchesPattern } from '../../../context/WebSocketContext';
+import { matchesServerPattern } from '../../../context/WebSocketContext';
 
 export interface MapFilters {
   /** Search text: matches types (name, source, description) and subscribers (pattern, title, id, source, group). */
@@ -61,24 +61,24 @@ export const liveOn = (param: string | null, typeCount: number) => (param === '1
  */
 export function buildMap(catalog: readonly EventCatalogItem[], all: readonly EventSubscriber[], filters: MapFilters): MapModel {
   const reacting = new Map<string, number>();
-  for (const t of catalog) reacting.set(t.type, all.filter(s => s.pattern !== '*' && matchesPattern(s.pattern, t.type)).length);
-  const declared = (s: EventSubscriber) => catalog.some(t => matchesPattern(s.pattern, t.type));
+  for (const t of catalog) reacting.set(t.type, all.filter(s => s.pattern !== '*' && matchesServerPattern(s.pattern, t.type)).length);
+  const declared = (s: EventSubscriber) => catalog.some(t => matchesServerPattern(s.pattern, t.type));
 
   const hideSystem = filters.system === false;
   let types = catalog.filter(t => (!filters.source || (t.source ?? '') === filters.source) && !(hideSystem && t.audience === 'internal'));
   let subs = all.map((subscriber, i) => ({ subscriber, i })).filter(({ subscriber }) => (!filters.kind || subscriber.kind === filters.kind) && !(hideSystem && subscriber.system));
   // A publisher keeps the subscribers that match one of its types (and the `*` ones); the others are not about it
-  if (filters.source) subs = subs.filter(({ subscriber: s }) => s.pattern === '*' || types.some(t => matchesPattern(s.pattern, t.type)));
+  if (filters.source) subs = subs.filter(({ subscriber: s }) => s.pattern === '*' || types.some(t => matchesServerPattern(s.pattern, t.type)));
 
   const q = filters.q.trim().toLowerCase();
   if (q) {
     const textTypes = new Set(types.filter(t => typeMatchesText(t, q)).map(t => t.type));
     const textSubs = new Set(subs.filter(({ subscriber }) => subMatchesText(subscriber, q)).map(({ i }) => i));
-    const keptTypes = types.filter(t => textTypes.has(t.type) || subs.some(({ subscriber, i }) => textSubs.has(i) && matchesPattern(subscriber.pattern, t.type)));
-    subs = subs.filter(({ subscriber, i }) => textSubs.has(i) || keptTypes.some(t => textTypes.has(t.type) && matchesPattern(subscriber.pattern, t.type)));
+    const keptTypes = types.filter(t => textTypes.has(t.type) || subs.some(({ subscriber, i }) => textSubs.has(i) && matchesServerPattern(subscriber.pattern, t.type)));
+    subs = subs.filter(({ subscriber, i }) => textSubs.has(i) || keptTypes.some(t => textTypes.has(t.type) && matchesServerPattern(subscriber.pattern, t.type)));
     types = keptTypes;
   }
-  if (filters.live) types = types.filter(t => subs.some(({ subscriber }) => subscriber.pattern !== '*' && matchesPattern(subscriber.pattern, t.type)));
+  if (filters.live) types = types.filter(t => subs.some(({ subscriber }) => subscriber.pattern !== '*' && matchesServerPattern(subscriber.pattern, t.type)));
 
   types = [...types].sort((a, b) => (a.source ?? '').localeCompare(b.source ?? '') || a.type.localeCompare(b.type));
   const typeIndex = new Map(types.map((t, i) => [t.type, i]));
@@ -86,7 +86,7 @@ export function buildMap(catalog: readonly EventCatalogItem[], all: readonly Eve
   // Subscribers in the order of the types they join (so lines cross little); `*` last, orphans after the rest
   const rank = (s: EventSubscriber): number => {
     if (s.pattern === '*') return Number.MAX_SAFE_INTEGER - 1;
-    const hits = types.filter(t => matchesPattern(s.pattern, t.type)).map(t => typeIndex.get(t.type)!);
+    const hits = types.filter(t => matchesServerPattern(s.pattern, t.type)).map(t => typeIndex.get(t.type)!);
     return hits.length === 0 ? Number.MAX_SAFE_INTEGER : hits.reduce((a, b) => a + b, 0) / hits.length;
   };
   const subscribers: SubscriberNode[] = subs
@@ -103,7 +103,7 @@ export function buildMap(catalog: readonly EventCatalogItem[], all: readonly Eve
   for (const t of types) edges.push({ id: `${publisherId(t.source ?? '')}>${typeId(t.type)}`, from: publisherId(t.source ?? ''), to: typeId(t.type) });
   for (const s of subscribers) {
     if (s.every) edges.push({ id: `${EVERY_ID}>${s.id}`, from: EVERY_ID, to: s.id });
-    else for (const t of types) if (matchesPattern(s.subscriber.pattern, t.type)) edges.push({ id: `${typeId(t.type)}>${s.id}`, from: typeId(t.type), to: s.id });
+    else for (const t of types) if (matchesServerPattern(s.subscriber.pattern, t.type)) edges.push({ id: `${typeId(t.type)}>${s.id}`, from: typeId(t.type), to: s.id });
   }
   const neighbors = new Map<string, Set<string>>();
   const link = (a: string, b: string) => { (neighbors.get(a) ?? neighbors.set(a, new Set()).get(a)!).add(b); };
