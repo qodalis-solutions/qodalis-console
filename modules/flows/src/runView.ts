@@ -65,6 +65,9 @@ export interface Shown {
   truncated: boolean;
 }
 
+/** A step's output that the server took from the cache (`cached: true`, the step option `cache`). */
+export const isCached = (output: unknown): boolean => !!output && typeof output === 'object' && (output as { cached?: unknown }).cached === true;
+
 /** A row's input, output or error as text: JSON, or the preview of a value the server cut. */
 export function shownValue(value: unknown): Shown {
   if (value && typeof value === 'object' && (value as { truncated?: unknown }).truncated === true && typeof (value as { preview?: unknown }).preview === 'string') {

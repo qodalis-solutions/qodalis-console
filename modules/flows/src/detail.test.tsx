@@ -495,6 +495,14 @@ describe('the run detail', () => {
     }
   });
 
+  it('marks a step whose output came from the cache', async () => {
+    const rows = [...ROWS, stepOf('run-1', 3, 'tell', { output: { exitCode: 0, text: 'hi', cached: true } })];
+    await open('/id-big-orders?run=run-1', server({ runSteps: { 'run-1': rows } }));
+    expect(within(await screen.findByTestId('step-3')).getByText('From cache')).toBeTruthy();
+    expect(within(screen.getByTestId('step-1')).queryByText('From cache')).toBeNull();
+    expect(within(screen.getByTestId('step-2')).queryByText('From cache')).toBeNull();
+  });
+
   it('shows a run that cannot be loaded, and says when it has no steps yet', async () => {
     await open('/id-big-orders?run=ghost', server());
     expect(await screen.findByText('The run could not be loaded')).toBeTruthy();

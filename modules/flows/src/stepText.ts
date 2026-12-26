@@ -7,7 +7,7 @@ import type { StepCatalogEntry } from './types';
 export const BUILT_IN_STEPS = [
   'action.command', 'action.http', 'action.notify', 'action.publishEvent',
   'control.assert', 'control.end', 'control.fail', 'control.if', 'control.loop', 'control.set', 'control.subflow', 'control.switch', 'control.wait', 'control.waitForEvent',
-  'action.log', 'human.task',
+  'action.log', 'cache.invalidate', 'human.task',
   'trigger.event', 'trigger.manual', 'trigger.schedule', 'trigger.webhook',
 ] as const;
 
@@ -24,13 +24,17 @@ export function localizeStep(entry: StepCatalogEntry, t: Translate): StepCatalog
   if (!(BUILT_IN_STEPS as readonly string[]).includes(entry.type)) return entry;
   const text = (key: string, fallback: string | undefined) => (has(key) ? t(key as never) : fallback);
   const schema = entry.configSchema as JsonSchemaSubset | undefined;
-  const properties = schema?.properties
-    ? Object.fromEntries(Object.entries(schema.properties).map(([name, prop]) => [name, {
-        ...prop,
-        title: text(`flows.step.${entry.type}.f.${name}`, prop.title),
-        ...(has(`flows.step.${entry.type}.h.${name}`) || prop.description ? { description: text(`flows.step.${entry.type}.h.${name}`, prop.description) } : {}),
-      }]))
-    : undefined;
+  // The texts of a member of an object setting are `<prefix>.f.<setting>.<member>`
+  const localize = (props: Record<string, JsonSchemaSubset>, path: string): Record<string, JsonSchemaSubset> => Object.fromEntries(Object.entries(props).map(([name, prop]) => {
+    const key = `${path}${name}`;
+    return [name, {
+      ...prop,
+      title: text(`flows.step.${entry.type}.f.${key}`, prop.title),
+      ...(has(`flows.step.${entry.type}.h.${key}`) || prop.description ? { description: text(`flows.step.${entry.type}.h.${key}`, prop.description) } : {}),
+      ...(prop.properties ? { properties: localize(prop.properties, `${key}.`) } : {}),
+    }];
+  }));
+  const properties = schema?.properties ? localize(schema.properties, '') : undefined;
   return {
     ...entry,
     title: text(`flows.step.${entry.type}`, entry.title) ?? entry.title,

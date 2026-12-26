@@ -342,6 +342,7 @@ export function nodeSummary(node: FlowNode): string {
     case 'action.http': line = c.url ? `${text(c.method) || 'GET'} ${text(c.url)}` : ''; break;
     case 'action.publishEvent': line = text(c.event); break;
     case 'action.notify': line = text(c.title); break;
+    case 'cache.invalidate': line = [text(c.namespace), ...(Array.isArray(c.tags) ? c.tags.map(x => `#${text(x)}`) : []), ...(Array.isArray(c.keys) ? c.keys.map(text) : [])].filter(Boolean).join(' '); break;
     case 'control.fail': line = text(c.message); break;
     case 'trigger.event': line = text(c.event); break;
     case 'trigger.schedule': line = text(c.cron); break;

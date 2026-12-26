@@ -167,7 +167,10 @@ function NodeSettings({ def, node, catalog, entry, savedIds, readOnly, issues, o
     void _cases;
     return { ...s, properties: rest, required: (s.required ?? []).filter(k => k !== 'cases') };
   }, [entry, isSwitch, jobStep, node.type]);
-  const errors = useMemo(() => ({ ...validateAgainstSchema(schema, node.config ?? {}), ...serverErrors(issues) }), [schema, node.config, issues]);
+  // The step cache is for GET requests only: a method written out that is not GET says so on the group (a templated method is the server's to judge)
+  const method = node.type === 'action.http' && typeof node.config?.method === 'string' ? node.config.method.trim() : '';
+  const cacheProblem: Record<string, string> = method !== '' && method.toUpperCase() !== 'GET' && !method.includes('{{') && node.config?.cache ? { cache: t('flows.builder.cacheGetOnly') } : {};
+  const errors = useMemo(() => ({ ...validateAgainstSchema(schema, node.config ?? {}), ...cacheProblem, ...serverErrors(issues) }), [schema, node.config, issues, cacheProblem.cache]); // eslint-disable-line react-hooks/exhaustive-deps
 
   const policy = useMemo<FlowPolicy>(() => node.policy ?? {}, [node.policy]);
   const policySchema = useMemo<JsonSchemaSubset>(() => ({

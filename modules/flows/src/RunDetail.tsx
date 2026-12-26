@@ -9,7 +9,7 @@ import { actorLines } from './tasks/taskParts';
 import type { Abilities } from './flowsView';
 import { useI18n, type Translate } from './i18n';
 import { RunStatusBadge, useRunParam, WaitingText } from './RunsTab';
-import { canCancel, canRetry, durationOf, formatDuration, isFinished, latestRowByNode, shownValue, statusByNode, takenEdges } from './runView';
+import { canCancel, canRetry, durationOf, formatDuration, isCached, isFinished, latestRowByNode, shownValue, statusByNode, takenEdges } from './runView';
 import type { FlowRunDetail, FlowRunStep, RunError, RunTrigger, StepStatus, StepTrace, WaitingFor } from './types';
 import { BUTTON, PRIMARY_BUTTON } from './ui';
 
@@ -196,6 +196,7 @@ function StepRow({ row, name, selected, open, onToggle, onSelect }: { row: FlowR
         {row.visit > 1 && <span className="text-muted">{t('flows.step.visit', { n: row.visit })}</span>}
         {row.attempt > 1 && <span className="text-muted">{t('flows.step.attempt', { n: row.attempt })}</span>}
         {row.port && <span className="font-mono text-muted">→ {row.port}</span>}
+        {isCached(row.output) && <Badge variant="info">{t('flows.step.fromCache')}</Badge>}
         <span className="ml-auto text-muted whitespace-nowrap">{ms === null ? NONE : formatDuration(ms)}</span>
         <button type="button" aria-expanded={open} aria-label={`${open ? t('flows.step.hide') : t('flows.step.show')}: ${name} #${row.seq}`} onClick={onToggle} className={BUTTON}>{open ? t('flows.step.hide') : t('flows.step.show')}</button>
       </div>
