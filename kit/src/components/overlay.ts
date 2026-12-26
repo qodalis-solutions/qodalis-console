@@ -1,23 +1,36 @@
 import { useCallback, useEffect, useLayoutEffect, useRef, useState, type RefObject } from 'react';
+import { EXTENSION_ID_ATTRIBUTE, EXTENSION_SCOPE } from '../extensionScope';
 
 /**
- * The class that scopes an extension's styles: its Tailwind config sets `important: '.qcli-extension'`, so its utility
- * classes apply only inside elements carrying this class and never restyle the Console's own pages. The Console puts
- * it on every element it mounts an extension (or an Overview card) into.
+ * The class that scopes an extension's styles (see `extensionScope`): its utility classes apply only inside elements
+ * carrying this class and the extension's id, and never restyle the Console's own pages or another extension.
+ * The Console puts both on every element it mounts an extension (or an Overview card) into.
  */
-export const EXTENSION_SCOPE = 'qcli-extension';
+export { EXTENSION_SCOPE };
 
 let overlayScope: string | null = null;
+let overlayExtension: string | null = null;
 let scopedOverlays: HTMLElement | null = null;
 
-/** Overlays (modals, menus, selects, tooltips) of this copy of the kit go into a body-level element with this class. */
-export function scopeOverlays(className: string | null): void {
+/**
+ * Overlays (modals, menus, selects, tooltips) of this copy of the kit go into a body-level element with this class
+ * and, when `extensionId` is given, the extension's id attribute, so the extension's styles reach them. The id is the
+ * one the Console mounts the extension under; `defineExtension` sets it when it mounts.
+ */
+export function scopeOverlays(className: string | null, extensionId?: string | null): void {
   overlayScope = className;
+  overlayExtension = extensionId ?? null;
+  if (scopedOverlays?.isConnected) markOverlays(scopedOverlays);
+}
+
+function markOverlays(element: HTMLElement): void {
+  if (overlayExtension) element.setAttribute(EXTENSION_ID_ATTRIBUTE, overlayExtension);
+  else element.removeAttribute(EXTENSION_ID_ATTRIBUTE);
 }
 
 /**
  * Where overlays are rendered: `document.body`, or inside an extension (`defineExtension`) a body-level element carrying
- * the scope class, so the extension's scoped styles apply to its modals and menus too.
+ * the scope class and the extension's id, so the extension's scoped styles apply to its modals and menus too.
  */
 export function overlayRoot(): HTMLElement {
   if (!overlayScope) return document.body;
@@ -25,6 +38,7 @@ export function overlayRoot(): HTMLElement {
     scopedOverlays = document.createElement('div');
     scopedOverlays.className = overlayScope;
     scopedOverlays.dataset.qcliOverlays = '';
+    markOverlays(scopedOverlays);
     document.body.appendChild(scopedOverlays);
   }
   return scopedOverlays;

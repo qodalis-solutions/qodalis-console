@@ -1,5 +1,7 @@
 import { THEME_TOKENS, cssVarName } from './tokens';
 
+export { extensionScope } from '../extensionScope';
+
 /**
  * Tailwind preset of the Console and its extensions: every color is a theme token
  * (`tokens.ts`), read from its CSS custom property, so a page built with it follows the

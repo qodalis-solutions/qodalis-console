@@ -27,6 +27,8 @@ const ExtensionContext = createContext<ConsoleExtensionContext | null>(null);
  */
 function mountReact(App: ComponentType): ConsoleMount {
     return (element, context) => {
+        // Its modals and menus carry the id the Console mounts it under, next to the scope class
+        scopeOverlays(EXTENSION_SCOPE, context.extension?.id);
         const root = createRoot(element);
         let current: ConsoleExtensionContext = { ...context };
         const render = () =>
@@ -87,6 +89,7 @@ export interface ExtensionOptions {
 /** A React config editor as a {@link ConfigEditorMount}: one root per entry, rendered again on every update. */
 export function mountConfigEditor(Editor: ComponentType<ConfigEditorProps>): ConfigEditorMount {
     return (element, props, context) => {
+        scopeOverlays(EXTENSION_SCOPE, context.extension?.id);
         const root = createRoot(element);
         const render = (current: ConfigEditorProps) =>
             root.render(

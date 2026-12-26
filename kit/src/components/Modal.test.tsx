@@ -172,3 +172,23 @@ describe('overlays in an extension', () => {
     expect(root!.parentElement).toBe(document.body);
   });
 });
+
+describe('overlays of an extension mounted by the Console', () => {
+  afterEach(() => scopeOverlays(null));
+
+  it('carry the extension\'s id next to the scope class, so the module\'s scoped styles reach them', () => {
+    scopeOverlays(EXTENSION_SCOPE, 'flows');
+    render(<Modal open onClose={() => {}} title="Scoped">x</Modal>);
+    const root = screen.getByRole('dialog').closest(`.${EXTENSION_SCOPE}`);
+    expect(root?.getAttribute('data-qcli-ext')).toBe('flows');
+  });
+
+  it('follow a later mount under another id (the users module is also `account`)', () => {
+    scopeOverlays(EXTENSION_SCOPE, 'users');
+    render(<Modal open onClose={() => {}} title="A">x</Modal>);
+    scopeOverlays(EXTENSION_SCOPE, 'account');
+    expect(screen.getByRole('dialog').closest(`.${EXTENSION_SCOPE}`)?.getAttribute('data-qcli-ext')).toBe('account');
+    scopeOverlays(EXTENSION_SCOPE);
+    expect(screen.getByRole('dialog').closest(`.${EXTENSION_SCOPE}`)?.hasAttribute('data-qcli-ext')).toBe(false);
+  });
+});
