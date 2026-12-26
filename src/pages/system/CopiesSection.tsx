@@ -6,6 +6,7 @@ import { useI18n } from '../../i18n';
 import ProblemList from '../copies/ProblemList';
 import { copyNames, roleKey } from '../copies/model';
 import { formatMemorySize } from '../overview/systemMemory';
+import { cpuText } from './cpuText';
 
 const PAGE_SIZES = [10, 25, 50];
 
@@ -59,7 +60,7 @@ export default function CopiesSection({ answer }: { answer: CopiesAnswer }) {
                 <div className="flex gap-2"><dt className="text-subtle shrink-0">{t('copies.id')}</dt><dd className="text-text font-mono break-all">{c.instanceId}</dd></div>
                 <div className="flex gap-2"><dt className="text-subtle shrink-0">{t('copies.started')}</dt><dd className="text-text" title={formatDate(c.startedAt, { dateStyle: 'medium', timeStyle: 'medium' })}>{formatRelative(c.startedAt)}</dd></div>
                 <div className="flex gap-2"><dt className="text-subtle shrink-0">{t('copies.heartbeat')}</dt><dd className="text-text">{c.self ? t('copies.heartbeatSelf') : t('copies.heartbeatAge', { seconds: formatNumber(c.heartbeatAge) })}</dd></div>
-                <div className="flex gap-2"><dt className="text-subtle shrink-0">{t('system.cpu')}</dt><dd className="text-text tabular-nums">{typeof c.status?.cpu === 'number' ? `${formatNumber(c.status.cpu, { maximumFractionDigits: 1 })} %` : '—'}</dd></div>
+                <div className="flex gap-2"><dt className="text-subtle shrink-0">{t('system.cpu')}</dt><dd className="text-text tabular-nums">{typeof c.status?.cpu === 'number' ? cpuText(c.status.cpu, c.status.cores, t, formatNumber) : '—'}</dd></div>
                 <div className="flex gap-2"><dt className="text-subtle shrink-0">{t('system.memory')}</dt><dd className="text-text tabular-nums">{typeof c.status?.memory === 'number' ? formatMemorySize(c.status.memory, formatNumber) : '—'}</dd></div>
               </dl>
               <Runs copy={c} />

@@ -103,10 +103,18 @@ describe('System page', () => {
     expect(screen.getByText('darwin')).toBeTruthy();
     expect(screen.getByText('v26.1.0')).toBeTruthy();
     expect(screen.getByText('1d 2h')).toBeTruthy();
-    expect(screen.getByText('0.2 %')).toBeTruthy();
+    // No `cpuCores` in the answer: the reading says what it is
+    expect(screen.getByText('0.2 % of one core')).toBeTruthy();
     expect(screen.getAllByText('redis', { selector: 'span.font-mono' })).toHaveLength(2); // the event transport and the cache store
     expect(screen.getByText('durable')).toBeTruthy();
     expect(screen.getAllByText('Shared between the copies of the server')).toHaveLength(1);
+  });
+
+  it('shows the CPU as a share of the machine when the server sends the cores', async () => {
+    serve({ '/api/v1/qcli/status': () => json({ ...STATUS, cpuUsagePercent: 116, cpuCores: 8 }) });
+    await mount('/system/server');
+    expect(await screen.findByText('14.5 % of 8 cores')).toBeTruthy();
+    expect(screen.queryByText(/116/)).toBeNull();
   });
 
   it('leaves out a row the server does not send, and a service it does not have', async () => {

@@ -28,7 +28,9 @@ export interface ServerStatusResponse {
   systemMemoryUsedMb?: number | null;
   /** True when `systemMemoryTotalMb` is a container limit. */
   memoryLimited?: boolean | null;
-  cpuUsagePercent: number | null;  // null if unavailable
+  cpuUsagePercent: number | null;  // null if unavailable; percent of ONE core (can exceed 100)
+  /** The number of cores `cpuUsagePercent` is a share of; absent on an older server. */
+  cpuCores?: number | null;
   platform: string;               // "dotnet" | "node" | "python"
   platformVersion: string;        // e.g. "8.0.1", "22.11.0", "3.12.0"
   activeWsConnections: number;
