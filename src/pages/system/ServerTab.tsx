@@ -3,10 +3,12 @@ import { useEffect } from 'react';
 import type { ReactNode } from 'react';
 import Badge from '../../components/Badge';
 import { getCacheStatsOptional } from '../../api/cache';
+import { getCopies } from '../../api/copies';
 import { getEventTransport } from '../../api/events';
 import { getCapabilities, getServerVersion, getStatus } from '../../api/status';
 import { useApi } from '../../hooks/useApi';
 import { useI18n } from '../../i18n';
+import CopiesSection from './CopiesSection';
 import { formatMemorySize, formatUptime, systemMemoryNote } from '../overview/systemMemory';
 
 const KINDS: Record<string, string> = { node: 'Node.js', dotnet: '.NET', python: 'Python' };
@@ -42,13 +44,15 @@ export default function ServerTab() {
   const { t, formatNumber } = useI18n();
   const info = useApi(async () => {
     const status = await getStatus();
-    const [version, capabilities, transport, cache] = await Promise.all([
+    const [version, capabilities, transport, cache, copies] = await Promise.all([
       getServerVersion().catch(() => null),
       getCapabilities().catch(() => null),
       getEventTransport().catch(() => null),
       getCacheStatsOptional().catch(() => null),
+      // A server without the route (404) or a person without admin:access has no section
+      getCopies().catch(() => null),
     ]);
-    return { status, version: version ?? capabilities?.version ?? null, transport, cache };
+    return { status, version: version ?? capabilities?.version ?? null, transport, cache, copies };
   }, []);
   const refresh = info.refresh;
   useEffect(() => {
@@ -58,7 +62,7 @@ export default function ServerTab() {
 
   if (info.loading && !info.data) return <SkeletonTable rows={6} columns={2} />;
   if (!info.data) return <ErrorState title={t('system.serverFailed')} error={info.error} onRetry={info.refetch} />;
-  const { status, version, transport, cache } = info.data;
+  const { status, version, transport, cache, copies } = info.data;
   const main = cache?.stores?.find(s => s.id === 'main');
   const cacheKind = main?.kind ?? cache?.backend;
   const cacheShared = main?.shared ?? cache?.shared;
@@ -93,6 +97,7 @@ export default function ServerTab() {
           row(t('system.cacheStore'), cacheKind ? <span className="inline-flex flex-wrap items-center justify-end gap-2"><span className="font-mono">{cacheKind}</span>{typeof cacheShared === 'boolean' && <Badge variant={cacheShared ? 'success' : 'neutral'}>{cacheShared ? t('cache.shared') : t('cache.notShared')}</Badge>}</span> : null),
         ]}
       />
+      {copies && <CopiesSection answer={copies} />}
     </div>
   );
 }

@@ -2,6 +2,7 @@ import { defineMessages } from '../locales';
 
 /** Logs page. Log messages, logger names and level codes (DEBUG/INFO/WARN/ERROR) are not translated. */
 const en = {
+  fromCopy: 'From the copy {copy}',
   shown_one: '{count} entry shown',
   shown_other: '{count} entries shown',
   export: 'Export',
@@ -54,6 +55,7 @@ const en = {
  * the key set is checked against English, which only has `_one` / `_other`.
  */
 const ru = {
+  fromCopy: 'Из копии {copy}',
   shown_one: 'Показана {count} запись',
   shown_few: 'Показано {count} записи',
   shown_many: 'Показано {count} записей',
@@ -106,6 +108,7 @@ const ru = {
 
 /** Romanian, like Russian outside the typed literal for its `_few` form. */
 const ro = {
+  fromCopy: 'De la copia {copy}',
   shown_one: '{count} intrare afișată',
   shown_few: '{count} intrări afișate',
   shown_other: '{count} de intrări afișate',
@@ -157,6 +160,7 @@ const ro = {
 export default defineMessages<keyof typeof en>({
   en,
   es: {
+    fromCopy: 'De la copia {copy}',
     shown_one: '{count} entrada mostrada',
     shown_other: '{count} entradas mostradas',
     export: 'Exportar',
@@ -204,6 +208,7 @@ export default defineMessages<keyof typeof en>({
     jumpToNewest: 'Ir a lo más reciente',
   },
   fr: {
+    fromCopy: 'De la copie {copy}',
     shown_one: '{count} entrée affichée',
     shown_other: '{count} entrées affichées',
     export: 'Exporter',
@@ -251,6 +256,7 @@ export default defineMessages<keyof typeof en>({
     jumpToNewest: 'Aller aux plus récentes',
   },
   de: {
+    fromCopy: 'Von der Kopie {copy}',
     shown_one: '{count} Eintrag angezeigt',
     shown_other: '{count} Einträge angezeigt',
     export: 'Exportieren',
@@ -298,6 +304,7 @@ export default defineMessages<keyof typeof en>({
     jumpToNewest: 'Zu den neuesten',
   },
   pt: {
+    fromCopy: 'Da cópia {copy}',
     shown_one: '{count} entrada exibida',
     shown_other: '{count} entradas exibidas',
     export: 'Exportar',
@@ -345,6 +352,7 @@ export default defineMessages<keyof typeof en>({
     jumpToNewest: 'Ir para as mais recentes',
   },
   it: {
+    fromCopy: 'Dalla copia {copy}',
     shown_one: '{count} voce visualizzata',
     shown_other: '{count} voci visualizzate',
     export: 'Esporta',
@@ -392,6 +400,7 @@ export default defineMessages<keyof typeof en>({
     jumpToNewest: 'Vai alle più recenti',
   },
   ja: {
+    fromCopy: 'コピー {copy} から',
     shown_other: '{count} 件を表示中',
     export: 'エクスポート',
     exportTitle: '表示中のエントリをテキストファイルとしてダウンロード',
@@ -438,6 +447,7 @@ export default defineMessages<keyof typeof en>({
     jumpToNewest: '最新へ移動',
   },
   ko: {
+    fromCopy: '사본 {copy}에서',
     shown_other: '{count}개 항목 표시 중',
     export: '내보내기',
     exportTitle: '표시된 항목을 텍스트 파일로 다운로드',
@@ -484,6 +494,7 @@ export default defineMessages<keyof typeof en>({
     jumpToNewest: '최신으로 이동',
   },
   zh: {
+    fromCopy: '来自副本 {copy}',
     shown_other: '显示 {count} 条记录',
     export: '导出',
     exportTitle: '将显示的记录下载为文本文件',

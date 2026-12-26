@@ -434,6 +434,9 @@ export interface LogEntry {
   /** The service that wrote it (a store shared by several services, such as Seq). */
   service?: string | null;
   exception?: string | null;
+  /** A line forwarded from another copy of the server (29.1): that copy's name (its host) and instance id. */
+  copy?: string | null;
+  instanceId?: string | null;
 }
 export interface LogsResponse {
   /** Newest first. */

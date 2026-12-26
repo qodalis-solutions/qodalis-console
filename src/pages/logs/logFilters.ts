@@ -166,7 +166,7 @@ export function filtersFromParams(params: URLSearchParams): LogFilters {
 
 /** An entry as one line of text (its exception on the lines below), for export and copying. */
 export function entryLine(e: LogEntry): string {
-  return `[${e.timestamp}] [${e.level}]${e.service ? ` [${e.service}]` : ''} [${e.source}] ${e.message}` +
+  return `[${e.timestamp}] [${e.level}]${e.service ? ` [${e.service}]` : ''}${e.copy ? ` [${e.copy}]` : ''} [${e.source}] ${e.message}` +
     (e.exception ? `\n${e.exception}` : '');
 }
 
