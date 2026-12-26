@@ -476,3 +476,36 @@ describe('validateAgainstSchema', () => {
     expect(validateAgainstSchema(schema, { name: 'x', n: '5' })).toEqual({});
   });
 });
+
+describe('SchemaForm: an object with named members is a group', () => {
+  const cache = { type: 'object', title: 'Cache the result', description: 'Keeps a result', properties: { key: { type: 'string', title: 'Key' }, ttlSeconds: { type: 'integer', title: 'Lifetime (seconds)', minimum: 1, maximum: 86400 } }, required: ['key', 'ttlSeconds'] } satisfies JsonSchemaSubset;
+  const schema = object({ url: { type: 'string', title: 'URL' }, cache });
+
+  it('is collapsed while empty, holds a form of its own and writes one object', async () => {
+    await mount(schema);
+    const details = screen.getByText('Cache the result', { selector: 'summary' }).closest('details') as HTMLDetailsElement;
+    expect(details.open).toBe(false);
+    fireEvent.click(screen.getByText('Cache the result', { selector: 'summary' }));
+    type(screen.getByLabelText(/^Key/), '{{ trigger.input.code }}');
+    type(screen.getByLabelText(/^Lifetime/), '60');
+    expect(value()).toEqual({ cache: { key: '{{ trigger.input.code }}', ttlSeconds: 60 } });
+    type(screen.getByLabelText(/^Key/), '');
+    type(screen.getByLabelText(/^Lifetime/), '');
+    expect(value()).toEqual({});
+  });
+
+  it('is open when it has a value, and shows a server problem inside it', async () => {
+    await mount(schema, { initial: { cache: { key: 'k', ttlSeconds: 5 } }, extra: { errors: { cache: 'only GET requests can be cached' } } });
+    const details = screen.getByText('Cache the result', { selector: 'summary' }).closest('details') as HTMLDetailsElement;
+    expect(details.open).toBe(true);
+    expect((screen.getByLabelText(/^Key/) as HTMLInputElement).value).toBe('k');
+    expect(screen.getByRole('alert').textContent).toBe('only GET requests can be cached');
+  });
+
+  it('is checked member by member: nothing when absent, the first problem when typed into', () => {
+    expect(validateAgainstSchema(schema, {})).toEqual({});
+    expect(validateAgainstSchema(schema, { cache: { key: 'k' } })).toEqual({ cache: { key: 'formRequired' } });
+    expect(validateAgainstSchema(schema, { cache: { key: 'k', ttlSeconds: 0 } })).toEqual({ cache: { key: 'formMin', params: { min: 1 } } });
+    expect(validateAgainstSchema(schema, { cache: { key: 'k', ttlSeconds: 60 } })).toEqual({});
+  });
+});

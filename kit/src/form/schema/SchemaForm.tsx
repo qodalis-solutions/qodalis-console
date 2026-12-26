@@ -1,8 +1,8 @@
-import { useId } from 'react';
+import { useId, useState } from 'react';
 import { useFormErrorText } from '../FormField';
 import type { FormError } from '../rules';
 import { Control, type SchemaFormVariable } from './fields';
-import { fieldKind, type JsonSchemaSubset } from './schema';
+import { fieldKind, validateAgainstSchema, type JsonSchemaSubset } from './schema';
 
 export type { SchemaFormVariable } from './fields';
 
@@ -42,6 +42,14 @@ export function SchemaForm({ schema, value, onChange, errors = {}, disabled = fa
         const error = errors[name];
         const isRequired = required.has(name);
         const label = prop.title ?? name;
+        if (kind === 'group') {
+          return (
+            <GroupField
+              key={name} id={id} label={label} prop={prop} value={value?.[name]} error={error} errorText={errorText}
+              disabled={disabled} variables={variables} onChange={v => set(name, v)}
+            />
+          );
+        }
         const checkbox = kind === 'boolean';
         const control = (
           <Control
@@ -70,5 +78,34 @@ export function SchemaForm({ schema, value, onChange, errors = {}, disabled = fa
         );
       })}
     </div>
+  );
+}
+
+/** An object setting with named members: a collapsed section holding a form of its own, open once it has a value or a problem. */
+function GroupField({ id, label, prop, value, error, errorText, disabled, variables, onChange }: {
+  id: string; label: string; prop: JsonSchemaSubset; value: unknown; error: FormError | undefined; errorText: (e: FormError) => string;
+  disabled: boolean; variables: SchemaFormVariable[]; onChange(v: Record<string, unknown> | undefined): void;
+}) {
+  const current = typeof value === 'object' && value !== null && !Array.isArray(value) ? (value as Record<string, unknown>) : {};
+  const filled = Object.values(current).some(v => v !== undefined && v !== '');
+  const [open, setOpen] = useState(filled || error !== undefined);
+  // A member of the group that is wrong is shown only once something is typed in it (an untouched group is not a problem)
+  const inner = filled ? validateAgainstSchema(prop, current) : {};
+  return (
+    <details open={open || filled || error !== undefined} onToggle={e => setOpen((e.currentTarget as HTMLDetailsElement).open)} className="text-xs rounded border border-border px-2 py-1.5">
+      <summary className="cursor-pointer text-muted select-none">{label}</summary>
+      <div className="space-y-2 pt-2">
+        {prop.description && <p id={`${id}-hint`} className="text-subtle">{prop.description}</p>}
+        <SchemaForm
+          schema={prop}
+          value={current}
+          errors={inner}
+          disabled={disabled}
+          variables={variables}
+          onChange={next => onChange(Object.values(next).every(v => v === undefined || v === '') ? undefined : next)}
+        />
+        {error !== undefined && <p id={`${id}-error`} role="alert" className="text-error break-words">{errorText(error)}</p>}
+      </div>
+    </details>
   );
 }

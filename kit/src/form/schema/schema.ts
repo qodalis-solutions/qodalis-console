@@ -18,7 +18,7 @@ export interface JsonSchemaSubset {
 /** The kinds of field the form can draw; anything else is a JSON textarea. */
 export type FieldKind =
   | 'text' | 'enum' | 'number' | 'boolean' | 'list' | 'map' | 'json' | 'multiline'
-  | 'template' | 'expression' | 'cron' | 'duration' | 'command' | 'event-type' | 'time-zone' | 'permission' | 'sql';
+  | 'group' | 'template' | 'expression' | 'cron' | 'duration' | 'command' | 'event-type' | 'time-zone' | 'permission' | 'sql';
 
 const STRING_FORMATS = new Set(['template', 'expression', 'multiline', 'cron', 'duration', 'command', 'event-type', 'time-zone', 'permission', 'json', 'sql']);
 
@@ -37,7 +37,8 @@ export function fieldKind(prop: JsonSchemaSubset): FieldKind {
     case 'array':
       return prop.items?.type === 'string' || prop.items?.type === 'number' || prop.items?.type === 'integer' ? 'list' : 'json';
     case 'object':
-      return prop.format === 'json' ? 'json' : 'map';
+      // An object that names its members is a group of fields (a collapsed section); one without is free key/value pairs
+      return prop.format === 'json' ? 'json' : prop.properties && Object.keys(prop.properties).length > 0 ? 'group' : 'map';
     default:
       return 'json';
   }
@@ -101,6 +102,11 @@ function checkValue(prop: JsonSchemaSubset, value: unknown): FormError | null {
     case 'map':
       // A string is text the person typed that is not JSON (the form keeps it as typed)
       return typeof value === 'string' ? { key: 'formJson' } : typeof value === 'object' && value !== null && !Array.isArray(value) ? null : { key: 'schemaObject' };
+    case 'group': {
+      if (typeof value !== 'object' || value === null || Array.isArray(value)) return { key: 'schemaObject' };
+      // The first problem of a member stands for the group (its fields show their own)
+      return Object.values(validateAgainstSchema(prop, value as Record<string, unknown>))[0] ?? null;
+    }
     case 'json':
       return typeof value !== 'string' || parsesAsJson(value) ? null : { key: 'formJson' };
     default: {
