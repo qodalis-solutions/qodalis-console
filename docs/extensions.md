@@ -244,11 +244,18 @@ export default defineExtension(SchedulerPage, {
 Styling: the Console keeps its theme as CSS custom properties on `:root` (the same tokens
 `src/theme/tokens.ts` defines). Extensions style with those variables only (through the kit's Tailwind
 preset and components), so they follow light/dark and the host's colours with no code. Their utility classes are
-scoped: the extension's Tailwind config sets `important: '.qcli-extension'` (the kit's `EXTENSION_SCOPE`), the
-Console puts that class on every element it mounts an extension or an Overview card into, and the kit's overlays
-render into a body-level element with the class (`defineExtension` turns this on). Unscoped classes in an extension's
+scoped: the extension's Tailwind config sets `important: extensionScope('<id>')` (the kit's `EXTENSION_SCOPE` and
+`EXTENSION_ID_ATTRIBUTE`: `:is(.qcli-extension[data-qcli-ext="<id>"], .qcli-extension:not([data-qcli-ext]))`), the
+Console puts the class and `data-qcli-ext="<extension id>"` on every element it mounts an extension, an Overview card
+or a Config editor into, and the kit's overlays render into a body-level element with the same class and id
+(`defineExtension` turns this on and takes the id from the mount's context). Unscoped classes in an extension's
 stylesheet would override the Console's own layout (its responsive grids) on every page once the stylesheet is
-loaded.
+loaded, and the class alone would let one extension's utilities override another's (each stylesheet has the same
+`.hidden` and `sm:table-cell`; the later one wins), so each extension applies only inside its own mounts. Official
+modules share `modules/tailwind.module.js`, which takes the id from the package name
+(`@qodalis/console-module-<id>`) or `qodalis.extensionIds` in package.json. The `:not([data-qcli-ext])` part keeps an
+extension built with the attribute working on a Console without it, and an extension built before it (scoped by the
+class alone) works as before on this Console, but its own utilities still apply in every extension's mount.
 
 ## 3. The kit (`@qodalis/console-kit`)
 

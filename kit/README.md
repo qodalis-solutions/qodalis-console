@@ -475,20 +475,35 @@ const unmount = await mountExtension(billing, fake.context);
 
 ```js
 // tailwind.config.js
-import kit from '@qodalis/console-kit/tailwind-preset';
+import kit, { extensionScope } from '@qodalis/console-kit/tailwind-preset';
 
 export default {
     presets: [kit],
     content: ['./src/**/*.{ts,tsx}', './node_modules/@qodalis/console-kit/dist/**/*.js'],
     corePlugins: { preflight: false }, // the Console has its base styles
-    important: '.qcli-extension', // the page's classes apply only inside it (EXTENSION_SCOPE)
+    important: extensionScope('my-extension'), // the page's classes apply only inside its own mounts
 };
 ```
 
-`important: '.qcli-extension'` is required: the Console loads every extension's stylesheet into its own page, and
-unscoped utility classes (`.grid-cols-1`, ...) would override the Console's responsive layout on its other pages. The
-Console puts `qcli-extension` on the element it mounts the page (and each Overview card) into, and `defineExtension`
-renders the kit's modals, menus, selects and tooltips into a body-level element with the same class.
+`important` is required, and it must be the extension's scope: the Console loads every extension's stylesheet into its
+own page, and unscoped utility classes (`.grid-cols-1`, ...) would override the Console's responsive layout on its other
+pages. `extensionScope('my-extension')` is
+
+```css
+:is(.qcli-extension[data-qcli-ext="my-extension"], .qcli-extension:not([data-qcli-ext]))
+```
+
+with `my-extension` the id the server registers the extension under (a build registered under several ids, as the users
+module is `users` and `account`, passes an array). The Console puts the class `qcli-extension` and the attribute
+`data-qcli-ext="<id>"` on the element it mounts the page (and each Overview card or Config editor) into, and
+`defineExtension` renders the kit's modals, menus, selects and tooltips into a body-level element with the same class
+and attribute (the id it was mounted under). The id is in the scope because every extension's stylesheet carries the
+same utilities under the same class: with the class alone, a `.hidden` of an extension loaded later would beat the
+`sm:table-cell` of an extension loaded earlier (same specificity, later wins) and hide its table columns until the page
+is reloaded. With the id, each stylesheet applies only inside its own extension's mounts. The second part,
+`:not([data-qcli-ext])`, keeps the styles working on a Console that sets the class alone (older than the attribute; it
+then behaves as before). A wrong id makes the styles apply on an older Console only, so keep it equal to the id the
+server registers.
 
 The preset maps every color to the Console's theme variables (`bg-surface`, `text-muted`, `border-border`,
 `text-error`, ...), so the page follows the server's color scheme. `@qodalis/console-kit/styles.css`
