@@ -1,24 +1,12 @@
-import type { ReactNode } from 'react';
 import { Link } from 'react-router';
-import { Chart, SkeletonChartCard, type ReportChartData, type ReportChartOptions } from '@qodalis/console-kit';
+import { CARD_CLASS, Chart, Panel, SkeletonChartCard, Tile as KitTile, type ReportChartData, type ReportChartOptions, type TileLinkProps, type TileProps } from '@qodalis/console-kit';
 import { useI18n } from '../../../i18n';
 import { RANGES, REFRESH_CHOICES, hasActivity, seriesColorOf, type RangeId, type RefreshSeconds } from './model';
 
-export const CARD = 'bg-surface border border-border rounded-xl';
+export const CARD = CARD_CLASS;
 const TIME_ZONE = Intl.DateTimeFormat().resolvedOptions().timeZone;
 
-/** A card with a title, controls at its right and content that never grows wider than the card. */
-export function Panel({ title, actions, children, className = '' }: { title: string; actions?: ReactNode; children: ReactNode; className?: string }) {
-  return (
-    <section aria-label={title} className={`${CARD} p-4 min-w-0 space-y-3 ${className}`}>
-      <div className="flex flex-wrap items-center justify-between gap-2">
-        <h3 className="text-sm font-semibold text-heading">{title}</h3>
-        {actions}
-      </div>
-      {children}
-    </section>
-  );
-}
+export { Panel };
 
 /** A few buttons of which one is on (a segmented control): the range, the refresh. */
 export function Segmented<T extends string | number>({ label, value, options, onChange }: { label: string; value: T; options: Array<{ id: T; label: string }>; onChange: (id: T) => void }) {
@@ -39,18 +27,10 @@ export function Segmented<T extends string | number>({ label, value, options, on
   );
 }
 
-/** One number: a label, the value and a line of context; a link when `to` is set. */
-export function Tile({ label, value, hint, tone, to, title }: { label: string; value: ReactNode; hint?: ReactNode; tone?: 'error' | 'warning'; to?: string; title?: string }) {
-  const color = tone === 'error' ? 'text-error' : tone === 'warning' ? 'text-warning' : 'text-heading';
-  const body = (
-    <>
-      <div className="text-xs text-muted truncate">{label}</div>
-      <div data-testid="tile-value" className={`text-2xl font-semibold tabular-nums truncate ${color}`} title={title}>{value}</div>
-      {hint !== undefined && <div className="text-[11px] text-subtle truncate">{hint}</div>}
-    </>
-  );
-  const cls = `${CARD} p-3 min-w-0 block`;
-  return to ? <Link to={to} className={`${cls} hover:border-primary focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary`}>{body}</Link> : <div className={cls}>{body}</div>;
+/** The kit's tile, linking with the router's `Link`. */
+const RouterLink = (props: TileLinkProps) => <Link {...props} />;
+export function Tile(props: Omit<TileProps, 'link'>) {
+  return <KitTile {...props} link={RouterLink} />;
 }
 
 /** The range of the charts (10 minutes, an hour, 24 hours). */

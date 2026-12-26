@@ -1,7 +1,7 @@
-import { useEffect, useMemo, useRef, type ReactNode } from 'react';
+import { useEffect, useMemo, useRef } from 'react';
 import {
-  ButtonGroup, Chart, DataTable, EmptyState, ErrorState, ExtensionLink, PageHeader, SkeletonChartCard, SkeletonStatCards, SkeletonTable,
-  useApi, useAsync, useConsole, useLiveReload, useQueryParams, type ReportChartOptions,
+  ButtonGroup, Chart, DataTable, EmptyState, ErrorState, ExtensionLink, PageHeader, Panel, SkeletonChartCard, SkeletonStatCards, SkeletonTable, Tile as KitTile,
+  useApi, useAsync, useConsole, useLiveReload, useQueryParams, type ReportChartOptions, type TileProps,
 } from '@qodalis/console-kit';
 import { getStats, listRuns, taskCount } from './api';
 import { NONE } from './flowParts';
@@ -14,39 +14,12 @@ import { startStatsLoader, type StatsLoader } from './statsLoader';
 import { STATS_RANGES, WAIT_KINDS, type FlowStats, type StatsRange } from './types';
 import { BUTTON } from './ui';
 
-const CARD = 'bg-surface border border-border rounded-xl';
 const TIME_ZONE = Intl.DateTimeFormat().resolvedOptions().timeZone;
 const CHART_OPTIONS: ReportChartOptions = { yFormat: 'number' };
 const DEFAULT_RANGE: StatsRange = '24h';
 
-/** A card with a title and content that never grows wider than the card (the Events overview's panel). */
-function Panel({ title, actions, children }: { title: string; actions?: ReactNode; children: ReactNode }) {
-  return (
-    <section aria-label={title} className={`${CARD} p-4 min-w-0 space-y-3`}>
-      <div className="flex flex-wrap items-center justify-between gap-2">
-        <h3 className="text-sm font-semibold text-heading">{title}</h3>
-        {actions}
-      </div>
-      {children}
-    </section>
-  );
-}
-
-/** One number: a label, the value and a line of context; a link when `to` is set. */
-function Tile({ label, value, hint, tone, to, title, testId }: { label: string; value: ReactNode; hint?: ReactNode; tone?: 'error' | 'warning'; to?: string; title?: string; testId: string }) {
-  const color = tone === 'error' ? 'text-error' : tone === 'warning' ? 'text-warning' : 'text-heading';
-  const body = (
-    <>
-      <div className="text-xs text-muted truncate">{label}</div>
-      <div data-testid="tile-value" className={`text-2xl font-semibold tabular-nums truncate ${color}`} title={title}>{value}</div>
-      {hint !== undefined && <div className="text-[11px] text-subtle truncate">{hint}</div>}
-    </>
-  );
-  const cls = `${CARD} p-3 min-w-0 block`;
-  return to
-    ? <ExtensionLink to={to} data-testid={testId} className={`${cls} hover:border-primary focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary`}>{body}</ExtensionLink>
-    : <div data-testid={testId} className={cls}>{body}</div>;
-}
+/** The kit's tile, linking inside the extension. */
+const Tile = (props: Omit<TileProps, 'link'>) => <KitTile {...props} link={ExtensionLink} />;
 
 const linkClass = 'font-mono text-xs text-heading hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/50 rounded';
 
