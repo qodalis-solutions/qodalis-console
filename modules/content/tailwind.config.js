@@ -1,11 +1,4 @@
-import kit from '../../kit/src/theme/tailwind-preset.ts';
+import { moduleTailwind } from '../tailwind.module.js';
 
-/** The kit's preset (the dashboard's theme tokens as colors); no preflight: the dashboard has its own base styles. */
-export default {
-  presets: [kit],
-  content: ['./src/**/*.{ts,tsx}', '../../kit/src/components/**/*.tsx'],
-  corePlugins: { preflight: false },
-  // Utilities apply only inside the elements the dashboard mounts the module into (EXTENSION_SCOPE), so they never
-  // override the dashboard's own classes on its other pages
-  important: '.qcli-extension',
-};
+/** The shared module config: the kit's preset, no preflight, utilities scoped to this module's own mounts (see modules/tailwind.module.js). */
+export default moduleTailwind(import.meta.url);

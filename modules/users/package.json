@@ -35,6 +35,7 @@
     "@qodalis/console-kit": "1.0.0-beta.48"
   },
   "qodalis": {
+    "extensionIds": ["users", "account"],
     "serverPackages": {
       "node": "@qodalis/cli-server-plugin-users",
       "python": "qodalis-cli-server-plugin-users",
