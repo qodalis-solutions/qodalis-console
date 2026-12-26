@@ -34,7 +34,7 @@ export default function MapDiagram({ model, width, current }: { model: MapModel;
     ...model.subscribers.map<Display>(s => ({
       id: s.id, system: s.subscriber.system, column: 2, title: titleOf(s.subscriber), chip: chipOf(s.subscriber, t), muted: s.orphan, mono: !s.subscriber.title && !s.subscriber.id,
       sub: s.orphan ? t('eventsAdmin.mapNoType') : [s.subscriber.title || s.subscriber.id ? s.subscriber.pattern : '', shortSource(s.subscriber.source)].filter(Boolean).join(' · '),
-      opens: [...(s.subscriber.key ? [{ to: subscriberPath(s.subscriber.key, 'map'), label: t('eventsStats.openSubscriberPage') }] : []), ...(s.subscriber.link ? [{ to: consolePath(s.subscriber.link), label: t('eventsAdmin.mapOpenSubscriber') }] : [])],
+      opens: [...(s.subscriber.key ? [{ to: subscriberPath(s.subscriber.key, 'map'), label: t('eventsStats.openSubscriberPage') }] : []), ...(consolePath(s.subscriber.link) ? [{ to: consolePath(s.subscriber.link) as string, label: t('eventsAdmin.mapOpenSubscriber') }] : [])],
     })),
   ], [model, t, current]);
   const pickedNode = nodes.find(n => n.id === selected);
