@@ -168,6 +168,15 @@ describe('flows overview', () => {
     expect(screen.getAllByLabelText('Runs over time').length).toBeGreaterThan(0);
   });
 
+  it('"Updated" is the time the answer arrived, not the end of the range', async () => {
+    vi.spyOn(Date, 'now').mockReturnValue(new Date('2026-12-26T07:03:04.000Z').getTime());
+    await renderPage('/overview', { stats: () => ({ ...STATS, to: '2026-12-26T11:00:00.000Z' }) });
+    await screen.findByTestId('flows-tiles');
+    // The seconds are the same in every time zone: 07:03:04 arrived, 11:00:00 is the end of the range
+    expect(screen.getByText(/^Updated /).textContent).toMatch(/:03:04/);
+    expect(screen.getByText(/^Updated /).textContent).not.toMatch(/:00:00/);
+  });
+
   it('the tables list the flows, a null duration or time is a dash, rows are links', async () => {
     const s = await renderPage('/overview');
     await screen.findByTestId('flows-tiles');

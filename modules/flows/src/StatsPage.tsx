@@ -67,7 +67,10 @@ export default function StatsPage({ can }: { can: Abilities }) {
     return out;
   });
 
-  const stats = useAsync(() => getStats(api, range), [api, range]);
+  // `to` is the end of the last bucket, up to an hour ahead: "Updated" shows when the answer arrived
+  const answer = useAsync(async () => ({ stats: await getStats(api, range), receivedAt: new Date(Date.now()).toISOString() }), [api, range]);
+  const stats = { ...answer, data: answer.data?.stats ?? null };
+  const receivedAt = answer.data?.receivedAt ?? null;
   const longest = useAsync(() => listRuns(api, { waitingFor: [...WAIT_KINDS], sort: 'waiting', page: 1, size: 5 }), [api]);
   // A server without the tasks routes answers nothing: the tile then shows a dash
   const tasks = useAsync(() => (can.tasks ? taskCount(api).catch(() => null) : Promise.resolve(null)), [api, can.tasks]);
@@ -91,7 +94,7 @@ export default function StatsPage({ can }: { can: Abilities }) {
   const header = <PageHeader title={t('flows.stats.title')} subtitle={t('flows.stats.subtitle')} actions={<ExtensionLink to="/" className={BUTTON}>{t('flows.stats.back')}</ExtensionLink>} />;
   const controls = (
     <div className="flex flex-wrap items-center justify-end gap-2">
-      {data && <span className="text-[11px] text-subtle mr-auto sm:mr-2">{t('flows.stats.updated', { time: formatDate(data.to, { timeStyle: 'medium' }) })}</span>}
+      {data && receivedAt && <span className="text-[11px] text-subtle mr-auto sm:mr-2">{t('flows.stats.updated', { time: formatDate(receivedAt, { timeStyle: 'medium' }) })}</span>}
       <ButtonGroup
         label={t('flows.stats.range')}
         labels="always"
