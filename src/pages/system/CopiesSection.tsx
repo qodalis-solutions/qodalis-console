@@ -63,7 +63,7 @@ export default function CopiesSection({ answer }: { answer: CopiesAnswer }) {
                 <div className="flex gap-2"><dt className="text-subtle shrink-0">{t('system.memory')}</dt><dd className="text-text tabular-nums">{typeof c.status?.memory === 'number' ? formatMemorySize(c.status.memory, formatNumber) : '—'}</dd></div>
               </dl>
               <Runs copy={c} />
-              {c.health.length > 0 && <p className="text-xs text-error">{t('copies.failing', { entries: c.health.map(h => h.name).join(', ') })}</p>}
+              {(c.health ?? []).length > 0 && <p className="text-xs text-error">{t('copies.failing', { entries: (c.health ?? []).map(h => h.name).join(', ') })}</p>}
             </li>
           );
         })}

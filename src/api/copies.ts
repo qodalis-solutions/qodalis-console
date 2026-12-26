@@ -18,7 +18,7 @@ export interface CopyInfo {
   /** `null`: the plugin is not mounted in that copy. */
   runs: { jobs: boolean | null; flows: boolean | null; outbox: boolean | null; groups: string[] };
   /** The entries failing in that copy. */
-  health: Array<{ id: string; name: string; error?: string }>;
+  health?: Array<{ id: string; name: string; error?: string }>;
   /** CPU in percent and memory in MB, `null` when the copy did not say. */
   status: { cpu: number | null; memory: number | null };
 }
