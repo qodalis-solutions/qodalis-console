@@ -180,7 +180,7 @@ export default function SubscriberPage() {
           </>
         )}
 
-        {group && <DeadLetters key={group} group={group} bulk={!info} onChanged={() => { stats.refresh(); queue.refresh(); }} />}
+        {group && <DeadLetters key={group} group={group} system={info?.system} bulk={!info} onChanged={() => { stats.refresh(); queue.refresh(); }} />}
 
         {patterns.length > 0 && <MatchedTypes patterns={patterns} catalog={catalog.data ?? []} />}
 

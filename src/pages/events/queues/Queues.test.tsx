@@ -186,6 +186,16 @@ describe('Queues tab', () => {
   });
 });
 
+describe('Scheduled events need events:admin', () => {
+  it('without it the list is not asked for and a note says why', async () => {
+    granted = ['events:read'];
+    serve();
+    await mount('/events?tab=queues&view=scheduled');
+    expect(await screen.findByText('Scheduled events need the events:admin permission.')).toBeTruthy();
+    expect(calls.some(c => c.url.includes('/events/scheduled'))).toBe(false);
+  });
+});
+
 describe('A group\'s page', () => {
   it('without events:operate it shows no buttons and says who can act', async () => {
     granted = ['events:read', 'events:admin'];

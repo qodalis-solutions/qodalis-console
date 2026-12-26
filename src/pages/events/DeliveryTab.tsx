@@ -4,8 +4,8 @@ import { EmptyState, ErrorState, Pagination, SkeletonTable } from '@qodalis/cons
 import Badge from '../../components/Badge';
 import DataTable from '../../components/DataTable';
 import MonoPanel from '../../components/MonoPanel';
-import { useConfirm } from '../../components/useConfirm';
-import { discardDeadLetters, getDeadLetters, replayDeadLetters, subscriberPath, type DeadLetter, type EventGroupStats, type EventTransportInfo } from '../../api/events';
+import Modal from '../../components/Modal';
+import { discardDeadLetters, errorParts, getDeadLetters, replayDeadLetters, subscriberPath, type DeadLetter, type EventGroupStats, type EventTransportInfo } from '../../api/events';
 import type { AsyncResult } from '../../hooks/useApi';
 import { useApi } from '../../hooks/useApi';
 import { useExtensions } from '../../context/ExtensionsContext';
@@ -16,14 +16,28 @@ import { useLiveReload } from '../../hooks/useLiveReload';
 
 const BUTTON = 'px-3 py-1.5 text-xs rounded-lg bg-control hover:bg-control-hover text-text transition-colors disabled:opacity-50 focus:outline-none focus-visible:ring-2 focus-visible:ring-primary';
 
-/** The dead letters of one group: paged, with Replay and Discard for the selection and for all of the group, each after a confirmation. */
-export function DeadLetters({ group, onChanged, bulk = true }: { group: string; onChanged: () => void; /** `false`: Replay all and Discard all are the group's Actions (they repeat while the server says `more`). */ bulk?: boolean }) {
+const DANGER = 'px-3 py-1.5 text-xs rounded-lg bg-error text-on-primary hover:opacity-90 transition-colors disabled:opacity-50 focus:outline-none focus-visible:ring-2 focus-visible:ring-primary';
+const PRIMARY = 'px-3 py-1.5 text-xs rounded-lg bg-primary text-on-primary hover:bg-primary-hover transition-colors disabled:opacity-50 focus:outline-none focus-visible:ring-2 focus-visible:ring-primary';
+
+/**
+ * The dead letters of one group: paged, with Replay and Discard for the selection and for all of the group, each after a confirmation.
+ * Replaying and discarding need `events:operate` (without it the list is read-only); a system group needs its name typed, which the
+ * Console sends as `confirm=<group>` (a server that asks for it anyway, 409 `confirm_required`, gets the typed field too). A 403 or 409
+ * of the server is shown in its own words.
+ */
+export function DeadLetters({ group, system = false, onChanged, bulk = true }: { group: string; /** One of the server's own groups: its name is typed to confirm. */ system?: boolean; onChanged: () => void; /** `false`: Replay all and Discard all are the group's Actions (they repeat while the server says `more`). */ bulk?: boolean }) {
   const { t, formatDate } = useI18n();
-  const { confirm, dialog } = useConfirm();
+  const { hasPermission } = useExtensions();
+  const canOperate = hasPermission('events:operate');
   const paging = useSearchPaging({ prefix: 'dead' });
   const [selected, setSelected] = useState<ReadonlySet<string>>(new Set());
   const [busy, setBusy] = useState(false);
   const [result, setResult] = useState<{ text: string; error?: boolean } | null>(null);
+  const [asking, setAsking] = useState<{ kind: 'replay' | 'discard'; ids?: string[] } | null>(null);
+  const [typed, setTyped] = useState('');
+  const [askError, setAskError] = useState<string | null>(null);
+  // The server asked for the name although the group was not known to be a system one
+  const [forced, setForced] = useState(false);
   const list = useApi(() => getDeadLetters({ group, page: paging.page + 1, size: paging.pageSize }), [group, paging.page, paging.pageSize]);
   useClampSearchPage(paging, list.data?.total);
   const items = list.data?.items ?? [];
@@ -34,41 +48,44 @@ export function DeadLetters({ group, onChanged, bulk = true }: { group: string; 
     return next;
   });
 
-  const run = async (kind: 'replay' | 'discard', ids?: string[]) => {
-    const what = ids ? t('eventsAdmin.whatSelected', { count: ids.length }) : t('eventsAdmin.whatAll');
-    const ok = await confirm({
-      title: t(kind === 'replay' ? 'eventsAdmin.replayTitle' : 'eventsAdmin.discardTitle'),
-      message: t(kind === 'replay' ? 'eventsAdmin.replayMessage' : 'eventsAdmin.discardMessage', { what, group }),
-      confirmLabel: t(kind === 'replay' ? 'eventsAdmin.replayConfirm' : 'eventsAdmin.discardConfirm'),
-      cancelLabel: t('eventsAdmin.cancel'),
-      tone: kind === 'discard' ? 'danger' : undefined,
-    });
-    if (!ok) return;
+  const needsName = system || forced;
+  const ask = (kind: 'replay' | 'discard', ids?: string[]) => { setAsking({ kind, ids }); setTyped(''); setAskError(null); setForced(false); };
+  const close = () => { if (!busy) setAsking(null); };
+  const run = async () => {
+    if (!asking) return;
+    const { kind, ids } = asking;
     setBusy(true);
+    setAskError(null);
     try {
-      const answer = kind === 'replay' ? await replayDeadLetters(group, ids) : await discardDeadLetters(group, ids);
+      const answer = kind === 'replay' ? await replayDeadLetters(group, ids, needsName) : await discardDeadLetters(group, ids, needsName);
       const count = kind === 'replay' ? (answer as { replayed: number }).replayed : (answer as { discarded: number }).discarded;
       setResult({ text: t(kind === 'replay' ? 'eventsAdmin.replayDone' : 'eventsAdmin.discardDone', { count }) });
       setSelected(new Set());
+      setAsking(null);
     } catch (err) {
-      setResult({ text: err instanceof Error ? err.message : String(err), error: true });
+      // The refusal stays in the dialog, in the server's words; a missing confirmation asks for the name
+      if (errorParts(err).code === 'confirm_required') { setForced(true); setTyped(''); }
+      setAskError(errorParts(err).text);
     } finally {
       setBusy(false);
       list.refresh();
       onChanged();
     }
   };
+  const what = asking ? (asking.ids ? t('eventsAdmin.whatSelected', { count: asking.ids.length }) : t('eventsAdmin.whatAll')) : '';
+  const discarding = asking?.kind === 'discard';
 
   const ids = [...selected];
   return (
     <section aria-label={t('eventsAdmin.deadTitle', { group })} className="space-y-3 rounded-xl border border-border bg-surface p-4">
       <div className="flex flex-wrap items-center gap-2">
         <h3 className="text-sm font-medium text-heading mr-auto">{t('eventsAdmin.deadTitle', { group })}</h3>
-        <button type="button" className={BUTTON} disabled={busy || ids.length === 0} onClick={() => void run('replay', ids)}>{t('eventsAdmin.replaySelected', { count: ids.length })}</button>
-        <button type="button" className={BUTTON} disabled={busy || ids.length === 0} onClick={() => void run('discard', ids)}>{t('eventsAdmin.discardSelected', { count: ids.length })}</button>
-        {bulk && <button type="button" className={BUTTON} disabled={busy || !list.data?.total} onClick={() => void run('replay')}>{t('eventsAdmin.replayAll')}</button>}
-        {bulk && <button type="button" className={`${BUTTON} text-error`} disabled={busy || !list.data?.total} onClick={() => void run('discard')}>{t('eventsAdmin.discardAll')}</button>}
+        {canOperate && <button type="button" className={BUTTON} disabled={busy || ids.length === 0} onClick={() => ask('replay', ids)}>{t('eventsAdmin.replaySelected', { count: ids.length })}</button>}
+        {canOperate && <button type="button" className={BUTTON} disabled={busy || ids.length === 0} onClick={() => ask('discard', ids)}>{t('eventsAdmin.discardSelected', { count: ids.length })}</button>}
+        {canOperate && bulk && <button type="button" className={BUTTON} disabled={busy || !list.data?.total} onClick={() => ask('replay')}>{t('eventsAdmin.replayAll')}</button>}
+        {canOperate && bulk && <button type="button" className={`${BUTTON} text-error`} disabled={busy || !list.data?.total} onClick={() => ask('discard')}>{t('eventsAdmin.discardAll')}</button>}
       </div>
+      {!canOperate && <p className="text-xs text-muted">{t('eventsQueues.needOperate')}</p>}
       {result && <div role={result.error ? 'alert' : 'status'} className={`rounded-lg border px-3 py-2 text-xs ${result.error ? 'border-error/40 bg-error/10 text-error' : 'border-info/30 bg-info/[0.06] text-info'}`}>{result.text}</div>}
       {list.loading && !list.data ? (
         <SkeletonTable rows={3} columns={5} />
@@ -81,7 +98,7 @@ export function DeadLetters({ group, onChanged, bulk = true }: { group: string; 
             keyExtractor={d => d.id}
             emptyMessage={<EmptyState message={t('eventsAdmin.deadEmpty')} />}
             columns={[
-              { key: 'select', header: '', className: 'w-px', render: (d: DeadLetter) => <input type="checkbox" aria-label={t('eventsAdmin.selectRow', { id: d.id })} checked={selected.has(d.id)} onChange={() => toggle(d.id)} /> },
+              ...(canOperate ? [{ key: 'select', header: '', className: 'w-px', render: (d: DeadLetter) => <input type="checkbox" aria-label={t('eventsAdmin.selectRow', { id: d.id })} checked={selected.has(d.id)} onChange={() => toggle(d.id)} /> }] : []),
               { key: 'type', header: t('eventsAdmin.colEventType'), render: (d: DeadLetter) => <span className="font-mono text-xs text-heading">{d.event?.type}</span> },
               { key: 'failedAt', header: t('eventsAdmin.colFailedAt'), className: 'hidden sm:table-cell whitespace-nowrap', render: (d: DeadLetter) => <span className="text-xs text-muted">{formatDate(d.failedAt)}</span> },
               { key: 'attempts', header: t('eventsAdmin.colAttempts'), className: 'hidden sm:table-cell', render: (d: DeadLetter) => <span className="text-xs text-muted">{d.attempts}</span> },
@@ -92,7 +109,28 @@ export function DeadLetters({ group, onChanged, bulk = true }: { group: string; 
           <Pagination page={paging.page} pageSize={paging.pageSize} total={list.data.total} onPage={paging.setPage} onPageSize={paging.setPageSize} sizes={paging.sizes} />
         </>
       )}
-      {dialog}
+      {asking && (
+        <Modal
+          open
+          onClose={close}
+          size="md"
+          title={t(discarding ? 'eventsAdmin.discardTitle' : 'eventsAdmin.replayTitle')}
+          closeOnBackdrop={!busy}
+          closeOnEscape={!busy}
+          actions={<><button type="button" className={BUTTON} disabled={busy} onClick={close}>{t('eventsAdmin.cancel')}</button><button type="button" className={discarding ? DANGER : PRIMARY} disabled={busy || (needsName && typed !== group)} onClick={() => void run()}>{t(discarding ? 'eventsAdmin.discardConfirm' : 'eventsAdmin.replayConfirm')}</button></>}
+        >
+          <div className="space-y-3 text-sm text-text">
+            <p>{t(discarding ? 'eventsAdmin.discardMessage' : 'eventsAdmin.replayMessage', { what, group })}</p>
+            {needsName && (
+              <label className="block space-y-1">
+                <span className="text-xs text-muted">{t('eventsQueues.typeToConfirm', { group })}</span>
+                <input type="text" value={typed} onChange={e => setTyped(e.target.value)} disabled={busy} autoComplete="off" spellCheck={false} aria-label={t('eventsQueues.typeLabel')} placeholder={group} className="w-full text-xs font-mono bg-field border border-field-border text-text rounded px-2 py-1.5 focus:outline-none focus:border-primary" />
+              </label>
+            )}
+            {askError && <p role="alert" className="text-xs text-error break-words">{askError}</p>}
+          </div>
+        </Modal>
+      )}
     </section>
   );
 }
@@ -147,7 +185,7 @@ export default function DeliveryTab({ transport }: { transport: AsyncResult<Even
         ]}
       />
       {group && (canAdmin
-        ? <DeadLetters key={group} group={group} onChanged={transport.refresh} />
+        ? <DeadLetters key={group} group={group} system={data.groups.find(g => g.group === group)?.system} onChanged={transport.refresh} />
         : <p className="text-xs text-muted">{t('eventsAdmin.deadNeedsAdmin')}</p>)}
     </div>
   );

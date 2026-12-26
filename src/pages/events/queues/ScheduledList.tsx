@@ -25,7 +25,7 @@ function useTick(ms = 15000) {
 }
 
 /**
- * The events that wait for their time (`GET /scheduled`, `events:read`): type (opens its page), due (relative and exact), requested at, source and,
+ * The events that wait for their time (`GET /scheduled`, `events:admin`): type (opens its page), due (relative and exact), requested at, source and,
  * when the server sends it, the data; Cancel (`events:operate`) after a confirmation. With `type` it lists that type's only (on its page) and, where the
  * server has no delayed events (404, 409 `not_supported`), shows nothing; without it a page of its own says so.
  */
@@ -33,12 +33,13 @@ export default function ScheduledList({ type, refreshKey }: { type?: string; /**
   const { t, formatDate, formatRelative } = useI18n();
   const { hasPermission } = useExtensions();
   const canOperate = hasPermission('events:operate');
+  const canAdmin = hasPermission('events:admin');
   const { confirm, dialog } = useConfirm();
   const paging = useSearchPaging({ prefix: 'sched', sizes: [10, 25, 50, 100] });
   const [note, setNote] = useState<{ text: string; error?: boolean } | null>(null);
   const [busy, setBusy] = useState<string | null>(null);
   useTick();
-  const list = useApi(() => getScheduledOrNull({ page: paging.page + 1, size: paging.pageSize, type }).then(answer => ({ answer })), [paging.page, paging.pageSize, type]);
+  const list = useApi(() => (canAdmin ? getScheduledOrNull({ page: paging.page + 1, size: paging.pageSize, type }) : Promise.resolve(null)).then(answer => ({ answer })), [paging.page, paging.pageSize, type, canAdmin]);
   useClampSearchPage(paging, list.data?.answer?.total);
   const first = useRef(true);
   useEffect(() => {
@@ -50,6 +51,8 @@ export default function ScheduledList({ type, refreshKey }: { type?: string; /**
   // A released event is no longer waiting
   useLiveReload('events:*', list.refresh);
 
+  // Listing them needs `events:admin` (an administrator sees every scheduled event)
+  if (!canAdmin) return type ? null : <p className="text-xs text-muted">{t('eventsQueues.scheduledNeedsAdmin')}</p>;
   if (list.loading && !list.data) return <SkeletonTable rows={3} columns={5} />;
   if (!list.data) return <ErrorState title={t('eventsQueues.scheduledFailed')} error={list.error} onRetry={list.refetch} />;
   if (list.data.answer === null) return type ? null : <p className="text-xs text-muted">{t('eventsQueues.scheduledFailed')}</p>;
