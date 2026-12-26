@@ -56,7 +56,7 @@ function QueuesTable({ fallback }: { fallback: ReactNode }) {
         keyExtractor={g => g.group}
         emptyMessage={<EmptyState message={t(q ? 'eventsQueues.queuesNoMatch' : 'eventsQueues.queuesEmpty')} />}
         columns={[
-          { key: 'group', header: t('eventsQueues.colQueue'), render: g => <Link to={groupPath(g.group)} aria-label={t('eventsQueues.openQueue', { group: g.group })} className="font-mono text-xs text-accent hover:underline break-all">{g.group}</Link> },
+          { key: 'group', header: t('eventsQueues.colQueue'), render: g => <Link to={groupPath(g.group)} aria-label={t('eventsQueues.openQueue', { group: g.group })} className="font-mono text-xs text-accent hover:underline whitespace-nowrap">{g.group}</Link> },
           { key: 'what', header: t('eventsAdmin.colDescription'), className: 'hidden md:table-cell', render: g => (
             <div className="min-w-0">
               <div className="flex flex-wrap items-center gap-1.5 text-xs text-text">{g.title ?? <span className="font-mono">{g.pattern}</span>}{g.system && <Badge variant="info">{t('eventsQueues.system')}</Badge>}</div>

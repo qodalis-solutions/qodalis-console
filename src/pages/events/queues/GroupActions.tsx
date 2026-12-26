@@ -1,5 +1,4 @@
 import { useRef, useState, type ReactNode } from 'react';
-import Badge from '../../../components/Badge';
 import Modal from '../../../components/Modal';
 import { discardAllDead, pauseGroup, purgeGroup, replayAllDead, resumeGroup, type DeadBatch, type EventGroup } from '../../../api/events';
 import { useI18n } from '../../../i18n';
@@ -43,8 +42,9 @@ export default function GroupActions({ group, canOperate, onChanged }: { group: 
     const confirm = !!group.system;
     try {
       if (action === 'pause' || action === 'resume') {
-        const change = await (action === 'pause' ? pauseGroup(name, confirm) : resumeGroup(name, confirm));
-        setNotice({ text: t(action === 'pause' ? 'eventsQueues.pausedDone' : 'eventsQueues.resumedDone', { group: name }) + (action === 'pause' && !change.durable ? ` ${t('eventsQueues.pausedNotDurable', { group: name })}` : ''), warn: action === 'pause' && !change.durable });
+        await (action === 'pause' ? pauseGroup(name, confirm) : resumeGroup(name, confirm));
+        // A pause shows as the banner below (with what it does and that a restart ends it); a resume says so
+        setNotice(action === 'resume' ? { text: t('eventsQueues.resumedDone', { group: name }) } : null);
       } else if (action === 'purge') {
         const done = await purgeGroup(name, confirm);
         setNotice({ text: t('eventsQueues.purgeDone', { count: done.purged, group: name }) });
@@ -89,7 +89,6 @@ export default function GroupActions({ group, canOperate, onChanged }: { group: 
       <div className="flex flex-wrap items-center gap-2">
         <h3 className="text-sm font-semibold text-heading mr-auto">{t('eventsQueues.actions')}</h3>
         <StateBadge state={group.state} />
-        {group.system && <Badge variant="info">{t('eventsQueues.system')}</Badge>}
       </div>
       {paused && (
         <div role="note" className="rounded-lg border border-warning/40 bg-warning/10 px-3 py-2 text-xs text-warning space-y-1">
@@ -100,19 +99,19 @@ export default function GroupActions({ group, canOperate, onChanged }: { group: 
       )}
       {notice && <div role="status" className={`rounded-lg border px-3 py-2 text-xs ${notice.warn ? 'border-warning/40 bg-warning/10 text-warning' : 'border-info/30 bg-info/[0.06] text-info'}`}>{notice.text}</div>}
       {canOperate ? (
-        <div className="flex flex-wrap items-start gap-2">
-          <button type="button" className={BUTTON} onClick={() => open(paused ? 'resume' : 'pause')}>{t(paused ? 'eventsQueues.resume' : 'eventsQueues.pause')}</button>
-          <div className="space-y-1">
+        <div className="space-y-2">
+          <div className="flex flex-wrap items-center gap-2">
+            <button type="button" className={BUTTON} onClick={() => open(paused ? 'resume' : 'pause')}>{t(paused ? 'eventsQueues.resume' : 'eventsQueues.pause')}</button>
             <button type="button" className={`${BUTTON} text-error`} disabled={!!purgeBlock} aria-describedby={purgeBlock ? 'purge-why' : undefined} onClick={() => open('purge')}>{t('eventsQueues.purge')}</button>
-            {purgeBlock && <p id="purge-why" className="max-w-xs text-[11px] text-subtle">{purgeBlock}</p>}
-          </div>
-          <div className="space-y-1">
-            <button type="button" className={BUTTON} disabled={!!replayBlock} onClick={() => open('replay')}>{t('eventsQueues.replayAll')}</button>
-          </div>
-          <div className="space-y-1">
+            <button type="button" className={BUTTON} disabled={!!replayBlock} aria-describedby={replayBlock ? 'dead-why' : undefined} onClick={() => open('replay')}>{t('eventsQueues.replayAll')}</button>
             <button type="button" className={`${BUTTON} text-error`} disabled={!!replayBlock} aria-describedby={replayBlock ? 'dead-why' : undefined} onClick={() => open('discard')}>{t('eventsQueues.discardAll')}</button>
           </div>
-          {replayBlock && <p id="dead-why" className="basis-full text-[11px] text-subtle">{replayBlock}</p>}
+          {(purgeBlock || replayBlock) && (
+            <ul className="space-y-0.5 text-[11px] text-subtle">
+              {purgeBlock && <li id="purge-why">{purgeBlock}</li>}
+              {replayBlock && <li id="dead-why">{replayBlock}</li>}
+            </ul>
+          )}
         </div>
       ) : (
         <p className="text-xs text-muted">{t('eventsQueues.needOperate')}</p>

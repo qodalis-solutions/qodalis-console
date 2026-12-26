@@ -13,7 +13,6 @@ import { useI18n } from '../../../i18n';
 import { DeadLetters } from '../DeliveryTab';
 import { kindLabel, consolePath } from '../map/subscriberText';
 import GroupActions from '../queues/GroupActions';
-import { StateBadge } from '../queues/StateBadge';
 import SourceName from '../SourceName';
 import { shortSource } from '../sourceNames';
 import RecentEvents from '../stats/RecentEvents';
@@ -138,7 +137,6 @@ export default function SubscriberPage() {
             {first?.kind === 'flow-wait' && <div><dt className="text-subtle">{t('eventsStats.waitingRuns')}</dt><dd className="text-text">{first.count ?? 0}</dd></div>}
             {first?.kind === 'socket' && <div><dt className="text-subtle">{t('eventsStats.connections')}</dt><dd className="text-text"><Link to="/events?tab=connections" className="text-accent hover:underline">{first.count ?? 0}</Link></dd></div>}
             {(first?.system || info?.system) && <div className="self-end"><Badge variant="info">{t('eventsAdmin.mapSystem')}</Badge></div>}
-            {info && <div><dt className="text-subtle">{t('eventsQueues.colState')}</dt><dd><StateBadge state={info.state} /></dd></div>}
             {info && <div><dt className="text-subtle">{t('eventsQueues.colLimits')}</dt><dd className="text-text">{t('eventsQueues.limitParallel', { count: info.parallel })}{info.ratePerSecond !== undefined && ` · ${t('eventsQueues.limitRate', { rate: formatNumber(info.ratePerSecond) })}`}</dd></div>}
             {info && <div><dt className="text-subtle">{t('eventsQueues.colConsumers')}</dt><dd className="text-text">{info.consumers}</dd></div>}
           </dl>
