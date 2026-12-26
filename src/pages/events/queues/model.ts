@@ -1,4 +1,4 @@
-import { errorParts, MAX_DELAY_SECONDS, type PublishDelay } from '../../../api/events';
+import { errorParts, MAX_DELAY_SECONDS, type DeadBatch, type PublishDelay } from '../../../api/events';
 
 type Translate = (key: never, params?: Record<string, string | number>) => string;
 
@@ -47,3 +47,28 @@ export function readDelay(input: DelayInput, now = Date.now()): DelayResult {
 }
 
 export type { Translate };
+
+/**
+ * Replay all / Discard all of one group: the server does a batch at a time, so ask again while it says `more`, until `stopped()` says so.
+ * The run's `before` (the time the first answer gives) goes back on every repeat, so the repeats only handle the dead letters that existed
+ * when it began. `onProgress` gets the total so far after each call; an error ends the run (it propagates; the caller shows it, and `onProgress`
+ * has already told what was done so far). Resolves with the total and whether the run ended early (stopped, with more left).
+ */
+export async function runDeadBatches(
+  send: (before?: string) => Promise<DeadBatch>,
+  { stopped, onProgress }: { stopped: () => boolean; onProgress: (total: number) => void },
+): Promise<{ total: number; more: boolean }> {
+  let total = 0;
+  let calls = 0;
+  let before: string | undefined;
+  let more: boolean;
+  onProgress(0);
+  do {
+    const batch = await send(before);
+    if (calls++ === 0) before = batch.before;
+    total += batch.count;
+    more = batch.more && batch.count > 0;
+    onProgress(total);
+  } while (more && !stopped());
+  return { total, more };
+}

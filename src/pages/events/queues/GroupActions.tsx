@@ -1,8 +1,8 @@
 import { useEffect, useRef, useState, type ReactNode } from 'react';
 import Modal from '../../../components/Modal';
-import { discardAllDead, pauseGroup, purgeGroup, replayAllDead, resumeGroup, type DeadBatch, type EventGroup } from '../../../api/events';
+import { discardAllDead, pauseGroup, purgeGroup, replayAllDead, resumeGroup, type EventGroup } from '../../../api/events';
 import { useI18n } from '../../../i18n';
-import { refusalText } from './model';
+import { refusalText, runDeadBatches } from './model';
 import { StateBadge } from './StateBadge';
 
 const BUTTON = 'px-3 py-1.5 text-xs rounded-lg bg-control hover:bg-control-hover text-text transition-colors disabled:opacity-50 focus:outline-none focus-visible:ring-2 focus-visible:ring-primary';
@@ -51,21 +51,8 @@ export default function GroupActions({ group, canOperate, onChanged }: { group: 
         const done = await purgeGroup(name, confirm);
         setNotice({ text: t('eventsQueues.purgeDone', { count: done.purged, group: name }) });
       } else {
-        // The server does a batch at a time: ask again while it says `more`, until the person stops it. The run's `before` (the time
-        // the first answer gives) goes back on every repeat, so the repeats only handle the dead letters that existed when it began.
         const send = action === 'replay' ? replayAllDead : discardAllDead;
-        let total = 0;
-        let calls = 0;
-        let before: string | undefined;
-        let more = false;
-        setProgress(0);
-        do {
-          const batch: DeadBatch = await send(name, confirm, before);
-          if (calls++ === 0) before = batch.before;
-          total += batch.count;
-          more = batch.more && batch.count > 0;
-          setProgress(total);
-        } while (more && !stopped.current);
+        const { total, more } = await runDeadBatches(before => send(name, confirm, before), { stopped: () => stopped.current, onProgress: setProgress });
         setNotice({ text: more ? t('eventsQueues.stoppedAfter', { count: total }) : t(action === 'replay' ? 'eventsQueues.replayDone' : 'eventsQueues.discardDone', { count: total, group: name }), warn: more });
       }
       setAction(null);

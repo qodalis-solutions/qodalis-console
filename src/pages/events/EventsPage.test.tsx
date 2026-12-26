@@ -37,9 +37,10 @@ const HISTORY = [
   ...Array.from({ length: 30 }, (_, i) => ({ id: `x${i}`, type: 'user:created', timestamp: `2026-12-24T10:00:${String(i).padStart(2, '0')}Z`, source: 'users', hops: 0, data: {} })),
 ];
 
-interface Options { transport?: 'missing' | 'durable' | 'memory'; history?: boolean; connections?: 'missing' | 'ok'; types?: unknown[]; system?: boolean; dead?: 'forbidden' | 'needs-confirm' }
+interface Options { transport?: 'missing' | 'durable' | 'memory'; history?: boolean; connections?: 'missing' | 'ok'; types?: unknown[]; system?: boolean; dead?: 'forbidden' | 'needs-confirm'; batches?: Array<{ count: number; more: boolean; before?: string }> }
 function serve(options: Options = {}) {
   calls = [];
+  const batches = [...(options.batches ?? [{ count: 3, more: false }])];
   vi.stubGlobal('fetch', vi.fn(async (input: RequestInfo | URL, init?: RequestInit) => {
     const url = String(input);
     const path = url.split('?')[0];
@@ -63,6 +64,7 @@ function serve(options: Options = {}) {
     if (path === '/api/v1/qcli/events/types' && init?.method === 'POST') return json({}, 201);
     if (path.startsWith('/api/v1/qcli/events/types/')) return json({});
     if (path === '/api/v1/qcli/events/dead-letters') return json({ items: DEAD, total: 3 });
+    if (/\/events\/groups\/[^/]+\/dead-letters\/(replay|discard)-all$/.test(path)) return json({ group: 'flows.triggers', ...(batches.shift() ?? { count: 0, more: false }) });
     if (path.startsWith('/api/v1/qcli/events/dead-letters/') && options.dead === 'forbidden') return json({ error: 'events:operate is required to replay or discard dead letters.' }, 403);
     if (path.startsWith('/api/v1/qcli/events/dead-letters/') && options.dead === 'needs-confirm' && !q.get('confirm')) return json({ error: 'This is a system group: confirm it by its name.', code: 'confirm_required' }, 409);
     if (path === '/api/v1/qcli/events/dead-letters/replay') return json({ replayed: 2 });
@@ -431,7 +433,26 @@ describe('Delivery (a server without queues)', () => {
     expect(calls.some(c => c.url.endsWith('/discard'))).toBe(false);
     fireEvent.click(within(section).getByRole('button', { name: 'Discard all' }));
     fireEvent.click(within(await screen.findByRole('dialog')).getByRole('button', { name: 'Discard' }));
-    await waitFor(() => expect(calls.filter(c => c.url.endsWith('/discard'))).toHaveLength(1));
+    await waitFor(() => expect(calls.filter(c => c.url.includes('/dead-letters/discard-all'))).toHaveLength(1));
+  });
+
+  it('Replay all repeats with before while the server says more and shows the total', async () => {
+    const began = '2026-12-26T09:30:00.000Z';
+    serve({ batches: [{ count: 500, more: true, before: began }, { count: 500, more: true, before: '2026-12-26T09:45:00.000Z' }, { count: 120, more: false }] });
+    await mount('/events?tab=delivery');
+    fireEvent.click(await screen.findByRole('button', { name: 'Open the dead letters of flows.triggers' }));
+    const section = await screen.findByRole('region', { name: 'Dead letters of flows.triggers' });
+    await within(section).findByText('boom 1');
+    fireEvent.click(within(section).getByRole('button', { name: 'Replay all' }));
+    fireEvent.click(within(await screen.findByRole('dialog')).getByRole('button', { name: 'Replay' }));
+    const posts = () => calls.filter(c => c.method === 'POST' && c.url.includes('/dead-letters/replay-all'));
+    await waitFor(() => expect(posts()).toHaveLength(3));
+    const before = (c: Call) => new URL(c.url, 'http://x').searchParams.get('before');
+    expect(before(posts()[0])).toBeNull();
+    expect(before(posts()[1])).toBe(began);
+    expect(before(posts()[2])).toBe(began);
+    expect((await within(section).findByRole('status')).textContent).toContain('1,120 dead letters replayed');
+    expect(calls.some(c => c.url.endsWith('/dead-letters/replay'))).toBe(false);
   });
 
   const openDead = async () => {
