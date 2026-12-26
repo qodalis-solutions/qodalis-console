@@ -1,5 +1,6 @@
 import { useState } from 'react';
 import { Link, useParams, useSearchParams } from 'react-router';
+import { usePathSegment } from '../../../hooks/usePathSegment';
 import { EmptyState, ErrorState, NoAccessState, SkeletonPage } from '@qodalis/console-kit';
 import Badge from '../../../components/Badge';
 import MonoPanel from '../../../components/MonoPanel';
@@ -35,7 +36,8 @@ const BUTTON = 'px-3 py-1.5 text-xs rounded-lg bg-control hover:bg-control-hover
  */
 export default function TypePage() {
   const { t, formatNumber, formatDate } = useI18n();
-  const { type = '' } = useParams();
+  const { type: routed = '' } = useParams();
+  const type = usePathSegment('/events/types/', routed);
   const [params] = useSearchParams();
   const from = params.get('from') ?? 'catalog';
   const { hasPermission } = useExtensions();
