@@ -3,6 +3,7 @@ import { EXTENSION_SCOPE, SkeletonChartCard, SkeletonStatCard, type AttentionIte
 import ErrorBoundary from '../../components/ErrorBoundary';
 import { extensionPath, extensionTitle } from '../../components/navItems';
 import ClickableCard from './ClickableCard';
+import { startPolling } from '../events/stats/usePoll';
 import { useI18n } from '../../i18n';
 import { useExtensionModulesState } from '../extension/useExtensionModules';
 import { useExtensionHost } from '../extension/useExtensionHost';
@@ -133,16 +134,17 @@ function ModuleAttention({ module, onItems }: { module: OverviewModule; onItems:
       attention(context).then(
         items => {
           if (!cancelled) onItems(module.extension.id, (Array.isArray(items) ? items : []).map(item => ({ ...item, extension: module.extension })));
+          return true;
         },
         () => {
           if (!cancelled) onItems(module.extension.id, []);
+          return false;
         },
       );
-    void ask();
-    const timer = setInterval(ask, ATTENTION_INTERVAL);
+    const polling = startPolling(ask, ATTENTION_INTERVAL, true);
     return () => {
       cancelled = true;
-      clearInterval(timer);
+      polling.stop();
     };
   }, [attention, context, module.extension, onItems]);
   return null;

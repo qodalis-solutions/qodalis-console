@@ -67,7 +67,7 @@ export default function OverviewTab({ transport }: { transport: EventTransportIn
   }, [copy]);
   const history = useApi<Served<StatsHistory>>(() => serve(getEventStatsHistory(rangeWindow(range, Date.now()))), [range]);
   const live = valueOf(stats.data?.served);
-  usePoll(() => { stats.refresh(); history.refresh(); copies.refresh(); }, refresh);
+  usePoll(() => Promise.all([stats.refresh(), history.refresh(), copies.refresh()]), refresh);
   const setCopy = (next: string) => setParams(prev => {
     const out = new URLSearchParams(prev);
     if (next) out.set('copy', next);

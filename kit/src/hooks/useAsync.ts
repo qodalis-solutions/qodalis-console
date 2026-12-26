@@ -5,8 +5,8 @@ export interface AsyncResult<T> {
   loading: boolean;
   error: string | null;
   refetch: () => void;
-  /** Fetches again without showing the loading state: the current data stays until the new data replaces it. */
-  refresh: () => void;
+  /** Fetches again without showing the loading state: the current data stays until the new data replaces it. Resolves to false when the request failed (pollers back off on it). */
+  refresh: () => Promise<boolean>;
 }
 
 /** Runs `fetcher` now and whenever `deps` change: its data, loading and error, with `refetch` and a quiet `refresh`. */
@@ -16,8 +16,10 @@ export function useAsync<T>(fetcher: () => Promise<T>, deps: unknown[] = []): As
   const [error, setError] = useState<string | null>(null);
   // Only the latest request may update state (deps change / refetch while one is in flight)
   const requestRef = useRef(0);
+  // The newest request still running: a quiet refresh joins it instead of starting another one
+  const pendingRef = useRef<Promise<boolean> | null>(null);
 
-  const fetch = useCallback(async (quiet?: boolean) => {
+  const run = useCallback(async (quiet?: boolean): Promise<boolean> => {
     const request = ++requestRef.current;
     if (quiet !== true) {
       setLoading(true);
@@ -29,8 +31,10 @@ export function useAsync<T>(fetcher: () => Promise<T>, deps: unknown[] = []): As
         setData(result);
         setError(null);
       }
+      return true;
     } catch (e) {
       if (request === requestRef.current) setError(e instanceof Error ? e.message : 'Failed to fetch');
+      return false;
     } finally {
       if (request === requestRef.current) setLoading(false);
     }
@@ -38,9 +42,16 @@ export function useAsync<T>(fetcher: () => Promise<T>, deps: unknown[] = []): As
   // eslint-disable-next-line react-hooks/exhaustive-deps, react-hooks/use-memo
   }, deps);
 
-  useEffect(() => { fetch(); }, [fetch]);
+  const fetch = useCallback((quiet?: boolean): Promise<boolean> => {
+    if (quiet === true && pendingRef.current) return pendingRef.current;
+    const promise = run(quiet).finally(() => { if (pendingRef.current === promise) pendingRef.current = null; });
+    pendingRef.current = promise;
+    return promise;
+  }, [run]);
+
+  useEffect(() => { void fetch(); }, [fetch]);
 
   const refetch = useCallback(() => { void fetch(); }, [fetch]);
-  const refresh = useCallback(() => { void fetch(true); }, [fetch]);
+  const refresh = useCallback(() => fetch(true), [fetch]);
   return { data, loading, error, refetch, refresh };
 }
