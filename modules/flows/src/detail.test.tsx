@@ -62,6 +62,15 @@ const ROWS: FlowRunStep[] = [
 ];
 
 describe('the detail page', () => {
+  it('the page of a flow that no longer exists says so and opens its runs (the overview links rows by flow id)', async () => {
+    await open('/id-deleted');
+    const link = await screen.findByRole('link', { name: 'Open its runs' });
+    expect(screen.getByText('This flow no longer exists')).toBeTruthy();
+    expect(link.getAttribute('href')).toBe('/x/flows/runs?rflow=id-deleted');
+    fireEvent.click(link);
+    expect(fake.state.path).toBe('/runs?rflow=id-deleted');
+  });
+
   it('the tab and the run are kept in the URL', async () => {
     await open('/id-big-orders', { runs: [FAILED], runSteps: { 'run-1': ROWS } });
     await screen.findByRole('tab', { name: 'Overview' });
@@ -88,7 +97,9 @@ describe('the detail page', () => {
   });
 
   it('shows a flow that cannot be loaded as an error with Retry', async () => {
-    await open('/id-nothing');
+    const server = flowsServer({ flows: FLOWS });
+    fake = fakeConsole('flows', { server: (path, init) => (path.endsWith('/id-big-orders') ? json({ error: 'boom', message: 'The server is down' }, 500) : server.server(path, init)), permissions: ['*'], path: '/id-big-orders' });
+    unmount = await mountExtension(module, fake.context);
     expect(await screen.findByText('The flow could not be loaded')).toBeTruthy();
   });
 });

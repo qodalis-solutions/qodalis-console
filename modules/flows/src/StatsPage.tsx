@@ -205,10 +205,10 @@ export default function StatsPage({ can }: { can: Abilities }) {
               plain
               data={data.failing}
               keyExtractor={r => r.flowId}
-              onRowClick={r => navigate(failedRunsLink(data, r.flowName))}
+              onRowClick={r => navigate(failedRunsLink(data, r.flowId))}
               emptyMessage={<EmptyState message={t('flows.stats.failing.empty')} />}
               columns={[
-                { key: 'flow', header: t('flows.stats.col.flow'), render: r => flowLink(r.flowName, failedRunsLink(data, r.flowName)) },
+                { key: 'flow', header: t('flows.stats.col.flow'), render: r => flowLink(r.flowName, failedRunsLink(data, r.flowId)) },
                 { key: 'failures', header: t('flows.stats.col.failures'), className: 'text-right', render: r => <span className="tabular-nums text-xs text-error">{count(r.failed)}</span> },
                 { key: 'last', header: t('flows.stats.col.lastFailure'), className: 'whitespace-nowrap', render: r => <span className="text-xs text-muted">{when(r.lastFailedAt)}</span> },
                 { key: 'error', header: t('flows.stats.col.lastError'), className: 'hidden sm:table-cell', render: r => (r.lastError ? <span className="font-mono text-xs text-error break-all">{r.lastError}</span> : <span className="text-xs text-subtle">{NONE}</span>) },

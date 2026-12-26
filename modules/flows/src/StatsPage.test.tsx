@@ -183,9 +183,19 @@ describe('flows overview', () => {
     const row = failing.getByRole('link', { name: 'nightly-report' }).closest('tr') as HTMLElement;
     expect(row.textContent).toContain('9');
     expect(row.textContent).toContain('step_failed');
-    expect(failing.getByRole('link', { name: 'nightly-report' }).getAttribute('href')).toBe(`/x/flows/runs?rflow=nightly-report&rstatus=failed%2Ctimed_out&rfrom=${encodeURIComponent(STATS.from)}&rto=${encodeURIComponent(STATS.to)}`);
+    expect(failing.getByRole('link', { name: 'nightly-report' }).getAttribute('href')).toBe(`/x/flows/runs?rflow=id-nightly&rstatus=failed%2Ctimed_out&rfrom=${encodeURIComponent(STATS.from)}&rto=${encodeURIComponent(STATS.to)}`);
     fireEvent.click(top.getByRole('link', { name: 'nightly-report' }));
     expect(s.fake.state.path).toBe('/id-nightly');
+  });
+
+  it('a row of a flow that was renamed or deleted links by flow id, never by name', async () => {
+    const s = await renderPage('/overview', { stats: () => ({ ...STATS, failing: [{ flowId: 'id-old', flowName: 'twin', failed: 2, lastFailedAt: null, lastError: null }] }) });
+    await screen.findByTestId('flows-tiles');
+    const failing = within(screen.getByRole('region', { name: 'Failing flows' }));
+    const href = `/x/flows/runs?rflow=id-old&rstatus=failed%2Ctimed_out&rfrom=${encodeURIComponent(STATS.from)}&rto=${encodeURIComponent(STATS.to)}`;
+    expect(failing.getByRole('link', { name: 'twin' }).getAttribute('href')).toBe(href);
+    fireEvent.click(failing.getByRole('link', { name: 'twin' }).closest('tr') as HTMLElement);
+    expect(s.fake.state.path).toBe(href.replace('/x/flows', ''));
   });
 
   it('"Waiting longest" asks five runs by the time they wait and a row opens the run', async () => {

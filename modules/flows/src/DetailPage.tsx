@@ -1,6 +1,6 @@
 import { useMemo } from 'react';
 import {
-  Badge, DataTable, ErrorState, ExtensionLink, PageHeader, SkeletonText,
+  ApiError, Badge, DataTable, EmptyState, ErrorState, ExtensionLink, PageHeader, SkeletonText,
   useApi, useAsync, useLiveReload, useQueryParams,
 } from '@qodalis/console-kit';
 import { getFlow, getVersion, listRuns } from './api';
@@ -10,6 +10,7 @@ import { useFlowActions } from './flowActions';
 import type { Abilities } from './flowsView';
 import { useI18n } from './i18n';
 import RunDetail from './RunDetail';
+import { runsLink } from './statsModel';
 import RunsTab, { RunStatusBadge, VersionText, useRunParam } from './RunsTab';
 import { durationOf, formatDuration } from './runView';
 import type { FlowDefinition, FlowDetail } from './types';
@@ -120,12 +121,15 @@ function Overview({ flow, can }: { flow: FlowDetail; can: Abilities }) {
  * `/<id>`: the flow's header and actions (the list's, shared) over three tabs kept in `?tab=`: overview, versions and
  * runs. `?run=<id>` opens a run's detail over the page.
  */
+const GONE = Symbol('gone');
+
 export default function DetailPage({ id, can, open }: { id: string; can: Abilities; open: (to: string) => void }) {
   const { t } = useI18n();
   const api = useApi();
   const [params, setParams] = useQueryParams();
   const [runId, openRun] = useRunParam();
-  const detail = useAsync(() => getFlow(api, id), [api, id]);
+  // A 404 is not an error to retry: the flow was deleted (the overview's rows link by flow id), its runs stay
+  const detail = useAsync<FlowDetail | typeof GONE>(() => getFlow(api, id).catch(e => { if (e instanceof ApiError && e.status === 404) return GONE; throw e; }), [api, id]);
   useLiveReload('flow:*', detail.refresh, { delay: 1000 });
   const { actions, dialogs } = useFlowActions({
     can,
@@ -137,6 +141,14 @@ export default function DetailPage({ id, can, open }: { id: string; can: Abiliti
   const tab: TabId = TABS.includes(params.get('tab') as TabId) ? (params.get('tab') as TabId) : 'overview';
   const tabs = useMemo(() => TABS.map(x => ({ id: x, label: t(`flows.tab.${x}`) })), [t]);
 
+  if (detail.data === GONE) {
+    return (
+      <div className="p-4 sm:p-6 space-y-3" data-testid="flow-gone">
+        <EmptyState message={t('flows.stats.gone')} />
+        <div className="flex justify-center"><ExtensionLink to={runsLink({ flow: id })} className={BUTTON}>{t('flows.stats.goneRuns')}</ExtensionLink></div>
+      </div>
+    );
+  }
   if (detail.error && !detail.data) return <div className="p-4 sm:p-6"><ErrorState title={t('flows.detail.loadFailed')} error={detail.error} onRetry={detail.refetch} /></div>;
   if (!detail.data) return <div className="p-4 sm:p-6"><SkeletonText lines={6} label={t('flows.loading')} /></div>;
   const flow = detail.data;
