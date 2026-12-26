@@ -245,7 +245,7 @@ Styling: the Console keeps its theme as CSS custom properties on `:root` (the sa
 `src/theme/tokens.ts` defines). Extensions style with those variables only (through the kit's Tailwind
 preset and components), so they follow light/dark and the host's colours with no code. Their utility classes are
 scoped: the extension's Tailwind config sets `important: extensionScope('<id>')` (the kit's `EXTENSION_SCOPE` and
-`EXTENSION_ID_ATTRIBUTE`: `:is(.qcli-extension[data-qcli-ext="<id>"], .qcli-extension:not([data-qcli-ext]))`), the
+`EXTENSION_ID_ATTRIBUTE`: `:is(.qcli-extension[data-qcli-ext="<id>"], .qcli-extension:not([data-qcli-ext], [data-qcli-overlays]))`), the
 Console puts the class and `data-qcli-ext="<extension id>"` on every element it mounts an extension, an Overview card
 or a Config editor into, and the kit's overlays render into a body-level element with the same class and id
 (`defineExtension` turns this on and takes the id from the mount's context). Unscoped classes in an extension's

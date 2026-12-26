@@ -14,16 +14,21 @@ export const EXTENSION_SCOPE = 'qcli-extension';
 /** The attribute carrying the extension's id (the id it is registered with) next to the class. */
 export const EXTENSION_ID_ATTRIBUTE = 'data-qcli-ext';
 
+/** On the body-level element every kit puts its overlays into (also the kits before the id attribute). */
+const OVERLAYS_ATTRIBUTE = 'data-qcli-overlays';
+
 const ID = /^[a-z0-9][a-z0-9-]{0,39}$/;
 
 /**
  * The Tailwind `important` selector of an extension registered under `ids` (one, or several when one build is
  * registered more than once, as the users module is `users` and `account`):
  *
- * `:is(.qcli-extension[data-qcli-ext="flows"], .qcli-extension:not([data-qcli-ext]))`
+ * `:is(.qcli-extension[data-qcli-ext="flows"], .qcli-extension:not([data-qcli-ext], [data-qcli-overlays]))`
  *
- * The first part is the extension's own mounts; the second keeps the styles working on a Console older than this
- * attribute, which sets the class alone. Tailwind prefixes every utility and variant with it, so
+ * The first part is the extension's own mounts (a module built with this kit marks its mounts and overlay root with its
+ * id itself); the second keeps the styles working on a Console older than this attribute, which sets the class alone.
+ * It leaves out an overlay root (`data-qcli-overlays`), which a module built with an older kit renders its dialogs and
+ * menus into without an id, so this module's rules never apply inside that module's dialogs. Tailwind prefixes every utility and variant with it, so
  * `sm:table-cell` becomes `@media (min-width: 640px) { <selector> .sm\:table-cell { ... } }`.
  */
 export function extensionScope(ids: string | readonly string[]): string {
@@ -33,7 +38,8 @@ export function extensionScope(ids: string | readonly string[]): string {
     if (!ID.test(id)) throw new Error(`"${id}" is not an extension id (lowercase letters, digits and dashes, at most 40)`);
   }
   const own = list.map(id => `.${EXTENSION_SCOPE}[${EXTENSION_ID_ATTRIBUTE}="${id}"]`);
-  return `:is(${[...own, `.${EXTENSION_SCOPE}:not([${EXTENSION_ID_ATTRIBUTE}])`].join(', ')})`;
+  const fallback = `.${EXTENSION_SCOPE}:not([${EXTENSION_ID_ATTRIBUTE}], [${OVERLAYS_ATTRIBUTE}])`;
+  return `:is(${[...own, fallback].join(', ')})`;
 }
 
 declare const __QCLI_EXTENSION_IDS__: readonly string[] | undefined;

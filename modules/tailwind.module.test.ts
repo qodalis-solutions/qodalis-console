@@ -45,7 +45,7 @@ describe('module ids', () => {
     const id = PACKAGES[`./${dir}/package.json`].name.replace('@qodalis/console-module-', '');
     const important = CONFIGS[path].default.important;
     expect(important).toContain(`[data-qcli-ext="${id}"]`);
-    expect(important).toContain(':not([data-qcli-ext])');
+    expect(important).toContain(':not([data-qcli-ext], [data-qcli-overlays])');
     // the users module is also registered as `account` (the account menu)
     expect(important.includes('[data-qcli-ext="account"]')).toBe(dir === 'users');
   });

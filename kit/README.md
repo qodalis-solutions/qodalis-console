@@ -490,7 +490,7 @@ own page, and unscoped utility classes (`.grid-cols-1`, ...) would override the 
 pages. `extensionScope('my-extension')` is
 
 ```css
-:is(.qcli-extension[data-qcli-ext="my-extension"], .qcli-extension:not([data-qcli-ext]))
+:is(.qcli-extension[data-qcli-ext="my-extension"], .qcli-extension:not([data-qcli-ext], [data-qcli-overlays]))
 ```
 
 with `my-extension` the id the server registers the extension under (a build registered under several ids, as the users
