@@ -1,4 +1,4 @@
-import { useMemo, useState } from 'react';
+import { useId, useMemo, useState } from 'react';
 import { Link, useSearchParams } from 'react-router';
 import { EmptyState, ErrorState, Pagination, SearchBox, SkeletonTable } from '@qodalis/console-kit';
 import Badge from '../../components/Badge';
@@ -25,11 +25,13 @@ const BUTTON = 'px-3 py-1.5 text-xs rounded-lg bg-control hover:bg-control-hover
 /** The fields of a type's schema as a list: name, type, whether required, description. */
 export function Fields({ schema }: { schema: NonNullable<EventCatalogItem['schema']> }) {
   const { t } = useI18n();
+  const heading = useId();
   const props = Object.entries(schema.properties ?? {});
   if (props.length === 0) return null;
+  // The region is named by its heading, so "Fields of the data" is there once (a label of its own would say it twice)
   return (
-    <section aria-label={t('eventsAdmin.fields')} className="space-y-1">
-      <h4 className="text-xs font-semibold text-heading">{t('eventsAdmin.fields')}</h4>
+    <section aria-labelledby={heading} className="space-y-1">
+      <h4 id={heading} className="text-xs font-semibold text-heading">{t('eventsAdmin.fields')}</h4>
       <ul className="space-y-0.5 text-xs">
         {props.map(([name, p]) => (
           <li key={name}><span className="font-mono text-heading">{name}</span> <span className="text-subtle">{p.type ?? ''}{schema.required?.includes(name) ? ' *' : ''}</span>{(p.description ?? p.title) && <span className="text-muted"> — {p.description ?? p.title}</span>}</li>

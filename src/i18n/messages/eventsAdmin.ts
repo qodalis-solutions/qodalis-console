@@ -3,7 +3,7 @@ import { defineMessages } from '../locales';
 /** The Events page's tabs (events transport contract, sections 3A, 9 and 10). */
 export default defineMessages({
   en: {
-    subtitle: "Live events, history, the event catalog, delivery and connections",
+    subtitle: "Live events, history, the event catalog, queues and connections",
     tabs: "Events sections",
     tabLive: "Live",
     tabCatalog: "Catalog",
@@ -191,7 +191,7 @@ export default defineMessages({
     type_array: "List",
   },
   es: {
-    subtitle: "Eventos en vivo, historial, catálogo de eventos, entrega y conexiones",
+    subtitle: "Eventos en vivo, historial, catálogo de eventos, colas y conexiones",
     tabs: "Secciones de eventos",
     tabLive: "En vivo",
     tabCatalog: "Catálogo",
@@ -379,7 +379,7 @@ export default defineMessages({
     type_array: "Lista",
   },
   fr: {
-    subtitle: "Événements en direct, historique, catalogue, livraison et connexions",
+    subtitle: "Événements en direct, historique, catalogue, files et connexions",
     tabs: "Sections des événements",
     tabLive: "En direct",
     tabCatalog: "Catalogue",
@@ -567,7 +567,7 @@ export default defineMessages({
     type_array: "Liste",
   },
   de: {
-    subtitle: "Live-Ereignisse, Verlauf, Ereigniskatalog, Zustellung und Verbindungen",
+    subtitle: "Live-Ereignisse, Verlauf, Ereigniskatalog, Warteschlangen und Verbindungen",
     tabs: "Bereiche der Ereignisse",
     tabLive: "Live",
     tabCatalog: "Katalog",
@@ -755,7 +755,7 @@ export default defineMessages({
     type_array: "Liste",
   },
   pt: {
-    subtitle: "Eventos ao vivo, histórico, catálogo de eventos, entrega e ligações",
+    subtitle: "Eventos ao vivo, histórico, catálogo de eventos, filas e ligações",
     tabs: "Secções dos eventos",
     tabLive: "Ao vivo",
     tabCatalog: "Catálogo",
@@ -943,7 +943,7 @@ export default defineMessages({
     type_array: "Lista",
   },
   it: {
-    subtitle: "Eventi dal vivo, cronologia, catalogo degli eventi, consegna e connessioni",
+    subtitle: "Eventi dal vivo, cronologia, catalogo degli eventi, code e connessioni",
     tabs: "Sezioni degli eventi",
     tabLive: "Dal vivo",
     tabCatalog: "Catalogo",
@@ -1131,7 +1131,7 @@ export default defineMessages({
     type_array: "Elenco",
   },
   ja: {
-    subtitle: "ライブイベント、履歴、イベントカタログ、配信、接続",
+    subtitle: "ライブイベント、履歴、イベントカタログ、キュー、接続",
     tabs: "イベントのセクション",
     tabLive: "ライブ",
     tabCatalog: "カタログ",
@@ -1319,7 +1319,7 @@ export default defineMessages({
     type_array: "リスト",
   },
   ko: {
-    subtitle: "실시간 이벤트, 기록, 이벤트 카탈로그, 전달, 연결",
+    subtitle: "실시간 이벤트, 기록, 이벤트 카탈로그, 큐, 연결",
     tabs: "이벤트 섹션",
     tabLive: "실시간",
     tabCatalog: "카탈로그",
@@ -1507,7 +1507,7 @@ export default defineMessages({
     type_array: "목록",
   },
   zh: {
-    subtitle: "实时事件、历史、事件目录、投递和连接",
+    subtitle: "实时事件、历史、事件目录、队列和连接",
     tabs: "事件分区",
     tabLive: "实时",
     tabCatalog: "目录",
@@ -1695,7 +1695,7 @@ export default defineMessages({
     type_array: "列表",
   },
   ru: {
-    subtitle: "События в реальном времени, история, каталог событий, доставка и подключения",
+    subtitle: "События в реальном времени, история, каталог событий, очереди и подключения",
     tabs: "Разделы событий",
     tabLive: "В реальном времени",
     tabCatalog: "Каталог",
@@ -1883,7 +1883,7 @@ export default defineMessages({
     type_array: "Список",
   },
   ro: {
-    subtitle: "Evenimente live, istoric, catalogul de evenimente, livrare și conexiuni",
+    subtitle: "Evenimente live, istoric, catalogul de evenimente, cozi și conexiuni",
     tabs: "Secțiunile evenimentelor",
     tabLive: "Live",
     tabCatalog: "Catalog",
