@@ -18,21 +18,22 @@ import { outMessages } from './outMessages';
 import { peopleMessages } from './peopleMessages';
 import { stepMessages } from './stepMessages';
 import { taskMessages } from './taskMessages';
+import { statsMessages } from './statsMessages';
 
 
 /** The Flows page's texts in the Console's 11 languages (one file per language, English is the source). */
 const flows = defineMessages({
-  en: { ...en, ...actionMessages.en, ...paramMessages.en, ...taskMessages.en, ...peopleMessages.en, ...stepMessages.en, ...hookMessages.en, ...outMessages.en, ...traceMessages.en },
-  es: { ...es, ...actionMessages.es, ...paramMessages.es, ...taskMessages.es, ...peopleMessages.es, ...stepMessages.es, ...hookMessages.es, ...outMessages.es, ...traceMessages.es },
-  fr: { ...fr, ...actionMessages.fr, ...paramMessages.fr, ...taskMessages.fr, ...peopleMessages.fr, ...stepMessages.fr, ...hookMessages.fr, ...outMessages.fr, ...traceMessages.fr },
-  de: { ...de, ...actionMessages.de, ...paramMessages.de, ...taskMessages.de, ...peopleMessages.de, ...stepMessages.de, ...hookMessages.de, ...outMessages.de, ...traceMessages.de },
-  pt: { ...pt, ...actionMessages.pt, ...paramMessages.pt, ...taskMessages.pt, ...peopleMessages.pt, ...stepMessages.pt, ...hookMessages.pt, ...outMessages.pt, ...traceMessages.pt },
-  it: { ...it, ...actionMessages.it, ...paramMessages.it, ...taskMessages.it, ...peopleMessages.it, ...stepMessages.it, ...hookMessages.it, ...outMessages.it, ...traceMessages.it },
-  ja: { ...ja, ...actionMessages.ja, ...paramMessages.ja, ...taskMessages.ja, ...peopleMessages.ja, ...stepMessages.ja, ...hookMessages.ja, ...outMessages.ja, ...traceMessages.ja },
-  ko: { ...ko, ...actionMessages.ko, ...paramMessages.ko, ...taskMessages.ko, ...peopleMessages.ko, ...stepMessages.ko, ...hookMessages.ko, ...outMessages.ko, ...traceMessages.ko },
-  zh: { ...zh, ...actionMessages.zh, ...paramMessages.zh, ...taskMessages.zh, ...peopleMessages.zh, ...stepMessages.zh, ...hookMessages.zh, ...outMessages.zh, ...traceMessages.zh },
-  ru: { ...ru, ...actionMessages.ru, ...paramMessages.ru, ...taskMessages.ru, ...peopleMessages.ru, ...stepMessages.ru, ...hookMessages.ru, ...outMessages.ru, ...traceMessages.ru },
-  ro: { ...ro, ...actionMessages.ro, ...paramMessages.ro, ...taskMessages.ro, ...peopleMessages.ro, ...stepMessages.ro, ...hookMessages.ro, ...outMessages.ro, ...traceMessages.ro },
+  en: { ...en, ...actionMessages.en, ...paramMessages.en, ...taskMessages.en, ...peopleMessages.en, ...stepMessages.en, ...hookMessages.en, ...outMessages.en, ...traceMessages.en, ...statsMessages.en },
+  es: { ...es, ...actionMessages.es, ...paramMessages.es, ...taskMessages.es, ...peopleMessages.es, ...stepMessages.es, ...hookMessages.es, ...outMessages.es, ...traceMessages.es, ...statsMessages.es },
+  fr: { ...fr, ...actionMessages.fr, ...paramMessages.fr, ...taskMessages.fr, ...peopleMessages.fr, ...stepMessages.fr, ...hookMessages.fr, ...outMessages.fr, ...traceMessages.fr, ...statsMessages.fr },
+  de: { ...de, ...actionMessages.de, ...paramMessages.de, ...taskMessages.de, ...peopleMessages.de, ...stepMessages.de, ...hookMessages.de, ...outMessages.de, ...traceMessages.de, ...statsMessages.de },
+  pt: { ...pt, ...actionMessages.pt, ...paramMessages.pt, ...taskMessages.pt, ...peopleMessages.pt, ...stepMessages.pt, ...hookMessages.pt, ...outMessages.pt, ...traceMessages.pt, ...statsMessages.pt },
+  it: { ...it, ...actionMessages.it, ...paramMessages.it, ...taskMessages.it, ...peopleMessages.it, ...stepMessages.it, ...hookMessages.it, ...outMessages.it, ...traceMessages.it, ...statsMessages.it },
+  ja: { ...ja, ...actionMessages.ja, ...paramMessages.ja, ...taskMessages.ja, ...peopleMessages.ja, ...stepMessages.ja, ...hookMessages.ja, ...outMessages.ja, ...traceMessages.ja, ...statsMessages.ja },
+  ko: { ...ko, ...actionMessages.ko, ...paramMessages.ko, ...taskMessages.ko, ...peopleMessages.ko, ...stepMessages.ko, ...hookMessages.ko, ...outMessages.ko, ...traceMessages.ko, ...statsMessages.ko },
+  zh: { ...zh, ...actionMessages.zh, ...paramMessages.zh, ...taskMessages.zh, ...peopleMessages.zh, ...stepMessages.zh, ...hookMessages.zh, ...outMessages.zh, ...traceMessages.zh, ...statsMessages.zh },
+  ru: { ...ru, ...actionMessages.ru, ...paramMessages.ru, ...taskMessages.ru, ...peopleMessages.ru, ...stepMessages.ru, ...hookMessages.ru, ...outMessages.ru, ...traceMessages.ru, ...statsMessages.ru },
+  ro: { ...ro, ...actionMessages.ro, ...paramMessages.ro, ...taskMessages.ro, ...peopleMessages.ro, ...stepMessages.ro, ...hookMessages.ro, ...outMessages.ro, ...traceMessages.ro, ...statsMessages.ro },
 });
 
 export const messages = { flows };

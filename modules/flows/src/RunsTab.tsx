@@ -74,6 +74,9 @@ export default function RunsTab({ flowId, allFlows = false }: { flowId?: string;
   const flowName = params.get(`${PREFIX}flow`) ?? '';
   const waiting = (params.get(`${PREFIX}waiting`) as WaitKind | null) ?? '';
   const waitingOver = params.get(`${PREFIX}waitover`) ?? '';
+  // The Overview's links filter by time (ISO, on `createdAt`): `rfrom` and `rto` in the URL
+  const from = params.get(`${PREFIX}from`) ?? '';
+  const to = params.get(`${PREFIX}to`) ?? '';
   const set = (patch: Record<string, string>) => setParams(prev => {
     const next = new URLSearchParams(prev);
     for (const [k, v] of Object.entries(patch)) {
@@ -85,12 +88,12 @@ export default function RunsTab({ flowId, allFlows = false }: { flowId?: string;
   });
   const flow = flowId ?? (flowName || undefined);
   const list = useAsync(
-    () => listRuns(api, { flow, status: status || undefined, waitingFor: waiting ? [waiting] : undefined, waitingOver: waitingOver || undefined, sort: waiting || waitingOver ? 'waiting' : undefined, page: paging.page + 1, size: paging.pageSize }),
-    [api, flow, status, waiting, waitingOver, paging.page, paging.pageSize],
+    () => listRuns(api, { flow, status: status || undefined, from: from || undefined, to: to || undefined, waitingFor: waiting ? [waiting] : undefined, waitingOver: waitingOver || undefined, sort: waiting || waitingOver ? 'waiting' : undefined, page: paging.page + 1, size: paging.pageSize }),
+    [api, flow, status, from, to, waiting, waitingOver, paging.page, paging.pageSize],
   );
   useClampPage(paging, list.data?.total);
   useLiveReload('flow:run-*', list.refresh, { delay: 1000 });
-  const filtered = !!status || !!waiting || !!waitingOver || (allFlows && !!flowName);
+  const filtered = !!status || !!from || !!to || !!waiting || !!waitingOver || (allFlows && !!flowName);
   // "Failed or timed out" is what the overview's failed tile counts: the server takes several statuses, comma separated
   const options = useMemo(() => [...RUN_STATUSES.map(s => ({ value: s as string, label: t(`flows.run.status.${s}`) })), { value: FAILED_OR_TIMED_OUT, label: t('flows.run.status.failed_or_timed_out') }], [t]);
 
@@ -122,8 +125,9 @@ export default function RunsTab({ flowId, allFlows = false }: { flowId?: string;
           onClear={() => set({ [`${PREFIX}waitover`]: '' })}
           options={WAIT_OVER.map(v => ({ value: v, label: t(`flows.runs.waitingOver.${v}`) }))}
         />
-        {filtered && <button type="button" className={BUTTON} onClick={() => set({ [`${PREFIX}status`]: '', [`${PREFIX}flow`]: '', [`${PREFIX}waiting`]: '', [`${PREFIX}waitover`]: '' })}>{t('flows.filter.clear')}</button>}
+        {filtered && <button type="button" className={BUTTON} onClick={() => set({ [`${PREFIX}status`]: '', [`${PREFIX}from`]: '', [`${PREFIX}to`]: '', [`${PREFIX}flow`]: '', [`${PREFIX}waiting`]: '', [`${PREFIX}waitover`]: '' })}>{t('flows.filter.clear')}</button>}
       </Toolbar>
+      {(from || to) && <p className="text-xs text-muted" data-testid="runs-time-filter">{t('flows.runs.timeFilter', { from: from ? formatDate(from) : '…', to: to ? formatDate(to) : '…' })}</p>}
       {list.loading && !list.data ? (
         <SkeletonTable rows={5} columns={5} label={t('flows.loading')} />
       ) : !list.data ? (

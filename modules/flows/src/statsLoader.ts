@@ -22,7 +22,7 @@ export function startStatsLoader(load: () => Promise<boolean>, { pollMs = POLL_M
   let stopped = false;
   let inFlight = false;
   let failures = 0;
-  let lastStart = -Infinity;
+  let lastStart = Date.now(); // the page loaded the numbers itself just before
   let due = false;
   let poked = false;
   let timer: ReturnType<typeof setTimeout> | undefined;

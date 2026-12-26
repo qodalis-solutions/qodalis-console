@@ -47,6 +47,7 @@ export default function ListPage({ params, go, can, open }: { params: URLSearchP
   return (
     <div className="space-y-3">
       <Toolbar>
+        <button type="button" className={BUTTON} onClick={() => open('/overview')}>{t('flows.stats.button')}</button>
         {newButton}
         {can.edit && <button type="button" className={BUTTON} onClick={() => open('/import')}>{t('flows.import')}</button>}
         <button type="button" className={BUTTON} onClick={() => open('/runs')}>{t('flows.runs.all')}</button>

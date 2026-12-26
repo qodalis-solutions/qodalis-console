@@ -43,6 +43,7 @@ describe('flows api: one function per route of the spec (section 11)', () => {
     ['cancelTask', api => flows.cancelTask(api, 't1'), { method: 'POST', path: `${P}/tasks/t1/cancel` }],
     ['getWebhook', api => flows.getWebhook(api, 'a'), { method: 'GET', path: `${P}/a/webhook`, body: { quiet: true } }],
     ['rotateWebhook', api => flows.rotateWebhook(api, 'a'), { method: 'POST', path: `${P}/a/webhook/rotate` }],
+    ['getStats', api => flows.getStats(api, '7d'), { method: 'GET', path: `${P}/stats?range=7d`, body: { quiet: true } }],
     ['deleteAction forced', api => flows.deleteAction(api, 'act-a', true), { method: 'DELETE', path: `${P}/actions/act-a?force=true` }],
     ['testAction', api => flows.testAction(api, 'act-a', { subject: 'x' }), { method: 'POST', path: `${P}/actions/act-a/test`, body: { input: { subject: 'x' } } }],
     ['validateAction', api => flows.validateAction(api, { name: 'a', run: { type: 'http', url: 'u' } }), { method: 'POST', path: `${P}/actions/validate`, body: { definition: { name: 'a', run: { type: 'http', url: 'u' } } } }],

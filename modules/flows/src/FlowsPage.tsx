@@ -13,11 +13,12 @@ import ListPage from './ListPage';
 import TaskPage from './tasks/TaskPage';
 import TasksPage from './tasks/TasksPage';
 import SourcesPage from './SourcesPage';
+import StatsPage from './StatsPage';
 
 const KEEPS_PAGE = ['page', 'size'];
 
 /**
- * The Flows page (`/x/flows`): the list at `/` and the builder at `/new` and `/<id>/edit`; `/import`, `/runs`
+ * The Flows page (`/x/flows`): the list at `/` and the builder at `/new` and `/<id>/edit`; `/import`, `/overview` (the health of the flows), `/runs`
  * (every flow's runs), `/actions` (custom actions: the list, `/actions/new`, `/actions/<name>`) and `/<id>` (the detail,
  * `?tab=`, `?run=`).
  */
@@ -78,6 +79,7 @@ function FlowsRouter() {
     if (segments.length === 2) return <ActionEditorPage key={`${segments[1]}:${params.get('from') ?? ''}`} name={segments[1] === 'new' ? null : segments[1]} from={segments[1] === 'new' ? params.get('from') : null} can={can} go={open} />;
   }
   if (segments[0] === 'sources' && segments.length === 1) return <SourcesPage can={can} />;
+  if (segments[0] === 'overview' && segments.length === 1) return <StatsPage can={can} />;
   if (segments[0] === 'runs' && segments.length === 1) return <AllRunsPage can={can} />;
   return <DetailPage key={segments[0]} id={segments[0]} can={can} open={open} />;
 }
