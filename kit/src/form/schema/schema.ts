@@ -13,6 +13,8 @@ export interface JsonSchemaSubset {
   maximum?: number;
   items?: JsonSchemaSubset;
   format?: string;
+  /** An object that allows keys beyond its `properties` (`true` or a schema) is a key/value editor, not a group. */
+  additionalProperties?: boolean | JsonSchemaSubset;
 }
 
 /** The kinds of field the form can draw; anything else is a JSON textarea. */
@@ -38,7 +40,7 @@ export function fieldKind(prop: JsonSchemaSubset): FieldKind {
       return prop.items?.type === 'string' || prop.items?.type === 'number' || prop.items?.type === 'integer' ? 'list' : 'json';
     case 'object':
       // An object that names its members is a group of fields (a collapsed section); one without is free key/value pairs
-      return prop.format === 'json' ? 'json' : prop.properties && Object.keys(prop.properties).length > 0 ? 'group' : 'map';
+      return prop.format === 'json' ? 'json' : prop.properties && Object.keys(prop.properties).length > 0 && (prop.additionalProperties === undefined || prop.additionalProperties === false) ? 'group' : 'map';
     default:
       return 'json';
   }
@@ -70,7 +72,7 @@ function parsesAsJson(text: string): boolean {
   }
 }
 
-const isBlankValue = (v: unknown) => v === undefined || v === null || v === '' || (Array.isArray(v) && v.length === 0);
+const isBlankValue = (v: unknown) => v === undefined || v === null || v === '' || (Array.isArray(v) && v.length === 0) || (typeof v === 'object' && !Array.isArray(v) && Object.keys(v).length === 0);
 
 /** The text of an object or list that a JSON textarea shows. */
 export const jsonText = (v: unknown): string => (v === undefined ? '' : typeof v === 'string' ? v : JSON.stringify(v, null, 2));

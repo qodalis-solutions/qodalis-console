@@ -509,3 +509,24 @@ describe('SchemaForm: an object with named members is a group', () => {
     expect(validateAgainstSchema(schema, { cache: { key: 'k', ttlSeconds: 60 } })).toEqual({});
   });
 });
+
+describe('SchemaForm: only a closed object is a group', () => {
+  const members = { a: { type: 'string', title: 'A' }, b: { type: 'string', title: 'B' } } satisfies Record<string, JsonSchemaSubset>;
+
+  it('an object with additionalProperties false is a group', async () => {
+    await mount(object({ o: { type: 'object', title: 'Closed', properties: members, additionalProperties: false } }));
+    expect(screen.getByText('Closed', { selector: 'summary' })).toBeTruthy();
+  });
+
+  it('an object with additionalProperties true stays a key/value editor with declared and extra keys', async () => {
+    await mount(object({ o: { type: 'object', title: 'Open', properties: members, additionalProperties: true } }), { initial: { o: { a: '1', extra: '2' } } });
+    expect(screen.queryByText('Open', { selector: 'summary' })).toBeNull();
+    const keys = screen.getAllByPlaceholderText(/key/i).map(el => (el as HTMLInputElement).value);
+    expect(keys).toEqual(['a', 'extra']);
+  });
+
+  it('an empty object is blank: it does not block Save', () => {
+    const optional = object({ o: { type: 'object', properties: { a: { type: 'string' } }, required: ['a'], additionalProperties: false } });
+    expect(validateAgainstSchema(optional, { o: {} })).toEqual({});
+  });
+});
