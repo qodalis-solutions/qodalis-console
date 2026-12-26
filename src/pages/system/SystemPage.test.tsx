@@ -153,6 +153,41 @@ describe('System page', () => {
     expect((await screen.findByTestId('health-summary')).textContent).toBe('All services are healthy (2)');
   });
 
+  it('the Health summary counts the failing entries of the other copies too, and is shown when only they fail', async () => {
+    const mk = (id: string, state: ServiceHealth['state']): ServiceHealth => ({ id, name: id, state });
+    const copy = (self: boolean, health: Array<{ id: string; name: string; error?: string }>) => ({
+      instanceId: self ? 'inst-1' : 'inst-2', self, role: 'all', version: '1', startedAt: '2026-12-25T10:00:00Z', host: self ? 'one' : 'two', heartbeatAge: 0,
+      plugins: [], runs: { jobs: true, flows: true, outbox: true, groups: [] }, health, status: { cpu: 0, memory: 0 },
+    });
+    const copies = (health: Array<{ id: string; name: string }>) => () => json({ instanceId: 'inst-1', transport: 'redis', heartbeatSeconds: 5, items: [copy(true, []), copy(false, health)], problems: [] });
+    serve({
+      '/api/v1/qcli/status/services': () => json({ items: [mk('a', 'ok'), mk('b', 'ok')] }),
+      '/api/v1/qcli/status/copies': copies([{ id: 'docker:x', name: 'Docker x' }]),
+    });
+    await mount('/system/health');
+    expect((await screen.findByTestId('health-summary')).textContent).toBe('1 of 3 failing');
+    cleanup();
+    serve({
+      '/api/v1/qcli/status/services': () => json({ items: [] }),
+      '/api/v1/qcli/status/copies': copies([{ id: 'docker:x', name: 'Docker x' }, { id: 'cache', name: 'Cache' }]),
+    });
+    await mount('/system/health');
+    expect((await screen.findByTestId('health-summary')).textContent).toBe('2 of 2 failing');
+  });
+
+  it('the Health summary words its numbers from 1,000 entries up (raw numbers, so the plural and the format both work)', async () => {
+    const entries = Array.from({ length: 1234 }, (_, i): ServiceHealth => ({ id: `s${i}`, name: `s${i}`, state: 'ok' }));
+    serve({ '/api/v1/qcli/status/services': () => json({ items: entries }) });
+    await mount('/system/health');
+    expect((await screen.findByTestId('health-summary')).textContent).toBe('All services are healthy (1,234)');
+  });
+
+  it('the Health summary counts an entry with an unknown state as not checked, not as healthy', async () => {
+    serve({ '/api/v1/qcli/status/services': () => json({ items: [{ id: 'a', name: 'a', state: 'ok' }, { id: 'b', name: 'b', state: 'degraded' }] }) });
+    await mount('/system/health');
+    expect((await screen.findByTestId('health-summary')).textContent).toBe('1 of 2 healthy, 1 not checked yet');
+  });
+
   it('sortHealth puts failing first, then no report, then working, by name', () => {
     const mk = (id: string, state: ServiceHealth['state']): ServiceHealth => ({ id, name: id, state });
     expect(sortHealth([mk('z', 'ok'), mk('b', 'failing'), mk('a', 'ok'), mk('a2', 'failing'), mk('u', 'unknown')]).map(s => s.id)).toEqual(['a2', 'b', 'u', 'a', 'z']);

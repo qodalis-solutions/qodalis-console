@@ -26,10 +26,14 @@ export default function HealthTab() {
   if (health.data.length === 0 && remote.length === 0) return <EmptyState message={t('system.noHealth')} />;
   const label = { ok: t('overview.serviceOk'), failing: t('overview.serviceFailing'), unknown: t('overview.serviceUnknown') };
   const when = (iso: string) => formatDate(iso, { dateStyle: 'short', timeStyle: 'short' });
-  const count = health.data.length;
-  const failing = health.data.filter(e => e.state === 'failing').length;
-  const unknown = health.data.filter(e => e.state === 'unknown').length;
-  const numbers = { count: formatNumber(count), failing: formatNumber(failing), unknown: formatNumber(unknown), ok: formatNumber(count - failing - unknown) };
+  // Over all copies: this copy's entries, plus the failing entries the other copies report (they list only those).
+  // Raw numbers: `t` formats them itself and picks the plural from them; an entry in no known state is not checked yet
+  const own = health.data.length;
+  const ok = health.data.filter(e => e.state === 'ok').length;
+  const failing = health.data.filter(e => e.state === 'failing').length + remote.length;
+  const count = own + remote.length;
+  const unknown = count - ok - failing;
+  const numbers = { count, failing, unknown, ok };
   const summary = failing > 0
     ? { text: t('system.healthFailing', numbers), tone: 'text-error' }
     : unknown > 0
