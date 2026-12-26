@@ -78,6 +78,38 @@ describe('stats loader', () => {
     loader.stop();
   });
 
+  it('an event never asks while the poller backs off after an error', async () => {
+    const load = vi.fn().mockResolvedValueOnce(false).mockResolvedValue(true);
+    const loader = startStatsLoader(load);
+    await vi.advanceTimersByTimeAsync(30_000);
+    expect(load).toHaveBeenCalledTimes(1);
+    // The next ask is due in 60 s: events at 10 s, 20 s and 50 s do not bring it forward
+    for (const wait of [10_000, 10_000, 30_000]) {
+      loader.poke();
+      await vi.advanceTimersByTimeAsync(wait);
+    }
+    expect(load).toHaveBeenCalledTimes(1);
+    await vi.advanceTimersByTimeAsync(10_000);
+    expect(load).toHaveBeenCalledTimes(2);
+    // An answer ends the back-off: events work again
+    loader.poke();
+    await vi.advanceTimersByTimeAsync(10_000);
+    expect(load).toHaveBeenCalledTimes(3);
+    loader.stop();
+  });
+
+  it('an event during an ask that then fails does not ask again either', async () => {
+    let finish: (ok: boolean) => void = () => {};
+    const load = vi.fn(() => new Promise<boolean>(resolve => { finish = resolve; }));
+    const loader = startStatsLoader(load);
+    await vi.advanceTimersByTimeAsync(30_000);
+    loader.poke();
+    finish(false);
+    await vi.advanceTimersByTimeAsync(59_999);
+    expect(load).toHaveBeenCalledTimes(1);
+    loader.stop();
+  });
+
   it('a rejection counts as a failure', async () => {
     const load = vi.fn().mockRejectedValueOnce(new Error('down')).mockResolvedValue(true);
     const loader = startStatsLoader(load);

@@ -50,10 +50,14 @@ export function startStatsLoader(load: () => Promise<boolean>, { pollMs = POLL_M
     }
     if (stopped) return;
     schedule();
-    if (poked) poke();
+    if (poked) {
+      poked = false;
+      poke();
+    }
   };
   function poke() {
-    if (stopped) return;
+    // After an error the regular timer decides (`backoff`): an event never brings the next ask forward
+    if (stopped || (failures > 0 && !inFlight)) return;
     poked = true;
     if (inFlight || pokeTimer !== undefined) return;
     const wait = Math.max(0, lastStart + minGapMs - Date.now());
