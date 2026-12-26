@@ -2,6 +2,8 @@
 import { afterEach, describe, expect, it } from 'vitest';
 import { cleanup, screen } from '@testing-library/react';
 import { defineExtension, useConsole, useExtensionConfig } from './defineExtension';
+import Modal from '../components/Modal';
+import { scopeOverlays } from '../components/overlay';
 import { fakeConsole, json, mountExtension } from '../testing';
 import type { ConsoleExtensionConfig, ConsoleExtensionContext } from './types';
 
@@ -77,5 +79,17 @@ describe('defineExtension: a marketplace plugin’s settings', () => {
         const unmount = await mountExtension(defineExtension(Settings), older as ConsoleExtensionContext);
         expect(screen.getByText('built-in')).toBeTruthy();
         unmount();
+    });
+});
+
+describe('defineExtension: the style scope of its overlays', () => {
+    it('renders a modal into a body-level element with the scope class and the id the extension is mounted under', async () => {
+        const { context } = fakeConsole('flows', { server });
+        const unmount = await mountExtension(defineExtension(() => <Modal open onClose={() => {}} title="Ask">x</Modal>), context);
+        const scope = screen.getByRole('dialog').closest('.qcli-extension');
+        expect(scope?.getAttribute('data-qcli-ext')).toBe('flows');
+        expect(scope?.parentElement).toBe(document.body);
+        unmount();
+        scopeOverlays(null);
     });
 });
