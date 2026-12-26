@@ -7,7 +7,6 @@ import tailwind from 'tailwindcss';
 import { moduleExtensionIds, moduleTailwind } from './tailwind.module.js';
 
 const CONFIGS = import.meta.glob<{ default: { important: string } }>('./*/tailwind.config.js', { eager: true });
-const PACKAGES = import.meta.glob<{ name: string }>('./*/package.json', { eager: true, import: 'default' });
 
 /** A module's stylesheet, built from its real Tailwind config, for a page of `html`. */
 async function moduleCss(name: string, html: string): Promise<postcss.Root> {
@@ -40,14 +39,32 @@ describe('module ids', () => {
     expect(() => moduleExtensionIds({ name: 'my-module' })).toThrow(/extensionIds/);
   });
 
-  it.each(Object.keys(CONFIGS))('%s: the stylesheet is scoped to the id the servers register the module under', path => {
-    const dir = path.split('/')[1];
-    const id = PACKAGES[`./${dir}/package.json`].name.replace('@qodalis/console-module-', '');
-    const important = CONFIGS[path].default.important;
-    expect(important).toContain(`[data-qcli-ext="${id}"]`);
+  // Written out, not computed from the package name: these are the ids the Node server registers the official modules
+  // under (plugins/*/console-page.ts), and the Console mounts them under (`/x/<id>`)
+  const REGISTERED: Record<string, string[]> = {
+    audit: ['audit'],
+    content: ['content'],
+    'data-explorer': ['data-explorer'],
+    databases: ['databases'],
+    docker: ['docker'],
+    filesystem: ['filesystem'],
+    flows: ['flows'],
+    jobs: ['jobs'],
+    messaging: ['messaging'],
+    reports: ['reports'],
+    tokens: ['tokens'],
+    users: ['users', 'account'], // one build, registered twice (the account menu)
+    weather: ['weather'],
+  };
+
+  it('every module in modules/ is listed with the ids it is registered under', () => {
+    expect(Object.keys(CONFIGS).map(path => path.split('/')[1]).sort()).toEqual(Object.keys(REGISTERED).sort());
+  });
+
+  it.each(Object.keys(REGISTERED))('%s: the stylesheet is scoped to exactly the ids the servers register the module under', dir => {
+    const important = CONFIGS[`./${dir}/tailwind.config.js`].default.important;
+    expect([...important.matchAll(/data-qcli-ext="([^"]+)"/g)].map(m => m[1])).toEqual(REGISTERED[dir]);
     expect(important).toContain(':not([data-qcli-ext], [data-qcli-overlays])');
-    // the users module is also registered as `account` (the account menu)
-    expect(important.includes('[data-qcli-ext="account"]')).toBe(dir === 'users');
   });
 
   it('moduleTailwind reads the package.json beside the config', () => {
