@@ -146,7 +146,7 @@ export default function BoardTab() {
           onDragCancel={finish}
           accessibility={{ announcements, screenReaderInstructions: { draggable: t('tasks.board.dnd.instructions') } }}
         >
-          <div className="tasks-board -mx-4 flex gap-3 overflow-x-auto px-4 pb-3 sm:mx-0 sm:px-0" role="list" aria-label={t('tasks.board.label')}>
+          <div className="tasks-board relative -mx-4 flex gap-3 overflow-x-auto px-4 pb-3 sm:mx-0 sm:px-0" role="list" aria-label={t('tasks.board.label')}>
             {columns.map(column => (
               <Column
                 key={column.id}

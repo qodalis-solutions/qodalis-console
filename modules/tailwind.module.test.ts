@@ -52,6 +52,7 @@ describe('module ids', () => {
     jobs: ['jobs'],
     messaging: ['messaging'],
     reports: ['reports'],
+    tasks: ['tasks'],
     tokens: ['tokens'],
     users: ['users', 'account'], // one build, registered twice (the account menu)
     weather: ['weather'],

@@ -110,6 +110,24 @@ describe('board', () => {
     expect(cardIn('To do', 'DEMO-2')).toBeNull();
   });
 
+  it('does not replace cards while one is lifted: events wait until it is dropped or cancelled', async () => {
+    const s = await renderPage();
+    const card = await within(await screen.findByRole('list', { name: 'To do' })).findByRole('group', { name: /^DEMO-2 / });
+    const rereads = () => s.calls.filter(c => c.method === 'GET' && c.path.includes('/tasks?') && c.path.includes('q=DEMO-3')).length;
+    card.focus();
+    fireEvent.keyDown(card, { code: 'Space', key: ' ' });
+    await act(async () => { await new Promise(r => setTimeout(r, 50)); });
+    const t3 = s.state.tasks.find(t => t.ref === 'DEMO-3')!;
+    Object.assign(t3, { title: 'Renamed while dragging', version: 2 });
+    fake.emit({ type: 'task:updated', projectKey: 'DEMO', ref: 'DEMO-3', taskId: t3.id, version: 2 });
+    await act(async () => { await new Promise(r => setTimeout(r, 700)); });
+    expect(rereads()).toBe(0);
+    expect(screen.queryByText('Renamed while dragging')).toBeNull();
+    fireEvent.keyDown(document.activeElement ?? card, { code: 'Escape', key: 'Escape' });
+    await waitFor(() => expect(screen.getByText('Renamed while dragging')).toBeTruthy(), { timeout: 3000 });
+    expect(rereads()).toBe(1);
+  });
+
   it('adds a task at the top of a column from the quick add', async () => {
     const s = await renderPage();
     fireEvent.click(await screen.findByRole('button', { name: 'Add a task to To do' }));
