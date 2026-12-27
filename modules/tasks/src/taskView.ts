@@ -117,3 +117,14 @@ export function mentionAt(text: string, caret: number): { query: string; start: 
 
 /** The options to print a due or start time: a day without a time is shown as that UTC day (never shifted by the viewer's zone). */
 export const dayFormat = (iso: string): Intl.DateTimeFormatOptions => (isDateOnly(iso) ? { dateStyle: 'medium', timeZone: 'UTC' } : { dateStyle: 'medium', timeStyle: 'short' });
+
+const relativeFormats = new Map<string, Intl.RelativeTimeFormat>();
+/** The "yesterday / tomorrow / in 3 days" formatter of a locale, built once (one per card would freeze a long board). */
+export function relativeDayFormat(locale: string): Intl.RelativeTimeFormat {
+  let format = relativeFormats.get(locale);
+  if (!format) {
+    format = new Intl.RelativeTimeFormat(locale, { numeric: 'auto' });
+    relativeFormats.set(locale, format);
+  }
+  return format;
+}

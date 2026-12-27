@@ -1,4 +1,4 @@
-import { forwardRef, type KeyboardEvent } from 'react';
+import { forwardRef, memo, useMemo, type KeyboardEvent } from 'react';
 import { useSortable } from '@dnd-kit/sortable';
 import { DropdownMenu, type DropdownMenuItem } from '@qodalis/console-kit';
 import { useI18n } from './i18n';
@@ -39,14 +39,19 @@ export const CardFace = forwardRef<HTMLDivElement, { task: Task; menu?: Dropdown
 });
 
 /** A card that can be dragged (pointer, touch, or the keyboard: focus it, Space to lift, arrows to move, Space to drop). */
-export default function TaskCard({ task, draggable, menu, onOpen }: { task: Task; draggable: boolean; menu: DropdownMenuItem[]; onOpen: () => void }) {
+function TaskCard({ task, draggable, canMove, onOpen, onMove }: { task: Task; draggable: boolean; canMove: boolean; onOpen: (ref: string) => void; onMove: (task: Task) => void }) {
   const { t } = useI18n();
+  const menu = useMemo<DropdownMenuItem[]>(() => [
+    { key: 'open', label: t('tasks.card.open'), onSelect: () => onOpen(task.ref) },
+    ...(canMove ? [{ key: 'move', label: t('tasks.card.move'), onSelect: () => onMove(task) }] : []),
+  ], [t, task, canMove, onOpen, onMove]);
+  const open = () => onOpen(task.ref);
   const { attributes, listeners, setNodeRef, setActivatorNodeRef, transform, transition, isDragging } = useSortable({ id: task.id, disabled: !draggable });
   const keyDown = (e: KeyboardEvent<HTMLDivElement>) => {
     (listeners?.onKeyDown as ((e: KeyboardEvent<HTMLDivElement>) => void) | undefined)?.(e);
     if (e.key === 'Enter' && e.target === e.currentTarget && !isDragging) {
       e.preventDefault();
-      onOpen();
+      open();
     }
   };
   return (
@@ -65,8 +70,10 @@ export default function TaskCard({ task, draggable, menu, onOpen }: { task: Task
         onKeyDown={keyDown}
         className="rounded-lg focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/60"
       >
-        <CardFace task={task} menu={menu} onOpen={onOpen} />
+        <CardFace task={task} menu={menu} onOpen={open} />
       </div>
     </li>
   );
 }
+
+export default memo(TaskCard);

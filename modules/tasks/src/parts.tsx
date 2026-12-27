@@ -1,6 +1,6 @@
 import { Badge, tagStyle } from '@qodalis/console-kit';
 import { useI18n } from './i18n';
-import { dayFormat, dueDays, dueState, initials, isDateOnly, PRIORITY_VARIANT } from './taskView';
+import { dayFormat, dueDays, relativeDayFormat, dueState, initials, isDateOnly, PRIORITY_VARIANT } from './taskView';
 import type { Label, Person, Priority, StatusRef, Task } from './types';
 
 /** The colored dot of a status (its own color from the server, a quiet one without). */
@@ -61,7 +61,7 @@ export function DueText({ task, className = '' }: { task: Pick<Task, 'dueAt' | '
   if (!task.dueAt || !state) return null;
   const tone = state === 'overdue' ? 'text-error' : state === 'soon' || state === 'today' ? 'text-warning' : 'text-muted';
   // A day without a time reads "today", "tomorrow", "3 days ago"; a time of day reads "in 2 hours"
-  const words = isDateOnly(task.dueAt) ? new Intl.RelativeTimeFormat(locale, { numeric: 'auto' }).format(dueDays(task.dueAt), 'day') : formatRelative(task.dueAt);
+  const words = isDateOnly(task.dueAt) ? relativeDayFormat(locale).format(dueDays(task.dueAt), 'day') : formatRelative(task.dueAt);
   return (
     <time dateTime={task.dueAt} title={formatDate(task.dueAt, dayFormat(task.dueAt))} className={`inline-flex items-center gap-1 text-[11px] ${tone} ${className}`}>
       <span aria-hidden>⏱</span>

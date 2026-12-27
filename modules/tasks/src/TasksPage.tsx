@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useMemo, useState } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { ErrorBoundary, NoAccessState, PageHeader, useApi, useConsole, useQueryParams, useServerEvents } from '@qodalis/console-kit';
 import { getMyWork, listProjects } from './api';
 import BoardTab from './BoardTab';
@@ -54,7 +54,11 @@ function TasksRouter() {
   useEffect(() => { if (can.use) loadAttention(); }, [can.use, loadAttention, version]);
   useServerEvents('task:*', loadAttention, 1500);
 
+  // Read through refs so that setQuery (and the openTask built on it) keeps one identity: the board's cards are memoized on it
+  const live = useRef({ params, pathname, navigate });
+  live.current = { params, pathname, navigate };
   const setQuery = useCallback((patch: Record<string, string | undefined>, push = false) => {
+    const { params, pathname, navigate } = live.current;
     const next = new URLSearchParams(params);
     for (const [key, value] of Object.entries(patch)) {
       if (value) next.set(key, value);
@@ -62,20 +66,24 @@ function TasksRouter() {
     }
     const text = next.toString();
     navigate(text ? `${pathname}?${text}` : pathname, { replace: !push });
-  }, [params, pathname, navigate]);
+  }, []);
 
+  const go = useCallback((to: string) => live.current.navigate(to), []);
+  const openTask = useCallback((ref: string) => setQuery({ task: ref }, true), [setQuery]);
+  const closeTask = useCallback(() => setQuery({ task: undefined }), [setQuery]);
+  const changed = useCallback(() => setVersion(v => v + 1), []);
   const value = useMemo<TasksContextValue>(() => ({
     can,
     projects,
     reloadProjects,
     params,
     setQuery,
-    go: to => navigate(to),
-    openTask: ref => setQuery({ task: ref }, true),
-    closeTask: () => setQuery({ task: undefined }),
-    changed: () => setVersion(v => v + 1),
+    go,
+    openTask,
+    closeTask,
+    changed,
     version,
-  }), [can, projects, reloadProjects, params, setQuery, navigate, version]);
+  }), [can, projects, reloadProjects, params, setQuery, go, openTask, closeTask, changed, version]);
 
   if (!can.use) return <NoAccessState permission="tasks:use" />;
 

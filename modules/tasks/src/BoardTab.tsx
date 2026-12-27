@@ -4,7 +4,7 @@ import {
   type Announcements, type DragEndEvent, type DragOverEvent, type DragStartEvent,
 } from '@dnd-kit/core';
 import { SortableContext, sortableKeyboardCoordinates, verticalListSortingStrategy } from '@dnd-kit/sortable';
-import { EmptyState, ErrorState, FormField, SkeletonList, SubmitButton, maxLength, required, useApi, useConsole, useForm, type DropdownMenuItem } from '@qodalis/console-kit';
+import { EmptyState, ErrorState, FormField, SkeletonList, SubmitButton, maxLength, required, useApi, useConsole, useForm } from '@qodalis/console-kit';
 import { createTask, errorMessage, moveTask as moveTaskApi } from './api';
 import { findTask, moveTask as moveInColumns, sameLayout, type ColumnState } from './boardModel';
 import { useTasks } from './context';
@@ -109,10 +109,6 @@ export default function BoardTab() {
     if (at) void board.move(id, final[at.column].id, at.index);
   };
 
-  const menuFor = (task: Task): DropdownMenuItem[] => [
-    { key: 'open', label: t('tasks.card.open'), onSelect: () => openTask(task.ref) },
-    ...(abilities.write ? [{ key: 'move', label: t('tasks.card.move'), onSelect: () => setMoving(task) }] : []),
-  ];
 
   if (projects === null) return <SkeletonList items={4} label={t('tasks.loading')} />;
   if (projects.length === 0) {
@@ -157,7 +153,7 @@ export default function BoardTab() {
                 column={column}
                 projectKey={board.state!.project.key}
                 canWrite={abilities.write}
-                menuFor={menuFor}
+                onMove={setMoving}
                 onOpen={openTask}
                 onLoadMore={() => void board.loadMore(column.id)}
                 onCreated={() => board.refresh()}
@@ -179,11 +175,11 @@ export default function BoardTab() {
   );
 }
 
-function Column({ column, projectKey, canWrite, menuFor, onOpen, onLoadMore, onCreated }: {
+function Column({ column, projectKey, canWrite, onMove, onOpen, onLoadMore, onCreated }: {
   column: ColumnState;
   projectKey: string;
   canWrite: boolean;
-  menuFor: (task: Task) => DropdownMenuItem[];
+  onMove: (task: Task) => void;
   onOpen: (ref: string) => void;
   onLoadMore: () => void;
   onCreated: () => void;
@@ -214,7 +210,7 @@ function Column({ column, projectKey, canWrite, menuFor, onOpen, onLoadMore, onC
       {adding && <QuickAdd column={column} projectKey={projectKey} onDone={() => { setAdding(false); onCreated(); }} onCancel={() => setAdding(false)} />}
       <SortableContext items={column.items.map(i => i.id)} strategy={verticalListSortingStrategy}>
         <ul ref={setNodeRef} aria-label={column.name} className={`flex min-h-[4rem] flex-1 flex-col gap-2 px-2 pb-2 pt-1 ${isOver ? 'rounded-lg bg-control/60' : ''}`}>
-          {column.items.map(task => <TaskCard key={task.id} task={task} draggable={canWrite} menu={menuFor(task)} onOpen={() => onOpen(task.ref)} />)}
+          {column.items.map(task => <TaskCard key={task.id} task={task} draggable={canWrite} canMove={canWrite} onOpen={onOpen} onMove={onMove} />)}
           {column.items.length === 0 && (
             <li className="rounded-lg border border-dashed border-border px-3 py-5 text-center text-xs text-subtle">
               {canWrite ? t('tasks.board.emptyColumnWrite') : t('tasks.board.emptyColumn')}
