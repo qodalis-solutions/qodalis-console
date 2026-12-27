@@ -31,29 +31,32 @@ export const projectAbilities = (project: Pick<Project, 'role' | 'archived'> | u
 
 export type DueState = 'overdue' | 'today' | 'soon' | 'later' | 'done';
 
-/** Whether a due time is a day without a time (the API keeps `2026-12-30` as UTC midnight). */
+/** How a due day is printed: the day as written (UTC midnight names the day), never shifted by the viewer's zone. */
+export const DUE_FORMAT: Intl.DateTimeFormatOptions = { dateStyle: 'medium', timeZone: 'UTC' };
+
+/** Whether a due time is a day without a time (the API answers a due date as `YYYY-MM-DDT00:00:00.000Z`). */
 export const isDateOnly = (iso: string): boolean => /T00:00:00(\.000)?Z$/.test(iso);
 
-/** Whole days from today to a date-only due day (negative: past), counting the day in the viewer's calendar. */
+/** Whole days from the viewer's calendar day to the due day (negative: past). The due day is its date part as written. */
 export function dueDays(iso: string, now = new Date()): number {
   const due = Date.UTC(Number(iso.slice(0, 4)), Number(iso.slice(5, 7)) - 1, Number(iso.slice(8, 10)));
   const today = Date.UTC(now.getFullYear(), now.getMonth(), now.getDate());
   return Math.round((due - today) / 86_400_000);
 }
 
-/** Whether a due date is past (and the task still open), today, within two days, or further off. A day without a time is overdue only after that day. */
-export function dueState(task: Pick<Task, 'dueAt' | 'completedAt'>, now = Date.now()): DueState | null {
-  if (!task.dueAt) return null;
-  if (task.completedAt) return 'done';
-  const due = new Date(task.dueAt).getTime();
-  if (Number.isNaN(due)) return null;
-  if (isDateOnly(task.dueAt)) {
-    const days = dueDays(task.dueAt, new Date(now));
-    return days < 0 ? 'overdue' : days === 0 ? 'today' : days <= 2 ? 'soon' : 'later';
-  }
-  if (due < now) return 'overdue';
-  return due - now < 2 * 86_400_000 ? 'soon' : 'later';
+/** The status fields a due state needs: a task in a status of the category `done` is never overdue. */
+type DueTask = Pick<Task, 'dueAt' | 'completedAt'> & { status?: { category: string } };
+
+/** Whether a due day is past (and the task still open), today, within two days, or further off. Due today is not overdue. */
+export function dueState(task: DueTask, now = Date.now()): DueState | null {
+  if (!task.dueAt || !/^\d{4}-\d{2}-\d{2}/.test(task.dueAt)) return null;
+  if (task.completedAt || task.status?.category === 'done') return 'done';
+  const days = dueDays(task.dueAt, new Date(now));
+  return days < 0 ? 'overdue' : days === 0 ? 'today' : days <= 2 ? 'soon' : 'later';
 }
+
+/** The due day in relative words of the locale, counted in whole days from the viewer's today: "today", "tomorrow", "in 3 days", "3 days ago". */
+export const dueWords = (iso: string, locale: string, now = new Date()): string => relativeDayFormat(locale).format(dueDays(iso, now), 'day');
 
 /** The value of a `<input type="date">` for an ISO time (its UTC day, as the server stores a day without a time). */
 export const dateInputValue = (iso: string | null | undefined): string => (iso ? iso.slice(0, 10) : '');

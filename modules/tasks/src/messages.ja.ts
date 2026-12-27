@@ -34,6 +34,7 @@ const ja = {
   'due.today': '今日が期限',
   'due.week': '今週が期限',
   'due.none': '期限なし',
+  'due.on': '期限: {date}',
 
   'field.title': 'タイトル',
   'field.description': '説明',

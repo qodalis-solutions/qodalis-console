@@ -223,6 +223,34 @@ describe('drawer', () => {
     await waitFor(() => expect(fake.state.path).not.toContain('task='));
   });
 
+  it('marks the task\'s mentions read once when it opens, not on every refetch, then refreshes the My work count', async () => {
+    const s = await renderPage('/board?project=DEMO&task=DEMO-1');
+    await screen.findByRole('dialog', { name: /DEMO-1/ });
+    const reads = () => s.calls.filter(c => c.method === 'POST' && c.path.endsWith('/my-work/mentions/read'));
+    await waitFor(() => expect(reads().length).toBe(1));
+    expect(reads()[0].body).toEqual({ refs: ['DEMO-1'] });
+    const counts = () => s.calls.filter(c => c.path.endsWith('/my-work/count')).length;
+    const before = counts();
+    // A refetch of the open task (an event from the server) does not mark again
+    await act(async () => { fake.emit({ type: 'task:updated', ref: 'DEMO-1' }); await new Promise(r => setTimeout(r, 900)); });
+    expect(reads().length).toBe(1);
+    expect(before).toBeGreaterThan(1);
+  });
+
+  it('shows the due day in whole-day words with the date as its title, never minutes', async () => {
+    vi.useFakeTimers({ toFake: ['Date'], now: new Date(2026, 11, 30, 0, 42) });
+    try {
+      await renderPage('/board?project=DEMO&task=DEMO-1');
+      const drawer = await screen.findByRole('dialog', { name: /DEMO-1/ });
+      const due = await waitFor(() => { const el = drawer.querySelector('time'); if (!el) throw new Error('no time'); return el; });
+      expect(due.textContent).toContain('tomorrow');
+      expect(due.textContent).not.toMatch(/minute|hour/);
+      expect(due.getAttribute('title')).toBe('Due Dec 31, 2026');
+    } finally {
+      vi.useRealTimers();
+    }
+  });
+
   it('opens a card at ?task= when its title is clicked', async () => {
     await renderPage();
     fireEvent.click(await screen.findByRole('button', { name: 'Fix the redirect' }));

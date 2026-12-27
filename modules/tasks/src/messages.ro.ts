@@ -34,6 +34,7 @@ const ro = {
   'due.today': 'Scadente azi',
   'due.week': 'Scadente săptămâna aceasta',
   'due.none': 'Fără termen',
+  'due.on': 'Termen: {date}',
 
   'field.title': 'Titlu',
   'field.description': 'Descriere',

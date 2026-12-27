@@ -34,6 +34,7 @@ const ko = {
   'due.today': '오늘 마감',
   'due.week': '이번 주 마감',
   'due.none': '마감일 없음',
+  'due.on': '마감일: {date}',
 
   'field.title': '제목',
   'field.description': '설명',

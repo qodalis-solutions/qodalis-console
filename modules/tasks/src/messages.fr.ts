@@ -34,6 +34,7 @@ const fr = {
   'due.today': 'Échéance aujourd’hui',
   'due.week': 'Échéance cette semaine',
   'due.none': 'Sans échéance',
+  'due.on': 'Échéance le {date}',
 
   'field.title': 'Titre',
   'field.description': 'Description',

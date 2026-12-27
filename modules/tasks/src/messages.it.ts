@@ -34,6 +34,7 @@ const it = {
   'due.today': 'Scade oggi',
   'due.week': 'Scade questa settimana',
   'due.none': 'Senza scadenza',
+  'due.on': 'Scade il {date}',
 
   'field.title': 'Titolo',
   'field.description': 'Descrizione',

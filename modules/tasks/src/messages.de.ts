@@ -34,6 +34,7 @@ const de = {
   'due.today': 'Heute fällig',
   'due.week': 'Diese Woche fällig',
   'due.none': 'Ohne Fälligkeitsdatum',
+  'due.on': 'Fällig am {date}',
 
   'field.title': 'Titel',
   'field.description': 'Beschreibung',

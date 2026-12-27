@@ -1,6 +1,6 @@
 import { Badge, tagStyle } from '@qodalis/console-kit';
 import { useI18n } from './i18n';
-import { dayFormat, dueDays, relativeDayFormat, dueState, initials, isDateOnly, PRIORITY_VARIANT } from './taskView';
+import { DUE_FORMAT, dueState, dueWords, initials, PRIORITY_VARIANT } from './taskView';
 import type { Label, Person, Priority, StatusRef, Task } from './types';
 
 /** The colored dot of a status (its own color from the server, a quiet one without). */
@@ -54,16 +54,15 @@ export function LabelChip({ label }: { label: Pick<Label, 'name'> }) {
   return <span style={tagStyle(label.name)} className="inline-flex max-w-[9rem] items-center truncate rounded-full border px-2 py-0.5 text-[11px] leading-4">{label.name}</span>;
 }
 
-/** The due date in relative words ("tomorrow", "3 days ago"), in the warning colors when it is near or past. */
-export function DueText({ task, className = '' }: { task: Pick<Task, 'dueAt' | 'completedAt'>; className?: string }) {
-  const { t, formatRelative, formatDate, locale } = useI18n();
+/** The due day in whole-day words ("today", "tomorrow", "3 days ago"), in the warning colors when it is near or past; the title is the date. */
+export function DueText({ task, className = '' }: { task: Pick<Task, 'dueAt' | 'completedAt'> & { status?: { category: string } }; className?: string }) {
+  const { t, formatDate, locale } = useI18n();
   const state = dueState(task);
   if (!task.dueAt || !state) return null;
   const tone = state === 'overdue' ? 'text-error' : state === 'soon' || state === 'today' ? 'text-warning' : 'text-muted';
-  // A day without a time reads "today", "tomorrow", "3 days ago"; a time of day reads "in 2 hours"
-  const words = isDateOnly(task.dueAt) ? relativeDayFormat(locale).format(dueDays(task.dueAt), 'day') : formatRelative(task.dueAt);
+  const words = dueWords(task.dueAt, locale);
   return (
-    <time dateTime={task.dueAt} title={formatDate(task.dueAt, dayFormat(task.dueAt))} className={`inline-flex items-center gap-1 text-[11px] ${tone} ${className}`}>
+    <time dateTime={task.dueAt} title={t('tasks.due.on', { date: formatDate(task.dueAt, DUE_FORMAT) })} className={`inline-flex items-center gap-1 text-[11px] ${tone} ${className}`}>
       <span aria-hidden>⏱</span>
       <span className="sr-only">{t('tasks.field.due')}: </span>
       {words}

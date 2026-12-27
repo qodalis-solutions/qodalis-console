@@ -34,6 +34,7 @@ const pt = {
   'due.today': 'Vencem hoje',
   'due.week': 'Vencem esta semana',
   'due.none': 'Sem prazo',
+  'due.on': 'Vence em {date}',
 
   'field.title': 'Título',
   'field.description': 'Descrição',

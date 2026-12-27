@@ -1,9 +1,10 @@
-import { describe, expect, it } from 'vitest';
+import { afterEach, describe, expect, it, vi } from 'vitest';
+import { dateFormat } from '@qodalis/console-kit';
 import { bulkSetOf, EMPTY_BULK, filtersFrom, nextSort, sortFrom } from './listModel';
 import { describeActivity } from './activityText';
 import { createTranslations } from '@qodalis/console-kit';
 import { messages } from './messages';
-import { dueDays, dueState, internalRefOf, mentionAt, mentionNames, projectAbilities, roleAbilities, suggestKey, taskRefFrom, abilities } from './taskView';
+import { DUE_FORMAT, dueDays, dueState, dueWords, internalRefOf, mentionAt, mentionNames, projectAbilities, roleAbilities, suggestKey, taskRefFrom, abilities } from './taskView';
 import { internalRef, kindsOf } from './myWorkModel';
 
 describe('due dates', () => {
@@ -16,6 +17,47 @@ describe('due dates', () => {
     expect(dueState({ dueAt: '2027-01-20T00:00:00.000Z', completedAt: null }, now)).toBe('later');
     expect(dueState({ dueAt: '2026-12-26T00:00:00.000Z', completedAt: '2026-12-26T09:00:00Z' }, now)).toBe('done');
     expect(dueState({ dueAt: null, completedAt: null }, now)).toBeNull();
+  });
+});
+
+describe('a due date is a calendar day, in any time zone', () => {
+  afterEach(() => vi.unstubAllEnvs());
+  const open = { completedAt: null };
+  const doneStatus = { category: 'done' as const };
+
+  for (const zone of ['America/Los_Angeles', 'Pacific/Kiritimati', 'UTC']) {
+    it(`never shifts the day and counts whole days in ${zone}`, () => {
+      vi.stubEnv('TZ', zone);
+      // Late evening and early morning of the viewer's own day: the due day does not move with either
+      for (const now of [new Date(2026, 11, 27, 0, 5), new Date(2026, 11, 27, 23, 55)]) {
+        expect(dueDays('2026-12-27T00:00:00.000Z', now)).toBe(0);
+        expect(dueDays('2026-12-28T00:00:00.000Z', now)).toBe(1);
+        expect(dueDays('2026-12-26T00:00:00.000Z', now)).toBe(-1);
+        expect(dueState({ ...open, dueAt: '2026-12-27T00:00:00.000Z' }, now.getTime())).toBe('today');
+        expect(dueState({ ...open, dueAt: '2026-12-26T00:00:00.000Z' }, now.getTime())).toBe('overdue');
+      }
+      // The date shown is the day written, whatever the zone
+      expect(dateFormat('en', DUE_FORMAT).format(new Date('2026-12-30T00:00:00.000Z'))).toBe('Dec 30, 2026');
+      expect(dateFormat('de', DUE_FORMAT).format(new Date('2026-01-01T00:00:00.000Z'))).toContain('2026');
+    });
+  }
+
+  it('says whole days only: today, tomorrow, yesterday, in 3 days, 3 days ago', () => {
+    const now = new Date(2026, 11, 27, 9, 0);
+    const words = (day: string) => dueWords(`${day}T00:00:00.000Z`, 'en', now);
+    expect(words('2026-12-27')).toBe('today');
+    expect(words('2026-12-28')).toBe('tomorrow');
+    expect(words('2026-12-26')).toBe('yesterday');
+    expect(words('2026-12-30')).toBe('in 3 days');
+    expect(words('2026-12-24')).toBe('3 days ago');
+    expect(words('2026-12-27')).not.toMatch(/minute|hour/);
+  });
+
+  it('is overdue when the day is before today and the status is not done', () => {
+    const now = new Date(2026, 11, 27, 12, 0).getTime();
+    expect(dueState({ ...open, dueAt: '2026-12-26T00:00:00.000Z', status: { category: 'active' } }, now)).toBe('overdue');
+    expect(dueState({ ...open, dueAt: '2026-12-26T00:00:00.000Z', status: doneStatus }, now)).toBe('done');
+    expect(dueState({ ...open, dueAt: '2026-12-27T00:00:00.000Z', status: { category: 'todo' } }, now)).toBe('today');
   });
 });
 

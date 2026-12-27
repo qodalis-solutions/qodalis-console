@@ -34,6 +34,7 @@ const zh = {
   'due.today': '今天到期',
   'due.week': '本周到期',
   'due.none': '无截止日期',
+  'due.on': '截止日期：{date}',
 
   'field.title': '标题',
   'field.description': '描述',

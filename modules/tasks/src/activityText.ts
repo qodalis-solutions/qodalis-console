@@ -1,5 +1,5 @@
 import type { MessageKey, Translate } from './i18n';
-import { dayFormat } from './taskView';
+import { DUE_FORMAT, dayFormat } from './taskView';
 import type { Activity, Priority } from './types';
 
 type Format = (value: string | number | Date, options?: Intl.DateTimeFormatOptions) => string;
@@ -21,6 +21,7 @@ function side(field: string, value: unknown, t: Translate, formatDate: Format): 
     case 'priority':
       return t(`tasks.priority.${value as Priority}` as const);
     case 'dueAt':
+      return formatDate(String(value), DUE_FORMAT);
     case 'startAt':
       return formatDate(String(value), dayFormat(String(value)));
     default:

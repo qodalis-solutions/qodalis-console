@@ -34,6 +34,7 @@ const ru = {
   'due.today': 'Срок сегодня',
   'due.week': 'Срок на этой неделе',
   'due.none': 'Без срока',
+  'due.on': 'Срок: {date}',
 
   'field.title': 'Название',
   'field.description': 'Описание',

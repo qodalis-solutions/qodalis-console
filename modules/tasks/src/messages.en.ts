@@ -36,6 +36,7 @@ const en = {
   'due.today': 'Due today',
   'due.week': 'Due this week',
   'due.none': 'No due date',
+  'due.on': 'Due {date}',
 
   // Fields
   'field.title': 'Title',

@@ -34,6 +34,7 @@ const es = {
   'due.today': 'Vencen hoy',
   'due.week': 'Vencen esta semana',
   'due.none': 'Sin fecha límite',
+  'due.on': 'Vence el {date}',
 
   'field.title': 'Título',
   'field.description': 'Descripción',
