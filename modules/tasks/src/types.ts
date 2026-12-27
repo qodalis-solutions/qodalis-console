@@ -3,7 +3,7 @@
 export type Role = 'viewer' | 'member' | 'admin';
 export type Category = 'todo' | 'active' | 'done';
 export type Priority = 'none' | 'low' | 'medium' | 'high' | 'urgent';
-export type MemberKind = 'user' | 'group';
+export type MemberKind = 'user' | 'group' | 'flow';
 
 export const ROLES: readonly Role[] = ['viewer', 'member', 'admin'];
 export const CATEGORIES: readonly Category[] = ['todo', 'active', 'done'];

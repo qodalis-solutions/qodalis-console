@@ -314,6 +314,15 @@ const en = {
   'labels.empty': 'No labels yet',
   'labels.emptyHint': 'Labels group tasks across statuses, such as bug or design.',
   'labels.loadFailed': 'Could not load the labels',
+  'flow.icon': 'Flow',
+  'flow.name': 'Flow: {name}',
+  'flow.deleted': 'Flow (deleted)',
+  'members.flow': 'Flow',
+  'members.pickFlow': 'Pick a flow',
+  'members.removeFlowTitle': 'Remove {name} from the project?',
+  'members.removeFlowMessage': 'The flow loses its access to this project: its steps that work here fail until it is added again.',
+  'mywork.state.open': 'Waiting',
+  'mywork.state.claimed': 'Claimed',
 };
 
 export default en;

@@ -303,6 +303,15 @@ const de = {
   'labels.empty': 'Noch keine Labels',
   'labels.emptyHint': 'Labels gruppieren Aufgaben über Status hinweg, etwa Bug oder Design.',
   'labels.loadFailed': 'Die Labels konnten nicht geladen werden',
+  'flow.icon': 'Flow',
+  'flow.name': 'Flow: {name}',
+  'flow.deleted': 'Flow (gelöscht)',
+  'members.flow': 'Flow',
+  'members.pickFlow': 'Flow auswählen',
+  'members.removeFlowTitle': '{name} aus dem Projekt entfernen?',
+  'members.removeFlowMessage': 'Der Flow verliert den Zugriff auf dieses Projekt: Seine Schritte, die hier arbeiten, schlagen fehl, bis er wieder hinzugefügt wird.',
+  'mywork.state.open': 'Wartet',
+  'mywork.state.claimed': 'Übernommen',
 };
 
 export default de;

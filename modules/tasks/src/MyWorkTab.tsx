@@ -2,8 +2,8 @@ import { useState } from 'react';
 import { EmptyState, ErrorState, SkeletonList, useApi, useAsync, useConsole, useServerEvents } from '@qodalis/console-kit';
 import { errorStatus, getMyWork, markMentionsRead } from './api';
 import { useTasks } from './context';
-import { useI18n, type MessageKey } from './i18n';
-import { kindsOf, unavailableNames, internalRef, type Section } from './myWorkModel';
+import { useI18n, type MessageKey, type Translate } from './i18n';
+import { FLOW_TASK_EVENTS, kindsOf, unavailableNames, internalRef, type Section } from './myWorkModel';
 import { DueText, PriorityBadge } from './parts';
 import { consoleHref } from './taskView';
 import { BUTTON } from './ui';
@@ -31,6 +31,8 @@ export default function MyWorkTab() {
     return { sections, unavailable: unavailableNames(head.unavailable) };
   }, [api, pages, version]);
   useServerEvents('task:*', () => void answer.refresh(), 800);
+  // The flows plugin's approvals: a flow task opens, is claimed or closes
+  useServerEvents(FLOW_TASK_EVENTS, () => void answer.refresh(), 800);
   const sections = answer.data?.sections ?? null;
   const unavailable = answer.data?.unavailable ?? [];
   const error = answer.error;
@@ -95,7 +97,14 @@ export default function MyWorkTab() {
   );
 }
 
+/** An approval's state in words (`open` waits, `claimed` is taken); the state of any other kind is a status name and stays as it is. */
+function stateText(item: MyWorkItem, t: Translate): string {
+  if (item.kind !== 'approval' || !item.state) return item.state ?? '';
+  return item.state === 'open' ? t('tasks.mywork.state.open') : item.state === 'claimed' ? t('tasks.mywork.state.claimed') : item.state;
+}
+
 function MyWorkRow({ item, onOpen }: { item: MyWorkItem; onOpen: (ref: string) => void }) {
+  const { t } = useI18n();
   const ref = internalRef(item.url);
   const body = (
     <>
@@ -104,7 +113,7 @@ function MyWorkRow({ item, onOpen }: { item: MyWorkItem; onOpen: (ref: string) =
         <span className="block truncate text-xs text-muted">{item.subtitle}</span>
       </span>
       <span className="flex shrink-0 flex-wrap items-center gap-2 sm:justify-end">
-        {item.state && <span className="rounded-full bg-control px-2 py-0.5 text-[11px] text-muted">{item.state}</span>}
+        {item.state && <span className="rounded-full bg-control px-2 py-0.5 text-[11px] text-muted">{stateText(item, t)}</span>}
         {item.priority && <PriorityBadge priority={item.priority} />}
         <DueText task={{ dueAt: item.dueAt, completedAt: null }} />
       </span>

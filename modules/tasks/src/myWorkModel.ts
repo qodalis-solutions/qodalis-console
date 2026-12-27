@@ -8,6 +8,9 @@ export interface Section {
   page: number;
 }
 
+/** The events of the flows plugin that open, claim or close a flow task (an Approval in My work). */
+export const FLOW_TASK_EVENTS = 'flow:task-*';
+
 const KIND_ORDER = ['approval', 'assigned', 'mentioned', 'due', 'watching'];
 
 export const kindsOf = (totals: Record<string, number>): string[] =>

@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useMemo, useRef, useState, useInsertionEffect } from 'react';
 import { ErrorBoundary, NoAccessState, PageHeader, useApi, useConsole, useQueryParams, useServerEvents } from '@qodalis/console-kit';
 import { getMyWorkCount, listProjects } from './api';
+import { FLOW_TASK_EVENTS } from './myWorkModel';
 import BoardTab from './BoardTab';
 import { TasksContext, type TasksContextValue } from './context';
 import { useI18n } from './i18n';
@@ -50,6 +51,7 @@ function TasksRouter() {
   }, [api]);
   useEffect(() => { if (can.use) loadAttention(); }, [can.use, loadAttention, version]);
   useServerEvents('task:*', loadAttention, 1500);
+  useServerEvents(FLOW_TASK_EVENTS, loadAttention, 1500);
 
   // Read through refs so that setQuery (and the openTask built on it) keeps one identity: the board's cards are memoized on it
   // Written in an insertion effect, which runs before every ordinary effect of the tree: a tab's own first effect (the board putting

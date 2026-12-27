@@ -298,6 +298,15 @@ const ja = {
   'labels.empty': 'ラベルはまだありません',
   'labels.emptyHint': 'ラベルは、バグやデザインのように、ステータスをまたいでタスクをまとめます。',
   'labels.loadFailed': 'ラベルを読み込めませんでした',
+  'flow.icon': 'フロー',
+  'flow.name': 'フロー: {name}',
+  'flow.deleted': 'フロー（削除済み）',
+  'members.flow': 'フロー',
+  'members.pickFlow': 'フローを選択',
+  'members.removeFlowTitle': '{name} をプロジェクトから外しますか？',
+  'members.removeFlowMessage': 'フローはこのプロジェクトへのアクセスを失い、ここで動作するステップは再び追加されるまで失敗します。',
+  'mywork.state.open': '待機中',
+  'mywork.state.claimed': '担当済み',
 };
 
 export default ja;

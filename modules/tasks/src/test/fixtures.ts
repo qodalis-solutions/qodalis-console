@@ -39,6 +39,8 @@ export interface Options {
   bulkFail?: Record<string, { error: string; message: string }>;
   /** PUT /tasks/:ref answers 409 (with the task as someone else changed it). */
   conflict?: Partial<Task>;
+  /** The flows plugin's list (`GET /api/v1/qcli/flows?q=`, which the members editor's Flow picker reads); absent: 404 as without the plugin. */
+  flows?: { id: string; name: string; title?: string }[];
   /** A route this server does not have answers 404 as Express would. */
   without?: string[];
 }
@@ -75,6 +77,13 @@ export function tasksServer(options: Options = {}) {
   };
 
   const server: FakeServer = (full, init) => {
+    if (full.startsWith('/api/v1/qcli/flows')) {
+      calls.push({ method: init?.method ?? 'GET', path: full });
+      if (!options.flows) return notFound();
+      const q = (new URLSearchParams(full.split('?')[1] ?? '').get('q') ?? '').toLowerCase();
+      const items = options.flows.filter(f => !q || `${f.name} ${f.title ?? ''}`.toLowerCase().includes(q));
+      return json({ items, total: items.length });
+    }
     const [path, query = ''] = full.replace('/api/v1/qcli/tasks', '').split('?');
     const params = new URLSearchParams(query);
     const method = init?.method ?? 'GET';
@@ -116,7 +125,7 @@ export function tasksServer(options: Options = {}) {
     }
     if (path === '/my-work/count') {
       const { totals = {}, unavailable = [] } = options.myWork ?? {};
-      return json({ total: (totals.assigned ?? 0) + (totals.mentioned ?? 0), totals, unavailable });
+      return json({ total: Object.values(totals).reduce((sum, n) => sum + n, 0), totals, unavailable });
     }
     if (path === '/my-work/mentions/read') return json({ ok: true });
     if (path === '/tasks' && method === 'GET') {

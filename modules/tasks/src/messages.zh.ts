@@ -298,6 +298,15 @@ const zh = {
   'labels.empty': '还没有标签',
   'labels.emptyHint': '标签可跨状态对任务分组，例如 bug 或设计。',
   'labels.loadFailed': '无法加载标签',
+  'flow.icon': '流程',
+  'flow.name': '流程：{name}',
+  'flow.deleted': '流程（已删除）',
+  'members.flow': '流程',
+  'members.pickFlow': '选择流程',
+  'members.removeFlowTitle': '将 {name} 从项目中移除？',
+  'members.removeFlowMessage': '该流程将失去对此项目的访问权限：在此处工作的步骤会失败，直到它被重新添加。',
+  'mywork.state.open': '等待中',
+  'mywork.state.claimed': '已认领',
 };
 
 export default zh;

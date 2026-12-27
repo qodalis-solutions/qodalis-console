@@ -303,6 +303,15 @@ const fr = {
   'labels.empty': 'Pas encore d’étiquettes',
   'labels.emptyHint': 'Les étiquettes regroupent des tâches de différents statuts, comme bug ou design.',
   'labels.loadFailed': 'Impossible de charger les étiquettes',
+  'flow.icon': 'Flux',
+  'flow.name': 'Flux : {name}',
+  'flow.deleted': 'Flux (supprimé)',
+  'members.flow': 'Flux',
+  'members.pickFlow': 'Choisissez un flux',
+  'members.removeFlowTitle': 'Retirer {name} du projet ?',
+  'members.removeFlowMessage': 'Le flux perd son accès à ce projet : ses étapes qui y travaillent échouent tant qu’il n’est pas ajouté de nouveau.',
+  'mywork.state.open': 'En attente',
+  'mywork.state.claimed': 'Prise en charge',
 };
 
 export default fr;

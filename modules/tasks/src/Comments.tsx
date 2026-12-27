@@ -3,7 +3,7 @@ import { EmptyState, ErrorState, FormField, SubmitButton, maxLength, required, u
 import { addComment, deleteComment, editComment, errorMessage, listComments } from './api';
 import { useI18n } from './i18n';
 import { MarkdownEditor, MarkdownView } from './markdown';
-import { Avatar } from './parts';
+import { Avatar, PersonName } from './parts';
 import { BUTTON } from './ui';
 import type { Comment, Task } from './types';
 
@@ -74,7 +74,7 @@ export default function Comments({ task, canWrite, canManage, onActivity }: { ta
             <Avatar person={c.author} size="md" />
             <div className="min-w-0 flex-1">
               <div className="flex flex-wrap items-baseline gap-x-2 text-xs text-muted">
-                <span className="font-medium text-heading">{c.author.name}</span>
+                <PersonName person={c.author} className="font-medium text-heading" />
                 <time dateTime={c.createdAt} title={formatDate(c.createdAt, { dateStyle: 'medium', timeStyle: 'short' })}>{formatRelative(c.createdAt)}</time>
                 {c.editedAt && <span>({t('tasks.comment.edited')})</span>}
               </div>

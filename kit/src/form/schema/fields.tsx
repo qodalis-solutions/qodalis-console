@@ -240,7 +240,7 @@ function useChoices(p: ControlProps, current: readonly string[]) {
   const values = p.values ?? NO_VALUES;
   const dependency = schemaChoiceOptions(p.prop.format).depends?.(values) ?? '';
   const valuesRef = useRef(values);
-  valuesRef.current = values;
+  useEffect(() => { valuesRef.current = values; });
   const [choices, setChoices] = useState<readonly SchemaChoice[] | null | 'loading'>('loading');
   const [known, setKnown] = useState<readonly SchemaChoice[]>([]);
   const latest = useRef(0);

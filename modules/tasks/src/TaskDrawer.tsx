@@ -12,7 +12,7 @@ import History from './History';
 import { useI18n } from './i18n';
 import { MarkdownEditor, MarkdownView } from './markdown';
 import { LabelSelect, PeopleSelect } from './pickers';
-import { DueText, PriorityBadge, StatusDot, StatusText } from './parts';
+import { DueText, PersonName, PriorityBadge, StatusDot, StatusText } from './parts';
 import { consoleHref, dateInputValue, DUE_FORMAT, dueFromInput, projectAbilities } from './taskView';
 import { BUTTON, DANGER_BUTTON, INPUT, PRIMARY_BUTTON, Tabs } from './ui';
 import { PRIORITIES, type Label, type Priority, type Project, type Status, type Task } from './types';
@@ -403,7 +403,7 @@ function Fields({ task, statuses, labels, canWrite, onSave }: { task: Task; stat
       </div>
       <div className={row}>
         <dt className={caption}>{t('tasks.field.reporter')}</dt>
-        <dd className="text-sm text-text">{task.reporter?.name ?? <span className="text-subtle">—</span>}</dd>
+        <dd className="text-sm text-text">{task.reporter ? <PersonName person={task.reporter} /> : <span className="text-subtle">—</span>}</dd>
       </div>
       <div className={row}>
         <dt className={caption}>{t('tasks.field.created')}</dt>

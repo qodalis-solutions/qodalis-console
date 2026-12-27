@@ -1,6 +1,8 @@
 import { useState } from 'react';
 import { EmptyState, ErrorState, useApi, useAsync } from '@qodalis/console-kit';
 import { describeActivity } from './activityText';
+import { isFlowPerson, personText } from './flowActor';
+import { PersonName } from './parts';
 import { listActivity } from './api';
 import { useI18n } from './i18n';
 import { BUTTON } from './ui';
@@ -36,7 +38,7 @@ export default function History({ taskRef, version }: { taskRef: string; version
         {items.map(a => (
           <li key={a.id} className="flex items-baseline gap-3 text-sm">
             <span aria-hidden className="mt-1.5 h-1.5 w-1.5 shrink-0 rounded-full bg-subtle" />
-            <span className="min-w-0 flex-1 break-words text-text">{describeActivity(a, t, formatDate)}</span>
+            <span className="min-w-0 flex-1 break-words text-text"><ActivityText entry={a} text={describeActivity(a, t, formatDate)} /></span>
             <time dateTime={a.at} title={formatDate(a.at, { dateStyle: 'medium', timeStyle: 'short' })} className="shrink-0 text-xs text-subtle">{formatRelative(a.at)}</time>
           </li>
         ))}
@@ -44,4 +46,14 @@ export default function History({ taskRef, version }: { taskRef: string; version
       {items.length < total && <button type="button" className={BUTTON} onClick={() => setPages(p => p + 1)}>{t('tasks.loadMore')}</button>}
     </div>
   );
+}
+
+/** The line of the history; a flow that acted is its name with the flow icon and a link, wherever the sentence puts it. */
+function ActivityText({ entry, text }: { entry: Activity; text: string }) {
+  const { t } = useI18n();
+  if (!isFlowPerson(entry.actor)) return <>{text}</>;
+  const label = personText(entry.actor, t);
+  const at = text.indexOf(label);
+  if (at === -1) return <>{text}</>;
+  return <>{text.slice(0, at)}<PersonName person={entry.actor} />{text.slice(at + label.length)}</>;
 }

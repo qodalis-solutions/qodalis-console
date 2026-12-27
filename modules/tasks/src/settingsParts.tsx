@@ -1,16 +1,16 @@
-import { useCallback, useEffect, useMemo, useState } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import {
   DndContext, KeyboardSensor, PointerSensor, closestCenter, useSensor, useSensors, type DragEndEvent,
 } from '@dnd-kit/core';
 import { SortableContext, arrayMove, sortableKeyboardCoordinates, useSortable, verticalListSortingStrategy } from '@dnd-kit/sortable';
 import {
-  EmptyState, ErrorState, FormField, GROUPS_PATH, Modal, Select, SkeletonList, SubmitButton, maxLength, required, useApi, useConfirm, useConsole, useForm, useUserOptions,
+  EmptyState, ErrorState, FormField, GROUPS_PATH, Modal, Select, type SelectOption, SkeletonList, SubmitButton, maxLength, required, useApi, useConfirm, useConsole, useForm, useUserOptions,
 } from '@qodalis/console-kit';
 import {
   addLabel, addStatus, deleteLabel, deleteStatus, errorCode, errorMessage, getMembers, listLabels, listStatuses, orderStatuses, saveMembers, updateLabel, updateStatus,
 } from './api';
 import { useI18n } from './i18n';
-import { StatusDot } from './parts';
+import { FlowIcon, StatusDot } from './parts';
 import { BUTTON, DANGER_BUTTON, INPUT, PRIMARY_BUTTON } from './ui';
 import { CATEGORIES, ROLES, type Category, type Label, type Member, type MemberKind, type Project, type Role, type Status } from './types';
 
@@ -40,6 +40,39 @@ function useGroupNames(): { available: boolean; names: string[] } {
   return state;
 }
 
+/** Where the flows plugin lists its flows (the people who may read them see them; the Flow kind needs it). */
+const FLOWS_API = '/api/v1/qcli/flows';
+
+interface FlowRow { id: string; name: string; title?: string }
+
+/**
+ * The flows the person may read, searched on the server, for the members editor's Flow kind. `available` is false without
+ * the flows plugin (404) or without `flows:read`: the kind is then not offered. Nothing is requested without the permission.
+ */
+function useFlowOptions(): { available: boolean; options: SelectOption[]; loading: boolean; onSearch: (q: string) => void } {
+  const api = useApi();
+  const { hasPermission } = useConsole();
+  const allowed = hasPermission('flows:read');
+  const [state, setState] = useState<{ available: boolean; rows: FlowRow[]; loading: boolean }>({ available: false, rows: [], loading: allowed });
+  const seq = useRef(0);
+  const search = useCallback((q: string) => {
+    if (!allowed) return;
+    const mine = ++seq.current;
+    const params = new URLSearchParams({ page: '1', size: '30' });
+    if (q.trim()) params.set('q', q.trim());
+    api.get<unknown>(`${FLOWS_API}?${params}`, { quiet: true }).then(
+      answer => {
+        const rows = (Array.isArray(answer) ? answer : (answer as { items?: unknown })?.items) as FlowRow[] | undefined;
+        if (mine === seq.current && Array.isArray(rows)) setState({ available: true, rows, loading: false });
+      },
+      () => mine === seq.current && setState(prev => (q.trim() !== '' ? { ...prev, loading: false } : { available: false, rows: [], loading: false })),
+    );
+  }, [api, allowed]);
+  useEffect(() => { search(''); }, [search]);
+  const options = state.rows.map(r => ({ value: r.id, label: r.title || r.name, description: r.name, mono: true }));
+  return { available: allowed && state.available, options, loading: state.loading, onSearch: search };
+}
+
 const sameMembers = (a: readonly Member[], b: readonly Member[]) =>
   a.length === b.length && a.every((m, i) => m.kind === b[i].kind && m.subjectId === b[i].subjectId && m.role === b[i].role);
 
@@ -48,6 +81,7 @@ export function MembersEditor({ project, manage, onChanged }: EditorProps) {
   const { t } = useI18n();
   const api = useApi();
   const { notify } = useConsole();
+  const { confirm, dialog } = useConfirm();
   const [saved, setSaved] = useState<Member[] | null>(null);
   const [members, setMembers] = useState<Member[]>([]);
   const [error, setError] = useState<unknown>(null);
@@ -60,7 +94,8 @@ export function MembersEditor({ project, manage, onChanged }: EditorProps) {
   useEffect(load, [load]);
 
   const dirty = saved !== null && !sameMembers(saved, members);
-  const hasAdmin = members.some(m => m.role === 'admin');
+  // A flow with the admin role does not count: the project keeps a person or a group as admin
+  const hasAdmin = members.some(m => m.role === 'admin' && m.kind !== 'flow');
   const invalid = dirty && !hasAdmin ? t('tasks.members.needAdmin') : null;
 
   const save = async () => {
@@ -82,9 +117,22 @@ export function MembersEditor({ project, manage, onChanged }: EditorProps) {
   if (error && !saved) return <ErrorState title={t('tasks.members.loadFailed')} error={error} onRetry={load} />;
   if (!saved) return <SkeletonList items={3} label={t('tasks.loading')} />;
 
-  const nameOf = (m: Member) => m.name ?? m.subjectId;
+  // The server names a flow by its id once the flow is gone
+  const flowGone = (m: Member) => m.kind === 'flow' && (!m.name || m.name === m.subjectId);
+  const nameOf = (m: Member) => (flowGone(m) ? t('tasks.flow.deleted') : m.name ?? m.subjectId);
+  const remove = (m: Member) => {
+    if (m.kind !== 'flow') return setMembers(prev => prev.filter(x => x !== m));
+    void confirm({
+      title: t('tasks.members.removeFlowTitle', { name: nameOf(m) }),
+      message: t('tasks.members.removeFlowMessage'),
+      confirmLabel: t('tasks.members.removeShort'),
+      tone: 'danger',
+      onConfirm: () => setMembers(prev => prev.filter(x => x !== m)),
+    });
+  };
   return (
     <div className="space-y-4">
+      {dialog}
       <p className="text-xs text-muted">{project.private ? t('tasks.members.hintPrivate') : t('tasks.members.hintPublic')}</p>
       {members.length === 0 ? (
         <EmptyState message={t('tasks.members.empty')} detail={manage ? t('tasks.members.emptyHint') : undefined} />
@@ -92,7 +140,7 @@ export function MembersEditor({ project, manage, onChanged }: EditorProps) {
         <ul className="divide-y divide-border rounded-xl border border-border bg-surface">
           {members.map(m => (
             <li key={`${m.kind}:${m.subjectId}`} className="flex flex-wrap items-center gap-3 px-3 py-2">
-              <span aria-hidden>{m.kind === 'group' ? '👥' : '👤'}</span>
+              {m.kind === 'flow' ? <FlowIcon className="h-4 w-4" /> : <span aria-hidden>{m.kind === 'group' ? '👥' : '👤'}</span>}
               <span className="min-w-0 flex-1 truncate text-sm text-text">{nameOf(m)}<span className="ml-2 text-xs text-subtle">{t(`tasks.members.${m.kind}` as const)}</span></span>
               <Select<Role>
                 label={t('tasks.members.roleOf', { name: nameOf(m) })}
@@ -101,7 +149,7 @@ export function MembersEditor({ project, manage, onChanged }: EditorProps) {
                 onChange={role => setMembers(prev => prev.map(x => (x === m ? { ...x, role } : x)))}
                 options={ROLES.map(r => ({ value: r, label: t(`tasks.role.${r}` as const) }))}
               />
-              {manage && <button type="button" className={BUTTON} aria-label={t('tasks.members.remove', { name: nameOf(m) })} onClick={() => setMembers(prev => prev.filter(x => x !== m))}>{t('tasks.members.removeShort')}</button>}
+              {manage && <button type="button" className={BUTTON} aria-label={t('tasks.members.remove', { name: nameOf(m) })} onClick={() => remove(m)}>{t('tasks.members.removeShort')}</button>}
             </li>
           ))}
         </ul>
@@ -123,24 +171,32 @@ function AddMember({ existing, onAdd }: { existing: readonly Member[]; onAdd: (m
   const { t } = useI18n();
   const users = useUserOptions();
   const groups = useGroupNames();
+  const flows = useFlowOptions();
   const [kind, setKind] = useState<MemberKind>('user');
   const [subject, setSubject] = useState('');
   const [role, setRole] = useState<Role>('member');
   const taken = (id: string) => existing.some(m => m.kind === kind && (m.subjectId.toLowerCase() === id.toLowerCase() || (m.name ?? '').toLowerCase() === id.toLowerCase()));
-  const options = (kind === 'user' ? users.options : groups.names.map(n => ({ value: n, label: n }))).filter(o => !taken(o.value));
-  const available = kind === 'user' ? users.available : groups.available;
-  const label = t(kind === 'user' ? 'tasks.members.pickUser' : 'tasks.members.pickGroup');
+  const options = (kind === 'user' ? users.options : kind === 'flow' ? flows.options : groups.names.map(n => ({ value: n, label: n }))).filter(o => !taken(o.value));
+  const available = kind === 'user' ? users.available : kind === 'flow' ? flows.available : groups.available;
+  const label = t(kind === 'user' ? 'tasks.members.pickUser' : kind === 'flow' ? 'tasks.members.pickFlow' : 'tasks.members.pickGroup');
   const add = () => {
     const id = subject.trim();
     if (!id || taken(id)) return;
-    onAdd({ kind, subjectId: id, name: id, role });
+    // A flow is kept by its id; its name (the flow's own, not the title) is what the list shows until it is saved
+    const name = kind === 'flow' ? flows.options.find(o => o.value === id)?.description ?? id : id;
+    onAdd({ kind, subjectId: id, name, role });
     setSubject('');
   };
+  const kinds = [
+    { value: 'user' as const, label: t('tasks.members.user') },
+    { value: 'group' as const, label: t('tasks.members.group') },
+    ...(flows.available ? [{ value: 'flow' as const, label: t('tasks.members.flow') }] : []),
+  ];
   return (
     <fieldset className="rounded-xl border border-dashed border-border p-3">
       <legend className="px-1 text-xs font-medium text-muted">{t('tasks.members.add')}</legend>
       <div className="flex flex-wrap items-end gap-2">
-        <Select<MemberKind> label={t('tasks.members.kind')} value={kind} onChange={k => { setKind(k); setSubject(''); }} options={[{ value: 'user', label: t('tasks.members.user') }, { value: 'group', label: t('tasks.members.group') }]} />
+        <Select<MemberKind> label={t('tasks.members.kind')} value={kind} onChange={k => { setKind(k); setSubject(''); }} options={kinds} />
         {available ? (
           <Select<string>
             label={label}
@@ -149,8 +205,8 @@ function AddMember({ existing, onAdd }: { existing: readonly Member[]; onAdd: (m
             onChange={setSubject}
             options={options}
             searchable
-            loading={kind === 'user' && users.loading}
-            onSearch={kind === 'user' ? users.onSearch : undefined}
+            loading={kind === 'user' ? users.loading : kind === 'flow' && flows.loading}
+            onSearch={kind === 'user' ? users.onSearch : kind === 'flow' ? flows.onSearch : undefined}
           />
         ) : (
           <input aria-label={label} placeholder={label} value={subject} onChange={e => setSubject(e.target.value)} className={`${INPUT} w-48`} />

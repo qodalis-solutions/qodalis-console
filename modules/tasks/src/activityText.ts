@@ -1,3 +1,4 @@
+import { personText } from './flowActor';
 import type { MessageKey, Translate } from './i18n';
 import { DUE_FORMAT, dayFormat } from './taskView';
 import type { Activity, Priority } from './types';
@@ -31,7 +32,7 @@ function side(field: string, value: unknown, t: Translate, formatDate: Format): 
 
 /** A line of a task's history: "ann changed the priority from Low to High". */
 export function describeActivity(entry: Activity, t: Translate, formatDate: Format): string {
-  const actor = entry.actor.name;
+  const actor = personText(entry.actor, t);
   if (entry.kind !== 'changed' || !entry.field) return t(`tasks.activity.${entry.kind}` as const, { actor });
   const field = entry.field;
   if (field === 'description') return t('tasks.activity.description', { actor });

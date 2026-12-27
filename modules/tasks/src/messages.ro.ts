@@ -308,6 +308,15 @@ const ro = {
   'labels.empty': 'Încă nu există etichete',
   'labels.emptyHint': 'Etichetele grupează sarcinile indiferent de stare, de exemplu bug sau design.',
   'labels.loadFailed': 'Nu s-au putut încărca etichetele',
+  'flow.icon': 'Flux',
+  'flow.name': 'Flux: {name}',
+  'flow.deleted': 'Flux (șters)',
+  'members.flow': 'Flux',
+  'members.pickFlow': 'Alege un flux',
+  'members.removeFlowTitle': 'Scoți {name} din proiect?',
+  'members.removeFlowMessage': 'Fluxul pierde accesul la acest proiect: pașii lui care lucrează aici eșuează până este adăugat din nou.',
+  'mywork.state.open': 'Așteaptă',
+  'mywork.state.claimed': 'Preluată',
 };
 
 export default ro;

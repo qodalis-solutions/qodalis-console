@@ -298,6 +298,15 @@ const ko = {
   'labels.empty': '아직 레이블이 없습니다',
   'labels.emptyHint': '레이블은 버그나 디자인처럼 여러 상태에 걸쳐 작업을 묶어 줍니다.',
   'labels.loadFailed': '레이블을 불러오지 못했습니다',
+  'flow.icon': '플로우',
+  'flow.name': '플로우: {name}',
+  'flow.deleted': '플로우(삭제됨)',
+  'members.flow': '플로우',
+  'members.pickFlow': '플로우 선택',
+  'members.removeFlowTitle': '{name}을(를) 프로젝트에서 제거할까요?',
+  'members.removeFlowMessage': '플로우는 이 프로젝트에 대한 접근 권한을 잃으며, 여기서 동작하는 단계는 다시 추가될 때까지 실패합니다.',
+  'mywork.state.open': '대기 중',
+  'mywork.state.claimed': '담당함',
 };
 
 export default ko;

@@ -303,6 +303,15 @@ const it = {
   'labels.empty': 'Ancora nessuna etichetta',
   'labels.emptyHint': 'Le etichette raggruppano le attività tra gli stati, come bug o design.',
   'labels.loadFailed': 'Impossibile caricare le etichette',
+  'flow.icon': 'Flusso',
+  'flow.name': 'Flusso: {name}',
+  'flow.deleted': 'Flusso (eliminato)',
+  'members.flow': 'Flusso',
+  'members.pickFlow': 'Scegli un flusso',
+  'members.removeFlowTitle': 'Rimuovere {name} dal progetto?',
+  'members.removeFlowMessage': 'Il flusso perde l’accesso a questo progetto: i suoi passi che lavorano qui falliscono finché non viene aggiunto di nuovo.',
+  'mywork.state.open': 'In attesa',
+  'mywork.state.claimed': 'Presa in carico',
 };
 
 export default it;

@@ -303,6 +303,15 @@ const es = {
   'labels.empty': 'Todavía no hay etiquetas',
   'labels.emptyHint': 'Las etiquetas agrupan tareas de distintos estados, como error o diseño.',
   'labels.loadFailed': 'No se pudieron cargar las etiquetas',
+  'flow.icon': 'Flujo',
+  'flow.name': 'Flujo: {name}',
+  'flow.deleted': 'Flujo (eliminado)',
+  'members.flow': 'Flujo',
+  'members.pickFlow': 'Elige un flujo',
+  'members.removeFlowTitle': '¿Quitar {name} del proyecto?',
+  'members.removeFlowMessage': 'El flujo pierde el acceso a este proyecto: sus pasos que trabajan aquí fallan hasta que se vuelva a añadir.',
+  'mywork.state.open': 'En espera',
+  'mywork.state.claimed': 'Reclamada',
 };
 
 export default es;

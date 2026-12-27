@@ -313,6 +313,15 @@ const ru = {
   'labels.empty': 'Меток пока нет',
   'labels.emptyHint': 'Метки объединяют задачи независимо от статусов, например «баг» или «дизайн».',
   'labels.loadFailed': 'Не удалось загрузить метки',
+  'flow.icon': 'Поток',
+  'flow.name': 'Поток: {name}',
+  'flow.deleted': 'Поток (удалён)',
+  'members.flow': 'Поток',
+  'members.pickFlow': 'Выберите поток',
+  'members.removeFlowTitle': 'Убрать {name} из проекта?',
+  'members.removeFlowMessage': 'Поток теряет доступ к этому проекту: его шаги, работающие здесь, завершатся ошибкой, пока он не будет добавлен снова.',
+  'mywork.state.open': 'Ожидает',
+  'mywork.state.claimed': 'Взято в работу',
 };
 
 export default ru;
