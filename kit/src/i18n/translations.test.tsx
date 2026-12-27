@@ -28,7 +28,7 @@ describe('translations', () => {
   });
 
   it('shares one set of translations (and its Intl formatters) between components of a language', () => {
-    const wrapper = ({ children }: { children: ReactNode }) => <KitProvider language="de">{children}</KitProvider>;
+    const wrapper = ({ children }: { children: ReactNode }) => <KitProvider locale="de">{children}</KitProvider>;
     const first = renderHook(() => useTranslations(messages), { wrapper }).result.current;
     const second = renderHook(() => useTranslations(messages), { wrapper }).result.current;
     expect(second).toBe(first);
