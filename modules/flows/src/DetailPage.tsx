@@ -5,7 +5,7 @@ import {
 } from '@qodalis/console-kit';
 import { getFlow, getVersion, listRuns } from './api';
 import FlowGraph from './builder/FlowGraph';
-import { LastRun, NONE, OriginBadge, StateBadge, TriggerCell } from './flowParts';
+import { LastRun, NONE, OriginBadge, StateBadge, TriggerCell, TriggerErrorPanel } from './flowParts';
 import { useFlowActions } from './flowActions';
 import type { Abilities } from './flowsView';
 import { useI18n } from './i18n';
@@ -173,9 +173,10 @@ export default function DetailPage({ id, can, open }: { id: string; can: Abiliti
         }
       />
       <div className="px-4 sm:px-6 pt-3 flex flex-wrap items-center gap-2">
-        <StateBadge flow={flow} />
+        <StateBadge flow={flow} mark={false} />
         <OriginBadge flow={flow} />
       </div>
+      <TriggerErrorPanel flow={flow} />
       <div className="px-4 sm:px-6 pt-2">
         <Tabs tabs={tabs} active={tab} onChange={setTab} label={t('flows.title')} />
       </div>

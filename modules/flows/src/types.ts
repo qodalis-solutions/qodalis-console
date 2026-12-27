@@ -116,6 +116,8 @@ export interface FlowListItem {
   /** A flow no longer in its source: disabled, kept with its versions and runs. */
   missing?: boolean;
   lastRun?: FlowLastRun;
+  /** The last error the flow's trigger raised (`{ message, at }`), kept by the server until the next start works; absent on a server without it. */
+  lastTriggerError?: { message: string; at: string };
   updatedAt?: string;
 }
 
