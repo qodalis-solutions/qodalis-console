@@ -52,9 +52,9 @@ body {
   }
 }
 
-/* SQL editor (data explorer): 16px on phones, so iOS doesn't zoom in when the editor gets focus */
+/* Code editors (kit CodeEditor, SqlEditor): 16px on phones, so iOS doesn't zoom in when the editor gets focus */
 @media (max-width: 640px) {
-  .qcli-sql-editor .cm-editor {
+  .qcli-code-editor .cm-editor {
     font-size: 16px;
   }
 }

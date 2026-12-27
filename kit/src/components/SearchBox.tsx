@@ -4,7 +4,7 @@ import { useComponentText } from './componentText';
 /**
  * A search box for a list the server searches (`q`). `value` is the text that is applied (from the page's query or
  * state); what is typed is applied through `onApply` once typing paused for `delay` ms (default 300), or at once by
- * Enter and by the clear button, so the list reloads once per search and the page can go back to the first one. The
+ * Enter and by the clear button (Escape clears it too), so the list reloads once per search and the page can go back to the first one. The
  * box follows `value` when the page changes it (back/forward, a link). Empty text is applied as an empty string.
  */
 export default function SearchBox({ value, onApply, label, placeholder, delay = 300, className = '', inputClassName = '' }: {
@@ -48,6 +48,10 @@ export default function SearchBox({ value, onApply, label, placeholder, delay = 
           if (e.key === 'Enter') {
             e.preventDefault();
             if (typed.trim() !== value.trim()) onApply(typed.trim());
+          } else if (e.key === 'Escape' && typed !== '') {
+            // Clears the box (browsers differ on a search input) and is the box's: a page's own Escape stays out of it
+            e.preventDefault();
+            clear();
           }
         }}
         autoComplete="off"

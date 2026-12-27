@@ -68,6 +68,8 @@ export { TERMINAL_FONT, terminalTokenColors } from './theme/terminalColors';
 // Components
 export { default as Badge } from './components/Badge';
 export { default as ButtonGroup } from './components/ButtonGroup';
+export { default as SplitButton } from './components/SplitButton';
+export type { SplitButtonProps } from './components/SplitButton';
 export type { ButtonGroupItem, ButtonGroupLabels, ButtonGroupTone } from './components/ButtonGroup';
 export { PermissionSelect, PermissionMultiSelect } from './components/PermissionSelect';
 export { isPermissionName } from './components/permissionName';
@@ -89,6 +91,24 @@ export { PAGE_SIZES, API_PAGE_SIZES, DEFAULT_PAGE_SIZE, parsePageSize, pageCount
 export { default as Pagination } from './components/Pagination';
 export { default as DropdownMenu, MENU_SEPARATOR } from './components/DropdownMenu';
 export type { DropdownMenuItem } from './components/DropdownMenu';
+export { default as ContextMenu } from './components/ContextMenu';
+export type { ContextMenuProps } from './components/ContextMenu';
+export { default as Tabs, tabId } from './components/Tabs';
+export type { TabsItem, TabsProps } from './components/Tabs';
+export { default as SplitPane } from './components/SplitPane';
+export type { SplitPaneProps } from './components/SplitPane';
+export { default as Tree } from './components/Tree';
+export type { TreeNode, TreeProps } from './components/Tree';
+export { default as SidePanel } from './components/SidePanel';
+export type { SidePanelProps } from './components/SidePanel';
+export { default as DataGrid, MIN_COLUMN_WIDTH, DEFAULT_COLUMN_WIDTH } from './components/DataGrid';
+export type { DataGridColumn, DataGridProps } from './components/DataGrid';
+export { useIsPhone, PHONE_QUERY } from './components/select/useIsPhone';
+export { useShortcuts, shortcutLabel } from './shortcuts';
+export { default as ShortcutSheet } from './components/ShortcutSheet';
+export type { ShortcutBinding } from './shortcuts';
+export { copyText } from './clipboard';
+export { downloadBlob } from './download';
 export { default as ErrorBoundary } from './components/ErrorBoundary';
 export { default as Modal } from './components/Modal';
 export type { ModalProps, ModalSize } from './components/Modal';
@@ -131,6 +151,9 @@ export { focusableIn, trapFocusTarget, SWIPE_CLOSE_DISTANCE, isSwipeLeft } from 
 
 // SQL editor (CodeMirror, loaded on demand) and its dialect helpers
 export { SqlEditor } from './components/sql/LazySqlEditor';
+export { CodeEditor } from './components/code/LazyCodeEditor';
+export type { CodeEditorProps, CodeEditorCompletion, CodeEditorHandle, CodeEditorLanguage } from './components/code/CodeEditor';
+export type { ParameterMark, ParameterMarks } from './components/code/parameterMarks';
 export type { SqlEditorProps } from './components/sql/SqlEditor';
 export { detectSqlDialect, quoteIdentifier, quoteQualified, toCompletionSchema } from './components/sql/sqlDialect';
 export type { SqlCompletion, SqlDialectName, SqlNamespace, SqlSchemaLike, SqlSourceInfo } from './components/sql/sqlDialect';
@@ -153,6 +176,7 @@ export type {
 
 // Hooks shared by the Console and extensions
 export { useStoredState, readStored, writeStored } from './hooks/useStoredState';
+export { useStoredJson } from './hooks/useStoredJson';
 export { usePaging } from './hooks/usePaging';
 export { useAsync } from './hooks/useAsync';
 export type { AsyncResult } from './hooks/useAsync';

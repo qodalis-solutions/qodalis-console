@@ -2,7 +2,9 @@
  * Test helpers for Console extensions (`@qodalis/console-kit/testing`): a fake Console context and
  * mounting into the document, for tests with @testing-library/react and a DOM (jsdom).
  */
+import { useImperativeHandle, useRef } from 'react';
 import { act, fireEvent, screen, within } from '@testing-library/react';
+import type { CodeEditorProps } from './components/code/CodeEditor';
 import type { ConsoleExtension, ConsoleExtensionConfig, ConsoleExtensionContext, SocketParams } from './extension/types';
 import { matchesEventPattern } from './hooks/liveReload';
 import { resetPermissionCatalog } from './hooks/usePermissionCatalog';
@@ -259,4 +261,53 @@ export async function chooseOptions(label: Matcher, optionTexts: readonly Matche
 export function selectedText(label: Matcher): string[] {
   const root = selectTrigger(label).closest('[data-select-root]');
   return Array.from(root?.querySelectorAll('[data-select-value]') ?? []).map(el => el.textContent ?? '');
+}
+
+/**
+ * A stand-in for the kit's `CodeEditor` in tests of pages that use it (CodeMirror is covered by the kit's own tests): a
+ * text area with the editor's name, text and read-only state; the language shows as `data-language`. Ctrl/Meta+Enter
+ * calls `onRun`, Ctrl/Meta+Shift+Enter `onRunStatement`, a selection calls `selection`, and `insertRef` works on the text area.
+ * `vi.mock('@qodalis/console-kit', async orig => ({ ...(await orig<typeof import('@qodalis/console-kit')>()), CodeEditor: PlainCodeEditor }))`
+ */
+export function PlainCodeEditor(props: CodeEditorProps) {
+  const area = useRef<HTMLTextAreaElement>(null);
+  useImperativeHandle(props.insertRef, () => ({
+    insert(text: string, select?: { from: number; to: number }) {
+      const el = area.current;
+      if (!el) return;
+      const next = el.value.slice(0, el.selectionStart) + text + el.value.slice(el.selectionEnd);
+      const start = el.selectionStart;
+      const caret = start + text.length;
+      props.onChange(next);
+      // The text area is controlled: the caret goes where the new text ends (or the asked part is selected) once React has written it
+      queueMicrotask(() => area.current?.setSelectionRange(select ? start + select.from : caret, select ? start + select.to : caret));
+      el.focus();
+    },
+    format: (next: string) => props.onChange(next),
+    cursor: () => area.current?.selectionEnd ?? 0,
+    focus: () => area.current?.focus(),
+    select(from: number, to: number) {
+      area.current?.focus();
+      area.current?.setSelectionRange(from, to);
+    },
+  }));
+  return (
+    <textarea
+      ref={area}
+      aria-label={props.label}
+      value={props.value}
+      readOnly={props.readOnly}
+      placeholder={props.placeholder}
+      data-language={props.language}
+      onChange={e => props.onChange(e.target.value)}
+      onSelect={props.selection ? e => props.selection!(e.currentTarget.value.slice(e.currentTarget.selectionStart, e.currentTarget.selectionEnd)) : undefined}
+      onKeyDown={e => {
+        if (e.key !== 'Enter' || !(e.ctrlKey || e.metaKey)) return;
+        const run = e.shiftKey ? props.onRunStatement : props.onRun;
+        if (!run) return;
+        e.preventDefault();
+        run();
+      }}
+    />
+  );
 }
