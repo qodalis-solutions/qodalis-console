@@ -1,4 +1,5 @@
 import { useId, useState } from 'react';
+import { schemaChoiceOptions, schemaChoicesFor } from './choices';
 import { useFormErrorText } from '../FormField';
 import type { FormError } from '../rules';
 import type { SchemaFlowContext } from './choices';
@@ -32,6 +33,18 @@ export function SchemaForm({ schema, value, onChange, errors = {}, disabled = fa
   const base = useId();
   const errorText = useFormErrorText();
   const required = new Set(schema.required ?? []);
+  // Fields whose choices need the same chooser (the project of a step) share one: the first of them shows it
+  const [chosen, setChosen] = useState<Record<string, string | undefined>>({});
+  const chooserOwners = new Map<string, string>();
+  for (const [name, prop] of Object.entries(schema.properties ?? {})) {
+    const kind = fieldKind(prop);
+    const chooser = (kind === 'template' || kind === 'list') && schemaChoicesFor(prop.format) ? schemaChoiceOptions(prop.format).chooser : undefined;
+    if (chooser && chooser.needed(value ?? NO_VALUES, flow) && !chooserOwners.has(chooser.format)) chooserOwners.set(chooser.format, name);
+  }
+  const sharedFor = (format: string | undefined, name: string) => {
+    const chooser = schemaChoiceOptions(format).chooser;
+    return chooser ? { chosen: chosen[chooser.format], set: (v: string | undefined) => setChosen(prev => ({ ...prev, [chooser.format]: v })), owner: chooserOwners.get(chooser.format) === name } : undefined;
+  };
   const set = (name: string, next: unknown) => {
     const copy = { ...value };
     if (next === undefined) delete copy[name];
@@ -59,6 +72,7 @@ export function SchemaForm({ schema, value, onChange, errors = {}, disabled = fa
           <Control
             id={id} name={name} kind={kind} prop={prop} value={value?.[name]} onChange={v => set(name, v)}
             disabled={disabled} invalid={error !== undefined} required={isRequired} variables={variables} values={value ?? NO_VALUES} flow={flow}
+            sharedChooser={sharedFor(prop.format, name)}
             describedBy={error !== undefined ? `${id}-error` : prop.description ? `${id}-hint` : undefined}
           />
         );

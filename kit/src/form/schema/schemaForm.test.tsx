@@ -633,4 +633,29 @@ describe('choices that read the flow around the step, and a chooser when the con
     await act(async () => {});
     expect(screen.queryByLabelText('Statuses of project …')).toBeNull();
   });
+
+  it('shows one chooser for the fields of a form that need the same one, and the pick serves them all', async () => {
+    const asked: Array<[string, string | undefined]> = [];
+    offProject = registerSchemaChoices('thing-project', async () => [{ value: 'AA', label: 'AA · Alpha' }]);
+    const off2 = registerSchemaChoices(
+      'thing-labels',
+      async ({ chosen }) => { asked.push(['labels', chosen]); return chosen ? [{ value: 'bug', label: 'bug' }] : []; },
+      { depends: (_v, _f, chosen) => chosen ?? '', chooser: { format: 'thing-project', label: () => 'Labels of project …', needed: () => true } },
+    );
+    off = registerSchemaChoices(
+      'thing-status',
+      async ({ chosen }) => { asked.push(['status', chosen]); return chosen ? [{ value: 'open', label: 'open' }] : []; },
+      { depends: (_v, _f, chosen) => chosen ?? '', chooser: { format: 'thing-project', label: () => 'Statuses of project …', needed: () => true } },
+    );
+    try {
+      await mount(object3({ status: { type: 'string', title: 'Status', format: 'thing-status' }, labels: { type: 'array', title: 'Labels', items: { type: 'string' }, format: 'thing-labels' } }));
+      // the first field that needs the chooser shows it; the second has none of its own
+      expect(screen.getAllByRole('combobox', { name: /of project …/ })).toHaveLength(1);
+      await chooseOption('Statuses of project …', 'AA · Alpha');
+      await act(async () => {});
+      expect(asked.at(-1)).toEqual(['labels', 'AA']);
+      await chooseOptions('Labels', ['bug']);
+      expect(value()).toEqual({ labels: ['bug'] });
+    } finally { off2(); }
+  });
 });

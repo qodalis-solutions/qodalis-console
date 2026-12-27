@@ -49,17 +49,17 @@ export const projectDependency = (values: Record<string, unknown>, flow?: Schema
 const projectUnknown = (values: Record<string, unknown>, flow?: SchemaFlowContext) => projectOf(values, flow) === undefined;
 
 const CHOOSER: Record<string, [string, string, string]> = {
-  en: ['Statuses of project …', 'People of project …', 'Labels of project …'],
-  es: ['Estados del proyecto …', 'Personas del proyecto …', 'Etiquetas del proyecto …'],
-  fr: ['Statuts du projet …', 'Personnes du projet …', 'Étiquettes du projet …'],
-  de: ['Status des Projekts …', 'Personen des Projekts …', 'Labels des Projekts …'],
-  pt: ['Estados do projeto …', 'Pessoas do projeto …', 'Etiquetas do projeto …'],
-  it: ['Stati del progetto …', 'Persone del progetto …', 'Etichette del progetto …'],
-  ja: ['プロジェクトのステータス …', 'プロジェクトのメンバー …', 'プロジェクトのラベル …'],
-  ko: ['프로젝트의 상태 …', '프로젝트의 사람 …', '프로젝트의 레이블 …'],
-  zh: ['项目的状态 …', '项目的成员 …', '项目的标签 …'],
-  ru: ['Статусы проекта …', 'Люди проекта …', 'Метки проекта …'],
-  ro: ['Statusurile proiectului …', 'Persoanele proiectului …', 'Etichetele proiectului …'],
+  en: ['Statuses of project …', 'People and labels of project …', 'People and labels of project …'],
+  es: ['Estados del proyecto …', 'Personas y etiquetas del proyecto …', 'Personas y etiquetas del proyecto …'],
+  fr: ['Statuts du projet …', 'Personnes et étiquettes du projet …', 'Personnes et étiquettes du projet …'],
+  de: ['Status des Projekts …', 'Personen und Labels des Projekts …', 'Personen und Labels des Projekts …'],
+  pt: ['Estados do projeto …', 'Pessoas e etiquetas do projeto …', 'Pessoas e etiquetas do projeto …'],
+  it: ['Stati del progetto …', 'Persone ed etichette del progetto …', 'Persone ed etichette del progetto …'],
+  ja: ['プロジェクトのステータス …', 'プロジェクトのメンバーとラベル …', 'プロジェクトのメンバーとラベル …'],
+  ko: ['프로젝트의 상태 …', '프로젝트의 사람과 레이블 …', '프로젝트의 사람과 레이블 …'],
+  zh: ['项目的状态 …', '项目的成员和标签 …', '项目的成员和标签 …'],
+  ru: ['Статусы проекта …', 'Люди и метки проекта …', 'Люди и метки проекта …'],
+  ro: ['Statusurile proiectului …', 'Persoanele și etichetele proiectului …', 'Persoanele și etichetele proiectului …'],
 };
 
 /** The text of the project chooser above a status (0), people (1) or label (2) list, in the Console's language (English for another). */

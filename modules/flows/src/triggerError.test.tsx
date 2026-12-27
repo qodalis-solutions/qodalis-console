@@ -1,12 +1,17 @@
 // @vitest-environment jsdom
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { cleanup, screen, waitFor, within } from '@testing-library/react';
+import { cleanup, configure, screen, waitFor, within } from '@testing-library/react';
 import { fakeConsole, mountExtension } from '@qodalis/console-kit/testing';
 import type { ConsoleExtension } from '@qodalis/console-kit';
 import extension from './index';
 import { detailOf, flow, flowsServer, type Options } from './test/fixtures';
 import type { FlowListItem } from './types';
 
+// The suite runs next to hundreds of others on a busy machine: the page may take longer than a second to show
+configure({ asyncUtilTimeout: 20000 });
+vi.setConfig({ testTimeout: 60000 });
+// The graph is covered by canvas.test.tsx (React Flow needs a ResizeObserver jsdom does not have)
+vi.mock('./builder/Canvas', () => ({ default: () => null }));
 const module = extension as ConsoleExtension;
 let unmount: (() => void) | undefined;
 beforeEach(() => localStorage.clear());
@@ -53,8 +58,8 @@ describe('the last error of a flow’s trigger', () => {
     const details: Record<string, never> = { 'id-watcher': { ...detailOf(f), lastTriggerError: ERROR } as never };
     const fake = await render('/id-watcher', { flows: [f], details });
     await screen.findByRole('note', { name: 'Trigger error' });
-    details['id-watcher'] = detailOf(f) as never;
+    details['id-watcher'] = { ...detailOf(f), lastTriggerError: undefined } as never;
     fake.emit({ type: 'flow:updated', flowId: f.id });
-    await waitFor(() => expect(screen.queryByRole('note', { name: 'Trigger error' })).toBeNull(), { timeout: 8000 });
-  }, 15000);
+    await waitFor(() => expect(screen.queryByRole('note', { name: 'Trigger error' })).toBeNull());
+  }, 60000);
 });

@@ -34,6 +34,8 @@ export interface ControlProps {
   values?: Record<string, unknown>;
   /** The flow around the step, when the form is a step of one. */
   flow?: SchemaFlowContext;
+  /** The form's shared chooser pick (one chooser serves every field of the form that needs it): its value, how to set it, and whether this field shows it. */
+  sharedChooser?: { chosen: string | undefined; set(value: string | undefined): void; owner: boolean };
   /** The event-type field drawn as plain text (no catalog): hints the format. */
   fallbackPlaceholder?: boolean;
 }
@@ -243,7 +245,9 @@ function useChoices(p: ControlProps, current: readonly string[]) {
   const registered = schemaChoiceOptions(p.prop.format);
   const needed = registered.chooser?.needed(values, p.flow) ?? false;
   // What the person picked in the chooser (only while the context is unknown; not saved in the settings)
-  const [chosen, setChosen] = useState<string | undefined>(undefined);
+  const [ownChosen, setOwnChosen] = useState<string | undefined>(undefined);
+  const chosen = p.sharedChooser ? p.sharedChooser.chosen : ownChosen;
+  const setChosen = p.sharedChooser ? p.sharedChooser.set : setOwnChosen;
   const chosenNow = needed ? chosen : undefined;
   const dependency = registered.depends?.(values, p.flow, chosenNow) ?? '';
   const valuesRef = useRef({ values, flow: p.flow, chosen: chosenNow });
@@ -280,7 +284,7 @@ function useChoices(p: ControlProps, current: readonly string[]) {
   const options = [...byValue.values()]
     .filter(c => list.some(l => l.value === c.value) || current.includes(c.value))
     .map(c => ({ value: c.value, label: c.label, description: c.description, mono: true }));
-  return { chooser: needed && registered.chooser ? <ContextChooser id={p.id} chooser={registered.chooser} value={chosen} onChange={setChosen} /> : null, failed: choices === null, loading: choices === 'loading', options, search: (q: string) => { run(q).catch(() => undefined); } };
+  return { chooser: needed && registered.chooser && (p.sharedChooser?.owner ?? true) ? <ContextChooser id={p.id} chooser={registered.chooser} value={chosen} onChange={setChosen} /> : null, failed: choices === null, loading: choices === 'loading', options, search: (q: string) => { run(q).catch(() => undefined); } };
 }
 
 /** The small list above a choice field while its context is unknown ("Statuses of project …"): a pick of another registered format. */
@@ -306,12 +310,13 @@ function ContextChooser({ id, chooser, value, onChange }: { id: string; chooser:
   if (!load) return null;
   const label = chooser.label(locale);
   return (
-    <div className="mb-1">
+    <div className="mb-2 space-y-1 rounded-lg border border-dashed border-border p-2">
+      <div className="text-[11px] text-subtle">{label}</div>
       <Select
         id={`${id}-chooser`}
         label={label}
-        placeholder={label}
-        size="md"
+        placeholder="…"
+        size="sm"
         width="full"
         searchable
         options={list.map(c => ({ value: c.value, label: c.label, description: c.description, mono: true }))}
