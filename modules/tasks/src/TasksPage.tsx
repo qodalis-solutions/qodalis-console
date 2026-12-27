@@ -53,7 +53,7 @@ function TasksRouter() {
 
   // Read through refs so that setQuery (and the openTask built on it) keeps one identity: the board's cards are memoized on it
   const live = useRef({ params, pathname, navigate });
-  live.current = { params, pathname, navigate };
+  useEffect(() => { live.current = { params, pathname, navigate }; });
   const setQuery = useCallback((patch: Record<string, string | undefined>, push = false) => {
     const { params, pathname, navigate } = live.current;
     const next = new URLSearchParams(params);

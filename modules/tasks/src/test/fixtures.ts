@@ -150,7 +150,8 @@ export function tasksServer(options: Options = {}) {
       if (method === 'GET') return json(t);
       if (method === 'PUT') {
         if (options.conflict || body.expectedVersion !== t.version) return json({ error: 'conflict', message: 'it was changed by someone else', task: { ...t, ...(options.conflict ?? {}), version: t.version + 1 } }, 409);
-        const { expectedVersion: _v, ...patch } = body;
+        const patch = { ...body };
+        delete patch.expectedVersion;
         Object.assign(t, patch, { version: t.version + 1 });
         if (patch.statusId) t.status = STATUSES.find(s => s.id === patch.statusId)!;
         return json(t);
