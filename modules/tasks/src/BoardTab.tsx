@@ -209,7 +209,7 @@ function Column({ column, projectKey, canWrite, onMove, onOpen, onLoadMore, onCr
       </header>
       {adding && <QuickAdd column={column} projectKey={projectKey} onDone={() => { setAdding(false); onCreated(); }} onCancel={() => setAdding(false)} />}
       <SortableContext items={column.items.map(i => i.id)} strategy={verticalListSortingStrategy}>
-        <ul ref={setNodeRef} aria-label={column.name} className={`flex min-h-[4rem] flex-1 flex-col gap-2 px-2 pb-2 pt-1 ${isOver ? 'rounded-lg bg-control/60' : ''}`}>
+        <ul ref={setNodeRef} aria-label={column.name} className={`flex min-h-[4rem] flex-1 flex-col gap-2 px-2 pb-2 pt-1 ${isOver ? 'rounded-lg bg-control' : ''}`}>
           {column.items.map(task => <TaskCard key={task.id} task={task} draggable={canWrite} canMove={canWrite} onOpen={onOpen} onMove={onMove} />)}
           {column.items.length === 0 && (
             <li className="rounded-lg border border-dashed border-border px-3 py-5 text-center text-xs text-subtle">

@@ -129,6 +129,8 @@ describe('components', () => {
     'modules/messaging/src/HtmlFrame.tsx': { utilities: ['bg-white'] },
     // A flow's id in test data is text, not a color
     'modules/flows/src/test/fixtures.ts': { utilities: ['from-file'] },
+    // Status and label colors in test data are what the server sends, not colors in use
+    'modules/tasks/src/test/fixtures.ts': { literal: 'status colors of the server answers' },
     // The spinner's top edge in the primary color: a side utility of a token
     'modules/jobs/src/definitions/TestRunDialog.tsx': { utilities: ['border-t-primary'] },
   };

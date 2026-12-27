@@ -90,7 +90,7 @@ export default function ListTab() {
       </Toolbar>
 
       {selected.size > 0 && (
-        <div role="region" aria-label={t('tasks.bulk.bar')} className="sticky top-0 z-10 flex flex-wrap items-center gap-2 rounded-lg border border-primary/40 bg-popover px-3 py-2 shadow-md">
+        <div role="region" aria-label={t('tasks.bulk.bar')} className="sticky top-0 z-10 flex flex-wrap items-center gap-2 rounded-lg border border-primary/40 bg-popover px-3 py-2 shadow-lg">
           <span className="text-sm font-medium text-heading">{t('tasks.bulk.selected', { count: selected.size })}</span>
           <button type="button" className={PRIMARY_BUTTON} onClick={() => setBulk(true)}>{t('tasks.bulk.change')}</button>
           <button type="button" className={BUTTON} onClick={() => setSelected(new Set())}>{t('tasks.bulk.clear')}</button>
@@ -148,7 +148,7 @@ function Row({ task, checked, onToggle, onOpen, formatDate }: { task: Task; chec
   const { t } = useI18n();
   const cell = 'px-3 py-2.5 align-middle';
   return (
-    <tr className="cursor-pointer border-b border-border last:border-b-0 hover:bg-control/60" onClick={onOpen}>
+    <tr className="cursor-pointer border-b border-border last:border-b-0 hover:bg-control" onClick={onOpen}>
       <td className={cell} onClick={e => e.stopPropagation()}>
         <input type="checkbox" aria-label={t('tasks.list.select', { ref: task.ref })} checked={checked} onChange={onToggle} className="h-4 w-4 accent-[var(--qcli-primary)]" />
       </td>
