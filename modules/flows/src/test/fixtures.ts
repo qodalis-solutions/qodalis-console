@@ -154,6 +154,13 @@ export interface Options {
   reports?: { id: string; title: string }[];
   databases?: { name: string; dialect: string }[];
   containers?: { name: string; image: string }[];
+  /** The tasks plugin's lists the step pickers load: `GET /tasks/projects` (`q`), `/tasks/projects/{key}/statuses` and `/labels`, `/tasks/people?project=`; absent: 404. */
+  taskProjects?: { key: string; name: string }[];
+  taskStatuses?: Record<string, { name: string; category: string }[]>;
+  taskLabels?: Record<string, { name: string }[]>;
+  taskPeople?: { id: string; name: string }[];
+  /** Every tasks route answers 403 (no `tasks:use`). */
+  taskDenied?: boolean;
   /** `GET /flows/{id}/webhook` answer, and the one `POST .../webhook/rotate` gives. */
   webhook?: { url: string };
   webhookRotated?: { url: string };
@@ -281,6 +288,24 @@ export function flowsServer(options: Options = {}) {
     if (route === '/yaml' && method === 'POST') {
       if (body?.definition) return json({ yaml: yamlOf(body.name, body.title, body.definition) });
       return json({ yaml: `name: ${flows.find(f => f.id === body?.ids?.[0])?.name}\nsteps: []\n` });
+    }
+    if (pathname.startsWith('/api/v1/qcli/tasks/')) {
+      if (options.taskDenied) return json({ error: 'forbidden', message: 'tasks:use is required' }, 403);
+      if (!options.taskProjects) return json({ error: 'not_found' }, 404);
+      const needle = (q.get('q') ?? '').toLowerCase();
+      if (pathname === '/api/v1/qcli/tasks/projects') {
+        const items = options.taskProjects.filter(p => !needle || `${p.key} ${p.name}`.toLowerCase().includes(needle));
+        return json({ items, total: items.length });
+      }
+      const sub = /^\/api\/v1\/qcli\/tasks\/projects\/([^/]+)\/(statuses|labels)$/.exec(pathname);
+      if (sub) {
+        const rows = (sub[2] === 'statuses' ? options.taskStatuses?.[sub[1]] : options.taskLabels?.[sub[1]]);
+        return rows ? json({ items: rows, total: rows.length }) : json({ error: 'not_found' }, 404);
+      }
+      if (pathname === '/api/v1/qcli/tasks/people') {
+        const items = (options.taskPeople ?? []).filter(p => !needle || p.name.toLowerCase().includes(needle));
+        return json({ items, total: items.length });
+      }
     }
     if (pathname === '/api/v1/qcli/reports') return options.reports ? json({ items: options.reports, total: options.reports.length }) : json({ error: 'not_found' }, 404);
     if (pathname === '/api/v1/qcli/databases') return options.databases ? json(options.databases) : json({ error: 'not_found' }, 404);

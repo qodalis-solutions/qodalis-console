@@ -105,6 +105,7 @@ function checkValue(prop: JsonSchemaSubset, value: unknown): FormError | null {
     case 'list': {
       if (!Array.isArray(value)) return { key: 'schemaList' };
       // A number in a list of text stays as written (an expected status of 200 beside "2xx")
+      if (prop.items?.enum && !value.every(v => prop.items!.enum!.some(o => o === v || String(o) === String(v)))) return { key: 'schemaPickListed' };
       if (prop.items?.type === 'string') return value.every(v => typeof v === 'string' || (typeof v === 'number' && Number.isFinite(v))) ? null : { key: 'schemaItemsText' };
       return value.every(v => typeof v === 'number' && Number.isFinite(v)) ? null : { key: 'schemaItemsNumber' };
     }

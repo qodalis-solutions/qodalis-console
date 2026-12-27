@@ -18,6 +18,7 @@ export interface SchemaFormProps {
 }
 
 const NO_VARIABLES: SchemaFormVariable[] = [];
+const NO_VALUES: Record<string, unknown> = {};
 
 /**
  * A form for the settings a JSON schema describes (`type: object`, see `JsonSchemaSubset`): one labelled field per
@@ -54,7 +55,7 @@ export function SchemaForm({ schema, value, onChange, errors = {}, disabled = fa
         const control = (
           <Control
             id={id} name={name} kind={kind} prop={prop} value={value?.[name]} onChange={v => set(name, v)}
-            disabled={disabled} invalid={error !== undefined} required={isRequired} variables={variables}
+            disabled={disabled} invalid={error !== undefined} required={isRequired} variables={variables} values={value ?? NO_VALUES}
             describedBy={error !== undefined ? `${id}-error` : prop.description ? `${id}-hint` : undefined}
           />
         );

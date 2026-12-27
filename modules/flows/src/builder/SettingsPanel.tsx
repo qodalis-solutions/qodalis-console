@@ -3,6 +3,7 @@ import { ActorsPicker, CreatableSelect, PermissionMultiSelect, SchemaForm, Selec
 import { useI18n } from '../i18n';
 import { registerBlockChoices } from '../blockChoices';
 import { registerJobChoices } from '../jobChoices';
+import { registerTaskChoices } from '../taskChoices';
 import type { FlowDefinition, FlowLimits, FlowNode, FlowPolicy, StepCatalogEntry } from '../types';
 import { BUTTON, INPUT } from '../ui';
 import { useParkedEdges } from './parkedEdges';
@@ -15,9 +16,11 @@ import { JobParamsField, ManualTriggerParams } from './ParamsBlocks';
 import TaskSettings, { TASK_OWN_KEYS } from './TaskSettings';
 import WebhookBlock from './WebhookBlock';
 import { POLICY_SCHEMA } from './issues';
+import { reconcileConfig, taskConfigProblems } from './taskRules';
 
 registerJobChoices();
 registerBlockChoices();
+registerTaskChoices();
 
 export type OnDefinition = (def: FlowDefinition, key?: string) => void;
 
@@ -170,7 +173,8 @@ function NodeSettings({ def, node, catalog, entry, savedIds, readOnly, issues, o
   // The step cache is for GET requests only: a method written out that is not exactly GET (as the server checks it: case-sensitive, not a template) says so on the group
   const method = node.type === 'action.http' && typeof node.config?.method === 'string' ? node.config.method : '';
   const cacheProblem: Record<string, string> = method !== '' && method !== 'GET' && node.config?.cache ? { cache: t('flows.builder.cacheGetOnly') } : {};
-  const errors = useMemo(() => ({ ...validateAgainstSchema(schema, node.config ?? {}), ...cacheProblem, ...serverErrors(issues) }), [schema, node.config, issues, cacheProblem.cache]); // eslint-disable-line react-hooks/exhaustive-deps
+  const ruleProblems = useMemo(() => Object.fromEntries(Object.entries(taskConfigProblems(node.type, node.config ?? {})).map(([field, key]) => [field, t(`flows.${key}` as never)])), [node.type, node.config, t]);
+  const errors = useMemo(() => ({ ...validateAgainstSchema(schema, node.config ?? {}), ...cacheProblem, ...ruleProblems, ...serverErrors(issues) }), [schema, node.config, issues, cacheProblem.cache, ruleProblems]); // eslint-disable-line react-hooks/exhaustive-deps
 
   const policy = useMemo<FlowPolicy>(() => node.policy ?? {}, [node.policy]);
   const policySchema = useMemo<JsonSchemaSubset>(() => ({
@@ -237,7 +241,7 @@ function NodeSettings({ def, node, catalog, entry, savedIds, readOnly, issues, o
           errors={errors}
           disabled={readOnly}
           variables={variables}
-          onChange={config => onDef(updateConfig(def, node.id, config, catalog), `config:${node.id}`)}
+          onChange={config => onDef(updateConfig(def, node.id, reconcileConfig(node.type, node.config ?? {}, config), catalog), `config:${node.id}`)}
         />
         {node.type === 'trigger.manual' && (
           <ManualTriggerParams config={node.config ?? {}} readOnly={readOnly} onChange={config => onDef(updateConfig(def, node.id, config, catalog), `config:${node.id}`)} />

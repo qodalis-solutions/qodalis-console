@@ -72,3 +72,65 @@ export const PLUGIN_BLOCKS: StepCatalogEntry[] = [
   entry('databases.query', 'Databases', 'Query a database', ['out', 'error'], { type: 'object', required: ['connection', 'sql'], properties: { connection: { ...S, title: 'Connection' }, sql: { ...S, title: 'SQL' } } }),
   entry('docker.container', 'Docker', 'Start, stop or restart a container', ['out', 'error'], { type: 'object', required: ['container'], properties: { container: { ...S, title: 'Container' }, action: { ...S, enum: ['start', 'stop', 'restart'], title: 'Action' } } }),
 ];
+
+const PROJECT = { type: 'string', title: 'Project', description: 'The key of the project (the flow must be a member of it)', format: 'task-project' };
+const REF = { type: 'string', title: 'Task', description: 'The task, such as RB-42', format: 'task-ref' };
+const DUE = { type: 'string', title: 'Due', description: 'A day (2026-12-30) or a word: today, tomorrow, a weekday, +3d, +2w', format: 'task-due' };
+const TASK_OUT = { type: 'object', properties: { ref: { type: 'string' }, id: { type: 'string' }, title: { type: 'string' } } };
+const tasksEntry = (type: string, title: string, ports: string[], configSchema: Record<string, unknown>, extra: Partial<StepCatalogEntry> = {}) =>
+  entry(type, 'Tasks', title, ports, configSchema, { icon: '✅', plugin: 'tasks', requiredPermissions: ['tasks:use'], outputSchema: TASK_OUT, ...extra });
+
+/** The steps and trigger the tasks plugin adds, as the Node server's catalog describes them (the config formats `task-*` are the Console's to draw). */
+export const TASK_STEPS: StepCatalogEntry[] = [
+  entry('trigger.task', 'trigger', 'Task', ['out'], {
+    type: 'object',
+    required: ['on', 'project'],
+    properties: {
+      on: { type: 'array', title: 'On', items: { type: 'string', enum: ['created', 'moved', 'commented'] }, description: 'created, moved (a status change) and commented (a comment was added)' },
+      project: { ...PROJECT, description: 'The key of the project; the flow must be a member of it' },
+      toStatus: { type: 'string', title: 'Moved to the status', description: 'For moved: a status name', format: 'task-status' },
+      toCategory: { type: 'string', title: 'Or to the category', enum: ['todo', 'active', 'done'] },
+    },
+  }, { icon: '✅', plugin: 'tasks' }),
+  tasksEntry('tasks.create', 'Create a task', ['out'], {
+    type: 'object',
+    required: ['project', 'title'],
+    properties: {
+      project: PROJECT,
+      title: { type: 'string', title: 'Title', description: 'At most 300 characters; a template is rendered' },
+      description: { type: 'string', title: 'Description' },
+      status: { type: 'string', title: 'Status', description: 'The name of a status of the project', format: 'task-status' },
+      priority: { type: 'string', title: 'Priority', enum: ['none', 'low', 'medium', 'high', 'urgent'] },
+      assignees: { type: 'array', title: 'Assignees', items: { type: 'string' }, description: 'Names or ids of accounts that can see the project', format: 'task-people' },
+      labels: { type: 'array', title: 'Labels', items: { type: 'string' }, description: 'Names of labels of the project', format: 'task-labels' },
+      due: DUE,
+      start: { ...DUE, title: 'Start' },
+      parent: { ...REF, title: 'Parent task' },
+    },
+  }),
+  tasksEntry('tasks.update', 'Update a task', ['out'], {
+    type: 'object',
+    required: ['ref'],
+    properties: {
+      ref: REF,
+      title: { type: 'string', title: 'Title' },
+      priority: { type: 'string', title: 'Priority', enum: ['none', 'low', 'medium', 'high', 'urgent'] },
+      due: DUE,
+      clearDue: { type: 'boolean', title: 'Clear the due day' },
+      addAssignees: { type: 'array', title: 'Add assignees', items: { type: 'string' }, format: 'task-people' },
+      addLabels: { type: 'array', title: 'Add labels', items: { type: 'string' }, format: 'task-labels' },
+    },
+  }),
+  tasksEntry('tasks.move', 'Move a task', ['out'], { type: 'object', required: ['ref', 'status'], properties: { ref: REF, status: { type: 'string', title: 'Status', format: 'task-status' } } }),
+  tasksEntry('tasks.comment', 'Comment on a task', ['out'], { type: 'object', required: ['ref', 'body'], properties: { ref: REF, body: { type: 'string', title: 'Comment' } } }),
+  tasksEntry('tasks.wait', 'Wait for a task', ['out', 'timeout', 'deleted'], {
+    type: 'object',
+    required: ['ref'],
+    properties: {
+      ref: REF,
+      status: { type: 'string', title: 'Until the status', format: 'task-status' },
+      category: { type: 'string', title: 'Or until the category', enum: ['todo', 'active', 'done'], default: 'done' },
+      timeout: { type: 'string', title: 'Give up after', format: 'duration' },
+    },
+  }),
+];

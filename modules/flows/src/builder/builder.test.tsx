@@ -1,10 +1,10 @@
 // @vitest-environment jsdom
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { act, cleanup, fireEvent, screen, waitFor, within } from '@testing-library/react';
-import { chooseOption, fakeConsole, json, mountExtension } from '@qodalis/console-kit/testing';
+import { chooseOption, chooseOptions, fakeConsole, json, mountExtension } from '@qodalis/console-kit/testing';
 import type { ConsoleExtension } from '@qodalis/console-kit';
 import extension from '../index';
-import { CATALOG, CUSTOM_ACTION, GONE_STEP, HUMAN_TASK, JOBS_TRIGGER, MESSAGING_SEND, NEW_BLOCKS, PLUGIN_BLOCKS } from '../test/catalog';
+import { CATALOG, CUSTOM_ACTION, GONE_STEP, HUMAN_TASK, JOBS_TRIGGER, MESSAGING_SEND, NEW_BLOCKS, PLUGIN_BLOCKS, TASK_STEPS } from '../test/catalog';
 import { FLOWS, detailOf, flow, flowsServer, sampleDefinition, type Options } from '../test/fixtures';
 import type { FlowDefinition } from '../types';
 import type { CanvasProps } from './Canvas';
@@ -1201,5 +1201,163 @@ describe('run draft', () => {
     await open('/id-big-orders/edit', {}, ['flows:read', 'flows:run']);
     await loaded();
     expect(screen.queryByRole('button', { name: 'Run draft' })).toBeNull();
+  });
+});
+
+describe('the tasks plugin\u2019s steps and trigger', () => {
+  const lists = { taskProjects: [{ key: 'DEMO', name: 'Demo project' }, { key: 'OPS', name: 'Operations' }], taskStatuses: { DEMO: [{ name: 'Todo', category: 'todo' }, { name: 'In review', category: 'active' }, { name: 'Done', category: 'done' }], OPS: [{ name: 'Open', category: 'todo' }] }, taskLabels: { DEMO: [{ name: 'bug' }, { name: 'ui' }] }, taskPeople: [{ id: 'u1', name: 'Ann' }, { id: 'u2', name: 'Bob' }] };
+  const withNodes = (nodes: Record<string, unknown>[], extra: Options = {}, trigger: Record<string, unknown> = { id: 'trigger', type: 'trigger.manual', config: {} }): Options => ({
+    catalog: [...CATALOG, ...TASK_STEPS],
+    ...lists,
+    ...extra,
+    details: { 'id-big-orders': detailOf(BIG, { definition: {
+      schema: 1,
+      nodes: [{ position: { x: 0, y: 0 }, ...trigger }, ...nodes.map((n, i) => ({ config: {}, position: { x: 0, y: 176 * (i + 1) }, ...n }))],
+      edges: [],
+    } as unknown as FlowDefinition }) },
+  });
+  const panel = (name: string) => screen.getByRole('complementary', { name: `Settings of ${name}` });
+  const settle = () => act(async () => {});
+  const config = (id: string) => canvas().definition.nodes.find(n => n.id === id)!.config;
+
+  it('are in the palette from the catalog: a Tasks group and a Task trigger, and nothing without the plugin', async () => {
+    await open('/id-big-orders/edit', withNodes([]));
+    await loaded();
+    expect(within(screen.getByRole('region', { name: 'Tasks' })).getAllByRole('button').map(b => b.getAttribute('aria-label'))).toEqual(['Add Create a task', 'Add Update a task', 'Add Move a task', 'Add Comment on a task', 'Add Wait for a task']);
+    expect(button('Change trigger: Task')).toBeTruthy();
+    cleanup();
+    unmount?.();
+    await open();
+    await loaded();
+    expect(screen.queryByRole('region', { name: 'Tasks' })).toBeNull();
+    expect(screen.queryByRole('button', { name: 'Change trigger: Task' })).toBeNull();
+  });
+
+  it('a step added asks for tasks:use, and the wait step has the ports out, timeout, deleted and error', async () => {
+    await open('/id-big-orders/edit', withNodes([]));
+    await loaded();
+    fireEvent.click(button('Add Wait for a task'));
+    expect(canvas().definition.permissions).toContain('tasks:use');
+    expect(canvasPorts('wait')).toEqual(['out', 'timeout', 'deleted', 'error']);
+    select('wait');
+    expect(config('wait')).toEqual({ category: 'done' });
+  });
+
+  it('the project is a searchable list of keys and names; its value is the key', async () => {
+    const s = await open('/id-big-orders/edit', withNodes([{ id: 'create', type: 'tasks.create', config: {} }]));
+    await loaded();
+    select('create');
+    const p = within(panel('create'));
+    await settle();
+    await chooseOption(/^Project/, 'DEMO · Demo project');
+    expect(config('create').project).toBe('DEMO');
+    expect(s.calls.some(c => c.path.startsWith('/api/v1/qcli/tasks/projects?') && c.path.includes('size=50'))).toBe(true);
+    // a template is still allowed in it (typed text)
+    expect(p.getByLabelText(/^Project/).textContent).toContain('DEMO');
+  });
+
+  it('the status, assignees and labels follow the chosen project', async () => {
+    const s = await open('/id-big-orders/edit', withNodes([{ id: 'create', type: 'tasks.create', config: { project: 'DEMO', title: 'x' } }]));
+    await loaded();
+    select('create');
+    await settle();
+    await chooseOption(/^Status/, 'In review');
+    expect(config('create').status).toBe('In review');
+    await settle();
+    await chooseOptions(/^Assignees/, ['Ann', 'Bob']);
+    expect(config('create').assignees).toEqual(['u1', 'u2']);
+    await settle();
+    await chooseOptions(/^Labels/, ['ui']);
+    expect(config('create').labels).toEqual(['ui']);
+    await settle();
+    await chooseOption(/^Priority/, 'high');
+    expect(config('create').priority).toBe('high');
+    expect(s.calls.some(c => c.path === '/api/v1/qcli/tasks/projects/DEMO/statuses')).toBe(true);
+    expect(s.calls.some(c => c.path.startsWith('/api/v1/qcli/tasks/people?project=DEMO'))).toBe(true);
+  });
+
+  it('another project gives another list of statuses', async () => {
+    await open('/id-big-orders/edit', withNodes([{ id: 'create', type: 'tasks.create', config: { project: 'DEMO', title: 'x' } }]));
+    await loaded();
+    select('create');
+    await settle();
+    await chooseOption(/^Project/, 'OPS · Operations');
+    await waitFor(() => expect(config('create').project).toBe('OPS'));
+    fireEvent.click(screen.getByRole('combobox', { name: /^Status/ }));
+    await waitFor(() => expect(screen.getAllByRole('option').map(o => o.querySelector('[data-option-label]')?.textContent)).toEqual(['Open']));
+  });
+
+  it('the task of a move or a wait gives its project to the status list when it is written out', async () => {
+    const s = await open('/id-big-orders/edit', withNodes([{ id: 'move', type: 'tasks.move', config: { ref: 'DEMO-5' } }]));
+    await loaded();
+    select('move');
+    await settle();
+    await chooseOption(/^Status/, 'Done');
+    expect(config('move')).toEqual({ ref: 'DEMO-5', status: 'Done' });
+    expect(s.calls.some(c => c.path === '/api/v1/qcli/tasks/projects/DEMO/statuses')).toBe(true);
+  });
+
+  it('keeps the template field for the task and the due day, with the hint of the words', async () => {
+    await open('/id-big-orders/edit', withNodes([{ id: 'create', type: 'tasks.create', config: { project: 'DEMO', title: 'x' } }]));
+    await loaded();
+    select('create');
+    const due = within(panel('create')).getByLabelText(/^Due/) as HTMLInputElement;
+    type(due, '+3d');
+    expect(config('create').due).toBe('+3d');
+    expect(within(panel('create')).getAllByText(/today, tomorrow, a weekday/).length).toBe(2);
+    expect(within(panel('create')).getAllByRole('button', { name: /Variables/ }).length).toBeGreaterThan(0);
+  });
+
+  it('without tasks:use the pickers are plain text with a quiet note', async () => {
+    await open('/id-big-orders/edit', withNodes([{ id: 'create', type: 'tasks.create', config: {} }], { taskDenied: true }));
+    await loaded();
+    select('create');
+    await waitFor(() => expect((within(panel('create')).getByLabelText(/^Project/) as HTMLElement).tagName).toBe('INPUT'));
+    type(within(panel('create')).getByLabelText(/^Project/), 'RB');
+    expect(config('create').project).toBe('RB');
+    expect(within(panel('create')).getAllByText('The list could not be loaded: type the values yourself.').length).toBeGreaterThan(0);
+  });
+
+  it('the trigger: events are checkboxes, the project a picker, status and category exclude each other', async () => {
+    await open('/id-big-orders/edit', withNodes([], {}, { id: 'trigger', type: 'trigger.task', config: {} }));
+    await loaded();
+    select('trigger');
+    fireEvent.click(screen.getByLabelText('moved'));
+    fireEvent.click(screen.getByLabelText('created'));
+    expect(config('trigger').on).toEqual(['created', 'moved']);
+    await settle();
+    await chooseOption(/^Project/, 'DEMO · Demo project');
+    await settle();
+    await chooseOption(/^Moved to the status/, 'Done');
+    expect(config('trigger')).toEqual({ on: ['created', 'moved'], project: 'DEMO', toStatus: 'Done' });
+    await settle();
+    await chooseOption(/^Or to the category/, 'active');
+    expect(config('trigger')).toEqual({ on: ['created', 'moved'], project: 'DEMO', toCategory: 'active' });
+    await settle();
+    await chooseOption(/^Moved to the status/, 'Todo');
+    expect(config('trigger')).toEqual({ on: ['created', 'moved'], project: 'DEMO', toStatus: 'Todo' });
+  });
+
+  it('a status for moved without moved among the events is a problem that keeps Save off', async () => {
+    await open('/id-big-orders/edit', withNodes([], {}, { id: 'trigger', type: 'trigger.task', config: { on: ['created'], project: 'DEMO' } }));
+    await loaded();
+    select('trigger');
+    expect(button('Save').disabled).toBe(true);
+    await settle();
+    await chooseOption(/^Or to the category/, 'done');
+    expect(await screen.findByText('Only used when \u201cmoved\u201d is among the events')).toBeTruthy();
+    expect(button('Save').disabled).toBe(true);
+    fireEvent.click(screen.getByLabelText('moved'));
+    await waitFor(() => expect(screen.queryByText('Only used when \u201cmoved\u201d is among the events')).toBeNull());
+    expect(button('Save').disabled).toBe(false);
+  });
+
+  it('offers the task trigger\u2019s data to the templates of the steps after it', async () => {
+    await open('/id-big-orders/edit', withNodes([{ id: 'comment', type: 'tasks.comment', config: {} }], {}, { id: 'trigger', type: 'trigger.task', config: { on: ['created'], project: 'DEMO' } }));
+    await loaded();
+    const { availableVariables } = await import('./definition');
+    const paths = availableVariables(canvas().definition, 'comment', canvas().catalog).map(v => v.path);
+    expect(paths).toContain('trigger.input.task.ref');
+    expect(paths).toContain('trigger.input.actor.name');
   });
 });

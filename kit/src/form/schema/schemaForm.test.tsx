@@ -3,7 +3,7 @@ import { afterEach, describe, expect, it } from 'vitest';
 import { act, cleanup, fireEvent, screen, within } from '@testing-library/react';
 import { useState } from 'react';
 import { defineExtension } from '../../extension/defineExtension';
-import { chooseOption, fakeConsole, json, mountExtension, type FakeServer } from '../../testing';
+import { chooseOption, chooseOptions, selectedText, fakeConsole, json, mountExtension, type FakeServer } from '../../testing';
 import { SubmitButton } from '../SubmitButton';
 import { custom } from '../rules';
 import { useForm } from '../useForm';
@@ -540,5 +540,61 @@ describe('SchemaForm: only a closed object is a group', () => {
     expect(validateAgainstSchema(object({ o: { ...group, required: [] } }), { o: {} })).toEqual({});
     // absent stays absent: an untouched optional group is not a problem
     expect(validateAgainstSchema(object({ o: group }), {})).toEqual({});
+  });
+});
+
+describe('choices that depend on other settings, lists of choices, and lists of fixed values', () => {
+  let off: (() => void) | undefined;
+  afterEach(() => off?.());
+  const object2 = (properties: Record<string, JsonSchemaSubset>): JsonSchemaSubset => ({ type: 'object', properties });
+
+  it('the loader gets the form\u2019s values and asks again when what it depends on changes', async () => {
+    const asked: Array<{ q: string; project: unknown }> = [];
+    off = registerSchemaChoices(
+      'thing-status',
+      async ({ q, values }) => { asked.push({ q, project: values.project }); return [{ value: `${values.project}-open`, label: `Open of ${values.project}` }]; },
+      { depends: values => String(values.project ?? '') },
+    );
+    await mount(object2({ project: { type: 'string', title: 'Project' }, status: { type: 'string', title: 'Status', format: 'thing-status' } }), { initial: { project: 'AA' } });
+    expect(asked).toEqual([{ q: '', project: 'AA' }]);
+    fireEvent.change(screen.getByLabelText('Project'), { target: { value: 'BB' } });
+    await act(async () => {});
+    expect(asked.at(-1)).toEqual({ q: '', project: 'BB' });
+    await chooseOption('Status', 'Open of BB');
+    expect(value()).toEqual({ project: 'BB', status: 'BB-open' });
+  });
+
+  it('a list setting with a registered format is a searchable multi choice; typed text is added', async () => {
+    off = registerSchemaChoices('thing-people', async () => [{ value: 'u1', label: 'Ann' }, { value: 'u2', label: 'Bob' }]);
+    await mount(object2({ who: { type: 'array', title: 'Who', items: { type: 'string' }, format: 'thing-people' } }));
+    await chooseOptions('Who', ['Ann', 'Bob']);
+    expect(value()).toEqual({ who: ['u1', 'u2'] });
+    expect(selectedText('Who')).toEqual(['Ann', 'Bob']);
+  });
+
+  it('says quietly that the list is not available when its loader fails and the format asks for the note', async () => {
+    off = registerSchemaChoices('thing-people', async () => { throw new Error('403'); }, { note: true });
+    await mount(object2({ who: { type: 'array', title: 'Who', items: { type: 'string' }, format: 'thing-people' }, one: { type: 'string', title: 'One', format: 'thing-people' } }));
+    await act(async () => {});
+    expect(screen.getAllByText('The list could not be loaded: type the values yourself.')).toHaveLength(2);
+    expect(screen.getByRole('button', { name: 'Add who' })).toBeTruthy();
+  });
+
+  it('a list whose items are an enum is a group of checkboxes', async () => {
+    await mount(object2({ on: { type: 'array', title: 'On', items: { type: 'string', enum: ['created', 'moved'] } } }));
+    fireEvent.click(screen.getByLabelText('moved'));
+    expect(value()).toEqual({ on: ['moved'] });
+    fireEvent.click(screen.getByLabelText('created'));
+    expect(value()).toEqual({ on: ['created', 'moved'] });
+    fireEvent.click(screen.getByLabelText('moved'));
+    expect(value()).toEqual({ on: ['created'] });
+    fireEvent.click(screen.getByLabelText('created'));
+    expect(value()).toEqual({});
+  });
+
+  it('checks the items of an enum list', () => {
+    const schema = object2({ on: { type: 'array', items: { type: 'string', enum: ['a', 'b'] } } });
+    expect(validateAgainstSchema(schema, { on: ['a', 'c'] })).toEqual({ on: { key: 'schemaPickListed' } });
+    expect(validateAgainstSchema(schema, { on: ['a', 'b'] })).toEqual({});
   });
 });

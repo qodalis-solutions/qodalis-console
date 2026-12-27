@@ -1,13 +1,13 @@
 import { useEffect, useRef, useState } from 'react';
 import DropdownMenu from '../../components/DropdownMenu';
 import { PermissionSelect } from '../../components/PermissionSelect';
-import { Select } from '../../components/Select';
+import { MultiSelect, Select } from '../../components/Select';
 import { SqlEditor } from '../../components/sql/LazySqlEditor';
 import { TimeZoneSelect } from '../../components/TimeZoneSelect';
 import { useApi } from '../../extension/defineExtension';
 import { BUTTON_CLASS, INPUT_CLASS } from '../styles';
 import { useKitLocale, useKitText } from '../../i18n/text';
-import { schemaChoicesFor, type SchemaChoice } from './choices';
+import { schemaChoiceOptions, schemaChoicesFor, type SchemaChoice } from './choices';
 import { jsonText, type FieldKind, type JsonSchemaSubset } from './schema';
 
 /** A value a template or expression field can refer to, offered in its "variables" menu. */
@@ -30,6 +30,8 @@ export interface ControlProps {
   describedBy?: string;
   required: boolean;
   variables: readonly SchemaFormVariable[];
+  /** The settings of the whole form (what a choice list that depends on another setting reads). */
+  values?: Record<string, unknown>;
   /** The event-type field drawn as plain text (no catalog): hints the format. */
   fallbackPlaceholder?: boolean;
 }
@@ -43,6 +45,8 @@ const asText = (v: unknown) => (typeof v === 'string' ? v : v === undefined || v
 
 export function Control(props: ControlProps) {
   if (props.kind === 'template' && schemaChoicesFor(props.prop.format)) return <ChoiceControl {...props} />;
+  if (props.kind === 'list' && schemaChoicesFor(props.prop.format)) return <ChoiceListControl {...props} />;
+  if (props.kind === 'list' && props.prop.items?.enum) return <EnumListControl {...props} />;
   switch (props.kind) {
     case 'boolean': return <BooleanControl {...props} />;
     case 'enum': return <EnumControl {...props} />;
@@ -224,20 +228,27 @@ function TimeZoneControl(p: ControlProps) {
   );
 }
 
-/** A setting whose format the page registered a loader for (`registerSchemaChoices`): a searchable list, free text still allowed. */
-function ChoiceControl(p: ControlProps) {
+const NO_VALUES: Record<string, unknown> = {};
+
+/**
+ * The choices of a setting whose format the page registered a loader for: `null` when they cannot be loaded (the field is then
+ * plain text), else the options to show, the search and the loading state. Loads again when what the format `depends` on changes.
+ */
+function useChoices(p: ControlProps, current: readonly string[]) {
   const api = useApi();
-  const { t } = useKitText();
   const load = schemaChoicesFor(p.prop.format);
+  const values = p.values ?? NO_VALUES;
+  const dependency = schemaChoiceOptions(p.prop.format).depends?.(values) ?? '';
+  const valuesRef = useRef(values);
+  valuesRef.current = values;
   const [choices, setChoices] = useState<readonly SchemaChoice[] | null | 'loading'>('loading');
   const [known, setKnown] = useState<readonly SchemaChoice[]>([]);
   const latest = useRef(0);
-  const current = asText(p.value);
 
   const run = (q: string) => {
     if (!load) return Promise.resolve([] as readonly SchemaChoice[]);
     const mine = ++latest.current;
-    return load({ q, api }).then(found => {
+    return load({ q, api, values: valuesRef.current }).then(found => {
       if (mine === latest.current) {
         setChoices(found);
         setKnown(k => [...new Map([...k, ...found].map(c => [c.value, c])).values()]);
@@ -249,19 +260,41 @@ function ChoiceControl(p: ControlProps) {
   useEffect(() => {
     let live = true;
     run('').then(async found => {
-      // The current value's title, when its job is beyond the first page
-      if (live && current !== '' && !found.some(c => c.value === current)) await run(current).catch(() => undefined);
+      // The current values' titles, when they are beyond the first page
+      const missing = current.find(c => c !== '' && !found.some(f => f.value === c));
+      if (live && missing !== undefined) await run(missing).catch(() => undefined);
     }).catch(() => live && setChoices(null));
     return () => { live = false; };
-    // eslint-disable-next-line react-hooks/exhaustive-deps -- once per field; the typed text is searched by `onSearch`
-  }, [api, load]);
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- once per field and per dependency; the typed text is searched by `onSearch`
+  }, [api, load, dependency]);
 
-  if (choices === null) return <TextControl {...p} kind="template" />;
-  const list = choices === 'loading' ? [] : choices;
+  const list = choices === null || choices === 'loading' ? [] : choices;
   const byValue = new Map([...known, ...list].map(c => [c.value, c]));
   const options = [...byValue.values()]
-    .filter(c => list.some(l => l.value === c.value) || c.value === current)
+    .filter(c => list.some(l => l.value === c.value) || current.includes(c.value))
     .map(c => ({ value: c.value, label: c.label, description: c.description, mono: true }));
+  return { failed: choices === null, loading: choices === 'loading', options, search: (q: string) => { run(q).catch(() => undefined); } };
+}
+
+function ChoicesNote({ id, format }: { id: string; format: string | undefined }) {
+  const { t } = useKitText();
+  return schemaChoiceOptions(format).note ? <p id={`${id}-note`} className="text-xs text-subtle">{t('schemaChoicesUnavailable')}</p> : null;
+}
+
+/** A setting whose format the page registered a loader for (`registerSchemaChoices`): a searchable list, free text still allowed. */
+function ChoiceControl(p: ControlProps) {
+  const { t } = useKitText();
+  const current = asText(p.value);
+  const { failed, loading, options, search } = useChoices(p, [current]);
+
+  if (failed) {
+    return (
+      <div className="space-y-1">
+        <TextControl {...p} kind="template" />
+        <ChoicesNote id={p.id} format={p.prop.format} />
+      </div>
+    );
+  }
   return (
     <Select
       id={p.id}
@@ -271,17 +304,76 @@ function ChoiceControl(p: ControlProps) {
       searchable
       options={options}
       value={current || null}
-      loading={choices === 'loading'}
+      loading={loading}
       disabled={p.disabled}
       required={p.required}
       invalid={p.invalid}
       aria-describedby={p.describedBy}
       placeholder={placeholderOf(p.prop) ?? t('schemaChoicePlaceholder')}
       onChange={v => p.onChange(v)}
-      onSearch={q => { run(q).catch(() => undefined); }}
+      onSearch={search}
       onCreate={text => text.trim()}
       isCreatable={text => text.trim() !== ''}
     />
+  );
+}
+
+/** A list setting whose format has a loader: several choices from the server's list, text typed in is added as it is. */
+function ChoiceListControl(p: ControlProps) {
+  const { t } = useKitText();
+  const items = Array.isArray(p.value) ? (p.value as unknown[]).map(String) : [];
+  const { failed, loading, options, search } = useChoices(p, items);
+  if (failed) {
+    return (
+      <div className="space-y-1">
+        <ListControl {...p} />
+        <ChoicesNote id={p.id} format={p.prop.format} />
+      </div>
+    );
+  }
+  return (
+    <MultiSelect
+      id={p.id}
+      name={p.name}
+      size="md"
+      width="full"
+      searchable
+      options={options}
+      value={items}
+      loading={loading}
+      disabled={p.disabled}
+      required={p.required}
+      invalid={p.invalid}
+      aria-describedby={p.describedBy}
+      label={p.prop.title ?? p.name}
+      placeholder={t('schemaChoicePlaceholder')}
+      onChange={next => p.onChange(next.length === 0 ? undefined : next)}
+      onSearch={search}
+      onCreate={text => text.trim()}
+      isCreatable={text => text.trim() !== ''}
+    />
+  );
+}
+
+/** A list whose items are one of a few fixed values: a checkbox for each. */
+function EnumListControl(p: ControlProps) {
+  const options = (p.prop.items?.enum ?? []).map(String);
+  const items = Array.isArray(p.value) ? (p.value as unknown[]).map(String) : [];
+  const toggle = (option: string, on: boolean) => {
+    const next = on ? [...items, option] : items.filter(i => i !== option);
+    // The order of the options, not of the clicks
+    const ordered = [...options.filter(o => next.includes(o)), ...next.filter(o => !options.includes(o))];
+    p.onChange(ordered.length === 0 ? undefined : ordered);
+  };
+  return (
+    <div id={p.id} role="group" aria-label={p.prop.title ?? p.name} aria-describedby={p.describedBy} className="flex flex-wrap gap-x-4 gap-y-1">
+      {options.map(option => (
+        <label key={option} className="flex items-center gap-1.5">
+          <input type="checkbox" className="h-4 w-4 accent-primary" checked={items.includes(option)} disabled={p.disabled} aria-invalid={p.invalid} onChange={e => toggle(option, e.target.checked)} />
+          <span>{option}</span>
+        </label>
+      ))}
+    </div>
   );
 }
 

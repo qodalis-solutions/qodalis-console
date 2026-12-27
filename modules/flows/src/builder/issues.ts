@@ -1,6 +1,7 @@
 import { validateAgainstSchema, type JsonSchemaSubset } from '@qodalis/console-kit';
 import type { FlowDefinition, FlowIssue, FlowNode } from '../types';
 import { NODE_ID_PATTERN, TRIGGER_ID, isTrigger, type Catalog } from './definition';
+import { taskConfigProblems } from './taskRules';
 
 /** A problem of a node or of the flow. `local` ones come from the checks the page makes itself, as you type. */
 export interface BuilderIssue extends FlowIssue {
@@ -36,6 +37,7 @@ export function localIssues(def: FlowDefinition, catalog: Catalog): BuilderIssue
     for (const [field, problem] of Object.entries(validateAgainstSchema(entry.configSchema as JsonSchemaSubset, node.config ?? {}))) {
       push({ nodeId: node.id, field, code: isRequired(problem) ? 'missing_field' : 'invalid_field' });
     }
+    for (const field of Object.keys(taskConfigProblems(node.type, node.config ?? {}))) push({ nodeId: node.id, field, code: 'invalid_field' });
     if (node.policy) {
       for (const field of Object.keys(validateAgainstSchema(POLICY_SCHEMA, node.policy as Record<string, unknown>))) push({ nodeId: node.id, field: `policy.${field}`, code: 'invalid_field' });
     }

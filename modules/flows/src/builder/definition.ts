@@ -289,6 +289,13 @@ const TRIGGER_VARIABLES: Record<string, { path: string; type?: string }[]> = {
     { path: 'trigger.source', type: 'string' }, { path: 'trigger.correlationId', type: 'string' },
   ],
   schedule: [{ path: 'trigger.scheduledAt', type: 'string' }],
+  // The tasks plugin's trigger: the run's input is { event, task, comment?, actor }
+  task: [
+    { path: 'trigger.input', type: 'object' }, { path: 'trigger.input.event', type: 'string' },
+    { path: 'trigger.input.task', type: 'object' }, { path: 'trigger.input.task.ref', type: 'string' }, { path: 'trigger.input.task.title', type: 'string' },
+    { path: 'trigger.input.task.projectKey', type: 'string' }, { path: 'trigger.input.task.status.name', type: 'string' },
+    { path: 'trigger.input.comment.body', type: 'string' }, { path: 'trigger.input.actor.name', type: 'string' }, { path: 'trigger.input.actor.kind', type: 'string' },
+  ],
 };
 
 /** What an expression or template at node `nodeId` can read: the trigger's data, outputs of earlier nodes, and `vars`. */
@@ -347,7 +354,7 @@ export function nodeSummary(node: FlowNode): string {
     case 'trigger.event': line = text(c.event); break;
     case 'trigger.schedule': line = text(c.cron); break;
     default: {
-      const first = ['command', 'url', 'event', 'title', 'message', 'condition', 'value', 'name', 'job', 'channel'].find(k => typeof c[k] === 'string' && c[k] !== '');
+      const first = ['command', 'url', 'event', 'title', 'message', 'condition', 'value', 'name', 'job', 'channel', 'ref', 'project'].find(k => typeof c[k] === 'string' && c[k] !== '');
       line = first ? text(c[first]) : '';
     }
   }
