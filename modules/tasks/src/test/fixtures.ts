@@ -108,8 +108,15 @@ export function tasksServer(options: Options = {}) {
       return json(page(PEOPLE.filter(p => p.name.includes(q)), params));
     }
     if (path === '/my-work') {
-      if (options.myWork) return json(options.myWork);
+      if (options.myWork) {
+        const kind = params.get('kind');
+        return json({ ...options.myWork, items: kind ? options.myWork.items.filter(i => i.kind === kind) : options.myWork.items });
+      }
       return json({ total: 0, totals: { assigned: 0, due: 0, mentioned: 0, watching: 0 }, unavailable: [], items: [] });
+    }
+    if (path === '/my-work/count') {
+      const { totals = {}, unavailable = [] } = options.myWork ?? {};
+      return json({ total: (totals.assigned ?? 0) + (totals.mentioned ?? 0), totals, unavailable });
     }
     if (path === '/my-work/mentions/read') return json({ ok: true });
     if (path === '/tasks' && method === 'GET') {

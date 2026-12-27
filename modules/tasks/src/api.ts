@@ -132,8 +132,10 @@ export const listActivity = (api: ExtensionApi, ref: string, query: PageQuery = 
 export const setWatching = (api: ExtensionApi, ref: string, watching: boolean) => (watching ? api.put<{ watching: boolean }>(`${API}/tasks/${enc(ref)}/watch`, {}) : api.del<{ watching: boolean }>(`${API}/tasks/${enc(ref)}/watch`));
 
 export const getMyWork = (api: ExtensionApi, query: PageQuery & { kind?: string } = {}) => api.get<MyWork>(`${API}/my-work${queryString({ kind: query.kind, page: query.page, size: query.size })}`);
-/** Marks mentions read (a route a later server adds; a server without it answers 404). */
-export const markMentionsRead = (api: ExtensionApi, ids: string[]) => api.post<unknown>(`${API}/my-work/mentions/read`, { ids });
+/** The counts only (the menu badge and the My work tab): `total` is what waits on the person. */
+export const getMyWorkCount = (api: ExtensionApi) => api.get<{ total: number; totals: Record<string, number>; unavailable: Array<string | { source: string }> }>(`${API}/my-work/count`);
+/** Marks mentions read: task refs (`ids`) of the mentions to clear, or `{ all: true }`. */
+export const markMentionsRead = (api: ExtensionApi, ids: string[] | 'all') => api.post<{ marked: number }>(`${API}/my-work/mentions/read`, ids === 'all' ? { all: true } : { ids });
 export const listPeople = (api: ExtensionApi, project: string, q = '', size = 20) => api.get<Page<Person>>(`${API}/people${queryString({ project, q, size })}`);
 
 export type { StatusRef };

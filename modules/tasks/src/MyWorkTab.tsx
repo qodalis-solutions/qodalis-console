@@ -38,9 +38,9 @@ export default function MyWorkTab() {
 
   const showMore = (section: Section) => setPages(prev => ({ ...prev, [section.kind]: (prev[section.kind] ?? 1) + 1 }));
 
-  const markRead = async (section: Section) => {
+  const markRead = async () => {
     try {
-      await markMentionsRead(api, section.items.map(i => i.id));
+      await markMentionsRead(api, 'all');
       notify(t('tasks.mywork.markedRead'), 'success');
       void load(true);
     } catch (e) {
@@ -75,7 +75,7 @@ export default function MyWorkTab() {
               <span className="rounded-full bg-control px-2 py-0.5 text-[11px] font-medium text-muted tabular-nums">{section.total}</span>
             </h2>
             {section.kind === 'mentioned' && canMarkRead && (
-              <button type="button" className={BUTTON} onClick={() => void markRead(section)}>{t('tasks.mywork.markRead')}</button>
+              <button type="button" className={BUTTON} onClick={() => void markRead()}>{t('tasks.mywork.markRead')}</button>
             )}
           </header>
           <ul className="divide-y divide-border">

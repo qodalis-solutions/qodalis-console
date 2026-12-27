@@ -27,6 +27,14 @@ describe('translations', () => {
     expect(createTranslations(messages, 'de').t('billing.invoices', { count: 1200 })).toBe('1.200 Rechnungen');
   });
 
+  it('shares one set of translations (and its Intl formatters) between components of a language', () => {
+    const wrapper = ({ children }: { children: ReactNode }) => <KitProvider language="de">{children}</KitProvider>;
+    const first = renderHook(() => useTranslations(messages), { wrapper }).result.current;
+    const second = renderHook(() => useTranslations(messages), { wrapper }).result.current;
+    expect(second).toBe(first);
+    expect(first.formatDate('2026-12-27T10:00:00Z', { timeZone: 'UTC' })).toBe(first.formatDate('2026-12-27T10:00:00Z', { timeZone: 'UTC' }));
+  });
+
   it('follows the kit’s language', () => {
     const wrapper = ({ children }: { children: ReactNode }) => <KitProvider locale="de">{children}</KitProvider>;
     const { result } = renderHook(() => useTranslations(messages), { wrapper });

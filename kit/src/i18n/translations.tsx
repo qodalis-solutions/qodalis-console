@@ -43,7 +43,24 @@ const RELATIVE_UNITS: Array<[Intl.RelativeTimeFormatUnit, number]> = [
  */
 export function useTranslations<N extends Record<string, NamespaceMessages>>(messages: N): Translations<TranslationKey<N>> {
   const locale = useKitLocale();
-  return useMemo(() => createTranslations(messages, locale), [messages, locale]);
+  return useMemo(() => cachedTranslations(messages, locale), [messages, locale]);
+}
+
+// One set of translations per messages object and language: every component that calls the hook shares it. Building one makes
+// three Intl formatters, so a board of 500 cards that built one per card spent seconds in the constructors.
+const translationCache = new WeakMap<object, Map<string, Translations<string>>>();
+function cachedTranslations<N extends Record<string, NamespaceMessages>>(messages: N, locale: string): Translations<TranslationKey<N>> {
+  let byLocale = translationCache.get(messages);
+  if (!byLocale) {
+    byLocale = new Map();
+    translationCache.set(messages, byLocale);
+  }
+  let found = byLocale.get(locale);
+  if (!found) {
+    found = createTranslations(messages, locale) as Translations<string>;
+    byLocale.set(locale, found);
+  }
+  return found as Translations<TranslationKey<N>>;
 }
 
 /** {@link useTranslations} outside React. */

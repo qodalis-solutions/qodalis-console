@@ -1,3 +1,4 @@
+import { numberFormat } from '../components/intlCache';
 import { createContext, useContext, useMemo, type ReactNode } from 'react';
 import kitMessages from './messages';
 import { isLocale, type Locale } from './locales';
@@ -32,7 +33,6 @@ function translate(locale: Locale, key: KitTextKey, params?: KitTextParams): str
 export function useKitText(): { t: (key: KitTextKey, params?: KitTextParams) => string; formatNumber: (value: number) => string } {
   const locale = useKitLocale();
   return useMemo(() => {
-    const numbers = new Intl.NumberFormat(locale);
-    return { t: (key, params) => translate(locale, key, params), formatNumber: (value) => numbers.format(value) };
+    return { t: (key, params) => translate(locale, key, params), formatNumber: (value) => numberFormat(locale).format(value) };
   }, [locale]);
 }

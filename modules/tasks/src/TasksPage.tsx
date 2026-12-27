@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { ErrorBoundary, NoAccessState, PageHeader, useApi, useConsole, useQueryParams, useServerEvents } from '@qodalis/console-kit';
-import { getMyWork, listProjects } from './api';
+import { getMyWorkCount, listProjects } from './api';
 import BoardTab from './BoardTab';
 import { TasksContext, type TasksContextValue } from './context';
 import { useI18n } from './i18n';
@@ -46,10 +46,7 @@ function TasksRouter() {
   useServerEvents('task:project-changed', reloadProjects, 800);
 
   const loadAttention = useCallback(() => {
-    getMyWork(api, { size: 1 }).then(
-      answer => setAttention(Object.entries(answer.totals).filter(([kind]) => kind !== 'watching').reduce((n, [, count]) => n + count, 0)),
-      () => undefined,
-    );
+    getMyWorkCount(api).then(answer => setAttention(answer.total), () => undefined);
   }, [api]);
   useEffect(() => { if (can.use) loadAttention(); }, [can.use, loadAttention, version]);
   useServerEvents('task:*', loadAttention, 1500);
