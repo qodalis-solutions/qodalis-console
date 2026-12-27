@@ -150,7 +150,7 @@ describe('WeatherPage', () => {
   it('links the default location to the Config page only for users who may read it', async () => {
     await renderPage(weatherServer(), { permissions: ['config:read'] });
     const link = await screen.findByRole('link', { name: /Default location/ });
-    expect(link.getAttribute('href')).toBe('/config?provider=weather');
+    expect(link.getAttribute('href')).toBe('/system/config?provider=weather');
     unmount?.();
     cleanup();
 
@@ -272,7 +272,7 @@ describe('helpers', () => {
   });
 
   it('links to the Console’s Config page from the module’s page', () => {
-    expect(configHref('/qcli/admin/x/weather')).toBe('/qcli/admin/config?provider=weather');
+    expect(configHref('/qcli/admin/x/weather')).toBe('/qcli/admin/system/config?provider=weather');
   });
 });
 

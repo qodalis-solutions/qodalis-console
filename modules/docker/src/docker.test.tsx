@@ -384,7 +384,7 @@ describe('Stacks tab', () => {
     await renderPage({ override: { 'GET /stacks/shop': () => json({ host: 'local', stack: { name: 'shop', state: 'running', containers: 1, running: 1, services: ['web'], workingDir: null, configFiles: [] }, containers: [WEB], composeFile: null }) } }, { path: '/?tab=stacks&stack=shop', permissions: [...ALL, 'config:read'] });
     fireEvent.click(await screen.findByRole('tab', { name: 'Compose file' }));
     expect(await screen.findByText(/composeRoots setting/)).toBeTruthy();
-    expect(screen.getByRole('link', { name: /Open the Docker settings/ }).getAttribute('href')).toBe('/config?provider=docker');
+    expect(screen.getByRole('link', { name: /Open the Docker settings/ }).getAttribute('href')).toBe('/system/config?provider=docker');
   });
 });
 
@@ -404,7 +404,7 @@ describe('Stacks: compose', () => {
   it('shows the server’s reason when compose is not available, with the settings link only for those who may open them', async () => {
     await renderPage({ compose: { available: false, roots: [], error: 'no composeRoots are set' } }, { ...stacksTab, permissions: [...ALL, 'config:read'] });
     expect(await screen.findByText('no composeRoots are set')).toBeTruthy();
-    expect(screen.getByRole('link', { name: /Open the Docker settings/ }).getAttribute('href')).toBe('/config?provider=docker');
+    expect(screen.getByRole('link', { name: /Open the Docker settings/ }).getAttribute('href')).toBe('/system/config?provider=docker');
     expect(screen.queryByRole('button', { name: 'New stack' })).toBeNull();
     expect(screen.queryByRole('button', { name: 'Edit shop' })).toBeNull();
     // down without the compose CLI stays the plain Engine API one, without the volumes switch
@@ -674,7 +674,7 @@ describe('unprotected server', () => {
     const state = await screen.findByTestId('unprotected');
     expect(state.textContent).toContain(TEXT);
     expect(state.textContent).toContain('The Docker plugin needs a protected server');
-    expect(within(state).getByRole('link', { name: /Open the Docker settings/ }).getAttribute('href')).toBe('/config?provider=docker');
+    expect(within(state).getByRole('link', { name: /Open the Docker settings/ }).getAttribute('href')).toBe('/system/config?provider=docker');
     expect(screen.queryByRole('tab')).toBeNull();
     expect(screen.queryByRole('alert', { name: /Could not load/ })).toBeNull();
   });

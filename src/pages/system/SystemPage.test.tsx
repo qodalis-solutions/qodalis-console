@@ -1,21 +1,25 @@
 // @vitest-environment jsdom
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { act, cleanup, fireEvent, render, screen, waitFor, within } from '@testing-library/react';
-import { MemoryRouter, Route, Routes, useLocation } from 'react-router';
+import { Link, MemoryRouter, Route, Routes, useLocation } from 'react-router';
 import SystemPage from './SystemPage';
 import CacheRedirect from './CacheRedirect';
+import ConfigRedirect from './ConfigRedirect';
 import { sortHealth } from './healthModel';
 import { I18nProvider } from '../../i18n';
 import { setToken } from '../../api/client';
 import { json } from '../../test/fakes';
 import { resetCacheSupport } from '../../hooks/useCacheSupport';
+import { pluginSettingsPath } from '../../api/marketplace';
 import type { ServiceHealth } from '../../types';
 
 let permissions = ['*'];
+// One array for every render, as the real provider gives (a new one each time would make a module-loading hook run forever)
+const NO_EXTENSIONS: never[] = [];
 vi.mock('../../context/ExtensionsContext', async importOriginal => {
   const original = await importOriginal<typeof import('../../context/ExtensionsContext')>();
   const has = (p: string) => permissions.includes('*') || permissions.includes(p);
-  return { ...original, useExtensions: () => ({ extensions: [], loading: false, user: { id: '1', name: 'a' }, permissions, hasPermission: has, reload: () => {} }) };
+  return { ...original, useExtensions: () => ({ extensions: NO_EXTENSIONS, loading: false, user: { id: '1', name: 'a' }, permissions, hasPermission: has, reload: () => {} }) };
 });
 
 const STATUS = {
@@ -27,6 +31,15 @@ const SERVICES: ServiceHealth[] = [
   { id: 'b', name: 'Beta db', state: 'failing', lastError: 'connection refused', lastFailureAt: '2026-12-25T10:01:00Z', failures24h: 3, checks24h: 10 },
   { id: 'c', name: 'Gamma queue', state: 'unknown' },
 ];
+const CONFIG = {
+  providers: [
+    { id: 'demo', title: 'Demo app', description: '', order: 1, writable: true, sections: [{ id: 'main', title: 'Greeting settings', description: '', version: '1', entries: [{ key: 'text', label: 'Greeting text', description: '', type: 'string', value: 'Hello', default: 'Hello', source: 'default', mutable: true, requiresRestart: false, sensitive: false }] }] },
+    { id: 'console-plugins', title: 'Console plugins', description: '', order: 2, writable: true, sections: [
+      { id: 'jobs', title: 'Jobs board', description: '', version: '1', entries: [] },
+      { id: 'kanban', title: 'Kanban', description: '', version: '1', entries: [{ key: 'refreshSeconds', label: 'Refresh seconds', description: '', type: 'number', value: 30, default: 30, source: 'default', mutable: true, requiresRestart: false, sensitive: false }] },
+    ] },
+  ],
+};
 const CACHE = { backend: 'redis', shared: true, lists: true, entries: 0, bytes: 0, defaultTtl: 300, namespaces: [], stores: [{ id: 'main', kind: 'redis', shared: true, lists: true, entries: 0, bytes: 0, hits: 0, misses: 0, evictions: 0 }] };
 
 let routes: Record<string, () => Response> = {};
@@ -36,6 +49,7 @@ function serve(over: Record<string, () => Response> = {}) {
     '/api/v1/qcli/version': () => json({ version: '1.0.0-beta.56' }),
     '/api/v1/qcli/capabilities': () => json({ version: '1.0.0' }),
     '/api/v1/qcli/events/transport': () => json({ name: 'redis', durable: true, instanceId: 'inst-1', instances: 2, groups: [] }),
+    '/api/v1/qcli/config': () => json(CONFIG),
     '/api/v1/qcli/cache/stats': () => json(CACHE),
     '/api/v1/qcli/cache/keys': () => json({ items: [], total: 0 }),
     '/api/v1/qcli/status/services': () => json({ items: SERVICES }),
@@ -49,7 +63,7 @@ function serve(over: Record<string, () => Response> = {}) {
 
 function Where() {
   const l = useLocation();
-  return <output data-testid="where">{l.pathname + l.search}</output>;
+  return <output data-testid="where">{l.pathname + l.search + l.hash}</output>;
 }
 async function mount(path: string) {
   render(
@@ -58,6 +72,7 @@ async function mount(path: string) {
         <Routes>
           <Route path="/system/:tab?" element={<SystemPage />} />
           <Route path="/cache" element={<CacheRedirect />} />
+          <Route path="/config" element={<ConfigRedirect />} />
         </Routes>
         <Where />
       </MemoryRouter>
@@ -86,7 +101,7 @@ describe('System page', () => {
     await mount('/system');
     await waitFor(() => expect(where()).toBe('/system/server'));
     expect(await screen.findByText('inst-1')).toBeTruthy();
-    expect(tabNames()).toEqual(['Server', 'Health', 'Cache']);
+    expect(tabNames()).toEqual(['Server', 'Configuration', 'Health', 'Cache']);
     fireEvent.click(screen.getByRole('tab', { name: 'Health' }));
     await waitFor(() => expect(where()).toBe('/system/health'));
     expect(screen.getByRole('tab', { name: 'Health' }).getAttribute('aria-selected')).toBe('true');
@@ -212,7 +227,7 @@ describe('System page', () => {
     serve({ '/api/v1/qcli/cache/stats': () => json({ error: 'not found' }, 404) });
     await mount('/system/server');
     await screen.findByText('inst-1');
-    await waitFor(() => expect(tabNames()).toEqual(['Server', 'Health']));
+    await waitFor(() => expect(tabNames()).toEqual(['Server', 'Configuration', 'Health']));
   });
 
   it('a link to the Cache tab waits for the server to answer instead of leaving', async () => {
@@ -239,6 +254,85 @@ describe('System page', () => {
     serve({ '/api/v1/qcli/status': () => json({ error: 'boom' }, 500) });
     await mount('/system/server');
     expect(await screen.findByText('The server details could not be loaded')).toBeTruthy();
+    fireEvent.click(screen.getByRole('tab', { name: 'Health' }));
+    expect(await screen.findByText('Beta db')).toBeTruthy();
+  });
+});
+
+describe('Configuration tab', () => {
+  it('renders the configuration: providers, sections, search, and Save disabled while nothing changed', async () => {
+    serve();
+    await mount('/system/config');
+    expect(await screen.findByRole('heading', { name: 'Greeting settings' })).toBeTruthy();
+    expect(screen.getByRole('navigation', { name: 'Configuration providers' })).toBeTruthy();
+    expect(screen.getByRole('searchbox', { name: 'Search settings' })).toBeTruthy();
+    expect((screen.getByRole('button', { name: /^Save/ }) as HTMLButtonElement).disabled).toBe(true);
+    expect(screen.getByRole('tab', { name: 'Configuration', selected: true })).toBeTruthy();
+    // The System page's own header is the only page title: the editor adds none of its own
+    expect(screen.getAllByRole('heading', { level: 2 }).map(h => h.textContent)).toContain('System');
+    expect(screen.queryByRole('heading', { name: 'Configuration' })).toBeNull();
+  });
+
+  it('sits between Server and Health, and needs config:read (not cache:read)', async () => {
+    permissions = ['admin:access', 'config:read'];
+    serve();
+    await mount('/system/server');
+    expect(tabNames()).toEqual(['Server', 'Configuration', 'Health']);
+  });
+
+  it('without config:read there is no tab, and its address goes to the Server tab (as Cache does)', async () => {
+    permissions = ['admin:access', 'cache:read'];
+    serve();
+    await mount('/system/config?provider=demo');
+    await waitFor(() => expect(where()).toBe('/system/server'));
+    await waitFor(() => expect(tabNames()).toEqual(['Server', 'Health', 'Cache']));
+  });
+
+  it('/config goes to /system/config with its query string and hash, replacing the history entry', async () => {
+    serve();
+    await mount('/config?provider=console-plugins&section=kanban&console-plugins.jobs.size=50&zz=a%20b#frag');
+    await waitFor(() => expect(where()).toBe('/system/config?provider=console-plugins&section=kanban&console-plugins.jobs.size=50&zz=a%20b#frag'));
+    expect(await screen.findByRole('heading', { name: 'Kanban' })).toBeTruthy();
+  });
+
+  it('/config without a query lands on the tab too', async () => {
+    serve();
+    await mount('/config');
+    await waitFor(() => expect(where()).toBe('/system/config'));
+  });
+
+  it('a plugin settings link opens the tab at the plugin section', async () => {
+    Element.prototype.scrollIntoView = vi.fn();
+    serve();
+    render(
+      <I18nProvider>
+        <MemoryRouter initialEntries={['/system/server']}>
+          <Link to={pluginSettingsPath('kanban')}>kanban settings</Link>
+          <Routes><Route path="/system/:tab?" element={<SystemPage />} /></Routes>
+          <Where />
+        </MemoryRouter>
+      </I18nProvider>,
+    );
+    await act(async () => {});
+    fireEvent.click(screen.getByText('kanban settings'));
+    await waitFor(() => expect(where()).toBe('/system/config?provider=console-plugins&section=kanban'));
+    const section = await screen.findByRole('region', { name: 'Kanban' });
+    expect(section.getAttribute('data-highlighted')).toBe('true');
+    expect(screen.getByRole('tab', { name: 'Configuration', selected: true })).toBeTruthy();
+  });
+
+  it('a deep link waits for the session instead of bouncing to the Server tab', async () => {
+    permissions = ['admin:access', 'config:read'];
+    serve();
+    await mount('/system/config?provider=console-plugins');
+    expect(await screen.findByRole('heading', { name: 'Kanban' })).toBeTruthy();
+    expect(where()).toBe('/system/config?provider=console-plugins');
+  });
+
+  it('shows an error of the configuration in its own tab only', async () => {
+    serve({ '/api/v1/qcli/config': () => json({ error: 'boom' }, 500) });
+    await mount('/system/config');
+    expect(await screen.findByText(/Could not load the configuration/)).toBeTruthy();
     fireEvent.click(screen.getByRole('tab', { name: 'Health' }));
     expect(await screen.findByText('Beta db')).toBeTruthy();
   });

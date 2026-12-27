@@ -15,8 +15,8 @@ import { DEFAULT_THEME, applyConsoleTheme, resetThemeChoiceForTests } from './th
 vi.mock('./pages/terminal/TerminalPage', () => ({ default: () => <div>embedded terminal</div> }));
 
 function Location() {
-  const { pathname, search } = useLocation();
-  return <div data-testid="location" hidden>{`${pathname}${search}`}</div>;
+  const { pathname, search, hash } = useLocation();
+  return <div data-testid="location" hidden>{`${pathname}${search}${hash}`}</div>;
 }
 
 function renderApp(path = '/') {
@@ -184,7 +184,7 @@ describe('401 while signed in', () => {
 
     // The host session expires: the next API call answers 401
     server.validToken = null;
-    fireEvent.click(within(sidebar()).getByRole('link', { name: /Config/ }));
+    fireEvent.click(within(sidebar()).getByRole('link', { name: /System/ }));
     await waitFor(() => expect(toSignIn).toHaveBeenCalled());
     expect(getToken()).toBeNull();
 
@@ -261,8 +261,8 @@ describe('navigation on small screens', () => {
     const { menu, drawer } = await renderPhone();
 
     fireEvent.click(menu);
-    fireEvent.click(within(drawer()).getByRole('link', { name: /Config/ }));
-    await screen.findByRole('heading', { level: 2, name: /Config/ });
+    fireEvent.click(within(drawer()).getByRole('link', { name: /System/ }));
+    await screen.findByRole('heading', { level: 2, name: /System/ });
     expect(menu.getAttribute('aria-expanded')).toBe('false');
     expect(document.activeElement).toBe(menu);
     expect(document.body.style.overflow).toBe('');
@@ -292,7 +292,7 @@ describe('navigation on small screens', () => {
     setToken('good-token');
     renderApp('/');
     expect(await screen.findByText('alice')).toBeTruthy();
-    expect(within(sidebar()).getByRole('link', { name: /Config/ })).toBeTruthy();
+    expect(within(sidebar()).getByRole('link', { name: /System/ })).toBeTruthy();
     expect(screen.queryByRole('button', { name: 'Open menu' })).toBeNull();
   });
 });
@@ -306,7 +306,7 @@ describe('events socket', () => {
     await waitFor(() => expect(FakeWebSocket.instances).toHaveLength(1));
     act(() => FakeWebSocket.instances[0].open());
 
-    for (const name of ['Commands', 'Events', 'Plugins', 'Logs', 'Config', 'Overview', 'Events']) {
+    for (const name of ['Commands', 'Events', 'Plugins', 'Logs', 'System', 'Overview', 'Events']) {
       fireEvent.click(within(sidebar()).getByRole('link', { name: new RegExp(name) }));
       await screen.findByRole('heading', { level: 2, name: new RegExp(name) });
     }
@@ -446,7 +446,7 @@ describe("plugins' pages", () => {
     const nav = within(await screen.findByRole('navigation'));
     await nav.findByRole('link', { name: /Jobs/ });
     const links = nav.getAllByRole('link').map(a => a.textContent?.replace(/^\W+/u, '').trim());
-    expect(links).toEqual(['Overview', 'Commands', 'Plugins', 'Terminal', 'Jobs', 'Audit', 'Events', 'Logs', 'Filesystem', 'Config', 'System']);
+    expect(links).toEqual(['Overview', 'Commands', 'Plugins', 'Terminal', 'Jobs', 'Audit', 'Events', 'Logs', 'Filesystem', 'System']);
   });
 
   it('has none of them on a server without the plugins', async () => {
@@ -508,8 +508,9 @@ describe('pages the user may not open', () => {
     setToken('good-token');
     renderApp('/');
     const nav = within(await screen.findByRole('navigation'));
-    await nav.findByRole('link', { name: /Config/ });
-    expect(navLinks(nav)).toEqual(['Overview', 'Commands', 'Plugins', 'Events', 'Logs', 'Config', 'System']);
+    await nav.findByRole('link', { name: /Logs/ });
+    expect(navLinks(nav)).toEqual(['Overview', 'Commands', 'Plugins', 'Events', 'Logs', 'System']);
+    expect(nav.queryByRole('link', { name: /Config/ })).toBeNull();
   });
 
   it('lists System in place of Cache, and /cache opens its Cache tab on a server that has the cache API', async () => {
@@ -518,7 +519,7 @@ describe('pages the user may not open', () => {
     renderApp('/cache?kq=x');
     const nav = within(await screen.findByRole('navigation'));
     await nav.findByRole('link', { name: /System/ });
-    expect(navLinks(nav)).toEqual(['Overview', 'Commands', 'Plugins', 'Events', 'Config', 'System']);
+    expect(navLinks(nav)).toEqual(['Overview', 'Commands', 'Plugins', 'Events', 'System']);
     expect(await screen.findByRole('tab', { name: 'Cache', selected: true })).toBeTruthy();
   });
 
@@ -527,14 +528,14 @@ describe('pages the user may not open', () => {
     setToken('good-token');
     renderApp('/');
     const nav = within(await screen.findByRole('navigation'));
-    await nav.findByRole('link', { name: /Config/ });
-    expect(navLinks(nav)).toEqual(['Overview', 'Commands', 'Plugins', 'Terminal', 'Events', 'Logs', 'Config', 'System']);
+    await nav.findByRole('link', { name: /Logs/ });
+    expect(navLinks(nav)).toEqual(['Overview', 'Commands', 'Plugins', 'Terminal', 'Events', 'Logs', 'System']);
   });
 
   it('says so on a direct visit, instead of a load failure', async () => {
     installFakeServer({
       routes: {
-        '/api/v1/qcli/sessions/current': session('admin:access'),
+        '/api/v1/qcli/sessions/current': session('admin:access', 'config:read'),
         '/api/v1/qcli/config': json({ error: 'permission denied: config:read' }, 403),
       },
     });
@@ -543,6 +544,47 @@ describe('pages the user may not open', () => {
     const title = await screen.findByText("You don't have access to this page");
     expect(title.closest('[role="status"]')?.textContent).toContain('It needs the permission config:read');
     expect(screen.queryByText(/Could not load the configuration/)).toBeNull();
+  });
+});
+
+describe('Configuration, a tab of System', () => {
+  const session = (...permissions: string[]) => ({ user: { id: 'u1', name: 'bob' }, permissions });
+  const where = () => screen.getByTestId('location').textContent;
+
+  it('has no menu entry, and /config?provider=… opens the tab at the same state', async () => {
+    installFakeServer({ routes: { '/api/v1/qcli/sessions/current': session('admin:access', 'config:read') } });
+    setToken('good-token');
+    renderApp('/config?provider=demo&section=main#top');
+    const nav = within(await screen.findByRole('navigation'));
+    await nav.findByRole('link', { name: /System/ });
+    expect(await screen.findByRole('tab', { name: 'Configuration', selected: true })).toBeTruthy();
+    expect(where()).toBe('/system/config?provider=demo&section=main#top');
+    expect(nav.queryByRole('link', { name: /Config/ })).toBeNull();
+    expect(nav.getByRole('link', { name: /System/ }).getAttribute('aria-current')).toBe('page');
+  });
+
+  it('a person without config:read sees System without the tab, and its address leads to the Server tab', async () => {
+    installFakeServer({ routes: { '/api/v1/qcli/sessions/current': session('admin:access') } });
+    setToken('good-token');
+    renderApp('/config');
+    expect(await screen.findByRole('tab', { name: 'Server', selected: true })).toBeTruthy();
+    expect(screen.queryByRole('tab', { name: 'Configuration' })).toBeNull();
+    expect(where()).toBe('/system/server');
+  });
+
+  it('the command palette finds Configuration and opens the tab; without config:read it does not list it', async () => {
+    Element.prototype.scrollIntoView = vi.fn(); // not in jsdom
+    installFakeServer({ routes: { '/api/v1/qcli/sessions/current': session('admin:access', 'config:read') } });
+    setToken('good-token');
+    renderApp('/');
+    await within(await screen.findByRole('navigation')).findByRole('link', { name: /System/ });
+    await waitFor(() => expect(vi.mocked(fetch).mock.calls.some(([u]) => String(u).endsWith('/sessions/current'))).toBe(true));
+    fireEvent.keyDown(window, { key: 'k', ctrlKey: true });
+    const palette = within(await screen.findByRole('dialog', { name: 'Go to' }));
+    fireEvent.change(palette.getByRole('combobox'), { target: { value: 'configuration' } });
+    fireEvent.click(await palette.findByRole('option', { name: /Configuration/ }));
+    await waitFor(() => expect(where()).toBe('/system/config'));
+    expect(await screen.findByRole('tab', { name: 'Configuration', selected: true })).toBeTruthy();
   });
 });
 

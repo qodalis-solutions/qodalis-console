@@ -2,8 +2,8 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { act, cleanup, fireEvent, render, screen, waitFor, within } from '@testing-library/react';
 import { Link, MemoryRouter, useLocation } from 'react-router';
-import ConfigPage from './ConfigPage';
-import { registerConfigEditor, type ConfigEditorProps } from './configEditors';
+import ConfigTab from './ConfigTab';
+import { registerConfigEditor, type ConfigEditorProps } from '../config/configEditors';
 import { I18nProvider } from '../../i18n';
 import { WebSocketProvider } from '../../context/WebSocketContext';
 import { setToken } from '../../api/client';
@@ -99,11 +99,11 @@ afterEach(() => {
 
 const last = () => FakeWebSocket.instances[FakeWebSocket.instances.length - 1];
 
-async function mount(path = '/config', heading = 'Greeting') {
+async function mount(path = '/system/config', heading = 'Greeting') {
   render(
     <I18nProvider>
       <MemoryRouter initialEntries={[path]}>
-        <WebSocketProvider><ConfigPage /></WebSocketProvider>
+        <WebSocketProvider><ConfigTab /></WebSocketProvider>
       </MemoryRouter>
     </I18nProvider>,
   );
@@ -130,11 +130,11 @@ async function confirmSave() {
   await act(async () => { fireEvent.click(within(dialog).getByRole('button', { name: 'Save' })); });
 }
 
-describe('ConfigPage loading', () => {
+describe('ConfigTab loading', () => {
   it('shows a skeleton until the providers arrive', async () => {
     let answer!: (r: Response) => void;
     config = () => new Promise<Response>(r => { answer = r; });
-    render(<I18nProvider><MemoryRouter><ConfigPage /></MemoryRouter></I18nProvider>);
+    render(<I18nProvider><MemoryRouter><ConfigTab /></MemoryRouter></I18nProvider>);
     expect(screen.getByText('Loading configuration…')).toBeTruthy();
     await act(async () => { answer(json({ providers: providers() })); });
     expect(await screen.findByRole('heading', { name: 'Greeting' })).toBeTruthy();
@@ -143,7 +143,7 @@ describe('ConfigPage loading', () => {
 
   it('shows the failure with Retry, which loads again', async () => {
     config = () => json({ error: 'database is down' }, 500);
-    render(<I18nProvider><MemoryRouter><ConfigPage /></MemoryRouter></I18nProvider>);
+    render(<I18nProvider><MemoryRouter><ConfigTab /></MemoryRouter></I18nProvider>);
     const alert = await screen.findByRole('alert');
     expect(alert.textContent).toContain('Could not load the configuration');
     expect(alert.textContent).toContain('database is down');
@@ -154,12 +154,12 @@ describe('ConfigPage loading', () => {
 
   it('says so when the server has no providers', async () => {
     config = () => json({ providers: [] });
-    render(<I18nProvider><MemoryRouter><ConfigPage /></MemoryRouter></I18nProvider>);
+    render(<I18nProvider><MemoryRouter><ConfigTab /></MemoryRouter></I18nProvider>);
     expect(await screen.findByText('This server has no configuration providers.')).toBeTruthy();
   });
 });
 
-describe('ConfigPage providers and search', () => {
+describe('ConfigTab providers and search', () => {
   it('lists the providers by order and opens the first; another one on click, kept in the URL', async () => {
     await mount();
     const nav = screen.getByRole('navigation', { name: 'Configuration providers' });
@@ -172,7 +172,7 @@ describe('ConfigPage providers and search', () => {
 
   it('opens the provider named in the URL', async () => {
     render(
-      <I18nProvider><MemoryRouter initialEntries={['/config?provider=custom']}><ConfigPage /></MemoryRouter></I18nProvider>,
+      <I18nProvider><MemoryRouter initialEntries={['/system/config?provider=custom']}><ConfigTab /></MemoryRouter></I18nProvider>,
     );
     expect(await screen.findByRole('heading', { name: 'Custom settings' })).toBeTruthy();
   });
@@ -194,9 +194,9 @@ describe('ConfigPage providers and search', () => {
   });
 });
 
-describe('ConfigPage read-only rendering and badges', () => {
+describe('ConfigTab read-only rendering and badges', () => {
   it('shows read-only values as text, secrets only as set, with their badges', async () => {
-    await mount('/config?provider=server', 'Runtime');
+    await mount('/system/config?provider=server', 'Runtime');
     expect(within(row('version')).queryByRole('textbox')).toBeNull();
     expect(within(row('version')).getByText('1.2.3')).toBeTruthy();
     expect(within(row('version')).getByText('Set at runtime')).toBeTruthy();
@@ -218,7 +218,7 @@ describe('ConfigPage read-only rendering and badges', () => {
   });
 });
 
-describe('ConfigPage inputs by type', () => {
+describe('ConfigTab inputs by type', () => {
   it('string: required and max length are checked while typing and block saving', async () => {
     await mount();
     type('Greeting text', '');
@@ -325,7 +325,7 @@ describe('ConfigPage inputs by type', () => {
   });
 });
 
-describe('ConfigPage saving', () => {
+describe('ConfigTab saving', () => {
   it('shows a diff of every change, sends one PATCH per section with its version, and says it saved', async () => {
     await mount();
     type('Greeting text', 'Hi');
@@ -423,7 +423,7 @@ describe('ConfigPage saving', () => {
   });
 });
 
-describe('ConfigPage secrets', () => {
+describe('ConfigTab secrets', () => {
   it('Replace types a new secret, sent as is and shown only as replaced in the diff', async () => {
     await mount();
     fireEvent.click(within(row('apiKey')).getByRole('button', { name: 'Replace' }));
@@ -467,7 +467,7 @@ describe('ConfigPage secrets', () => {
   });
 });
 
-describe('ConfigPage reset to default', () => {
+describe('ConfigTab reset to default', () => {
   it('resets a changed value to its default (null), shown in the diff', async () => {
     await mount();
     expect(within(row('text')).queryByRole('button', { name: 'Reset to default' })).toBeNull(); // already the default
@@ -488,9 +488,9 @@ describe('ConfigPage reset to default', () => {
   });
 });
 
-describe('ConfigPage free keys', () => {
+describe('ConfigTab free keys', () => {
   it('adds a key to a section that allows them, and removes one', async () => {
-    await mount('/config?provider=custom', 'Custom settings');
+    await mount('/system/config?provider=custom', 'Custom settings');
     fireEvent.change(screen.getByLabelText('Key of the new setting'), { target: { value: 'bad key' } });
     fireEvent.click(screen.getByRole('button', { name: 'Add' }));
     expect(screen.getByText(/Keys use letters/)).toBeTruthy();
@@ -513,7 +513,7 @@ describe('ConfigPage free keys', () => {
   });
 
   it('keeps Add disabled, and says why, until the key is valid and not taken', async () => {
-    await mount('/config?provider=custom', 'Custom settings');
+    await mount('/system/config?provider=custom', 'Custom settings');
     const add = screen.getByRole('button', { name: 'Add' }) as HTMLButtonElement;
     const key = screen.getByLabelText('Key of the new setting');
     expect(add.disabled).toBe(true);
@@ -535,7 +535,7 @@ describe('ConfigPage free keys', () => {
   });
 
   it('Undo on a new key takes it away again', async () => {
-    await mount('/config?provider=custom', 'Custom settings');
+    await mount('/system/config?provider=custom', 'Custom settings');
     fireEvent.change(screen.getByLabelText('Key of the new setting'), { target: { value: 'extra' } });
     fireEvent.click(screen.getByRole('button', { name: 'Add' }));
     expect(row('extra')).toBeTruthy();
@@ -549,7 +549,7 @@ describe('ConfigPage free keys', () => {
   });
 });
 
-describe('ConfigPage live refresh', () => {
+describe('ConfigTab live refresh', () => {
   it('reads the server again on config:changed when nothing is being edited', async () => {
     await mount();
     const emit = await connect();
@@ -603,7 +603,7 @@ describe('ConfigPage live refresh', () => {
   });
 });
 
-describe('ConfigPage custom editors', () => {
+describe('ConfigTab custom editors', () => {
   it('renders a registered editor for the entry editor hint and saves what it reports', async () => {
     const seen: ConfigEditorProps[] = [];
     function CronEditor(props: ConfigEditorProps) {
@@ -643,7 +643,7 @@ describe('ConfigPage custom editors', () => {
         p[1].sections.push({ id: 'other', title: 'Other', description: '', mutable: true, version: '1', allowCustomKeys: false, entries: [entry({ key: 'name', label: 'Name', value: 'x' })] });
         return json({ providers: p });
       };
-      render(<I18nProvider><MemoryRouter><ConfigPage /></MemoryRouter></I18nProvider>);
+      render(<I18nProvider><MemoryRouter><ConfigTab /></MemoryRouter></I18nProvider>);
       expect(await screen.findByRole('heading', { name: 'Other' })).toBeTruthy();
       const failed = screen.getAllByRole('alert').find(a => a.textContent?.includes('editor crashed'))!;
       expect(failed.textContent).toContain('Greeting');
@@ -657,7 +657,7 @@ describe('ConfigPage custom editors', () => {
   });
 });
 
-describe('ConfigPage storage', () => {
+describe('ConfigTab storage', () => {
   const file: ConfigStoreDescription = { kind: 'file', title: 'JSON file', detail: 'qcli-demo-config.json', persistent: true };
   const database: ConfigStoreDescription = { kind: 'database', title: 'Database', detail: 'SQLite database qcli-demo.sqlite, table QcliConfig', persistent: true };
   const redis: ConfigStoreDescription = { kind: 'redis', title: 'Redis', detail: 'localhost:6379, key qcli:config', persistent: true };
@@ -734,7 +734,7 @@ describe('ConfigPage storage', () => {
       p.splice(1, 2);
       cases.forEach(([store, variant], i) => p.push(writable(variant, `P-${variant}`, 10 + i, store)));
     });
-    await mount('/config', 'Runtime');
+    await mount('/system/config', 'Runtime');
     for (const [store, variant, label] of cases) {
       const b = badge(new RegExp(`^P-${variant}`))!;
       expect(b.dataset.storeBadge).toBe(variant);
@@ -869,7 +869,7 @@ describe('ConfigPage storage', () => {
     withStore({ kind: 'memory', title: 'In memory', detail: '', persistent: false });
     render(
       <I18nProvider>
-        <MemoryRouter><ConfigPage /></MemoryRouter>
+        <MemoryRouter><ConfigTab /></MemoryRouter>
       </I18nProvider>,
     );
     await screen.findByRole('heading', { name: 'Greeting' });
@@ -880,7 +880,7 @@ describe('ConfigPage storage', () => {
   });
 });
 
-describe('ConfigPage: a link to one section (?section=)', () => {
+describe('ConfigTab: a link to one section (?section=)', () => {
   // jsdom has no scrollIntoView: each test brings its own
   afterEach(() => {
     delete (Element.prototype as Partial<Element>).scrollIntoView;
@@ -901,7 +901,7 @@ describe('ConfigPage: a link to one section (?section=)', () => {
     config = () => json({ providers: withPlugins() });
     const scrolled: Element[] = [];
     Element.prototype.scrollIntoView = vi.fn(function (this: Element) { scrolled.push(this); });
-    await mount('/config?provider=dashboard-plugins&section=kanban', 'Kanban');
+    await mount('/system/config?provider=dashboard-plugins&section=kanban', 'Kanban');
     const kanban = screen.getByRole('region', { name: 'Kanban' });
     const jobs = screen.getByRole('region', { name: 'Jobs board' });
     expect(kanban.getAttribute('data-highlighted')).toBe('true');
@@ -919,7 +919,7 @@ describe('ConfigPage: a link to one section (?section=)', () => {
   ])('opens the Console plugins provider under either id: %s', async (_, serverId, linked) => {
     config = () => json({ providers: withPlugins().map(p => (p.id === 'dashboard-plugins' ? { ...p, id: serverId, title: 'Console plugins' } : p)) });
     Element.prototype.scrollIntoView = vi.fn();
-    await mount(`/config?provider=${linked}&section=kanban`, 'Kanban');
+    await mount(`/system/config?provider=${linked}&section=kanban`, 'Kanban');
     const kanban = screen.getByRole('region', { name: 'Kanban' });
     expect(kanban.getAttribute('data-highlighted')).toBe('true');
     expect(kanban.id).toBe(`cfg-section-${serverId}-kanban`);
@@ -929,7 +929,7 @@ describe('ConfigPage: a link to one section (?section=)', () => {
   it('says so when the provider has no such section', async () => {
     config = () => json({ providers: withPlugins() });
     Element.prototype.scrollIntoView = vi.fn();
-    await mount('/config?provider=dashboard-plugins&section=gone', 'Kanban');
+    await mount('/system/config?provider=dashboard-plugins&section=gone', 'Kanban');
     expect(screen.getByRole('note').textContent).toBe('There is no section gone among these settings: it may have been removed.');
     expect(document.querySelector('[data-highlighted]')).toBeNull();
     expect(Element.prototype.scrollIntoView).not.toHaveBeenCalled();
@@ -938,7 +938,7 @@ describe('ConfigPage: a link to one section (?section=)', () => {
   it('drops the section when another provider is chosen', async () => {
     config = () => json({ providers: withPlugins() });
     Element.prototype.scrollIntoView = vi.fn();
-    await mount('/config?provider=dashboard-plugins&section=kanban', 'Kanban');
+    await mount('/system/config?provider=dashboard-plugins&section=kanban', 'Kanban');
     fireEvent.click(screen.getByRole('button', { name: /Demo app/ }));
     await screen.findByRole('heading', { name: 'Greeting' });
     fireEvent.click(screen.getByRole('button', { name: /Dashboard plugins/ }));
@@ -949,14 +949,14 @@ describe('ConfigPage: a link to one section (?section=)', () => {
   it('outlines nothing while searching', async () => {
     config = () => json({ providers: withPlugins() });
     Element.prototype.scrollIntoView = vi.fn();
-    await mount('/config?provider=dashboard-plugins&section=kanban', 'Kanban');
+    await mount('/system/config?provider=dashboard-plugins&section=kanban', 'Kanban');
     fireEvent.change(screen.getByRole('searchbox', { name: 'Search settings' }), { target: { value: 'refresh' } });
     await waitFor(() => expect(document.querySelector('[data-highlighted]')).toBeNull());
     expect(screen.queryByRole('note')).toBeNull();
   });
 });
 
-describe('ConfigPage: where a value comes from (origin) and required settings', () => {
+describe('ConfigTab: where a value comes from (origin) and required settings', () => {
   beforeEach(() => {
     config = () => json({ providers: [{
       id: 'users-postgres', title: 'Users Postgres', description: '', order: 0, writable: true,
@@ -976,7 +976,7 @@ describe('ConfigPage: where a value comes from (origin) and required settings', 
   const origin = (key: string) => row(key).querySelector('[data-origin]') as HTMLElement | null;
 
   it('marks a value from code as the default, with no reset', async () => {
-    await mount('/config', 'Settings');
+    await mount('/system/config', 'Settings');
     const badge = row('schema').querySelector('[data-source]') as HTMLElement;
     expect(badge.textContent).toBe('Set in code');
     expect(badge.getAttribute('title')).toBe("The server's code sets this value as its default: a saved value overrides it");
@@ -984,7 +984,7 @@ describe('ConfigPage: where a value comes from (origin) and required settings', 
   });
 
   it('marks a saved value that overrides the default or code', async () => {
-    await mount('/config', 'Settings');
+    await mount('/system/config', 'Settings');
     expect(origin('prefix')!.textContent).toBe('Saved');
     expect(origin('prefix')!.getAttribute('title')).toBe('A saved value: it overrides the default and any value from code');
     expect(within(row('prefix')).getByRole('button', { name: 'Reset to default' })).toBeTruthy();
@@ -997,12 +997,12 @@ describe('ConfigPage: where a value comes from (origin) and required settings', 
       sections: [{ id: 's', title: 'S', description: '', mutable: true, version: '1', allowCustomKeys: false,
         entries: [entry({ key: 'url', value: 'x', default: 'x', source: 'runtime', origin: 'code' })] }],
     }] });
-    await mount('/config', 'S');
+    await mount('/system/config', 'S');
     expect(origin('url')!.textContent).toBe('From code');
   });
 
   it('marks required settings, warning when one has no value', async () => {
-    await mount('/config', 'Settings');
+    await mount('/system/config', 'Settings');
     expect((row('connectionString').querySelector('[data-required]') as HTMLElement).textContent).toBe('Required: not set yet');
     expect(row('connectionString').querySelector('[data-required="missing"]')).toBeTruthy();
     expect((row('host').querySelector('[data-required]') as HTMLElement).textContent).toBe('Required');
@@ -1010,15 +1010,15 @@ describe('ConfigPage: where a value comes from (origin) and required settings', 
   });
 });
 
-describe('ConfigPage leave guard', () => {
+describe('ConfigTab leave guard', () => {
   function Where() {
     return <div data-testid="where">{useLocation().pathname}</div>;
   }
   async function mountWithLink() {
     render(
       <I18nProvider>
-        <MemoryRouter initialEntries={['/config']}>
-          <WebSocketProvider><ConfigPage /></WebSocketProvider>
+        <MemoryRouter initialEntries={['/system/config']}>
+          <WebSocketProvider><ConfigTab /></WebSocketProvider>
           <Link to="/elsewhere">go elsewhere</Link>
           <Where />
         </MemoryRouter>
@@ -1032,9 +1032,9 @@ describe('ConfigPage leave guard', () => {
     type('Greeting text', 'Hi');
     fireEvent.click(screen.getByText('go elsewhere'));
     expect(await screen.findByText('Leave without saving?')).toBeTruthy();
-    expect(screen.getByTestId('where').textContent).toBe('/config');
+    expect(screen.getByTestId('where').textContent).toBe('/system/config');
     fireEvent.click(screen.getByRole('button', { name: 'Stay' }));
-    expect(screen.getByTestId('where').textContent).toBe('/config');
+    expect(screen.getByTestId('where').textContent).toBe('/system/config');
     fireEvent.click(screen.getByText('go elsewhere'));
     fireEvent.click(await screen.findByRole('button', { name: 'Leave' }));
     await waitFor(() => expect(screen.getByTestId('where').textContent).toBe('/elsewhere'));

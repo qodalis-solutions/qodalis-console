@@ -545,7 +545,7 @@ describe('Server plugins: install, update, remove', () => {
     server.action = () => json({ ...INSTALLED[3], name: 'weather', restartRequired: true }, 202);
     renderPage();
     await confirmAction('Weather', 'Install');
-    await waitFor(() => expect(location()).toBe('/config?provider=mailer-plugin'));
+    await waitFor(() => expect(location()).toBe('/system/config?provider=mailer-plugin'));
   });
 
   const failures: Array<[string, number, string, string]> = [
@@ -710,9 +710,9 @@ describe('Installed tab: server plugins from the marketplace', () => {
     expect(within(mailer.getByTestId('load-status')).getByText('Needs configuration')).toBeTruthy();
     expect(mailer.getByText('Missing: smtp.host, smtp.password')).toBeTruthy();
     const configure = mailer.getByRole('link', { name: 'Configure Mailer' });
-    expect(configure.getAttribute('href')).toBe('/config?provider=mailer-plugin');
+    expect(configure.getAttribute('href')).toBe('/system/config?provider=mailer-plugin');
     fireEvent.click(configure);
-    expect(location()).toBe('/config?provider=mailer-plugin');
+    expect(location()).toBe('/system/config?provider=mailer-plugin');
   });
 
   it('offers Update and Remove with plugins:install, none for a removed plugin', async () => {
@@ -753,7 +753,7 @@ describe('Installed tab: server plugins from the marketplace', () => {
     const note = pg.getByTestId('needs-configuration');
     expect(within(note).getByText('Needs configuration')).toBeTruthy();
     expect(within(note).getByText('Missing: settings.connectionString')).toBeTruthy();
-    expect(within(note).getByRole('link', { name: 'Configure Users Postgres' }).getAttribute('href')).toBe('/config?provider=users-postgres');
+    expect(within(note).getByRole('link', { name: 'Configure Users Postgres' }).getAttribute('href')).toBe('/system/config?provider=users-postgres');
     // The card still opens the details page
     expect(pg.getAllByRole('link').map(l => l.getAttribute('href'))).toContain('/plugins/%40qodalis%2Fcli-server-plugin-users-postgres');
     // A plugin without the status shows none
@@ -789,8 +789,8 @@ describe('Server marketplace API helpers', () => {
   });
 
   it('links an installed plugin’s settings', () => {
-    expect(serverPluginSettingsPath({ name: 'weather' })).toBe('/config?provider=weather');
-    expect(serverPluginSettingsPath({ name: 'mailer', settings: 'mail' })).toBe('/config?provider=mail');
+    expect(serverPluginSettingsPath({ name: 'weather' })).toBe('/system/config?provider=weather');
+    expect(serverPluginSettingsPath({ name: 'mailer', settings: 'mail' })).toBe('/system/config?provider=mail');
   });
 });
 

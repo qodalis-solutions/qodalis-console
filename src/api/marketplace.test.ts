@@ -251,7 +251,7 @@ describe('marketplace plugin settings', () => {
   });
 
   it('links to the settings on the Config page', () => {
-    expect(pluginSettingsPath('kanban')).toBe('/config?provider=console-plugins&section=kanban');
+    expect(pluginSettingsPath('kanban')).toBe('/system/config?provider=console-plugins&section=kanban');
   });
 });
 

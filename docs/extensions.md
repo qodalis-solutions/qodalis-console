@@ -58,7 +58,7 @@ rename; admin plugin, behind the Console's sign-in and `admin:access`, like
 | `entry` | required: a root-relative path (`/...`, not `//`) or an `http(s)` URL; the Console loads only same-origin entries |
 | `styles` | optional, same rules as `entry`, at most 5 |
 | `version` | optional, shown in the page's error panel |
-| `widgets` | optional slots the module fills besides its page: `overview` (cards and "Needs attention" items on the Overview), `palette` (command palette entries), `config` (inputs of the Config page by `editor` hint); unknown slots are ignored |
+| `widgets` | optional slots the module fills besides its page: `overview` (cards and "Needs attention" items on the Overview), `palette` (command palette entries), `config` (inputs of the Configuration tab of System by `editor` hint); unknown slots are ignored |
 | `search` | optional path below the page ending where search text goes (`/?q=`): the command palette offers "Search <title> for …" and opens `/x/<id><search><text>` |
 | `source` | `marketplace` for a Console plugin installed from the plugin store (admin plugin); absent for built-in extensions |
 | `package` | optional, the npm package of an extension from the plugin store; the Console otherwise finds it by `id` in `GET /api/v1/qcli/console/marketplace/installed` |
@@ -148,7 +148,7 @@ the extension id, entries with the version's defaults), validated as every confi
 `{ error: 'validation failed', errors: { key: message } }`, 409 versions, audit, `config:changed`).
 
 - **Install and update** (Plugins page, Store tab): the confirmation lists the version's settings, editable with the
-  Config page's inputs and checked with its validators while typing; Install (Update) stays disabled while any is
+  Configuration tab's inputs and checked with its validators while typing; Install (Update) stays disabled while any is
   invalid. Install starts from the defaults, Update from the current values (`GET .../installed/{name}/config`; a value
   the new version no longer accepts shows its new default). Only changed settings are sent, as `config` of
   `POST /installed` or `PUT /installed/{name}`: untouched keys keep following the plugin's defaults (a new version's
@@ -156,8 +156,8 @@ the extension id, entries with the version's defaults), validated as every confi
   stays open; after an update the notice names the settings the server reset (`configDropped`). When the settings
   cannot be read the dialog says so and installs with the defaults (an update then shows no fields).
 - **Details**: a Settings table of the latest version (key, type, default, rule).
-- **Installed**: each plugin from the plugin store with a section links to it, `/config?provider=console-plugins&section=<id>` (the Config page opens the provider under either id);
-  the Config page scrolls to the section given by `section=` and outlines it, or notes that there is none.
+- **Installed**: each plugin from the plugin store with a section links to it, `/system/config?provider=console-plugins&section=<id>` (the Configuration tab of the System page opens the provider under either id);
+  the Configuration tab of System scrolls to the section given by `section=` and outlines it, or notes that there is none.
 - **Runtime**: before mounting a page or Overview card with `source: "marketplace"`, the Console reads
   `GET /api/v1/qcli/console/marketplace/installed/{name}/config` (`{ values, version }`; `{name}` is the `package`
   the extension list sends with it, no other lookup) and passes `values` as
@@ -182,7 +182,7 @@ The Plugins page's Store tab switches between **Console plugins** and **Server p
   Afterwards "Restart the server to apply" with Restart server (`server:restart` on a server that can restart itself);
   the restart banner follows `server:restart-required`. Errors: 502 unreachable or integrity mismatch, 403 unverified
   or forbidden, 400 incompatible, needs setup in code or not available, 409 the host's own package.
-  A plugin answered with `status: "needs-configuration"` opens its settings provider (`settings`) on the Config page.
+  A plugin answered with `status: "needs-configuration"` opens its settings provider (`settings`) on the Configuration tab of System.
 - **Details**: each platform's package and versions, the install command of each platform with a copy button, the
   plugin's settings and the start of its readme.
 - **Installed tab**: the plugin store's server plugins (listed once, not again among the host's packages) with a
@@ -191,7 +191,7 @@ The Plugins page's Store tab switches between **Console plugins** and **Server p
   and Remove. Plugins added in code (`GET /plugins/installed` with `source: "code"`) show needs-configuration and
   Configure too; packages with `source: "marketplace"` are listed only in the plugin store section.
   `server:plugins-changed` reloads both lists.
-- **Config page**: an entry's `origin` is shown: `code` ("Set in code", or "From code" next to the store's kind: the
+- **Configuration tab**: an entry's `origin` is shown: `code` ("Set in code", or "From code" next to the store's kind: the
   default, which a saved value overrides; no reset), `setting` ("Saved"); `required: true` entries are marked
   Required, or "Required: not set yet" without a value.
 
@@ -226,9 +226,9 @@ export default defineExtension(JobsPage, {
 
 ### Config editors
 
-The Config page picks each entry's input from its `type` (`string`, `number`, `boolean`, `string[]`, `enum`,
+The Configuration tab picks each entry's input from its `type` (`string`, `number`, `boolean`, `string[]`, `enum`,
 `secret`, `json`, `duration`, `url`). An entry can ask for a richer one with an `editor` hint (`cron`, `origins`,
-`code`, ...): a module registered with `widgets: ["config"]` is loaded when the Config page opens, and its
+`code`, ...): a module registered with `widgets: ["config"]` is loaded when the Configuration tab of System opens, and its
 `configEditors` export (`{ [hint]: mount }`) renders every entry with that hint. `mount(element, props, context)`
 gets `{ entry, value, onChange, disabled, error? }` and returns `{ update(props), unmount() }`; the page calls
 `update` on every change. The value it reports goes through the entry's validation and the diff before saving, like
@@ -315,7 +315,7 @@ from servers and plugin stores before the rename; newer servers serve both:
 | `/api/v1/qcli/console/extensions`, `/api/v1/qcli/console/marketplace/...` | `/api/v1/qcli/dashboard/...` | asks the new path, and on a 404 the old one; the path that answered is used for the rest of the session |
 | permission `console:install` | `dashboard:install` | either one (or `console:*`, `dashboard:*`) allows Install, Update and Remove |
 | event `console:extensions-changed` | `dashboard:extensions-changed` | listens to both; a server sending both for one change reloads once |
-| config provider `console-plugins` | `dashboard-plugins` | matches both (`config:changed`, the Config page's `?provider=`) |
+| config provider `console-plugins` | `dashboard-plugins` | matches both (`config:changed`, the Configuration tab's `?provider=`) |
 | kind `console` | `dashboard` (still the plugin store's wire value) | both mean Console plugins (updates, `?kind=` of the Store tab) |
 | `consoleApi`, `consolePlugins` | `dashboardApi`, `dashboardPlugins` | reads the new field, else the old one |
 | `@qodalis/console-module-<id>` | `@qodalis/cli-dashboard-module-<id>` | the same module (`<id>`) under either name |

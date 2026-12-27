@@ -78,9 +78,10 @@ const STORAGE_KEYS: Record<ConfigStorageKind, MessageKey> = {
 
 /**
  * Under the header: the default store (where providers without their own store save), with a warning when it is lost
- * on restart, and the stores in use (each kind once, the name and detail in the tooltip).
+ * on restart, and the stores in use (each kind once, the name and detail in the tooltip). `boxed`: a rounded note of its
+ * own (in a tab) instead of a full-width bar under a page header.
  */
-export function ConfigStoreBanner({ defaultStore, stores }: { defaultStore: ConfigStoreDescription | null; stores: ConfigStoreDescription[] }) {
+export function ConfigStoreBanner({ defaultStore, stores, boxed = false }: { defaultStore: ConfigStoreDescription | null; stores: ConfigStoreDescription[]; boxed?: boolean }) {
   const { t } = useI18n();
   const label = useStoreLabel();
   const hint = useStoreHint();
@@ -89,7 +90,7 @@ export function ConfigStoreBanner({ defaultStore, stores }: { defaultStore: Conf
     <div
       role={warn ? 'alert' : 'note'}
       data-store-kind={defaultStore?.kind}
-      className={`px-4 sm:px-6 py-2 border-b text-xs flex flex-wrap items-center gap-x-4 gap-y-1 ${
+      className={`${boxed ? 'mt-3 px-3 rounded-lg border' : 'px-4 sm:px-6 border-b'} py-2 text-xs flex flex-wrap items-center gap-x-4 gap-y-1 ${
         warn ? 'bg-warning/10 border-warning/30 text-warning' : 'border-border text-muted'
       }`}
     >

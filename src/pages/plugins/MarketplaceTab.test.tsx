@@ -1041,12 +1041,12 @@ describe('Marketplace plugin settings', () => {
       server.configOverview = overview(['kanban']);
       renderPage('/plugins');
       const link = await (await findCard('Kanban')).findByRole('link', { name: 'Configure Kanban' });
-      expect(link.getAttribute('href')).toBe('/config?provider=console-plugins&section=kanban');
+      expect(link.getAttribute('href')).toBe('/system/config?provider=console-plugins&section=kanban');
       expect(link.textContent).toBe('Configure');
       expect(card('Reports').queryByRole('link', { name: 'Configure Reports' })).toBeNull();
       expect(card('Reports').getByText('No settings.')).toBeTruthy();
       fireEvent.click(link);
-      expect(location()).toBe('/config?provider=console-plugins&section=kanban');
+      expect(location()).toBe('/system/config?provider=console-plugins&section=kanban');
     });
 
     it('is there without dashboard:install too', async () => {
@@ -1175,9 +1175,9 @@ describe('Installed tab: settings of the plugins', () => {
     server.configOverview = overview([]);
     renderPage('/plugins');
     const link = await (await findCard('Kanban')).findByRole('link', { name: 'Configure Kanban' });
-    expect(link.getAttribute('href')).toBe('/config?provider=console-plugins&section=kanban');
+    expect(link.getAttribute('href')).toBe('/system/config?provider=console-plugins&section=kanban');
     fireEvent.click(link);
-    expect(location()).toBe('/config?provider=console-plugins&section=kanban');
+    expect(location()).toBe('/system/config?provider=console-plugins&section=kanban');
   });
 
   it('a quiet "No settings." for a plugin without any (the data explorer), also when the settings cannot be read', async () => {
@@ -1195,7 +1195,7 @@ describe('Installed tab: settings of the plugins', () => {
     ];
     renderPage('/plugins');
     const link = await (await findCard('Tickets')).findByRole('link', { name: 'Configure Tickets' });
-    expect(link.getAttribute('href')).toBe('/config?provider=helpdesk');
+    expect(link.getAttribute('href')).toBe('/system/config?provider=helpdesk');
     expect(card('Plain').queryByRole('link', { name: /Configure/ })).toBeNull();
   });
 });

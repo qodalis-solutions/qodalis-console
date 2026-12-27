@@ -50,8 +50,7 @@ server and more, with permissions per person and group.
 - Terminal: the Qodalis CLI in the browser, signed in as you, with the server's commands and an interactive shell when the server enables one.
 - Plugins: the installed server packages with their icons, plus command modules you can turn on and off. Commands: what is registered and what is used most.
 - Users and API tokens: server sign-in, sessions and WebSocket tickets, and API tokens for MCP clients, CI and scripts, each scoped to permissions you choose.
-- Config: the server's configuration, with its mutable settings editable.
-- Cache: the server's cache, its namespaces and entries, with the ability to clear them.
+- System: tabs for the server (what it is), its Configuration (the server's settings, the mutable ones editable; `/system/config`, the old `/config` redirects), its Health and its Cache (its namespaces and entries, with the ability to clear them).
 
 **Everywhere**
 - **Ctrl+K / ⌘K** opens a command palette for pages, jobs and commands, and searches the jobs, logs and audit log.

@@ -226,7 +226,7 @@ function readInstalled(p: Json): InstalledServerPlugin {
 
 /** The Config page at a server plugin's settings provider (`settings`, else the provider named after the plugin). */
 export function serverPluginSettingsPath(plugin: { name: string; settings?: string }): string {
-  return `/config?${new URLSearchParams({ provider: plugin.settings ?? plugin.name })}`;
+  return `/system/config?${new URLSearchParams({ provider: plugin.settings ?? plugin.name })}`;
 }
 
 /** The server plugins installed from the marketplace and how they run; none on servers without it (404/405). */

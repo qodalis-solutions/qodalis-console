@@ -6,7 +6,7 @@ export const NONE = '—';
 export function configHref(here = typeof window === 'undefined' ? '' : window.location.pathname): string {
   const at = here.indexOf('/x/');
   const base = at === -1 ? '' : here.slice(0, at);
-  return `${base}/config?${new URLSearchParams({ provider: 'docker' })}`;
+  return `${base}/system/config?${new URLSearchParams({ provider: 'docker' })}`;
 }
 
 /** The server's refusal on a server without sign-in (contract section 6). */

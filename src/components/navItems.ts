@@ -32,6 +32,11 @@ export interface NavItem {
    * holds): the item is hidden from users without it. Extensions are filtered by their own `permission` instead.
    */
   permission?: string;
+  /**
+   * Found by the command palette, left out of the menu and never the page a path belongs to: a tab of another page
+   * (Configuration, a tab of System).
+   */
+  paletteOnly?: boolean;
 }
 
 /** The items a user holding `permissions` may open (wildcard-aware, as the server matches them). */
@@ -94,7 +99,7 @@ export function withExtensions(
     group: EXTENSION_GROUPS[extension.group ?? 'system'] ?? 'settings',
     order: extension.order,
   }));
-  return [...items, ...extra]
+  return [...items.filter(item => includeHidden || !item.paletteOnly), ...extra]
     .map((item, index) => ({ item, index }))
     .sort((a, b) =>
       NAV_GROUPS.indexOf(a.item.group) - NAV_GROUPS.indexOf(b.item.group)
@@ -110,7 +115,7 @@ export const isImageIcon = (icon: string) => icon.startsWith('/') || /^https?:\/
  * The Console's own pages. `permission` is what the servers require for the page's data beyond `admin:access`
  * (cli-server-node `auth/cli-server-auth-gate.ts` and the admin plugin's `routePermissions`, .NET `CliRoutePolicy`):
  * the terminal runs commands (`POST /execute`), the logs page follows `log:entry` events and the logs socket, and the
- * config API answers `GET /config` only with `config:read`. Commands, plugins and events need only `admin:access`.
+ * config API (the Configuration tab of System) answers `GET /config` only with `config:read`. Commands, plugins and events need only `admin:access`.
  */
 export const navItems: NavItem[] = [
   { path: '/', label: 'nav.overview', icon: '▣', group: 'general', order: 0 },
@@ -121,8 +126,9 @@ export const navItems: NavItem[] = [
   // Plugins' pages (jobs 10, audit 30) come before these
   { path: '/events', label: 'nav.events', icon: '⚡', group: 'activity', order: 40, permission: 'events:read' },
   { path: '/logs', label: 'nav.logs', icon: '📜', group: 'activity', order: 50, permission: 'logs:read' },
-  // Tabs: Server and Health (any Console user), Cache (`cache:read`, on a server that has the cache API); the page shows only the tabs the user may read
-  { path: '/config', label: 'nav.config', icon: '⚙', group: 'settings', order: 50, permission: 'config:read' },
+  // Tabs: Server and Health (any Console user), Configuration (`config:read`), Cache (`cache:read`, on a server that has the
+  // cache API); the page shows only the tabs the user may read. The palette lists the Configuration tab as a page of its own.
+  { path: '/system/config', label: 'config.title', icon: '⚙', group: 'settings', order: 50, permission: 'config:read', paletteOnly: true },
   // Last in the menu, after every plugin's page of the section (those default to 100)
   { path: '/system', label: 'nav.system', icon: '▤', group: 'settings', order: 1000 },
 ];
@@ -139,6 +145,6 @@ export function navItemFor(pathname: string, items: readonly NavItem[] = navItem
   const path = pathname.replace(/\/+$/, '') || '/';
   if (path === '/') return items.find(item => item.path === '/') ?? null;
   return items
-    .filter(item => item.path !== '/' && (path === item.path || path.startsWith(`${item.path}/`)))
+    .filter(item => !item.paletteOnly && item.path !== '/' && (path === item.path || path.startsWith(`${item.path}/`)))
     .sort((a, b) => b.path.length - a.path.length)[0] ?? null;
 }

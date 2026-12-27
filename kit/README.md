@@ -116,7 +116,7 @@ export default defineExtension(Billing, {
 });
 ```
 
-With `widgets: ["config"]`, `configEditors` gives the Config page an input for every entry with an `editor` hint
+With `widgets: ["config"]`, `configEditors` gives the Configuration tab of System an input for every entry with an `editor` hint
 (`{ cron: CronEditor }`, a component taking `ConfigEditorProps`: `entry`, `value`, `onChange`, `disabled`, `error`).
 `mountConfigEditor(Component)` makes the same mount function by hand.
 
@@ -154,7 +154,7 @@ server config providers' entry model (`ConsolePluginConfigEntry`):
 - Keys `^[a-zA-Z][a-zA-Z0-9_.-]{0,63}$`, at most 50 entries, each default valid under its own rules, at most 32 KB of
   JSON; the plugin store rejects a version otherwise.
 - The install dialog shows the settings with their defaults to change; afterwards they are the section `<id>` of the
-  `console-plugins` provider on the Config page (`/config?provider=console-plugins&section=<id>`) and
+  `console-plugins` provider on the Configuration tab of System (`/system/config?provider=console-plugins&section=<id>`) and
   `config set console-plugins.<id>.<key> <value>` in the CLI (`dashboard-plugins` on servers before the rename). An update keeps the values the new version still
   accepts and resets the others to its defaults.
 
@@ -463,7 +463,7 @@ const unmount = await mountExtension(billing, fake.context);
 ```
 
 `fakeConsole(id, { server, config: { refreshSeconds: 60 } })` makes it a plugin from the plugin store with these settings;
-`fake.setConfig(values)` changes them as a save on the Config page would.
+`fake.setConfig(values)` changes them as a save on the Configuration tab of System would.
 
 ## Styles
 

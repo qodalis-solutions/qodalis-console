@@ -190,7 +190,7 @@ describe('PluginDetailsPage of a command module', () => {
     expect(screen.queryByRole('link', { name: 'Users' })).toBeNull();
 
     const configuration = await sectionOf('Configuration');
-    expect(within(configuration).getByRole('link', { name: 'Open in Config' }).getAttribute('href')).toBe('/config?provider=weather');
+    expect(within(configuration).getByRole('link', { name: 'Open in Config' }).getAttribute('href')).toBe('/system/config?provider=weather');
     // The plugin's own settings, not the other providers'
     expect(await within(configuration).findByText('City')).toBeTruthy();
     expect(within(configuration).getByText('Units')).toBeTruthy();
@@ -245,7 +245,7 @@ describe('PluginDetailsPage of an installed package', () => {
     expect(modules[0].textContent).toContain('2 processors');
 
     expect(screen.getByRole('link', { name: /Weather map/ }).getAttribute('href')).toBe('/x/weather');
-    expect((await within(await sectionOf('Configuration')).findByRole('link')).getAttribute('href')).toBe('/config?provider=weather');
+    expect((await within(await sectionOf('Configuration')).findByRole('link')).getAttribute('href')).toBe('/system/config?provider=weather');
 
     fireEvent.click(modules[0]);
     expect(location()).toBe('/plugins/weather');
@@ -383,14 +383,14 @@ describe('PluginDetailsPage settings', () => {
 
     fireEvent.click(screen.getByRole('link', { name: 'Open in Config' }));
     fireEvent.click(await screen.findByRole('button', { name: 'Leave' }));
-    await waitFor(() => expect(location()).toBe('/config?provider=weather'));
+    await waitFor(() => expect(location()).toBe('/system/config?provider=weather'));
   });
 
   it('leaves at once when nothing was edited', async () => {
     renderAt('/plugins/weather');
     await screen.findByDisplayValue('London');
     fireEvent.click(screen.getByRole('link', { name: 'Open in Config' }));
-    await waitFor(() => expect(location()).toBe('/config?provider=weather'));
+    await waitFor(() => expect(location()).toBe('/system/config?provider=weather'));
   });
 });
 
@@ -475,7 +475,7 @@ describe('PluginDetailsPage: the settings of a plugin added in code', () => {
     });
     renderAt('/plugins/%40acme%2Fcli-server-plugin-tickets');
     expect(await screen.findByText('Queue')).toBeTruthy();
-    expect(screen.getByRole('link', { name: 'Open in Config' }).getAttribute('href')).toBe('/config?provider=helpdesk');
+    expect(screen.getByRole('link', { name: 'Open in Config' }).getAttribute('href')).toBe('/system/config?provider=helpdesk');
     expect(screen.queryByTestId('no-settings')).toBeNull();
   });
 });

@@ -46,7 +46,7 @@ describe('withExtensions', () => {
     const section = (group: string) => groupNavItems(items).find(s => s.group === group)!.items.map(i => i.path);
     expect(section('data')).toEqual(['/x/a', '/x/b', '/x/c']);
     expect(section('activity')).toEqual(['/x/jobs', '/x/audit', '/events', '/logs', '/x/late']);
-    expect(section('settings')).toEqual(['/x/tokens', '/config', '/system']);
+    expect(section('settings')).toEqual(['/x/tokens', '/system']);
     expect(items.find(i => i.path === '/x/jobs')).toMatchObject({ group: 'activity', icon: '⏱', title: 'jobs' });
     // The sidebar's flat list follows the sections
     expect(items.map(i => i.group)).toEqual([...items.map(i => i.group)].sort((x, y) => NAV_GROUPS.indexOf(x) - NAV_GROUPS.indexOf(y)));
@@ -92,14 +92,28 @@ describe('permittedNavItems', () => {
 
   it('gates the pages whose data needs more than admin:access', () => {
     expect(navItems.filter(i => i.permission).map(i => [i.path, i.permission])).toEqual([
-      ['/terminal', 'commands:execute'], ['/events', 'events:read'], ['/logs', 'logs:read'], ['/config', 'config:read'],
+      ['/terminal', 'commands:execute'], ['/events', 'events:read'], ['/logs', 'logs:read'], ['/system/config', 'config:read'],
     ]);
   });
 
   it('keeps the pages the permissions allow, wildcards included', () => {
     expect(paths(['admin:access'])).toEqual(['/', '/commands', '/plugins', '/system']);
-    expect(paths(['admin:access', 'events:read', 'config:read'])).toEqual(['/', '/commands', '/plugins', '/events', '/config', '/system']);
+    expect(paths(['admin:access', 'events:read', 'config:read'])).toEqual(['/', '/commands', '/plugins', '/events', '/system/config', '/system']);
     expect(paths(['logs:*', 'commands:execute', 'events:*'])).toEqual(['/', '/commands', '/plugins', '/terminal', '/events', '/logs', '/system']);
     expect(paths(['*'])).toEqual(navItems.map(i => i.path));
+  });
+});
+
+describe('the Configuration tab in the page lists', () => {
+  it('is in the command palette (every page) but not in the menu: Configuration is a tab of System', () => {
+    expect(withExtensions(navItems, [], 'en').map(i => i.path)).not.toContain('/system/config');
+    const palette = withExtensions(navItems, [], 'en', true);
+    expect(palette.find(i => i.path === '/system/config')).toMatchObject({ label: 'config.title', permission: 'config:read', group: 'settings' });
+    expect(groupNavItems(withExtensions(navItems, [], 'en')).flatMap(s => s.items).some(i => i.path.startsWith('/system/'))).toBe(false);
+  });
+
+  it('does not take the page from System: /system/config belongs to the System item (its title, its highlight)', () => {
+    expect(navItemFor('/system/config', withExtensions(navItems, [], 'en', true))?.path).toBe('/system');
+    expect(navItemFor('/system/cache')?.path).toBe('/system');
   });
 });

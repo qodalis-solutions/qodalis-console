@@ -475,7 +475,7 @@ export default function PluginDetailsPage() {
             hint={t('plugins.configHint')}
             action={
               <Link
-                to={`/config?provider=${encodeURIComponent(providers[0].id)}`}
+                to={`/system/config?provider=${encodeURIComponent(providers[0].id)}`}
                 className="shrink-0 text-xs text-accent hover:underline rounded focus:outline-none focus-visible:ring-2 focus-visible:ring-primary"
               >
                 {t('plugins.openInConfig')}

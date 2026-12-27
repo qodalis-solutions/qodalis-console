@@ -23,5 +23,5 @@ export function localDate(date: string): Date | null {
 export function configHref(here = typeof window === 'undefined' ? '' : window.location.pathname): string {
   const at = here.indexOf('/x/');
   const base = at === -1 ? '' : here.slice(0, at);
-  return `${base}/config?${new URLSearchParams({ provider: 'weather' })}`;
+  return `${base}/system/config?${new URLSearchParams({ provider: 'weather' })}`;
 }

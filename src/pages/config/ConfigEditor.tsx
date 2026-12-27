@@ -40,9 +40,9 @@ interface PendingSection {
   rows: DiffRow[];
 }
 
-function ConfigSkeleton({ label }: { label: string }) {
+function ConfigSkeleton({ label, padded = true }: { label: string; padded?: boolean }) {
   return (
-    <SkeletonGroup label={label} className="p-4 sm:p-6 grid gap-6 lg:grid-cols-[14rem_1fr]">
+    <SkeletonGroup label={label} className={`${padded ? 'p-4 sm:p-6' : ''} grid gap-6 lg:grid-cols-[14rem_1fr]`}>
       <div className="space-y-2">
         {Array.from({ length: 4 }, (_, i) => <Skeleton key={i} className="h-8 w-full rounded-lg" />)}
       </div>
@@ -62,11 +62,12 @@ export interface ConfigEditorProps {
   /** The providers to show, by id (default: every provider). */
   providers?: readonly string[];
   /**
-   * `page`: the Config page (header with Discard and Save, provider list, search, store notes, `?provider=&section=`
-   * links). `embedded`: no provider list and no search; the given providers' sections one after the other (a title
+   * `tab`: the Configuration tab of the System page (as `page`, but the System page's header is the page's title: only a
+   * line with the subtitle, Discard and Save above the editor, and no outer padding). `page`: the editor as a page of its
+   * own (header with Discard and Save, provider list, search, store notes, `?provider=&section=` links). `embedded`: no provider list and no search; the given providers' sections one after the other (a title
    * above each when there is more than one), with a save bar of its own.
    */
-  layout: 'page' | 'embedded';
+  layout: 'page' | 'tab' | 'embedded';
   /** Told when the editor has (or no longer has) unsaved changes. */
   onDirtyChange?: (dirty: boolean) => void;
   /** Told when the providers were read: how many matched `providers` (embedded: the host hides itself on none). */
@@ -81,6 +82,7 @@ export interface ConfigEditorProps {
  */
 export default function ConfigEditor({ providers: only, layout, onDirtyChange, onLoaded }: ConfigEditorProps) {
   const embedded = layout === 'embedded';
+  const inTab = layout === 'tab';
   const { t } = useI18n();
   const { data, loading, error, refetch, refresh } = useApi(getConfigOverview, []);
   const editors = useConfigEditors();
@@ -432,27 +434,36 @@ export default function ConfigEditor({ providers: only, layout, onDirtyChange, o
     );
   }
 
+  // The page pads its body; a tab sits in the System page's padding and spaces its parts itself
+  const body = inTab ? 'pt-4' : 'p-4 sm:p-6';
   return (
     <div>
-      <PageHeader
-        title={t('config.title')}
-        subtitle={t('config.subtitle')}
-        actions={actions}
-      />
-      {(defaultStore || storesInUse.length > 0) && <ConfigStoreBanner defaultStore={defaultStore} stores={storesInUse} />}
+      {inTab ? (
+        <div className="flex flex-wrap items-center justify-between gap-x-4 gap-y-2">
+          <p className="text-xs text-subtle min-w-0">{t('config.subtitle')}</p>
+          <div className="flex flex-wrap items-center gap-2">{actions}</div>
+        </div>
+      ) : (
+        <PageHeader
+          title={t('config.title')}
+          subtitle={t('config.subtitle')}
+          actions={actions}
+        />
+      )}
+      {(defaultStore || storesInUse.length > 0) && <ConfigStoreBanner defaultStore={defaultStore} stores={storesInUse} boxed={inTab} />}
 
       {loading && !data ? (
-        <ConfigSkeleton label={t('config.loading')} />
+        <ConfigSkeleton label={t('config.loading')} padded={!inTab} />
       ) : error && !data ? (
-        <div className="p-4 sm:p-6">
+        <div className={body}>
           <ErrorState title={t('config.loadFailed')} error={error} onRetry={refetch} />
         </div>
       ) : providers.length === 0 ? (
-        <div className="p-4 sm:p-6"><EmptyState message={t('config.noProviders')} /></div>
+        <div className={body}><EmptyState message={t('config.noProviders')} /></div>
       ) : (
-        <div className="p-4 sm:p-6 grid gap-4 lg:gap-6 lg:grid-cols-[14rem_minmax(0,1fr)] items-start">
+        <div className={`${body} grid gap-4 lg:gap-6 lg:grid-cols-[14rem_minmax(0,1fr)] items-start`}>
           <nav aria-label={t('config.providers')} className="lg:sticky lg:top-4 min-w-0">
-            <ul className="flex lg:flex-col gap-1 overflow-x-auto -mx-4 px-4 sm:mx-0 sm:px-0 pb-1 lg:pb-0">
+            <ul className="relative flex lg:flex-col gap-1 overflow-x-auto -mx-4 px-4 sm:mx-0 sm:px-0 pb-1 lg:pb-0">
               {providers.map(p => {
                 const current = !searching && p.id === selected?.id;
                 const store = storeOf(p);

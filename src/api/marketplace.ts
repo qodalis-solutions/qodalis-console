@@ -34,7 +34,7 @@ export {
 
 /** The Config page at an installed Console plugin's settings. */
 export function pluginSettingsPath(id: string): string {
-  return `/config?${new URLSearchParams({ provider: CONSOLE_PLUGINS_PROVIDER, section: id })}`;
+  return `/system/config?${new URLSearchParams({ provider: CONSOLE_PLUGINS_PROVIDER, section: id })}`;
 }
 
 type Json = Record<string, unknown>;
