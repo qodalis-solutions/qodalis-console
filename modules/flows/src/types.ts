@@ -200,6 +200,8 @@ export interface FlowRun {
   hops?: number;
   dedupKey?: string;
   cancelRequested?: boolean;
+  /** The server left out the run's data (inputs, step data, error data, logs): it belongs to projects the person cannot see. */
+  dataHidden?: boolean;
   /** Only for a queued or waiting run. */
   waitingFor?: WaitingFor;
   /** A debug run (spec 23.2): its steps carry a trace. */

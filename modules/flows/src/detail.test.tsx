@@ -96,6 +96,26 @@ describe('the detail page', () => {
     expect(tab('Runs').getAttribute('aria-selected')).toBe('true');
   });
 
+  it('a run whose data is hidden shows its status and steps and a quiet note in place of the data', async () => {
+    const hidden = { ...FAILED, dataHidden: true } as FlowRun;
+    const rows = ROWS.map(r => ({ ...r, input: undefined, output: undefined, error: r.error ? { code: r.error.code } : undefined })) as FlowRunStep[];
+    await open('/id-big-orders?tab=runs&run=run-1', { runs: [hidden], runSteps: { 'run-1': rows }, runDetails: { 'run-1': { ...hidden, definition: sampleDefinition() } as never } });
+    const dialog = await screen.findByRole('dialog', { name: 'Run run-1' });
+    expect((await within(dialog).findAllByRole('note')).some(n => n.textContent === 'The data of this run is hidden: it belongs to projects you cannot see')).toBe(true);
+    expect(within(dialog).queryByText('Input')).toBeNull();
+    fireEvent.click(within(dialog).getAllByRole('button', { name: /^Show:/ })[0]);
+    expect(within(dialog).getAllByRole('note').length).toBeGreaterThan(1);
+  });
+
+  it('shows the code and message of a step that failed with limit_reached or forbidden', async () => {
+    const rows = [stepOf('run-1', 1, 'tell', { status: 'failed', port: undefined, output: undefined, error: { code: 'limit_reached', message: 'at most 100 open tasks' } })];
+    await open('/id-big-orders?tab=runs&run=run-1', { runs: [FAILED], runSteps: { 'run-1': rows } });
+    const dialog = await screen.findByRole('dialog', { name: 'Run run-1' });
+    fireEvent.click(within(dialog).getAllByRole('button', { name: /^Show:/ })[0]);
+    expect(await within(dialog).findByText('at most 100 open tasks')).toBeTruthy();
+    expect(within(dialog).getAllByText('limit_reached').length).toBeGreaterThan(0);
+  });
+
   it('shows a flow that cannot be loaded as an error with Retry', async () => {
     const server = flowsServer({ flows: FLOWS });
     fake = fakeConsole('flows', { server: (path, init) => (path.endsWith('/id-big-orders') ? json({ error: 'boom', message: 'The server is down' }, 500) : server.server(path, init)), permissions: ['*'], path: '/id-big-orders' });

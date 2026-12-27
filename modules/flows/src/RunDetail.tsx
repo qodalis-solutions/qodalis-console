@@ -28,7 +28,7 @@ const STEP_VARIANT: Record<StepStatus, 'success' | 'error' | 'info' | 'warning' 
   timed_out: 'warning',
 };
 
-const KNOWN_ERRORS = new Set(['command_failed', 'permission_denied', 'http_blocked', 'http_status', 'http_error', 'step_timeout', 'step_unavailable', 'config_error', 'step_error', 'step_limit', 'run_timeout', 'state_too_large', 'failed']);
+const KNOWN_ERRORS = new Set(['command_failed', 'permission_denied', 'http_blocked', 'http_status', 'http_error', 'step_timeout', 'step_unavailable', 'config_error', 'step_error', 'step_limit', 'run_timeout', 'state_too_large', 'failed', 'limit_reached', 'forbidden']);
 
 /** The words for an error code of a step or a run (spec sections 7 and 9); the code itself when the module does not know it. */
 export function errorLabel(code: string, t: Translate): string {
@@ -184,7 +184,7 @@ export function Value({ label, value }: { label: string; value: unknown }) {
   );
 }
 
-function StepRow({ row, name, config, selected, open, onToggle, onSelect }: { row: FlowRunStep; name: string; config: Record<string, unknown> | undefined; selected: boolean; open: boolean; onToggle: () => void; onSelect: () => void }) {
+function StepRow({ row, hidden, name, config, selected, open, onToggle, onSelect }: { hidden: boolean; row: FlowRunStep; name: string; config: Record<string, unknown> | undefined; selected: boolean; open: boolean; onToggle: () => void; onSelect: () => void }) {
   const { t } = useI18n();
   const ms = durationOf(row.startedAt, row.completedAt);
   return (
@@ -203,8 +203,7 @@ function StepRow({ row, name, config, selected, open, onToggle, onSelect }: { ro
       {open && (
         <div className="space-y-2 border-t border-border p-3">
           {row.error && <ErrorBlock error={row.error} />}
-          <Value label={t('flows.step.input')} value={row.input} />
-          <Value label={t('flows.step.output')} value={row.output} />
+          {hidden ? <DataHidden /> : <><Value label={t('flows.step.input')} value={row.input} /><Value label={t('flows.step.output')} value={row.output} /></>}
           {row.trace && <TraceBlock trace={row.trace} />}
         </div>
       )}
@@ -392,7 +391,7 @@ export default function RunDetail({ id, can, onClose, showFlowLink }: { id: stri
             ) : (
               <ol className="space-y-2">
                 {rows.map(row => (
-                  <StepRow key={row.seq} row={row} name={nodeName(row.nodeId)} config={data.definition.nodes.find(n => n.id === row.nodeId)?.config} selected={selected === row.nodeId} open={expanded.has(row.seq)} onToggle={() => toggle(row.seq)} onSelect={() => fromRow(row)} />
+                  <StepRow key={row.seq} hidden={data.dataHidden === true} row={row} name={nodeName(row.nodeId)} config={data.definition.nodes.find(n => n.id === row.nodeId)?.config} selected={selected === row.nodeId} open={expanded.has(row.seq)} onToggle={() => toggle(row.seq)} onSelect={() => fromRow(row)} />
                 ))}
               </ol>
             )}
@@ -409,8 +408,15 @@ export default function RunDetail({ id, can, onClose, showFlowLink }: { id: stri
   );
 }
 
-function TriggerInput({ run }: { run: { input?: unknown; output?: unknown } }) {
+/** The quiet note in place of data the server left out (a run that belongs to projects the person cannot see). */
+function DataHidden() {
   const { t } = useI18n();
+  return <p role="note" className="text-xs text-subtle">{t('flows.runDetail.dataHidden')}</p>;
+}
+
+function TriggerInput({ run }: { run: { input?: unknown; output?: unknown; dataHidden?: boolean } }) {
+  const { t } = useI18n();
+  if (run.dataHidden) return <DataHidden />;
   if (run.input === undefined && run.output === undefined) return null;
   return (
     <section className="grid gap-3 lg:grid-cols-2">

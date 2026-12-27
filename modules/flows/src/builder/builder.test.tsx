@@ -1025,6 +1025,28 @@ describe('publish', () => {
     expect(screen.getByRole('dialog')).toBeTruthy();
   });
 
+  it('shows the server\u2019s own message when a flow that is a member of projects cannot be published (403 forbidden)', async () => {
+    await open('/id-big-orders/edit', { onPublish: () => json({ error: 'forbidden', message: 'You are not an admin of the projects DEMO, OPS that this flow is a member of' }, 403) });
+    await loaded();
+    fireEvent.click(publish());
+    const dialog = await screen.findByRole('dialog');
+    fireEvent.click(within(dialog).getByRole('button', { name: 'Publish' }));
+    expect(await within(dialog).findByText('You are not an admin of the projects DEMO, OPS that this flow is a member of')).toBeTruthy();
+  });
+
+  it('shows the warnings about tasks:use and membership like other warnings', async () => {
+    const warnings = [
+      { nodeId: 'tell', code: 'missing_permission', message: 'The flow does not grant tasks:use', severity: 'warning' },
+      { nodeId: 'check', code: 'not_a_member', message: 'The flow is not a member of the project DEMO', severity: 'warning' },
+    ];
+    await open('/id-big-orders/edit', { onValidate: () => json({ valid: true, issues: warnings }) });
+    await loaded();
+    fireEvent.click(button('Validate'));
+    const panel = await screen.findByRole('region', { name: 'Problems' });
+    expect(within(panel).getByText('The flow does not grant tasks:use')).toBeTruthy();
+    expect(within(panel).getByText('The flow is not a member of the project DEMO')).toBeTruthy();
+  });
+
   it('shows invalid_definition as the list of issues', async () => {
     await open('/id-big-orders/edit', { onPublish: () => json({ error: 'invalid_definition', message: 'invalid', issues: [{ nodeId: 'tell', field: 'command', code: 'missing_field', message: 'command is required', severity: 'error' }] }, 400) });
     await loaded();

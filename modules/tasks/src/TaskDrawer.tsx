@@ -199,6 +199,8 @@ function DrawerBody({ taskRef }: { taskRef: string }) {
   const statuses = detail?.statuses ?? [];
   const labels = detail?.labels ?? [];
   const flowLink = task.source === 'flows';
+  // `<runId>:<nodeId>:<visit>`; a bare run id is accepted too
+  const runId = task.sourceRef?.split(':')[0] ?? null;
 
   return (
     <div className="grid min-h-full gap-0 lg:grid-cols-[minmax(0,1fr)_17rem]">
@@ -239,7 +241,7 @@ function DrawerBody({ taskRef }: { taskRef: string }) {
         {flowLink && (
           <p className="text-xs text-muted">
             <span aria-hidden>🔀 </span>
-            <a className="text-accent underline" href={consoleHref(task.sourceRef ? `/x/flows/runs?run=${encodeURIComponent(task.sourceRef)}` : '/x/flows')}>{t('tasks.source.flows')}</a>
+            <a className="text-accent underline" href={consoleHref(runId ? `/x/flows/runs?run=${encodeURIComponent(runId)}` : '/x/flows')}>{t('tasks.source.flows')}</a>
             {task.sourceRef && <span className="ml-1 font-mono text-subtle">{task.sourceRef}</span>}
           </p>
         )}

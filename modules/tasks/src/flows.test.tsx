@@ -151,6 +151,15 @@ describe('a flow in the task drawer', () => {
     expect(link.getAttribute('href')).toMatch(/\/x\/flows\/runs\?run=run-9$/);
   });
 
+  it('a source reference of the form run:node:visit links to the run, and a bare run id still does', async () => {
+    let d = await drawer({ tasks: [task(1, { source: 'flows', sourceRef: 'run-9:create:2' })] });
+    expect(within(d).getByRole('link', { name: 'Created by a flow' }).getAttribute('href')).toMatch(/\/x\/flows\/runs\?run=run-9$/);
+    cleanup();
+    unmount?.();
+    d = await drawer({ tasks: [task(1, { source: 'flows', sourceRef: 'run-7' })] });
+    expect(within(d).getByRole('link', { name: 'Created by a flow' }).getAttribute('href')).toMatch(/\/x\/flows\/runs\?run=run-7$/);
+  });
+
   it('a person is shown as before', async () => {
     const d = await drawer({ comments: [{ ...comment, author: { id: 'u-ann', name: 'ann' } }], tasks: [task(1, { reporter: { id: 'u-root', name: 'root' } })] });
     expect(await within(d).findByText('ann')).toBeTruthy();
