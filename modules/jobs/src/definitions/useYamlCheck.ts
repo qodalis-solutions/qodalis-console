@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from 'react';
-import type { SchemaCodeEditorProps } from '@qodalis/console-kit';
+import type { CodeEditorProps } from '@qodalis/console-kit';
 import { useI18n, type Translate } from '../i18n';
 import { checkYaml } from './api';
 import type { YamlCheckResult } from './types';
@@ -11,7 +11,7 @@ export const CHECK_DELAY_MS = 400;
 /** The text of one document is at most 256 KB (the reader's limit). */
 export const MAX_YAML_BYTES = 256 * 1024;
 
-type CodeEditorError = NonNullable<SchemaCodeEditorProps['errors']>[number];
+type CodeEditorError = NonNullable<CodeEditorProps['errors']>[number];
 
 /** A problem of the text as the editor and the list under it show it. */
 export interface CheckProblem extends CodeEditorError {

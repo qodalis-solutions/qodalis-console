@@ -1,13 +1,13 @@
 // @vitest-environment jsdom
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { act, cleanup, fireEvent, screen, waitFor, within } from '@testing-library/react';
-import { PlainSchemaCodeEditor, fakeConsole, json, mountExtension } from '@qodalis/console-kit/testing';
+import { PlainCodeEditor, fakeConsole, json, mountExtension } from '@qodalis/console-kit/testing';
 import type { ConsoleExtension } from '@qodalis/console-kit';
 import extension from '../index';
 import { FLOWS, detailOf, flow, flowsServer, sampleDefinition, yamlOf, type Options } from '../test/fixtures';
 import type { CanvasProps } from './Canvas';
 
-vi.mock('@qodalis/console-kit', async orig => ({ ...(await orig<typeof import('@qodalis/console-kit')>()), SchemaCodeEditor: PlainSchemaCodeEditor }));
+vi.mock('@qodalis/console-kit', async orig => ({ ...(await orig<typeof import('@qodalis/console-kit')>()), CodeEditor: PlainCodeEditor }));
 vi.mock('./Canvas', () => ({
   default: (props: CanvasProps) => {
     (globalThis as { __canvas?: CanvasProps }).__canvas = props;

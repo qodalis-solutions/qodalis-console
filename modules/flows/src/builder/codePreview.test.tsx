@@ -2,12 +2,12 @@
 import { useState } from 'react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { cleanup, fireEvent, screen, waitFor } from '@testing-library/react';
-import { PlainSchemaCodeEditor, fakeConsole, json, mountExtension } from '@qodalis/console-kit/testing';
+import { PlainCodeEditor, fakeConsole, json, mountExtension } from '@qodalis/console-kit/testing';
 import { defineExtension } from '@qodalis/console-kit';
 import { flowsServer, sampleDefinition, yamlOf } from '../test/fixtures';
 import CodePreview from './CodePreview';
 
-vi.mock('@qodalis/console-kit', async orig => ({ ...(await orig<typeof import('@qodalis/console-kit')>()), SchemaCodeEditor: PlainSchemaCodeEditor }));
+vi.mock('@qodalis/console-kit', async orig => ({ ...(await orig<typeof import('@qodalis/console-kit')>()), CodeEditor: PlainCodeEditor }));
 
 let unmount: (() => void) | undefined;
 afterEach(() => {

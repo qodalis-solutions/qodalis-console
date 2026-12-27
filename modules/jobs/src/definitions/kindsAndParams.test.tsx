@@ -1,10 +1,10 @@
 // @vitest-environment jsdom
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { act, cleanup, fireEvent, screen, waitFor, within } from '@testing-library/react';
-import { PlainSchemaCodeEditor, chooseOption } from '@qodalis/console-kit/testing';
+import { PlainCodeEditor, chooseOption } from '@qodalis/console-kit/testing';
 import { createHarness, json, type HarnessCall } from '../testHarness';
 
-vi.mock('@qodalis/console-kit', async orig => ({ ...(await orig<typeof import('@qodalis/console-kit')>()), SchemaCodeEditor: PlainSchemaCodeEditor }));
+vi.mock('@qodalis/console-kit', async orig => ({ ...(await orig<typeof import('@qodalis/console-kit')>()), CodeEditor: PlainCodeEditor }));
 
 const D = '/api/v1/qcli/jobs/definitions';
 const J = '/api/v1/qcli/jobs';

@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react';
-import { SchemaCodeEditor, ErrorState, SkeletonText, useApi, useConsole } from '@qodalis/console-kit';
+import { CodeEditor, ErrorState, SkeletonText, useApi, useConsole } from '@qodalis/console-kit';
 import { exportYaml } from '../api';
 import { useI18n } from '../i18n';
 import type { FlowDefinition } from '../types';
@@ -41,7 +41,7 @@ export default function CodePreview({ name, title, description, definition, labe
       <div className="flex justify-end">
         <button type="button" className={BUTTON} onClick={() => void copy()}>{t('flows.code.copy')}</button>
       </div>
-      <SchemaCodeEditor language="yaml" label={label ?? t('flows.code.label')} value={yaml} onChange={() => {}} readOnly minHeight="12rem" />
+      <CodeEditor language="yaml" label={label ?? t('flows.code.label')} value={yaml} onChange={() => {}} readOnly minHeight="12rem" />
     </div>
   );
 }

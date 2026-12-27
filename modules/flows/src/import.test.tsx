@@ -1,13 +1,13 @@
 // @vitest-environment jsdom
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { act, cleanup, fireEvent, screen, waitFor, within } from '@testing-library/react';
-import { PlainSchemaCodeEditor, fakeConsole, json, mountExtension } from '@qodalis/console-kit/testing';
+import { PlainCodeEditor, fakeConsole, json, mountExtension } from '@qodalis/console-kit/testing';
 import type { ConsoleExtension } from '@qodalis/console-kit';
 import extension from './index';
 import { FLOWS, flow, flowsServer, type Options } from './test/fixtures';
 import { MAX_YAML_BYTES } from './builder/useYamlCheck';
 
-vi.mock('@qodalis/console-kit', async orig => ({ ...(await orig<typeof import('@qodalis/console-kit')>()), SchemaCodeEditor: PlainSchemaCodeEditor }));
+vi.mock('@qodalis/console-kit', async orig => ({ ...(await orig<typeof import('@qodalis/console-kit')>()), CodeEditor: PlainCodeEditor }));
 
 const module = extension as ConsoleExtension;
 let unmount: (() => void) | undefined;

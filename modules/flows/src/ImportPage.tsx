@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
-import { SchemaCodeEditor, DataTable, NoAccessState, PageHeader, useApi, useConsole } from '@qodalis/console-kit';
+import { CodeEditor, DataTable, NoAccessState, PageHeader, useApi, useConsole } from '@qodalis/console-kit';
 import { errorCode, errorMessage, importYaml, listFlows } from './api';
 import { useFlowSchema } from './catalog';
 import { MAX_YAML_BYTES, problemText, useYamlCheck, type CheckProblem } from './builder/useYamlCheck';
@@ -121,7 +121,7 @@ export default function ImportPage({ can, go }: { can: Abilities; go: (to: strin
           <input ref={file} type="file" accept=".yaml,.yml,.json" className="sr-only" tabIndex={-1} aria-hidden="true" data-testid="import-file" onChange={e => { void choose(e.target.files?.[0]); e.target.value = ''; }} />
           <button type="button" className={BUTTON} onClick={() => file.current?.click()}>{t('flows.import.chooseFile')}</button>
         </div>
-        <SchemaCodeEditor language="yaml" label={t('flows.import.label')} value={text} onChange={v => { setText(v); setRefused(null); }} errors={problems} schema={schema ?? undefined} minHeight="18rem" revealLine={reveal} />
+        <CodeEditor language="yaml" label={t('flows.import.label')} value={text} onChange={v => { setText(v); setRefused(null); }} errors={problems} schema={schema ?? undefined} undoableValue minHeight="18rem" revealLine={reveal} />
         <p role="status" className={`text-xs ${problems.length > 0 ? 'text-error' : 'text-muted'}`}>
           {check.checking ? t('flows.code.checking') : text.trim() === '' ? t('flows.import.empty') : problems.length > 0 ? t('flows.code.problems', { count: problems.length }) : t('flows.code.ok')}
         </p>

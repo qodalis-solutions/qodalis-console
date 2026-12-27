@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import { SchemaCodeEditor, ErrorState, SkeletonText } from '@qodalis/console-kit';
+import { CodeEditor, ErrorState, SkeletonText } from '@qodalis/console-kit';
 import { useI18n } from '../i18n';
 import { exportYaml } from './api';
 import { definitionFromForm, formFromDefinition, type DefinitionForm } from './jobForm';
@@ -107,7 +107,7 @@ export default function JobCodeView({ form, schema, savedName, readOnly, onApply
   const status = readOnly ? null : check.checking ? t('definitions.code.checking') : many ? t('definitions.code.refused.many') : problems.length > 0 ? t('definitions.code.problems', { count: problems.length }) : t('definitions.code.ok');
   return (
     <div className="space-y-2">
-      <SchemaCodeEditor
+      <CodeEditor
         language="yaml"
         label={t('definitions.code.label')}
         value={text}
@@ -115,6 +115,7 @@ export default function JobCodeView({ form, schema, savedName, readOnly, onApply
         readOnly={readOnly}
         errors={readOnly ? [] : problems}
         schema={schema ?? undefined}
+        undoableValue
         minHeight="24rem"
         revealLine={reveal}
       />

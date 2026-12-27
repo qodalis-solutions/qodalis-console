@@ -1,14 +1,14 @@
 // @vitest-environment jsdom
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { act, cleanup, fireEvent, screen, waitFor, within } from '@testing-library/react';
-import { PlainSchemaCodeEditor, fakeConsole, json, mountExtension } from '@qodalis/console-kit/testing';
+import { PlainCodeEditor, fakeConsole, json, mountExtension } from '@qodalis/console-kit/testing';
 import type { ConsoleExtension } from '@qodalis/console-kit';
 import extension from './index';
 import { FLOWS, flow, flowsServer, runOf, sampleDefinition, stepOf, versionOf, type Options } from './test/fixtures';
 import type { CanvasProps } from './builder/Canvas';
 import type { FlowRun, FlowRunStep } from './types';
 
-vi.mock('@qodalis/console-kit', async orig => ({ ...(await orig<typeof import('@qodalis/console-kit')>()), SchemaCodeEditor: PlainSchemaCodeEditor }));
+vi.mock('@qodalis/console-kit', async orig => ({ ...(await orig<typeof import('@qodalis/console-kit')>()), CodeEditor: PlainCodeEditor }));
 // The graph is covered by canvas.test.tsx: here it lists the nodes with what a run says about them
 vi.mock('./builder/Canvas', () => ({
   default: (props: CanvasProps) => {

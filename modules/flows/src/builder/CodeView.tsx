@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import { SchemaCodeEditor, ErrorState, SkeletonText, useApi } from '@qodalis/console-kit';
+import { CodeEditor, ErrorState, SkeletonText, useApi } from '@qodalis/console-kit';
 import { exportYaml } from '../api';
 import { useFlowSchema } from '../catalog';
 import { useI18n } from '../i18n';
@@ -114,7 +114,7 @@ export default function CodeView({ flow, draft, readOnly, onApply, onStatus, reg
   return (
     <div className="flex flex-col gap-2 lg:flex-1 lg:min-h-0">
       <div className="h-[28rem] lg:h-auto lg:flex-1 lg:min-h-[12rem]">
-      <SchemaCodeEditor
+      <CodeEditor
         language="yaml"
         label={t('flows.code.label')}
         value={text}
@@ -122,6 +122,7 @@ export default function CodeView({ flow, draft, readOnly, onApply, onStatus, reg
         readOnly={readOnly}
         errors={readOnly ? [] : problems}
         schema={schema ?? undefined}
+        undoableValue
         minHeight="10rem"
         fill
         revealLine={reveal}

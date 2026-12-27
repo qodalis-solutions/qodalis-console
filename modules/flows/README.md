@@ -35,7 +35,7 @@ Routes below the page (`/x/flows`):
   Reload or Overwrite), Publish (asks for a note, shows `invalid_definition` as the list of problems and
   `permission_escalation` as a sentence), a confirmation when leaving with unsaved changes. `/new` asks the name first.
   The pure editing is in `src/builder/definition.ts`, `history.ts`, `autoLayout.ts` and `issues.ts`.
-- **Code view** (`?view=code`, the Visual | Code switch): the flow as YAML from the server's writer in the kit `SchemaCodeEditor`
+- **Code view** (`?view=code`, the Visual | Code switch): the flow as YAML from the server's writer in the kit `CodeEditor`
   (completion from `GET /flows/schema`, fetched like the step catalog), checked live 400 ms after typing
   (`POST /flows/yaml/check`, a newer request cancels the older one, problems underlined and listed under the editor; click
   one to move the cursor). A text without `name`/`title` keeps the flow's own. Going back to Visual (or Save, Export) applies

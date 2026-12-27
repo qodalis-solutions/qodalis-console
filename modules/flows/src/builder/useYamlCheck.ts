@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from 'react';
-import { useConsole, type SchemaCodeEditorProps } from '@qodalis/console-kit';
+import { useConsole, type CodeEditorProps } from '@qodalis/console-kit';
 import { API } from '../api';
 import { useI18n, type Translate } from '../i18n';
 import { messages } from '../messages';
@@ -9,7 +9,7 @@ export const CHECK_DELAY_MS = 400;
 /** What the reader checks against: the text of one document is at most 256 KB. */
 export const MAX_YAML_BYTES = 256 * 1024;
 
-type CodeEditorError = NonNullable<SchemaCodeEditorProps['errors']>[number];
+type CodeEditorError = NonNullable<CodeEditorProps['errors']>[number];
 
 /** A problem of the text as the editor and the list under it show it. */
 export interface CheckProblem extends CodeEditorError {
