@@ -3,7 +3,7 @@ import {
   ErrorState, FormField, Select, Skeleton, SubmitButton, maxLength, required, useApi, useConfirm, useConsole, useForm, useServerEvents,
 } from '@qodalis/console-kit';
 import {
-  conflictTask, createTask, deleteTask, errorCode, errorMessage, errorStatus, getProject, getTask, listTasks, setWatching, updateTask, type UpdateTaskBody,
+  conflictTask, createTask, deleteTask, errorCode, errorMessage, errorStatus, getProject, getTask, listTasks, markMentionsRead, setWatching, updateTask, type UpdateTaskBody,
 } from './api';
 import Comments from './Comments';
 import { useTasks } from './context';
@@ -13,7 +13,7 @@ import { useI18n } from './i18n';
 import { MarkdownEditor, MarkdownView } from './markdown';
 import { LabelSelect, PeopleSelect } from './pickers';
 import { DueText, PriorityBadge, StatusDot, StatusText } from './parts';
-import { consoleHref, dateInputValue, dayFormat, dueFromInput, projectAbilities } from './taskView';
+import { consoleHref, dateInputValue, DUE_FORMAT, dueFromInput, projectAbilities } from './taskView';
 import { BUTTON, DANGER_BUTTON, INPUT, PRIMARY_BUTTON, Tabs } from './ui';
 import { PRIORITIES, type Label, type Priority, type Project, type Status, type Task } from './types';
 
@@ -34,7 +34,7 @@ function DrawerBody({ taskRef }: { taskRef: string }) {
   const { t } = useI18n();
   const api = useApi();
   const { notify } = useConsole();
-  const { projects, openTask, closeTask, changed, version } = useTasks();
+  const { projects, openTask, closeTask, changed, refreshAttention, version } = useTasks();
   const { confirm, dialog } = useConfirm();
   const [task, setTask] = useState<Task | null>(null);
   const [error, setError] = useState<unknown>(null);
@@ -63,6 +63,15 @@ function DrawerBody({ taskRef }: { taskRef: string }) {
     void load();
     return () => { alive.current = false; };
   }, [load]);
+
+  // Reading a task writes nothing on the server: the mentions of the task the drawer opens are marked read here, once per open
+  const markedRead = useRef(false);
+  const loaded = task !== null;
+  useEffect(() => {
+    if (!loaded || markedRead.current) return;
+    markedRead.current = true;
+    markMentionsRead(api, [taskRef]).then(() => alive.current && refreshAttention(), () => undefined);
+  }, [loaded, api, taskRef, refreshAttention]);
 
   const projectKey = task?.projectKey;
   const loadDetail = useCallback(() => {
@@ -388,7 +397,7 @@ function Fields({ task, statuses, labels, canWrite, onSave }: { task: Task; stat
               />
               {task.dueAt && <button type="button" className={BUTTON} onClick={() => void onSave({ dueAt: null })}>{t('tasks.clear')}</button>}
             </div>
-          ) : task.dueAt ? <span className="text-sm text-text">{formatDate(task.dueAt, dayFormat(task.dueAt))}</span> : <span className="text-sm text-subtle">{t('tasks.noDue')}</span>}
+          ) : task.dueAt ? <span className="text-sm text-text">{formatDate(task.dueAt, DUE_FORMAT)}</span> : <span className="text-sm text-subtle">{t('tasks.noDue')}</span>}
           {task.dueAt && <DueText task={task} />}
         </dd>
       </div>

@@ -79,8 +79,9 @@ function TasksRouter() {
     openTask,
     closeTask,
     changed,
+    refreshAttention: loadAttention,
     version,
-  }), [can, projects, reloadProjects, params, setQuery, go, openTask, closeTask, changed, version]);
+  }), [can, projects, reloadProjects, params, setQuery, go, openTask, closeTask, changed, loadAttention, version]);
 
   if (!can.use) return <NoAccessState permission="tasks:use" />;
 

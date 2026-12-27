@@ -17,6 +17,8 @@ export interface TasksContextValue {
   closeTask: () => void;
   /** Called with the changed ref after the drawer changes a task, so the open tab can refresh. */
   changed: (ref: string) => void;
+  /** Reads the My work count again (the drawer marked mentions read). */
+  refreshAttention: () => void;
   /** A counter the tabs add to their dependencies to re-read after the drawer changed something. */
   version: number;
 }
