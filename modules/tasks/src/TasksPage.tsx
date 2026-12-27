@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState, useInsertionEffect } from 'react';
 import { ErrorBoundary, NoAccessState, PageHeader, useApi, useConsole, useQueryParams, useServerEvents } from '@qodalis/console-kit';
 import { getMyWorkCount, listProjects } from './api';
 import BoardTab from './BoardTab';
@@ -52,8 +52,11 @@ function TasksRouter() {
   useServerEvents('task:*', loadAttention, 1500);
 
   // Read through refs so that setQuery (and the openTask built on it) keeps one identity: the board's cards are memoized on it
+  // Written in an insertion effect, which runs before every ordinary effect of the tree: a tab's own first effect (the board putting
+  // its project in the URL) runs before an ordinary effect of this parent would, and would then write the query onto the path of
+  // the tab that was open before
   const live = useRef({ params, pathname, navigate });
-  useEffect(() => { live.current = { params, pathname, navigate }; });
+  useInsertionEffect(() => { live.current = { params, pathname, navigate }; });
   const setQuery = useCallback((patch: Record<string, string | undefined>, push = false) => {
     const { params, pathname, navigate } = live.current;
     const next = new URLSearchParams(params);

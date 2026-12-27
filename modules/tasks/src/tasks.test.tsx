@@ -45,6 +45,14 @@ describe('page', () => {
     expect(cardIn('Done', 'DEMO-4')).toBeTruthy();
   });
 
+  it('clicking Board from My work opens the board and stays there: the project goes into the URL of the board, not of the tab before', async () => {
+    await renderPage('/');
+    fireEvent.click(await screen.findByRole('tab', { name: 'Board' }));
+    expect(await screen.findByRole('list', { name: 'Backlog' })).toBeTruthy();
+    await waitFor(() => expect(fake.state.path).toBe('/board?project=DEMO'));
+    expect(screen.getByRole('tab', { name: 'Board' }).getAttribute('aria-selected')).toBe('true');
+  });
+
   it('an account without tasks:use gets the no-access state and no calls to the plugin', async () => {
     const s = await renderPage('/board', {}, ['commands:execute']);
     expect(await screen.findByText(/tasks:use/)).toBeTruthy();
