@@ -5,7 +5,6 @@
 import { useImperativeHandle, useRef } from 'react';
 import { act, fireEvent, screen, within } from '@testing-library/react';
 import type { CodeEditorProps } from './components/code/CodeEditor';
-import type { SchemaCodeEditorProps } from './components/code/SchemaCodeEditor';
 import type { ConsoleExtension, ConsoleExtensionConfig, ConsoleExtensionContext, SocketParams } from './extension/types';
 import { matchesEventPattern } from './hooks/liveReload';
 import { resetPermissionCatalog } from './hooks/usePermissionCatalog';
@@ -266,7 +265,7 @@ export function selectedText(label: Matcher): string[] {
 
 /**
  * A stand-in for the kit's `CodeEditor` in tests of pages that use it (CodeMirror is covered by the kit's own tests): a
- * text area with the editor's name, text and read-only state; the language shows as `data-language`. Ctrl/Meta+Enter
+ * text area with the editor's name, text and read-only state; the language, errors, schema and reveal position show as `data-*`. Ctrl/Meta+Enter
  * calls `onRun`, Ctrl/Meta+Shift+Enter `onRunStatement`, a selection calls `selection`, and `insertRef` works on the text area.
  * `vi.mock('@qodalis/console-kit', async orig => ({ ...(await orig<typeof import('@qodalis/console-kit')>()), CodeEditor: PlainCodeEditor }))`
  */
@@ -300,6 +299,9 @@ export function PlainCodeEditor(props: CodeEditorProps) {
       readOnly={props.readOnly}
       placeholder={props.placeholder}
       data-language={props.language}
+      data-errors={JSON.stringify(props.errors ?? [])}
+      data-has-schema={props.schema ? 'true' : 'false'}
+      data-reveal={props.revealLine ? `${props.revealLine.line}:${props.revealLine.column}:${props.revealLine.key}` : undefined}
       onChange={e => props.onChange(e.target.value)}
       onSelect={props.selection ? e => props.selection!(e.currentTarget.value.slice(e.currentTarget.selectionStart, e.currentTarget.selectionEnd)) : undefined}
       onKeyDown={e => {
@@ -309,27 +311,6 @@ export function PlainCodeEditor(props: CodeEditorProps) {
         e.preventDefault();
         run();
       }}
-    />
-  );
-}
-
-/**
- * A stand-in for the kit's `SchemaCodeEditor` in tests of pages that use it: a text area with the editor's name, text and
- * read-only state; the language, errors, schema and reveal position show as `data-*`.
- * `vi.mock('@qodalis/console-kit', async orig => ({ ...(await orig<typeof import('@qodalis/console-kit')>()), SchemaCodeEditor: PlainSchemaCodeEditor }))`
- */
-export function PlainSchemaCodeEditor(props: SchemaCodeEditorProps) {
-  return (
-    <textarea
-      aria-label={props.label}
-      value={props.value}
-      readOnly={props.readOnly}
-      placeholder={props.placeholder}
-      data-language={props.language}
-      data-errors={JSON.stringify(props.errors ?? [])}
-      data-has-schema={props.schema ? 'true' : 'false'}
-      data-reveal={props.revealLine ? `${props.revealLine.line}:${props.revealLine.column}:${props.revealLine.key}` : undefined}
-      onChange={e => props.onChange(e.target.value)}
     />
   );
 }

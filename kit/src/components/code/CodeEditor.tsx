@@ -1,7 +1,8 @@
 /**
- * The shared code editor (CodeMirror 6) for SQL, MongoDB shell queries, Redis commands, HTTP requests (Elasticsearch) and
- * plain text, with line numbers, history, find and replace, run shortcuts and completion (SQL tables and columns, a list
- * of words for the others). The kit exports it lazily (`CodeEditor`, see LazyCodeEditor) so CodeMirror stays out of the
+ * The shared code editor (CodeMirror 6) for SQL, MongoDB shell queries, Redis commands, HTTP requests (Elasticsearch),
+ * JSON, YAML and plain text, with line numbers, history, find and replace, run shortcuts and completion (SQL tables and
+ * columns, a list of words for the others, keys and values from a JSON Schema for YAML), and the caller's errors
+ * underlined with a gutter mark. The kit exports it lazily (`CodeEditor`, see LazyCodeEditor) so CodeMirror stays out of the
  * main bundle; colors come from the Console's theme variables, so it follows light and dark by itself.
  */
 import { useCallback, useEffect, useImperativeHandle, useLayoutEffect, useMemo, useRef, type Ref } from 'react';
@@ -14,6 +15,8 @@ import { defaultKeymap, history, historyKeymap, indentWithTab, toggleComment } f
 import { HighlightStyle, bracketMatching, indentOnInput, indentUnit, syntaxHighlighting } from '@codemirror/language';
 import { highlightSelectionMatches, search, searchKeymap } from '@codemirror/search';
 import { autocompletion, closeBrackets, closeBracketsKeymap, completionKeymap, type CompletionContext } from '@codemirror/autocomplete';
+import { linter, lintGutter, setDiagnostics, type Diagnostic } from '@codemirror/lint';
+import { yaml } from '@codemirror/lang-yaml';
 import { MSSQL, MySQL, PostgreSQL, SQLite, StandardSQL, sql, type SQLDialect, type SQLNamespace } from '@codemirror/lang-sql';
 import { tags } from '@lezer/highlight';
 import { useKitText } from '../../i18n/text';
@@ -23,6 +26,14 @@ import { httpLanguage } from './languages/http';
 import { jsonLanguage } from './languages/json';
 import { mongoLanguage } from './languages/mongo';
 import { redisLanguage } from './languages/redis';
+import { completeAt, type SchemaNode } from './yamlCompletion';
+
+/** A problem to underline (`errors`); line and column start at 1. */
+export interface CodeEditorError {
+  line: number;
+  column: number;
+  message: string;
+}
 
 /** A word the editor offers while typing (`completions`): its kind picks the icon-less type CodeMirror styles. */
 export interface CodeEditorCompletion {
@@ -45,7 +56,7 @@ export interface CodeEditorHandle {
   select(from: number, to: number): void;
 }
 
-export type CodeEditorLanguage = 'sql' | 'mongo' | 'redis' | 'http' | 'json' | 'text';
+export type CodeEditorLanguage = 'sql' | 'mongo' | 'redis' | 'http' | 'json' | 'yaml' | 'text';
 
 export interface CodeEditorProps {
   language: CodeEditorLanguage;
@@ -72,6 +83,22 @@ export interface CodeEditorProps {
   sqlSchema?: Record<string, SqlNamespace>;
   /** `sql`: query parameter names offered as `@name` completions. */
   parameters?: string[];
+  /**
+   * Problems to underline, each with a gutter mark and its message as a tooltip. The caller checks the text (for example on
+   * the server, 400 ms after typing stops) and passes the results; positions outside the text are clamped into it. Giving
+   * the prop (even an empty list) turns the gutter on.
+   */
+  errors?: readonly CodeEditorError[];
+  /**
+   * `yaml` and `json`: a JSON Schema the text is completed from: keys and values (`oneOf` branches are chosen by a `const`
+   * key such as `type`), offered while typing and on Ctrl+Space. YAML only: completion of JSON is not built.
+   */
+  schema?: object;
+  /**
+   * Moves the cursor to a position (1-based, clamped into the text), scrolls it into view and focuses the editor: a new
+   * `key` does it again (clicking a problem of a list under the editor).
+   */
+  revealLine?: { line: number; column: number; key: number };
   /** Words offered while typing: matched anywhere in the word before the cursor, any case. */
   completions?: readonly CodeEditorCompletion[];
   /** Highlights the parameters in the text, underlines the ones without a value and shows the value on hover (see `ParameterMarks`). */
@@ -130,6 +157,10 @@ const theme = EditorView.theme({
   '.cm-searchMatch': { backgroundColor: `color-mix(in srgb, ${v('warning')} 25%, transparent)` },
   '.cm-searchMatch.cm-searchMatch-selected': { backgroundColor: `color-mix(in srgb, ${v('warning')} 50%, transparent)` },
   '.cm-selectionMatch': { backgroundColor: `color-mix(in srgb, ${v('accent')} 20%, transparent)` },
+  '.cm-diagnostic': { padding: '0.25rem 0.5rem' },
+  '.cm-diagnostic-error': { borderLeft: `3px solid ${v('error')}` },
+  '.cm-lintRange-error': { backgroundImage: 'none', textDecoration: `underline wavy ${v('error')}`, textUnderlineOffset: '3px' },
+  '.cm-lint-marker-error': { content: 'none', backgroundColor: v('error'), borderRadius: '50%', width: '0.55em', height: '0.55em', marginTop: '0.4em' },
 });
 
 const highlight = HighlightStyle.define([
@@ -171,6 +202,7 @@ function languageFor(language: CodeEditorLanguage, dialect: SqlDialectName, sqlS
     case 'redis': return redisLanguage;
     case 'http': return httpLanguage;
     case 'json': return jsonLanguage;
+    case 'yaml': return yaml();
     default: return [];
   }
 }
@@ -190,6 +222,50 @@ function replaceText(view: EditorView, next: string, undoable: boolean) {
     changes: { from: start, to: current.length - end, insert: next.slice(start, next.length - end) },
     annotations: undoable ? [] : Transaction.addToHistory.of(false),
   });
+}
+
+/** The caller's problems as diagnostics, each underlining the word it points at (or one character). */
+function diagnostics(state: EditorState, errors: readonly CodeEditorError[]): Diagnostic[] {
+  const doc = state.doc;
+  return errors.map(error => {
+    const line = doc.line(Math.min(Math.max(Math.trunc(error.line) || 1, 1), doc.lines));
+    const from = Math.min(line.from + Math.max(Math.trunc(error.column) - 1 || 0, 0), line.to);
+    const word = /^[^\s:,\]}]+/.exec(doc.sliceString(from, line.to))?.[0].length ?? 0;
+    const to = word > 0 ? from + word : Math.min(from + 1, doc.length);
+    return { from, to: Math.max(from, to), severity: 'error', message: error.message };
+  });
+}
+
+/** The gutter marks and tooltips for the caller's problems (`errors`); the caller checks the text, so the linter itself checks nothing. */
+const LINT: Extension = [linter(null), lintGutter()];
+
+/** Enter after "key:" opens the block, indented: phone keyboards make typing spaces slow. YAML only. */
+function newlineIntoBlock(view: EditorView): boolean {
+  const range = view.state.selection.main;
+  const line = view.state.doc.lineAt(range.head);
+  const before = line.text.slice(0, range.head - line.from);
+  if (!range.empty || !/:\s*$/.test(before) || before.trimStart().startsWith('#')) return false;
+  // "- trigger:" indents from the key, not from the dash
+  const indent = /^\s*(-\s+)?/.exec(before)![0].length + 2;
+  view.dispatch(view.state.replaceSelection(`\n${' '.repeat(indent)}`), { scrollIntoView: true, userEvent: 'input' });
+  return true;
+}
+
+/** Completion of YAML keys and values from the schema the caller gave (`schema` prop): none for the other languages. */
+function schemaCompletion(latest: { current: { schema?: object; language: CodeEditorLanguage } }) {
+  return (context: CompletionContext) => {
+    const { schema, language } = latest.current;
+    if (!schema || language !== 'yaml') return null;
+    const word = context.matchBefore(/[\w.-]*/);
+    const linePrefix = context.state.sliceDoc(context.state.doc.lineAt(context.pos).from, context.pos);
+    if (!context.explicit && word?.from === word?.to && !/[:-]\s$/.test(linePrefix)) return null;
+    const found = completeAt(schema as SchemaNode, context.state.sliceDoc(0, context.pos), context.state.sliceDoc(context.pos));
+    if (!found) return null;
+    return {
+      from: context.pos - found.prefix.length,
+      options: found.suggestions.map(s => ({ label: s.label, apply: s.apply, type: s.kind === 'key' ? 'property' : 'constant', detail: s.detail, info: s.info })),
+    };
+  };
 }
 
 /** The attributes of the editable text: its accessible name (it follows the `label` prop) and the ones that keep a phone from correcting code. */
@@ -244,7 +320,7 @@ function wordCompletion(latest: { current: { completions?: readonly CodeEditorCo
 }
 
 export default function CodeEditor({
-  language, value, onChange, readOnly = false, label, placeholder, minHeight, fill,
+  language, value, onChange, readOnly = false, label, placeholder, minHeight, fill, errors, schema, revealLine,
   onRun, onRunStatement, selection, dialect = 'standard', sqlSchema, parameters, parameterMarks, completions, insertRef, documentKey, undoableValue = false, className,
 }: CodeEditorProps) {
   const { t } = useKitText();
@@ -256,13 +332,14 @@ export default function CodeEditor({
   const attributesConf = useRef(new Compartment());
   const parametersConf = useRef(new Compartment());
   const runConf = useRef(new Compartment());
+  const lintConf = useRef(new Compartment());
   const phrasesConf = useRef(new Compartment());
-  const latest = useRef({ value, onChange, onRun, onRunStatement, selection, completions, language, dialect, sqlSchema, parameters, readOnly, placeholder, label, phrases: searchPhrases(t) });
+  const latest = useRef({ value, onChange, onRun, onRunStatement, selection, completions, schema, language, dialect, sqlSchema, parameters, readOnly, placeholder, label, hasErrors: errors !== undefined, phrases: searchPhrases(t) });
   const marksRef = useRef<ParameterMarks | undefined>(parameterMarks);
   const phrases = searchPhrases(t);
   const phraseKey = JSON.stringify(phrases);
   useLayoutEffect(() => {
-    latest.current = { value, onChange, onRun, onRunStatement, selection, completions, language, dialect, sqlSchema, parameters, readOnly, placeholder, label, phrases };
+    latest.current = { value, onChange, onRun, onRunStatement, selection, completions, schema, language, dialect, sqlSchema, parameters, readOnly, placeholder, label, hasErrors: errors !== undefined, phrases };
   });
 
   useImperativeHandle(insertRef, () => ({
@@ -292,6 +369,7 @@ export default function CodeEditor({
   const createState = useCallback((doc: string) => {
     const now = latest.current;
     const completeWords = wordCompletion(latest);
+    const completeSchema = schemaCompletion(latest);
     return EditorState.create({
       doc,
       extensions: [
@@ -306,13 +384,15 @@ export default function CodeEditor({
         indentUnit.of('  '),
         EditorState.tabSize.of(2),
         autocompletion({ icons: false }),
-        EditorState.languageData.of(() => [{ autocomplete: completeWords }]),
+        EditorState.languageData.of(() => [{ autocomplete: completeWords }, { autocomplete: completeSchema }]),
         highlightActiveLine(),
         EditorView.lineWrapping,
         search({ top: true }),
         highlightSelectionMatches(),
         runConf.current.of(runKeymap(!!now.onRun, !!now.onRunStatement, latest)),
+        lintConf.current.of(now.hasErrors ? LINT : []),
         keymap.of([
+          { key: 'Enter', run: view => latest.current.language === 'yaml' && newlineIntoBlock(view) },
           { key: 'Mod-/', run: toggleComment },
           ...closeBracketsKeymap, ...defaultKeymap, ...searchKeymap, ...historyKeymap, ...completionKeymap, indentWithTab,
         ]),
@@ -400,6 +480,32 @@ export default function CodeEditor({
   useEffect(() => {
     view.current?.dispatch({ effects: attributesConf.current.reconfigure(contentAttributes(label)) });
   }, [label]);
+
+  // The problems come with a gutter and tooltips of their own, which an editor without `errors` does not have
+  const hasErrors = errors !== undefined;
+  useEffect(() => {
+    view.current?.dispatch({ effects: lintConf.current.reconfigure(hasErrors ? LINT : []) });
+  }, [hasErrors]);
+
+  // `errors` is usually a new array each render: the content decides
+  const errorKey = JSON.stringify(errors ?? []);
+  useEffect(() => {
+    const editor = view.current;
+    if (editor && hasErrors) editor.dispatch(setDiagnostics(editor.state, diagnostics(editor.state, JSON.parse(errorKey) as CodeEditorError[])));
+  }, [errorKey, hasErrors, value, documentKey]);
+
+  // Only a new key moves the cursor again
+  const revealKey = revealLine?.key;
+  useEffect(() => {
+    const editor = view.current;
+    if (!editor || !revealLine) return;
+    const doc = editor.state.doc;
+    const line = doc.line(Math.min(Math.max(Math.trunc(revealLine.line) || 1, 1), doc.lines));
+    const anchor = Math.min(line.from + Math.max(Math.trunc(revealLine.column) - 1 || 0, 0), line.to);
+    editor.dispatch({ selection: { anchor }, effects: EditorView.scrollIntoView(anchor, { y: 'center' }) });
+    editor.focus();
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [revealKey]);
 
   const style = useMemo(() => (minHeight ? ({ '--code-editor-min-height': minHeight } as React.CSSProperties) : undefined), [minHeight]);
   return <div ref={host} className={`qcli-code-editor${className ? ` ${className}` : ''} min-w-0${fill ? ' h-full' : ''}`} data-fill={fill || undefined} data-language={language} data-dialect={language === 'sql' ? dialect : undefined} data-readonly={readOnly || undefined} style={style} />;

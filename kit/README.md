@@ -248,7 +248,7 @@ function AddSource({ onClose }: { onClose: () => void }) {
 ## Code editor
 
 `CodeEditor` edits SQL, MongoDB shell-like queries, Redis commands, HTTP requests (an Elasticsearch request line plus a JSON
-body), JSON and plain text in CodeMirror 6: line numbers, history, bracket closing, two-space Tab, find and replace (Ctrl/⌘+F, in the
+body), JSON, YAML and plain text in CodeMirror 6: line numbers, history, bracket closing, two-space Tab, find and replace (Ctrl/⌘+F, in the
 Console's language), comment toggle (Ctrl/⌘+/) and the colours of the Console's tokens (light and dark follow by themselves).
 `SqlEditor` (the data explorer and the report builder use it) is a thin wrapper over it (`language="sql"`).
 
@@ -261,7 +261,25 @@ const editor = useRef<CodeEditorHandle>(null);
 editor.current?.insert('users');
 ```
 
-- **`language`**: `'sql' | 'mongo' | 'redis' | 'http' | 'json' | 'text'`. `json` highlights a JSON document (the raw parameters view of the data explorer uses it). `mongo` (`db.users.find({ $gt: … })`, `//` comments,
+YAML and JSON documents with the caller's problems underlined and completion from a JSON Schema (the flows and jobs code
+views, the flow import):
+
+```tsx
+<CodeEditor
+  language="yaml"
+  value={text}
+  onChange={setText}
+  readOnly={!canEdit}
+  errors={problems}            // [{ line: 3, column: 5, message: 'steps[0].url is required' }], 1-based
+  schema={flowSchema}          // a JSON Schema: completion of keys and values (YAML only)
+  label="Flow code"
+  minHeight="20rem"
+  revealLine={{ line: 3, column: 5, key: clicks }}  // moves the cursor there (a new key does it again)
+  undoableValue                // a text set from outside can be undone
+/>
+```
+
+- **`language`**: `'sql' | 'mongo' | 'redis' | 'http' | 'json' | 'yaml' | 'text'`. `json` highlights a JSON document, with `//` and `/* */` comments tolerated (the raw parameters view of the data explorer uses it); `yaml` highlights YAML, indents with Tab by two spaces, opens an indented block when Enter follows `key:` and toggles `#` comments. `mongo` (`db.users.find({ $gt: … })`, `//` comments,
   `ObjectId(…)`, regex literals), `redis` (the command, its arguments, quoted strings, `#` comments) and `http` (`POST /orders/_search`,
   then JSON) have small built-in grammars; `text` has no highlighting.
 - **`value`**, **`onChange`**, **`label`** (the accessible name), **`placeholder`**, **`readOnly`** (selectable, not editable),
@@ -276,6 +294,18 @@ editor.current?.insert('users');
   given and prevent the default of the key, so a page shortcut with the same keys (`useShortcuts`) does not run a second time.
   **`selection(text)`** is called on every selection change with the selected text (`''` when none).
 - **`dialect`**, **`sqlSchema`** ({@link toCompletionSchema}) and **`parameters`** (offered as `@name`, not after `@@`) are for `sql`. **`parameterMarks`** (`{ find(text), describe(name) }`) highlights the parameters in the text, underlines the ones `describe` reports as missing and shows its text in a tooltip on hover; hand it a new object when a value changes.
+- **`errors`** `[{ line, column, message }]` (1-based; positions outside the text are clamped into it) are underlined where they
+  point (the word at that position, or one character) with a mark in the gutter and the message as a tooltip. The editor checks
+  nothing itself: check the text yourself (for example on the server, 400 ms after typing stops) and pass the problems back.
+  The gutter and tooltips exist only while the prop is given (an empty list turns them on). Works for every language.
+- **`schema`** (a JSON Schema, `yaml` only): at the cursor's path the editor offers the keys not yet taken at that level and the
+  `enum`, `const`, `examples` or `default` values of the key being typed, with `title` as the detail and `description` beside it
+  (a list of words for the other languages is `completions`). It follows `properties`, `items`, `$ref` (`#/definitions/…`,
+  `#/$defs/…`) and `oneOf`/`anyOf`: a branch is chosen by a sibling key whose property has a `const` (`type: if` in a list
+  item offers the keys of the `if` branch only; with no type yet, the keys of every branch and the types as values). Nothing is
+  offered inside quoted text, comments or block scalars. JSON has no schema completion.
+- **`revealLine`** `{ line, column, key }` moves the cursor to a position (1-based, clamped), scrolls it into view and focuses
+  the editor; a new `key` does it again. Use it for a list of problems under the editor.
 - **`completions`** `[{ label, kind: 'object' | 'field' | 'keyword' | 'function', detail? }]`: offered while typing when the word before
   the cursor (letters, digits, `_ $ . : -`) is contained in the label, in any case; after a dot the part after the last dot is
   matched too and is all that is replaced (`db.us` offers `users`, which replaces `us`); for SQL they are added to its own completion.
@@ -284,7 +314,7 @@ editor.current?.insert('users');
 - **Lazy load**: `CodeEditor` is a wrapper that loads CodeMirror on first use (its own chunk, not in `index.js`) and shows a
   placeholder of `minHeight` meanwhile.
 - **Tests of a page that uses it**: mock it with a text area, `PlainCodeEditor` from `@qodalis/console-kit/testing` (same name,
-  text and read-only state; the language shows as `data-language`; Ctrl/Meta+Enter calls `onRun`, Ctrl/Meta+Shift+Enter
+  text and read-only state; the language, errors, schema and reveal position show as `data-language`, `data-errors`, `data-has-schema` and `data-reveal`; Ctrl/Meta+Enter calls `onRun`, Ctrl/Meta+Shift+Enter
   `onRunStatement`, and `insertRef` works on the text area):
 
   ```tsx
@@ -417,52 +447,6 @@ function StepSettings({ schema, onSave }: { schema: JsonSchemaSubset; onSave: (c
   syntax: the server does. Its messages are kit message keys (`{ key, params }`, translated in the 11 languages by the form),
   which `custom()` accepts as a rule's result. Cron is five fields of digits, `*`, `/`, `,` and `-` (no names, `L`, `W`, `#`, `?`).
   Every text the form shows is in `kitMessages` (keys `schema…`).
-
-## Code editor
-
-`CodeEditor` edits YAML or JSON in CodeMirror 6: line numbers, history, bracket closing, two-space Tab, and the colours of the
-Console's tokens (light and dark follow by themselves).
-
-```tsx
-import { CodeEditor } from '@qodalis/console-kit';
-
-<CodeEditor
-  language="yaml"
-  value={text}
-  onChange={setText}
-  readOnly={!canEdit}
-  errors={problems}            // [{ line: 3, column: 5, message: 'steps[0].url is required' }], 1-based
-  schema={flowSchema}          // a JSON Schema: completion of keys and values (YAML only)
-  label="Flow code"            // the accessible name
-  placeholder="name: my-flow"
-  minHeight="20rem"
-  revealLine={{ line: 3, column: 5, key: clicks }}  // moves the cursor there (a new key does it again)
-/>
-```
-
-- **`errors`** are underlined where they point (the word at that position, or one character) with a mark in the gutter and
-  the message as a tooltip. Lines and columns start at 1; positions outside the text are clamped into it. Check the text
-  yourself (for example on the server, 400 ms after typing stops) and pass the problems back.
-- **`revealLine`** `{ line, column, key }` moves the cursor to a position (1-based, clamped), scrolls it into view and focuses
-  the editor; a new `key` does it again. Use it for a list of problems under the editor.
-- **`readOnly`**: the text cannot be changed but can be selected and copied.
-- **`value`** set from outside replaces only what differs, so the cursor stays put when the text around it is the same; an
-  equal value does nothing. `onChange` is called for every change of the text, including such a replacement.
-- **`schema`** (YAML): at the cursor's path the editor offers the keys not yet taken at that level and the `enum`, `const`,
-  `examples` or `default` values of the key being typed, with `title` as the detail and `description` beside it. It follows
-  `properties`, `items`, `$ref` (`#/definitions/…`, `#/$defs/…`) and `oneOf`/`anyOf`: a branch is chosen by a sibling key
-  whose property has a `const` (`type: if` in a list item offers the keys of the `if` branch only; with no type yet, the
-  keys of every branch and the types as values). Nothing is offered inside quoted text, comments or block scalars. JSON has
-  syntax highlighting but no completion.
-- **Lazy load**: `CodeEditor` is a wrapper that loads CodeMirror on first use (its own chunk, not in `index.js`) and shows a
-  placeholder of `minHeight` meanwhile.
-- **Tests of a page that uses it**: mock it with a text area, `PlainCodeEditor` from `@qodalis/console-kit/testing` (same name,
-  text and read-only state; the language, errors and schema show as `data-language`, `data-errors` and `data-has-schema`):
-
-  ```tsx
-  import { PlainCodeEditor } from '@qodalis/console-kit/testing';
-  vi.mock('@qodalis/console-kit', async orig => ({ ...(await orig<typeof import('@qodalis/console-kit')>()), CodeEditor: PlainCodeEditor }));
-  ```
 
 ## Tests
 
