@@ -60,4 +60,17 @@ describe('SearchBox', () => {
     act(() => { vi.advanceTimersByTime(1000); });
     expect(apply).not.toHaveBeenCalled();
   });
+
+  it('Escape clears the box at once and keeps the key from a page\'s own Escape; on an empty box it leaves the key alone', () => {
+    const apply = vi.fn();
+    render(<Host onApply={apply} />);
+    const box = screen.getByRole('searchbox') as HTMLInputElement;
+    fireEvent.change(box, { target: { value: 'abc' } });
+    act(() => { vi.advanceTimersByTime(300); });
+    expect(apply).toHaveBeenLastCalledWith('abc');
+    expect(fireEvent.keyDown(box, { key: 'Escape' })).toBe(false);
+    expect(box.value).toBe('');
+    expect(apply).toHaveBeenLastCalledWith('');
+    expect(fireEvent.keyDown(box, { key: 'Escape' })).toBe(true);
+  });
 });

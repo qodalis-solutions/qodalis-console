@@ -63,6 +63,15 @@ describe('DropdownMenu', () => {
     expect(screen.getByRole('menu')).toBeTruthy();
   });
 
+  it('closes when its button becomes disabled while it is open', () => {
+    const items = [{ key: 'a', label: 'A', onSelect: () => {} }];
+    const { rerender } = render(<DropdownMenu label="Actions" items={items}>⋯</DropdownMenu>);
+    fireEvent.click(screen.getByRole('button', { name: 'Actions' }));
+    expect(screen.getByRole('menu')).toBeTruthy();
+    rerender(<DropdownMenu label="Actions" items={items} disabled>⋯</DropdownMenu>);
+    expect(screen.queryByRole('menu')).toBeNull();
+  });
+
   it('closes on Escape, a press outside and scrolling', () => {
     const { button } = renderMenu();
     fireEvent.click(button);

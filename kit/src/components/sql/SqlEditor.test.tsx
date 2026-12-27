@@ -2,6 +2,7 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { cleanup, render } from '@testing-library/react';
 import { EditorView } from '@codemirror/view';
+import { undo } from '@codemirror/commands';
 import { completionStatus, currentCompletions, startCompletion } from '@codemirror/autocomplete';
 import SqlEditor from './SqlEditor';
 import { toCompletionSchema } from './sqlDialect';
@@ -26,6 +27,14 @@ function mount(props: Partial<Parameters<typeof SqlEditor>[0]> = {}) {
 }
 
 describe('SqlEditor', () => {
+  it('lets the reader undo a value set from outside (as it always did)', () => {
+    const { view, rerender, onChange, onRun } = mount();
+    rerender(<SqlEditor value="SELECT 2" onChange={onChange} onRun={onRun} dialect="postgresql" ariaLabel="Query" />);
+    expect(view.state.doc.toString()).toBe('SELECT 2');
+    expect(undo(view)).toBe(true);
+    expect(view.state.doc.toString()).toBe('SELECT 1');
+  });
+
   it('shows the query with line numbers and an accessible label', () => {
     const { content, container } = mount();
     expect(content.textContent).toBe('SELECT 1');

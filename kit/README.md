@@ -229,6 +229,130 @@ function AddSource({ onClose }: { onClose: () => void }) {
 - A form that is not in a dialog: `<form id={form.formId} onSubmit={form.handleSubmit(save)} noValidate>` and a
   `SubmitButton` anywhere (it uses the `form` attribute).
 
+## Code editor
+
+`CodeEditor` edits SQL, MongoDB shell-like queries, Redis commands, HTTP requests (an Elasticsearch request line plus a JSON
+body), JSON and plain text in CodeMirror 6: line numbers, history, bracket closing, two-space Tab, find and replace (Ctrl/⌘+F, in the
+Console's language), comment toggle (Ctrl/⌘+/) and the colours of the Console's tokens (light and dark follow by themselves).
+`SqlEditor` (the data explorer and the report builder use it) is a thin wrapper over it (`language="sql"`).
+
+```tsx
+import { CodeEditor } from '@qodalis/console-kit';
+
+const editor = useRef<CodeEditorHandle>(null);
+<CodeEditor language="mongo" insertRef={editor} value={text} onChange={setText} label="Query" onRun={run}
+  completions={[{ label: 'users', kind: 'object', detail: 'collection' }]} />;
+editor.current?.insert('users');
+```
+
+- **`language`**: `'sql' | 'mongo' | 'redis' | 'http' | 'json' | 'text'`. `json` highlights a JSON document (the raw parameters view of the data explorer uses it). `mongo` (`db.users.find({ $gt: … })`, `//` comments,
+  `ObjectId(…)`, regex literals), `redis` (the command, its arguments, quoted strings, `#` comments) and `http` (`POST /orders/_search`,
+  then JSON) have small built-in grammars; `text` has no highlighting.
+- **`value`**, **`onChange`**, **`label`** (the accessible name), **`placeholder`**, **`readOnly`** (selectable, not editable),
+  **`minHeight`** (default `14rem`) and **`fill`** (fills the height of its parent, the text scrolls inside). A `value` set from
+  outside replaces only what differs, so the cursor stays when the text around it is the same, and is **not undoable** (Ctrl+Z
+  cannot turn a tab's text into another document's) unless **`undoableValue`** is set (`SqlEditor` sets it: a value set from
+  outside stays undoable there, as it always was). **`documentKey`** (a tab id): while it stays the same `value` is diffed in as
+  above; when it changes the editor starts a new document with `value`: empty undo history, the cursor at the start (the page
+  passes the active tab's id). **`className`** adds classes on the root, which carries `qcli-code-editor` (`SqlEditor` adds
+  `qcli-sql-editor`; the Console's phone rule sets the 16px font on `.qcli-code-editor .cm-editor`).
+- **`onRun`** (Ctrl/⌘+Enter) and **`onRunStatement`** (Ctrl/⌘+Shift+Enter, e.g. the statement under the cursor) are bound only when
+  given and prevent the default of the key, so a page shortcut with the same keys (`useShortcuts`) does not run a second time.
+  **`selection(text)`** is called on every selection change with the selected text (`''` when none).
+- **`dialect`**, **`sqlSchema`** ({@link toCompletionSchema}) and **`parameters`** (offered as `@name`, not after `@@`) are for `sql`. **`parameterMarks`** (`{ find(text), describe(name) }`) highlights the parameters in the text, underlines the ones `describe` reports as missing and shows its text in a tooltip on hover; hand it a new object when a value changes.
+- **`completions`** `[{ label, kind: 'object' | 'field' | 'keyword' | 'function', detail? }]`: offered while typing when the word before
+  the cursor (letters, digits, `_ $ . : -`) is contained in the label, in any case; after a dot the part after the last dot is
+  matched too and is all that is replaced (`db.us` offers `users`, which replaces `us`); for SQL they are added to its own completion.
+- **`insertRef`** gives a handle: `insert(text)` replaces the selection and focuses the editor, `format(next)` replaces the whole text
+  (the cursor stays when the text around it is the same), `cursor()` is the offset of the cursor.
+- **Lazy load**: `CodeEditor` is a wrapper that loads CodeMirror on first use (its own chunk, not in `index.js`) and shows a
+  placeholder of `minHeight` meanwhile.
+- **Tests of a page that uses it**: mock it with a text area, `PlainCodeEditor` from `@qodalis/console-kit/testing` (same name,
+  text and read-only state; the language shows as `data-language`; Ctrl/Meta+Enter calls `onRun`, Ctrl/Meta+Shift+Enter
+  `onRunStatement`, and `insertRef` works on the text area):
+
+  ```tsx
+  import { PlainCodeEditor } from '@qodalis/console-kit/testing';
+  vi.mock('@qodalis/console-kit', async orig => ({ ...(await orig<typeof import('@qodalis/console-kit')>()), CodeEditor: PlainCodeEditor }));
+  ```
+
+## Workbench components
+
+Generic building blocks for tool-like pages (the data explorer is built from them). All of them are keyboard operable, named
+for screen readers, themed with the kit's tokens and translated; labels the caller must supply are `label` props.
+
+```tsx
+import { Tabs, SplitPane, Tree, SidePanel, ContextMenu, DataGrid, useStoredJson, useShortcuts } from '@qodalis/console-kit';
+```
+
+- **`Tabs`** `{ tabs: { id, label, icon?, closable?, dirty? }[], active, onChange(id), onClose?(id), onRename?(id, title),
+  renaming?: string | null, onRenamingChange?(id | null), onAdd?, label, idPrefix? }`: `role="tablist"`; each tab is `role="tab"`
+  with the DOM id `tabId(idPrefix, id)` = `<idPrefix>-tab-<id>`; `idPrefix` is unique per strip by default (`useId`), so give one
+  (`idPrefix="results"`) when a panel names its tab: `<div role="tabpanel" aria-labelledby={tabId('results', id)}>`. Roving
+  tabindex, Left/Right/Home/End move and select. A closable tab has a close button, closes on a middle click and on Delete; when
+  the focus was in the strip, it moves to the tab that becomes active. `dirty` adds a dot (announced as "Unsaved changes"); a double
+  click or F2 renames (Enter commits, Escape cancels, empty is ignored; the focus returns to the tab, but not when it left the
+  field by itself). To start a rename from a menu give `renaming` (the tab id, or `null`) and `onRenamingChange`, which reports a
+  start (`id`) and the end (`null`); without `renaming` the strip keeps that state itself. `onAdd` shows a "+" button. The strip
+  scrolls sideways when the tabs overflow.
+- **`SplitPane`** `{ direction: 'horizontal' | 'vertical', size, onSize, min, max, collapsed?, onCollapse?, label, children: [a, b] }`:
+  `size` is the first pane's size in pixels (controlled, so the page can store it). The separator (`role="separator"`, focusable)
+  drags with the pointer, moves 16px with the arrows, to `min`/`max` with Home/End and toggles `collapsed` through `onCollapse`
+  with Enter; a collapsed first pane is hidden, not unmounted (an arrow, Home/End or a drag while collapsed expands it through
+  `onCollapse(false)` instead of changing a hidden size). The size shown is clamped to `[min, max]`; losing the pointer capture ends
+  a drag. `horizontal` puts the panes side by side.
+- **`Tree`** `{ nodes: TreeNode[], expanded: ReadonlySet<string>, onToggle(node, open), onActivate(node), onContextMenu?(node, point),
+  selected?, onSelect?(node), renderActions?(node), label }` with `TreeNode = { id, label, icon?, badge?, detail?, hasChildren?,
+  children?, loading?, data? }`: `role="tree"`. Lazy: a node with `hasChildren` and no `children` is opened through `onToggle`,
+  which fetches them (set `loading`: a spinner row shows meanwhile). One item is tabbable; Up/Down/Home/End move, Right opens or
+  goes to the first child, Left closes or goes to the parent, typing jumps by name, Enter or a double click activates, Space or a
+  click selects. A right click, Shift+F10 and the ContextMenu key call `onContextMenu` with the point to open a `ContextMenu` at.
+  **Node ids must be unique in the whole tree** (a column `id` under two tables needs `table.column` ids). When the focused row
+  disappears (its parent was closed, `nodes` was replaced) the focus moves to its closest remaining ancestor or the row at its place.
+  `renderActions` (a "⋯" `DropdownMenu`) is for the pointer: it is rendered next to the `treeitem`, not inside it (so it is not
+  part of the item's name), and its buttons are taken out of the Tab order; **the keyboard path to a node's actions is
+  `onContextMenu`** (Shift+F10, the ContextMenu key). `actionsLabel` (a translated text such as "Shift+F10 opens the actions")
+  describes every row through `aria-describedby` for screen readers.
+- **`ContextMenu`** `{ open, point: { x, y } | null, items, onClose, label }`: the `DropdownMenu` items and list (`role="menu"`, arrows,
+  type-ahead, Escape, a press outside closes) placed at the point and kept inside the window. The first enabled item has the focus
+  when it opens; after Escape, Tab or an item the focus returns to the element that had it when the menu opened (not after a press outside).
+- **`SplitPane` `maximized`**: `'first' | 'second' | null` shows one pane alone (the other is hidden, not unmounted) and hides the separator;
+  the data explorer uses it to maximise the results.
+- **`SplitButton`** `{ children, onClick, items: MenuEntry[], menuLabel, disabled?, title?, variant?: 'default' | 'primary', className? }`: one control of
+  two halves, the main action and an arrow that opens a `DropdownMenu` of related ones (`role="group"`; a disabled button disables both
+  halves). The data explorer's Save is one (Save, with Save as and Share in the menu). `DropdownMenu` also takes `disabled`.
+- **`SearchBox`** clears its text on Escape (the key does not reach a page shortcut while the box has text).
+- **`SidePanel`** `{ open, onClose, title, children, width?: 'md' | 'lg', actions? }`: on a wide screen a panel fixed to the right edge
+  (`role="complementary"` named by `title`, not modal: the page stays usable; Escape inside it and the close button close it); on a
+  phone a full-screen `Modal`.
+- **`DataGrid`** `{ columns: { key, label, type?, align? }[], rows: unknown[][], rowKey?, sort?: { key, direction }, onSort?(key),
+  widths?: Record<string, number>, onWidths?, selected?, onSelect?(rowIndex), renderCell?(value, column, rowIndex), totalRows?,
+  firstRow?, label, emptyMessage }`: `role="grid"` with a sticky header (the type under the name, `aria-sort` on the sorted column), one tabbable
+  cell and arrow/Home/End/PageUp/PageDown movement. It renders every row it gets (paging is the caller's) and identifies columns by
+  `key`, so `SELECT a.id, b.id` works (row keys must be unique too). Columns resize by dragging the handle at the header's right
+  edge or Left/Right on it (16px, 48 to 2000px; widths are controlled; the handles exist only with `onWidths`). The default cell shows
+  `String(value)` (its `title` is cut at 200 characters) and a dimmed "NULL" for `null`/`undefined`. When `rows` is one page, give
+  `totalRows` (`aria-rowcount`) and `firstRow` (the page's offset, for `aria-rowindex`). With no columns the grid itself is the Tab
+  stop; Ctrl or Cmd with Home/End jump to the first and last cell; the selected row is tinted with the primary colour.
+- **`useStoredJson(key, validate, fallback)`** returns `[value, set]`: remembered in localStorage, read on mount and again whenever
+  `key` changes (before any write: a key that is not final yet, such as one with a user id, cannot overwrite another one's value);
+  corrupt JSON, a value `validate` refuses (return `undefined`; `null` is a value) and blocked storage give `fallback`; the setter
+  writes under the current key and never throws; it takes the value or a function of the current one, and follows another window that changes the key (the `storage` event).
+- **`useShortcuts(bindings)`** with `{ keys: 'Mod+Enter' | 'Alt+N' | '?' | 'Escape', label, run, when?, inFields? }` (`Mod` is Cmd on
+  Apple, Ctrl elsewhere) listens on `window`. It skips a key that a component already handled (`defaultPrevented`: the code editor's
+  run keys, a menu's or panel's Escape). A binding without `Mod` is ignored while a field (input, textarea, select, the code editor)
+  has the focus, Alt ones included (Option+E types an accent on a Mac); `inFields: true` opts one in. Escape never reaches `window`
+  while the editor has the focus (the editor handles it itself). A key held down (`repeat`) and a key of an input method (`isComposing`) fire nothing: a page's "cancel" needs another key or its own handler.
+  `ShortcutSheet { open, onClose, bindings, title }` (in `components/`, so a module's Tailwind scan finds its classes) lists them in
+  a dialog; `shortcutLabel(keys)` gives the key names.
+- **`useIsPhone()`**: true below Tailwind's `sm` (false where `matchMedia` is missing, as in tests).
+- **`copyText(text)`** resolves `true`, or `false` when nothing worked: it uses the Clipboard API and, where that is missing (a
+  Console on plain `http://`) or refuses, a hidden text area with `execCommand('copy')`; **`downloadBlob(blob, name)`** saves a blob
+  through a temporary link (the object URL is revoked a second later).
+
+In tests jsdom has no layout, `matchMedia`, `ResizeObserver` or `PointerEvent`: the components work without them (a missing
+`matchMedia` counts as a wide screen), so test behaviour through roles and keys, not measured sizes.
+
 ## Tests
 
 `@qodalis/console-kit/testing` mounts a page with a fake context whose `fetch` answers from a function
