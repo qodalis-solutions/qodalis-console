@@ -1255,6 +1255,17 @@ describe('the tasks plugin\u2019s steps and trigger', () => {
     expect(screen.queryByRole('button', { name: 'Change trigger: Task' })).toBeNull();
   });
 
+  it('wiring the timeout port of the wait step leads only that port', async () => {
+    await open('/id-big-orders/edit', withNodes([{ id: 'wait', type: 'tasks.wait', config: { ref: 'DEMO-1', category: 'done' } }, { id: 'move', type: 'tasks.move', config: { ref: 'DEMO-1', status: 'Todo' } }]));
+    await loaded();
+    select('wait');
+    await settle();
+    await chooseOption('Where timeout leads', 'move');
+    expect(edges()).toEqual(['wait.timeout → move']);
+    await chooseOption('Where deleted leads', 'move');
+    expect(edges().sort()).toEqual(['wait.deleted → move', 'wait.timeout → move']);
+  });
+
   it('a step added asks for tasks:use, and the wait step has the ports out, timeout, deleted and error', async () => {
     await open('/id-big-orders/edit', withNodes([]));
     await loaded();
