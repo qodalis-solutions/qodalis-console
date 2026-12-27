@@ -99,18 +99,18 @@ function MyWorkRow({ item, onOpen }: { item: MyWorkItem; onOpen: (ref: string) =
   const ref = internalRef(item.url);
   const body = (
     <>
-      <span className="min-w-0 flex-1">
+      <span className="min-w-0 max-w-full flex-1">
         <span className="block truncate text-sm font-medium text-heading">{item.title}</span>
         <span className="block truncate text-xs text-muted">{item.subtitle}</span>
       </span>
-      <span className="flex shrink-0 flex-wrap items-center justify-end gap-2">
+      <span className="flex shrink-0 flex-wrap items-center gap-2 sm:justify-end">
         {item.state && <span className="rounded-full bg-control px-2 py-0.5 text-[11px] text-muted">{item.state}</span>}
         {item.priority && <PriorityBadge priority={item.priority} />}
         <DueText task={{ dueAt: item.dueAt, completedAt: null }} />
       </span>
     </>
   );
-  const rowClass = 'flex w-full items-center gap-3 px-4 py-2.5 text-left hover:bg-control focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-primary/50';
+  const rowClass = 'flex w-full flex-col items-start gap-1.5 px-4 sm:flex-row sm:items-center sm:gap-3 py-2.5 text-left hover:bg-control focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-primary/50';
   return (
     <li>
       {ref ? (
