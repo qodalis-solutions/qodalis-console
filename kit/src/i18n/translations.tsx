@@ -1,5 +1,5 @@
 import { useMemo } from 'react';
-import { numberFormat } from '../components/intlCache';
+import { dateFormat, numberFormat } from '../components/intlCache';
 import { useKitLocale } from './text';
 import type { NamespaceMessages, StripPlural } from './locales';
 
@@ -24,6 +24,9 @@ export interface Translations<K extends string> {
   /** "5 minutes ago" / "in 30 seconds". */
   formatRelative: (value: string | number | Date) => string;
 }
+
+/** What `toLocaleString` formats with when no options are given. */
+const DEFAULT_DATE_OPTIONS: Intl.DateTimeFormatOptions = { year: 'numeric', month: 'numeric', day: 'numeric', hour: 'numeric', minute: 'numeric', second: 'numeric' };
 
 const RELATIVE_UNITS: Array<[Intl.RelativeTimeFormatUnit, number]> = [
   ['year', 31536000], ['month', 2592000], ['week', 604800], ['day', 86400], ['hour', 3600], ['minute', 60],
@@ -78,7 +81,7 @@ export function createTranslations<N extends Record<string, NamespaceMessages>>(
     t,
     formatDate: (value, options) => {
       const date = new Date(value);
-      return Number.isNaN(date.getTime()) ? '—' : date.toLocaleString(locale, options);
+      return Number.isNaN(date.getTime()) ? '—' : dateFormat(locale, options ?? DEFAULT_DATE_OPTIONS).format(date);
     },
     formatNumber: (value, options) => numberFormat(locale, options).format(value),
     formatRelative: value => {
