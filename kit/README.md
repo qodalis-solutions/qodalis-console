@@ -122,6 +122,22 @@ With `widgets: ["config"]`, `configEditors` gives the Configuration tab of Syste
 
 With `search: "/?q="` in the registration, the palette offers "Search Billing for …" and opens `/x/<id>/?q=<text>`.
 
+### A count next to the menu entry
+
+With `widgets: ["menu"]`, `menuBadge(context)` gives a number for what waits for the person (`null` or `0`: nothing is shown) and
+`menuBadgeEvents` the server event patterns that make the Console ask again:
+
+```tsx
+export default defineExtension(TasksPage, {
+  menuBadge: async ctx => (await (await ctx.fetch('/api/v1/qcli/tasks/my-work/count')).json()).total,
+  menuBadgeEvents: ['task:*', 'flow:task-*'],
+});
+```
+
+The number is a small pill next to the entry in the sidebar and in the phone menu, and the link is named "Tasks, 3 waiting" for a screen
+reader (`99+` above 99). The module is loaded when the Console starts, asked at once, every 30 seconds, and on a matching event (at most
+every 2 seconds). It is never asked of a person without the module's `permission`, and a badge that throws or fails only leaves its number out.
+
 ## Settings of a plugin from the plugin store
 
 A Console plugin installed from the plugin store can declare settings with defaults in its package.json, with the

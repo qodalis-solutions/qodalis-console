@@ -297,7 +297,12 @@ function ContextChooser({ id, chooser, value, onChange }: { id: string; chooser:
     setLoading(true);
     load({ q, api, values: {} }).then(found => { if (mine === latest.current) { setList(found); setLoading(false); } }, () => mine === latest.current && setLoading(false));
   };
-  useEffect(() => { search(''); }, [api, load]); // eslint-disable-line react-hooks/exhaustive-deps -- once; typing searches
+  useEffect(() => {
+    if (!load) return;
+    let live = true;
+    load({ q: '', api, values: {} }).then(found => { if (live) { setList(found); setLoading(false); } }, () => live && setLoading(false));
+    return () => { live = false; };
+  }, [api, load]); // eslint-disable-line react-hooks/exhaustive-deps -- once; typing searches
   if (!load) return null;
   const label = chooser.label(locale);
   return (

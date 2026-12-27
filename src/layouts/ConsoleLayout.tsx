@@ -17,6 +17,7 @@ import NotificationBell from '../components/NotificationBell';
 import { openCommandPalette } from '../components/commandPaletteEvents';
 import { NAV_DRAWER_ID, navItemFor, navItemText, navItems } from '../components/navItems';
 import { useVisibleNavItems } from '../hooks/useVisibleNavItems';
+import { MenuBadgesProvider } from '../hooks/useMenuBadges';
 import { useAppName } from '../hooks/useAppName';
 import { DESKTOP_NAV_QUERY, useMediaQuery } from '../hooks/useMediaQuery';
 import { useI18n } from '../i18n';
@@ -33,7 +34,9 @@ export default function ConsoleLayout() {
   return (
     <RestartProvider>
       <NotificationsProvider>
-        <Layout />
+        <MenuBadgesProvider>
+          <Layout />
+        </MenuBadgesProvider>
       </NotificationsProvider>
     </RestartProvider>
   );

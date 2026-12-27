@@ -83,6 +83,9 @@ export interface ExtensionOptions {
     };
     /** Entries for the command palette (register the module with `widgets: ["palette"]`). */
     palette?: ConsoleExtension['palette'];
+    /** A count next to the module's menu entry and the server events that refresh it (register the module with `widgets: ["menu"]`). */
+    menuBadge?: ConsoleExtension['menuBadge'];
+    menuBadgeEvents?: ConsoleExtension['menuBadgeEvents'];
     /**
      * Inputs for the Console's Config page by `editor` hint, as React components (register the module with
      * `widgets: ["config"]`). They render with `useConsole()` available and again on every change of their props.
@@ -161,6 +164,7 @@ export function defineExtension(App: ComponentType, options: ExtensionOptions = 
               }
             : {}),
         ...(options.palette ? { palette: options.palette } : {}),
+        ...(options.menuBadge ? { menuBadge: options.menuBadge, ...(options.menuBadgeEvents ? { menuBadgeEvents: options.menuBadgeEvents } : {}) } : {}),
         ...(options.configEditors
             ? { configEditors: Object.fromEntries(Object.entries(options.configEditors).map(([hint, Editor]) => [hint, mountConfigEditor(Editor)])) }
             : {}),

@@ -10,6 +10,7 @@ import { useVisibleNavItems } from '../hooks/useVisibleNavItems';
 import { openCommandPalette } from './commandPaletteEvents';
 import { navItemText } from './navItems';
 import NavIcon from './NavIcon';
+import { NavEntryText } from './NavBadge';
 import NotificationBell from './NotificationBell';
 
 /** The sidebar of wide screens (from `lg` up); smaller screens open the same navigation as a drawer (NavDrawer). */
@@ -58,7 +59,7 @@ export default function Sidebar() {
             }
           >
             <NavIcon icon={item.icon} />
-            {navItemText(item, t)}
+            <NavEntryText path={item.path} text={navItemText(item, t)} />
           </NavLink>
         ))}
       </nav>

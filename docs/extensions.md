@@ -58,7 +58,7 @@ rename; admin plugin, behind the Console's sign-in and `admin:access`, like
 | `entry` | required: a root-relative path (`/...`, not `//`) or an `http(s)` URL; the Console loads only same-origin entries |
 | `styles` | optional, same rules as `entry`, at most 5 |
 | `version` | optional, shown in the page's error panel |
-| `widgets` | optional slots the module fills besides its page: `overview` (cards and "Needs attention" items on the Overview), `palette` (command palette entries), `config` (inputs of the Configuration tab of System by `editor` hint); unknown slots are ignored |
+| `widgets` | optional slots the module fills besides its page: `overview` (cards and "Needs attention" items on the Overview), `palette` (command palette entries), `menu` (a count next to the module's menu entry), `config` (inputs of the Configuration tab of System by `editor` hint); unknown slots are ignored |
 | `search` | optional path below the page ending where search text goes (`/?q=`): the command palette offers "Search <title> for …" and opens `/x/<id><search><text>` |
 | `source` | `marketplace` for a Console plugin installed from the plugin store (admin plugin); absent for built-in extensions |
 | `package` | optional, the npm package of an extension from the plugin store; the Console otherwise finds it by `id` in `GET /api/v1/qcli/console/marketplace/installed` |
@@ -221,6 +221,21 @@ export default defineExtension(JobsPage, {
     attention: async (context) => failingJobs(createApi(context.fetch)),
   },
   palette: async (context) => (await createApi(context.fetch).get<Job[]>('/api/v1/qcli/jobs')).map(toEntry),
+});
+```
+
+### A count next to the menu entry
+
+With `widgets: ["menu"]` the module is loaded when the Console starts and `menuBadge(context)` gives a number (`null` or `0`: nothing is
+shown) for what waits for the person, shown as a pill next to its entry in the sidebar and the phone menu; the link is named "<title>, <n>
+waiting" for screen readers and a count above 99 reads `99+`. `menuBadgeEvents` lists server event patterns (`task:*`) that ask it again
+(at most every 2 seconds); it is also asked every 30 seconds. It is never asked of a person without the module's `permission`, and a
+failing badge never breaks the menu.
+
+```tsx
+export default defineExtension(TasksPage, {
+  menuBadge: async (context) => (await (await context.fetch('/api/v1/qcli/tasks/my-work/count')).json()).total,
+  menuBadgeEvents: ['task:*', 'flow:task-*'],
 });
 ```
 

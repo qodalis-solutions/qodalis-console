@@ -13,7 +13,7 @@ export interface ConsoleExtensionInfo {
     version?: string;
     /**
      * Slots the module fills besides its page: `overview` (cards and attention items on the Console's Overview),
-     * `palette` (entries in the command palette).
+     * `palette` (entries in the command palette), `menu` (a count next to the module's entry in the menu: `menuBadge`).
      */
     widgets?: string[];
     /**
@@ -244,6 +244,15 @@ export interface ConsoleExtension {
      * lists many things searches its server for it instead of loading them all. It is asked again when the text changes.
      */
     palette?(context: ConsoleExtensionContext, query: string): Promise<PaletteEntry[]>;
+    /**
+     * A count shown next to the module's entry in the sidebar and the phone menu (registered with `widgets: ["menu"]`), for what
+     * waits for the person: `null` or `0` shows nothing. Asked when the Console starts, every 30 seconds, and (at most every
+     * few seconds) when a server event matching `menuBadgeEvents` arrives; never asked of a person without the module's
+     * `permission`. A failure only leaves the number out.
+     */
+    menuBadge?(context: ConsoleExtensionContext): Promise<number | null>;
+    /** Server event patterns (`task:*`) that make the Console ask `menuBadge` again. */
+    menuBadgeEvents?: string[];
     /**
      * Inputs for the Config page by `editor` hint (`{ cron: mountCronEditor }`), used for every entry with that hint
      * (registered with `widgets: ["config"]`).

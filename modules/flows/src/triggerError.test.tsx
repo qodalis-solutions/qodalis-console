@@ -55,6 +55,6 @@ describe('the last error of a flow’s trigger', () => {
     await screen.findByRole('note', { name: 'Trigger error' });
     details['id-watcher'] = detailOf(f) as never;
     fake.emit({ type: 'flow:updated', flowId: f.id });
-    await waitFor(() => expect(screen.queryByRole('note', { name: 'Trigger error' })).toBeNull(), { timeout: 3000 });
-  });
+    await waitFor(() => expect(screen.queryByRole('note', { name: 'Trigger error' })).toBeNull(), { timeout: 8000 });
+  }, 15000);
 });

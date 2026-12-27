@@ -9,6 +9,7 @@ import ThemePicker from './ThemePicker';
 import { useI18n } from '../i18n';
 import { NAV_DRAWER_ID, NAV_GROUP_LABELS, groupNavItems, navItemText } from './navItems';
 import NavIcon from './NavIcon';
+import { NavEntryText } from './NavBadge';
 import { openCommandPalette } from './commandPaletteEvents';
 import { useVisibleNavItems } from '../hooks/useVisibleNavItems';
 import { focusableIn, isSwipeLeft, trapFocusTarget } from './drawerGestures';
@@ -142,7 +143,7 @@ export default function NavDrawer({ open, onClose, returnFocusTo }: Props) {
                       }
                     >
                       <NavIcon icon={item.icon} />
-                      {navItemText(item, t)}
+                      <NavEntryText path={item.path} text={navItemText(item, t)} />
                     </NavLink>
                   </li>
                 ))}
