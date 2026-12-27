@@ -123,6 +123,8 @@ describe('components', () => {
     'modules/content/src/SourcesTab.tsx': { literal: 'placeholder text' },
     // The scrim behind a phone's dropdown is black in both schemes, like the overlay token's base
     'kit/src/components/select/Listbox.tsx': { utilities: ['bg-black/40'] },
+    // The diagram export writes the theme's colours into a file that stands alone; these are the fallbacks when a token is not set
+    'modules/data-explorer/src/relations/exportDiagram.ts': { literal: 'fallback colours of a stand-alone SVG' },
     // Email HTML is written for a white page, whatever the scheme
     'modules/messaging/src/HtmlFrame.tsx': { utilities: ['bg-white'] },
   };
