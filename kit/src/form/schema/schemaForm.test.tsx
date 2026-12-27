@@ -598,3 +598,39 @@ describe('choices that depend on other settings, lists of choices, and lists of 
     expect(validateAgainstSchema(schema, { on: ['a', 'b'] })).toEqual({});
   });
 });
+
+describe('choices that read the flow around the step, and a chooser when the context is unknown', () => {
+  let off: (() => void) | undefined;
+  let offProject: (() => void) | undefined;
+  afterEach(() => { off?.(); offProject?.(); });
+  const object3 = (properties: Record<string, JsonSchemaSubset>): JsonSchemaSubset => ({ type: 'object', properties });
+  const FLOW = { nodeId: 'move', trigger: { type: 'trigger.task', config: { project: 'AA' } }, nodes: [{ id: 'make', type: 'tasks.create', config: { project: 'BB' } }] };
+
+  it('the loader gets a read-only view of the flow, and its dependency too', async () => {
+    const seen: unknown[] = [];
+    off = registerSchemaChoices('thing-status', async ({ flow }) => { seen.push(flow); return []; }, { depends: (_values, flow) => String(flow?.trigger?.config.project ?? '') });
+    await mount(object3({ status: { type: 'string', title: 'Status', format: 'thing-status' } }), { extra: { flow: FLOW } });
+    expect(seen).toEqual([FLOW]);
+  });
+
+  it('shows a chooser above the field while the context is unknown; what it picks goes to the loader and is not part of the settings', async () => {
+    const asked: Array<string | undefined> = [];
+    offProject = registerSchemaChoices('thing-project', async () => [{ value: 'AA', label: 'AA · Alpha' }, { value: 'BB', label: 'BB · Beta' }]);
+    off = registerSchemaChoices(
+      'thing-status',
+      async ({ chosen }) => { asked.push(chosen); return chosen ? [{ value: `${chosen}-open`, label: `Open of ${chosen}` }] : []; },
+      { depends: (_v, _f, chosen) => chosen ?? '', chooser: { format: 'thing-project', label: () => 'Statuses of project …', needed: values => !values.project } },
+    );
+    await mount(object3({ project: { type: 'string', title: 'Project' }, status: { type: 'string', title: 'Status', format: 'thing-status' } }));
+    expect(asked).toEqual([undefined]);
+    await chooseOption('Statuses of project …', 'AA · Alpha');
+    await act(async () => {});
+    expect(asked.at(-1)).toBe('AA');
+    await chooseOption('Status', 'Open of AA');
+    expect(value()).toEqual({ status: 'AA-open' });
+    // a project written in the settings makes the chooser unnecessary
+    fireEvent.change(screen.getByLabelText('Project'), { target: { value: 'CC' } });
+    await act(async () => {});
+    expect(screen.queryByLabelText('Statuses of project …')).toBeNull();
+  });
+});

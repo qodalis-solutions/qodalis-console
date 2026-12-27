@@ -7,7 +7,7 @@ import { TimeZoneSelect } from '../../components/TimeZoneSelect';
 import { useApi } from '../../extension/defineExtension';
 import { BUTTON_CLASS, INPUT_CLASS } from '../styles';
 import { useKitLocale, useKitText } from '../../i18n/text';
-import { schemaChoiceOptions, schemaChoicesFor, type SchemaChoice } from './choices';
+import { schemaChoiceOptions, schemaChoicesFor, type SchemaChoice, type SchemaFlowContext } from './choices';
 import { jsonText, type FieldKind, type JsonSchemaSubset } from './schema';
 
 /** A value a template or expression field can refer to, offered in its "variables" menu. */
@@ -32,6 +32,8 @@ export interface ControlProps {
   variables: readonly SchemaFormVariable[];
   /** The settings of the whole form (what a choice list that depends on another setting reads). */
   values?: Record<string, unknown>;
+  /** The flow around the step, when the form is a step of one. */
+  flow?: SchemaFlowContext;
   /** The event-type field drawn as plain text (no catalog): hints the format. */
   fallbackPlaceholder?: boolean;
 }
@@ -238,9 +240,14 @@ function useChoices(p: ControlProps, current: readonly string[]) {
   const api = useApi();
   const load = schemaChoicesFor(p.prop.format);
   const values = p.values ?? NO_VALUES;
-  const dependency = schemaChoiceOptions(p.prop.format).depends?.(values) ?? '';
-  const valuesRef = useRef(values);
-  useEffect(() => { valuesRef.current = values; });
+  const registered = schemaChoiceOptions(p.prop.format);
+  const needed = registered.chooser?.needed(values, p.flow) ?? false;
+  // What the person picked in the chooser (only while the context is unknown; not saved in the settings)
+  const [chosen, setChosen] = useState<string | undefined>(undefined);
+  const chosenNow = needed ? chosen : undefined;
+  const dependency = registered.depends?.(values, p.flow, chosenNow) ?? '';
+  const valuesRef = useRef({ values, flow: p.flow, chosen: chosenNow });
+  useEffect(() => { valuesRef.current = { values, flow: p.flow, chosen: chosenNow }; });
   const [choices, setChoices] = useState<readonly SchemaChoice[] | null | 'loading'>('loading');
   const [known, setKnown] = useState<readonly SchemaChoice[]>([]);
   const latest = useRef(0);
@@ -248,7 +255,7 @@ function useChoices(p: ControlProps, current: readonly string[]) {
   const run = (q: string) => {
     if (!load) return Promise.resolve([] as readonly SchemaChoice[]);
     const mine = ++latest.current;
-    return load({ q, api, values: valuesRef.current }).then(found => {
+    return load({ q, api, values: valuesRef.current.values, flow: valuesRef.current.flow, chosen: valuesRef.current.chosen }).then(found => {
       if (mine === latest.current) {
         setChoices(found);
         setKnown(k => [...new Map([...k, ...found].map(c => [c.value, c])).values()]);
@@ -273,7 +280,44 @@ function useChoices(p: ControlProps, current: readonly string[]) {
   const options = [...byValue.values()]
     .filter(c => list.some(l => l.value === c.value) || current.includes(c.value))
     .map(c => ({ value: c.value, label: c.label, description: c.description, mono: true }));
-  return { failed: choices === null, loading: choices === 'loading', options, search: (q: string) => { run(q).catch(() => undefined); } };
+  return { chooser: needed && registered.chooser ? <ContextChooser id={p.id} chooser={registered.chooser} value={chosen} onChange={setChosen} /> : null, failed: choices === null, loading: choices === 'loading', options, search: (q: string) => { run(q).catch(() => undefined); } };
+}
+
+/** The small list above a choice field while its context is unknown ("Statuses of project …"): a pick of another registered format. */
+function ContextChooser({ id, chooser, value, onChange }: { id: string; chooser: NonNullable<ReturnType<typeof schemaChoiceOptions>['chooser']>; value: string | undefined; onChange: (v: string | undefined) => void }) {
+  const api = useApi();
+  const locale = useKitLocale();
+  const load = schemaChoicesFor(chooser.format);
+  const [list, setList] = useState<readonly SchemaChoice[]>([]);
+  const [loading, setLoading] = useState(true);
+  const latest = useRef(0);
+  const search = (q: string) => {
+    if (!load) return;
+    const mine = ++latest.current;
+    setLoading(true);
+    load({ q, api, values: {} }).then(found => { if (mine === latest.current) { setList(found); setLoading(false); } }, () => mine === latest.current && setLoading(false));
+  };
+  useEffect(() => { search(''); }, [api, load]); // eslint-disable-line react-hooks/exhaustive-deps -- once; typing searches
+  if (!load) return null;
+  const label = chooser.label(locale);
+  return (
+    <div className="mb-1">
+      <Select
+        id={`${id}-chooser`}
+        label={label}
+        placeholder={label}
+        size="md"
+        width="full"
+        searchable
+        options={list.map(c => ({ value: c.value, label: c.label, description: c.description, mono: true }))}
+        value={value ?? null}
+        loading={loading}
+        onChange={v => onChange(v)}
+        onClear={() => onChange(undefined)}
+        onSearch={search}
+      />
+    </div>
+  );
 }
 
 function ChoicesNote({ id, format }: { id: string; format: string | undefined }) {
@@ -285,7 +329,7 @@ function ChoicesNote({ id, format }: { id: string; format: string | undefined })
 function ChoiceControl(p: ControlProps) {
   const { t } = useKitText();
   const current = asText(p.value);
-  const { failed, loading, options, search } = useChoices(p, [current]);
+  const { chooser, failed, loading, options, search } = useChoices(p, [current]);
 
   if (failed) {
     return (
@@ -296,6 +340,8 @@ function ChoiceControl(p: ControlProps) {
     );
   }
   return (
+    <div>
+      {chooser}
     <Select
       id={p.id}
       name={p.name}
@@ -315,6 +361,7 @@ function ChoiceControl(p: ControlProps) {
       onCreate={text => text.trim()}
       isCreatable={text => text.trim() !== ''}
     />
+  </div>
   );
 }
 
@@ -322,7 +369,7 @@ function ChoiceControl(p: ControlProps) {
 function ChoiceListControl(p: ControlProps) {
   const { t } = useKitText();
   const items = Array.isArray(p.value) ? (p.value as unknown[]).map(String) : [];
-  const { failed, loading, options, search } = useChoices(p, items);
+  const { chooser, failed, loading, options, search } = useChoices(p, items);
   if (failed) {
     return (
       <div className="space-y-1">
@@ -332,6 +379,8 @@ function ChoiceListControl(p: ControlProps) {
     );
   }
   return (
+    <div>
+      {chooser}
     <MultiSelect
       id={p.id}
       name={p.name}
@@ -352,6 +401,7 @@ function ChoiceListControl(p: ControlProps) {
       onCreate={text => text.trim()}
       isCreatable={text => text.trim() !== ''}
     />
+  </div>
   );
 }
 

@@ -11,9 +11,23 @@ export interface SchemaChoice {
 }
 
 /** Loads the choices for a typed text (`''`: the first ones). Throws when the choices are not available; the field is then plain text. */
+/** A read-only view of the flow a step form is in (the Flows builder gives it; other forms have none). */
+export interface SchemaFlowContext {
+  /** The step being edited. */
+  nodeId: string;
+  /** The trigger node's type and settings. */
+  trigger?: { type: string; config: Record<string, unknown> };
+  /** Every node of the flow, trigger included: its id, type and settings. */
+  nodes: ReadonlyArray<{ id: string; type: string; config: Record<string, unknown> }>;
+}
+
 export type SchemaChoiceLoader = (query: {
   q: string;
   api: ExtensionApi;
+  /** The flow around the step, when the form is a step of one. */
+  flow?: SchemaFlowContext;
+  /** What the person picked in the field's chooser (see `SchemaChoiceOptions.chooser`), when it is shown. */
+  chosen?: string;
   /** The form's settings as they are now (a status list that depends on the chosen project reads it from here). */
   values: Record<string, unknown>;
 }) => Promise<readonly SchemaChoice[]>;
@@ -21,7 +35,12 @@ export type SchemaChoiceLoader = (query: {
 /** What a format may ask besides its loader. */
 export interface SchemaChoiceOptions {
   /** A text that changes when the choices change with the other settings (`values => values.project`): the field loads again then. */
-  depends?: (values: Record<string, unknown>) => string;
+  depends?: (values: Record<string, unknown>, flow?: SchemaFlowContext, chosen?: string) => string;
+  /**
+   * While the context the list needs is unknown (`needed`), the field shows a small chooser above it, a list of another
+   * registered format (`format`) under `label(locale)`; the pick is passed to the loader as `chosen` and is not saved in the settings.
+   */
+  chooser?: { format: string; label: (locale: string) => string; needed: (values: Record<string, unknown>, flow?: SchemaFlowContext) => boolean };
   /** The field says quietly that the list could not be loaded when it falls back to plain text. */
   note?: boolean;
 }

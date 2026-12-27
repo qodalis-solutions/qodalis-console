@@ -1309,6 +1309,28 @@ describe('the tasks plugin\u2019s steps and trigger', () => {
     expect(s.calls.some(c => c.path.startsWith('/api/v1/qcli/tasks/people?project=DEMO'))).toBe(true);
   });
 
+  it('a template ref takes the project from the flow\u2019s task trigger', async () => {
+    const s = await open('/id-big-orders/edit', withNodes([{ id: 'move', type: 'tasks.move', config: { ref: '{{ trigger.input.task.ref }}' } }], {}, { id: 'trigger', type: 'trigger.task', config: { on: ['created'], project: 'DEMO' } }));
+    await loaded();
+    select('move');
+    await settle();
+    expect(screen.queryByRole('combobox', { name: 'Statuses of project …' })).toBeNull();
+    await chooseOption(/^Status/, 'In review');
+    expect(config('move').status).toBe('In review');
+    expect(s.calls.some(c => c.path === '/api/v1/qcli/tasks/projects/DEMO/statuses')).toBe(true);
+  });
+
+  it('without any project in sight a chooser above the field picks the list, and is not saved in the step', async () => {
+    await open('/id-big-orders/edit', withNodes([{ id: 'move', type: 'tasks.move', config: { ref: '{{ trigger.input.task.ref }}' } }]));
+    await loaded();
+    select('move');
+    await settle();
+    await chooseOption('Statuses of project …', 'OPS · Operations');
+    await settle();
+    await chooseOption(/^Status(?!es)/, 'Open');
+    expect(config('move')).toEqual({ ref: '{{ trigger.input.task.ref }}', status: 'Open' });
+  });
+
   it('another project gives another list of statuses', async () => {
     await open('/id-big-orders/edit', withNodes([{ id: 'create', type: 'tasks.create', config: { project: 'DEMO', title: 'x' } }]));
     await loaded();

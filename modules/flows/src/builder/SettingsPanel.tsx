@@ -192,6 +192,12 @@ function NodeSettings({ def, node, catalog, entry, savedIds, readOnly, issues, o
   const setOnError = (value: NonNullable<FlowPolicy['onError']>) => onDef(updatePolicy(def, node.id, { ...policy, onError: value === 'fail' && !errorEdge ? undefined : value }));
   const goTo = (to: string) => onDef(updatePolicy(connect(def, node.id, 'error', to, catalog), node.id, { ...policy, onError: 'branch' }));
 
+  // A read-only view of the flow for the choice lists that depend on it (the project of a step from the trigger, say)
+  const flowView = useMemo(() => ({
+    nodeId: node.id,
+    trigger: (() => { const t = def.nodes.find(n => n.id === TRIGGER_ID) ?? def.nodes.find(n => isTrigger(n, catalog)); return t ? { type: t.type, config: t.config ?? {} } : undefined; })(),
+    nodes: def.nodes.map(n => ({ id: n.id, type: n.type, config: n.config ?? {} })),
+  }), [def.nodes, node.id, catalog]);
   const variables = useMemo(() => availableVariables(def, node.id, catalog, t('flows.actions.var.secrets')), [def, node.id, catalog, t]);
   const nameId = `node-name-${node.id}`;
   const idId = `node-id-${node.id}`;
@@ -241,6 +247,7 @@ function NodeSettings({ def, node, catalog, entry, savedIds, readOnly, issues, o
           errors={errors}
           disabled={readOnly}
           variables={variables}
+          flow={flowView}
           onChange={config => onDef(updateConfig(def, node.id, reconcileConfig(node.type, node.config ?? {}, config), catalog), `config:${node.id}`)}
         />
         {node.type === 'trigger.manual' && (

@@ -12,7 +12,7 @@ export { SchemaForm } from './schema/SchemaForm';
 export type { SchemaFormProps, SchemaFormVariable } from './schema/SchemaForm';
 export { validateAgainstSchema } from './schema/schema';
 export { registerSchemaChoices } from './schema/choices';
-export type { SchemaChoice, SchemaChoiceLoader } from './schema/choices';
+export type { SchemaChoice, SchemaChoiceLoader, SchemaChoiceOptions, SchemaFlowContext } from './schema/choices';
 export type { JsonSchemaSubset } from './schema/schema';
 export { ParameterListEditor } from './parameters/ParameterListEditor';
 export { ParametersDialog } from './parameters/ParametersDialog';

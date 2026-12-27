@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import type { ExtensionApi } from '@qodalis/console-kit';
-import { loadLabelChoices, loadPeopleChoices, loadProjectChoices, loadStatusChoices, projectOf, projectDependency } from './taskChoices';
+import { chooserLabel, loadLabelChoices, loadPeopleChoices, loadProjectChoices, loadStatusChoices, projectOf, projectDependency } from './taskChoices';
 
 const fakeApi = (answers: Record<string, unknown>) => {
   const asked: string[] = [];
@@ -22,6 +22,44 @@ describe('the project a tasks step works in', () => {
     expect(projectOf({})).toBeUndefined();
     expect(projectDependency({ ref: 'rb-1' })).toBe('RB');
     expect(projectDependency({})).toBe('');
+  });
+});
+
+describe('the project of a step from the flow around it', () => {
+  const flow = (trigger: { type: string; config: Record<string, unknown> } | undefined, ...nodes: Array<{ id: string; type: string; config: Record<string, unknown> }>) =>
+    ({ nodeId: 'move', trigger, nodes: [...(trigger ? [{ id: 'trigger', ...trigger }] : []), ...nodes] });
+  const TEMPLATE = { ref: '{{ trigger.input.task.ref }}' };
+
+  it('takes the step\u2019s own project, then a written ref, then the trigger\u2019s project', () => {
+    const f = flow({ type: 'trigger.task', config: { project: 'trg' } });
+    expect(projectOf({ ...TEMPLATE, project: 'own' }, f)).toBe('OWN');
+    expect(projectOf({ ref: 'RB-1' }, f)).toBe('RB');
+    expect(projectOf(TEMPLATE, f)).toBe('TRG');
+  });
+
+  it('ignores a trigger that is not the task trigger or has a template project', () => {
+    expect(projectOf(TEMPLATE, flow({ type: 'trigger.event', config: { project: 'X' } }))).toBeUndefined();
+    expect(projectOf(TEMPLATE, flow({ type: 'trigger.task', config: { project: '{{ vars.p }}' } }))).toBeUndefined();
+  });
+
+  it('follows a ref template to the single tasks.create step it names', () => {
+    const make = { id: 'make', type: 'tasks.create', config: { project: 'ops' } };
+    const f = flow({ type: 'trigger.manual', config: {} }, make, { id: 'other', type: 'tasks.create', config: { project: 'dev' } });
+    expect(projectOf({ ref: '{{ steps.make.output.ref }}' }, f)).toBe('OPS');
+    expect(projectOf({ ref: '{{ steps.nope.output.ref }}' }, f)).toBeUndefined();
+    expect(projectOf({ ref: '{{ steps.make.output.ref }} / {{ steps.other.output.ref }}' }, f)).toBeUndefined();
+    // the create step's project may be a template: unknown
+    expect(projectOf({ ref: '{{ steps.q.output.ref }}' }, flow(undefined, { id: 'q', type: 'tasks.create', config: { project: '{{ vars.p }}' } }))).toBeUndefined();
+  });
+
+  it('takes what the person picked in the chooser last', () => {
+    expect(projectOf(TEMPLATE, flow(undefined), 'pick')).toBe('PICK');
+    expect(projectOf(TEMPLATE, flow({ type: 'trigger.task', config: { project: 'trg' } }), 'pick')).toBe('TRG');
+  });
+
+  it('has the chooser\u2019s label in all 11 languages', () => {
+    for (const code of ['en', 'es', 'fr', 'de', 'pt', 'it', 'ja', 'ko', 'zh', 'ru', 'ro']) expect(chooserLabel(code), code).toContain('…');
+    expect(chooserLabel('xx')).toBe(chooserLabel('en'));
   });
 });
 
@@ -50,6 +88,14 @@ describe('the choice loaders of the tasks formats', () => {
     expect(await loadPeopleChoices({ q: 'an', api, values: { project: 'DEMO' } })).toEqual([{ value: 'u1', label: 'Ann', description: 'u1' }]);
     expect(asked).toEqual(['/api/v1/qcli/tasks/people?project=DEMO&page=1&size=30&q=an']);
     expect(await loadPeopleChoices({ q: '', api, values: {} })).toEqual([]);
+  });
+
+  it('the statuses of a template ref come from the flow\u2019s trigger project', async () => {
+    const { api, asked } = fakeApi({ '/api/v1/qcli/tasks/projects/TRG/statuses': { items: [{ name: 'Open', category: 'todo' }], total: 1 } });
+    const flow = { nodeId: 'm', trigger: { type: 'trigger.task', config: { project: 'trg' } }, nodes: [] };
+    expect((await loadStatusChoices({ q: '', api, values: { ref: '{{ trigger.input.task.ref }}' }, flow })).map(c => c.value)).toEqual(['Open']);
+    expect(asked).toEqual(['/api/v1/qcli/tasks/projects/TRG/statuses']);
+    expect((await loadStatusChoices({ q: '', api, values: { ref: '{{ x }}' }, chosen: 'trg' })).length).toBe(1);
   });
 
   it('a failure reaches the field (it falls back to plain text)', async () => {
