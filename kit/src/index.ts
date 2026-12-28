@@ -8,13 +8,33 @@ export { pageOrSlice, type PagedAnswer } from './extension/localPage';
 export { numberFormat, dateFormat } from './components/intlCache';
 export { default as SearchBox } from './components/SearchBox';
 export * from './form';
+// Connections and secrets
+export { default as connectionMessages } from './connections/messages';
+export {
+  CONNECTIONS_API, listConnectionTypes, loadConnectionTypes, listConnectionChoices, listConnections, createConnection, updateConnection,
+  deleteConnection, setDefaultConnection, testConnection,
+} from './connections/api';
+export type { KitApi, NewConnection, ConnectionChange } from './connections/api';
+export type {
+  Connection, ConnectionChoice, ConnectionField, ConnectionFieldType, ConnectionOrigin, ConnectionSecretState, ConnectionSettings,
+  ConnectionTestResult, ConnectionType, LastTest, Paged, SecretFieldValue,
+} from './connections/types';
+export { ConnectionSelect, NO_CONNECTION } from './connections/ConnectionSelect';
+export type { ConnectionSelectProps } from './connections/ConnectionSelect';
+export { ConnectionDialog } from './connections/ConnectionDialog';
+export type { ConnectionDialogProps } from './connections/ConnectionDialog';
+export { useKitApi } from './connections/useKitApi';
+export { SECRETS_API, listSecrets } from './secrets/api';
+export type { SecretSummary } from './secrets/api';
+export { SecretInput, secretEditPayload } from './secrets/SecretInput';
+export type { SecretEdit, SecretInputProps } from './secrets/SecretInput';
 export { ExtensionLink, useExtensionHref } from './extension/ExtensionLink';
 export { MissingServerPlugin, RequireServerPlugin } from './extension/serverPlugin';
 export { isMissingApi, serverPluginMarketplaceHref, watchMissingApi } from './extension/serverPluginApi';
 export type { ServerPluginPackages, ServerPluginRequirement } from './extension/serverPluginApi';
 export { formatBytes, shortDuration } from './format';
 export { tagStyle, tagColorDeclarations } from './theme/tagColors';
-export { defineExtension, mountConfigEditor, useConsole, useDashboard, useApi, useServerEvents, useLiveReload, useExtensionConfig, useOpenSocket, createApi, ApiError } from './extension/defineExtension';
+export { defineExtension, mountConfigEditor, useConsole, useOptionalConsole, useDashboard, useApi, useServerEvents, useLiveReload, useExtensionConfig, useOpenSocket, createApi, ApiError } from './extension/defineExtension';
 export { openSocket, openServerSocket, socketUrl, SocketTicketError, WS_TICKET_PATH } from './extension/socket';
 export type { ApiCallOptions, ExtensionApi, ExtensionOptions, OverviewCardComponent } from './extension/defineExtension';
 export type {
