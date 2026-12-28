@@ -71,7 +71,28 @@ export interface Connection {
   createdAt?: string;
   updatedAt?: string;
   lastTest?: LastTest;
-  usedBy?: unknown;
+  /** The list answers the counts, `GET /{name}` the users one by one. */
+  usedBy?: ConnectionUsedByCounts | ConnectionUsage[];
+  /** The default of this kind is fixed by the host's code: it cannot be changed here. Set on the default record. */
+  defaultInCode?: boolean;
+}
+
+/** `usedBy` of a list item. */
+export interface ConnectionUsedByCounts {
+  total: number;
+  settings: number;
+  sources: number;
+}
+
+/** One user of a connection, from `GET /{name}` and the 409 `in_use` answer. */
+export interface ConnectionUsage {
+  kind: 'setting' | 'source' | 'plugin';
+  provider?: string;
+  section?: string;
+  key?: string;
+  source?: string;
+  plugin?: string;
+  requiresRestart?: boolean;
 }
 
 /** An entry of `GET /connections/choices`, for pickers. */

@@ -54,6 +54,11 @@ export function listConnections(api: KitApi, params: { page?: number; size?: num
   return api.get<Paged<Connection>>(`${CONNECTIONS_API}${query(params)}`);
 }
 
+/** `GET /{name}`: the record with its users listed. */
+export function getConnection(api: KitApi, name: string): Promise<Connection> {
+  return api.get<Connection>(`${CONNECTIONS_API}/${enc(name)}`);
+}
+
 export interface NewConnection {
   name: string;
   type: string;

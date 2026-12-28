@@ -12,12 +12,12 @@ export * from './form';
 export { default as connectionMessages } from './connections/messages';
 export {
   CONNECTIONS_API, listConnectionTypes, loadConnectionTypes, listConnectionChoices, listConnections, createConnection, updateConnection,
-  deleteConnection, setDefaultConnection, testConnection,
+  deleteConnection, setDefaultConnection, testConnection, getConnection,
 } from './connections/api';
 export type { KitApi, NewConnection, ConnectionChange, RestartNeeded } from './connections/api';
 export type {
   Connection, ConnectionChoice, ConnectionField, ConnectionFieldType, ConnectionOrigin, ConnectionSecretState, ConnectionSettings,
-  ConnectionTestResult, ConnectionType, LastTest, Paged, SecretFieldValue,
+  ConnectionTestResult, ConnectionType, ConnectionUsage, ConnectionUsedByCounts, LastTest, Paged, SecretFieldValue,
 } from './connections/types';
 export { ConnectionSelect, NO_CONNECTION } from './connections/ConnectionSelect';
 export type { ConnectionSelectProps } from './connections/ConnectionSelect';
