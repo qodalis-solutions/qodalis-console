@@ -57,6 +57,21 @@ describe('ConnectionDialog step 1: what do you want to connect to?', () => {
     expect((await card(/Redis/)).textContent).toContain('In-memory');
   });
 
+  it('describes SQL Server too, whichever id the server gives it (the Node server says `mssql`)', async () => {
+    const MSSQL: ConnectionType = { ...SQLSERVER, id: 'mssql' };
+    setup({}, {}, [POSTGRES, MSSQL]);
+    const card = await screen.findByRole('button', { name: /SQL Server/ });
+    expect(card.textContent).toContain('Microsoft’s relational database server');
+    expect(card.querySelector('svg')).toBeTruthy();
+  });
+
+  it('describes SQL Server in every language', async () => {
+    const { default: connectionMessages } = await import('./messages');
+    for (const locale of ['en', 'es', 'fr', 'de', 'pt', 'it', 'ja', 'ko', 'zh', 'ru', 'ro'] as const) {
+      expect((connectionMessages.connections[locale] as Record<string, string>).descSqlserver, locale).toBeTruthy();
+    }
+  });
+
   it('uses the description the server sends over its own', async () => {
     setup({}, {}, [{ ...POSTGRES, description: 'The one at the office' }, MYSQL]);
     expect((await card(/PostgreSQL/)).textContent).toContain('The one at the office');

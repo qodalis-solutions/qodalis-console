@@ -4,6 +4,7 @@ import {
 } from '@qodalis/console-kit';
 import { deleteManagedSource, listManagedSources, type ManagedSource, type SourceType } from './api';
 import { useI18n } from './i18n';
+import { AddSourceDialog } from './AddSourceDialog';
 import { SourceDialog } from './SourceDialog';
 
 const BUTTON = 'px-2.5 py-1 text-xs rounded-lg bg-control hover:bg-control-hover text-text transition-colors focus:outline-none focus-visible:ring-2 focus-visible:ring-primary';
@@ -13,7 +14,7 @@ const BUTTON = 'px-2.5 py-1 text-xs rounded-lg bg-control hover:bg-control-hover
  * error says why the source could not be opened). A stored source can be edited and deleted; one from code or from a
  * plugin is read-only. `onChanged` runs after a change, so the page reloads the sources it queries.
  */
-export function SourcesPanel({ types, onClose, onChanged }: { types: readonly SourceType[]; onClose: () => void; onChanged: () => void | Promise<unknown> }) {
+export function SourcesPanel({ types, existing = [], onClose, onChanged }: { types: readonly SourceType[]; existing?: readonly string[]; onClose: () => void; onChanged: () => void | Promise<unknown> }) {
   const { t } = useI18n();
   const { fetch } = useConsole();
   const { confirm, dialog } = useConfirm();
@@ -94,7 +95,8 @@ export function SourcesPanel({ types, onClose, onChanged }: { types: readonly So
           )}
         </div>
       </SidePanel>
-      {editing && <SourceDialog types={types} source={editing === 'new' ? undefined : editing} onSaved={changed} onClose={() => setEditing(null)} />}
+      {editing === 'new' && <AddSourceDialog types={types} existing={existing} onSaved={changed} onClose={() => setEditing(null)} />}
+      {editing && editing !== 'new' && <SourceDialog types={types} source={editing} onSaved={changed} onClose={() => setEditing(null)} />}
       {dialog}
     </>
   );

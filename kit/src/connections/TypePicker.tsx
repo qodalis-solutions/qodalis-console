@@ -2,7 +2,7 @@ import { useEffect, useMemo, useRef, useState } from 'react';
 import { INPUT_CLASS } from '../form/styles';
 import { useTranslations } from '../i18n/translations';
 import messages from './messages';
-import { DESCRIPTION_KEYS, TypeIcon, groupTypes, type TypeGroup } from './typeCatalog';
+import { TypeIcon, descriptionKey, groupTypes, type TypeGroup } from './typeCatalog';
 import type { ConnectionType } from './types';
 
 const GROUP_LABELS: Record<TypeGroup, 'connections.groupDatabases' | 'connections.groupDocuments' | 'connections.groupCache' | 'connections.groupOther'> = {
@@ -17,7 +17,7 @@ export function TypePicker({ types, onPick }: { types: readonly ConnectionType[]
   const [query, setQuery] = useState('');
   const searchRef = useRef<HTMLInputElement>(null);
   const listRef = useRef<HTMLDivElement>(null);
-  const describe = (type: ConnectionType) => type.description ?? (type.id in DESCRIPTION_KEYS ? t(DESCRIPTION_KEYS[type.id as keyof typeof DESCRIPTION_KEYS]) : '');
+  const describe = (type: ConnectionType) => type.description ?? (descriptionKey(type.id) ? t(descriptionKey(type.id)!) : '');
   const shown = useMemo(() => {
     const q = query.trim().toLowerCase();
     return q ? types.filter(type => [type.title, type.id, type.kind, describe(type)].some(text => text.toLowerCase().includes(q))) : types;

@@ -13,11 +13,15 @@ const BY_KIND: Record<string, TypeGroup> = { sql: 'databases', mongodb: 'documen
 /** Where the known types sit inside their group. */
 const KNOWN_ORDER = ['postgres', 'mysql', 'sqlserver', 'sqlite', 'mongodb', 'elasticsearch', 'redis', 'rabbitmq'];
 
-export const groupOf = (type: ConnectionType): TypeGroup => BY_ID[type.id] ?? BY_KIND[type.kind] ?? 'other';
+/** The ids a server may give one product: the Node server says `mssql` for SQL Server. */
+const ALIASES: Record<string, string> = { mssql: 'sqlserver' };
+const canonicalId = (id: string): string => ALIASES[id] ?? id;
+
+export const groupOf = (type: ConnectionType): TypeGroup => BY_ID[canonicalId(type.id)] ?? BY_KIND[type.kind] ?? 'other';
 
 /** The types by group in the dialog's order (known types first, in a fixed order; the rest as the server listed them). */
 export function groupTypes(types: readonly ConnectionType[]): { group: TypeGroup; types: ConnectionType[] }[] {
-  const rank = (type: ConnectionType, index: number) => (KNOWN_ORDER.includes(type.id) ? KNOWN_ORDER.indexOf(type.id) : 100 + index);
+  const rank = (type: ConnectionType, index: number) => (KNOWN_ORDER.includes(canonicalId(type.id)) ? KNOWN_ORDER.indexOf(canonicalId(type.id)) : 100 + index);
   return GROUP_ORDER
     .map(group => ({
       group,
@@ -28,6 +32,7 @@ export function groupTypes(types: readonly ConnectionType[]): { group: TypeGroup
 
 /** The message key of a known type's one-line description (a type the server describes uses its own text). */
 export const DESCRIPTION_KEYS = {
+  // (`mssql` is looked up through its canonical id, see `descriptionKey`)
   postgres: 'connections.descPostgres', mysql: 'connections.descMysql', sqlserver: 'connections.descSqlserver', sqlite: 'connections.descSqlite',
   mongodb: 'connections.descMongodb', elasticsearch: 'connections.descElasticsearch', redis: 'connections.descRedis', rabbitmq: 'connections.descRabbitmq',
 } as const;
@@ -79,3 +84,6 @@ export function suggestName(type: ConnectionType, pointsAt: { database?: string;
   const slug = `${type.id}-${base}`.toLowerCase().replace(/[^a-z0-9_.-]+/g, '-').replace(/^[-.]+|[-.]+$/g, '').slice(0, 64).replace(/[-.]+$/, '');
   return slug;
 }
+
+/** The message key of a known type's description, for the id the server uses. */
+export const descriptionKey = (id: string): (typeof DESCRIPTION_KEYS)[keyof typeof DESCRIPTION_KEYS] | undefined => DESCRIPTION_KEYS[canonicalId(id) as keyof typeof DESCRIPTION_KEYS];
