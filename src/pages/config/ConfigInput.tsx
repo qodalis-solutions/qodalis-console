@@ -1,11 +1,14 @@
 import { useState } from 'react';
-import { SecretInput, type SecretEdit } from '@qodalis/console-kit';
+import { ChoiceSelect, ConnectionSelect, SecretInput, type SecretEdit } from '@qodalis/console-kit';
+import { consoleKitApi } from '../../api/kitApi';
+import { useExtensions } from '../../context/ExtensionsContext';
 import Select from '../../components/Select';
 import { useI18n } from '../../i18n';
 import type { ConfigEntry, ConfigValue } from '../../types';
 import { toDraft, type Draft, type Edit } from './configValue';
 import type { ConfigEditor } from './configEditors';
 import ConfigEditorHost from './ConfigEditorHost';
+import ItemsEditor from './ItemsEditor';
 
 const FIELD =
   'w-full px-3 py-2 text-sm bg-field border rounded-lg text-text placeholder-subtle focus:outline-none focus:border-primary focus:ring-1 focus:ring-primary disabled:opacity-50 disabled:cursor-not-allowed';
@@ -85,6 +88,14 @@ function fromSecretEdit(edit: SecretEdit): Edit {
   return { kind: 'value', value: { secretRef: edit.name } };
 }
 
+function parseJson(draft: Draft): ConfigValue {
+  try {
+    return JSON.parse(String(draft)) as ConfigValue;
+  } catch {
+    return null;
+  }
+}
+
 export interface ConfigInputProps {
   /** The input's id; the row's label points at it. */
   id: string;
@@ -101,11 +112,12 @@ export interface ConfigInputProps {
 /** The input for an entry: a custom editor for its `editor` hint, else the one of its type. */
 export default function ConfigInput({ id, entry, edit, onEdit, disabled, error, editors }: ConfigInputProps) {
   const { t } = useI18n();
+  const { hasPermission } = useExtensions();
   const label = entry.label || entry.key;
   const invalid = !!error;
   const draft: Draft = edit?.kind === 'set' ? edit.draft : toDraft(entry.type, edit?.kind === 'reset' ? entry.default : entry.value);
   const setDraft = (next: Draft) => onEdit({ kind: 'set', draft: next });
-  const common = { id, disabled, 'aria-label': label, 'aria-invalid': invalid || undefined } as const;
+  const common = { id, disabled, 'aria-label': label, 'aria-invalid': invalid || undefined, ...(entry.placeholder ? { placeholder: entry.placeholder } : {}) } as const;
 
   const Custom = entry.editor ? editors?.get(entry.editor) : undefined;
   if (Custom && !entry.sensitive) {
@@ -125,11 +137,48 @@ export default function ConfigInput({ id, entry, edit, onEdit, disabled, error, 
         label={label}
         value={edit ? toSecretEdit(edit) : undefined}
         isSet={entry.isSet === true}
+        secretRef={entry.secretRef}
+        allowReference={hasPermission('secrets:read')}
+        api={consoleKitApi}
         onChange={next => onEdit(next ? fromSecretEdit(next) : undefined)}
         disabled={disabled}
         invalid={invalid}
       />
     );
+  }
+
+  if (entry.type === 'connection') {
+    return (
+      <div className="max-w-sm">
+        <ConnectionSelect
+          id={id}
+          label={label}
+          api={consoleKitApi}
+          kind={entry.connection?.kind}
+          types={entry.connection?.types}
+          optional={entry.connection?.optional}
+          allowCreate={hasPermission('connections:write')}
+          value={String(draft)}
+          onChange={setDraft}
+          disabled={disabled}
+          invalid={invalid}
+        />
+      </div>
+    );
+  }
+
+  // The server names where the options come from: one value (a string) or several (a list)
+  if (entry.choices && (entry.type === 'string' || entry.type === 'string[]' || entry.type === 'url')) {
+    const multiple = entry.type === 'string[]';
+    const shared = { id, label, api: consoleKitApi, provider: entry.choices.provider, params: entry.choices.params, allowCustom: entry.choices.allowCustom, disabled, invalid, placeholder: entry.placeholder, width: 'auto' as const, className: 'max-w-md' };
+    return multiple
+      ? <ChoiceSelect {...shared} multiple value={Array.isArray(draft) ? draft : []} onChange={setDraft} />
+      : <ChoiceSelect {...shared} value={String(draft)} onChange={setDraft} />;
+  }
+
+  if (entry.type === 'json' && entry.items && !entry.sensitive) {
+    const value: ConfigValue = edit?.kind === 'value' ? edit.value : edit?.kind === 'reset' ? entry.default : edit?.kind === 'set' ? parseJson(draft) : entry.value;
+    return <ItemsEditor id={id} items={entry.items} value={value} onChange={v => onEdit({ kind: 'value', value: v })} disabled={disabled} />;
   }
 
   switch (entry.type) {
@@ -174,16 +223,19 @@ export default function ConfigInput({ id, entry, edit, onEdit, disabled, error, 
     }
     case 'number':
       return (
-        <input
-          {...common}
-          type="number"
-          inputMode="decimal"
-          min={entry.validation?.min}
-          max={entry.validation?.max}
-          value={String(draft)}
-          onChange={e => setDraft(e.target.value)}
-          className={fieldClass(invalid, 'max-w-[12rem]')}
-        />
+        <div className="flex items-center gap-2">
+          <input
+            {...common}
+            type="number"
+            inputMode="decimal"
+            min={entry.validation?.min}
+            max={entry.validation?.max}
+            value={String(draft)}
+            onChange={e => setDraft(e.target.value)}
+            className={fieldClass(invalid, 'max-w-[12rem]')}
+          />
+          {entry.unit && <span className="text-xs text-subtle">{entry.unit}</span>}
+        </div>
       );
     case 'json':
       return (
@@ -203,7 +255,7 @@ export default function ConfigInput({ id, entry, edit, onEdit, disabled, error, 
           type="text"
           value={String(draft)}
           onChange={e => setDraft(e.target.value)}
-          placeholder={t('config.durationHint')}
+          placeholder={entry.placeholder ?? t('config.durationHint')}
           className={`${fieldClass(invalid, 'max-w-[12rem]')} font-mono`}
         />
       );
@@ -215,7 +267,7 @@ export default function ConfigInput({ id, entry, edit, onEdit, disabled, error, 
           inputMode="url"
           value={String(draft)}
           onChange={e => setDraft(e.target.value)}
-          placeholder="https://"
+          placeholder={entry.placeholder ?? 'https://'}
           className={`${fieldClass(invalid, 'max-w-md')} font-mono`}
         />
       );

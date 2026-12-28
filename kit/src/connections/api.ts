@@ -23,7 +23,7 @@ function query(params: Record<string, string | number | boolean | undefined | re
 /** `GET /types`: the descriptors the dialog builds its fields from. */
 export async function listConnectionTypes(api: KitApi): Promise<ConnectionType[]> {
   const answer = await api.get<ConnectionType[] | { items: ConnectionType[] }>(`${CONNECTIONS_API}/types`);
-  const list = Array.isArray(answer) ? answer : answer.items;
+  const list = Array.isArray(answer) ? answer : (answer?.items ?? []);
   return list.map(type => ({ ...type, title: type.title ?? type.label ?? type.id }));
 }
 
@@ -46,7 +46,7 @@ export async function listConnectionChoices(api: KitApi, filter: { kind?: string
   const answer = await api.get<ConnectionChoice[] | { items: ConnectionChoice[] }>(
     `${CONNECTIONS_API}/choices${query({ kind: filter.kind, types: filter.types?.length ? filter.types : undefined })}`,
   );
-  return Array.isArray(answer) ? answer : answer.items;
+  return Array.isArray(answer) ? answer : (answer?.items ?? []);
 }
 
 /** `GET /`: paged list of the records. */

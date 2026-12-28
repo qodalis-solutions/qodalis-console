@@ -3,6 +3,8 @@ import { ApiError } from './client';
 import { CONSOLE_PLUGINS_PROVIDER, consoleFetch } from './consoleCompat';
 import { configValidationError } from './config';
 import type {
+  ConfigHints,
+  ConfigItemField,
   ConfigValue,
   MarketplaceConfigEntry,
   MarketplaceFile,
@@ -68,7 +70,7 @@ function readServerPackages(value: unknown): MarketplaceServerPackage[] {
   return [];
 }
 
-const CONFIG_TYPES: ReadonlySet<string> = new Set(['string', 'number', 'boolean', 'string[]', 'enum', 'json', 'duration', 'url']);
+const CONFIG_TYPES: ReadonlySet<string> = new Set(['string', 'number', 'boolean', 'string[]', 'enum', 'json', 'duration', 'url', 'connection']);
 
 function readValidation(value: unknown): MarketplaceConfigEntry['validation'] | undefined {
   if (!isObject(value)) return undefined;
@@ -80,6 +82,73 @@ function readValidation(value: unknown): MarketplaceConfigEntry['validation'] | 
     ...(value.required === true ? { required: true } : {}),
   };
   return Object.keys(rules).length > 0 ? rules : undefined;
+}
+
+type Scalar = string | number | boolean | null;
+const isScalar = (v: unknown): v is Scalar => v === null || ['string', 'number', 'boolean'].includes(typeof v);
+const nonEmpty = (v: unknown): string | undefined => (typeof v === 'string' && v !== '' ? v : undefined);
+
+function readVisibleWhen(value: unknown): ConfigHints['visibleWhen'] | undefined {
+  if (!isObject(value) || !nonEmpty(value.key)) return undefined;
+  const key = value.key as string;
+  if (Array.isArray(value.in)) return { key, in: value.in.filter(isScalar) };
+  if ('equals' in value && isScalar(value.equals)) return { key, equals: value.equals };
+  if (typeof value.notEmpty === 'boolean') return { key, notEmpty: value.notEmpty };
+  return undefined;
+}
+
+function readChoices(value: unknown): ConfigHints['choices'] | undefined {
+  if (!isObject(value) || !nonEmpty(value.provider)) return undefined;
+  const params = isObject(value.params)
+    ? Object.fromEntries(Object.entries(value.params).filter((e): e is [string, string | number | boolean] => e[1] !== null && isScalar(e[1])))
+    : undefined;
+  return { provider: value.provider as string, ...(params && Object.keys(params).length ? { params } : {}), ...(value.allowCustom === true ? { allowCustom: true } : {}) };
+}
+
+function readConnection(value: unknown): ConfigHints['connection'] | undefined {
+  if (!isObject(value)) return undefined;
+  const types = Array.isArray(value.types) ? value.types.filter((t): t is string => typeof t === 'string') : [];
+  return { ...(nonEmpty(value.kind) ? { kind: value.kind as string } : {}), ...(types.length ? { types } : {}), ...(value.optional === true ? { optional: true } : {}) };
+}
+
+function readItems(value: unknown): ConfigHints['items'] | undefined {
+  if (!isObject(value) || !Array.isArray(value.fields)) return undefined;
+  const fields = value.fields.filter(isObject).filter(f => nonEmpty(f.key) && typeof f.type === 'string' && CONFIG_TYPES.has(f.type)).map((f): ConfigItemField => {
+    const validation = readValidation(f.validation);
+    const choices = readChoices(f.choices);
+    const connection = readConnection(f.connection);
+    return {
+      key: f.key as string,
+      ...(nonEmpty(f.label) ? { label: f.label as string } : {}),
+      ...(nonEmpty(f.description) ? { description: f.description as string } : {}),
+      type: f.type as ConfigItemField['type'],
+      ...(f.default !== undefined ? { default: f.default as ConfigValue } : {}),
+      ...(validation ? { validation } : {}),
+      ...(nonEmpty(f.placeholder) ? { placeholder: f.placeholder as string } : {}),
+      ...(nonEmpty(f.unit) ? { unit: f.unit as string } : {}),
+      ...(choices ? { choices } : {}),
+      ...(connection ? { connection } : {}),
+    };
+  });
+  return fields.length ? { fields, ...(nonEmpty(value.keyField) ? { keyField: value.keyField as string } : {}) } : undefined;
+}
+
+/** The presentation hints of a manifest entry (`placeholder`, `unit`, `group`, `advanced`, `visibleWhen`, `choices`, `connection`, `items`); what is malformed is dropped. */
+function readHints(e: Record<string, unknown>): ConfigHints {
+  const visibleWhen = readVisibleWhen(e.visibleWhen);
+  const choices = readChoices(e.choices);
+  const connection = readConnection(e.connection);
+  const items = readItems(e.items);
+  return {
+    ...(nonEmpty(e.placeholder) ? { placeholder: e.placeholder as string } : {}),
+    ...(nonEmpty(e.unit) ? { unit: e.unit as string } : {}),
+    ...(nonEmpty(e.group) ? { group: e.group as string } : {}),
+    ...(e.advanced === true ? { advanced: true } : {}),
+    ...(visibleWhen ? { visibleWhen } : {}),
+    ...(choices ? { choices } : {}),
+    ...(connection ? { connection } : {}),
+    ...(items ? { items } : {}),
+  };
 }
 
 /** `{ entries }` of a version or plugin; entries without a key or with an unknown type (a `secret`) are dropped. */
@@ -96,6 +165,7 @@ export function readPluginConfig(value: unknown): { entries: MarketplaceConfigEn
         type: e.type as MarketplaceConfigEntry['type'],
         default: (e.default ?? null) as ConfigValue,
         ...(validation ? { validation } : {}),
+        ...(readHints(e) as Partial<MarketplaceConfigEntry>),
       };
     });
   return entries.length > 0 ? { entries } : undefined;

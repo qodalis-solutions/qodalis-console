@@ -32,7 +32,7 @@ export async function listChoices(
   for (const [key, value] of Object.entries(params ?? {})) query.set(key, String(value));
   const text = query.toString();
   const answer = await api.get<Choice[] | { items: Choice[] }>(`${CHOICES_API}/${encodeURIComponent(provider)}${text ? `?${text}` : ''}`);
-  return Array.isArray(answer) ? answer : answer.items;
+  return Array.isArray(answer) ? answer : (answer?.items ?? []);
 }
 
 function toItems(choices: readonly Choice[]): SelectItem[] {
