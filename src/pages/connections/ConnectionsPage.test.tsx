@@ -238,11 +238,11 @@ describe('Connections page', () => {
   });
 });
 
-describe('Connections in the menu', () => {
+describe('Connections as a palette entry of its System tab', () => {
   it('is hidden from users without connections:read', () => {
-    const item = navItems.find(i => i.path === '/connections');
-    expect(item).toMatchObject({ permission: 'connections:read', group: 'settings' });
-    expect(permittedNavItems(navItems, ['admin:access']).map(i => i.path)).not.toContain('/connections');
-    expect(permittedNavItems(navItems, ['admin:access', 'connections:read']).map(i => i.path)).toContain('/connections');
+    const item = navItems.find(i => i.path === '/system/connections');
+    expect(item).toMatchObject({ permission: 'connections:read', group: 'settings', paletteOnly: true });
+    expect(permittedNavItems(navItems, ['admin:access']).map(i => i.path)).not.toContain('/system/connections');
+    expect(permittedNavItems(navItems, ['admin:access', 'connections:read']).map(i => i.path)).toContain('/system/connections');
   });
 });

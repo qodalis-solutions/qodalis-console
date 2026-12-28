@@ -46,7 +46,7 @@ describe('withExtensions', () => {
     const section = (group: string) => groupNavItems(items).find(s => s.group === group)!.items.map(i => i.path);
     expect(section('data')).toEqual(['/x/a', '/x/b', '/x/c']);
     expect(section('activity')).toEqual(['/x/jobs', '/x/audit', '/events', '/logs', '/x/late']);
-    expect(section('settings')).toEqual(['/x/tokens', '/connections', '/secrets', '/system']);
+    expect(section('settings')).toEqual(['/system']);
     expect(items.find(i => i.path === '/x/jobs')).toMatchObject({ group: 'activity', icon: '⏱', title: 'jobs' });
     // The sidebar's flat list follows the sections
     expect(items.map(i => i.group)).toEqual([...items.map(i => i.group)].sort((x, y) => NAV_GROUPS.indexOf(x) - NAV_GROUPS.indexOf(y)));
@@ -92,7 +92,7 @@ describe('permittedNavItems', () => {
 
   it('gates the pages whose data needs more than admin:access', () => {
     expect(navItems.filter(i => i.permission).map(i => [i.path, i.permission])).toEqual([
-      ['/terminal', 'commands:execute'], ['/events', 'events:read'], ['/logs', 'logs:read'], ['/system/config', 'config:read'], ['/connections', 'connections:read'], ['/secrets', 'secrets:read'],
+      ['/terminal', 'commands:execute'], ['/events', 'events:read'], ['/logs', 'logs:read'], ['/system/config', 'config:read'], ['/system/connections', 'connections:read'], ['/system/secrets', 'secrets:read'],
     ]);
   });
 
@@ -101,6 +101,7 @@ describe('permittedNavItems', () => {
     expect(paths(['admin:access', 'events:read', 'config:read'])).toEqual(['/', '/commands', '/plugins', '/events', '/system/config', '/system']);
     expect(paths(['logs:*', 'commands:execute', 'events:*'])).toEqual(['/', '/commands', '/plugins', '/terminal', '/events', '/logs', '/system']);
     expect(paths(['*'])).toEqual(navItems.map(i => i.path));
+    expect(paths(['admin:access', 'connections:read', 'secrets:read'])).toEqual(['/', '/commands', '/plugins', '/system/connections', '/system/secrets', '/system']);
   });
 });
 
@@ -115,5 +116,30 @@ describe('the Configuration tab in the page lists', () => {
   it('does not take the page from System: /system/config belongs to the System item (its title, its highlight)', () => {
     expect(navItemFor('/system/config', withExtensions(navItems, [], 'en', true))?.path).toBe('/system');
     expect(navItemFor('/system/cache')?.path).toBe('/system');
+  });
+});
+
+describe('Connections, Secrets and API tokens are tabs of System', () => {
+  const tokens = { id: 'tokens', title: 'API tokens', entry: '/t.js', group: 'access' };
+
+  it('are not in the menu', () => {
+    const menu = withExtensions(navItems, [tokens], 'en').map(i => i.path);
+    expect(menu).not.toContain('/connections');
+    expect(menu).not.toContain('/secrets');
+    expect(menu).not.toContain('/x/tokens');
+    expect(menu).not.toContain('/system/tokens');
+  });
+
+  it('are found by the palette by name, at their new addresses, with the permission of the page', () => {
+    const items = withExtensions(navItems, [tokens], 'en', true);
+    expect(items.find(i => i.label === 'nav.connections')).toMatchObject({ path: '/system/connections', permission: 'connections:read' });
+    expect(items.find(i => i.label === 'nav.secrets')).toMatchObject({ path: '/system/secrets', permission: 'secrets:read' });
+    expect(items.find(i => i.title === 'API tokens')?.path).toBe('/system/tokens');
+    expect(permittedNavItems(items, ['admin:access']).map(i => i.path)).not.toContain('/system/connections');
+  });
+
+  it('a tab of System has the title of System', () => {
+    expect(navItemFor('/system/connections')?.label).toBe('nav.system');
+    expect(navItemFor('/system/tokens/abc')?.label).toBe('nav.system');
   });
 });

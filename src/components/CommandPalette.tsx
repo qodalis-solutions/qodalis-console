@@ -5,7 +5,7 @@ import { getCommandsPage } from '../api/commands';
 import { useExtensions } from '../context/ExtensionsContext';
 import { useI18n, type MessageKey } from '../i18n';
 import type { CommandDescriptor } from '../types';
-import { accountExtensions, extensionPath, extensionTitle, navItemText } from './navItems';
+import { accountExtensions, extensionHome, extensionPath, extensionTitle, navItemText } from './navItems';
 import { useExtensionHost } from '../pages/extension/useExtensionHost';
 import { useExtensionModules, type LoadedExtension } from '../pages/extension/useExtensionModules';
 import NavIcon from './NavIcon';
@@ -127,7 +127,7 @@ export default function CommandPalette() {
     const entryItems = extensions.flatMap(extension =>
       (moduleEntries[extension.id] ?? []).map(entry => ({
         id: `module:${extension.id}:${entry.id}`, group: 'module' as const, section: extensionTitle(extension, locale),
-        label: entry.label, hint: entry.hint, icon: entry.icon ?? extension.icon, to: `${extensionPath(extension.id)}${entry.path}`,
+        label: entry.label, hint: entry.hint, icon: entry.icon ?? extension.icon, to: `${extensionHome(extension.id)}${entry.path}`,
       })),
     );
     const commands = open && found.text === query.trim() ? found.items : [];
@@ -159,7 +159,7 @@ export default function CommandPalette() {
         .map(e => ({
           id: `search:${e.id}`, group: 'search' as const, icon: '⌕',
           label: t('components.paletteSearchIn', { page: extensionTitle(e, locale), query: text }),
-          to: `${extensionPath(e.id)}${e.search}${encodeURIComponent(text)}`,
+          to: `${extensionHome(e.id)}${e.search}${encodeURIComponent(text)}`,
         })),
     ];
     // One heading per group: groups in a fixed order, best match first within each

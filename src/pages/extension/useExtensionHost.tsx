@@ -37,7 +37,7 @@ const NO_EVENTS = () => () => {};
  * `{}` and a notice), which then follow `config:changed` of its section live (`onConfigChange`). Built-in extensions
  * get `config: undefined` at once.
  */
-export function useExtensionHost(extension: ConsoleExtensionInfo, path: string): {
+export function useExtensionHost(extension: ConsoleExtensionInfo, path: string, base: string = extensionPath(extension.id)): {
   context: ConsoleExtensionContext;
   overlays: ReactNode;
   ready: () => Promise<void>;
@@ -66,10 +66,10 @@ export function useExtensionHost(extension: ConsoleExtensionInfo, path: string):
 
   // Everything else the context needs; the context object itself is built once per extension
   const configFailed = t('extensions.configFailed', { title: extensionTitle(extension, locale) });
-  const deps = useRef({ user, permissions, hasPermission, navigateTo, confirm, notify, subscribeEvents, configFailed });
+  const deps = useRef({ user, permissions, hasPermission, navigateTo, confirm, notify, subscribeEvents, configFailed, base });
   useLayoutEffect(() => {
     live.current = { theme, language: locale, path };
-    deps.current = { user, permissions, hasPermission, navigateTo, confirm, notify, subscribeEvents, configFailed };
+    deps.current = { user, permissions, hasPermission, navigateTo, confirm, notify, subscribeEvents, configFailed, base };
   });
 
   // A marketplace extension's settings, read before it mounts and again on each change of its section
@@ -106,7 +106,7 @@ export function useExtensionHost(extension: ConsoleExtensionInfo, path: string):
       onLanguageChange: subscribe('language'),
       get path() { return live.current.path; },
       navigate: (to, options) =>
-        deps.current.navigateTo(`${extensionPath(extension.id)}${to.startsWith('/') ? to : `/${to}`}`, { replace: options?.replace }),
+        deps.current.navigateTo(`${deps.current.base}${to.startsWith('/') ? to : `/${to}`}`, { replace: options?.replace }),
       onPathChange: subscribe('path'),
       get config() { return config.values; },
       onConfigChange: listener => config.subscribe(listener),

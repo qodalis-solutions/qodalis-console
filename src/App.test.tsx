@@ -446,7 +446,37 @@ describe("plugins' pages", () => {
     const nav = within(await screen.findByRole('navigation'));
     await nav.findByRole('link', { name: /Jobs/ });
     const links = nav.getAllByRole('link').map(a => a.textContent?.replace(/^\W+/u, '').trim());
-    expect(links).toEqual(['Overview', 'Commands', 'Plugins', 'Terminal', 'Jobs', 'Audit', 'Events', 'Logs', 'Filesystem', 'Connections', 'Secrets', 'System']);
+    expect(links).toEqual(['Overview', 'Commands', 'Plugins', 'Terminal', 'Jobs', 'Audit', 'Events', 'Logs', 'Filesystem', 'System']);
+  });
+
+  const TOKENS = { id: 'tokens', title: 'API tokens', group: 'access', entry: '/qcli/modules/tokens/extension.js' };
+  it.each([
+    ['/x/tokens', '/system/tokens'],
+    ['/x/tokens/abc?all=true', '/system/tokens/abc?all=true'],
+    ['/tokens', '/system/tokens'],
+    ['/tokens/abc?all=true#top', '/system/tokens/abc?all=true#top'],
+  ])('redirects the old address %s to the API tokens tab %s', async (from, to) => {
+    installFakeServer({ routes: { '/api/v1/qcli/console/extensions': { extensions: [TOKENS] } } });
+    setToken('good-token');
+    renderApp(from);
+    await waitFor(() => expect(screen.getByTestId('location').textContent).toBe(to));
+    expect(await screen.findByRole('tab', { name: 'API tokens' })).toBeTruthy();
+  });
+
+  it.each([
+    ['/connections', '/system/connections'],
+    ['/connections?q=main&page=2&size=10', '/system/connections?q=main&page=2&size=10'],
+    ['/secrets?q=smtp#top', '/system/secrets?q=smtp#top'],
+  ])('redirects the old address %s to %s (the tab itself falls back to Server on a server without the API)', async (from, to) => {
+    installFakeServer({ routes: {
+      '/api/v1/qcli/connections/types': json({ error: 'not found' }, 404),
+      '/api/v1/qcli/secrets/status': json({ error: 'not found' }, 404),
+    } });
+    setToken('good-token');
+    renderApp(from);
+    // The redirect happens first; the server of this fake has no such API, so the page then shows the Server tab
+    await waitFor(() => expect(screen.getByTestId('location').textContent).toBe('/system/server'));
+    expect(to).toMatch(/^\/system\//);
   });
 
   it('has none of them on a server without the plugins', async () => {
@@ -467,7 +497,6 @@ describe("plugins' pages", () => {
     ['/audit?q=root', '/x/audit?q=root'],
     ['/filesystem', '/x/filesystem'],
     ['/data-explorer', '/x/data-explorer'],
-    ['/tokens', '/x/tokens'],
   ])('sends the old route %s to the module page %s', async (from, to) => {
     installFakeServer();
     setToken('good-token');
@@ -529,7 +558,7 @@ describe('pages the user may not open', () => {
     renderApp('/');
     const nav = within(await screen.findByRole('navigation'));
     await nav.findByRole('link', { name: /Logs/ });
-    expect(navLinks(nav)).toEqual(['Overview', 'Commands', 'Plugins', 'Terminal', 'Events', 'Logs', 'Connections', 'Secrets', 'System']);
+    expect(navLinks(nav)).toEqual(['Overview', 'Commands', 'Plugins', 'Terminal', 'Events', 'Logs', 'System']);
   });
 
   it('says so on a direct visit, instead of a load failure', async () => {

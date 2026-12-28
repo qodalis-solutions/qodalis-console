@@ -49,18 +49,22 @@ export default function ExtensionPage() {
   );
 }
 
-/** The extension's own path below `/x/<id>`, with its query and hash: `/`, `/plugins/abc?tab=log`. */
-function innerPath(pathname: string, search: string, hash: string, id: string): string {
-  const rest = pathname.slice(extensionPath(id).length);
+/** The extension's own path below its page (`/x/<id>`, or the tab that embeds it), with its query and hash: `/`, `/plugins/abc?tab=log`. */
+function innerPath(pathname: string, search: string, hash: string, base: string): string {
+  const rest = pathname.slice(base.length);
   return `${rest.startsWith('/') ? rest : `/${rest}`}${search}${hash}`;
 }
 
-function ExtensionHost({ extension }: { extension: ConsoleExtensionInfo }) {
+/**
+ * Loads an extension's module and mounts it. `base` is the path its page is at: `/x/<id>` for a page of its own, or the
+ * tab of another page that embeds it (`/system/tokens`); its own routing is what follows `base`.
+ */
+export function ExtensionHost({ extension, base = extensionPath(extension.id) }: { extension: ConsoleExtensionInfo; base?: string }) {
   const { t, locale } = useI18n();
   const location = useLocation();
   const title = extensionTitle(extension, locale);
-  const path = innerPath(location.pathname, location.search, location.hash, extension.id);
-  const { context, overlays, ready } = useExtensionHost(extension, path);
+  const path = innerPath(location.pathname, location.search, location.hash, base);
+  const { context, overlays, ready } = useExtensionHost(extension, path, base);
 
   const element = useRef<HTMLDivElement>(null);
   const [state, setState] = useState<{ status: 'loading' | 'ready' } | { status: 'error'; error: string }>({ status: 'loading' });
