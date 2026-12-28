@@ -94,7 +94,7 @@ function Fact({ term, children }: { term: string; children: ReactNode }) {
 /** The environment the panel looks at: `name` is the one asked for; `shown` only when the server has environments. */
 export interface PanelEnv { name?: string; shown: boolean }
 
-function ValueTab({ item, env }: { item: Detail; env: PanelEnv }) {
+function ValueTab({ item, env, asked }: { item: Detail; env: PanelEnv; asked?: string }) {
   const { t, formatDate, formatNumber } = useI18n();
   const { hasPermission } = useExtensions();
   const errorText = useVaultErrorText();
@@ -123,7 +123,8 @@ function ValueTab({ item, env }: { item: Detail; env: PanelEnv }) {
         <Fact term={t('secrets.colOwner')}>{item.managed ? t('secrets.managed') : item.owner || t('secrets.shared')}</Fact>
         {item.expiresAt && <Fact term={t('vault.factExpires')}>{formatDate(item.expiresAt)}{' · '}{item.onExpiry === 'block' ? t('vault.blocked') : t('vault.warned')}</Fact>}
         {item.rotateEveryDays ? <Fact term={t('vault.factRotation')}>{t('vault.everyDays', { count: item.rotateEveryDays })}{item.rotationDueAt ? ` · ${t('vault.nextDue', { date: formatDate(item.rotationDueAt) })}` : ''}</Fact> : null}
-        {env.shown && env.name && <Fact term={t('vaultAdmin.valueFrom')}>{item.environments?.includes(env.name) ? env.name : t('vaultAdmin.baseFallback')}</Fact>}
+        {env.shown && asked && <Fact term={t('vaultAdmin.valueFrom')}>{item.environment ? t('vaultAdmin.fromEnv', { env: item.environment }) : t('vaultAdmin.baseFallback')}</Fact>}
+        {env.shown && !asked && item.environments && item.environments.length > 0 && <Fact term={t('vaultAdmin.ownValuesIn')}>{item.environments.join(', ')}</Fact>}
         {item.version !== undefined && <Fact term={t('vault.factVersion')}>{`v${formatNumber(item.version)}`}</Fact>}
         {item.readable === false && <Fact term={t('vault.factKey')}>{item.kid ? t('secrets.unreadableHint', { kid: item.kid }) : t('vault.errUnreadable')}</Fact>}
       </dl>
@@ -285,7 +286,16 @@ export function SecretPanel({ name, folders, env, onOpenFolderRules, onClose, on
   const { confirm, dialog } = useConfirm();
   const [params, setParams] = useSearchParams();
   const prefix = useId();
-  const fetcher = useCallback(() => getSecret(consoleKitApi, name, env.name) as Promise<Detail>, [name, env.name]);
+  // An environment answers only for a secret that has a value of its own there (404 otherwise): then the base value is what the environment uses
+  const fetcher = useCallback(async () => {
+    if (!env.name) return await getSecret(consoleKitApi, name) as Detail;
+    try {
+      return await getSecret(consoleKitApi, name, env.name) as Detail;
+    } catch (e) {
+      if (vaultError(e).status !== 404) throw e;
+      return await getSecret(consoleKitApi, name) as Detail;
+    }
+  }, [name, env.name]);
   // The Access tab exists only on a server that answers the rules; a 404 leaves it out
   const accessFetcher = useCallback(() => getSecretAccess(consoleKitApi, name), [name]);
   const access = useAsync(accessFetcher, [accessFetcher]);
@@ -296,7 +306,10 @@ export function SecretPanel({ name, folders, env, onOpenFolderRules, onClose, on
   const setDialogs = (kind: 'edit' | 'rotate' | null) => setDialogFor(kind ? { name, kind } : null);
   const item = detail.data;
   const canWrite = hasPermission('secrets:write');
+  const canAdmin = hasPermission('secrets:admin');
   const changed = () => { void detail.refresh(); onChanged(); };
+  // What the person does to the secret goes to the value on screen: its own environment's, else the base
+  const ops: PanelEnv = { name: item?.environment, shown: env.shown };
 
   const hasAccess = access.data !== null;
   const wanted = params.get('tab');
@@ -325,7 +338,7 @@ export function SecretPanel({ name, folders, env, onOpenFolderRules, onClose, on
       confirmLabel: used ? t('secrets.deleteAnyway') : t('secrets.deleteConfirm'),
       cancelLabel: t('secrets.cancel'),
       tone: 'danger',
-      onConfirm: async () => { await deleteSecret(consoleKitApi, item.name, used); onChanged(); onClose(); },
+      onConfirm: async () => { await deleteSecret(consoleKitApi, item.name, used, item.environment); onChanged(); onClose(); },
     });
   };
 
@@ -353,16 +366,18 @@ export function SecretPanel({ name, folders, env, onOpenFolderRules, onClose, on
           <div className="space-y-4">
             <Tabs tabs={tabs} active={tab} onChange={setTab} label={t('vault.panelTabs')} idPrefix={prefix} />
             <div role="tabpanel" aria-labelledby={tabId(prefix, tab)} key={`${name}:${tab}`}>
-              {tab === 'value' && <ValueTab item={item} env={env} />}
-              {tab === 'versions' && <VersionsTab item={item} env={env} onChanged={changed} />}
-              {tab === 'access' && (access.data ? <AccessTab rules={access.data} onOpenFolderRules={onOpenFolderRules} /> : <div className="flex justify-center py-6"><Spinner /></div>)}
-              {tab === 'activity' && <ActivityTab name={name} env={env.name} />}
+              {tab === 'value' && <ValueTab item={item} env={ops} asked={env.name} />}
+              {tab === 'versions' && <VersionsTab item={item} env={ops} onChanged={changed} />}
+              {tab === 'access' && (access.data
+                ? <AccessTab key={JSON.stringify(access.data)} name={name} access={access.data} canEdit={canAdmin && !item.managed} onChanged={() => void access.refresh()} onOpenFolderRules={onOpenFolderRules} />
+                : <div className="flex justify-center py-6"><Spinner /></div>)}
+              {tab === 'activity' && <ActivityTab name={name} env={item.environment} />}
               {tab === 'usedby' && <UsedByTab uses={item.usedBy ?? []} />}
             </div>
           </div>
         )}
       {dialogs === 'edit' && item && <SecretWizard existing={item} folders={folders} environment={env.shown ? env.name : undefined} onSaved={() => changed()} onClose={() => setDialogs(null)} onReload={() => changed()} />}
-      {dialogs === 'rotate' && item && <RotateDialog secret={item} env={env.name} onRotated={() => changed()} onClose={() => setDialogs(null)} />}
+      {dialogs === 'rotate' && item && <RotateDialog secret={item} env={item.environment} onRotated={() => changed()} onClose={() => setDialogs(null)} />}
       {dialog}
     </SidePanel>
   );

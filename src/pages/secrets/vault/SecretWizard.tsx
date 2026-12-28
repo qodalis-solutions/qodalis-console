@@ -56,7 +56,7 @@ function initialValues(existing: EditableSecret | undefined, folder: string, env
     name: existing ? leafOf(existing.name) : '', folder: existing ? folderOf(existing.name) : folder,
     description: existing?.description ?? '', expiresAt: dateOf(existing?.expiresAt), rotateEvery: existing?.rotateEveryDays ? String(existing.rotateEveryDays) : '',
     onExpiry: existing?.onExpiry ?? 'warn', comment: '',
-    override: Boolean(existing && environment && existing.environments?.includes(environment)),
+    override: Boolean(existing && environment && existing.environment === environment),
   };
 }
 
@@ -70,7 +70,7 @@ export interface SecretWizardProps {
   /** The secret to edit: its type stays, its values are never shown. Without it a new one is created. */
   existing?: EditableSecret;
   folders: readonly SecretFolder[];
-  /** The environment being looked at, when the server has environments: offers "override for this environment". */
+  /** The environment being looked at, when the server has environments: offers "override for this environment" when editing (a new secret is a base value: an environment's value needs the base first). */
   environment?: string;
   /** The folder a new secret starts in. */
   defaultFolder?: string;
@@ -272,7 +272,7 @@ export function SecretWizard({ existing, folders, environment, defaultFolder = '
             </div>
             {step === 'value' && <ValueStep form={form} editing={editing} existing={existing} fileProblem={fileProblem} />}
             {step === 'details' && (
-              <DetailsStep form={form} editing={editing} folders={folders} fullPath={fullPath} environment={environment} />
+              <DetailsStep form={form} editing={editing} folders={folders} fullPath={fullPath} environment={editing ? environment : undefined} />
             )}
             {problem && <ProblemBanner error={problem.error} extra={problem.extra} text={problem.error.fields ? '' : errorText(problem.error)} onReload={onReload ? () => { onReload(); onClose(); } : undefined} />}
             {form.submitError && <p role="alert" className="text-xs text-error break-words">{form.submitError}</p>}

@@ -48,11 +48,15 @@ export interface ApiFetchOptions extends RequestInit {
   anonymous?: boolean;
   /** A 401 is an error for the caller (e.g. checking for a session) instead of a redirect to sign-in. */
   quiet?: boolean;
+  /** Called with the response of a successful request before its body is read (to read a header, say). */
+  observe?: (response: Response) => void;
+  /** The body as the server sent it (text), not parsed. */
+  raw?: boolean;
 }
 
 export async function apiFetch<T>(
   path: string,
-  { anonymous = false, quiet = false, ...options }: ApiFetchOptions = {},
+  { anonymous = false, quiet = false, observe, raw = false, ...options }: ApiFetchOptions = {},
 ): Promise<T> {
   const token = anonymous ? null : getToken();
   const headers: Record<string, string> = {
@@ -86,9 +90,11 @@ export async function apiFetch<T>(
     throw new ApiError(message, res.status, res.statusText, body);
   }
 
+  observe?.(res);
   // 204 / empty bodies (mkdir, rm, toggles)
   const text = await res.text();
   if (!text) return undefined as T;
+  if (raw) return text as unknown as T;
   try {
     return JSON.parse(text) as T;
   } catch {
