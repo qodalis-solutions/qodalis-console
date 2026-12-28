@@ -14,7 +14,7 @@ type Values = { mode: 'generate' | 'enter'; field: string; value: string; commen
  * with fields the field to change is chosen. Says that this changes the stored value only: not the password at the database
  * or the service itself.
  */
-export function RotateDialog({ secret, onRotated, onClose }: { secret: Omit<SecretSummary, 'usedBy'> & { name: string }; onRotated: (secret: SecretSummary) => void; onClose: () => void }) {
+export function RotateDialog({ secret, env, onRotated, onClose }: { env?: string; secret: Omit<SecretSummary, 'usedBy'> & { name: string }; onRotated: (secret: SecretSummary) => void; onClose: () => void }) {
   const { t } = useI18n();
   const errorText = useVaultErrorText();
   const [options, setOptions] = useState<GenerateOptions>(DEFAULT_GENERATE);
@@ -37,7 +37,7 @@ export function RotateDialog({ secret, onRotated, onClose }: { secret: Omit<Secr
         ...(v.mode === 'generate' ? { generate: options } : { value: v.value }),
         ...(fields.length ? { field: v.field } : {}),
         ...(comment ? { comment } : {}),
-      });
+      }, env);
       onRotated(saved);
       onClose();
     } catch (e) {

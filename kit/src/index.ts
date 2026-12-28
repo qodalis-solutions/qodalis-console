@@ -30,11 +30,13 @@ export type { ParsedConnectionString } from './connections/connectionString';
 export {
   SECRETS_API, SECRET_TYPES, secretPath, listSecrets, getSecretsStatus, getSecret, putSecret, deleteSecret, revealSecret, migrateSecrets, rekeySecrets,
   getSecretsOverview, listSecretFolders, revealSecretField, listSecretVersions, revealSecretVersion, restoreSecretVersion, deleteSecretVersion,
-  generateSecret, rotateSecret,
+  generateSecret, rotateSecret, ACCESS_SUBJECT_KINDS, ACCESS_ACTIONS, getSecretAccess, getSecretActivity, getSecretFolder, createSecretFolder, saveSecretFolder,
+  renameSecretFolder, deleteSecretFolder, getSecretEnvironments, previewImport, runImport, exportSecrets, previewRestore, runRestore,
 } from './secrets/api';
 export type {
   SecretSummary, SecretUsage, SecretsStatus, SecretWrite, SecretType, SecretStatus, OnExpiry, SecretsOverview, SecretFolder, SecretVersion,
-  GenerateOptions, ListSecretsParams,
+  GenerateOptions, ListSecretsParams, AccessSubjectKind, AccessAction, AccessRule, EffectiveRule, ActivityKind, SecretActivityItem, SecretFolderRecord,
+  SecretEnvironments, TransferRow, TransferResult, ImportRequest,
 } from './secrets/api';
 export { SecretInput, secretEditPayload } from './secrets/SecretInput';
 export type { SecretEdit, SecretInputProps } from './secrets/SecretInput';

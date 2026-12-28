@@ -53,9 +53,11 @@ describe('Secret panel: the Value tab', () => {
     expect(within(panel).getByRole('tab', { name: 'Versions' })).toBeTruthy();
   });
 
-  it('keeps the used-by list reachable: settings and connections', async () => {
+  it('keeps the used-by list reachable in its own tab: settings and connections', async () => {
     serveVault();
     const panel = await open();
+    expect(within(panel).queryByText(/mail \/ smtp \/ password/)).toBeNull();
+    fireEvent.click(within(panel).getByRole('tab', { name: 'Used by' }));
     expect(within(panel).getByText(/mail \/ smtp \/ password/)).toBeTruthy();
     expect(within(panel).getByText(/main/)).toBeTruthy();
   });

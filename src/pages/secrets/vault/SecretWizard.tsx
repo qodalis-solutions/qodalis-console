@@ -34,6 +34,8 @@ type Values = {
   /** Editing: the stored fields the person chose to replace. */
   replaced: Record<string, boolean>;
   name: string; folder: string; description: string; expiresAt: string; rotateEvery: string; onExpiry: 'warn' | 'block'; comment: string;
+  /** With environments: the value is written for the chosen environment, not as the base value. */
+  override: boolean;
 };
 
 /** What the wizard knows about the secret it edits. */
@@ -41,7 +43,7 @@ export type EditableSecret = Omit<SecretSummary, 'usedBy'> & { name: string };
 
 const dateOf = (iso?: string) => (iso ? iso.slice(0, 10) : '');
 
-function initialValues(existing: EditableSecret | undefined, folder: string): Values {
+function initialValues(existing: EditableSecret | undefined, folder: string, environment?: string): Values {
   const type = existing?.type ?? 'text';
   return {
     type,
@@ -54,6 +56,7 @@ function initialValues(existing: EditableSecret | undefined, folder: string): Va
     name: existing ? leafOf(existing.name) : '', folder: existing ? folderOf(existing.name) : folder,
     description: existing?.description ?? '', expiresAt: dateOf(existing?.expiresAt), rotateEvery: existing?.rotateEveryDays ? String(existing.rotateEveryDays) : '',
     onExpiry: existing?.onExpiry ?? 'warn', comment: '',
+    override: Boolean(existing && environment && existing.environments?.includes(environment)),
   };
 }
 
@@ -61,12 +64,14 @@ const VALUE_FIELDS: Record<SecretType, (keyof Values)[]> = {
   text: ['text'], login: ['username', 'password', 'url', 'notes'], keyvalue: ['pairs'], json: ['json'],
   certificate: ['certificate', 'privateKey', 'chain', 'passphrase'], file: ['content', 'fileName'],
 };
-const DETAIL_FIELDS: (keyof Values)[] = ['name', 'folder', 'description', 'expiresAt', 'rotateEvery', 'onExpiry', 'comment'];
+const DETAIL_FIELDS: (keyof Values)[] = ['name', 'folder', 'description', 'expiresAt', 'rotateEvery', 'onExpiry', 'comment', 'override'];
 
 export interface SecretWizardProps {
   /** The secret to edit: its type stays, its values are never shown. Without it a new one is created. */
   existing?: EditableSecret;
   folders: readonly SecretFolder[];
+  /** The environment being looked at, when the server has environments: offers "override for this environment". */
+  environment?: string;
   /** The folder a new secret starts in. */
   defaultFolder?: string;
   onSaved: (saved: SecretSummary) => void;
@@ -81,14 +86,14 @@ export interface SecretWizardProps {
  * certificate, a file up to 256 KB), step 3 the path (folder and name), description, expiry, rotation and what happens on expiry.
  * Editing never shows a stored value: each field says "Unchanged" with Replace. Errors show once a field was touched.
  */
-export function SecretWizard({ existing, folders, defaultFolder = '', onSaved, onClose, onReload }: SecretWizardProps) {
+export function SecretWizard({ existing, folders, environment, defaultFolder = '', onSaved, onClose, onReload }: SecretWizardProps) {
   const { t } = useI18n();
   const errorText = useVaultErrorText();
   const editing = existing !== undefined;
   const [step, setStep] = useState<Step>(editing ? 'value' : 'type');
   const [asking, setAsking] = useState(false);
   const [problem, setProblem] = useState<{ error: VaultError; extra: Record<string, string> } | null>(null);
-  const initial = useMemo(() => initialValues(existing, defaultFolder),
+  const initial = useMemo(() => initialValues(existing, defaultFolder, environment),
     // The form starts once
     // eslint-disable-next-line react-hooks/exhaustive-deps
     []);
@@ -219,7 +224,7 @@ export function SecretWizard({ existing, folders, defaultFolder = '', onSaved, o
   const save = async () => {
     setProblem(null);
     try {
-      const saved = await putSecret(consoleKitApi, fullPath, buildBody());
+      const saved = await putSecret(consoleKitApi, fullPath, buildBody(), environment && values.override ? environment : undefined);
       onSaved(saved);
       onClose();
     } catch (e) {
@@ -267,7 +272,7 @@ export function SecretWizard({ existing, folders, defaultFolder = '', onSaved, o
             </div>
             {step === 'value' && <ValueStep form={form} editing={editing} existing={existing} fileProblem={fileProblem} />}
             {step === 'details' && (
-              <DetailsStep form={form} editing={editing} folders={folders} fullPath={fullPath} />
+              <DetailsStep form={form} editing={editing} folders={folders} fullPath={fullPath} environment={environment} />
             )}
             {problem && <ProblemBanner error={problem.error} extra={problem.extra} text={problem.error.fields ? '' : errorText(problem.error)} onReload={onReload ? () => { onReload(); onClose(); } : undefined} />}
             {form.submitError && <p role="alert" className="text-xs text-error break-words">{form.submitError}</p>}
@@ -536,7 +541,7 @@ function ValueStep({ form, editing, existing, fileProblem }: { form: WizardForm;
 }
 
 /** Step 3: the path, description, expiry, rotation and what happens on expiry. */
-function DetailsStep({ form, editing, folders, fullPath }: { form: WizardForm; editing: boolean; folders: readonly SecretFolder[]; fullPath: string }) {
+function DetailsStep({ form, editing, folders, fullPath, environment }: { form: WizardForm; editing: boolean; folders: readonly SecretFolder[]; fullPath: string; environment?: string }) {
   const { t } = useI18n();
   const listId = `${form.formId}-folders`;
   const suggestions = folders.filter(folder => !folder.builtin).map(folder => folder.path);
@@ -576,6 +581,15 @@ function DetailsStep({ form, editing, folders, fullPath }: { form: WizardForm; e
           </label>
         ))}
       </fieldset>
+      {environment && (
+        <div className="flex items-start gap-2 text-xs text-text">
+          <input id={`${form.formId}-override`} type="checkbox" className="mt-0.5 accent-primary" aria-describedby={`${form.formId}-override-hint`} checked={form.values.override} onChange={e => form.setValue('override', e.target.checked)} />
+          <div>
+            <label htmlFor={`${form.formId}-override`} className="font-medium">{t('vaultAdmin.overrideFor', { env: environment })}</label>
+            <p id={`${form.formId}-override-hint`} className="text-muted">{t('vaultAdmin.overrideHint')}</p>
+          </div>
+        </div>
+      )}
       {editing && (
         <FormField form={form} name="comment" label={t('vault.field_comment')} hint={t('vault.commentHint')}>
           {props => <input {...props} autoComplete="off" className={INPUT} />}
