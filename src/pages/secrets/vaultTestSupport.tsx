@@ -1,0 +1,89 @@
+// @vitest-environment jsdom
+import { vi } from 'vitest';
+import { act, render, screen } from '@testing-library/react';
+import { MemoryRouter, Route, Routes, useLocation } from 'react-router';
+import SecretsPage from './SecretsPage';
+import { I18nProvider } from '../../i18n';
+import { json } from '../../test/fakes';
+
+export const BASE = '/api/v1/qcli/secrets';
+
+export const OVERVIEW = {
+  total: 12,
+  byType: { text: 5, login: 3, keyvalue: 1, json: 1, certificate: 1, file: 1 },
+  byStatus: { ok: 8, due_soon: 2, overdue: 1, expired: 1 },
+  unreadable: 1, neverUsed: 4, plainTextSettings: 2, mounts: [],
+  key: { keySource: 'env', kid: 'k1', needsRekey: false },
+};
+export const STATUS = { backend: 'file', keySource: 'env', kid: 'k1', previousKids: [], unreadable: 1, needsRekey: 0, writable: true, plainTextSettings: 2 };
+export const FOLDERS = [
+  { path: 'prod', count: 5 },
+  { path: 'prod/db', count: 3 },
+  { path: 'staging', count: 1 },
+  { path: 'config:', count: 2, builtin: 'settings' },
+  { path: 'connection:', count: 1, builtin: 'connections' },
+];
+
+export const item = (patch: Record<string, unknown> = {}) => ({
+  name: 'prod/db/password', type: 'login', fields: ['username', 'password', 'url'], description: 'Main database', owner: null, managed: false, version: 3,
+  createdAt: '2026-12-01T10:00:00Z', updatedAt: '2026-12-27T10:00:00Z', rotatedAt: '2026-12-27T10:00:00Z', onExpiry: 'warn', status: 'ok', readable: true,
+  lastUsedAt: '2026-12-28T08:00:00Z', usedBy: { settings: 1, connections: 1 }, ...patch,
+});
+export const ITEMS = [
+  item(),
+  item({ name: 'prod/api-key', type: 'text', fields: [], status: 'due_soon', expiresAt: '2027-01-05T00:00:00Z', description: '', usedBy: { settings: 0, connections: 0 }, lastUsedAt: undefined }),
+  item({ name: 'staging/cert', type: 'certificate', fields: ['certificate', 'privateKey', 'chain', 'passphrase'], status: 'expired', expiresAt: '2026-12-01T00:00:00Z',
+    certificate: { subject: 'CN=staging.example.com', issuer: 'CN=Example CA', notBefore: '2026-01-01T00:00:00Z', notAfter: '2026-12-01T00:00:00Z', fingerprint256: 'AB:CD:EF' } }),
+  item({ name: 'logo.png', type: 'file', fields: ['content', 'fileName', 'contentType'], file: { fileName: 'logo.png', contentType: 'image/png', size: 2048 } }),
+  item({ name: 'old.token', type: 'text', fields: [], readable: false, kid: 'k0', status: 'ok' }),
+];
+export const VERSIONS = [
+  { version: 3, createdAt: '2026-12-27T10:00:00Z', createdBy: 'alice', comment: 'rotated for the audit', current: true, fields: ['username', 'password', 'url'], changedFields: ['password'], readable: true },
+  { version: 2, createdAt: '2026-12-10T10:00:00Z', createdBy: 'bob', current: false, fields: ['username', 'password', 'url'], changedFields: ['url'], readable: true },
+  { version: 1, createdAt: '2026-12-01T10:00:00Z', createdBy: 'alice', current: false, fields: ['username', 'password'], changedFields: ['username', 'password'], readable: false },
+];
+
+export interface Call { method: string; path: string; body?: unknown }
+export let calls: Call[] = [];
+export function serveVault(over: Record<string, (call: Call) => Response> = {}) {
+  calls = [];
+  const routes: Record<string, (call: Call) => Response> = {
+    [`GET ${BASE}/overview`]: () => json(OVERVIEW),
+    [`GET ${BASE}/status`]: () => json(STATUS),
+    [`GET ${BASE}/folders`]: () => json(FOLDERS),
+    [`GET ${BASE}`]: () => json({ items: ITEMS, total: 5 }),
+    [`GET ${BASE}/prod/db/password`]: () => json({ ...item(), usedBy: [{ kind: 'setting', provider: 'mail', section: 'smtp', key: 'password' }, { kind: 'connection', connection: 'main' }] }),
+    [`GET ${BASE}/prod/db/password/-/versions`]: () => json({ items: VERSIONS, total: 3 }),
+    [`GET ${BASE}/prod/api-key`]: () => json({ ...ITEMS[1], usedBy: [] }),
+    [`GET ${BASE}/staging/cert`]: () => json({ ...ITEMS[2], usedBy: [] }),
+    [`GET ${BASE}/logo.png`]: () => json({ ...ITEMS[3], usedBy: [] }),
+    ...over,
+  };
+  vi.stubGlobal('fetch', vi.fn(async (input: RequestInfo | URL, init?: RequestInit) => {
+    const path = String(input);
+    const call: Call = { method: init?.method ?? 'GET', path, ...(init?.body ? { body: JSON.parse(String(init.body)) } : {}) };
+    calls.push(call);
+    return routes[`${call.method} ${path.split('?')[0]}`]?.(call) ?? json({ error: 'not found' }, 404);
+  }));
+}
+export const param = (call: Call, name: string) => new URL(call.path, 'http://x').searchParams.get(name);
+export const listCalls = () => calls.filter(c => c.method === 'GET' && c.path.split('?')[0] === BASE);
+export const callsTo = (method: string, path: string) => calls.filter(c => c.method === method && c.path.split('?')[0] === path);
+
+function Where() {
+  const l = useLocation();
+  return <output data-testid="where">{l.pathname + l.search}</output>;
+}
+export async function mountVault(path = '/secrets') {
+  render(
+    <I18nProvider>
+      <MemoryRouter initialEntries={[path]}>
+        <Routes><Route path="/secrets" element={<SecretsPage />} /></Routes>
+        <Where />
+      </MemoryRouter>
+    </I18nProvider>,
+  );
+  await act(async () => {});
+  await screen.findByRole('tree');
+}
+export const where = () => screen.getByTestId('where').textContent ?? '';
