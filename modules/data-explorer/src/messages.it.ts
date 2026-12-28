@@ -10,7 +10,7 @@ const it = {
     loading: 'Caricamento delle origini dati…',
     error: 'Errore: {message}',
     noSources: 'Su questo server non ci sono origini dati che puoi usare.',
-    noSourcesHint: 'Le origini arrivano dai plugin di origine (PostgreSQL, MySQL, SQL Server, MongoDB, Redis, Elasticsearch, SQL): installane uno, imposta la connessione e riavvia il server.',
+    noSourcesHint: 'Le origini sono aperte dai plugin di origine (PostgreSQL, MySQL, SQL Server, MongoDB, Redis, Elasticsearch, SQL): installane uno, poi aggiungi un’origine dati da questa pagina.',
     noSourcesFind: 'Trova un plugin di origine',
     sources: 'Origini',
     readOnly: 'Sola lettura',

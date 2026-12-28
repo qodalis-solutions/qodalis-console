@@ -10,7 +10,7 @@ const en = {
     loading: 'Loading data sources…',
     error: 'Error: {message}',
     noSources: 'There are no data sources you may use on this server.',
-    noSourcesHint: 'Sources come from source plugins (PostgreSQL, MySQL, SQL Server, MongoDB, Redis, Elasticsearch, SQL): install one, set its connection, then restart the server.',
+    noSourcesHint: 'Sources are opened by source plugins (PostgreSQL, MySQL, SQL Server, MongoDB, Redis, Elasticsearch, SQL): install one, then add a data source from this page.',
     noSourcesFind: 'Find a source plugin',
     sources: 'Sources',
     readOnly: 'Read-only',

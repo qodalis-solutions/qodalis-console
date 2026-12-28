@@ -1142,7 +1142,8 @@ describe('data explorer loading and failures', () => {
     await renderPage();
     const status = await screen.findByRole('status');
     expect(status.textContent).toContain('There are no data sources you may use on this server.');
-    expect(status.textContent).toContain('install one, set its connection, then restart the server');
+    expect(status.textContent).toContain('install one, then add a data source from this page');
+    expect(status.textContent).not.toMatch(/restart/i);
     expect(within(status).getByRole('link', { name: 'Find a source plugin' }).getAttribute('href')).toContain('tab=marketplace&kind=server&q=data-explorer');
     expect(screen.queryByTestId('missing-server-plugin')).toBeNull();
   });

@@ -10,7 +10,7 @@ const de = {
     loading: 'Datenquellen werden geladen…',
     error: 'Fehler: {message}',
     noSources: 'Auf diesem Server gibt es keine Datenquellen, die Sie verwenden dürfen.',
-    noSourcesHint: 'Quellen kommen aus Quell-Plugins (PostgreSQL, MySQL, SQL Server, MongoDB, Redis, Elasticsearch, SQL): Installieren Sie eines, legen Sie seine Verbindung fest und starten Sie den Server neu.',
+    noSourcesHint: 'Quellen werden von Quell-Plugins geöffnet (PostgreSQL, MySQL, SQL Server, MongoDB, Redis, Elasticsearch, SQL): Installieren Sie eines und fügen Sie dann auf dieser Seite eine Datenquelle hinzu.',
     noSourcesFind: 'Quell-Plugin suchen',
     sources: 'Quellen',
     readOnly: 'Schreibgeschützt',

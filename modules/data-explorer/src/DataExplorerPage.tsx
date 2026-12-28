@@ -4,7 +4,7 @@ import {
   tabId, useAsync, useConfirm, useConsole, useQueryParams, useShortcuts, type CodeEditorHandle, type SqlDialectName,
 } from '@qodalis/console-kit';
 import {
-  getDataExplorerSchema, getDataExplorerSources, listObjects,
+  getDataExplorerSchema, getDataExplorerSources, getSourceTypes, listObjects,
   type DataExplorerObject, type DataExplorerSchema, type DataExplorerSource, type SavedQuery,
 } from './api';
 import AccessTab from './access/AccessTab';
@@ -27,6 +27,8 @@ import { useResultsUi } from './results/useResultsUi';
 import { useRun } from './run/useRun';
 import { shortcutBindings, sheetEntries } from './shortcuts';
 import SourcePicker from './SourcePicker';
+import { SourceDialog } from './SourceDialog';
+import { SourcesPanel } from './SourcesPanel';
 import { clearAllHistory, onHistoryStorageFull, type HistoryEntry } from './state/history';
 import { loadLayout, saveLayout, type Layout } from './state/layout';
 import {
@@ -143,7 +145,15 @@ function useCompletionSchema(source: DataExplorerSource | undefined, refreshToke
 }
 
 /** Queries the server's data sources in tabs: pick a source, write or pick a query, run it and read the rows. */
-function Explorer({ sources, refreshToken }: { sources: DataExplorerSource[]; refreshToken: number }) {
+function Explorer({ sources, refreshToken, manage, select, onSelected }: {
+  sources: DataExplorerSource[];
+  refreshToken: number;
+  /** The picker's entries to add and manage sources (the caller holds `data:admin`); `onAdd` only when a source plugin is installed. */
+  manage?: { onAdd?: () => void; onManage: () => void };
+  /** A source just saved: the active tab takes it once the list has it. */
+  select: string | null;
+  onSelected: () => void;
+}) {
   const { t } = useI18n();
   const { fetch, apiBase, user, notify } = useConsole();
   const [params, setParams] = useQueryParams();
@@ -261,6 +271,12 @@ function Explorer({ sources, refreshToken }: { sources: DataExplorerSource[]; re
   }, [refreshToken]);
 
   const tab: Tab | undefined = state.tabs.find(x => x.id === state.active) ?? state.tabs[0];
+  useEffect(() => {
+    if (!select || !tab || !sources.some(s => s.name === select)) return;
+    dispatch({ type: 'setSource', id: tab.id, source: select });
+    onSelected();
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [select, sources]);
   const source = tab ? sources.find(s => s.name === tab.source) : undefined;
   const dialect: SqlDialectName = source && source.language.toLowerCase() === 'sql' ? detectSqlDialect(source) : 'standard';
   const completionSchema = useCompletionSchema(source, refreshToken);
@@ -460,7 +476,7 @@ function Explorer({ sources, refreshToken }: { sources: DataExplorerSource[]; re
   const leftPane = (
     <ErrorBoundary label={t('dataExplorer.sources')} resetKeys={[tab?.source]}>
       <div className="p-3 space-y-4">
-        <SourcePicker sources={sources} value={tab?.source ?? ''} onChange={name => tab && dispatch({ type: 'setSource', id: tab.id, source: name })} onOpenAccess={target => openAccess(target.name)} refreshToken={refreshToken} />
+        <SourcePicker sources={sources} value={tab?.source ?? ''} onChange={name => tab && dispatch({ type: 'setSource', id: tab.id, source: name })} onOpenAccess={target => openAccess(target.name)} refreshToken={refreshToken} onAdd={manage?.onAdd} onManage={manage?.onManage} />
         {source && (
           <div className="bg-control border border-border rounded-lg p-3">
             {caps.objects && handlers ? (
@@ -699,9 +715,16 @@ function Explorer({ sources, refreshToken }: { sources: DataExplorerSource[]; re
 /** The data explorer: loads the server's sources, then shows the workbench (or why there is none). */
 export default function DataExplorerPage() {
   const { t } = useI18n();
-  const { fetch } = useConsole();
-  const { data: sources, loading, error, refetch } = useAsync(() => getDataExplorerSources(fetch), [fetch]);
+  const { fetch, hasPermission } = useConsole();
+  const { data: sources, loading, error, refetch, refresh: reload } = useAsync(() => getDataExplorerSources(fetch), [fetch]);
   const list = Array.isArray(sources) ? sources : [];
+  // Managing sources needs `data:admin`; the source types say which providers are installed (a failed answer: none)
+  const admin = hasPermission('data:admin');
+  const { data: typeList } = useAsync(() => (admin ? getSourceTypes(fetch).catch(() => []) : Promise.resolve([])), [fetch, admin]);
+  const types = Array.isArray(typeList) ? typeList : [];
+  const [adding, setAdding] = useState(false);
+  const [managing, setManaging] = useState(false);
+  const [select, setSelect] = useState<string | null>(null);
   // Refresh reloads the sources and makes the page forget what it learned of them (schemas, object details, listed names)
   const [refreshToken, setRefreshToken] = useState(0);
   const refresh = () => {
@@ -721,11 +744,31 @@ export default function DataExplorerPage() {
         {sources && list.length === 0 && (
           <div role="status" className="max-w-lg p-4 rounded-lg bg-surface border border-border text-sm text-muted space-y-2">
             <p>{t('dataExplorer.noSources')}</p>
-            <p className="text-xs">{t('dataExplorer.noSourcesHint')}</p>
-            <a href={serverPluginMarketplaceHref('data-explorer')} className="inline-flex text-xs text-primary hover:underline">{t('dataExplorer.noSourcesFind')}</a>
+            {admin && types.length > 0 ? (
+              <>
+                <p className="text-xs">{t('sources.emptyInstalled')}</p>
+                <button type="button" onClick={() => setAdding(true)} className={BUTTON}>{t('sources.emptyAdd')}</button>
+              </>
+            ) : (
+              <>
+                <p className="text-xs">{t('dataExplorer.noSourcesHint')}</p>
+                <a href={serverPluginMarketplaceHref('data-explorer')} className="inline-flex text-xs text-primary hover:underline">{t('dataExplorer.noSourcesFind')}</a>
+              </>
+            )}
+            {admin && <button type="button" onClick={() => setManaging(true)} className={`${BUTTON} ml-2`}>{t('sources.pickerManage').replace(/…$/, '')}</button>}
           </div>
         )}
-        {list.length > 0 && <Explorer sources={list} refreshToken={refreshToken} />}
+        {list.length > 0 && (
+          <Explorer
+            sources={list}
+            refreshToken={refreshToken}
+            manage={admin ? { onAdd: types.length > 0 ? () => setAdding(true) : undefined, onManage: () => setManaging(true) } : undefined}
+            select={select}
+            onSelected={() => setSelect(null)}
+          />
+        )}
+        {adding && <SourceDialog types={types} onSaved={async name => { await reload(); setSelect(name); }} onClose={() => setAdding(false)} />}
+        {managing && <SourcesPanel types={types} onChanged={() => reload()} onClose={() => setManaging(false)} />}
       </div>
     </div>
   );

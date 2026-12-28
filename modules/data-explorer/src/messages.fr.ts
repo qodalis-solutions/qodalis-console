@@ -10,7 +10,7 @@ const fr = {
     loading: 'Chargement des sources de données…',
     error: 'Erreur : {message}',
     noSources: 'Aucune source de données ne vous est accessible sur ce serveur.',
-    noSourcesHint: 'Les sources viennent des plugins de source (PostgreSQL, MySQL, SQL Server, MongoDB, Redis, Elasticsearch, SQL) : installez-en un, réglez sa connexion, puis redémarrez le serveur.',
+    noSourcesHint: 'Les sources sont ouvertes par des plugins de source (PostgreSQL, MySQL, SQL Server, MongoDB, Redis, Elasticsearch, SQL) : installez-en un, puis ajoutez une source de données depuis cette page.',
     noSourcesFind: 'Trouver un plugin de source',
     sources: 'Sources',
     readOnly: 'Lecture seule',

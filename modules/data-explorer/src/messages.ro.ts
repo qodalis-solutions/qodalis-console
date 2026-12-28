@@ -11,7 +11,7 @@ const ro = {
     loading: 'Se încarcă sursele de date…',
     error: 'Eroare: {message}',
     noSources: 'Nu există surse de date pe care le poți folosi pe acest server.',
-    noSourcesHint: 'Sursele vin din pluginuri de sursă (PostgreSQL, MySQL, SQL Server, MongoDB, Redis, Elasticsearch, SQL): instalează unul, setează-i conexiunea, apoi repornește serverul.',
+    noSourcesHint: 'Sursele sunt deschise de pluginuri de sursă (PostgreSQL, MySQL, SQL Server, MongoDB, Redis, Elasticsearch, SQL): instalează unul, apoi adaugă o sursă de date din această pagină.',
     noSourcesFind: 'Găsește un plugin de sursă',
     sources: 'Surse',
     readOnly: 'Doar citire',

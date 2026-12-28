@@ -9,7 +9,7 @@ const zh = {
     loading: '正在加载数据源…',
     error: '错误：{message}',
     noSources: '此服务器上没有你可以使用的数据源。',
-    noSourcesHint: '数据源来自源插件（PostgreSQL、MySQL、SQL Server、MongoDB、Redis、Elasticsearch、SQL）：安装一个，设置其连接，然后重启服务器。',
+    noSourcesHint: '数据源由源插件（PostgreSQL、MySQL、SQL Server、MongoDB、Redis、Elasticsearch、SQL）打开：安装一个，然后在此页面添加数据源。',
     noSourcesFind: '查找源插件',
     sources: '数据源',
     readOnly: '只读',
