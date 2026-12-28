@@ -7,6 +7,8 @@ import { TimeZoneSelect } from '../../components/TimeZoneSelect';
 import { useApi } from '../../extension/defineExtension';
 import { useOptionalKitApi } from '../../connections/useKitApi';
 import { ChoiceSelect, listChoices, type Choice } from '../ChoiceSelect';
+import { Switch } from '../Switch';
+import { Checkbox } from '../Checkbox';
 import { BUTTON_CLASS, INPUT_CLASS } from '../styles';
 import { useKitLocale, useKitText } from '../../i18n/text';
 import { schemaChoiceOptions, schemaChoicesFor, type SchemaChoice, type SchemaFlowContext } from './choices';
@@ -192,15 +194,14 @@ function NumberControl(p: ControlProps) {
 
 function BooleanControl(p: ControlProps) {
   return (
-    <input
+    <Switch
       id={p.id}
       name={p.name}
-      type="checkbox"
       checked={p.value === true || (p.value === undefined && p.prop.default === true)}
       disabled={p.disabled}
-      className="h-4 w-4 accent-primary"
-      {...aria(p)}
-      onChange={e => p.onChange(e.target.checked)}
+      aria-invalid={p.invalid}
+      aria-describedby={p.describedBy}
+      onChange={p.onChange}
     />
   );
 }
@@ -483,10 +484,7 @@ function EnumListControl(p: ControlProps) {
   return (
     <div id={p.id} role="group" aria-label={p.prop.title ?? p.name} aria-describedby={p.describedBy} className="flex flex-wrap gap-x-4 gap-y-1">
       {options.map(option => (
-        <label key={option} className="flex items-center gap-1.5">
-          <input type="checkbox" className="h-4 w-4 accent-primary" checked={items.includes(option)} disabled={p.disabled} aria-invalid={p.invalid} onChange={e => toggle(option, e.target.checked)} />
-          <span>{option}</span>
-        </label>
+        <Checkbox key={option} className="items-center" checked={items.includes(option)} disabled={p.disabled} aria-invalid={p.invalid} onChange={on => toggle(option, on)} label={option} />
       ))}
     </div>
   );

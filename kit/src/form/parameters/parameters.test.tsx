@@ -111,6 +111,16 @@ describe('ParameterListEditor', () => {
     fireEvent.click(await screen.findByRole('option', { name: 'low' }));
     fireEvent.click(within(item(1)).getByRole('checkbox', { name: 'Required' }));
     expect(cleanParameters([list[0]])).toEqual([{ name: 'level', type: 'select', required: true, options: ['low'], default: 'low' }]);
+    // a boolean default is a checkbox (a cell of a list of rows): ticked is true, cleared is no default
+    fireEvent.click(within(item(2)).getByRole('combobox', { name: 'Type' }));
+    fireEvent.click(await screen.findByRole('option', { name: 'Yes or no' }));
+    expect(within(item(2)).queryByRole('switch')).toBeNull();
+    const standard = within(item(2)).getByRole('checkbox', { name: 'Default' }) as HTMLInputElement;
+    expect(standard.checked).toBe(false);
+    fireEvent.click(standard);
+    expect(list[1].default).toBe(true);
+    fireEvent.click(within(item(2)).getByRole('checkbox', { name: 'Default' }));
+    expect(list[1].default).toBeUndefined();
     // a number default is a number
     fireEvent.click(within(item(2)).getByRole('combobox', { name: 'Type' }));
     fireEvent.click(await screen.findByRole('option', { name: 'Number' }));

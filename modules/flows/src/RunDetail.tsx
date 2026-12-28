@@ -1,7 +1,5 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import {
-  Badge, ErrorState, ExtensionLink, Modal, MonoPanel, SkeletonText, useApi, useAsync, useConfirm, useConsole, useLiveReload,
-} from '@qodalis/console-kit';
+import { Badge, ErrorState, ExtensionLink, Modal, MonoPanel, SkeletonText, useApi, useAsync, useConfirm, useConsole, useLiveReload, Checkbox } from '@qodalis/console-kit';
 import { cancelRun, errorCode, errorMessage, getRun, listRunSteps, listTasks, retryRun, runFlow } from './api';
 import FlowGraph from './builder/FlowGraph';
 import { NONE } from './flowParts';
@@ -162,8 +160,8 @@ function RunAgainDialog({ run, can, onClose, onStarted }: { run: FlowRunDetail; 
         <p className="text-muted">{t('flows.runAgain.message', { name: run.flowName, id: run.id })}</p>
         {can.edit && (
           <>
-            <label className="flex items-center gap-2"><input type="checkbox" checked={draft} onChange={e => setDraft(e.target.checked)} />{t('flows.runAgain.draft')}</label>
-            <label className="flex items-center gap-2"><input type="checkbox" checked={debug} onChange={e => setDebug(e.target.checked)} />{t('flows.runAgain.debug')}</label>
+            <Checkbox checked={draft} onChange={setDraft} label={t('flows.runAgain.draft')} />
+            <Checkbox checked={debug} onChange={setDebug} label={t('flows.runAgain.debug')} />
           </>
         )}
         {error && <p role="alert" className="text-xs text-error">{error}</p>}

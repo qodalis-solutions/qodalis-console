@@ -1,5 +1,5 @@
 import { useEffect, useState, type ReactNode } from 'react';
-import { ButtonGroup, type ButtonGroupItem, type DropdownMenuItem } from '@qodalis/console-kit';
+import { ButtonGroup, Checkbox, type ButtonGroupItem, type DropdownMenuItem } from '@qodalis/console-kit';
 
 export const BUTTON = 'px-3 py-1.5 text-xs bg-control enabled:hover:bg-control-hover text-text disabled:text-subtle rounded-lg transition-colors disabled:opacity-60 disabled:cursor-not-allowed focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary';
 export const PRIMARY_BUTTON = 'px-3 py-1.5 text-xs font-medium bg-primary enabled:hover:bg-primary-hover text-on-primary disabled:bg-control disabled:text-subtle rounded-lg transition-colors disabled:opacity-60 disabled:cursor-not-allowed focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary';
@@ -110,14 +110,9 @@ export function SelectCheckbox({ checked, onChange, label, indeterminate = false
   );
 }
 
-/** A switch-like checkbox with its label to the right. */
+/** A checkbox with its label to the right (one of several choices; an on/off setting is a Switch). */
 export function Check({ label, checked, onChange, disabled = false }: { label: string; checked: boolean; onChange: (on: boolean) => void; disabled?: boolean }) {
-  return (
-    <label className="flex items-center gap-2 text-sm text-text min-h-8">
-      <input type="checkbox" checked={checked} disabled={disabled} onChange={e => onChange(e.target.checked)} className="h-4 w-4 accent-primary" />
-      {label}
-    </label>
-  );
+  return <Checkbox className="min-h-8 text-sm" label={label} checked={checked} disabled={disabled} onChange={onChange} />;
 }
 
 /** How long server events are gathered before the lists reload (the kit's default is 1.5 s; deliveries are quick). */

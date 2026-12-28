@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
-import { CodeEditor, DataTable, NoAccessState, PageHeader, useApi, useConsole } from '@qodalis/console-kit';
+import { CodeEditor, DataTable, NoAccessState, PageHeader, useApi, useConsole, Checkbox } from '@qodalis/console-kit';
 import { errorCode, errorMessage, importYaml, listFlows } from './api';
 import { useFlowSchema } from './catalog';
 import { MAX_YAML_BYTES, problemText, useYamlCheck, type CheckProblem } from './builder/useYamlCheck';
@@ -152,10 +152,7 @@ export default function ImportPage({ can, go }: { can: Abilities; go: (to: strin
           </div>
         )}
         {anyExisting && (
-          <label className="flex items-center gap-2 text-xs text-text">
-            <input type="checkbox" checked={overwrite} onChange={e => setOverwrite(e.target.checked)} />
-            {t('flows.import.overwrite')}
-          </label>
+          <Checkbox className="text-xs" checked={overwrite} onChange={setOverwrite} label={t('flows.import.overwrite')} />
         )}
         <div className="flex gap-2">
           <button type="button" className={PRIMARY_BUTTON} disabled={importOff} onClick={() => void submit()}>{t('flows.import.submit')}</button>

@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
-import { CreatableMultiSelect, FormField, INPUT_CLASS, SelectField, integer, pattern, required, useForm } from '@qodalis/console-kit';
+import { CreatableMultiSelect, FormField, INPUT_CLASS, SelectField, integer, pattern, required, useForm, Switch } from '@qodalis/console-kit';
 import type { FormRules, FormState } from '@qodalis/console-kit';
 import { SourceAdminError, MASKING_MODES, type DataExplorerMasking, type ManagedSource, type SourceSettings, type SourceType } from './api';
 import { useI18n } from './i18n';
@@ -206,11 +206,7 @@ export function SourceFields({ form, fit, editing, nameEdited, connectionSlot, o
         <SelectField form={form} name="type" label={t('sources.sourceType')} required options={fit.map(type => ({ value: type.type, label: type.title }))} onValueChange={onTypeChange} />
       )}
       <div className="space-y-1">
-        <label className={CHECK}>
-          <input type="checkbox" className="accent-primary" checked={form.values.readOnly} onChange={event => form.setValue('readOnly', event.target.checked)} />
-          {t('sources.readOnly')}
-        </label>
-        <p className="text-xs text-subtle">{t('sources.readOnlyHint')}</p>
+        <Switch className={CHECK} checked={form.values.readOnly} onChange={on => form.setValue('readOnly', on)} label={t('sources.readOnly')} description={t('sources.readOnlyHint')} />
       </div>
       <details open={open} onToggle={event => setOpened(event.currentTarget.open)} className="rounded-lg border border-border px-3 py-2">
         <summary className="cursor-pointer text-xs font-medium text-heading">{t('sources.limits')}</summary>

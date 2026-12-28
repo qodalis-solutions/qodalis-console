@@ -159,7 +159,8 @@ describe('Users page', () => {
     fireEvent.change(within(dialog).getByLabelText('Email'), { target: { value: 'carol@example.com' } });
     await chooseOptions('Groups', ['ops']);
     fireEvent.change(within(dialog).getByLabelText('Password (optional)'), { target: { value: 'first-pass-1' } });
-    expect((within(dialog).getByLabelText('Must change it at the next sign-in') as HTMLInputElement).checked).toBe(true);
+    expect((within(dialog).getByRole('checkbox', { name: 'Must change it at the next sign-in' }) as HTMLInputElement).checked).toBe(true);
+    expect(within(dialog).getByRole('switch', { name: 'Disabled (cannot sign in)' }).getAttribute('aria-checked')).toBe('false');
     fireEvent.click(within(dialog).getByRole('button', { name: 'Create' }));
 
     await waitFor(() => expect(calls).toContain('PUT /api/v1/qcli/users/9/password {"password":"first-pass-1","temporary":true}'));

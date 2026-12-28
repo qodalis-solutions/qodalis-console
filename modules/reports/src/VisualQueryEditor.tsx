@@ -1,9 +1,9 @@
 import { useMemo } from 'react';
-import { Select } from '@qodalis/console-kit';
+import { Select, Checkbox } from '@qodalis/console-kit';
 import { BUCKETS, OPERATORS, type ReportParameter, type ReportQueryColumn, type ReportQueryCondition, type ReportQueryModel, type SchemaTable } from './api';
 import { useI18n, type MessageKey } from './i18n';
 import { literalText, moveItem, nextAlias, outputNames, parameterRefs, parseList, parseLiteral, splitTable, tableKey } from './reportsView';
-import { BUTTON, Check, INPUT } from './ui';
+import { BUTTON, INPUT } from './ui';
 
 const AGGREGATES = ['count', 'countDistinct', 'sum', 'avg', 'min', 'max'] as const;
 const NO_VALUE = new Set(['isNull', 'isNotNull']);
@@ -131,7 +131,7 @@ export default function VisualQueryEditor({ model, onChange, tables, parameters 
                 <input aria-label={t('reports.visual.value')} placeholder={list ? t('reports.visual.listHint') : t('reports.visual.value')} value={list ? (Array.isArray(c.value) ? c.value.join(', ') : literalText(c.value)) : literalText(c.value)} onChange={e => setWhere(i, { value: list ? parseList(e.target.value) : parseLiteral(e.target.value) })} className={`${INPUT} w-40`} />
               ))}
               {!NO_VALUE.has(c.op) && !range && paramRefs.length > 0 && (
-                <Check label={t('reports.visual.useParameter')} checked={paramGiven(c.value)} onChange={on => setWhere(i, { value: on ? { param: paramRefs[0].ref } : undefined })} disabled={between} />
+                <Checkbox label={t('reports.visual.useParameter')} checked={paramGiven(c.value)} onChange={on => setWhere(i, { value: on ? { param: paramRefs[0].ref } : undefined })} disabled={between} />
               )}
               <button type="button" className={BUTTON} aria-label={t('reports.visual.removeFilter', { n: i + 1 })} onClick={() => patch({ where: where.filter((_, k) => k !== i) })}>✕</button>
             </div>
@@ -145,7 +145,7 @@ export default function VisualQueryEditor({ model, onChange, tables, parameters 
         {orderBy.map((o, i) => (
           <div key={i} className="flex flex-wrap items-center gap-2" role="group" aria-label={t('reports.visual.orderN', { n: i + 1 })}>
             <Pick label={t('reports.visual.column')} value={o.column} searchable options={orderOptions} onChange={v => patch({ orderBy: orderBy.map((x, k) => (k === i ? { ...x, column: v } : x)) })} />
-            <Check label={t('reports.visual.desc')} checked={!!o.desc} onChange={desc => patch({ orderBy: orderBy.map((x, k) => (k === i ? { ...x, desc } : x)) })} />
+            <Checkbox label={t('reports.visual.desc')} checked={!!o.desc} onChange={desc => patch({ orderBy: orderBy.map((x, k) => (k === i ? { ...x, desc } : x)) })} />
             <button type="button" className={BUTTON} disabled={i === 0} aria-label={t('reports.builder.moveUp')} onClick={() => patch({ orderBy: moveItem(orderBy, i, i - 1) })}>↑</button>
             <button type="button" className={BUTTON} aria-label={t('reports.visual.removeOrder', { n: i + 1 })} onClick={() => patch({ orderBy: orderBy.filter((_, k) => k !== i) })}>✕</button>
           </div>

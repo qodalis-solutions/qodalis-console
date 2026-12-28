@@ -110,16 +110,6 @@ export function SelectCheckbox({ checked, onChange, label, indeterminate = false
   );
 }
 
-/** A switch-like checkbox with its label to the right. */
-export function Check({ label, checked, onChange, disabled = false }: { label: string; checked: boolean; onChange: (on: boolean) => void; disabled?: boolean }) {
-  return (
-    <label className="flex items-center gap-2 text-sm text-text min-h-8">
-      <input type="checkbox" checked={checked} disabled={disabled} onChange={e => onChange(e.target.checked)} className="h-4 w-4 accent-primary" />
-      {label}
-    </label>
-  );
-}
-
 const HEX = /^#[0-9a-fA-F]{6}$/;
 
 /** A source's short name as a pill in its colour (a neutral pill when the colour is missing or not `#rrggbb`). */

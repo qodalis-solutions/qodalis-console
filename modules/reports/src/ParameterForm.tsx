@@ -1,5 +1,5 @@
 import { useId } from 'react';
-import { MultiSelect, Select } from '@qodalis/console-kit';
+import { MultiSelect, Select, Switch } from '@qodalis/console-kit';
 import { DATE_RANGE_PRESETS, type ReportParameter } from './api';
 import { useI18n, type MessageKey } from './i18n';
 import { staticOptions, type ParamProblem, type ParamValue, type ParamValues, type RangeValue } from './reportsView';
@@ -38,10 +38,7 @@ export default function ParameterForm({ parameters, values, onChange, problems =
           case 'boolean':
             return (
               <div key={p.key} className="text-xs flex items-end min-h-[3.25rem]">
-                <label className="flex items-center gap-2 text-sm text-text min-h-8">
-                  <input id={id} type="checkbox" checked={value === true} disabled={disabled} onChange={e => set(p.key, e.target.checked)} className="h-4 w-4 accent-primary" />
-                  {p.label}
-                </label>
+                <Switch id={id} className="text-sm min-h-8" checked={value === true} disabled={disabled} onChange={on => set(p.key, on)} label={p.label} />
               </div>
             );
           case 'enum': {

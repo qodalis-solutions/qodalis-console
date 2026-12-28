@@ -1,6 +1,6 @@
 // The parameters panel: one compact line per parameter the query text uses (name, type, a value control fitting the type).
 import { useEffect, useId, useRef, type KeyboardEvent, type ReactNode } from 'react';
-import { Badge, ButtonGroup, Select, Tooltip } from '@qodalis/console-kit';
+import { Badge, ButtonGroup, Select, Tooltip, Switch, Checkbox } from '@qodalis/console-kit';
 import { useI18n } from '../i18n';
 import {
   ITEM_TYPES, PANEL_VIEWS, PARAMETER_TYPES, inferParameterType, isMissing, listItems, parameterProblems, parameterSummaryValue, rowOf,
@@ -42,20 +42,14 @@ function ParameterValue({ row, label, missing, invalid, describedBy, onChange, o
     case 'boolean': {
       const on = row.value === 'true';
       return (
-        <button
-          type="button"
-          role="switch"
-          aria-checked={on}
+        <Switch
+          className="text-xs font-mono"
           aria-label={label}
-          onClick={() => onChange({ value: on ? 'false' : 'true' })}
+          checked={on}
+          onChange={next => onChange({ value: next ? 'true' : 'false' })}
           onKeyDown={onKeyDown}
-          className={`inline-flex items-center gap-2 rounded-full text-xs font-mono text-text ${RING}`}
-        >
-          <span aria-hidden className={`relative h-5 w-9 rounded-full border transition-colors ${on ? 'bg-primary border-primary' : 'bg-control border-field-border'}`}>
-            <span className={`absolute top-0.5 h-3.5 w-3.5 rounded-full bg-on-primary shadow transition-all ${on ? 'left-[1.1rem]' : 'left-0.5 bg-muted'}`} />
-          </span>
-          {on ? 'true' : 'false'}
-        </button>
+          label={on ? 'true' : 'false'}
+        />
       );
     }
     case 'null':
@@ -291,10 +285,7 @@ export function ParametersPanel({ parameters, rows, serverProblems, onPatch, ope
                 </div>
                 {missing && <span id={missingId} className="sr-only">{t('dataExplorer.parameterNeedsValue')}</span>}
                 {row.type === 'text' && row.value === '' && (
-                  <label className="mt-1 ml-1 inline-flex items-center gap-1.5 text-[11px] text-muted cursor-pointer">
-                    <input type="checkbox" checked={row.empty === true} onChange={e => onPatch(row.name, { empty: e.target.checked })} className={`accent-[var(--qcli-primary)] ${RING}`} />
-                    {t('dataExplorer.parameterEmptyText')}
-                  </label>
+                  <Checkbox className="mt-1 ml-1 text-[11px] text-muted" checked={row.empty === true} onChange={empty => onPatch(row.name, { empty })} label={t('dataExplorer.parameterEmptyText')} />
                 )}
                 {(problem || serverProblem) && (
                   <p id={errorId} role="alert" className="mt-0.5 text-xs text-error break-words">

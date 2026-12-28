@@ -1,7 +1,5 @@
 import { useMemo, useState } from 'react';
-import {
-  Badge, SearchBox, DataTable, EmptyState, ErrorState, Pagination, SkeletonTable, formatBytes, useAsync, useClampPage, useQueryPaging, useStoredState,
-} from '@qodalis/console-kit';
+import { Badge, SearchBox, DataTable, EmptyState, ErrorState, Pagination, SkeletonTable, formatBytes, useAsync, useClampPage, useQueryPaging, useStoredState, Switch } from '@qodalis/console-kit';
 import { getContainers, getStats, type Container, type Stats } from './api';
 import BulkBar from './BulkBar';
 import { useContainerActions } from './ContainerActions';
@@ -69,10 +67,7 @@ function ContainerList({ go }: { go: Go }) {
       <Toolbar>
         {can.admin && <button type="button" className={PRIMARY_BUTTON} onClick={() => go({ form: 'new' })}>{t('docker.form.new')}</button>}
         <SearchBox value={search.q} onApply={search.setQ} label={t('docker.search')} className="sm:!w-auto sm:max-w-xs" />
-        <label className="inline-flex items-center gap-2 text-xs text-muted min-h-8">
-          <input type="checkbox" role="switch" checked={showStopped} onChange={e => { setShowStopped(e.target.checked); paging.setPage(0); }} />
-          {t('docker.showStopped')}
-        </label>
+        <Switch className="text-xs text-muted min-h-8" checked={showStopped} onChange={on => { setShowStopped(on); paging.setPage(0); }} label={t('docker.showStopped')} />
         <span className="text-xs text-subtle ml-auto">{t('docker.containerCount', { count: list.data?.total ?? 0 })}</span>
       </Toolbar>
       {list.error && <ErrorState compact title={t('docker.refreshFailed')} error={list.error} />}

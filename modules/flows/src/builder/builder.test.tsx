@@ -490,7 +490,7 @@ describe('the parameters of a job a step starts', () => {
     select('run');
     const month = (await within(panel()).findByLabelText(/^Month/)) as HTMLInputElement;
     fireEvent.change(month, { target: { value: '{{ trigger.input.month }}' } });
-    fireEvent.click(within(panel()).getByRole('checkbox', { name: 'Full' }));
+    fireEvent.click(within(panel()).getByRole('switch', { name: 'Full' }));
     expect(canvas().definition.nodes[1].config).toEqual({ job: 'def:report', params: { month: '{{ trigger.input.month }}', full: true } });
     // the Variables menu is there
     expect(within(panel()).getAllByRole('button', { name: /Variables/ }).length).toBeGreaterThan(0);

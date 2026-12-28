@@ -1,8 +1,6 @@
 import { useCallback, useMemo, useState, type ReactNode } from 'react';
-import {
-  Badge, SearchBox, DataTable, EmptyState, ErrorState, Pagination, SkeletonPage, SkeletonTable, useAsync, useClampPage, useConfirm, useConsole, useQueryPaging,
-  type ButtonGroupItem, type DropdownMenuItem,
-} from '@qodalis/console-kit';
+import { Badge, SearchBox, DataTable, EmptyState, ErrorState, Pagination, SkeletonPage, SkeletonTable, useAsync, useClampPage, useConfirm, useConsole, useQueryPaging,
+  type ButtonGroupItem, type DropdownMenuItem, Checkbox } from '@qodalis/console-kit';
 import {
   deleteStackCompose, getAllStacks, getCompose, getStack, getStacks, pullStack, stackAction, stackDown, stackUp,
   type ComposeInfo, type Operation, type Stack, type StackAction,
@@ -22,14 +20,10 @@ export default function StacksTab({ stack, go }: { stack: string | null; go: Go 
   return stack ? <StackDetail name={stack} go={go} /> : <StackList go={go} />;
 }
 
-/** Switch inside a confirm dialog; `onChange` keeps the value for when the dialog confirms (the dialog's text is static). */
-function FlagSwitch({ onChange, label }: { onChange: (value: boolean) => void; label: string }) {
-  return (
-    <label className="mt-3 inline-flex items-center gap-2 text-sm text-text">
-      <input type="checkbox" role="switch" defaultChecked={false} onChange={e => onChange(e.target.checked)} />
-      {label}
-    </label>
-  );
+/** Checkbox inside a confirm dialog; `onChange` keeps the value for when the dialog confirms (the dialog's text is static). */
+function FlagCheck({ onChange, label }: { onChange: (value: boolean) => void; label: string }) {
+  const [on, setOn] = useState(false);
+  return <Checkbox className="mt-3 text-sm" checked={on} onChange={next => { setOn(next); onChange(next); }} label={label} />;
 }
 
 /** The compose CLI is missing or no roots are set: the server's text, and where to fix it. */
@@ -87,7 +81,7 @@ function useStackActions(onDone: () => void, track: (op: Operation) => void, onR
       void confirm({
         title: t('docker.stackDownTitle', { name: s.name }),
         message: withFile
-          ? <><p>{t('docker.stackDownFileMessage')}</p><FlagSwitch onChange={v => { choice.volumes = v; }} label={t('docker.removeVolumes')} /></>
+          ? <><p>{t('docker.stackDownFileMessage')}</p><FlagCheck onChange={v => { choice.volumes = v; }} label={t('docker.removeVolumes')} /></>
           : t('docker.stackDownMessage'),
         confirmLabel: t('docker.stackDown'),
         tone: 'danger',
@@ -108,7 +102,7 @@ function useStackActions(onDone: () => void, track: (op: Operation) => void, onR
       const choice = { pull: false };
       void confirm({
         title: t('docker.deployTitle', { name: s.name }),
-        message: <><p>{t('docker.deployMessage')}</p><FlagSwitch onChange={v => { choice.pull = v; }} label={t('docker.pullImages')} /></>,
+        message: <><p>{t('docker.deployMessage')}</p><FlagCheck onChange={v => { choice.pull = v; }} label={t('docker.pullImages')} /></>,
         confirmLabel: t('docker.stackDeploy'),
         onConfirm: async () => {
           if (await run(`${s.name}:deploy`, async () => track((await stackUp(api, s.name, { pull: choice.pull }, host)).operation), t('docker.deployStarted', { name: s.name }))) onDone();

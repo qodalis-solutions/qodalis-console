@@ -1,4 +1,4 @@
-import { FormDialog, FormField, MultiSelectField, email as emailRule, required, useApi, useForm } from '@qodalis/console-kit';
+import { FormDialog, FormField, MultiSelectField, email as emailRule, required, useApi, useForm, Switch, Checkbox } from '@qodalis/console-kit';
 import { createUser, setPassword, updateUser, type Group, type User } from './api';
 import { useI18n } from './i18n';
 import { nameRules } from './nameRule';
@@ -79,20 +79,14 @@ export default function UserModal({ target, groups, passwords, onClose, onSaved 
           options={groups.map(g => ({ value: g.name, label: g.name, description: g.description || undefined }))}
         />
       )}
-      <label className="inline-flex items-center gap-2 text-sm text-text">
-        <input type="checkbox" checked={values.disabled} onChange={e => form.setValue('disabled', e.target.checked)} className="accent-primary" />
-        {t('users.disabledLabel')}
-      </label>
+      <Switch className="text-sm" checked={values.disabled} onChange={on => form.setValue('disabled', on)} label={t('users.disabledLabel')} />
       {creating && passwords && (
         <div className="space-y-2">
           <FormField form={form} name="password" label={t('users.firstPassword')} hint={t('users.firstPasswordHint')}>
             {p => <input {...p} type="password" autoComplete="new-password" className={INPUT} />}
           </FormField>
           {values.password && (
-            <label className="inline-flex items-center gap-2 text-sm text-text">
-              <input type="checkbox" checked={values.temporary} onChange={e => form.setValue('temporary', e.target.checked)} className="accent-primary" />
-              {t('users.temporary')}
-            </label>
+            <Checkbox className="text-sm" checked={values.temporary} onChange={on => form.setValue('temporary', on)} label={t('users.temporary')} />
           )}
         </div>
       )}

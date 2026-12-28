@@ -113,7 +113,7 @@ export default function ItemsEditor({ id, items, value, onChange, disabled }: It
                       {field.label || field.key}
                       {field.validation?.required && <span aria-hidden> *</span>}
                     </label>
-                    <ConfigInput id={cellId} entry={cellEntry(field, cell)} edit={undefined} onEdit={edit => setCell(index, field, edit)} disabled={disabled} error={message} />
+                    <ConfigInput id={cellId} entry={cellEntry(field, cell)} edit={undefined} onEdit={edit => setCell(index, field, edit)} disabled={disabled} error={message} dense />
                     {message && <div role="alert" className="text-xs text-error">{message}</div>}
                   </div>
                 );

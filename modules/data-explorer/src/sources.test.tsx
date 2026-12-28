@@ -185,7 +185,7 @@ describe('the add flow (the shared connection dialog)', () => {
     expect(stepNow()).toBe('Data source');
     await waitFor(() => expect(nameField().value).toBe('cache-db'));
     expect(document.activeElement).toBe(nameField());
-    expect((within(dlg()).getByRole('checkbox', { name: 'Read-only' }) as HTMLInputElement).checked).toBe(true);
+    expect(within(dlg()).getByRole('switch', { name: 'Read-only' }).getAttribute('aria-checked')).toBe('true');
     expect(within(dlg()).queryByLabelText(/^Source type/)).toBeNull();
     const details = dlg().querySelector('details') as HTMLDetailsElement;
     expect(details.open).toBe(false);
@@ -245,7 +245,7 @@ describe('the add flow (the shared connection dialog)', () => {
     expect(finish().disabled).toBe(true);
     expect((dlg().querySelector('details') as HTMLDetailsElement).open).toBe(true);
     fireEvent.change(rows, { target: { value: '250' } });
-    fireEvent.click(within(dlg()).getByRole('checkbox', { name: 'Read-only' }));
+    fireEvent.click(within(dlg()).getByRole('switch', { name: 'Read-only' }));
     fireEvent.click(await waitFor(() => { const b = finish(); expect(b.disabled).toBe(false); return b; }));
     await waitFor(() => expect(sourcePost()).toBeTruthy());
     expect(sourcePost()!.body).toMatchObject({ maxRows: 250, readOnly: false });

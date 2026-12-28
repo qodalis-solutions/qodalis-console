@@ -1,9 +1,9 @@
-import { Select } from '@qodalis/console-kit';
+import { Select, Checkbox } from '@qodalis/console-kit';
 import { PARAMETER_TYPES, type ReportOption, type ReportParameter } from './api';
 import { useI18n, type MessageKey } from './i18n';
 import { DATE_RANGE_PRESETS } from './api';
 import { moveItem, PARAMETER_KEY_PATTERN, type DefinitionProblem } from './reportsView';
-import { BUTTON, Check, Field, INPUT } from './ui';
+import { BUTTON, Field, INPUT } from './ui';
 
 const problemFor = (problems: DefinitionProblem[], path: string) => problems.find(p => p.path === path);
 
@@ -51,7 +51,7 @@ export default function ParametersEditor({ parameters, onChange, problems, text 
               </div>
             </div>
             <div className="flex flex-wrap items-end gap-3">
-              <Check label={t('reports.builder.param.required')} checked={!!p.required} onChange={required => set(i, { required })} />
+              <Checkbox label={t('reports.builder.param.required')} checked={!!p.required} onChange={required => set(i, { required })} />
               {(p.type === 'string' || p.type === 'number' || p.type === 'integer') && (
                 <>
                   <Field id={`pmin-${i}`} label={p.type === 'string' ? t('reports.builder.param.minLength') : t('reports.builder.param.min')} error={text(problemFor(problems, `parameters[${i}].min`))}>
@@ -77,7 +77,7 @@ export default function ParametersEditor({ parameters, onChange, problems, text 
                   />
                 </div>
               ) : p.type === 'boolean' ? (
-                <Check label={t('reports.builder.param.defaultOn')} checked={p.default === true} onChange={d => set(i, { default: d })} />
+                <Checkbox label={t('reports.builder.param.defaultOn')} checked={p.default === true} onChange={d => set(i, { default: d })} />
               ) : p.type !== 'multiEnum' ? (
                 <Field id={`pd-${i}`} label={t('reports.builder.param.default')}>
                   <input id={`pd-${i}`} value={p.default === undefined || p.default === null ? '' : String(p.default)} onChange={e => set(i, { default: e.target.value === '' ? undefined : p.type === 'number' || p.type === 'integer' ? Number(e.target.value) : e.target.value })} className={INPUT} />

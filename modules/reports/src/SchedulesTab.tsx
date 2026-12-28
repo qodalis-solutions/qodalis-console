@@ -1,7 +1,5 @@
 import { useState } from 'react';
-import {
-  Badge, ChoiceSelect, DataTable, EmptyState, ErrorState, FormDialog, FormField, MultiSelectField, Pagination, Select, SelectField, SkeletonTable, TimeZoneSelect, errorText, useApi, useAsync, useClampPage, useConfirm, useConsole, useForm, useQueryPaging,
-} from '@qodalis/console-kit';
+import { Badge, ChoiceSelect, DataTable, EmptyState, ErrorState, FormDialog, FormField, MultiSelectField, Pagination, Select, SelectField, SkeletonTable, TimeZoneSelect, errorText, useApi, useAsync, useClampPage, useConfirm, useConsole, useForm, useQueryPaging, Switch } from '@qodalis/console-kit';
 import {
   createSchedule, deleteSchedule, getSchedules, runScheduleNow, updateSchedule, type ReportDefinition, type ReportsCapabilities, type Schedule, type ScheduleDelivery, type ScheduleInput,
 } from './api';
@@ -11,7 +9,7 @@ import ParameterForm from './ParameterForm';
 import {
   CRON_PRESETS, browserTimeZone, cronFromParts, defaultValues, isCron, paramProblems, partsFromCron, toRequestParams, valuesFromRequest, type CronPreset, type ParamValues,
 } from './reportsView';
-import { Check, INPUT, MobileMeta, PRIMARY_BUTTON, RowActions, Toolbar } from './ui';
+import { INPUT, MobileMeta, PRIMARY_BUTTON, RowActions, Toolbar } from './ui';
 
 const NONE = '—';
 const CHANNELS = ['email', 'telegram', 'slack', 'webhook'];
@@ -182,11 +180,11 @@ function ScheduleDialog({ definition, caps, editing, onClose, onSaved }: { defin
               )}
             </FormField>
             <MultiSelectField form={form} name="to" label={labels.to} hint={t('reports.schedule.recipientsHint')} required options={[]} onCreate={x => x} splitOnPaste={/[,;\s]+/} maxChips={4} placeholder="name@example.com, user:42" />
-            {caps.attachments && <Check label={t('reports.schedule.attach')} checked={v.attach} onChange={x => form.setValue('attach', x)} />}
+            {caps.attachments && <Switch label={t('reports.schedule.attach')} checked={v.attach} onChange={x => form.setValue('attach', x)} />}
           </div>
         )}
       </fieldset>
-      <Check label={t('reports.schedule.enabled')} checked={v.enabled} onChange={x => form.setValue('enabled', x)} />
+      <Switch label={t('reports.schedule.enabled')} checked={v.enabled} onChange={x => form.setValue('enabled', x)} />
     </FormDialog>
   );
 }

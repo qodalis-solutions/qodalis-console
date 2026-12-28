@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
-import { EmptyState, ErrorState } from '@qodalis/console-kit';
+import { EmptyState, ErrorState, Checkbox } from '@qodalis/console-kit';
 import Badge from '../../components/Badge';
 import ButtonGroup from '../../components/ButtonGroup';
 import { flattenEvent, useWebSocket, type EventEnvelope } from '../../context/WebSocketContext';
@@ -135,10 +135,7 @@ export default function LiveTab() {
               <fieldset key={source} className="space-y-0.5">
                 <legend className="text-[11px] uppercase tracking-wide text-subtle">{shortSource(source) || '—'}</legend>
                 {items.map(item => (
-                  <label key={item.type} className="flex items-center gap-2 text-xs text-text">
-                    <input type="checkbox" checked={patterns.includes(item.type)} onChange={e => choose(e.target.checked ? [...patterns, item.type] : patterns.filter(x => x !== item.type))} />
-                    <span className="font-mono">{item.type}</span>
-                  </label>
+                  <Checkbox key={item.type} className="text-xs items-center" checked={patterns.includes(item.type)} onChange={on => choose(on ? [...patterns, item.type] : patterns.filter(x => x !== item.type))} label={<span className="font-mono">{item.type}</span>} />
                 ))}
               </fieldset>
             ))}

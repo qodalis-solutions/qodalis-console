@@ -540,6 +540,7 @@ describe('Settings', () => {
   it('loads the settings and saves the edited ones', async () => {
     const content = await renderPage('/?tab=settings');
     expect(((await screen.findByLabelText('Word filter')) as HTMLTextAreaElement).value).toBe('casino');
+    expect(screen.getByRole('switch', { name: 'Allow guests to comment' }).getAttribute('aria-checked')).toBe('false');
     fireEvent.click(screen.getByLabelText('Allow guests to comment'));
     fireEvent.change(screen.getByLabelText('Word filter'), { target: { value: 'casino\nviagra, crypto' } });
     fireEvent.change(screen.getByLabelText('Links allowed in a comment'), { target: { value: '0' } });

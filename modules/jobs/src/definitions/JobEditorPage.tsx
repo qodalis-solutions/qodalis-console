@@ -1,8 +1,6 @@
 import { useCallback, useEffect, useMemo, useReducer, useRef, useState, type ReactNode } from 'react';
-import {
-  ChoiceSelect, ErrorState, NoAccessState, PageHeader, ParameterListEditor, PermissionMultiSelect, SchemaForm, Select, SkeletonPage, PARAMETER_NAME, TimeZoneSelect, useAsync, useConfirm, useConsole, validateAgainstSchema,
-  CreatableMultiSelect, CreatableSelect, type FormError, type JsonSchemaSubset,
-} from '@qodalis/console-kit';
+import { ChoiceSelect, ErrorState, NoAccessState, PageHeader, ParameterListEditor, PermissionMultiSelect, SchemaForm, Select, SkeletonPage, PARAMETER_NAME, TimeZoneSelect, useAsync, useConfirm, useConsole, validateAgainstSchema,
+  CreatableMultiSelect, CreatableSelect, type FormError, type JsonSchemaSubset, Switch } from '@qodalis/console-kit';
 import { getJobFacets } from '../api';
 import { parseTags } from '../jobForm';
 import { useI18n } from '../i18n';
@@ -304,10 +302,7 @@ function Editor({ detail, kinds, schema, flows, onReload }: EditorProps) {
               <Field id={fieldId('description')} label={t('definitions.description')}>
                 <textarea id={fieldId('description')} rows={2} className={INPUT} value={form.description} disabled={readOnly} onChange={e => patch({ description: e.target.value })} />
               </Field>
-              <label className="flex items-center gap-2 text-xs text-text">
-                <input type="checkbox" checked={form.enabled} disabled={readOnly} onChange={e => patch({ enabled: e.target.checked })} />
-                {t('definitions.enabled')}
-              </label>
+              <Switch className="text-xs" checked={form.enabled} disabled={readOnly} onChange={enabled => patch({ enabled })} label={t('definitions.enabled')} />
             </Section>
 
             <Section title={t('definitions.section.when')}>
@@ -455,10 +450,7 @@ function Editor({ detail, kinds, schema, flows, onReload }: EditorProps) {
                   />
                 </div>
               </div>
-              <label className="flex items-center gap-2 text-xs text-text">
-                <input type="checkbox" checked={form.notifyOnFailure} disabled={readOnly} onChange={e => patch({ notifyOnFailure: e.target.checked })} />
-                {t('definitions.notifyOnFailure')}
-              </label>
+              <Switch className="text-xs" checked={form.notifyOnFailure} disabled={readOnly} onChange={notifyOnFailure => patch({ notifyOnFailure })} label={t('definitions.notifyOnFailure')} />
               <div className="grid gap-3 sm:grid-cols-2">
                 <Field id={fieldId('group')} label={t('definitions.group')}>
                   <CreatableSelect id={fieldId('group')} size="md" width="full" existing={groupNames} disabled={readOnly} value={form.group} onChange={group => patch({ group })} />
