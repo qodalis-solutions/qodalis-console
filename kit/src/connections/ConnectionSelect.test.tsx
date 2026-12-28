@@ -88,13 +88,15 @@ describe('ConnectionSelect', () => {
     render(<Harness api={api} allowCreate />);
     await act(async () => {});
     await chooseOption('Database', 'New connection…');
-    fireEvent.click(within(await screen.findByRole('dialog')).getByRole('radio', { name: /SQLite/ }));
-    // The form starts again for the new type
-    const dialog = screen.getByRole('dialog');
+    const first = await screen.findByRole('dialog');
+    // Only SQL types are offered here (kind=sql)
+    expect(within(first).queryByRole('button', { name: /Redis/ })).toBeNull();
+    fireEvent.click(within(first).getByRole('button', { name: /SQLite/ }));
+    // Step 2: the details of the chosen type
+    const dialog = await screen.findByRole('dialog');
+    await within(dialog).findByLabelText(/^File/);
     fireEvent.change(within(dialog).getByLabelText(/^Name/), { target: { value: 'analytics' } });
     fireEvent.change(within(dialog).getByLabelText(/^File/), { target: { value: 'a.db' } });
-    // Only SQL types are offered here (kind=sql)
-    expect(within(dialog).queryByRole('radio', { name: /Redis/ })).toBeNull();
     fireEvent.click(within(dialog).getByRole('button', { name: 'Create' }));
     await waitFor(() => expect(screen.getByTestId('value').textContent).toBe('analytics'));
     expect(calls.find(c => c.method === 'POST')?.body).toMatchObject({ name: 'analytics', type: 'sqlite', settings: { file: 'a.db' } });

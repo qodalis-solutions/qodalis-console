@@ -29,9 +29,11 @@ interface Props<T> {
   emptyMessage?: React.ReactNode;
   /** Without its own card (border, background), for a table inside a panel that already has them. */
   plain?: boolean;
+  /** Marks a row (e.g. the one just created): `data-highlight="true"` and a tinted background. */
+  highlight?: (row: T) => boolean;
 }
 
-function DataTableContent<T>({ columns, data, onRowClick, keyExtractor, defaultSort, page, emptyMessage, plain = false }: Props<T>) {
+function DataTableContent<T>({ columns, data, onRowClick, keyExtractor, defaultSort, page, emptyMessage, plain = false, highlight }: Props<T>) {
   const { t } = useKitText();
   const [sort, setSort] = useState<SortState | null>(defaultSort ?? null);
   const sortColumn = sort ? columns.find(c => c.key === sort.key && c.sortValue) : undefined;
@@ -92,7 +94,8 @@ function DataTableContent<T>({ columns, data, onRowClick, keyExtractor, defaultS
                 onRowClick(row);
               } : undefined}
               tabIndex={onRowClick ? 0 : undefined}
-              className={`border-b border-border last:border-0 ${onRowClick
+              data-highlight={highlight?.(row) ? 'true' : undefined}
+              className={`border-b border-border last:border-0 ${highlight?.(row) ? 'bg-primary/10' : ''} ${onRowClick
                 ? 'cursor-pointer hover:bg-control focus-visible:bg-control focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-primary'
                 : ''}`}
             >

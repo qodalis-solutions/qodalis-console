@@ -15,6 +15,8 @@ export interface ConnectionField {
   type: ConnectionFieldType;
   default?: string | number | boolean | null;
   placeholder?: string;
+  /** Shown under "Advanced" in the dialog (SSL and the like are advanced without this, by their key). */
+  advanced?: boolean;
   validation?: {
     required?: boolean;
     min?: number;
