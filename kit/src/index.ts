@@ -22,8 +22,8 @@ export type {
 export { ConnectionSelect, NO_CONNECTION } from './connections/ConnectionSelect';
 export type { ConnectionSelectProps } from './connections/ConnectionSelect';
 export { ConnectionDialog } from './connections/ConnectionDialog';
-export type { ConnectionDialogProps } from './connections/ConnectionDialog';
-export { useKitApi } from './connections/useKitApi';
+export type { ConnectionDialogProps, ConnectionDialogThen, ConnectionThenControls } from './connections/ConnectionDialog';
+export { useCan, useKitApi } from './connections/useKitApi';
 export { kindName } from './connections/typeCatalog';
 export { parseConnectionString } from './connections/connectionString';
 export type { ParsedConnectionString } from './connections/connectionString';

@@ -10,7 +10,7 @@ import type { FormState } from './useForm';
  * message of a save that failed on something other than a field. `onSubmit` runs when the form is valid; the dialog
  * does not close by itself (call `onClose` when the save worked).
  */
-export function FormDialog<F extends Record<string, unknown>>({ open = true, onClose, title, size = 'md', form, onSubmit, labels, submitLabel, cancelLabel, requireDirty, submitDisabled, children }: {
+export function FormDialog<F extends Record<string, unknown>>({ open = true, onClose, title, size = 'md', form, onSubmit, labels, submitLabel, cancelLabel, requireDirty, submitDisabled, leading, children }: {
   open?: boolean;
   onClose: () => void;
   title: ReactNode;
@@ -23,6 +23,8 @@ export function FormDialog<F extends Record<string, unknown>>({ open = true, onC
   requireDirty?: boolean;
   /** Another reason to keep the button disabled. */
   submitDisabled?: boolean;
+  /** A button before Cancel (a wizard's Back). */
+  leading?: ReactNode;
   children: ReactNode;
 }) {
   const { t } = useKitText();
@@ -34,6 +36,7 @@ export function FormDialog<F extends Record<string, unknown>>({ open = true, onC
       size={size}
       actions={
         <>
+          {leading}
           <button type="button" className={BUTTON_CLASS} onClick={onClose}>{cancelLabel ?? t('confirmCancel')}</button>
           <SubmitButton form={form} labels={labels} requireDirty={requireDirty} disabled={submitDisabled}>{submitLabel}</SubmitButton>
         </>

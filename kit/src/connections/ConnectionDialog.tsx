@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useRef, useState, type ClipboardEvent } from 'react';
+import { useEffect, useId, useMemo, useRef, useState, type ClipboardEvent, type ReactNode } from 'react';
 import Modal from '../components/Modal';
 import { FormDialog } from '../form/FormDialog';
 import { FormField } from '../form/FormField';
@@ -16,11 +16,13 @@ import {
 } from './api';
 import messages from './messages';
 import { parseConnectionString } from './connectionString';
+import { StepList } from './StepList';
 import { TestResultPanel, type TestOutcome } from './TestResultPanel';
 import { TypePicker } from './TypePicker';
 import { TypeIcon, differsFromDefault, isAdvancedField, kindName, suggestName } from './typeCatalog';
-import type { Connection, ConnectionField, ConnectionSettings, ConnectionTestResult, ConnectionType } from './types';
-import { useKitApi } from './useKitApi';
+import type { Connection, ConnectionChoice, ConnectionField, ConnectionSettings, ConnectionTestResult, ConnectionType } from './types';
+import { UseConnection } from './UseConnection';
+import { useCan, useKitApi } from './useKitApi';
 
 const NAME_PATTERN = /^[A-Za-z0-9][A-Za-z0-9_.-]{0,63}$/;
 const RESERVED_NAMES = ['none', 'default'];
@@ -37,6 +39,38 @@ function overrideField(type: ConnectionType): ConnectionField | undefined {
   return field && !field.validation?.required && type.fields.length > 1 ? field : undefined;
 }
 
+/** What a host's last step may use of the dialog while it is shown. */
+export interface ConnectionThenControls {
+  /** `submit` is running: the fields should not change. */
+  saving: boolean;
+}
+
+/**
+ * A last step the host owns, after the connection is chosen or created (a data source made from it, a plugin's setting,
+ * a setup wizard's next page). The dialog adds a first step "Use a connection" and shows all steps by name; the host's
+ * state should live in the host (the dialog calls `render` again whenever the step is shown, and Back keeps the host's
+ * values only if the host does).
+ */
+export interface ConnectionDialogThen {
+  /** The step's name, in the steps list and the heading. */
+  title: string;
+  /** The step's fields for the connection that was chosen or created. */
+  render: (connection: ConnectionChoice, controls: ConnectionThenControls) => ReactNode;
+  /** Finish is disabled while false (a function gets the connection the step is shown for). */
+  isValid: boolean | ((connection: ConnectionChoice) => boolean);
+  /** Said under the fields while the step is not valid: what is missing. */
+  invalidReason?: string | ((connection: ConnectionChoice) => string | undefined);
+  /** Something was typed: closing asks before discarding. */
+  isDirty?: boolean;
+  /** The label of the finishing button (default "Finish"). */
+  finishLabel?: string;
+  /**
+   * What finishing does with the connection. The dialog closes when it returns or resolves; `false` keeps it open (the
+   * step showed what is wrong itself); a throw keeps it open and shows the message.
+   */
+  submit: (connection: ConnectionChoice) => unknown | Promise<unknown>;
+}
+
 export interface ConnectionDialogProps {
   open?: boolean;
   /** Edits this connection (its type and name stay); without it a new one is created. */
@@ -45,11 +79,19 @@ export interface ConnectionDialogProps {
   types?: readonly string[];
   /** Only types of this kind can be created. */
   kind?: string;
+  /** The heading of the dialog (default: "New connection" or "Edit <name>"). */
+  title?: string;
+  /** Whether the caller may create connections (default: holds `connections:write`). */
+  allowCreate?: boolean;
+  /** A last step of the host's: the dialog then starts with "Use a connection" and ends with it (see {@link ConnectionDialogThen}). */
+  then?: ConnectionDialogThen;
   api?: KitApi;
-  /** The server's answer after the save. The dialog closes afterwards (`onClose`). */
+  /** The server's answer after the save (with a `then` step: after a new connection was created, the dialog stays open). */
   onSaved: (connection: Connection) => void;
   onClose: () => void;
 }
+
+type Step = 'use' | 'type' | 'details' | 'then';
 
 /**
  * Creates or edits a connection in two steps. Step 1 "What do you want to connect to?": the types as cards by group (skipped
@@ -59,18 +101,24 @@ export interface ConnectionDialogProps {
  * connection". The name can only be chosen when creating (and is suggested from the type and the database or host).
  * Closing with typed values asks first.
  */
-export function ConnectionDialog({ open = true, connection, types: only, kind, api, onSaved, onClose }: ConnectionDialogProps) {
+export function ConnectionDialog({ open = true, connection, types: only, kind, title: heading, allowCreate, then, api, onSaved, onClose }: ConnectionDialogProps) {
   const { t } = useTranslations(messages);
   const client = useKitApi(api);
+  const canCreate = useCan('connections:write', allowCreate);
   const [all, setAll] = useState<ConnectionType[] | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [typeId, setTypeId] = useState<string | undefined>(connection?.type);
-  const [step, setStep] = useState<'type' | 'details'>(connection ? 'details' : 'type');
+  const [step, setStep] = useState<Step | null>(connection ? 'details' : then ? null : 'type');
   // What was typed before the person went back to the types: fields with the same key keep it
   const [carry, setCarry] = useState<Values>({});
   const [carryTyped, setCarryTyped] = useState(false);
   const [asking, setAsking] = useState(false);
-  const title = connection ? t('connections.editTitle', { name: connection.name }) : t('connections.newTitle');
+  // With a step of the host: the connections to use, the one chosen or created, whether a new one was made, the host's own state
+  const [choices, setChoices] = useState<ConnectionChoice[] | null>(null);
+  const [round, setRound] = useState(0);
+  const [chosen, setChosen] = useState<ConnectionChoice | null>(null);
+  const [created, setCreated] = useState(false);
+  const title = heading ?? (connection ? t('connections.editTitle', { name: connection.name }) : t('connections.newTitle'));
 
   useEffect(() => {
     let current = true;
@@ -81,6 +129,24 @@ export function ConnectionDialog({ open = true, connection, types: only, kind, a
     return () => { current = false; };
   }, [client]);
 
+  const onlyKey = (only ?? []).join(',');
+  useEffect(() => {
+    if (!then) return;
+    let current = true;
+    listConnectionChoices(client, { kind, types: onlyKey ? onlyKey.split(',') : undefined }).then(
+      list => {
+        if (!current) return;
+        setChoices(list);
+        // The first answer decides where to start: the connections, or the types when there is none to use
+        setStep(previous => previous ?? (list.length > 0 || !canCreate ? 'use' : 'type'));
+      },
+      e => { if (current) setError(errorText(e)); },
+    );
+    return () => { current = false; };
+    // `then` is a new object at every render of the host: only its presence matters
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [client, kind, onlyKey, round, canCreate, !then]);
+
   const choosable = useMemo(
     () => (all ?? []).filter(type => (!only?.length || only.includes(type.id)) && (!kind || type.kind === kind)),
     [all, only, kind],
@@ -88,6 +154,7 @@ export function ConnectionDialog({ open = true, connection, types: only, kind, a
   // Only one type to choose from: nothing to ask in step 1
   const single = !connection && choosable.length === 1 ? choosable[0] : undefined;
   const type = all?.find(candidate => candidate.id === (typeId ?? single?.id));
+  const hasUse = !!then && (choices ? choices.length > 0 || !canCreate : false);
 
   /** Closing asks first when something was typed. `typed` is what the form on screen knows. */
   const close = (typed: boolean) => (typed ? setAsking(true) : onClose());
@@ -108,15 +175,66 @@ export function ConnectionDialog({ open = true, connection, types: only, kind, a
     </Modal>
   );
 
-  if (!all || (step === 'type' && !single) || !type) {
-    const picking = all && step === 'type' && choosable.length > 0;
+  /** The steps by name for the path the person is on: an existing connection, or a new one. */
+  const stepList = (current: Step): ReactNode => {
+    if (!then) return null;
+    const newPath = created || current === 'type' || current === 'details';
+    const list: { id: Step; label: string }[] = [];
+    if (hasUse) list.push({ id: 'use', label: t('connections.stepUse') });
+    if (newPath) {
+      if (!single) list.push({ id: 'type', label: t('connections.stepType') });
+      list.push({ id: 'details', label: t('connections.stepDetails') });
+    }
+    list.push({ id: 'then', label: then.title });
+    return <StepList steps={list} current={current} />;
+  };
+
+  if (step === 'then' && then && chosen) {
     return (
       <>
-        <Modal open={open} title={title} onClose={() => close(carryTyped)} size={picking ? 'lg' : 'md'} actions={<button type="button" className={BUTTON_CLASS} onClick={() => close(carryTyped)}>{t('secrets.cancel')}</button>}>
-          {error ? <p role="alert" className="text-xs text-error">{t('connections.typesError')} {error}</p>
-            : all && choosable.length === 0 ? <p className="text-xs text-muted">{t('connections.noTypes')}</p>
-            : picking ? <TypePicker types={choosable} onPick={id => { setTypeId(id); setStep('details'); }} />
-            : <div className="flex justify-center py-6"><Spinner /></div>}
+        <ThenStep
+          open={open}
+          title={title}
+          then={then}
+          connection={chosen}
+          steps={stepList('then')}
+          canGoBack={hasUse || created}
+          onBack={() => { if (created) setRound(n => n + 1); setStep('use'); }}
+          onRequestClose={close}
+          onDone={onClose}
+        />
+        {confirmDiscard}
+      </>
+    );
+  }
+  if (!all || (then && !connection && step === null) || step === 'use' || (step === 'type' && !single) || !type) {
+    const picking = !!all && !error && step === 'type' && choosable.length > 0;
+    const back = step === 'type' && hasUse ? <button type="button" className={BUTTON_CLASS} onClick={() => setStep('use')}>{t('connections.back')}</button> : null;
+    return (
+      <>
+        <Modal
+          open={open}
+          title={title}
+          onClose={() => close(carryTyped)}
+          size={picking ? 'lg' : 'md'}
+          actions={<>{back}<button type="button" className={BUTTON_CLASS} onClick={() => close(carryTyped)}>{t('secrets.cancel')}</button></>}
+        >
+          <div className="space-y-4">
+            {step && stepList(step)}
+            {error ? <p role="alert" className="text-xs text-error">{t('connections.typesError')} {error}</p>
+              : step === 'use' && all && choices ? (
+                <UseConnection
+                  choices={choices}
+                  types={all}
+                  canCreate={canCreate && choosable.length > 0}
+                  onPick={choice => { setChosen(choice); setCreated(false); setStep('then'); }}
+                  onNew={() => setStep(single ? 'details' : 'type')}
+                />
+              )
+              : all && choosable.length === 0 ? <p className="text-xs text-muted">{t('connections.noTypes')}</p>
+              : picking ? <TypePicker types={choosable} onPick={id => { setTypeId(id); setStep('details'); }} />
+              : <div className="flex justify-center py-6"><Spinner /></div>}
+          </div>
         </Modal>
         {confirmDiscard}
       </>
@@ -134,12 +252,95 @@ export function ConnectionDialog({ open = true, connection, types: only, kind, a
         carryTyped={carryTyped}
         canChangeType={!connection && !single}
         api={client}
+        stepList={stepList('details')}
+        onBack={then && hasUse ? () => setStep('use') : undefined}
+        submitLabel={then ? t('connections.createContinue') : undefined}
         onChangeType={(values, typed) => { setCarry(values); setCarryTyped(typed); setStep('type'); }}
-        onSaved={saved => { onSaved(saved); onClose(); }}
+        onSaved={saved => {
+          onSaved(saved);
+          if (!then) { onClose(); return; }
+          setChosen({ name: saved.name, type: saved.type, kind: saved.kind, description: saved.description, isDefault: saved.isDefault, lastTest: saved.lastTest });
+          setCreated(true);
+          setRound(n => n + 1);
+          setStep('then');
+        }}
         onRequestClose={close}
       />
       {confirmDiscard}
     </>
+  );
+}
+
+/** The step of the host: its fields for the connection, Back, Cancel and Finish (disabled with the reason while invalid). */
+function ThenStep({ open, title, then, connection, steps, canGoBack, onBack, onRequestClose, onDone }: {
+  open: boolean;
+  title: string;
+  then: ConnectionDialogThen;
+  connection: ConnectionChoice;
+  steps: ReactNode;
+  canGoBack: boolean;
+  onBack: () => void;
+  onRequestClose: (typed: boolean) => void;
+  onDone: () => void;
+}) {
+  const { t } = useTranslations(messages);
+  const formId = useId();
+  const body = useRef<HTMLDivElement>(null);
+  const [saving, setSaving] = useState(false);
+  const [problem, setProblem] = useState<string | null>(null);
+  const reasonId = `${formId}-reason`;
+  const valid = typeof then.isValid === 'function' ? then.isValid(connection) : then.isValid;
+  const reason = typeof then.invalidReason === 'function' ? then.invalidReason(connection) : then.invalidReason;
+
+  // Focus moves to the first field of the step
+  useEffect(() => {
+    const focus = () => body.current?.querySelector<HTMLElement>('input:not([disabled]), select:not([disabled]), textarea:not([disabled]), [role="combobox"]')?.focus();
+    const timer = setTimeout(focus, 0);
+    focus();
+    return () => clearTimeout(timer);
+  }, []);
+
+  const finish = async () => {
+    if (!valid || saving) return;
+    setSaving(true);
+    setProblem(null);
+    try {
+      const outcome = await then.submit(connection);
+      if (outcome !== false) onDone();
+    } catch (e) {
+      setProblem(errorText(e));
+    } finally {
+      setSaving(false);
+    }
+  };
+
+  return (
+    <Modal
+      open={open}
+      title={title}
+      size="lg"
+      onClose={() => onRequestClose(then.isDirty === true)}
+      actions={
+        <>
+          {canGoBack && <button type="button" className={BUTTON_CLASS} disabled={saving} onClick={onBack}>{t('connections.back')}</button>}
+          <button type="button" className={BUTTON_CLASS} onClick={() => onRequestClose(then.isDirty === true)}>{t('secrets.cancel')}</button>
+          <button type="submit" form={formId} className={BUTTON_CLASS} disabled={!valid || saving} aria-describedby={!valid && reason ? reasonId : undefined}>
+            {then.finishLabel ?? t('connections.finish')}
+          </button>
+        </>
+      }
+    >
+      <div className="space-y-4">
+        {steps}
+        <div ref={body}>
+          <form id={formId} noValidate className="space-y-3" onSubmit={e => { e.preventDefault(); void finish(); }}>
+            {then.render(connection, { saving })}
+            {problem && <p role="alert" className="text-xs text-error break-words">{problem}</p>}
+          </form>
+        </div>
+        {!valid && reason && <p id={reasonId} className="text-xs text-muted">{reason}</p>}
+      </div>
+    </Modal>
   );
 }
 
@@ -210,7 +411,7 @@ function startingValues(type: ConnectionType, connection: Connection | undefined
 
 const sameValue = (a: unknown, b: unknown) => JSON.stringify(a) === JSON.stringify(b);
 
-function ConnectionForm({ open, title, type, connection, carry, carryTyped, canChangeType, api, onChangeType, onSaved, onRequestClose }: {
+function ConnectionForm({ open, title, type, connection, carry, carryTyped, canChangeType, api, stepList, onBack, submitLabel, onChangeType, onSaved, onRequestClose }: {
   open: boolean;
   title: string;
   type: ConnectionType;
@@ -220,6 +421,11 @@ function ConnectionForm({ open, title, type, connection, carry, carryTyped, canC
   carryTyped: boolean;
   canChangeType: boolean;
   api: KitApi;
+  /** The steps of a dialog with a step of the host's (shown above the form). */
+  stepList?: ReactNode;
+  /** Goes back to the step before when the form is not reached from the types. */
+  onBack?: () => void;
+  submitLabel?: string;
   onChangeType: (values: Values, typed: boolean) => void;
   onSaved: (connection: Connection) => void;
   /** Closing: `typed` says whether values would be lost (the dialog asks first). */
@@ -259,6 +465,8 @@ function ConnectionForm({ open, title, type, connection, carry, carryTyped, canC
     }) as Rule<unknown, Values>;
   }
   const form = useForm<Values>({ initial, rules });
+  // With the steps of a dialog with a step of the host's, the way back is a button: to the types, else to what came before
+  const back = stepList && !editing ? (canChangeType ? () => onChangeType({ ...form.values, nameEdited: nameEdited.current }, typed) : onBack) : undefined;
   const stringMode = form.values.stringMode === true;
   const labels = Object.fromEntries(type.fields.map(field => [fieldKey(field.key), field.label])) as Partial<Record<string, string>>;
   labels.name = t('connections.name');
@@ -443,13 +651,15 @@ function ConnectionForm({ open, title, type, connection, carry, carryTyped, canC
       form={form}
       onSubmit={save}
       labels={labels}
-      submitLabel={editing ? t('connections.save') : t('connections.create')}
+      submitLabel={submitLabel ?? (editing ? t('connections.save') : t('connections.create'))}
+      leading={back && <button type="button" className={BUTTON_CLASS} onClick={back}>{t('connections.back')}</button>}
       cancelLabel={t('secrets.cancel')}
     >
+      {stepList}
       <div className="flex items-center gap-2">
         <span className="text-primary"><TypeIcon type={type} /></span>
         <h3 className="text-sm font-semibold text-heading flex-1 min-w-0 truncate">{type.title}</h3>
-        {canChangeType && (
+        {canChangeType && !stepList && (
           <button type="button" onClick={() => onChangeType({ ...form.values, nameEdited: nameEdited.current }, typed)} className="text-xs text-primary hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary rounded">
             {t('connections.changeType')}
           </button>

@@ -27,7 +27,7 @@ import { useResultsUi } from './results/useResultsUi';
 import { useRun } from './run/useRun';
 import { shortcutBindings, sheetEntries } from './shortcuts';
 import SourcePicker from './SourcePicker';
-import { SourceDialog } from './SourceDialog';
+import { AddSourceDialog } from './AddSourceDialog';
 import { SourcesPanel } from './SourcesPanel';
 import { clearAllHistory, onHistoryStorageFull, type HistoryEntry } from './state/history';
 import { loadLayout, saveLayout, type Layout } from './state/layout';
@@ -736,7 +736,13 @@ export default function DataExplorerPage() {
       <PageHeader
         title={t('dataExplorer.title')}
         subtitle={sources ? t('dataExplorer.subtitle', { count: list.length }) : t('dataExplorer.loadingPage')}
-        actions={<button onClick={refresh} className={BUTTON}>{t('dataExplorer.refresh')}</button>}
+        actions={(
+          <div className="flex flex-wrap items-center gap-2">
+            {admin && types.length > 0 && <button type="button" onClick={() => setAdding(true)} className={BUTTON}>{t('sources.pickerAdd').replace(/…$/, '')}</button>}
+            {admin && <button type="button" onClick={() => setManaging(true)} className={BUTTON}>{t('sources.pickerManage').replace(/…$/, '')}</button>}
+            <button onClick={refresh} className={BUTTON}>{t('dataExplorer.refresh')}</button>
+          </div>
+        )}
       />
       <div className="p-4 sm:p-6 space-y-4">
         {loading && !sources && <ExplorerSkeleton label={t('dataExplorer.loading')} />}
@@ -755,7 +761,6 @@ export default function DataExplorerPage() {
                 <a href={serverPluginMarketplaceHref('data-explorer')} className="inline-flex text-xs text-primary hover:underline">{t('dataExplorer.noSourcesFind')}</a>
               </>
             )}
-            {admin && <button type="button" onClick={() => setManaging(true)} className={`${BUTTON} ml-2`}>{t('sources.pickerManage').replace(/…$/, '')}</button>}
           </div>
         )}
         {list.length > 0 && (
@@ -767,8 +772,8 @@ export default function DataExplorerPage() {
             onSelected={() => setSelect(null)}
           />
         )}
-        {adding && <SourceDialog types={types} onSaved={async name => { await reload(); setSelect(name); }} onClose={() => setAdding(false)} />}
-        {managing && <SourcesPanel types={types} onChanged={() => reload()} onClose={() => setManaging(false)} />}
+        {adding && <AddSourceDialog types={types} existing={list.map(source => source.name)} onSaved={async name => { await reload(); setSelect(name); }} onClose={() => setAdding(false)} />}
+        {managing && <SourcesPanel types={types} existing={list.map(source => source.name)} onChanged={() => reload()} onClose={() => setManaging(false)} />}
       </div>
     </div>
   );

@@ -53,8 +53,8 @@ export default function SourcePicker({ sources, value, onChange, onOpenAccess, r
         size="md"
         options={[
           ...sources.map(s => ({ value: s.name, label: s.name, description: s.description || undefined })),
-          ...(onAdd ? [{ value: ADD_OPTION, label: `+ ${t('sources.pickerAdd')}` }] : []),
           ...(onManage ? [{ value: MANAGE_OPTION, label: t('sources.pickerManage') }] : []),
+          ...(onAdd ? [{ value: ADD_OPTION, label: `+ ${t('sources.pickerAdd')}` }] : []),
         ]}
         value={source ? source.name : null}
         onChange={name => (name === ADD_OPTION ? onAdd?.() : name === MANAGE_OPTION ? onManage?.() : onChange(name))}
