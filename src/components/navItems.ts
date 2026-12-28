@@ -131,6 +131,7 @@ export const navItems: NavItem[] = [
   { path: '/system/config', label: 'config.title', icon: '⚙', group: 'settings', order: 50, permission: 'config:read', paletteOnly: true },
   // Where a person looks for server configuration: right after Configuration (a tab of System), before System itself
   { path: '/connections', label: 'nav.connections', icon: '⇄', group: 'settings', order: 60, permission: 'connections:read' },
+  { path: '/secrets', label: 'nav.secrets', icon: '🔑', group: 'settings', order: 70, permission: 'secrets:read' },
   // Last in the menu, after every plugin's page of the section (those default to 100)
   { path: '/system', label: 'nav.system', icon: '▤', group: 'settings', order: 1000 },
 ];

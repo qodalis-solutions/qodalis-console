@@ -26,6 +26,7 @@ const EventTypePage = lazy(() => import('./pages/events/type/TypePage'));
 const EventSubscriberPage = lazy(() => import('./pages/events/subscriber/SubscriberPage'));
 const SystemPage = lazy(() => import('./pages/system/SystemPage'));
 const ConnectionsPage = lazy(() => import('./pages/connections/ConnectionsPage'));
+const SecretsPage = lazy(() => import('./pages/secrets/SecretsPage'));
 const LogsPage = lazy(() => import('./pages/logs/LogsPage'));
 const TerminalPage = lazy(() => import('./pages/terminal/TerminalPage'));
 const NotificationsPage = lazy(() => import('./pages/notifications/NotificationsPage'));
@@ -94,6 +95,7 @@ function AppRoutes() {
           <Route path="cache" element={<CacheRedirect />} />
           <Route path="config" element={<ConfigRedirect />} />
           <Route path="connections" element={<Lazy><ConnectionsPage /></Lazy>} />
+          <Route path="secrets" element={<Lazy><SecretsPage /></Lazy>} />
           <Route path="logs" element={<Lazy><LogsPage /></Lazy>} />
           <Route path="terminal" element={<Lazy><TerminalPage /></Lazy>} />
           <Route path="notifications" element={<Lazy><NotificationsPage /></Lazy>} />

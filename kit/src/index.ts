@@ -24,8 +24,10 @@ export type { ConnectionSelectProps } from './connections/ConnectionSelect';
 export { ConnectionDialog } from './connections/ConnectionDialog';
 export type { ConnectionDialogProps } from './connections/ConnectionDialog';
 export { useKitApi } from './connections/useKitApi';
-export { SECRETS_API, listSecrets } from './secrets/api';
-export type { SecretSummary } from './secrets/api';
+export {
+  SECRETS_API, listSecrets, getSecretsStatus, getSecret, putSecret, deleteSecret, revealSecret, migrateSecrets, rekeySecrets,
+} from './secrets/api';
+export type { SecretSummary, SecretUsage, SecretsStatus, SecretWrite } from './secrets/api';
 export { SecretInput, secretEditPayload } from './secrets/SecretInput';
 export type { SecretEdit, SecretInputProps } from './secrets/SecretInput';
 export { ExtensionLink, useExtensionHref } from './extension/ExtensionLink';
