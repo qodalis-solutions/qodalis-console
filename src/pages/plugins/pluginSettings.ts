@@ -1,5 +1,5 @@
 import type { ConfigEntry, ConfigValue, MarketplaceConfigEntry, MarketplaceInstalledPlugin } from '../../types';
-import { editChange, formatDuration, isChange, validateValue, type Edit, type ValueProblem } from '../config/configValue';
+import { editChange, formatDuration, isChange, validateValue, visibleEntries, type Edit, type ValueProblem } from '../config/configValue';
 import type { MessageKey, MessageParams } from '../../i18n';
 
 /**
@@ -19,6 +19,15 @@ export function settingsEntry(entry: MarketplaceConfigEntry, value: ConfigValue 
     requiresRestart: false,
     sensitive: false,
     ...(entry.validation ? { validation: entry.validation } : {}),
+    // The presentation hints of the manifest, as the Config page gets them from the server
+    ...(entry.placeholder ? { placeholder: entry.placeholder } : {}),
+    ...(entry.unit ? { unit: entry.unit } : {}),
+    ...(entry.group ? { group: entry.group } : {}),
+    ...(entry.advanced ? { advanced: true } : {}),
+    ...(entry.visibleWhen ? { visibleWhen: entry.visibleWhen } : {}),
+    ...(entry.choices ? { choices: entry.choices } : {}),
+    ...(entry.connection ? { connection: entry.connection } : {}),
+    ...(entry.items ? { items: entry.items as ConfigEntry['items'] } : {}),
   };
 }
 
@@ -43,7 +52,8 @@ export function settingsChanges(entries: readonly ConfigEntry[], edits: Readonly
 } {
   const changes: Record<string, ConfigValue> = {};
   const problems: Record<string, ValueProblem> = {};
-  for (const entry of entries) {
+  // A setting hidden by `visibleWhen` is neither checked nor sent
+  for (const entry of visibleEntries(entries, edits)) {
     const edit = edits[entry.key];
     if (!edit || !isChange(entry, edit)) continue;
     const result = editChange(entry, edit);

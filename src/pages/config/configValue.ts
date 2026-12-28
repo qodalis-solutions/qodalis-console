@@ -1,4 +1,4 @@
-import type { ConfigEntry, ConfigEntryType, ConfigValue } from '../../types';
+import type { ConfigEntry, ConfigEntryType, ConfigItemField, ConfigItems, ConfigValue, ConfigVisibleWhen } from '../../types';
 import type { MessageKey, MessageParams } from '../../i18n';
 
 /**
@@ -50,6 +50,8 @@ export function toDraft(type: ConfigEntryType, value: ConfigValue): Draft {
       return value === null || value === undefined ? '' : JSON.stringify(value, null, 2);
     case 'secret':
       return '';
+    case 'connection':
+      return typeof value === 'string' ? value : '';
     default:
       return value === null || value === undefined ? '' : String(value);
   }
@@ -98,7 +100,7 @@ function matches(pattern: string, value: string): boolean {
  * The same rules the server applies (`validateCliConfigValue`), checked while typing so most mistakes show before
  * saving; the server checks again and its per-key errors are shown the same way.
  */
-export function validateValue(entry: Pick<ConfigEntry, 'type' | 'validation'>, value: ConfigValue): ValueProblem | null {
+export function validateValue(entry: Pick<ConfigEntry, 'type' | 'validation'> & { items?: ConfigItems }, value: ConfigValue): ValueProblem | null {
   const rules = entry.validation ?? {};
   if (rules.required && isEmpty(value)) return { key: 'config.required' };
   const text = (s: string): ValueProblem | null => {
@@ -156,9 +158,116 @@ export function validateValue(entry: Pick<ConfigEntry, 'type' | 'validation'>, v
       if (rules.max !== undefined && ms > rules.max) return { key: 'config.max', params: { max: formatDuration(rules.max) } };
       return null;
     }
+    case 'json':
+      return entry.items ? validateItems(entry.items, value) : null;
     default:
       return null;
   }
+}
+
+/** The rows of an `items` setting as objects: the array as it is, or the object's entries with their key in `keyField`. */
+export function itemsToRows(items: ConfigItems, value: ConfigValue): Record<string, unknown>[] {
+  if (items.keyField && value && typeof value === 'object' && !Array.isArray(value)) {
+    return Object.entries(value as Record<string, unknown>).map(([key, row]) => ({ ...(row && typeof row === 'object' ? row as Record<string, unknown> : {}), [items.keyField as string]: key }));
+  }
+  return Array.isArray(value) ? value.map(row => (row && typeof row === 'object' ? { ...(row as Record<string, unknown>) } : {})) : [];
+}
+
+/** The stored JSON for rows: an array, or with `keyField` an object keyed by that field (the key is not repeated in the row). */
+export function rowsToValue(items: ConfigItems, rows: readonly Record<string, unknown>[]): ConfigValue {
+  const keyField = items.keyField;
+  if (!keyField) return rows.map(row => ({ ...row }));
+  const keys = rows.map(row => String(row[keyField] ?? '').trim());
+  // A blank or repeated key cannot be an object's key: the rows stay an array so the check can name the problem
+  if (keys.some(key => key === '') || new Set(keys).size !== keys.length) return rows.map(row => ({ ...row }));
+  const out: Record<string, unknown> = {};
+  rows.forEach((row, i) => {
+    const { [keyField]: _key, ...rest } = row;
+    void _key;
+    out[keys[i]] = rest;
+  });
+  return out;
+}
+
+/** A row's field as a setting entry, to check a cell with the same rules as a setting. */
+function fieldRules(field: ConfigItemField): Pick<ConfigEntry, 'type' | 'validation'> {
+  return { type: field.type, validation: field.validation };
+}
+
+/** The problem with one cell of a row (a missing required value, a number that is not one, a bound), or nothing. */
+export function validateCell(field: ConfigItemField, value: unknown): ValueProblem | null {
+  const rules = field.validation ?? {};
+  if (isEmpty(value)) return rules.required ? { key: 'config.required' } : null;
+  if (field.type === 'boolean' || field.type === 'secret' || field.type === 'connection') return null;
+  if (field.type === 'number' && typeof value === 'string') {
+    const n = Number(value.trim());
+    if (value.trim() === '' || !Number.isFinite(n)) return { key: 'config.invalidNumber' };
+    return validateValue(fieldRules(field), n);
+  }
+  return validateValue(fieldRules(field), value as ConfigValue);
+}
+
+/** Checks every row of an `items` setting against its fields; the first problem names the row and the field. */
+export function validateItems(items: ConfigItems, value: ConfigValue): ValueProblem | null {
+  const rows = itemsToRows(items, value);
+  const seen = new Set<string>();
+  for (let i = 0; i < rows.length; i++) {
+    for (const field of items.fields) {
+      const cell = rows[i][field.key];
+      if (validateCell(field, cell ?? field.default ?? '')) return { key: 'config.itemsInvalid', params: { row: i + 1, field: field.label || field.key } };
+    }
+    if (items.keyField) {
+      const key = String(rows[i][items.keyField] ?? '').trim();
+      if (key === '') return { key: 'config.itemsInvalid', params: { row: i + 1, field: items.fields.find(f => f.key === items.keyField)?.label || items.keyField } };
+      if (seen.has(key)) return { key: 'config.itemsDuplicate', params: { row: i + 1, key } };
+      seen.add(key);
+    }
+  }
+  return null;
+}
+
+/** The value an entry has right now: the pending edit if there is one, else the stored value (a secret: whether it is set). */
+export function effectiveValue(entry: ConfigEntry, edit: Edit | undefined): ConfigValue {
+  if (edit?.kind === 'reset') return entry.sensitive || entry.type === 'secret' ? null : entry.default;
+  if (edit?.kind === 'value') return edit.value;
+  if (edit?.kind === 'set') {
+    if (entry.type === 'secret' || entry.sensitive) return String(edit.draft) === '' ? null : String(edit.draft);
+    const parsed = fromDraft(entry.type, edit.draft);
+    return 'value' in parsed ? parsed.value : (edit.draft as ConfigValue);
+  }
+  return entry.sensitive || entry.type === 'secret' ? (entry.isSet || entry.secretRef ? true : null) : entry.value;
+}
+
+function sameScalar(a: unknown, b: unknown): boolean {
+  return a === b || (a != null && b != null && typeof a !== 'object' && typeof b !== 'object' && String(a) === String(b));
+}
+
+/** Whether `value` satisfies a `visibleWhen` condition. */
+export function conditionMet(when: ConfigVisibleWhen, value: ConfigValue): boolean {
+  if (when.notEmpty !== undefined) return isEmpty(value) === !when.notEmpty;
+  if (when.in) return when.in.some(option => sameScalar(option, value));
+  if ('equals' in when) return sameScalar(when.equals, value) || (when.equals === null && isEmpty(value));
+  return true;
+}
+
+/**
+ * The entries to show and check now: those whose `visibleWhen` holds for the other setting's current value (its pending
+ * edit, else its stored value). A hidden entry is not required and keeps its stored value.
+ */
+export function visibleEntries<T extends ConfigEntry>(entries: readonly T[], edits: Readonly<Record<string, Edit | undefined>>): T[] {
+  const byKey = new Map(entries.map(e => [e.key, e]));
+  return entries.filter(entry => {
+    const when = entry.visibleWhen;
+    if (!when) return true;
+    const other = byKey.get(when.key);
+    // A condition on a setting that is not there cannot be judged: the entry stays visible
+    return !other || conditionMet(when, effectiveValue(other, edits[other.key]));
+  });
+}
+
+/** A required setting that has no value yet (counting what is being typed). */
+export function isMissing(entry: ConfigEntry, edit: Edit | undefined): boolean {
+  return entry.required === true && isEmpty(effectiveValue(entry, edit));
 }
 
 /** What an edit sends (`null` resets), or the problem that keeps it from being saved. */

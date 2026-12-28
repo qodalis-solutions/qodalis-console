@@ -14,7 +14,7 @@ import { ConfigStoreBanner, ProviderStorage, ProviderStore, ProviderStoreBadge }
 import { distinctStores, effectiveStore } from './configStore';
 import { useConfigEditors } from './configEditors';
 import { isConsolePluginsProvider } from '../../api/consoleCompat';
-import { displayValue, editChange, entryMatches, isChange, toDraft, type Edit } from './configValue';
+import { displayValue, editChange, entryMatches, isChange, toDraft, visibleEntries, type Edit } from './configValue';
 
 /** A section's place: `provider/section`. */
 const sectionKey = (provider: string, section: string) => `${provider}/${section}`;
@@ -38,6 +38,12 @@ interface PendingSection {
   version: string | null;
   changes: Record<string, ConfigValue>;
   rows: DiffRow[];
+}
+
+/** The saved secret a secret setting is pointed at (`{ secretRef }`), if the value is one. */
+function secretRefName(value: ConfigValue): string | null {
+  const ref = value && typeof value === 'object' && !Array.isArray(value) ? (value as { secretRef?: unknown }).secretRef : null;
+  return typeof ref === 'string' ? ref : null;
 }
 
 function ConfigSkeleton({ label, padded = true }: { label: string; padded?: boolean }) {
@@ -189,7 +195,8 @@ export default function ConfigEditor({ providers: only, layout, onDirtyChange, o
         const sk = sectionKey(provider.id, section.id);
         const sectionEdits = edits[sk] ?? {};
         const newKeys = added[sk] ?? [];
-        const entries = [...section.entries, ...newKeys];
+        // A setting hidden by `visibleWhen` keeps its stored value: its edits are neither sent nor checked
+        const entries = visibleEntries([...section.entries, ...newKeys], sectionEdits);
         const changes: Record<string, ConfigValue> = {};
         const rows: DiffRow[] = [];
         for (const [key, edit] of Object.entries(sectionEdits)) {
@@ -209,7 +216,7 @@ export default function ConfigEditor({ providers: only, layout, onDirtyChange, o
             label: entry.label || key,
             before: isNew ? '—' : secret ? (entry.isSet ? t('config.secretSet') : t('config.secretNotSet')) : displayValue(entry.value),
             after: secret
-              ? (result.value === null ? t('config.secretCleared') : t('config.secretReplaced'))
+              ? (result.value === null ? t('config.secretCleared') : secretRefName(result.value) ? t('config.secretRef', { name: secretRefName(result.value) as string }) : t('config.secretReplaced'))
               : result.value === null
                 ? (isNew || entry.default === null ? t('config.removed') : `${displayValue(entry.default)} (${t('config.defaultValue')})`)
                 : displayValue(result.value),

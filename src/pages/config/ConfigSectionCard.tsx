@@ -1,4 +1,4 @@
-import { useEffect, useRef } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { Pagination, SubmitButton, custom, pageCount, pageSlice, required, useForm, useFormErrorText } from '@qodalis/console-kit';
 import { useClampSearchPage, useSearchPaging } from '../../hooks/useSearchPaging';
 import Badge from '../../components/Badge';
@@ -10,7 +10,8 @@ import type { ConfigEntry, ConfigEntryType, ConfigProviderStorage, ConfigSection
 import ConfigInput from './ConfigInput';
 import { sourceText } from './configSource';
 import type { ConfigEditor } from './configEditors';
-import { CONFIG_KEY, FREE_KEY_TYPES, displayValue, editChange, entryMatches, isChange, sameValue, type Edit, type ValueProblem } from './configValue';
+import { CONFIG_KEY, FREE_KEY_TYPES, displayValue, editChange, entryMatches, isChange, isMissing, sameValue, visibleEntries, type Edit, type ValueProblem } from './configValue';
+import { groupRuns, layoutEntries } from './configLayout';
 
 export interface ConfigSectionCardProps {
   providerId: string;
@@ -48,7 +49,21 @@ export default function ConfigSectionCard(props: ConfigSectionCardProps) {
   const { t } = useI18n();
   const { isPending } = useRestart();
   const sectionWritable = writable && section.mutable;
-  const entries = [...section.entries, ...added].filter(e => entryMatches(e, query));
+  // Settings whose `visibleWhen` does not hold are left out (and not required); the rest by group, required first
+  const visible = visibleEntries([...section.entries, ...added], edits);
+  const matching = visible.filter(e => entryMatches(e, query));
+  const { main, advanced } = layoutEntries(matching);
+  const searching = query.trim() !== '';
+  const [advancedOpen, setAdvancedOpen] = useState(false);
+  const [showKeys, setShowKeys] = useState(false);
+  const [, setFocusTick] = useState(0);
+  const pendingFocus = useRef<string | null>(null);
+  // A search, a server error or a missing required setting inside Advanced opens it: nothing hides what needs attention
+  const advancedForced = searching || advanced.some(e => serverErrors[e.key] !== undefined || isMissing(e, edits[e.key]));
+  const showAdvanced = advanced.length > 0 && (advancedOpen || advancedForced);
+  const entries = showAdvanced ? [...main, ...advanced] : main;
+  const missing = visible.filter(e => sectionWritable && e.mutable && isMissing(e, edits[e.key]));
+  const hasKeys = section.entries.some(e => e.label && e.label !== e.key);
   const declared = new Set(section.entries.map(e => e.key));
   // A long section shows its entries a page at a time (`<provider>.<section>.page` in the URL); a new search starts on the
   // first page, a key just added is shown on the last one
@@ -68,6 +83,26 @@ export default function ConfigSectionCard(props: ConfigSectionCardProps) {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [query, added.length]);
   const element = useRef<HTMLElement>(null);
+  // A link of the "needed" band: show the setting (its page, Advanced), then focus its input once it is on screen
+  useEffect(() => {
+    const key = pendingFocus.current;
+    if (!key) return;
+    const row = element.current?.querySelector(`[data-config-key="${key}"]`);
+    if (!row) return;
+    pendingFocus.current = null;
+    row.scrollIntoView?.({ block: 'center', behavior: 'smooth' });
+    row.querySelector<HTMLElement>('[data-control] input:not([type=hidden]), [data-control] textarea, [data-control] [role=combobox], [data-control] button')?.focus();
+  });
+  function focusEntry(key: string) {
+    const all = [...main, ...advanced];
+    const index = all.findIndex(e => e.key === key);
+    if (index < 0) return;
+    const isAdvanced = index >= main.length;
+    if (isAdvanced) setAdvancedOpen(true);
+    setPage(Math.floor(index / pageSize));
+    pendingFocus.current = key;
+    setFocusTick(n => n + 1);
+  }
   useEffect(() => {
     if (highlighted) element.current?.scrollIntoView?.({ block: 'start', behavior: 'smooth' });
   }, [highlighted]);
@@ -84,6 +119,12 @@ export default function ConfigSectionCard(props: ConfigSectionCardProps) {
       <div className="px-4 sm:px-5 py-3 border-b border-border flex flex-wrap items-center gap-x-3 gap-y-1">
         <h3 id={`cfg-${providerId}-${section.id}`} className="text-sm font-semibold text-heading">{section.title || section.id}</h3>
         {!sectionWritable && <Badge variant="neutral">{t('config.readOnly')}</Badge>}
+        {hasKeys && (
+          <label className="ml-auto flex items-center gap-1.5 text-xs text-muted cursor-pointer">
+            <input type="checkbox" role="switch" className="h-3.5 w-3.5 accent-primary" checked={showKeys} onChange={e => setShowKeys(e.target.checked)} />
+            {t('config.showKeys')}
+          </label>
+        )}
         {section.description && <p className="basis-full text-xs text-subtle">{section.description}</p>}
       </div>
 
@@ -100,7 +141,22 @@ export default function ConfigSectionCard(props: ConfigSectionCardProps) {
         </div>
       )}
 
-      {entries.length === 0 && section.entries.length + added.length > 0 && (
+      {missing.length > 0 && (
+        <div role="status" data-testid="needs-configuration" className="px-4 sm:px-5 py-2.5 bg-warning/10 border-b border-warning/30 text-warning text-xs space-y-1">
+          <p className="font-medium">{t('config.needsBand', { count: missing.length })}</p>
+          <ul className="flex flex-wrap gap-x-3 gap-y-1">
+            {missing.map(e => (
+              <li key={e.key}>
+                <button type="button" onClick={() => focusEntry(e.key)} className="underline underline-offset-2 hover:text-heading focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary rounded">
+                  {e.label || e.key}
+                </button>
+              </li>
+            ))}
+          </ul>
+        </div>
+      )}
+
+      {entries.length === 0 && advanced.length === 0 && section.entries.length + added.length > 0 && (
         <div className="px-5 py-4 text-xs text-subtle">{t('config.noMatches')}</div>
       )}
       {section.entries.length + added.length === 0 && (
@@ -108,7 +164,10 @@ export default function ConfigSectionCard(props: ConfigSectionCardProps) {
       )}
 
       <div className="divide-y divide-border">
-        {pageSlice(entries, page, pageSize).map(entry => (
+        {groupRuns(pageSlice(entries, page, pageSize)).map(run => (
+          <div key={run.group ?? '\u0000'} className="divide-y divide-border" {...(run.group ? { role: 'group', 'aria-label': run.group } : {})}>
+            {run.group && <h4 className="px-4 sm:px-5 py-2 text-[11px] font-semibold uppercase tracking-wide text-subtle bg-control">{run.group}</h4>}
+            {run.entries.map(entry => (
           <EntryRow
             key={entry.key}
             id={`cfg-${providerId}-${section.id}-${entry.key}`}
@@ -122,10 +181,26 @@ export default function ConfigSectionCard(props: ConfigSectionCardProps) {
             serverError={serverErrors[entry.key]}
             saving={saving}
             editors={editors}
+            showKey={showKeys}
             onEdit={edit => onEdit(entry.key, edit)}
           />
+            ))}
+          </div>
         ))}
       </div>
+      {advanced.length > 0 && (
+        <div className="px-4 sm:px-5 py-2 border-t border-border">
+          <button
+            type="button"
+            aria-expanded={showAdvanced}
+            disabled={advancedForced}
+            onClick={() => setAdvancedOpen(open => !open)}
+            className="text-xs text-muted hover:text-text disabled:cursor-default focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary rounded"
+          >
+            {showAdvanced ? '▾' : '▸'} {t('config.advanced')} ({advanced.length})
+          </button>
+        </div>
+      )}
       {entries.length > paging.sizes[0] && (
         <div className="px-4 sm:px-5 pb-3 border-t border-border">
           <Pagination page={page} pageSize={pageSize} total={entries.length} onPage={paging.setPage} onPageSize={paging.setPageSize} sizes={paging.sizes} />
@@ -143,7 +218,7 @@ export default function ConfigSectionCard(props: ConfigSectionCardProps) {
   );
 }
 
-function EntryRow({ id, entry, storage, editable, freeKey, pendingRestart, isNew, edit, serverError, saving, editors, onEdit }: {
+function EntryRow({ id, entry, storage, editable, freeKey, pendingRestart, isNew, edit, serverError, saving, editors, showKey, onEdit }: {
   id: string;
   entry: ConfigEntry;
   storage: ConfigProviderStorage | undefined;
@@ -156,6 +231,8 @@ function EntryRow({ id, entry, storage, editable, freeKey, pendingRestart, isNew
   serverError: string | undefined;
   saving: boolean;
   editors: ReadonlyMap<string, ConfigEditor>;
+  /** Shows the raw key under the label ("Show keys"). */
+  showKey: boolean;
   onEdit: (edit: Edit | undefined) => void;
 }) {
   const { t } = useI18n();
@@ -175,7 +252,7 @@ function EntryRow({ id, entry, storage, editable, freeKey, pendingRestart, isNew
     <div className={`px-4 sm:px-5 py-3 flex flex-col md:flex-row md:items-start gap-2 md:gap-6 ${changed ? 'bg-primary/[0.04]' : ''}`} data-config-key={entry.key}>
       <div className="md:w-64 shrink-0 min-w-0">
         <label htmlFor={id} className="block text-sm text-text break-words">{label}</label>
-        {label !== entry.key && <div className="text-[11px] font-mono text-subtle break-all">{entry.key}</div>}
+        {showKey && label !== entry.key && <div className="text-[11px] font-mono text-subtle break-all">{entry.key}</div>}
         {entry.description && <div className="text-[11px] text-subtle mt-0.5">{entry.description}</div>}
         <div className="flex flex-wrap gap-1 mt-1.5">
           {!isNew && (
@@ -206,7 +283,7 @@ function EntryRow({ id, entry, storage, editable, freeKey, pendingRestart, isNew
           {changed && <Badge variant="info">{t('config.modified')}</Badge>}
         </div>
       </div>
-      <div className="flex-1 min-w-0 space-y-1.5">
+      <div className="flex-1 min-w-0 space-y-1.5" data-control>
         {editable ? (
           edit?.kind === 'reset' && !secret ? (
             <div className="flex flex-wrap items-center gap-2 text-xs">

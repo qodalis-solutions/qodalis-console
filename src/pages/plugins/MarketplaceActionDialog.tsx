@@ -6,7 +6,8 @@ import { useI18n } from '../../i18n';
 import type { ConfigEntry, ConfigValue } from '../../types';
 import ConfigInput from '../config/ConfigInput';
 import FailureNotice from './FailureNotice';
-import type { Edit } from '../config/configValue';
+import { visibleEntries, type Edit } from '../config/configValue';
+import { groupRuns, layoutEntries } from '../config/configLayout';
 import { settingsChanges, settingsEntry, updateValue } from './pluginSettings';
 import type { ActionTarget, ServerPluginChoice } from './useMarketplaceActions';
 import { findServerCounterpart, type ServerCounterpart } from './serverCounterpart';
@@ -92,6 +93,12 @@ export default function MarketplaceActionDialog({ action, target, busy, serverEr
     : undefined;
   const { changes } = useMemo(() => settingsChanges(fields, edits), [fields, edits]);
   const invalid = !form.valid;
+  // As on the Config page: hidden settings (`visibleWhen`) left out, groups as sub-headings, Advanced collapsed
+  const [advancedOpen, setAdvancedOpen] = useState(false);
+  const { main, advanced } = useMemo(() => layoutEntries(visibleEntries(fields, edits)), [fields, edits]);
+  const advancedForced = advanced.some(e => form.errors[e.key] !== undefined || serverErrors[e.key] !== undefined);
+  const showAdvanced = advanced.length > 0 && (advancedOpen || advancedForced);
+  const shownFields = showAdvanced ? [...main, ...advanced] : main;
   const settingLabels = useMemo(() => Object.fromEntries(fields.map(f => [f.key, f.label])), [fields]);
   const fieldError = (key: string) => {
     const problem = form.errors[key];
@@ -181,7 +188,10 @@ export default function MarketplaceActionDialog({ action, target, busy, serverEr
               <p className="text-xs text-subtle">{action === 'install' ? t('marketplace.settingsInstallHint') : t('marketplace.settingsUpdateHint')}</p>
             </div>
             <div className="divide-y divide-border rounded-lg border border-border">
-              {fields.map(entry => {
+              {groupRuns(shownFields).map(run => (
+                <div key={run.group ?? '\u0000'} className="divide-y divide-border">
+                  {run.group && <h4 className="px-3 py-1.5 text-[11px] font-semibold uppercase tracking-wide text-subtle bg-control">{run.group}</h4>}
+              {run.entries.map(entry => {
                 const id = `${hintId}-${entry.key}`;
                 const error = fieldError(entry.key);
                 return (
@@ -199,7 +209,15 @@ export default function MarketplaceActionDialog({ action, target, busy, serverEr
                   </div>
                 );
               })}
+                </div>
+              ))}
             </div>
+            {advanced.length > 0 && (
+              <button type="button" aria-expanded={showAdvanced} disabled={advancedForced} onClick={() => setAdvancedOpen(open => !open)}
+                className="text-xs text-muted hover:text-text disabled:cursor-default rounded focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary">
+                {showAdvanced ? '▾' : '▸'} {t('config.advanced')} ({advanced.length})
+              </button>
+            )}
           </section>
         )}
       </form>

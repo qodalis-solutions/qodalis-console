@@ -36,7 +36,7 @@ export interface ConsoleExtensionInfo {
 }
 
 /** The types a marketplace plugin's setting may have (no `secret`: a plugin running in the browser cannot keep one). */
-export type ConsolePluginConfigType = 'string' | 'number' | 'boolean' | 'string[]' | 'enum' | 'json' | 'duration' | 'url';
+export type ConsolePluginConfigType = 'string' | 'number' | 'boolean' | 'string[]' | 'enum' | 'json' | 'duration' | 'url' | 'connection';
 
 /** A setting's value as JSON gives it. */
 export type ConsolePluginConfigValue = string | number | boolean | string[] | null | unknown[] | { [key: string]: unknown };
@@ -62,6 +62,22 @@ export interface ConsolePluginConfigEntry {
         options?: string[];
         required?: boolean;
     };
+    /** An example shown in the empty input. */
+    placeholder?: string;
+    /** Shown after a number. */
+    unit?: string;
+    /** A sub-heading inside the plugin's settings. */
+    group?: string;
+    /** Under a collapsed "Advanced". */
+    advanced?: boolean;
+    /** Shown only while another setting of the plugin has this value. */
+    visibleWhen?: { key: string; equals?: string | number | boolean | null; in?: Array<string | number | boolean | null>; notEmpty?: boolean };
+    /** The options come from the server (`GET /config/choices/{provider}`). */
+    choices?: { provider: string; params?: Record<string, string | number | boolean>; allowCustom?: boolean };
+    /** A `connection` setting: which connections can be chosen. */
+    connection?: { kind?: string; types?: string[]; optional?: boolean };
+    /** A `json` setting edited as rows. */
+    items?: { fields: Array<Record<string, unknown> & { key: string; type: ConsolePluginConfigType }>; keyField?: string };
 }
 
 /** `qodalis.config` of a Console plugin's package.json: at most 50 entries, 32 KB of JSON. */

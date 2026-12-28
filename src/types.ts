@@ -299,7 +299,7 @@ export interface PluginToggleResponse {
 
 // GET /api/v1/qcli/config: the server's config providers (issue #61). Names, labels and descriptions come from the
 // server and are not translated.
-export type ConfigEntryType = 'string' | 'number' | 'boolean' | 'string[]' | 'enum' | 'secret' | 'json' | 'duration' | 'url';
+export type ConfigEntryType = 'string' | 'number' | 'boolean' | 'string[]' | 'enum' | 'secret' | 'json' | 'duration' | 'url' | 'connection';
 export type ConfigSource = 'default' | 'file' | 'environment' | 'database' | 'runtime' | 'code';
 /** Where an entry's value comes from: the host's code (the default, a saved value overrides it), a saved setting, or the declared default. */
 export type ConfigOrigin = 'code' | 'setting' | 'default';
@@ -314,7 +314,64 @@ export interface ConfigValidation {
   required?: boolean;
 }
 
-export interface ConfigEntry {
+/** Shows a setting only while another setting of the same section has this value (`visibleWhen`). */
+export interface ConfigVisibleWhen {
+  key: string;
+  equals?: string | number | boolean | null;
+  in?: Array<string | number | boolean | null>;
+  notEmpty?: boolean;
+}
+
+/** What a setting's list of options comes from on the server (`GET /config/choices/{provider}`). */
+export interface ConfigChoices {
+  provider: string;
+  params?: Record<string, string | number | boolean>;
+  allowCustom?: boolean;
+}
+
+/** A `connection` setting: which connections can be chosen. */
+export interface ConfigConnectionSpec {
+  kind?: string;
+  types?: string[];
+  optional?: boolean;
+}
+
+/** A field of the rows of an `items` setting: a setting definition without a stored value. */
+export interface ConfigItemField {
+  key: string;
+  label?: string;
+  description?: string;
+  type: ConfigEntryType;
+  default?: ConfigValue;
+  validation?: ConfigValidation;
+  placeholder?: string;
+  unit?: string;
+  choices?: ConfigChoices;
+  connection?: ConfigConnectionSpec;
+}
+
+/** A `json` setting edited as rows: an array of objects, or with `keyField` an object keyed by that field. */
+export interface ConfigItems {
+  fields: ConfigItemField[];
+  keyField?: string;
+}
+
+/** The presentation hints of a setting definition (the config API and the Plugin store manifest carry them). */
+export interface ConfigHints {
+  placeholder?: string;
+  /** Shown after a number (`ms`, `days`). */
+  unit?: string;
+  /** A sub-heading inside the section. */
+  group?: string;
+  /** Under the collapsed "Advanced" at the end. */
+  advanced?: boolean;
+  visibleWhen?: ConfigVisibleWhen;
+  choices?: ConfigChoices;
+  connection?: ConfigConnectionSpec;
+  items?: ConfigItems;
+}
+
+export interface ConfigEntry extends ConfigHints {
   key: string;
   label: string;
   description: string;
@@ -335,6 +392,10 @@ export interface ConfigEntry {
   validation?: ConfigValidation;
   /** A richer input than the type's (`tags`, `cron`, `code`, `origins`, ...); see the config editor registry. */
   editor?: string;
+  /** `connection` entries: what the stored name resolves to now (empty = the default). */
+  resolved?: { name: string; type: string; isDefault: boolean } | null;
+  /** `secret` entries: the saved secret the setting points at, when it does. */
+  secretRef?: string | null;
 }
 
 export interface ConfigSection {
