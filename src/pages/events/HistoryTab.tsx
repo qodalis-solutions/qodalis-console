@@ -1,8 +1,9 @@
 import { useState } from 'react';
 import { useSearchParams } from 'react-router';
-import { EmptyState, ErrorState, Pagination, SearchBox, SkeletonTable } from '@qodalis/console-kit';
+import { ChoiceSelect, EmptyState, ErrorState, Pagination, SearchBox, SkeletonTable } from '@qodalis/console-kit';
 import Badge from '../../components/Badge';
 import DataTable from '../../components/DataTable';
+import { consoleKitApi } from '../../api/kitApi';
 import { getEventHistory, type HistoryEvent } from '../../api/events';
 import { useApi } from '../../hooks/useApi';
 import { useClampSearchPage, useSearchPaging } from '../../hooks/useSearchPaging';
@@ -37,7 +38,13 @@ export default function HistoryTab() {
     <div className="space-y-3">
       <p className="text-xs text-subtle">{t('eventsAdmin.historyNote')}</p>
       <div className="flex flex-wrap items-center gap-2">
-        <SearchBox value={type} onApply={v => set({ htype: v })} label={t('eventsAdmin.historyType')} />
+        {/* The event types the caller may see, searched on the server; a pattern can be typed; a server without the route keeps the search box */}
+        <ChoiceSelect
+          api={consoleKitApi} provider="event-types" allowCustom fallbackToText size="sm" width="responsive"
+          label={t('eventsAdmin.historyType')} placeholder={t('eventsAdmin.historyType')}
+          value={type} onChange={v => set({ htype: v })}
+          textInput={<SearchBox value={type} onApply={v => set({ htype: v })} label={t('eventsAdmin.historyType')} />}
+        />
         <SearchBox value={q} onApply={v => set({ hq: v })} label={t('eventsAdmin.historyText')} />
         <SearchBox value={correlation} onApply={v => set({ hcorr: v })} label={t('eventsAdmin.correlation')} />
       </div>

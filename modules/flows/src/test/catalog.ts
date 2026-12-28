@@ -25,6 +25,11 @@ export const CATALOG: StepCatalogEntry[] = [
 export const MESSAGING_SEND = entry('messaging.send', 'messaging', 'Send a message', ['out'], { type: 'object', required: ['channel', 'to'], properties: { channel: { type: 'string', title: 'Channel' }, to: { type: 'string', title: 'To' }, subject: { type: 'string', title: 'Subject' }, body: { type: 'string', format: 'multiline', title: 'Body' } } }, { icon: '✉', plugin: 'messaging', requiredPermissions: ['messaging:send'], outputSchema: { type: 'object', properties: { messageId: { type: 'string' } } } });
 
 /** A step whose plugin is gone. */
+/** A plugin step with `choices` in its schema and the `secrets` flag, as the Node server describes it. */
+export const WITH_CHOICES = [
+  entry('databases.query', 'Databases', 'Query a database', ['out', 'error'], { type: 'object', required: ['connection', 'sql'], properties: { connection: { type: 'string', title: 'Connection', choices: { provider: 'connections', params: { kind: 'sql' } } }, sql: { type: 'string', title: 'SQL' } } }, { plugin: 'databases', secrets: true }),
+  entry('users.notify', 'People', 'Notify users', ['out'], { type: 'object', required: ['actors', 'title'], properties: { actors: { type: 'object', title: 'Actors' }, title: { type: 'string', title: 'Title' } } }, { plugin: 'users' }),
+];
 export const GONE_STEP = entry('legacy.thing', 'legacy', 'Legacy thing', ['out'], {}, { available: false, plugin: 'legacy' });
 
 /** The step of the flows plugin that starts a job: its `job` setting has the schema format `job` (a list of the server's jobs). */

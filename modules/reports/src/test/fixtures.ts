@@ -117,6 +117,8 @@ export interface Options {
   /** `GET /reports/providers` (a Response, e.g. a 404 of an older server). */
   providers?: unknown;
   schema?: unknown;
+  /** The server's choice providers (`GET /api/v1/qcli/choices/{provider}?q=`); one not given answers 404. */
+  choices?: Record<string, { value: string; label?: string }[]>;
   compile?: { query?: string; sql?: string; language?: string; parameters: unknown } | Response;
   export?: Response | (() => Response);
   /** `POST .../run-now` (default: 200 `{ started: true }`). */
@@ -140,6 +142,12 @@ export function reportsServer(options: Options = {}) {
     const [pathname, query = ''] = path.split('?');
     const q = new URLSearchParams(query);
     calls.push({ method, path, body });
+    const choice = /^\/api\/v1\/qcli\/choices\/([^/]+)$/.exec(pathname);
+    if (choice) {
+      const rows = options.choices?.[decodeURIComponent(choice[1])];
+      if (!rows) return json({ error: 'unknown provider', code: 'unknown_choice_provider' }, 404);
+      return json({ items: rows, total: rows.length });
+    }
     if (pathname === '/api/v1/qcli/capabilities') return json({ reports: { ...CAPS, ...options.caps } });
     const route = pathname.replace('/api/v1/qcli/reports', '');
     if (pathname.startsWith('/files/')) return new Response('%PDF', { headers: { 'Content-Disposition': `attachment; filename="${pathname.slice(7)}"` } });

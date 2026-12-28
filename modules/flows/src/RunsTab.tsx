@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useState } from 'react';
 import {
-  Badge, DataTable, EmptyState, ErrorState, ExtensionLink, Pagination, SearchBox, Select, SkeletonTable,
+  Badge, ChoiceSelect, DataTable, EmptyState, ErrorState, ExtensionLink, Pagination, Select, SkeletonTable,
   useApi, useAsync, useClampPage, useLiveReload, useQueryParams, useQueryPaging,
 } from '@qodalis/console-kit';
 import { listRuns } from './api';
@@ -100,7 +100,7 @@ export default function RunsTab({ flowId, allFlows = false }: { flowId?: string;
   return (
     <div className="space-y-3">
       <Toolbar>
-        {allFlows && <SearchBox value={flowName} onApply={v => set({ [`${PREFIX}flow`]: v })} label={t('flows.runs.flowFilter')} />}
+        {allFlows && <ChoiceSelect provider="flows" size="sm" width="responsive" label={t('flows.runs.flowFilter')} placeholder={t('flows.runs.flowFilter')} value={flowName} onChange={v => set({ [`${PREFIX}flow`]: v })} fallbackToText allowCustom />}
         <Select<string>
           label={t('flows.runs.statusFilter')}
           placeholder={t('flows.runs.statusFilter')}

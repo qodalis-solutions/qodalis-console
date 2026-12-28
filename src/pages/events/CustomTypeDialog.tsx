@@ -1,5 +1,7 @@
 import { useMemo, useState } from 'react';
+import { ChoiceSelect } from '@qodalis/console-kit';
 import { ApiError } from '../../api/client';
+import { consoleKitApi } from '../../api/kitApi';
 import Modal from '../../components/Modal';
 import { createCustomType, updateCustomType, type CustomEventType } from '../../api/events';
 import { useI18n } from '../../i18n';
@@ -88,11 +90,16 @@ export default function CustomTypeDialog({ existing, onClose, onSaved }: { exist
             </select>
           </label>
           {kind === 'permission' && (
-            <label className="block space-y-1">
+            <div className="block space-y-1">
               <span className="text-xs text-muted">{t('eventsAdmin.permission')}</span>
-              <input type="text" aria-label={t('eventsAdmin.permission')} value={permission} onChange={e => setPermission(e.target.value)} aria-invalid={!!errors.permission} spellCheck={false} className={`${INPUT} font-mono`} />
+              {/* The permissions the signed-in person holds (provider `permissions`); other names can be typed; without the route a text field */}
+              <ChoiceSelect
+                api={consoleKitApi} provider="permissions" allowCustom fallbackToText label={t('eventsAdmin.permission')} placeholder={t('eventsAdmin.permission')}
+                value={permission} onChange={setPermission} invalid={!!errors.permission}
+                textInput={<input type="text" aria-label={t('eventsAdmin.permission')} value={permission} onChange={e => setPermission(e.target.value)} aria-invalid={!!errors.permission} spellCheck={false} className={`${INPUT} font-mono`} />}
+              />
               {errors.permission && <span role="alert" className="block text-[11px] text-error">{errors.permission}</span>}
-            </label>
+            </div>
           )}
         </div>
         {fieldsHidden ? <p className="text-xs text-muted">{t('eventsAdmin.fieldsHiddenEdit')}</p> : <fieldset className="space-y-2">

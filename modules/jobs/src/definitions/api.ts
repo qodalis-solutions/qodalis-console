@@ -101,7 +101,7 @@ export async function listFlowsOrNull(): Promise<{ name: string; title?: string;
 }
 
 /** The flows plugin's step registry (`GET /flows/steps`), or null without the plugin. */
-export async function getFlowSteps(): Promise<{ type: string; title: string; group: string; ports: string[]; configSchema: Record<string, unknown>; available: boolean; requiredPermissions?: string[]; unavailableReason?: string }[] | null> {
+export async function getFlowSteps(): Promise<{ type: string; title: string; group: string; ports: string[]; configSchema: Record<string, unknown>; available: boolean; requiredPermissions?: string[]; unavailableReason?: string; secrets?: boolean }[] | null> {
   try {
     return await apiFetch(`${FLOWS}/steps`);
   } catch (err) {
@@ -177,6 +177,7 @@ export function kindsOf(schema: Record<string, unknown> | null, steps: Awaited<R
       available: k.available !== false, nested: !['command', 'http', 'flow'].includes(String(k.type)),
       ...((typeof k.group === 'string' && k.group ? k.group : step(String(k.type))?.group) ? { group: (typeof k.group === 'string' && k.group ? k.group : step(String(k.type))?.group) as string } : {}),
       ...((Array.isArray(k.requiredPermissions) ? k.requiredPermissions : step(String(k.type))?.requiredPermissions)?.length ? { requiredPermissions: (Array.isArray(k.requiredPermissions) ? k.requiredPermissions : step(String(k.type))?.requiredPermissions) as string[] } : {}),
+      ...((k.secrets ?? step(String(k.type))?.secrets) === true ? { secrets: true } : {}),
       ...(typeof (k.reason ?? k.unavailableReason) === 'string' ? { reason: String(k.reason ?? k.unavailableReason) } : {}),
     })).filter(k => flowsInstalled || k.type !== 'flow');
   }
@@ -185,7 +186,7 @@ export function kindsOf(schema: Record<string, unknown> | null, steps: Awaited<R
     for (const step of steps ?? []) {
       if (/^(trigger|control)\./.test(step.type) || step.type === 'action.command' || step.type === 'action.http') continue;
       if (step.ports.length !== 1 || step.ports[0] !== 'out') continue;
-      kinds.push({ type: step.type, title: step.title, group: step.group, configSchema: step.configSchema, available: step.available, nested: true, ...(step.requiredPermissions?.length ? { requiredPermissions: step.requiredPermissions } : {}), ...(step.unavailableReason ? { reason: step.unavailableReason } : {}) });
+      kinds.push({ type: step.type, title: step.title, group: step.group, configSchema: step.configSchema, available: step.available, nested: true, ...(step.secrets ? { secrets: true } : {}), ...(step.requiredPermissions?.length ? { requiredPermissions: step.requiredPermissions } : {}), ...(step.unavailableReason ? { reason: step.unavailableReason } : {}) });
     }
   }
   return kinds;

@@ -54,6 +54,8 @@ export interface Options {
   providers?: Provider[];
   suppressions?: Suppression[];
   captured?: CaptureItem[];
+  /** The server's choice providers (`GET /api/v1/qcli/choices/{provider}?q=`); one not given answers 404. */
+  choices?: Record<string, { value: string; label?: string }[]>;
   /** Answer for PUT /templates/... */
   /** Ids a test send answers with (a push or chat test split per recipient). */
   testIds?: string[];
@@ -75,6 +77,14 @@ export function messagingServer(options: Options = {}) {
     const body = typeof init?.body === 'string' ? (JSON.parse(init.body) as Record<string, unknown>) : undefined;
     const [pathname, query = ''] = path.split('?');
     calls.push({ method, path, body });
+    const choice = /^\/api\/v1\/qcli\/choices\/([^/]+)$/.exec(pathname);
+    if (choice) {
+      const rows = options.choices?.[decodeURIComponent(choice[1])];
+      if (!rows) return json({ error: 'unknown provider', code: 'unknown_choice_provider' }, 404);
+      const needle = (new URLSearchParams(query).get('q') ?? '').toLowerCase();
+      const items = rows.filter(r => !needle || `${r.value} ${r.label ?? ''}`.toLowerCase().includes(needle));
+      return json({ items, total: items.length });
+    }
     const route = pathname.replace('/api/v1/qcli/messaging', '');
     const params = new URLSearchParams(query);
     if (route === '/stats') return json({ byStatus: { delivered: 8, sent: 1, failed: 2, bounced: 1, queued: 3, suppressed: 1 }, byProvider: [{ provider: 'resend', sent: 9, delivered: 8, failed: 2, bounced: 1 }] });

@@ -17,6 +17,8 @@ export interface SchemaFormProps {
   disabled?: boolean;
   /** Offered by the expression and template fields. */
   variables?: SchemaFormVariable[];
+  /** The step may read `secrets.<name>`: the variables menu of its template and expression fields lists the saved secrets. */
+  secrets?: boolean;
   /** The flow around the step (the Flows builder), read by the choice lists that depend on it. */
   flow?: SchemaFlowContext;
 }
@@ -29,7 +31,7 @@ const NO_VALUES: Record<string, unknown> = {};
  * property, drawn by its type and `format`. It holds no state of its own: keep `value` in `useForm` and check it with
  * `validateAgainstSchema` (see the README). Inside an extension only (the event-type and permission fields ask the server).
  */
-export function SchemaForm({ schema, value, onChange, errors = {}, disabled = false, variables = NO_VARIABLES, flow }: SchemaFormProps) {
+export function SchemaForm({ schema, value, onChange, errors = {}, disabled = false, variables = NO_VARIABLES, secrets = false, flow }: SchemaFormProps) {
   const base = useId();
   const errorText = useFormErrorText();
   const required = new Set(schema.required ?? []);
@@ -63,7 +65,7 @@ export function SchemaForm({ schema, value, onChange, errors = {}, disabled = fa
           return (
             <GroupField
               key={name} id={id} label={label} prop={prop} value={value?.[name]} error={error} errorText={errorText}
-              disabled={disabled} variables={variables} flow={flow} onChange={v => set(name, v)}
+              disabled={disabled} variables={variables} secrets={secrets} flow={flow} onChange={v => set(name, v)}
             />
           );
         }
@@ -71,7 +73,7 @@ export function SchemaForm({ schema, value, onChange, errors = {}, disabled = fa
         const control = (
           <Control
             id={id} name={name} kind={kind} prop={prop} value={value?.[name]} onChange={v => set(name, v)}
-            disabled={disabled} invalid={error !== undefined} required={isRequired} variables={variables} values={value ?? NO_VALUES} flow={flow}
+            disabled={disabled} invalid={error !== undefined} required={isRequired} variables={variables} secrets={secrets} values={value ?? NO_VALUES} flow={flow}
             sharedChooser={sharedFor(prop.format, name)}
             describedBy={error !== undefined ? `${id}-error` : prop.description ? `${id}-hint` : undefined}
           />
@@ -100,9 +102,9 @@ export function SchemaForm({ schema, value, onChange, errors = {}, disabled = fa
 }
 
 /** An object setting with named members: a collapsed section holding a form of its own, open once it has a value or a problem. */
-function GroupField({ id, label, prop, value, error, errorText, disabled, variables, flow, onChange }: {
+function GroupField({ id, label, prop, value, error, errorText, disabled, variables, secrets, flow, onChange }: {
   id: string; label: string; prop: JsonSchemaSubset; value: unknown; error: FormError | undefined; errorText: (e: FormError) => string;
-  disabled: boolean; variables: SchemaFormVariable[]; flow?: SchemaFlowContext; onChange(v: Record<string, unknown> | undefined): void;
+  disabled: boolean; variables: SchemaFormVariable[]; secrets: boolean; flow?: SchemaFlowContext; onChange(v: Record<string, unknown> | undefined): void;
 }) {
   const current = typeof value === 'object' && value !== null && !Array.isArray(value) ? (value as Record<string, unknown>) : {};
   const filled = Object.values(current).some(v => v !== undefined && v !== '');
@@ -120,6 +122,7 @@ function GroupField({ id, label, prop, value, error, errorText, disabled, variab
           errors={inner}
           disabled={disabled}
           variables={variables}
+          secrets={secrets}
           flow={flow}
           onChange={next => onChange(Object.values(next).every(v => v === undefined || v === '') ? undefined : next)}
         />

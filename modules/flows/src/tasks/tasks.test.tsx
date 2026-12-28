@@ -1,7 +1,7 @@
 // @vitest-environment jsdom
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { cleanup, fireEvent, screen, waitFor, within } from '@testing-library/react';
-import { fakeConsole, json, mountExtension } from '@qodalis/console-kit/testing';
+import { chooseOption, fakeConsole, json, mountExtension } from '@qodalis/console-kit/testing';
 import type { ConsoleExtension } from '@qodalis/console-kit';
 import extension from '../index';
 import { flow, flowsServer, runOf, stepOf, type Options } from '../test/fixtures';
@@ -50,6 +50,17 @@ describe('My tasks', () => {
     expect(fake.state.path).toContain('state=completed');
     fireEvent.click(screen.getByRole('link', { name: 'Old one' }));
     await waitFor(() => expect(fake.state.path).toBe('/tasks/t4'));
+  });
+
+  it('the flow filter is a select fed by the flows provider (server search), keeps ?flow= and can be cleared', async () => {
+    const s = await open('/tasks', { choices: { flows: [{ value: 'refunds', label: 'Refunds' }, { value: 'orders' }] } });
+    await screen.findByRole('link', { name: 'Approve refund t1' });
+    await chooseOption('Flow', 'Refunds');
+    await waitFor(() => expect(fake.state.path).toContain('flow=refunds'));
+    expect(s.calls.some(c => c.path.startsWith('/api/v1/qcli/choices/flows'))).toBe(true);
+    await waitFor(() => expect(s.calls.some(c => c.path.includes('/tasks?') && c.path.includes('flow=refunds'))).toBe(true));
+    fireEvent.click(screen.getAllByRole('button', { name: 'Clear' }).at(-1)!);
+    await waitFor(() => expect(fake.state.path).not.toContain('flow='));
   });
 
   it('says so when nothing waits, and only flows:admin may see all tasks', async () => {

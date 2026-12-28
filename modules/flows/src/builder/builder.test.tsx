@@ -4,7 +4,7 @@ import { act, cleanup, fireEvent, screen, waitFor, within } from '@testing-libra
 import { chooseOption, chooseOptions, fakeConsole, json, mountExtension } from '@qodalis/console-kit/testing';
 import type { ConsoleExtension } from '@qodalis/console-kit';
 import extension from '../index';
-import { CATALOG, CUSTOM_ACTION, GONE_STEP, HUMAN_TASK, JOBS_TRIGGER, MESSAGING_SEND, NEW_BLOCKS, PLUGIN_BLOCKS, TASK_STEPS } from '../test/catalog';
+import { CATALOG, WITH_CHOICES, CUSTOM_ACTION, GONE_STEP, HUMAN_TASK, JOBS_TRIGGER, MESSAGING_SEND, NEW_BLOCKS, PLUGIN_BLOCKS, TASK_STEPS } from '../test/catalog';
 import { FLOWS, detailOf, flow, flowsServer, sampleDefinition, type Options } from '../test/fixtures';
 import type { FlowDefinition } from '../types';
 import type { CanvasProps } from './Canvas';
@@ -614,7 +614,9 @@ describe('the new blocks', () => {
     await open('/id-big-orders/edit', hook({}));
     await loaded();
     select('trigger');
-    type(await screen.findByLabelText('Secret'), 'hook_key');
+    // Without saved secrets to offer (no provider) the select becomes the plain text field
+    await waitFor(() => expect((screen.getByLabelText('Secret') as HTMLElement).tagName).toBe('INPUT'));
+    type(screen.getByLabelText('Secret'), 'hook_key');
     expect(canvas().definition.nodes.find(n => n.id === 'trigger')!.config.secret).toBe('{{ secrets.hook_key }}');
     type(screen.getByLabelText('Secret'), 'bad name');
     expect(await screen.findByText(/Use letters, digits/)).toBeTruthy();
@@ -626,6 +628,7 @@ describe('the new blocks', () => {
     await loaded();
     select('trigger');
     expect(await screen.findByText(/written out as text/)).toBeTruthy();
+    await waitFor(() => expect((screen.getByLabelText('Secret') as HTMLInputElement).tagName).toBe('INPUT'));
     expect((screen.getByLabelText('Secret') as HTMLInputElement).value).toBe('');
   });
 
@@ -1414,5 +1417,75 @@ describe('the tasks plugin\u2019s steps and trigger', () => {
     const paths = availableVariables(canvas().definition, 'comment', canvas().catalog).map(v => v.path);
     expect(paths).toContain('trigger.input.task.ref');
     expect(paths).toContain('trigger.input.actor.name');
+  });
+});
+
+describe('choices from the server inside a step', () => {
+  const stepsWith = (nodes: Record<string, unknown>[], extra: Options = {}): Options => ({
+    catalog: [...CATALOG.map(e => (e.type === 'action.notify' ? { ...e, secrets: true } : e)), ...WITH_CHOICES, ...NEW_BLOCKS],
+    details: { 'id-big-orders': detailOf(BIG, { definition: {
+      schema: 1,
+      nodes: [{ id: 'trigger', type: 'trigger.manual', config: {}, position: { x: 0, y: 0 } }, ...nodes.map((n, i) => ({ config: {}, position: { x: 0, y: 176 * (i + 1) }, ...n }))],
+      edges: [],
+    } as unknown as FlowDefinition }) },
+    ...extra,
+  });
+  const config = (id: string) => canvas().definition.nodes.find(n => n.id === id)!.config;
+
+  it('a setting with choices in the server\u2019s schema is a select of the provider\u2019s list', async () => {
+    const s = await open('/id-big-orders/edit', stepsWith([{ id: 'db', type: 'databases.query', name: 'Db' }], { choices: { connections: [{ value: 'main', label: 'Main (postgres)' }, { value: 'audit' }] } }));
+    await loaded();
+    select('db');
+    await screen.findByRole('combobox', { name: /^Connection/ });
+    expect(s.calls.some(c => c.path === '/api/v1/qcli/choices/connections?kind=sql')).toBe(true);
+    await chooseOption(/^Connection/, /Main/);
+    expect(config('db').connection).toBe('main');
+  });
+
+  it('the variables menu lists the saved secrets of a step that allows them and inserts {{ secrets.<name> }}', async () => {
+    const options = stepsWith([{ id: 'note', type: 'action.notify', config: { title: '', message: '' } }], { choices: { secrets: [{ value: 'smtp_password' }] } });
+    await open('/id-big-orders/edit', options);
+    await loaded();
+    select('note');
+    fireEvent.click(await screen.findByRole('button', { name: 'Variables: title' }));
+    const items = await screen.findAllByRole('menuitem');
+    expect(items[items.length - 1].textContent).toContain('secrets.name');
+    fireEvent.click(items.find(i => (i.textContent ?? '').includes('smtp_password'))!);
+    expect(config('note').title).toBe('{{ secrets.smtp_password }}');
+  });
+
+  it('the webhook secret is a select of the saved secrets that stores {{ secrets.<name> }}, and still takes a typed name', async () => {
+    const hook = stepsWith([], { choices: { secrets: [{ value: 'hook_key' }, { value: 'other' }] } });
+    hook.details = { 'id-big-orders': detailOf(BIG, { definition: { schema: 1, nodes: [{ id: 'trigger', type: 'trigger.webhook', config: {}, position: { x: 0, y: 0 } }], edges: [] } }) };
+    await open('/id-big-orders/edit', hook);
+    await loaded();
+    select('trigger');
+    await screen.findByRole('combobox', { name: 'Secret' });
+    await chooseOption('Secret', 'hook_key');
+    expect(config('trigger').secret).toBe('{{ secrets.hook_key }}');
+    fireEvent.click(screen.getByRole('combobox', { name: 'Secret' }));
+    await act(async () => {});
+    fireEvent.change(screen.getByRole('combobox', { name: /Search/ }), { target: { value: 'typed_name' } });
+    fireEvent.click(screen.getByText(/Add/));
+    expect(config('trigger').secret).toBe('{{ secrets.typed_name }}');
+  });
+
+  it('users.notify takes its actors from the same picker as a human task', async () => {
+    await open('/id-big-orders/edit', stepsWith([{ id: 'tell_users', type: 'users.notify', name: 'Tell', config: {} }]));
+    await loaded();
+    select('tell_users');
+    const settings = await screen.findByRole('complementary', { name: 'Settings of Tell' });
+    expect(within(settings).getByRole('group', { name: /Actors|Who/ })).toBeTruthy();
+    await chooseOption(/Groups$/, 'ops').catch(() => undefined);
+  });
+
+  it('a server with no choices and neither route keeps every step form as it is', async () => {
+    const options = stepsWith([{ id: 'db', type: 'databases.query', name: 'Db' }]);
+    options.catalog = [...CATALOG, ...NEW_BLOCKS, ...PLUGIN_BLOCKS];
+    await open('/id-big-orders/edit', options);
+    await loaded();
+    select('db');
+    const settings = await screen.findByRole('complementary', { name: 'Settings of Db' });
+    await waitFor(() => expect(within(settings).getByLabelText(/^Connection/).tagName).toBe('INPUT'));
   });
 });

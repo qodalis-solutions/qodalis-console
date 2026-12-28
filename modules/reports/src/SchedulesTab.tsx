@@ -1,6 +1,6 @@
 import { useState } from 'react';
 import {
-  Badge, DataTable, EmptyState, ErrorState, FormDialog, FormField, MultiSelectField, Pagination, Select, SelectField, SkeletonTable, TimeZoneSelect, errorText, useApi, useAsync, useClampPage, useConfirm, useConsole, useForm, useQueryPaging,
+  Badge, ChoiceSelect, DataTable, EmptyState, ErrorState, FormDialog, FormField, MultiSelectField, Pagination, Select, SelectField, SkeletonTable, TimeZoneSelect, errorText, useApi, useAsync, useClampPage, useConfirm, useConsole, useForm, useQueryPaging,
 } from '@qodalis/console-kit';
 import {
   createSchedule, deleteSchedule, getSchedules, runScheduleNow, updateSchedule, type ReportDefinition, type ReportsCapabilities, type Schedule, type ScheduleDelivery, type ScheduleInput,
@@ -168,10 +168,17 @@ function ScheduleDialog({ definition, caps, editing, onClose, onSaved }: { defin
           <div className="space-y-2">
             <FormField form={form} name="channel" label={labels.channel} required>
               {props => (
-                <>
-                  <input {...props} list="reports-channels" className={INPUT} />
-                  <datalist id="reports-channels">{CHANNELS.map(c => <option key={c} value={c} />)}</datalist>
-                </>
+                <ChoiceSelect
+                  provider="messaging.channels" allowCustom fallbackToText
+                  id={props.id} name={props.name} value={props.value as string} invalid={props['aria-invalid']} aria-describedby={props['aria-describedby']} onBlur={props.onBlur}
+                  onChange={x => props.onChange(x)}
+                  textInput={(
+                    <>
+                      <input {...props} list="reports-channels" className={INPUT} />
+                      <datalist id="reports-channels">{CHANNELS.map(c => <option key={c} value={c} />)}</datalist>
+                    </>
+                  )}
+                />
               )}
             </FormField>
             <MultiSelectField form={form} name="to" label={labels.to} hint={t('reports.schedule.recipientsHint')} required options={[]} onCreate={x => x} splitOnPaste={/[,;\s]+/} maxChips={4} placeholder="name@example.com, user:42" />

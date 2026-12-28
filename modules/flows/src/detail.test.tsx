@@ -1,7 +1,7 @@
 // @vitest-environment jsdom
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { act, cleanup, fireEvent, screen, waitFor, within } from '@testing-library/react';
-import { PlainCodeEditor, fakeConsole, json, mountExtension } from '@qodalis/console-kit/testing';
+import { PlainCodeEditor, chooseOption, fakeConsole, json, mountExtension } from '@qodalis/console-kit/testing';
 import type { ConsoleExtension } from '@qodalis/console-kit';
 import extension from './index';
 import { FLOWS, flow, flowsServer, runOf, sampleDefinition, stepOf, versionOf, type Options } from './test/fixtures';
@@ -393,14 +393,19 @@ describe('runs', () => {
 
   it('the all runs page lists every flow with a flow column and filters by flow name', async () => {
     const other = runOf('run-9', { flowId: 'id-nightly-report', flowName: 'nightly-report' });
-    const s = await open('/runs', { runs: [runOf('run-1'), other] });
+    const s = await open('/runs', { runs: [runOf('run-1'), other], choices: { flows: [{ value: 'big-orders' }, { value: 'nightly-report', label: 'Nightly report' }] } });
     expect(await screen.findByText('The runs of every flow')).toBeTruthy();
     expect(await screen.findByRole('link', { name: 'nightly-report' })).toBeTruthy();
     expect(screen.getByRole('link', { name: 'big-orders' })).toBeTruthy();
-    fireEvent.change(screen.getByRole('searchbox', { name: 'Filter by flow name' }), { target: { value: 'nightly-report' } });
-    fireEvent.keyDown(screen.getByRole('searchbox', { name: 'Filter by flow name' }), { key: 'Enter' });
+    // the flow filter is a select fed by the flows provider (server search), keeping its URL parameter
+    await chooseOption('Filter by flow name', 'Nightly report');
     await waitFor(() => expect(fake.state.path).toContain('rflow=nightly-report'));
     await waitFor(() => expect(calls(s, 'GET', /\/runs\?.*flow=nightly-report/)).toHaveLength(1));
+    expect(s.calls.some(c => c.path.startsWith('/api/v1/qcli/choices/flows'))).toBe(true);
+    // clearing it drops the parameter
+    fireEvent.click(screen.getAllByRole('button', { name: 'Clear' }).at(-1)!);
+    await waitFor(() => expect(fake.state.path).not.toContain('rflow='));
+    await chooseOption('Filter by flow name', 'Nightly report');
     // a run opens over this page, with a link to its flow
     fireEvent.click(await screen.findByRole('button', { name: 'Open run run-9' }));
     expect(await screen.findByRole('dialog', { name: 'Run run-9' })).toBeTruthy();

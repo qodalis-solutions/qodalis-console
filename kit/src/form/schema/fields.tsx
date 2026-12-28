@@ -5,6 +5,8 @@ import { MultiSelect, Select } from '../../components/Select';
 import { SqlEditor } from '../../components/sql/LazySqlEditor';
 import { TimeZoneSelect } from '../../components/TimeZoneSelect';
 import { useApi } from '../../extension/defineExtension';
+import { useOptionalKitApi } from '../../connections/useKitApi';
+import { ChoiceSelect, listChoices, type Choice } from '../ChoiceSelect';
 import { BUTTON_CLASS, INPUT_CLASS } from '../styles';
 import { useKitLocale, useKitText } from '../../i18n/text';
 import { schemaChoiceOptions, schemaChoicesFor, type SchemaChoice, type SchemaFlowContext } from './choices';
@@ -36,6 +38,8 @@ export interface ControlProps {
   flow?: SchemaFlowContext;
   /** The form's shared chooser pick (one chooser serves every field of the form that needs it): its value, how to set it, and whether this field shows it. */
   sharedChooser?: { chosen: string | undefined; set(value: string | undefined): void; owner: boolean };
+  /** The step may read `secrets.<name>`: its variables menu lists the saved secrets. */
+  secrets?: boolean;
   /** The event-type field drawn as plain text (no catalog): hints the format. */
   fallbackPlaceholder?: boolean;
 }
@@ -48,6 +52,7 @@ const placeholderOf = (prop: JsonSchemaSubset) => (prop.default === undefined ? 
 const asText = (v: unknown) => (typeof v === 'string' ? v : v === undefined || v === null ? '' : String(v));
 
 export function Control(props: ControlProps) {
+  if (props.kind === 'choice' || props.kind === 'choice-list') return <ServerChoiceControl {...props} />;
   if (props.kind === 'template' && schemaChoicesFor(props.prop.format)) return <ChoiceControl {...props} />;
   if (props.kind === 'list' && schemaChoicesFor(props.prop.format)) return <ChoiceListControl {...props} />;
   if (props.kind === 'list' && props.prop.items?.enum) return <EnumListControl {...props} />;
@@ -87,7 +92,8 @@ function TextControl(p: ControlProps) {
   const locale = useKitLocale();
   const ref = useRef<HTMLInputElement & HTMLTextAreaElement>(null);
   const multiline = p.kind === 'multiline';
-  const menu = (p.kind === 'template' || p.kind === 'expression') && p.variables.length > 0;
+  const secrets = useSecretNames(p.secrets === true && (p.kind === 'template' || p.kind === 'expression'));
+  const menu = (p.kind === 'template' || p.kind === 'expression') && (p.variables.length > 0 || secrets.length > 0);
   const hint = p.kind === 'cron' ? t('schemaCronHint') : p.kind === 'duration' ? t('schemaDurationHint') : undefined;
   const text = asText(p.value);
 
@@ -126,12 +132,34 @@ function TextControl(p: ControlProps) {
       {p.disabled ? <button type="button" className={ICON_BUTTON} disabled>{t('schemaVariables')}</button> : <DropdownMenu
         label={t('schemaVariablesFor', { name: itemName(p, locale) })}
         buttonClassName={ICON_BUTTON}
-        items={p.variables.map(v => ({ key: v.path, label: v.label ? `${v.label} (${v.path})` : v.path, onSelect: () => insert(v.path) }))}
+        items={menuEntries(p.variables, secrets, t('schemaSecretsGroup')).map(e => ({ key: e.path, label: e.label, onSelect: () => insert(e.path) }))}
       >
         {t('schemaVariables')}
       </DropdownMenu>}
     </div>
   );
+}
+
+/** The variables, then the saved secrets (`Secrets: name`), the literal `secrets.name` placeholder staying the last entry so a name can still be typed. */
+function menuEntries(variables: readonly SchemaFormVariable[], secrets: readonly Choice[], group: string): { path: string; label: string }[] {
+  const entry = (v: SchemaFormVariable) => ({ path: v.path, label: v.label ? `${v.label} (${v.path})` : v.path });
+  const placeholder = secrets.length > 0 ? variables.filter(v => v.path === 'secrets.name') : [];
+  const rest = variables.filter(v => !placeholder.includes(v));
+  const saved = secrets.map(c => ({ path: `secrets.${c.value}`, label: `${group}: ${c.value}` }));
+  return [...rest.map(entry), ...saved, ...placeholder.map(entry)];
+}
+
+/** The names of the saved secrets (provider `secrets`) while `enabled`; none when the server offers none or the caller may not list them. */
+function useSecretNames(enabled: boolean): Choice[] {
+  const api = useOptionalKitApi();
+  const [names, setNames] = useState<Choice[]>([]);
+  useEffect(() => {
+    if (!enabled || !api) return;
+    let live = true;
+    listChoices(api, 'secrets').then(list => live && setNames(list), () => undefined);
+    return () => { live = false; };
+  }, [api, enabled]);
+  return names;
 }
 
 /** What a list or map is called in its buttons and labels: its title, first letter lower case unless it starts an acronym (`Expected status` → `expected status`, `HTTP headers` stays), else its key. */
@@ -330,6 +358,33 @@ function ContextChooser({ id, chooser, value, onChange }: { id: string; chooser:
   );
 }
 
+const isTemplate = (text: string) => text.includes('{{');
+
+/** A property with `choices` (the server's providers): the kit's choice select, typed text always accepted, a text field when nothing is offered. */
+function ServerChoiceControl(p: ControlProps) {
+  const api = useOptionalKitApi();
+  const choices = (p.prop.choices ?? p.prop.items?.choices)!;
+  const values = p.values ?? NO_VALUES;
+  const params: Record<string, string | number | boolean> = { ...choices.params };
+  for (const [param, key] of Object.entries(choices.paramsFrom ?? {})) {
+    const sibling = values[key];
+    if (typeof sibling === 'string' && sibling.trim() !== '' && !isTemplate(sibling)) params[param] = sibling;
+    else if ((typeof sibling === 'number' || typeof sibling === 'boolean')) params[param] = sibling;
+  }
+  // Outside a Console extension there is nobody to ask: a text field
+  if (!api) return p.kind === 'choice-list' ? <ListControl {...p} kind="list" /> : <TextControl {...p} kind="template" />;
+  const common = {
+    api, provider: choices.provider, params, allowCustom: true, fallbackToText: true,
+    id: p.id, name: p.name, required: p.required, disabled: p.disabled, invalid: p.invalid, 'aria-describedby': p.describedBy,
+    placeholder: placeholderOf(p.prop),
+  };
+  if (p.kind === 'choice-list') {
+    const items = Array.isArray(p.value) ? (p.value as unknown[]).map(String) : [];
+    return <ChoiceSelect {...common} multiple label={p.prop.title ?? p.name} value={items} onChange={next => p.onChange(next.length === 0 ? undefined : next)} textInput={<ListControl {...p} kind="list" />} />;
+  }
+  return <ChoiceSelect {...common} value={asText(p.value)} onChange={v => p.onChange(v === '' ? undefined : v)} textInput={<TextControl {...p} kind="template" />} />;
+}
+
 function ChoicesNote({ id, format }: { id: string; format: string | undefined }) {
   const { t } = useKitText();
   return schemaChoiceOptions(format).note ? <p id={`${id}-note`} className="text-xs text-subtle">{t('schemaChoicesUnavailable')}</p> : null;
@@ -439,7 +494,22 @@ function EnumListControl(p: ControlProps) {
 
 interface CatalogEntry { type: string; description?: string; group?: string }
 
+/** An event type: the `event-types` provider (searched on the server); with no such route, or nothing offered, the catalog's first 100, else plain text. Typed text (a pattern, a template) is accepted. */
 function EventTypeControl(p: ControlProps) {
+  const api = useOptionalKitApi();
+  if (!api) return <CatalogEventTypeControl {...p} />;
+  return (
+    <ChoiceSelect
+      api={api} provider="event-types" allowCustom fallbackToText
+      id={p.id} name={p.name} required={p.required} disabled={p.disabled} invalid={p.invalid} aria-describedby={p.describedBy}
+      placeholder={placeholderOf(p.prop)}
+      value={asText(p.value)} onChange={v => p.onChange(v === '' ? undefined : v)}
+      textInput={<CatalogEventTypeControl {...p} />}
+    />
+  );
+}
+
+function CatalogEventTypeControl(p: ControlProps) {
   const api = useApi();
   const [entries, setEntries] = useState<CatalogEntry[] | null | 'loading'>('loading');
   useEffect(() => {

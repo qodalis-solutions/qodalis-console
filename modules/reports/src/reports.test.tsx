@@ -1,6 +1,6 @@
 // @vitest-environment jsdom
 import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest';
-import { cleanup, fireEvent, screen, waitFor, within } from '@testing-library/react';
+import { act, cleanup, fireEvent, screen, waitFor, within } from '@testing-library/react';
 import { chooseOption, fakeConsole, json, mountExtension, selectedText } from '@qodalis/console-kit/testing';
 import type { ConsoleExtension, SqlEditorProps } from '@qodalis/console-kit';
 import extension from './index';
@@ -560,6 +560,23 @@ describe('schedules tab', () => {
     fireEvent.click(save());
     await waitFor(() => expect(calls(r, 'POST', '/sales/schedules')).toHaveLength(1));
     expect(calls(r, 'POST', '/sales/schedules')[0].body).toMatchObject({ cron: '*/15 * * * *', delivery: { kind: 'messaging', channel: 'email', to: ['ana@example.com', 'bo@example.com', 'user:42'], attach: true } });
+  });
+
+  it('the schedule channel is a select of the messaging channels with typed text accepted, a text field without the provider', async () => {
+    const r = await renderPage('/sales?tab=schedules', { choices: { 'messaging.channels': [{ value: 'email' }, { value: 'telegram' }] } });
+    await screen.findByText('Weekly sales');
+    fireEvent.click(screen.getByRole('button', { name: 'Add schedule' }));
+    const dialog = await screen.findByRole('dialog');
+    fireEvent.click(within(dialog).getByRole('combobox', { name: 'Delivery' }));
+    fireEvent.click(await screen.findByRole('option', { name: 'Send with messaging' }));
+    await waitFor(() => expect(r.calls.some(c => c.path.startsWith('/api/v1/qcli/choices/messaging.channels'))).toBe(true));
+    await act(async () => {});
+    await chooseOption(/^Channel/, 'telegram');
+    expect(within(dialog).getByRole('combobox', { name: /^Channel/ }).textContent).toContain('telegram');
+    fireEvent.click(within(dialog).getByRole('combobox', { name: /^Channel/ }));
+    fireEvent.change(await screen.findByRole('combobox', { name: /Search/ }), { target: { value: 'matrix' } });
+    fireEvent.click(screen.getByRole('option', { name: /Add/ }));
+    expect(within(dialog).getByRole('combobox', { name: /^Channel/ }).textContent).toContain('matrix');
   });
 
   it('offers a delivery only when the server announces it, and the attachment option likewise', async () => {

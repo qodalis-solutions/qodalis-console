@@ -152,7 +152,10 @@ export interface Options {
   events?: { type: string; description?: string; sample?: unknown }[];
   /** Plugin lists the block pickers load (spec 7d); a plugin not given answers 404: `GET /reports`, `/databases`, `/docker/containers`. */
   reports?: { id: string; title: string }[];
+  /** `GET /databases` answers `{ databases }`, as the Node server does. */
   databases?: { name: string; dialect: string }[];
+  /** The server's choice providers: `GET /api/v1/qcli/choices/{provider}?q=` answers these items (`q` filters on value and label); a provider not given answers 404 `unknown_choice_provider`. */
+  choices?: Record<string, { value: string; label?: string; description?: string }[]>;
   containers?: { name: string; image: string }[];
   /** The tasks plugin's lists the step pickers load: `GET /tasks/projects` (`q`), `/tasks/projects/{key}/statuses` and `/labels`, `/tasks/people?project=`; absent: 404. */
   taskProjects?: { key: string; name: string }[];
@@ -307,8 +310,16 @@ export function flowsServer(options: Options = {}) {
         return json({ items, total: items.length });
       }
     }
+    const choice = /^\/api\/v1\/qcli\/choices\/([^/]+)$/.exec(pathname);
+    if (choice) {
+      const rows = options.choices?.[decodeURIComponent(choice[1])];
+      if (!rows) return json({ error: 'unknown provider', code: 'unknown_choice_provider' }, 404);
+      const needle = (q.get('q') ?? '').toLowerCase();
+      const items = rows.filter(r => !needle || `${r.value} ${r.label ?? ''}`.toLowerCase().includes(needle));
+      return json({ items, total: items.length });
+    }
     if (pathname === '/api/v1/qcli/reports') return options.reports ? json({ items: options.reports, total: options.reports.length }) : json({ error: 'not_found' }, 404);
-    if (pathname === '/api/v1/qcli/databases') return options.databases ? json(options.databases) : json({ error: 'not_found' }, 404);
+    if (pathname === '/api/v1/qcli/databases') return options.databases ? json({ databases: options.databases }) : json({ error: 'not_found' }, 404);
     if (pathname === '/api/v1/qcli/docker/containers') return options.containers ? json({ containers: options.containers }) : json({ error: 'not_found' }, 404);
     const hook = /^\/webhook(\/rotate)?$/.exec(route.replace(/^\/[^/]+/, ''));
     if (hook) return hook[1] ? json(options.webhookRotated ?? { url: 'https://x.test/hooks/new' }) : options.webhook ? json(options.webhook) : json({ error: 'not_found' }, 404);

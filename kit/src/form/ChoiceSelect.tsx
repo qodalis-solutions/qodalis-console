@@ -1,8 +1,9 @@
-import { useEffect, useMemo, useState } from 'react';
+import { useEffect, useMemo, useState, type ReactNode } from 'react';
 import { MultiSelect, Select, type SelectGroup, type SelectItem, type SelectOption, type SelectSize, type SelectWidth } from '../components/Select';
 import { errorText } from '../components/errorText';
 import type { KitApi } from '../connections/api';
 import messages from '../connections/messages';
+import { INPUT_CLASS } from './styles';
 import { useKitApi } from '../connections/useKitApi';
 import { useTranslations } from '../i18n/translations';
 
@@ -16,12 +17,20 @@ export interface Choice {
   disabled?: boolean;
 }
 
-export const CHOICES_API = '/api/v1/qcli/config/choices';
+export const CHOICES_API = '/api/v1/qcli/choices';
+/** What an older server answers instead (needs `config:read`). */
+export const LEGACY_CHOICES_API = '/api/v1/qcli/config/choices';
 
 /** Beyond this many options the list is searched on the server (`?q=`) instead of in the browser. */
 export const LOCAL_SEARCH_LIMIT = 20;
 
-/** `GET /config/choices/{provider}?q=&<params>`. */
+// Which route answered for an API object: after a 404 from the new one the older one is used straight away
+const routes = new WeakMap<object, string>();
+
+const statusOf = (e: unknown) => (e as { status?: number } | null)?.status;
+const unknownProvider = (e: unknown) => JSON.stringify((e as { body?: unknown } | null)?.body ?? '').includes('unknown_choice_provider');
+
+/** `GET /choices/{provider}?q=&<params>` (an older server: `/config/choices/{provider}`, found out once per API object). */
 export async function listChoices(
   api: KitApi,
   provider: string,
@@ -31,8 +40,29 @@ export async function listChoices(
   if (q) query.set('q', q);
   for (const [key, value] of Object.entries(params ?? {})) query.set(key, String(value));
   const text = query.toString();
-  const answer = await api.get<Choice[] | { items: Choice[] }>(`${CHOICES_API}/${encodeURIComponent(provider)}${text ? `?${text}` : ''}`);
-  return Array.isArray(answer) ? answer : (answer?.items ?? []);
+  const suffix = `/${encodeURIComponent(provider)}${text ? `?${text}` : ''}`;
+  const read = async (base: string) => {
+    const answer = await api.get<Choice[] | { items: Choice[] }>(`${base}${suffix}`);
+    const list = Array.isArray(answer) ? answer : (answer?.items ?? []);
+    return list.filter(c => typeof c?.value === 'string');
+  };
+  if (routes.get(api) === LEGACY_CHOICES_API) return read(LEGACY_CHOICES_API);
+  try {
+    const list = await read(CHOICES_API);
+    routes.set(api, CHOICES_API);
+    return list;
+  } catch (e) {
+    // A 404 that names an unknown provider is the new route's answer; a bare 404 is a server without the route
+    if (statusOf(e) !== 404 || unknownProvider(e)) throw e;
+    let list: Choice[];
+    try {
+      list = await read(LEGACY_CHOICES_API);
+    } catch {
+      throw e;
+    }
+    routes.set(api, LEGACY_CHOICES_API);
+    return list;
+  }
 }
 
 function toItems(choices: readonly Choice[]): SelectItem[] {
@@ -62,6 +92,10 @@ interface Shared {
   params?: Record<string, string | number | boolean>;
   /** The list only suggests: other text can be typed and kept (patterns, names that do not exist yet). */
   allowCustom?: boolean;
+  /** When the provider has nothing to offer (no permission, nothing there) the control is a plain text input, without an error. */
+  fallbackToText?: boolean;
+  /** What stands in for the select in that case (a text field of the caller's, say); default: a plain input. */
+  textInput?: ReactNode;
   api?: KitApi;
   id?: string;
   label?: string;
@@ -87,7 +121,7 @@ export type ChoiceSelectProps =
  * typing asks the server (`q`). A value the list lacks is shown as it is; typed text is accepted only with `allowCustom`.
  */
 export function ChoiceSelect(props: ChoiceSelectProps) {
-  const { provider, params, allowCustom = false, api, placeholder, clearable = true } = props;
+  const { provider, params, allowCustom = false, fallbackToText = false, api, placeholder, clearable = true } = props;
   const { t } = useTranslations(messages);
   const client = useKitApi(api);
   const [query, setQuery] = useState('');
@@ -111,6 +145,8 @@ export function ChoiceSelect(props: ChoiceSelectProps) {
 
   const { choices, error } = answer;
   const loading = answer.key !== requestKey;
+  // Nothing offered at all (not a search without a match): the person types the value
+  const plain = fallbackToText && !loading && query === '' && choices.length === 0 && !serverSearch;
   const items = useMemo(() => toItems(choices), [choices]);
   const common = {
     options: items,
@@ -132,6 +168,7 @@ export function ChoiceSelect(props: ChoiceSelectProps) {
     onCreate: allowCustom ? (text: string) => text.trim() : undefined,
     isCreatable: allowCustom ? (text: string) => text.trim() !== '' : undefined,
   };
+  if (plain) return <>{props.textInput ?? <PlainInput {...props} />}</>;
   return (
     <div className="space-y-1">
       {props.multiple ? (
@@ -141,5 +178,34 @@ export function ChoiceSelect(props: ChoiceSelectProps) {
       )}
       {error && <p role="alert" className="text-xs text-error break-words">{t('choices.loadError')} {error}</p>}
     </div>
+  );
+}
+
+/** A text input for the value (or a comma-separated list for `multiple`), what a choice select becomes when the server offers nothing. */
+function PlainInput(props: ChoiceSelectProps) {
+  const [typed, setTyped] = useState(() => (props.multiple ? props.value.join(', ') : ''));
+  const text = props.multiple ? typed : props.value;
+  return (
+    <input
+      id={props.id}
+      name={props.name}
+      type="text"
+      aria-label={props.id ? undefined : props.label}
+      autoComplete="off"
+      spellCheck={false}
+      className={INPUT_CLASS}
+      value={text}
+      placeholder={props.placeholder}
+      disabled={props.disabled}
+      required={props.required}
+      aria-invalid={props.invalid || undefined}
+      aria-describedby={props['aria-describedby']}
+      onBlur={props.onBlur}
+      onChange={e => {
+        if (!props.multiple) return props.onChange(e.target.value);
+        setTyped(e.target.value);
+        props.onChange(e.target.value.split(',').map(x => x.trim()).filter(Boolean));
+      }}
+    />
   );
 }

@@ -1,5 +1,14 @@
 import type { FormError } from '../rules';
 
+/** What the server says an input can be chosen from (the keyword `choices` of a step's schema or a parameter). */
+export interface SchemaChoices {
+  provider: string;
+  params?: Record<string, string | number | boolean>;
+  /** Provider parameter → key of a sibling input of the same form; an empty sibling or a template leaves the parameter out. */
+  paramsFrom?: Record<string, string>;
+  allowCustom?: boolean;
+}
+
 /** The JSON Schema subset the flows and jobs plugins describe their settings with (spec section 7). */
 export interface JsonSchemaSubset {
   type?: string;
@@ -13,6 +22,8 @@ export interface JsonSchemaSubset {
   maximum?: number;
   items?: JsonSchemaSubset;
   format?: string;
+  /** The server's list this input is chosen from (`GET /choices/{provider}`); `paramsFrom` takes a provider parameter from a sibling input of the same form. */
+  choices?: SchemaChoices;
   /** An object that allows keys beyond its `properties` (`true` or a schema) is a key/value editor, not a group. */
   additionalProperties?: boolean | JsonSchemaSubset;
 }
@@ -20,7 +31,7 @@ export interface JsonSchemaSubset {
 /** The kinds of field the form can draw; anything else is a JSON textarea. */
 export type FieldKind =
   | 'text' | 'enum' | 'number' | 'boolean' | 'list' | 'map' | 'json' | 'multiline'
-  | 'group' | 'template' | 'expression' | 'cron' | 'duration' | 'command' | 'event-type' | 'time-zone' | 'permission' | 'sql';
+  | 'choice' | 'choice-list' | 'group' | 'template' | 'expression' | 'cron' | 'duration' | 'command' | 'event-type' | 'time-zone' | 'permission' | 'sql';
 
 const STRING_FORMATS = new Set(['template', 'expression', 'multiline', 'cron', 'duration', 'command', 'event-type', 'time-zone', 'permission', 'json', 'sql']);
 
@@ -29,6 +40,7 @@ export function fieldKind(prop: JsonSchemaSubset): FieldKind {
   switch (prop.type) {
     case 'string':
       if (prop.enum && prop.enum.length > 0) return 'enum';
+      if (prop.choices?.provider) return 'choice';
       if (prop.format === undefined) return 'template';
       return STRING_FORMATS.has(prop.format) ? (prop.format as FieldKind) : 'template';
     case 'number':
@@ -37,6 +49,7 @@ export function fieldKind(prop: JsonSchemaSubset): FieldKind {
     case 'boolean':
       return 'boolean';
     case 'array':
+      if ((prop.choices?.provider || prop.items?.choices?.provider) && (prop.items === undefined || prop.items.type === 'string')) return 'choice-list';
       return prop.items?.type === 'string' || prop.items?.type === 'number' || prop.items?.type === 'integer' ? 'list' : 'json';
     case 'object':
       // An object that names its members is a group of fields (a collapsed section); one without is free key/value pairs
@@ -102,7 +115,8 @@ function checkValue(prop: JsonSchemaSubset, value: unknown): FormError | null {
     }
     case 'boolean':
       return typeof value === 'boolean' ? null : { key: 'schemaBoolean' };
-    case 'list': {
+    case 'list':
+    case 'choice-list': {
       if (!Array.isArray(value)) return { key: 'schemaList' };
       // A number in a list of text stays as written (an expected status of 200 beside "2xx")
       if (prop.items?.enum && !value.every(v => prop.items!.enum!.some(o => o === v || String(o) === String(v)))) return { key: 'schemaPickListed' };

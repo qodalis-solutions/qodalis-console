@@ -223,3 +223,61 @@ describe('starting a job that has parameters', () => {
     void json;
   });
 });
+
+describe('choices from the server', () => {
+  const WITH_CHOICES = [
+    ...KINDS.slice(0, 2),
+    kind('databases.query', 'Query a database', { connection: { type: 'string', title: 'Connection', choices: { provider: 'connections', params: { kind: 'sql' } } }, sql: { type: 'string', title: 'SQL' } }, { group: 'Databases', secrets: true }),
+    kind('tasks.create', 'Create a task', { project: { type: 'string', title: 'Project', choices: { provider: 'tasks.projects' } }, status: { type: 'string', title: 'Status', choices: { provider: 'tasks.statuses', paramsFrom: { project: 'project' } } } }, { group: 'Tasks' }),
+  ];
+  const choices = (path: string, items: { value: string; label?: string }[]) => ({ [`/api/v1/qcli/choices/${path}`]: { items, total: items.length } });
+
+  it('a step form shows a select for a setting with choices (the jobs editor has no loaders of its own), fed with the provider and its params', async () => {
+    await open('/new', {
+      [`${D}/schema`]: { type: 'object', kinds: WITH_CHOICES },
+      ...choices('connections', [{ value: 'main', label: 'Main (postgres)' }]),
+      ...choices('tasks.projects', [{ value: 'RB', label: 'RateBell' }]),
+      ...choices('tasks.statuses', [{ value: 'Todo' }]),
+    });
+    fireEvent.change(await screen.findByLabelText('Name'), { target: { value: 'q' } });
+    await chooseOption('What it does', 'Query a database');
+    expect(await screen.findByRole('combobox', { name: /^Connection/ })).toBeTruthy();
+    expect(server!.calls.some(c => c.path === '/api/v1/qcli/choices/connections' && c.query.get('kind') === 'sql')).toBe(true);
+    await chooseOption(/^Connection/, 'Main (postgres)');
+    await chooseOption('What it does', 'Create a task');
+    await chooseOption(/^Project/, 'RateBell');
+    await waitFor(() => expect(server!.calls.some(c => c.path === '/api/v1/qcli/choices/tasks.statuses' && c.query.get('project') === 'RB')).toBe(true));
+  });
+
+  it('a kind whose catalog entry allows secrets lists the saved secrets in the variables menu', async () => {
+    await open('/new', { [`${D}/schema`]: { type: 'object', kinds: WITH_CHOICES }, ...choices('secrets', [{ value: 'db_password' }]), ...choices('connections', []) });
+    fireEvent.change(await screen.findByLabelText('Name'), { target: { value: 'q' } });
+    await chooseOption('What it does', 'Query a database');
+    const what = screen.getByRole('region', { name: 'What it does' });
+    await waitFor(() => expect(server!.calls.some(c => c.path === '/api/v1/qcli/choices/secrets')).toBe(true));
+    fireEvent.click(within(what).getAllByRole('button', { name: /Variables/ }).at(-1)!);
+    fireEvent.click(await screen.findByRole('menuitem', { name: /db_password/ }));
+    expect((within(what).getByLabelText(/^SQL/) as HTMLInputElement).value).toBe('{{ secrets.db_password }}');
+  });
+
+  it('without choices in the schemas and without either route a setting stays a text field', async () => {
+    await open('/new', { [`${D}/schema`]: { type: 'object', kinds: KINDS.slice(0, 2) } });
+    fireEvent.change(await screen.findByLabelText('Name'), { target: { value: 'q' } });
+    await chooseOption('What it does', 'HTTP request');
+    expect((await screen.findByLabelText(/^URL/)).tagName).toBe('INPUT');
+  });
+
+  it('"on an event" is an event-type select (event-types provider), and typed text is accepted', async () => {
+    await open('/new', { '/api/v1/qcli/flows': { items: [{ name: 'f' }], total: 1 }, ...choices('event-types', [{ value: 'store:order.created' }, { value: 'job:*' }]) });
+    fireEvent.change(await screen.findByLabelText('Name'), { target: { value: 'q' } });
+    await chooseOption('When it runs', 'On an event');
+    await chooseOption('Event', 'store:order.created');
+    expect(await screen.findByRole('combobox', { name: 'Event' })).toBeTruthy();
+    fireEvent.click(screen.getByRole('combobox', { name: 'Event' }));
+    await act(async () => {});
+    fireEvent.change(screen.getByRole('combobox', { name: /Search/ }), { target: { value: 'custom:thing.done' } });
+    fireEvent.click(screen.getByRole('option', { name: /Add/ }));
+    await act(async () => {});
+    expect(screen.getByRole('combobox', { name: 'Event' }).textContent).toContain('custom:thing.done');
+  });
+});
