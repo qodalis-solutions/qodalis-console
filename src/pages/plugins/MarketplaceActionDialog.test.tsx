@@ -17,6 +17,9 @@ const ENTRIES = [
   { key: 'mode', label: 'Mode', type: 'enum', default: 'local', group: 'Storage', validation: { options: ['local', 'remote'] } },
   { key: 'database', label: 'Database', type: 'connection', default: '', group: 'Storage', connection: { kind: 'sql' } },
   { key: 'token', label: 'Token', type: 'string', default: '', validation: { required: true, min: 3 }, visibleWhen: { key: 'mode', equals: 'remote' }, placeholder: 'abc' },
+  { key: 'endpoint', label: 'Endpoint', type: 'string', default: 'unix:///s' },
+  { key: 'ca', label: 'CA file', type: 'string', default: '', validation: { required: true, min: 3 }, visibleWhen: { key: 'endpoint', startsWith: ['tcp://', 'https://'] } },
+  { key: 'either', label: 'Either', type: 'string', default: '', validation: { required: true }, visibleWhen: { anyOf: [{ key: 'mode', equals: 'remote' }, { key: 'endpoint', startsWith: 'tcp://' }] } },
   { key: 'host', label: 'Docker host', type: 'string', default: '', choices: { provider: 'docker.hosts' } },
   { key: 'limit', label: 'Limit', type: 'number', default: 5, unit: 'rows', advanced: true },
   { key: 'rows', label: 'Rows', type: 'json', default: [], items: { fields: [{ key: 'name', label: 'Name', type: 'string', validation: { required: true } }] } },
@@ -95,5 +98,23 @@ describe('install dialog: the manifest\'s settings', () => {
     await waitFor(() => expect(install().disabled).toBe(false));
     await act(async () => { fireEvent.click(install()); });
     expect(onConfirm).toHaveBeenCalledWith({ host: 'prod', rows: [{ name: 'a' }] }, undefined);
+  });
+
+  it('startsWith and anyOf show and hide settings, and a hidden required one does not block Install', async () => {
+    await open();
+    const dialog = within(screen.getByRole('dialog'));
+    const install = () => dialog.getByRole('button', { name: 'Install' }) as HTMLButtonElement;
+    expect(dialog.queryByLabelText('CA file')).toBeNull();
+    expect(dialog.queryByLabelText('Either')).toBeNull();
+    expect(install().disabled).toBe(false);
+    fireEvent.change(dialog.getByLabelText('Endpoint'), { target: { value: 'https://h' } });
+    expect(dialog.getByLabelText('CA file')).toBeTruthy();
+    expect(dialog.queryByLabelText('Either')).toBeNull();
+    fireEvent.change(dialog.getByLabelText('CA file'), { target: { value: 'x' } });
+    await waitFor(() => expect(install().disabled).toBe(true));
+    fireEvent.change(dialog.getByLabelText('Endpoint'), { target: { value: 'tcp://h' } });
+    expect(dialog.getByLabelText('Either')).toBeTruthy();
+    fireEvent.change(dialog.getByLabelText('Endpoint'), { target: { value: 'unix:///s' } });
+    await waitFor(() => expect(install().disabled).toBe(false));
   });
 });

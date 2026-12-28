@@ -10,6 +10,8 @@ import {
   parseDuration,
   toDraft,
   validateValue,
+  validateItems,
+  visibleEntries,
 } from './configValue';
 
 function entry(patch: Partial<ConfigEntry>): ConfigEntry {
@@ -155,5 +157,80 @@ describe('display and search', () => {
     expect(entryMatches(e, 'call the')).toBe(true);
     expect(entryMatches(e, 'jobs')).toBe(false);
     expect(entryMatches(e, '  ')).toBe(true);
+  });
+});
+
+describe('visibleWhen: startsWith and anyOf', () => {
+  const endpoint = (value: string | null) => entry({ key: 'endpoint', value });
+  const shown = (when: NonNullable<ConfigEntry['visibleWhen']>, value: string | null = 'x') =>
+    visibleEntries([endpoint(value), entry({ key: 'tls', visibleWhen: when })], {}).some(e => e.key === 'tls');
+
+  it('startsWith holds for a text that starts with the string, case-sensitive', () => {
+    expect(shown({ key: 'endpoint', startsWith: 'tcp://' }, 'tcp://host:2376')).toBe(true);
+    expect(shown({ key: 'endpoint', startsWith: 'tcp://' }, 'unix:///var/run/docker.sock')).toBe(false);
+    expect(shown({ key: 'endpoint', startsWith: 'tcp://' }, 'TCP://host')).toBe(false);
+  });
+
+  it('startsWith with a list holds for any of them; an empty or missing value never matches', () => {
+    const when = { key: 'endpoint', startsWith: ['tcp://', 'https://'] };
+    expect(shown(when, 'https://h')).toBe(true);
+    expect(shown(when, 'tcp://h')).toBe(true);
+    expect(shown(when, 'npipe://h')).toBe(false);
+    expect(shown(when, '')).toBe(false);
+    expect(shown(when, null)).toBe(false);
+    expect(shown({ key: 'endpoint', startsWith: [] }, 'tcp://h')).toBe(false);
+  });
+
+  it('startsWith never matches a value that is not text', () => {
+    const rows = [entry({ key: 'n', type: 'number', value: 5 }), entry({ key: 'tls', visibleWhen: { key: 'n', startsWith: '5' } })];
+    expect(visibleEntries(rows, {}).map(e => e.key)).toEqual(['n']);
+  });
+
+  it('anyOf holds when any listed condition holds, each on its own setting', () => {
+    const entries = [
+      entry({ key: 'a', value: 'x' }), entry({ key: 'b', value: 'y' }),
+      entry({ key: 'f', visibleWhen: { anyOf: [{ key: 'a', equals: 'nope' }, { key: 'b', notEmpty: true }] } }),
+      entry({ key: 'g', visibleWhen: { anyOf: [{ key: 'a', equals: 'nope' }, { key: 'b', in: ['z'] }] } }),
+    ];
+    expect(visibleEntries(entries, {}).map(e => e.key)).toEqual(['a', 'b', 'f']);
+  });
+
+  it('anyOf nests, and an empty anyOf is never visible', () => {
+    const entries = [
+      entry({ key: 'a', value: 'tcp://h' }),
+      entry({ key: 'n', visibleWhen: { anyOf: [{ anyOf: [{ key: 'a', equals: 'no' }, { key: 'a', startsWith: 'tcp://' }] }] } }),
+      entry({ key: 'm', visibleWhen: { anyOf: [{ anyOf: [] }] } }),
+      entry({ key: 'e', visibleWhen: { anyOf: [] } }),
+    ];
+    expect(visibleEntries(entries, {}).map(e => e.key)).toEqual(['a', 'n']);
+  });
+
+  it('every form of one condition must hold (as on the server); a condition with no known form is visible', () => {
+    expect(shown({ key: 'endpoint', startsWith: 'tcp://', notEmpty: true }, 'tcp://h')).toBe(true);
+    expect(shown({ key: 'endpoint', startsWith: 'tcp://', equals: 'tcp://other' }, 'tcp://h')).toBe(false);
+    expect(shown({ key: 'endpoint' }, 'x')).toBe(true);
+    expect(shown({ key: 'endpoint', somethingNew: 1 } as never, 'x')).toBe(true);
+    expect(shown({ somethingNew: 1 } as never, 'x')).toBe(true);
+  });
+
+  it('judges a pending edit, not the stored value', () => {
+    const entries = [endpoint('unix:///s'), entry({ key: 'tls', visibleWhen: { key: 'endpoint', startsWith: 'tcp://' } })];
+    expect(visibleEntries(entries, {}).map(e => e.key)).toEqual(['endpoint']);
+    expect(visibleEntries(entries, { endpoint: { kind: 'set', draft: 'tcp://h' } }).map(e => e.key)).toEqual(['endpoint', 'tls']);
+  });
+
+  it('a row field is judged against a sibling of the same row, and a hidden cell is not validated', () => {
+    const items = {
+      fields: [
+        { key: 'url', type: 'string' as const },
+        { key: 'ca', type: 'string' as const, validation: { required: true }, visibleWhen: { key: 'url', startsWith: ['https://'] } },
+        { key: 'either', type: 'string' as const, validation: { required: true }, visibleWhen: { anyOf: [{ key: 'url', equals: 'a' }, { key: 'url', startsWith: 'tcp://' }] } },
+      ],
+    };
+    expect(validateItems(items, [{ url: 'http://h' }])).toBeNull();
+    expect(validateItems(items, [{ url: 'https://h' }])).not.toBeNull();
+    expect(validateItems(items, [{ url: 'https://h', ca: 'x' }])).toBeNull();
+    expect(validateItems(items, [{ url: 'a' }])).not.toBeNull();
+    expect(validateItems(items, [{ url: 'a', either: 'v' }])).toBeNull();
   });
 });

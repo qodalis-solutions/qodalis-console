@@ -2,19 +2,13 @@ import { useState } from 'react';
 import { useI18n } from '../../i18n';
 import type { ConfigEntry, ConfigItemField, ConfigItems, ConfigValue } from '../../types';
 import ConfigInput from './ConfigInput';
-import { itemsToRows, rowsToValue, validateCell, type Edit } from './configValue';
+import { cellVisible, itemsToRows, rowsToValue, startValue, validateCell, type Edit } from './configValue';
 
 type Row = Record<string, unknown>;
 
 const BUTTON = 'px-2 py-1 text-xs rounded-md bg-control hover:bg-control-hover text-text disabled:opacity-40 disabled:cursor-not-allowed focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary';
 
 const signature = (value: ConfigValue) => JSON.stringify(value ?? null);
-
-/** A field's starting value in a new row. */
-function startValue(field: ConfigItemField): unknown {
-  if (field.default !== undefined && field.default !== null) return field.default;
-  return field.type === 'boolean' ? false : '';
-}
 
 /** A row's field as a setting entry, so the cell is the same input a setting of that type gets. */
 function cellEntry(field: ConfigItemField, cell: unknown): ConfigEntry {
@@ -107,7 +101,7 @@ export default function ItemsEditor({ id, items, value, onChange, disabled }: It
               <button type="button" className={`${BUTTON} hover:bg-error/15 text-error`} disabled={disabled} onClick={() => { setTouched(new Set()); commit(rows.filter((_, i) => i !== index)); }} aria-label={t('config.itemsRemove', { n: index + 1 })} title={t('config.itemsRemove', { n: index + 1 })}>×</button>
             </div>
             <div className="grid gap-3 sm:grid-cols-2">
-              {items.fields.map(field => {
+              {items.fields.filter(field => cellVisible(items, row, field)).map(field => {
                 const cellId = `${id}-r${index}-${field.key}`;
                 const cell = row[field.key];
                 const problem = validateCell(field, cell ?? '');
