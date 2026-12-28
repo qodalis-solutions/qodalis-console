@@ -23,7 +23,7 @@ export interface SecretSummary {
   /** False when the key it needs is missing: the secret is listed but cannot be used. */
   readable?: boolean;
   /** How many settings and connections point at it. */
-  usedBy?: number;
+  usedBy?: { settings: number; connections: number };
 }
 
 /** One user of a secret, from `GET /{name}` and the 409 `in_use` answer. */
@@ -49,7 +49,8 @@ export interface SecretsStatus {
   needsRekey: number | boolean;
   writable: boolean;
   /** Secret settings that still hold a literal. */
-  plainTextSettings: { provider: string; section: string; key: string }[];
+  /** The settings, or only their count (an older server). */
+  plainTextSettings: { provider: string; section: string; key: string }[] | number;
 }
 
 function query(params: Record<string, string | number | boolean | undefined>): string {
