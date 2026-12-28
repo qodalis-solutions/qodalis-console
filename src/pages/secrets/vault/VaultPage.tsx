@@ -1,8 +1,8 @@
 import { useCallback, useEffect, useMemo, useState, type ReactNode } from 'react';
 import { useSearchParams } from 'react-router';
 import {
-  API_PAGE_SIZES, EmptyState, ErrorState, Pagination, SearchBox, SkeletonTable, Tree, getSecretsOverview, getSecretsStatus, listSecretFolders, listSecrets, migrateSecrets,
-  SECRET_TYPES, useAsync, useConfirm,
+  API_PAGE_SIZES, EmptyState, ErrorState, Pagination, SearchBox, Select, SkeletonTable, Tree, deleteSecretFolder, getSecretsOverview, getSecretsStatus, listSecretFolders, listSecrets,
+  migrateSecrets, SECRET_TYPES, useAsync, useConfirm,
 } from '@qodalis/console-kit';
 import type { ListSecretsParams, SecretFolder, SecretType, SecretsOverview, TreeNode } from '@qodalis/console-kit';
 import { consoleKitApi } from '../../../api/kitApi';
@@ -12,12 +12,18 @@ import { useExtensions } from '../../../context/ExtensionsContext';
 import { useClampSearchPage, useSearchPaging } from '../../../hooks/useSearchPaging';
 import { useI18n } from '../../../i18n';
 import { StatusBand } from '../StatusBand';
+import { FolderPathDialog, FolderRulesDialog } from './FolderDialogs';
+import { ExportDialog, TransferDialog } from './TransferDialogs';
+import { useVaultFeatures } from './useVaultFeatures';
+import { useVaultErrorText } from './useVaultErrorText';
+import { vaultError } from './vaultError';
 import { SecretPanel, StatusBadge } from './SecretPanel';
 import { SecretWizard } from './SecretWizard';
 import { folderOf, leafOf } from './secretName';
 import { SecretTypeIcon, TYPE_KEYS } from './typeCatalog';
 
 const PRIMARY = 'px-3 py-1.5 text-xs rounded-lg bg-primary text-on-primary hover:bg-primary-hover transition-colors disabled:opacity-50 disabled:cursor-not-allowed focus:outline-none focus-visible:ring-2 focus-visible:ring-primary';
+const SMALL = 'px-2 py-1 text-xs rounded-md bg-control hover:bg-control-hover text-text focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary disabled:opacity-50';
 const BUTTON = 'px-3 py-1.5 text-xs rounded-lg bg-control hover:bg-control-hover text-text transition-colors disabled:opacity-50 focus:outline-none focus-visible:ring-2 focus-visible:ring-primary';
 const FIELD = 'px-2 py-1.5 text-xs bg-field border border-field-border rounded-lg text-text focus:outline-none focus:border-primary focus:ring-1 focus:ring-primary';
 const ROOT = '__root__';
@@ -70,6 +76,9 @@ export default function VaultPage({ embedded = false, initialOverview }: { embed
   const { hasPermission } = useExtensions();
   const canWrite = hasPermission('secrets:write');
   const canAdmin = hasPermission('secrets:admin');
+  const canRead = hasPermission('secrets:read');
+  const errorText = useVaultErrorText();
+  const features = useVaultFeatures({ canRead, canWrite, canAdmin });
   const { confirm, dialog } = useConfirm();
   const [params, setParams] = useSearchParams();
   const paging = useSearchPaging();
@@ -85,7 +94,12 @@ export default function VaultPage({ embedded = false, initialOverview }: { embed
   const dir = params.get('dir') === 'desc' ? 'desc' : 'asc';
   const sortInUrl = params.get('sort') !== null;
   const secretName = params.get('secret');
+  const envParam = params.get('env') || undefined;
+  const envs = features.environments;
+  // Without a choice the server's own environment is the one looked at
+  const effectiveEnv = envs ? envParam ?? envs.current : undefined;
   const [creating, setCreating] = useState(false);
+  const [dialog_, setDialog] = useState<{ kind: 'newFolder' | 'renameFolder' | 'import' | 'export' | 'restore' } | { kind: 'rules'; path: string } | null>(null);
   const [notice, setNotice] = useState<{ tone: 'info' | 'error'; text: string } | null>(null);
 
   // The page that probed the server hands over its answer: asked again only after a change
@@ -100,9 +114,9 @@ export default function VaultPage({ embedded = false, initialOverview }: { embed
   const fetcher = useCallback(() => listSecrets(consoleKitApi, {
     page: page + 1, size: pageSize, q: q || undefined, folder: folder || undefined, type: typeFilter,
     status: (status as ListSecretsParams['status']) || undefined, readable: unreadableOnly ? false : undefined, neverUsed: neverUsed ? true : undefined,
-    managed: builtinFolder ? true : showManaged ? undefined : false,
+    managed: builtinFolder ? true : showManaged ? undefined : false, env: envParam,
     sort: sortInUrl ? sort : undefined, dir: sortInUrl || dir === 'desc' ? dir : undefined,
-  }), [page, pageSize, q, folder, typeFilter, status, unreadableOnly, neverUsed, builtinFolder, showManaged, sort, dir, sortInUrl]);
+  }), [page, pageSize, q, folder, typeFilter, status, unreadableOnly, neverUsed, builtinFolder, showManaged, sort, dir, sortInUrl, envParam]);
   const list = useAsync(fetcher, [fetcher]);
   useClampSearchPage(paging, list.data?.total);
   const items = list.data?.items ?? [];
@@ -159,6 +173,39 @@ export default function VaultPage({ embedded = false, initialOverview }: { embed
   const selectedNode = folder === '' ? ROOT : folder;
   const choose = (node: TreeNode) => setParam({ folder: node.id === ROOT ? null : node.id });
 
+  const deleteFolder = async () => {
+    if (!folder) return;
+    await confirm({
+      title: t('vaultAdmin.deleteFolderTitle', { path: folder }),
+      message: t('vaultAdmin.deleteFolderMessage'),
+      confirmLabel: t('secrets.delete'),
+      cancelLabel: t('secrets.cancel'),
+      tone: 'danger',
+      onConfirm: async () => {
+        let refusal: string | null = null;
+        try {
+          await deleteSecretFolder(consoleKitApi, folder);
+        } catch (e) {
+          const error = vaultError(e);
+          refusal = error.code === 'not_empty' || error.status === 409 ? t('vaultAdmin.folderNotEmpty') : errorText(error);
+        }
+        // The dialog shows the message of what is thrown and stays open
+        if (refusal !== null) throw new Error(refusal);
+        setParam({ folder: null });
+        changed();
+      },
+    });
+  };
+  const inUserFolder = folder !== '' && !builtinFolder;
+  const folderTools = features.folders && (
+    <div className="flex flex-wrap gap-1 px-1 pb-2" role="toolbar" aria-label={t('vaultAdmin.folderTools')}>
+      {canWrite && <button type="button" className={SMALL} onClick={() => setDialog({ kind: 'newFolder' })}>{t('vaultAdmin.newFolder')}</button>}
+      {canWrite && inUserFolder && <button type="button" className={SMALL} onClick={() => setDialog({ kind: 'renameFolder' })}>{t('vaultAdmin.renameFolder')}</button>}
+      {canAdmin && inUserFolder && <button type="button" className={SMALL} onClick={() => void deleteFolder()}>{t('vaultAdmin.deleteFolder')}</button>}
+      {canAdmin && !builtinFolder && <button type="button" className={SMALL} onClick={() => setDialog({ kind: 'rules', path: folder })}>{t('vaultAdmin.folderRules')}</button>}
+    </div>
+  );
+
   const sortBy = (column: Sort) => setParam({ sort: column, dir: sort === column && dir === 'asc' ? 'desc' : 'asc' });
   const header = (column: Sort, text: string, className = '') => (
     <th scope="col" aria-sort={sort === column ? (dir === 'asc' ? 'ascending' : 'descending') : undefined} className={`px-4 py-3 text-left text-xs text-subtle font-medium uppercase tracking-wide ${className}`}>
@@ -189,7 +236,23 @@ export default function VaultPage({ embedded = false, initialOverview }: { embed
         embedded={embedded}
         title={t('secrets.title')}
         subtitle={t('secrets.subtitle')}
-        actions={canWrite ? <button type="button" className={PRIMARY} disabled={!writable} onClick={() => setCreating(true)}>{t('secrets.newSecret')}</button> : undefined}
+        actions={(
+          <>
+            {envs && (
+              <Select
+                label={t('vaultAdmin.environment')}
+                options={envs.known.map(name => ({ value: name, label: name === envs.current ? t('vaultAdmin.currentEnv', { env: name }) : name }))}
+                value={effectiveEnv ?? null}
+                onChange={name => setParam({ env: name })}
+                width="auto"
+              />
+            )}
+            {canWrite && features.importing && <button type="button" className={BUTTON} onClick={() => setDialog({ kind: 'import' })}>{t('vaultAdmin.import')}</button>}
+            {canAdmin && features.backup && <button type="button" className={BUTTON} onClick={() => setDialog({ kind: 'restore' })}>{t('vaultAdmin.restore')}</button>}
+            {canAdmin && features.backup && <button type="button" className={BUTTON} onClick={() => setDialog({ kind: 'export' })}>{t('vaultAdmin.export')}</button>}
+            {canWrite && <button type="button" className={PRIMARY} disabled={!writable} onClick={() => setCreating(true)}>{t('secrets.newSecret')}</button>}
+          </>
+        )}
       />
       <div className={embedded ? 'space-y-4' : 'p-4 sm:p-6 space-y-4'}>
         <div role="group" aria-label={t('vault.overview')} className="grid grid-cols-2 sm:grid-cols-4 xl:grid-cols-7 gap-2">
@@ -218,6 +281,7 @@ export default function VaultPage({ embedded = false, initialOverview }: { embed
 
         <div className="grid gap-4 lg:grid-cols-[15rem_minmax(0,1fr)]">
           <nav aria-label={t('vault.folders')} className="rounded-xl border border-border bg-surface p-2 self-start">
+            {folderTools}
             <Tree
               label={t('vault.folders')}
               nodes={nodes}
@@ -246,7 +310,7 @@ export default function VaultPage({ embedded = false, initialOverview }: { embed
             </div>
 
             {list.loading && !list.data ? (
-              <SkeletonTable rows={5} columns={5} />
+              <SkeletonTable rows={5} columns={envs ? 6 : 5} />
             ) : !list.data ? (
               <ErrorState title={t('secrets.loadFailed')} error={list.error} onRetry={list.refetch} />
             ) : (
@@ -257,13 +321,14 @@ export default function VaultPage({ embedded = false, initialOverview }: { embed
                       <tr className="border-b border-border">
                         {header('name', t('secrets.colName'))}
                         <th scope="col" className="px-4 py-3 text-left text-xs text-subtle font-medium uppercase tracking-wide hidden sm:table-cell">{t('vault.colType')}</th>
+                        {envs && <th scope="col" className="px-4 py-3 text-left text-xs text-subtle font-medium uppercase tracking-wide hidden md:table-cell">{t('vaultAdmin.environment')}</th>}
                         {header('expiresAt', t('vault.colStatus'))}
                         {header('lastUsedAt', t('vault.colLastUsed'), 'hidden md:table-cell')}
                         <th scope="col" className="px-4 py-3 text-left text-xs text-subtle font-medium uppercase tracking-wide hidden lg:table-cell">{t('secrets.colUsedBy')}</th>
                       </tr>
                     </thead>
                     <tbody>
-                      {items.length === 0 && <tr><td colSpan={5}>{emptyState()}</td></tr>}
+                      {items.length === 0 && <tr><td colSpan={envs ? 6 : 5}>{emptyState()}</td></tr>}
                       {items.map(row => {
                         const where = folderOf(row.name);
                         const used = row.usedBy ? row.usedBy.settings + row.usedBy.connections : 0;
@@ -279,6 +344,11 @@ export default function VaultPage({ embedded = false, initialOverview }: { embed
                             <td className="px-4 py-2.5 hidden sm:table-cell">
                               <span className="inline-flex items-center gap-1.5 text-xs text-text"><span className="text-muted"><SecretTypeIcon type={row.type ?? 'text'} size={14} /></span>{t(TYPE_KEYS[(row.type ?? 'text') as SecretType].title)}</span>
                             </td>
+                            {envs && (
+                              <td className="px-4 py-2.5 hidden md:table-cell text-xs text-text" title={row.environments?.length ? row.environments.join(', ') : undefined}>
+                                {effectiveEnv && row.environments?.includes(effectiveEnv) ? t('vaultAdmin.fromEnv', { env: effectiveEnv }) : t('vaultAdmin.baseFallback')}
+                              </td>
+                            )}
                             <td className="px-4 py-2.5"><StatusBadge item={row} /></td>
                             <td className="px-4 py-2.5 hidden md:table-cell text-xs text-muted">{row.lastUsedAt ? <time dateTime={row.lastUsedAt}>{formatRelative(row.lastUsedAt)}</time> : t('vault.never')}</td>
                             <td className="px-4 py-2.5 hidden lg:table-cell text-xs">{used > 0 ? <span className="text-text">{used}</span> : <span className="text-subtle">{t('secrets.notUsed')}</span>}</td>
@@ -294,8 +364,21 @@ export default function VaultPage({ embedded = false, initialOverview }: { embed
           </div>
         </div>
       </div>
-      {secretName && <SecretPanel key={secretName} name={secretName} folders={folderList} onClose={closePanel} onChanged={changed} />}
-      {creating && <SecretWizard folders={folderList} defaultFolder={folder && !builtinFolder ? folder : ''} onSaved={saved => { changed(); open(saved.name); }} onClose={() => setCreating(false)} />}
+      {secretName && (
+        <SecretPanel
+          key={secretName} name={secretName} folders={folderList} env={{ name: envParam, shown: envs !== null }}
+          onOpenFolderRules={features.folders && canAdmin ? path => setDialog({ kind: 'rules', path }) : undefined}
+          onClose={closePanel} onChanged={changed}
+        />
+      )}
+      {dialog_?.kind === 'newFolder' && <FolderPathDialog mode="create" from={inUserFolder ? folder : ''} onDone={path => { setParam({ folder: path }); changed(); }} onClose={() => setDialog(null)} />}
+      {dialog_?.kind === 'renameFolder' && <FolderPathDialog mode="rename" from={folder} onDone={path => { setParam({ folder: path }); changed(); }} onClose={() => setDialog(null)} />}
+      {dialog_?.kind === 'rules' && <FolderRulesDialog path={dialog_.path} onSaved={changed} onClose={() => setDialog(null)} />}
+      {(dialog_?.kind === 'import' || dialog_?.kind === 'restore') && (
+        <TransferDialog mode={dialog_.kind} folders={folderList} env={envs ? envParam : undefined} onDone={text => { setNotice({ tone: 'info', text }); changed(); }} onClose={() => setDialog(null)} />
+      )}
+      {dialog_?.kind === 'export' && <ExportDialog folders={folderList} onDone={text => setNotice({ tone: 'info', text })} onClose={() => setDialog(null)} />}
+      {creating && <SecretWizard environment={envs ? effectiveEnv : undefined} folders={folderList} defaultFolder={folder && !builtinFolder ? folder : ''} onSaved={saved => { changed(); open(saved.name); }} onClose={() => setCreating(false)} />}
       {dialog}
     </div>
   );

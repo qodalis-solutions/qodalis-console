@@ -51,6 +51,8 @@ export interface SecretSummary {
   onExpiry?: OnExpiry;
   status?: SecretStatus;
   lastUsedAt?: string;
+  /** The environments that have a value of their own (a list shows the secret once); the others use the base value. */
+  environments?: string[];
   /** A certificate's parsed public part. */
   certificate?: { subject: string; issuer: string; notBefore: string; notAfter: string; fingerprint256: string };
   /** A file's name, type and size in bytes. */
@@ -136,6 +138,11 @@ function query(params: object): string {
   return text ? `?${text}` : '';
 }
 
+/** `url` with `?env=` (or `&env=`) when an environment is given: the secret routes take it (spec 1b.6). */
+function withEnv(url: string, env?: string): string {
+  return env ? `${url}${url.includes('?') ? '&' : '?'}env=${enc(env)}` : url;
+}
+
 /** `GET /secrets` (permission `secrets:read`): paged, `q` filters by name. Managed secrets are left out unless asked for. */
 export interface ListSecretsParams {
   page?: number;
@@ -152,6 +159,8 @@ export interface ListSecretsParams {
   neverUsed?: boolean;
   sort?: 'name' | 'updatedAt' | 'lastUsedAt' | 'expiresAt';
   dir?: 'asc' | 'desc';
+  /** The environment whose values are listed (default: the server's own). */
+  env?: string;
 }
 
 export function listSecrets(api: KitApi, params: ListSecretsParams = {}): Promise<Paged<SecretSummary>> {
@@ -164,8 +173,8 @@ export function getSecretsStatus(api: KitApi): Promise<SecretsStatus> {
 }
 
 /** `GET /secrets/{name}`: the metadata and who uses it (`usedBy` is a list here). */
-export function getSecret(api: KitApi, name: string): Promise<Omit<SecretSummary, 'usedBy'> & { usedBy?: SecretUsage[] }> {
-  return api.get(secretPath(name));
+export function getSecret(api: KitApi, name: string, env?: string): Promise<Omit<SecretSummary, 'usedBy'> & { usedBy?: SecretUsage[] }> {
+  return api.get(withEnv(secretPath(name), env));
 }
 
 export interface SecretWrite {
@@ -189,8 +198,8 @@ export interface SecretWrite {
 }
 
 /** `PUT /secrets/{name}` (`secrets:write`): creates or replaces. */
-export function putSecret(api: KitApi, name: string, body: SecretWrite): Promise<SecretSummary> {
-  return api.put<SecretSummary>(secretPath(name), body);
+export function putSecret(api: KitApi, name: string, body: SecretWrite, env?: string): Promise<SecretSummary> {
+  return api.put<SecretSummary>(withEnv(secretPath(name), env), body);
 }
 
 /** `DELETE /secrets/{name}` (409 `in_use` unless `force`; 409 `managed` for a managed one). */
@@ -214,23 +223,23 @@ export function listSecretFolders(api: KitApi): Promise<SecretFolder[]> {
 }
 
 /** `POST /{name}/-/reveal`: one field of the secret (or the text), audited and rate limited (429 `rate_limited`). */
-export function revealSecretField(api: KitApi, name: string, field?: string): Promise<{ value: string }> {
-  return api.post<{ value: string }>(secretPath(name, 'reveal'), field ? { field } : {});
+export function revealSecretField(api: KitApi, name: string, field?: string, env?: string): Promise<{ value: string }> {
+  return api.post<{ value: string }>(withEnv(secretPath(name, 'reveal'), env), field ? { field } : {});
 }
 
 /** `GET /{name}/-/versions`: the history, newest first, paged. */
-export function listSecretVersions(api: KitApi, name: string, params: { page?: number; size?: number } = {}): Promise<Paged<SecretVersion>> {
+export function listSecretVersions(api: KitApi, name: string, params: { page?: number; size?: number; env?: string } = {}): Promise<Paged<SecretVersion>> {
   return api.get<Paged<SecretVersion>>(`${secretPath(name, 'versions')}${query(params)}`);
 }
 
 /** `POST /{name}/-/versions/{v}/reveal`. */
-export function revealSecretVersion(api: KitApi, name: string, version: number, field?: string): Promise<{ value: string }> {
-  return api.post<{ value: string }>(secretPath(name, 'versions', version, 'reveal'), field ? { field } : {});
+export function revealSecretVersion(api: KitApi, name: string, version: number, field?: string, env?: string): Promise<{ value: string }> {
+  return api.post<{ value: string }>(withEnv(secretPath(name, 'versions', version, 'reveal'), env), field ? { field } : {});
 }
 
 /** `POST /{name}/-/versions/{v}/restore`: makes a new version with that value. */
-export function restoreSecretVersion(api: KitApi, name: string, version: number): Promise<SecretSummary> {
-  return api.post<SecretSummary>(secretPath(name, 'versions', version, 'restore'), {});
+export function restoreSecretVersion(api: KitApi, name: string, version: number, env?: string): Promise<SecretSummary> {
+  return api.post<SecretSummary>(withEnv(secretPath(name, 'versions', version, 'restore'), env), {});
 }
 
 /** `DELETE /{name}/-/versions/{v}` (`secrets:admin`). */
@@ -244,8 +253,8 @@ export function generateSecret(api: KitApi, options: GenerateOptions): Promise<{
 }
 
 /** `POST /{name}/-/rotate`: a new version, with a value generated on the server or one given; the answer has no value. */
-export function rotateSecret(api: KitApi, name: string, body: { generate?: GenerateOptions; field?: string; value?: string; comment?: string }): Promise<SecretSummary> {
-  return api.post<SecretSummary>(secretPath(name, 'rotate'), body);
+export function rotateSecret(api: KitApi, name: string, body: { generate?: GenerateOptions; field?: string; value?: string; comment?: string }, env?: string): Promise<SecretSummary> {
+  return api.post<SecretSummary>(withEnv(secretPath(name, 'rotate'), env), body);
 }
 
 /** `POST /secrets/migrate` (`secrets:admin`): moves the plain-text secret settings into the vault. */
@@ -256,4 +265,126 @@ export function migrateSecrets(api: KitApi): Promise<{ moved: number; failed: nu
 /** `POST /secrets/rekey` (`secrets:admin`): wraps the secrets under a previous key with the current one. */
 export function rekeySecrets(api: KitApi): Promise<{ rewrapped: number; unreadable: number }> {
   return api.post<{ rewrapped: number; unreadable: number }>(`${SECRETS_API}/rekey`);
+}
+
+// ---- The vault, part two: access rules, activity, folders, environments, import, export (spec 1b.4 to 1b.7) ----
+
+export type AccessSubjectKind = 'user' | 'group' | 'plugin' | 'flow' | 'token';
+export const ACCESS_SUBJECT_KINDS: readonly AccessSubjectKind[] = ['user', 'group', 'plugin', 'flow', 'token'];
+export type AccessAction = 'use' | 'read' | 'reveal' | 'write' | 'admin';
+export const ACCESS_ACTIONS: readonly AccessAction[] = ['use', 'read', 'reveal', 'write', 'admin'];
+
+/** A rule as stored on a folder: who, and what they may do. */
+export interface AccessRule {
+  subject: { kind: AccessSubjectKind; id: string };
+  actions: AccessAction[];
+}
+/** A rule that applies to a secret or folder, with where it comes from (a folder above, or the secret itself). */
+export interface EffectiveRule extends AccessRule {
+  origin: { kind: 'folder' | 'secret'; path: string };
+}
+
+/** `GET /{name}/-/access`: the effective rules. (An array is accepted too.) */
+export async function getSecretAccess(api: KitApi, name: string): Promise<EffectiveRule[]> {
+  const answer = await api.get<EffectiveRule[] | { rules?: EffectiveRule[]; items?: EffectiveRule[] }>(secretPath(name, 'access'));
+  return Array.isArray(answer) ? answer : (answer?.rules ?? answer?.items ?? []);
+}
+
+export type ActivityKind = 'audit' | 'usage';
+export type SecretActivityItem =
+  | { kind: 'usage'; at: string; consumer: string; firstUsedAt?: string; lastUsedAt?: string; count: number }
+  | { kind: 'audit'; at: string; event: string; actor?: string; details?: Record<string, unknown> };
+
+/** `GET /{name}/-/activity?kind=&page=&size=`: the audit entries of the secret merged with its usage per consumer, newest first. Never a value. */
+export function getSecretActivity(api: KitApi, name: string, params: { kind?: ActivityKind; page?: number; size?: number; env?: string } = {}): Promise<Paged<SecretActivityItem>> {
+  return api.get<Paged<SecretActivityItem>>(`${secretPath(name, 'activity')}${query(params)}`);
+}
+
+/** A folder's record: `GET /folders/{path}` (the root is `/folders/-/root`). `inherited` are the rules of the folders above. */
+export interface SecretFolderRecord {
+  path: string;
+  description?: string;
+  rules: AccessRule[];
+  /** False: the chain of rules from above stops at this folder. */
+  inherit: boolean;
+  inherited?: EffectiveRule[];
+}
+
+function folderPath(path: string, ...action: string[]): string {
+  const base = path === '' ? `${SECRETS_API}/folders/-/root` : `${SECRETS_API}/folders/${path.split('/').map(enc).join('/')}`;
+  return action.length ? `${base}/-/${action.map(enc).join('/')}` : base;
+}
+
+export function getSecretFolder(api: KitApi, path: string): Promise<SecretFolderRecord> {
+  return api.get<SecretFolderRecord>(folderPath(path));
+}
+/** `POST /folders` `{ path, description? }`. */
+export function createSecretFolder(api: KitApi, body: { path: string; description?: string }): Promise<unknown> {
+  return api.post(`${SECRETS_API}/folders`, body);
+}
+/** `PUT /folders/{path}` `{ description?, rules, inherit }` (`secrets:admin`). */
+export function saveSecretFolder(api: KitApi, path: string, body: { description?: string; rules: AccessRule[]; inherit: boolean }): Promise<SecretFolderRecord> {
+  return api.put<SecretFolderRecord>(folderPath(path), body);
+}
+/** `POST /folders/{path}/-/rename` `{ to }`: the secrets below and the references to them move in one operation. */
+export function renameSecretFolder(api: KitApi, path: string, to: string): Promise<unknown> {
+  return api.post(folderPath(path, 'rename'), { to });
+}
+/** `DELETE /folders/{path}`: 409 `not_empty` unless the folder is empty (the server decides). */
+export function deleteSecretFolder(api: KitApi, path: string): Promise<unknown> {
+  return api.del(folderPath(path));
+}
+
+/** `GET /environments`: the environment of the server and the known ones. */
+export interface SecretEnvironments {
+  current?: string;
+  known: string[];
+}
+export async function getSecretEnvironments(api: KitApi): Promise<SecretEnvironments> {
+  const answer = await api.get<SecretEnvironments | string[]>(`${SECRETS_API}/environments`);
+  return Array.isArray(answer) ? { known: answer } : { current: answer?.current, known: answer?.known ?? [] };
+}
+
+/** One row of an import or restore preview: never a value. */
+export interface TransferRow {
+  name: string;
+  action: 'create' | 'update' | 'same' | 'invalid';
+  reason?: string;
+  type: SecretType;
+  fields: string[];
+}
+export interface ImportRequest {
+  format: 'env' | 'json';
+  content: string;
+  folder?: string;
+  env?: string;
+}
+export interface TransferResult {
+  created?: number;
+  updated?: number;
+}
+
+async function rows(answer: Promise<TransferRow[] | { items: TransferRow[] }>): Promise<TransferRow[]> {
+  const found = await answer;
+  return Array.isArray(found) ? found : (found?.items ?? []);
+}
+/** `POST /import/preview`: what each entry would do. */
+export function previewImport(api: KitApi, body: ImportRequest): Promise<TransferRow[]> {
+  return rows(api.post(`${SECRETS_API}/import/preview`, body));
+}
+/** `POST /import`: the same body with the `names` chosen and a `comment`. */
+export function runImport(api: KitApi, body: ImportRequest & { names: string[]; comment?: string }): Promise<TransferResult> {
+  return api.post<TransferResult>(`${SECRETS_API}/import`, body);
+}
+/** `POST /export` (`secrets:admin`, a passphrase of 12 characters): the encrypted file, `{ format, kdf, iv, data }`. */
+export function exportSecrets(api: KitApi, body: { paths?: string[]; passphrase: string; history: boolean }): Promise<unknown> {
+  return api.post(`${SECRETS_API}/export`, body);
+}
+/** `POST /restore/preview`: the file's text and its passphrase. */
+export function previewRestore(api: KitApi, body: { content: string; passphrase: string }): Promise<TransferRow[]> {
+  return rows(api.post(`${SECRETS_API}/restore/preview`, body));
+}
+/** `POST /restore`: writes the chosen entries under this server's key. */
+export function runRestore(api: KitApi, body: { content: string; passphrase: string; names: string[] }): Promise<TransferResult> {
+  return api.post<TransferResult>(`${SECRETS_API}/restore`, body);
 }

@@ -212,7 +212,8 @@ describe('New secret: key/value', () => {
     expect(field(/^Value 2/).value).toBe('two words');
     expect(field(/^Key 3/).value).toBe('C');
     expect(field(/^Value 3/).value).toBe('x=y');
-    expect(calls.filter(c => c.method !== 'GET')).toHaveLength(0);
+    // The page probes the import and restore previews once when it opens: nothing else is written
+    expect(calls.filter(c => c.method !== 'GET' && !c.path.endsWith('/preview'))).toHaveLength(0);
   });
 
   it('checks the key names (letters, digits, "_", ".", "-", starting with a letter or "_") and duplicates', async () => {

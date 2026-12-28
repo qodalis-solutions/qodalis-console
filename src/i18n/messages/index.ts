@@ -28,9 +28,10 @@ import access from './access';
 import connections from './connections';
 import secrets from './secrets';
 import vault from './vault';
+import vaultAdmin from './vaultAdmin';
 import { identityMessages as identity } from '@qodalis/console-kit';
 
 /** Every message namespace; keys are used as `namespace.key`. */
 export const messages = {
-  common, nav, login, overview, commands, plugins, events, eventsAdmin, eventsStats, eventsQueues, cache, copies, system, config, logs, terminal, components, serverEvents, link, extensions, marketplace, restart, serverMarketplace, notifications, updates, dependencies, identity, access, connections, secrets, vault,
+  common, nav, login, overview, commands, plugins, events, eventsAdmin, eventsStats, eventsQueues, cache, copies, system, config, logs, terminal, components, serverEvents, link, extensions, marketplace, restart, serverMarketplace, notifications, updates, dependencies, identity, access, connections, secrets, vault, vaultAdmin,
 };

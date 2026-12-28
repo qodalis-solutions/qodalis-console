@@ -2,7 +2,7 @@ import { useCallback, useId, useMemo, useState, type ReactNode } from 'react';
 import { useSearchParams } from 'react-router';
 import {
   API_PAGE_SIZES, Badge, ErrorState, Pagination, SidePanel, Spinner, Tabs, copyText, deleteSecret, deleteSecretVersion, downloadBlob, formatBytes, getSecret,
-  listSecretVersions, restoreSecretVersion, revealSecretField, revealSecretVersion, tabId, useAsync, useConfirm,
+  getSecretAccess, listSecretVersions, restoreSecretVersion, revealSecretField, revealSecretVersion, tabId, useAsync, useConfirm,
 } from '@qodalis/console-kit';
 import type { SecretFolder, SecretStatus, SecretSummary, SecretUsage, SecretVersion } from '@qodalis/console-kit';
 import { consoleKitApi } from '../../../api/kitApi';
@@ -10,6 +10,7 @@ import { useExtensions } from '../../../context/ExtensionsContext';
 import { useSearchPaging } from '../../../hooks/useSearchPaging';
 import { useI18n } from '../../../i18n';
 import { FieldRow } from './FieldRow';
+import { AccessTab, ActivityTab, UsedByTab } from './PanelTabs';
 import { RotateDialog } from './RotateDialog';
 import { SecretWizard } from './SecretWizard';
 import { STATUS_VARIANT, SecretTypeIcon, TYPE_FIELDS, TYPE_KEYS } from './typeCatalog';
@@ -90,7 +91,10 @@ function Fact({ term, children }: { term: string; children: ReactNode }) {
   );
 }
 
-function ValueTab({ item }: { item: Detail }) {
+/** The environment the panel looks at: `name` is the one asked for; `shown` only when the server has environments. */
+export interface PanelEnv { name?: string; shown: boolean }
+
+function ValueTab({ item, env }: { item: Detail; env: PanelEnv }) {
   const { t, formatDate, formatNumber } = useI18n();
   const { hasPermission } = useExtensions();
   const errorText = useVaultErrorText();
@@ -99,7 +103,7 @@ function ValueTab({ item }: { item: Detail }) {
   const canReveal = hasPermission('secrets:reveal') && item.readable !== false;
   const rows = rowsOf(item, t);
 
-  const fetchValue = (field?: string) => async () => (await revealSecretField(consoleKitApi, item.name, field)).value;
+  const fetchValue = (field?: string) => async () => (await revealSecretField(consoleKitApi, item.name, field, env.name)).value;
   const guarded = (action: () => Promise<void>) => { setError(null); void action().catch(e => setError(vaultError(e))); };
 
   const download = () => guarded(async () => {
@@ -108,7 +112,6 @@ function ValueTab({ item }: { item: Detail }) {
     downloadBlob(blob, item.file?.fileName || item.name.split('/').pop() || 'secret');
   });
 
-  const uses = item.usedBy ?? [];
   return (
     <div className="space-y-4">
       <dl className="space-y-1.5">
@@ -120,6 +123,7 @@ function ValueTab({ item }: { item: Detail }) {
         <Fact term={t('secrets.colOwner')}>{item.managed ? t('secrets.managed') : item.owner || t('secrets.shared')}</Fact>
         {item.expiresAt && <Fact term={t('vault.factExpires')}>{formatDate(item.expiresAt)}{' · '}{item.onExpiry === 'block' ? t('vault.blocked') : t('vault.warned')}</Fact>}
         {item.rotateEveryDays ? <Fact term={t('vault.factRotation')}>{t('vault.everyDays', { count: item.rotateEveryDays })}{item.rotationDueAt ? ` · ${t('vault.nextDue', { date: formatDate(item.rotationDueAt) })}` : ''}</Fact> : null}
+        {env.shown && env.name && <Fact term={t('vaultAdmin.valueFrom')}>{item.environments?.includes(env.name) ? env.name : t('vaultAdmin.baseFallback')}</Fact>}
         {item.version !== undefined && <Fact term={t('vault.factVersion')}>{`v${formatNumber(item.version)}`}</Fact>}
         {item.readable === false && <Fact term={t('vault.factKey')}>{item.kid ? t('secrets.unreadableHint', { kid: item.kid }) : t('vault.errUnreadable')}</Fact>}
       </dl>
@@ -166,20 +170,11 @@ function ValueTab({ item }: { item: Detail }) {
         </section>
       )}
       <Notices announce={reveal.announce} error={error} text={errorText} />
-
-      <section aria-label={t('vault.usedBy')} className="space-y-1">
-        <h3 className="text-xs font-medium text-heading">{t('vault.usedBy')}</h3>
-        {uses.length === 0 ? <p className="text-xs text-subtle">{t('secrets.notUsed')}</p> : (
-          <ul className="list-disc pl-5 space-y-0.5 text-xs text-text">
-            {uses.map((use, index) => <li key={index} className="font-mono">{use.kind === 'connection' ? t('secrets.usageConnection', { name: use.connection ?? '' }) : t('secrets.usageSetting', { path: usagePath(use) })}</li>)}
-          </ul>
-        )}
-      </section>
     </div>
   );
 }
 
-function VersionsTab({ item, onChanged }: { item: Detail; onChanged: () => void }) {
+function VersionsTab({ item, env, onChanged }: { item: Detail; env: PanelEnv; onChanged: () => void }) {
   const { t, formatDate, formatRelative } = useI18n();
   const { hasPermission } = useExtensions();
   const errorText = useVaultErrorText();
@@ -190,7 +185,7 @@ function VersionsTab({ item, onChanged }: { item: Detail; onChanged: () => void 
   const canReveal = hasPermission('secrets:reveal');
   const canWrite = hasPermission('secrets:write');
   const canAdmin = hasPermission('secrets:admin');
-  const fetcher = useCallback(() => listSecretVersions(consoleKitApi, item.name, { page: paging.page + 1, size: paging.pageSize }), [item.name, paging.page, paging.pageSize]);
+  const fetcher = useCallback(() => listSecretVersions(consoleKitApi, item.name, { page: paging.page + 1, size: paging.pageSize, env: env.name }), [item.name, paging.page, paging.pageSize, env.name]);
   const list = useAsync(fetcher, [fetcher]);
 
   const guarded = (action: () => Promise<void>) => { setError(null); void action().catch(e => setError(vaultError(e))); };
@@ -200,7 +195,7 @@ function VersionsTab({ item, onChanged }: { item: Detail; onChanged: () => void 
     message: t('vault.restoreMessage', { version: v.version }),
     confirmLabel: t('vault.restore'),
     cancelLabel: t('secrets.cancel'),
-    onConfirm: async () => { await restoreSecretVersion(consoleKitApi, item.name, v.version); void list.refresh(); onChanged(); },
+    onConfirm: async () => { await restoreSecretVersion(consoleKitApi, item.name, v.version, env.name); void list.refresh(); onChanged(); },
   });
   const remove = (v: SecretVersion) => confirm({
     title: t('vault.deleteVersionTitle', { version: v.version }),
@@ -249,7 +244,7 @@ function VersionsTab({ item, onChanged }: { item: Detail; onChanged: () => void 
                         </>
                       ) : (
                         <button type="button" className={SMALL} aria-label={t('vault.revealOfVersion', { name, version: v.version })}
-                          onClick={() => guarded(() => reveal.show(key, name, async () => (await revealSecretVersion(consoleKitApi, item.name, v.version, field)).value))}>
+                          onClick={() => guarded(() => reveal.show(key, name, async () => (await revealSecretVersion(consoleKitApi, item.name, v.version, field, env.name)).value))}>
                           {field ? t('vault.revealField', { name: field }) : t('secrets.reveal')}
                         </button>
                       )}
@@ -279,14 +274,21 @@ function VersionsTab({ item, onChanged }: { item: Detail; onChanged: () => void 
  * after 30 seconds or when the panel closes; a certificate's subject and dates; a file's name, type and size with Download),
  * the Versions tab, and Rotate, Edit and Delete.
  */
-export function SecretPanel({ name, folders, onClose, onChanged }: { name: string; folders: readonly SecretFolder[]; onClose: () => void; onChanged: () => void }) {
+export function SecretPanel({ name, folders, env, onOpenFolderRules, onClose, onChanged }: {
+  name: string; folders: readonly SecretFolder[]; env: PanelEnv;
+  /** Opens the rules of a folder (offered when the person may edit them and the server has them). */
+  onOpenFolderRules?: (path: string) => void;
+  onClose: () => void; onChanged: () => void;
+}) {
   const { t } = useI18n();
   const { hasPermission } = useExtensions();
   const { confirm, dialog } = useConfirm();
   const [params, setParams] = useSearchParams();
-  const tab = params.get('tab') === 'versions' ? 'versions' : 'value';
   const prefix = useId();
-  const fetcher = useCallback(() => getSecret(consoleKitApi, name) as Promise<Detail>, [name]);
+  const fetcher = useCallback(() => getSecret(consoleKitApi, name, env.name) as Promise<Detail>, [name, env.name]);
+  // The Access tab exists only on a server that answers the rules; a 404 leaves it out
+  const accessFetcher = useCallback(() => getSecretAccess(consoleKitApi, name), [name]);
+  const access = useAsync(accessFetcher, [accessFetcher]);
   const detail = useAsync(fetcher, [fetcher]);
   const [dialogFor, setDialogFor] = useState<{ name: string; kind: 'edit' | 'rotate' } | null>(null);
   // A dialog belongs to the secret it was opened for: another secret starts without one
@@ -296,11 +298,13 @@ export function SecretPanel({ name, folders, onClose, onChanged }: { name: strin
   const canWrite = hasPermission('secrets:write');
   const changed = () => { void detail.refresh(); onChanged(); };
 
+  const hasAccess = access.data !== null;
+  const wanted = params.get('tab');
+  const tab: 'value' | 'versions' | 'access' | 'activity' | 'usedby' = wanted === 'versions' || wanted === 'activity' || wanted === 'usedby' ? wanted : wanted === 'access' && (hasAccess || access.loading) ? 'access' : 'value';
   const setTab = (id: string) => setParams(prev => {
     const next = new URLSearchParams(prev);
-    if (id === 'versions') next.set('tab', 'versions'); else next.delete('tab');
-    next.delete('vpage');
-    next.delete('vsize');
+    if (id === 'value') next.delete('tab'); else next.set('tab', id);
+    for (const key of ['vpage', 'vsize', 'apage', 'asize', 'akind']) next.delete(key);
     return next;
   }, { replace: true });
 
@@ -325,7 +329,13 @@ export function SecretPanel({ name, folders, onClose, onChanged }: { name: strin
     });
   };
 
-  const tabs = useMemo(() => [{ id: 'value', label: t('vault.tabValue') }, { id: 'versions', label: t('vault.tabVersions') }], [t]);
+  const tabs = useMemo(() => [
+    { id: 'value', label: t('vault.tabValue') },
+    { id: 'versions', label: t('vault.tabVersions') },
+    ...(hasAccess ? [{ id: 'access', label: t('vaultAdmin.tabAccess') }] : []),
+    { id: 'activity', label: t('vaultAdmin.tabActivity') },
+    { id: 'usedby', label: t('vault.usedBy') },
+  ], [t, hasAccess]);
   const writable = canWrite && item && !item.managed;
   const actions = item ? (
     <>
@@ -343,12 +353,16 @@ export function SecretPanel({ name, folders, onClose, onChanged }: { name: strin
           <div className="space-y-4">
             <Tabs tabs={tabs} active={tab} onChange={setTab} label={t('vault.panelTabs')} idPrefix={prefix} />
             <div role="tabpanel" aria-labelledby={tabId(prefix, tab)} key={`${name}:${tab}`}>
-              {tab === 'value' ? <ValueTab item={item} /> : <VersionsTab item={item} onChanged={changed} />}
+              {tab === 'value' && <ValueTab item={item} env={env} />}
+              {tab === 'versions' && <VersionsTab item={item} env={env} onChanged={changed} />}
+              {tab === 'access' && (access.data ? <AccessTab rules={access.data} onOpenFolderRules={onOpenFolderRules} /> : <div className="flex justify-center py-6"><Spinner /></div>)}
+              {tab === 'activity' && <ActivityTab name={name} env={env.name} />}
+              {tab === 'usedby' && <UsedByTab uses={item.usedBy ?? []} />}
             </div>
           </div>
         )}
-      {dialogs === 'edit' && item && <SecretWizard existing={item} folders={folders} onSaved={() => changed()} onClose={() => setDialogs(null)} onReload={() => changed()} />}
-      {dialogs === 'rotate' && item && <RotateDialog secret={item} onRotated={() => changed()} onClose={() => setDialogs(null)} />}
+      {dialogs === 'edit' && item && <SecretWizard existing={item} folders={folders} environment={env.shown ? env.name : undefined} onSaved={() => changed()} onClose={() => setDialogs(null)} onReload={() => changed()} />}
+      {dialogs === 'rotate' && item && <RotateDialog secret={item} env={env.name} onRotated={() => changed()} onClose={() => setDialogs(null)} />}
       {dialog}
     </SidePanel>
   );
