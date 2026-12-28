@@ -446,7 +446,7 @@ describe("plugins' pages", () => {
     const nav = within(await screen.findByRole('navigation'));
     await nav.findByRole('link', { name: /Jobs/ });
     const links = nav.getAllByRole('link').map(a => a.textContent?.replace(/^\W+/u, '').trim());
-    expect(links).toEqual(['Overview', 'Commands', 'Plugins', 'Terminal', 'Jobs', 'Audit', 'Events', 'Logs', 'Filesystem', 'System']);
+    expect(links).toEqual(['Overview', 'Commands', 'Plugins', 'Terminal', 'Jobs', 'Audit', 'Events', 'Logs', 'Filesystem', 'Connections', 'System']);
   });
 
   it('has none of them on a server without the plugins', async () => {
@@ -529,7 +529,7 @@ describe('pages the user may not open', () => {
     renderApp('/');
     const nav = within(await screen.findByRole('navigation'));
     await nav.findByRole('link', { name: /Logs/ });
-    expect(navLinks(nav)).toEqual(['Overview', 'Commands', 'Plugins', 'Terminal', 'Events', 'Logs', 'System']);
+    expect(navLinks(nav)).toEqual(['Overview', 'Commands', 'Plugins', 'Terminal', 'Events', 'Logs', 'Connections', 'System']);
   });
 
   it('says so on a direct visit, instead of a load failure', async () => {

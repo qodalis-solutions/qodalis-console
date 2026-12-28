@@ -129,6 +129,8 @@ export const navItems: NavItem[] = [
   // Tabs: Server and Health (any Console user), Configuration (`config:read`), Cache (`cache:read`, on a server that has the
   // cache API); the page shows only the tabs the user may read. The palette lists the Configuration tab as a page of its own.
   { path: '/system/config', label: 'config.title', icon: '⚙', group: 'settings', order: 50, permission: 'config:read', paletteOnly: true },
+  // Where a person looks for server configuration: right after Configuration (a tab of System), before System itself
+  { path: '/connections', label: 'nav.connections', icon: '⇄', group: 'settings', order: 60, permission: 'connections:read' },
   // Last in the menu, after every plugin's page of the section (those default to 100)
   { path: '/system', label: 'nav.system', icon: '▤', group: 'settings', order: 1000 },
 ];
