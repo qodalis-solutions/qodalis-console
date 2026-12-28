@@ -28,9 +28,14 @@ export { kindName } from './connections/typeCatalog';
 export { parseConnectionString } from './connections/connectionString';
 export type { ParsedConnectionString } from './connections/connectionString';
 export {
-  SECRETS_API, listSecrets, getSecretsStatus, getSecret, putSecret, deleteSecret, revealSecret, migrateSecrets, rekeySecrets,
+  SECRETS_API, SECRET_TYPES, secretPath, listSecrets, getSecretsStatus, getSecret, putSecret, deleteSecret, revealSecret, migrateSecrets, rekeySecrets,
+  getSecretsOverview, listSecretFolders, revealSecretField, listSecretVersions, revealSecretVersion, restoreSecretVersion, deleteSecretVersion,
+  generateSecret, rotateSecret,
 } from './secrets/api';
-export type { SecretSummary, SecretUsage, SecretsStatus, SecretWrite } from './secrets/api';
+export type {
+  SecretSummary, SecretUsage, SecretsStatus, SecretWrite, SecretType, SecretStatus, OnExpiry, SecretsOverview, SecretFolder, SecretVersion,
+  GenerateOptions, ListSecretsParams,
+} from './secrets/api';
 export { SecretInput, secretEditPayload } from './secrets/SecretInput';
 export type { SecretEdit, SecretInputProps } from './secrets/SecretInput';
 export { ExtensionLink, useExtensionHref } from './extension/ExtensionLink';
