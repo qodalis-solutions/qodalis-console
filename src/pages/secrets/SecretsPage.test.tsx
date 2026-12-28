@@ -19,13 +19,13 @@ vi.mock('../../context/ExtensionsContext', async importOriginal => {
 const BASE = '/api/v1/qcli/secrets';
 const secret = (patch: Record<string, unknown> = {}) => ({
   name: 'smtp.password', description: 'Mail password', owner: null, managed: false, version: 2, createdAt: '2026-12-01T10:00:00Z',
-  updatedAt: '2026-12-27T10:00:00Z', rotatedAt: '2026-12-27T10:00:00Z', kid: 'k1', readable: true, usedBy: 2, ...patch,
+  updatedAt: '2026-12-27T10:00:00Z', rotatedAt: '2026-12-27T10:00:00Z', kid: 'k1', readable: true, usedBy: { settings: 1, connections: 1 }, ...patch,
 });
 const ITEMS = [
   secret(),
-  secret({ name: 'stripe.key', description: undefined, owner: 'payments', usedBy: 0 }),
-  secret({ name: 'connection:main:password', managed: true, description: undefined, usedBy: 1 }),
-  secret({ name: 'old.token', readable: false, kid: 'k0', usedBy: 0 }),
+  secret({ name: 'stripe.key', description: undefined, owner: 'payments', usedBy: { settings: 0, connections: 0 } }),
+  secret({ name: 'connection:main:password', managed: true, description: undefined, usedBy: { settings: 1, connections: 0 } }),
+  secret({ name: 'old.token', readable: false, kid: 'k0', usedBy: { settings: 0, connections: 0 } }),
 ];
 const STATUS = { backend: 'file', keySource: 'env', kid: 'k1', previousKids: [], unreadable: 0, needsRekey: 0, writable: true, plainTextSettings: [] };
 
@@ -169,6 +169,14 @@ describe('Secrets page: writing', () => {
     fireEvent.click(screen.getByRole('button', { name: 'Save' }));
     await waitFor(() => expect(calls.some(c => c.method === 'PUT')).toBe(true));
     expect(calls.find(c => c.method === 'PUT')!.body).toEqual({ description: 'SMTP login' });
+  });
+
+  it('offers no Edit description for an unreadable secret, and takes a plain-text count without a list', async () => {
+    serve({ [`GET ${BASE}/status`]: () => json({ ...STATUS, plainTextSettings: 3 }) });
+    await mount();
+    expect(await screen.findByText(/3 settings still hold their secret as plain text/i)).toBeTruthy();
+    const menu = await openMenu('old.token');
+    expect(within(menu).getAllByRole('menuitem').map(i => i.textContent)).toEqual(['Replace value', 'Delete']);
   });
 
   it('Delete lists who uses the secret and offers to delete anyway', async () => {

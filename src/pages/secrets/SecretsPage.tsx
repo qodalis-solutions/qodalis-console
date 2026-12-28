@@ -28,6 +28,7 @@ const MENU_BUTTON = 'px-2 py-1.5 text-xs rounded-lg bg-control hover:bg-control-
 type Notice = { kind: 'status' | 'alert'; text: ReactNode };
 type Editing = { mode: 'new' } | { mode: 'replace' | 'description'; secret: SecretSummary };
 
+const usedTotal = (row: SecretSummary) => (row.usedBy ? row.usedBy.settings + row.usedBy.connections : 0);
 const usagePath = (use: SecretUsage) => [use.provider, use.section, use.key].filter(Boolean).join(' / ');
 
 /** The dialogs that write a secret: New (name, value, description), Replace value (the value alone) and Edit description. */
@@ -176,7 +177,8 @@ function StatusBand({ status, unreadableKids, canAdmin, onChanged }: { status: S
     }
   };
 
-  const plain = status.plainTextSettings ?? [];
+  const plainList = Array.isArray(status.plainTextSettings) ? status.plainTextSettings : [];
+  const plainCount = Array.isArray(status.plainTextSettings) ? status.plainTextSettings.length : (status.plainTextSettings ?? 0);
   const rekey = typeof status.needsRekey === 'number' ? status.needsRekey : status.needsRekey ? 1 : 0;
   const key = status.keySource === 'none'
     ? (status.writable ? <Band tone="info"><p>{t('secrets.keyNone')}</p></Band> : <Band tone="error"><p>{t('secrets.keyMissing')}</p></Band>)
@@ -192,10 +194,10 @@ function StatusBand({ status, unreadableKids, canAdmin, onChanged }: { status: S
           {unreadableKids.length > 0 && <p>{t('secrets.unreadableKeys', { kids: unreadableKids.join(', ') })}</p>}
         </Band>
       )}
-      {plain.length > 0 && (
+      {plainCount > 0 && (
         <Band tone="warning">
-          <p>{t('secrets.plainText', { count: plain.length })}</p>
-          <ul className="list-disc pl-5">{plain.map(s => <li key={`${s.provider}/${s.section}/${s.key}`} className="font-mono">{`${s.provider} / ${s.section} / ${s.key}`}</li>)}</ul>
+          <p>{t('secrets.plainText', { count: plainCount })}</p>
+          {plainList.length > 0 && <ul className="list-disc pl-5">{plainList.map(s => <li key={`${s.provider}/${s.section}/${s.key}`} className="font-mono">{`${s.provider} / ${s.section} / ${s.key}`}</li>)}</ul>}
           {canAdmin && <button type="button" className={BUTTON} disabled={busy !== null} onClick={() => void run('move')}>{t('secrets.moveToVault')}</button>}
         </Band>
       )}
@@ -279,7 +281,7 @@ export default function SecretsPage() {
 
   const menu = (row: SecretSummary): DropdownMenuItem[] => [
     { key: 'replace', label: t('secrets.replaceValue'), onSelect: () => setEditing({ mode: 'replace', secret: row }) },
-    { key: 'description', label: t('secrets.editDescription'), onSelect: () => setEditing({ mode: 'description', secret: row }) },
+    ...(row.readable === false ? [] : [{ key: 'description', label: t('secrets.editDescription'), onSelect: () => setEditing({ mode: 'description', secret: row }) }]),
     { key: 'delete', label: t('secrets.delete'), tone: 'danger', onSelect: () => void remove(row) },
   ];
 
@@ -329,7 +331,7 @@ export default function SecretsPage() {
                 },
                 {
                   key: 'usedBy', header: t('secrets.colUsedBy'), className: 'hidden md:table-cell',
-                  render: (row: SecretSummary) => (row.usedBy ? <span className="text-xs text-text">{row.usedBy}</span> : <span className="text-xs text-subtle">{t('secrets.notUsed')}</span>),
+                  render: (row: SecretSummary) => (usedTotal(row) > 0 ? <span className="text-xs text-text">{usedTotal(row)}</span> : <span className="text-xs text-subtle">{t('secrets.notUsed')}</span>),
                 },
                 {
                   key: 'changed', header: t('secrets.colChanged'), className: 'hidden lg:table-cell',
