@@ -28,36 +28,122 @@ const open = async (query = '') => {
 };
 const tabOf = (panel: HTMLElement, name: string) => within(panel).findByRole('tab', { name });
 
+const CHOICES = {
+  [`GET /api/v1/qcli/choices/users`]: () => json([{ value: 'alice', label: 'Alice' }]),
+  [`GET /api/v1/qcli/choices/groups`]: () => json([{ value: 'ops', label: 'Operations' }]),
+};
+const RULES_PATH = `${PASSWORD_PATH}/-/rules`;
+const CHECK = `${BASE}/-/access/check`;
+
 describe('Secret panel: the Access tab', () => {
-  it('lists the rules that apply, each with where it comes from, and links an inherited one to its folder', async () => {
+  it('lists the inherited rules read-only, each with its folder, and the secret\'s own rules in an editor', async () => {
     serveVault(fullServer());
     const panel = await open();
     fireEvent.click(await tabOf(panel, 'Access'));
     await waitFor(() => expect(where()).toContain('tab=access'));
-    const rules = await within(panel).findAllByRole('listitem');
-    expect(within(rules[0]).getByText('Group')).toBeTruthy();
-    expect(within(rules[0]).getByText('ops')).toBeTruthy();
-    expect(within(rules[0]).getByText('Use')).toBeTruthy();
-    expect(within(rules[0]).getByText('Read')).toBeTruthy();
-    expect(within(rules[0]).getByText('Inherited from folder prod')).toBeTruthy();
-    expect(within(rules[1]).getByText('alice')).toBeTruthy();
-    expect(within(rules[1]).getByText('Set on this secret')).toBeTruthy();
-    expect(within(rules[1]).queryByRole('button', { name: /^Rules of/ })).toBeNull();
-    fireEvent.click(within(rules[0]).getByRole('button', { name: 'Rules of prod' }));
+    const inherited = await within(panel).findByRole('list', { name: 'Inherited rules' });
+    const rule = within(inherited).getAllByRole('listitem')[0];
+    expect(within(rule).getByText('Group')).toBeTruthy();
+    expect(within(rule).getByText('ops')).toBeTruthy();
+    expect(within(rule).getByText('Use')).toBeTruthy();
+    expect(within(rule).getByText('Read')).toBeTruthy();
+    expect(within(rule).getByText('Inherited from folder prod')).toBeTruthy();
+    expect(within(inherited).queryByRole('checkbox')).toBeNull();
+    const own = within(panel).getByRole('group', { name: 'Rule 1' });
+    expect(within(own).getByRole('checkbox', { name: 'Reveal' })).toHaveProperty('checked', true);
+    expect(within(own).getByRole('checkbox', { name: 'Write' })).toHaveProperty('checked', true);
+    expect(within(own).getByRole('checkbox', { name: 'Use' })).toHaveProperty('checked', false);
+    expect(within(panel).getByRole('switch', { name: 'Inherit rules from the folders above' }).getAttribute('aria-checked')).toBe('true');
+    fireEvent.click(within(rule).getByRole('button', { name: 'Rules of prod' }));
     expect(await screen.findByRole('dialog', { name: 'Access rules: prod' })).toBeTruthy();
   });
 
-  it('is read-only: no control changes a rule here', async () => {
+  it('keeps Save disabled while nothing changed or a rule is incomplete, and saves the own rules and the inherit switch', async () => {
+    serveVault(fullServer({ ...CHOICES, [`PUT ${RULES_PATH}`]: () => json({ name: 'prod/db/password', access: ACCESS }) }));
+    const panel = await open('&tab=access');
+    await within(panel).findByRole('group', { name: 'Rule 1' });
+    const save = within(panel).getByRole('button', { name: 'Save rules' }) as HTMLButtonElement;
+    expect(save.disabled).toBe(true);
+    fireEvent.click(within(panel).getByRole('button', { name: 'Add rule' }));
+    expect(save.disabled).toBe(true);
+    await chooseOption('Kind of rule 2', 'Group');
+    await chooseOption('Subject of rule 2', 'Operations');
+    fireEvent.click(within(within(panel).getByRole('group', { name: 'Rule 2' })).getByRole('checkbox', { name: 'Read' }));
+    expect(save.disabled).toBe(false);
+    fireEvent.click(within(panel).getByRole('switch', { name: 'Inherit rules from the folders above' }));
+    fireEvent.click(save);
+    await waitFor(() => expect(callsTo('PUT', RULES_PATH)).toHaveLength(1));
+    expect(callsTo('PUT', RULES_PATH)[0].body).toEqual({
+      inherit: false,
+      rules: [{ subject: { kind: 'user', id: 'alice' }, actions: ['reveal', 'write'] }, { subject: { kind: 'group', id: 'ops' }, actions: ['read'] }],
+    });
+    expect(param(callsTo('PUT', RULES_PATH)[0], 'env')).toBeNull();
+  });
+
+  it('shows the server\'s refusal and keeps what was typed', async () => {
+    serveVault(fullServer({ ...CHOICES, [`PUT ${RULES_PATH}`]: () => json({ error: 'changing the rules of a secret needs secrets:admin or the admin right on it', code: 'forbidden' }, 403) }));
+    const panel = await open('&tab=access');
+    await within(panel).findByRole('group', { name: 'Rule 1' });
+    fireEvent.click(within(panel).getByRole('button', { name: 'Remove rule 1' }));
+    fireEvent.click(within(panel).getByRole('button', { name: 'Save rules' }));
+    expect(await within(panel).findByText(/needs secrets:admin or the admin right/)).toBeTruthy();
+  });
+
+  it('is read-only without secrets:admin and for a managed secret: no control changes a rule', async () => {
+    permissions = ['secrets:read', 'secrets:write'];
     serveVault(fullServer());
     const panel = await open('&tab=access');
     await within(panel).findByText('Inherited from folder prod');
     expect(within(panel).queryByRole('button', { name: /remove|add rule|save/i })).toBeNull();
+    expect(within(panel).queryByRole('group', { name: 'Rule 1' })).toBeNull();
+    expect(within(panel).getByText('Set on this secret')).toBeTruthy();
+    cleanup();
+    permissions = ['*'];
+    serveVault(fullServer({ [`GET ${PASSWORD_PATH}`]: () => json({ name: 'prod/db/password', type: 'text', readable: true, managed: true, usedBy: [] }) }));
+    const managed = await open('&tab=access');
+    await within(managed).findByText('Inherited from folder prod');
+    expect(within(managed).queryByRole('button', { name: 'Save rules' })).toBeNull();
   });
 
   it('says so when nothing restricts the secret', async () => {
-    serveVault(fullServer({ [`GET ${PASSWORD_PATH}/-/access`]: () => json({ rules: [] }) }));
+    serveVault(fullServer({ [`GET ${PASSWORD_PATH}/-/access`]: () => json({ inherit: true, rules: [], effective: ['prod/db/password'] }) }));
     const panel = await open('&tab=access');
     expect(await within(panel).findByText('No rule applies: the global permissions decide.')).toBeTruthy();
+  });
+
+  it('checks what a subject may do and says why, asking the server for the secret, the subject and the action', async () => {
+    serveVault(fullServer({
+      ...CHOICES,
+      [`GET ${CHECK}`]: () => json({ name: 'prod/db/password', action: 'reveal', allowed: false, reason: 'denied', effective: ['prod/db/password', 'prod/db', 'prod'], subject: { kind: 'group', id: 'ops' } }),
+    }));
+    const panel = await open('&tab=access');
+    await within(panel).findByRole('group', { name: 'Rule 1' });
+    const check = within(panel).getByRole('group', { name: 'Check access' });
+    const go = within(check).getByRole('button', { name: 'Check' }) as HTMLButtonElement;
+    expect(go.disabled).toBe(true);
+    await chooseOption('Kind to check', 'Group');
+    await chooseOption('Subject to check', 'Operations');
+    await chooseOption('Action to check', 'Reveal');
+    expect(go.disabled).toBe(false);
+    fireEvent.click(go);
+    expect(await within(check).findByText('Not allowed')).toBeTruthy();
+    expect(within(check).getByText('No rule gives it this action.')).toBeTruthy();
+    expect(within(check).getByText('prod/db/password › prod/db › prod')).toBeTruthy();
+    const call = callsTo('GET', CHECK)[0];
+    expect(param(call, 'name')).toBe('prod/db/password');
+    expect(param(call, 'subject')).toBe('group:ops');
+    expect(param(call, 'action')).toBe('reveal');
+  });
+
+  it('shows an allowed answer and the server\'s error for a bad request', async () => {
+    serveVault(fullServer({ ...CHOICES, [`GET ${CHECK}`]: () => json({ name: 'x', action: 'read', allowed: true, reason: 'rule', effective: ['prod'], subject: { kind: 'user', id: 'alice' } }) }));
+    const panel = await open('&tab=access');
+    await within(panel).findByRole('group', { name: 'Rule 1' });
+    const check = within(panel).getByRole('group', { name: 'Check access' });
+    await chooseOption('Subject to check', 'Alice');
+    fireEvent.click(within(check).getByRole('button', { name: 'Check' }));
+    expect(await within(check).findByText('Allowed')).toBeTruthy();
+    expect(within(check).getByText('A rule gives it this action.')).toBeTruthy();
   });
 
   it('is absent on a server without the route (a 404), and the panel still works', async () => {
@@ -86,6 +172,7 @@ describe('Secret panel: the Activity tab', () => {
     expect(within(panel).getByRole('link', { name: 'Flow nightly' }).getAttribute('href')).toBe('/x/flows?q=nightly');
     expect(within(panel).getByText('Used 42 times')).toBeTruthy();
     expect(within(panel).getByText('Rotated')).toBeTruthy();
+    expect(within(panel).getByText('prod/db/password v3: after the audit')).toBeTruthy();
     expect(within(panel).getByText('alice')).toBeTruthy();
     const call = callsTo('GET', `${PASSWORD_PATH}/-/activity`)[0];
     expect(param(call, 'page')).toBe('1');

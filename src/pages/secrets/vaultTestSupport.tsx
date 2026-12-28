@@ -17,8 +17,8 @@ export const OVERVIEW = {
 };
 export const STATUS = { backend: 'file', keySource: 'env', kid: 'k1', previousKids: [], unreadable: 1, needsRekey: 0, writable: true, plainTextSettings: 2 };
 export const FOLDERS = [
-  { path: 'prod', count: 5 },
-  { path: 'prod/db', count: 3 },
+  { path: 'prod', count: 5, explicit: true, description: 'Production' },
+  { path: 'prod/db', count: 3, explicit: true, description: 'Databases' },
   { path: 'staging', count: 1 },
   { path: 'config:', count: 2, builtin: 'settings' },
   { path: 'connection:', count: 1, builtin: 'connections' },
@@ -88,13 +88,16 @@ export async function mountVault(path = '/secrets') {
 }
 export const where = () => screen.getByTestId('where').textContent ?? '';
 
-// ---- Part two of the vault: what a server with access rules, environments, import and export answers (spec 1b.9a) ----
+// ---- Part two of the vault, as the Node server answers it (cli-server-node d3c4d851) ----
 export const PASSWORD_PATH = `${BASE}/prod/db/password`;
+export const FOLDER_ROUTE = `${BASE}/-/folders`;
 export const ACCESS = {
+  inherit: true,
   rules: [
-    { subject: { kind: 'group', id: 'ops' }, actions: ['use', 'read'], origin: { kind: 'folder', path: 'prod' } },
-    { subject: { kind: 'user', id: 'alice' }, actions: ['reveal', 'write'], origin: { kind: 'secret', path: 'prod/db/password' } },
+    { subject: { kind: 'group', id: 'ops' }, actions: ['use', 'read'], source: { kind: 'folder', path: 'prod' } },
+    { subject: { kind: 'user', id: 'alice' }, actions: ['reveal', 'write'], source: { kind: 'secret', path: 'prod/db/password' } },
   ],
+  effective: ['prod/db/password', 'prod/db', 'prod'],
 };
 export const USAGE_ROW = { kind: 'usage', at: '2026-12-28T08:00:00Z', consumer: 'plugin:mail', firstUsedAt: '2026-11-01T08:00:00Z', lastUsedAt: '2026-12-28T08:00:00Z', count: 42 };
 export const ACTIVITY = {
@@ -103,28 +106,29 @@ export const ACTIVITY = {
     { ...USAGE_ROW, consumer: 'setting:mail/smtp/password', count: 7 },
     { ...USAGE_ROW, consumer: 'connection:main', count: 3 },
     { ...USAGE_ROW, consumer: 'flow:nightly', count: 1 },
-    { kind: 'audit', at: '2026-12-27T10:00:00Z', event: 'rotate', actor: 'alice', details: { version: 3 } },
+    { kind: 'audit', at: '2026-12-27T10:00:00Z', event: 'secrets.rotate', actor: 'alice', details: 'prod/db/password v3: after the audit' },
   ],
   total: 5,
 };
 export const FOLDER_RECORD = {
-  path: 'prod/db', description: 'Databases',
+  path: 'prod/db', description: 'Databases', count: 3, explicit: true,
   rules: [{ subject: { kind: 'user', id: 'alice' }, actions: ['use', 'read'] }],
   inherit: true,
-  inherited: [{ subject: { kind: 'group', id: 'ops' }, actions: ['read'], origin: { kind: 'folder', path: 'prod' } }],
 };
-export const ROOT_RECORD = { path: '', description: '', rules: [], inherit: true, inherited: [] };
+export const PROD_RECORD = { path: 'prod', description: 'Production', count: 5, explicit: true, rules: [{ subject: { kind: 'group', id: 'ops' }, actions: ['read'] }], inherit: true };
 export const ENVIRONMENTS = { current: 'prod', known: ['dev', 'staging', 'prod'] };
-/** The routes of a server that has the folder records, access rules, activity, environments, import, export and restore. */
+export const noFolder = (path: string) => json({ error: `no folder ${path}`, code: 'not_found' }, 404);
+/** The routes of a server with the folder records, access rules, activity, environments, import, export and restore. */
 export function fullServer(extra: Record<string, (call: Call) => Response> = {}) {
   return {
-    [`GET ${BASE}/folders/-/root`]: () => json(ROOT_RECORD),
-    [`GET ${BASE}/folders/prod/db`]: () => json(FOLDER_RECORD),
+    [`GET ${FOLDER_ROUTE}/probe`]: () => noFolder('probe'),
+    [`GET ${FOLDER_ROUTE}/prod/db`]: () => json(FOLDER_RECORD),
+    [`GET ${FOLDER_ROUTE}/prod`]: () => json(PROD_RECORD),
     [`GET ${BASE}/environments`]: () => json(ENVIRONMENTS),
     [`GET ${PASSWORD_PATH}/-/access`]: () => json(ACCESS),
     [`GET ${PASSWORD_PATH}/-/activity`]: () => json(ACTIVITY),
-    [`POST ${BASE}/import/preview`]: () => json([]),
-    [`POST ${BASE}/restore/preview`]: () => json([]),
+    [`POST ${BASE}/import/preview`]: () => json({ rows: [], counts: { create: 0, update: 0, same: 0, invalid: 0 } }),
+    [`POST ${BASE}/restore/preview`]: () => json({ error: 'the file and the passphrase are required', code: 'invalid', fields: { passphrase: 'is required' } }, 400),
     ...extra,
   };
 }

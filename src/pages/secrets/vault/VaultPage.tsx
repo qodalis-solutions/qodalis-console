@@ -2,7 +2,7 @@ import { useCallback, useEffect, useMemo, useState, type ReactNode } from 'react
 import { useSearchParams } from 'react-router';
 import { API_PAGE_SIZES, EmptyState, ErrorState, Pagination, SearchBox, Select, SkeletonTable, Tree, deleteSecretFolder, getSecretsOverview, getSecretsStatus, listSecretFolders, listSecrets,
   migrateSecrets, SECRET_TYPES, useAsync, useConfirm, Checkbox } from '@qodalis/console-kit';
-import type { ListSecretsParams, SecretFolder, SecretType, SecretsOverview, TreeNode } from '@qodalis/console-kit';
+import type { ListSecretsParams, SecretFolder, SecretFolderRename, SecretType, SecretsOverview, TreeNode } from '@qodalis/console-kit';
 import { consoleKitApi } from '../../../api/kitApi';
 import { serverMessage } from '../../../api/auth';
 import HeaderOrToolbar from '../../../components/HeaderOrToolbar';
@@ -24,6 +24,8 @@ const PRIMARY = 'px-3 py-1.5 text-xs rounded-lg bg-primary text-on-primary hover
 const SMALL = 'px-2 py-1 text-xs rounded-md bg-control hover:bg-control-hover text-text focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary disabled:opacity-50';
 const BUTTON = 'px-3 py-1.5 text-xs rounded-lg bg-control hover:bg-control-hover text-text transition-colors disabled:opacity-50 focus:outline-none focus-visible:ring-2 focus-visible:ring-primary';
 const FIELD = 'px-2 py-1.5 text-xs bg-field border border-field-border rounded-lg text-text focus:outline-none focus:border-primary focus:ring-1 focus:ring-primary';
+/** The switcher's choice for "no environment": the base values, which every environment falls back to. */
+const BASE_VALUES = '$base';
 const ROOT = '__root__';
 
 type CardId = 'all' | 'expiring' | 'due' | 'expired' | 'unreadable' | 'never' | 'plain';
@@ -76,7 +78,6 @@ export default function VaultPage({ embedded = false, initialOverview }: { embed
   const canAdmin = hasPermission('secrets:admin');
   const canRead = hasPermission('secrets:read');
   const errorText = useVaultErrorText();
-  const features = useVaultFeatures({ canRead, canWrite, canAdmin });
   const { confirm, dialog } = useConfirm();
   const [params, setParams] = useSearchParams();
   const paging = useSearchPaging();
@@ -93,15 +94,14 @@ export default function VaultPage({ embedded = false, initialOverview }: { embed
   const sortInUrl = params.get('sort') !== null;
   const secretName = params.get('secret');
   const envParam = params.get('env') || undefined;
-  const envs = features.environments;
-  // Without a choice the server's own environment is the one looked at
-  const effectiveEnv = envs ? envParam ?? envs.current : undefined;
   const [creating, setCreating] = useState(false);
   const [dialog_, setDialog] = useState<{ kind: 'newFolder' | 'renameFolder' | 'import' | 'export' | 'restore' } | { kind: 'rules'; path: string } | null>(null);
-  const [notice, setNotice] = useState<{ tone: 'info' | 'error'; text: string } | null>(null);
+  const [notice, setNotice] = useState<{ tone: 'info' | 'error'; text: string; more?: string } | null>(null);
 
   // The page that probed the server hands over its answer: asked again only after a change
   const [counts, setCounts] = useState<SecretsOverview | undefined>(initialOverview);
+  const features = useVaultFeatures({ canRead, canWrite, canAdmin, overview: counts });
+  const envs = features.environments;
   const refreshOverview = useCallback(() => { void getSecretsOverview(consoleKitApi).then(setCounts, () => undefined); }, []);
   useEffect(() => { if (!initialOverview) refreshOverview(); }, [initialOverview, refreshOverview]);
   const folders = useAsync(() => listSecretFolders(consoleKitApi), []);
@@ -169,6 +169,13 @@ export default function VaultPage({ embedded = false, initialOverview }: { embed
   const expanded = useMemo(() => new Set([...opened, ...ancestorsOf(folder)]), [opened, folder]);
   const nodes = useMemo(() => buildFolderNodes(folderList, counts?.total ?? 0, { root: t('vault.allSecrets'), settings: t('vault.folderSettings'), connections: t('vault.folderConnections') }), [folderList, counts?.total, t]);
   const selectedNode = folder === '' ? ROOT : folder;
+  const renameNotice = (result: SecretFolderRename) => ({
+    tone: 'info' as const,
+    text: result.references.updated > 0
+      ? t('vaultAdmin.folderRenamedRefs', { to: result.to, secrets: result.renamed, references: result.references.updated, settings: result.references.settings ?? 0, connections: result.references.connections ?? 0 })
+      : t('vaultAdmin.folderRenamed', { to: result.to, secrets: result.renamed, references: 0 }),
+    ...(result.unrewritten.length ? { more: t('vaultAdmin.unrewritten', { list: result.unrewritten.map(u => `${u.kind} ${u.name}`).join(', ') }) } : {}),
+  });
   const choose = (node: TreeNode) => setParam({ folder: node.id === ROOT ? null : node.id });
 
   const deleteFolder = async () => {
@@ -195,12 +202,14 @@ export default function VaultPage({ embedded = false, initialOverview }: { embed
     });
   };
   const inUserFolder = folder !== '' && !builtinFolder;
+  // Only a folder with a record can be deleted; one that is just the path of some secrets goes when they do
+  const folderHasRecord = Boolean(folderList.find(entry => entry.path === folder)?.explicit);
   const folderTools = features.folders && (
     <div className="flex flex-wrap gap-1 px-1 pb-2" role="toolbar" aria-label={t('vaultAdmin.folderTools')}>
       {canWrite && <button type="button" className={SMALL} onClick={() => setDialog({ kind: 'newFolder' })}>{t('vaultAdmin.newFolder')}</button>}
       {canWrite && inUserFolder && <button type="button" className={SMALL} onClick={() => setDialog({ kind: 'renameFolder' })}>{t('vaultAdmin.renameFolder')}</button>}
-      {canAdmin && inUserFolder && <button type="button" className={SMALL} onClick={() => void deleteFolder()}>{t('vaultAdmin.deleteFolder')}</button>}
-      {canAdmin && !builtinFolder && <button type="button" className={SMALL} onClick={() => setDialog({ kind: 'rules', path: folder })}>{t('vaultAdmin.folderRules')}</button>}
+      {canAdmin && inUserFolder && folderHasRecord && <button type="button" className={SMALL} onClick={() => void deleteFolder()}>{t('vaultAdmin.deleteFolder')}</button>}
+      {canAdmin && inUserFolder && <button type="button" className={SMALL} onClick={() => setDialog({ kind: 'rules', path: folder })}>{t('vaultAdmin.folderRules')}</button>}
     </div>
   );
 
@@ -239,9 +248,9 @@ export default function VaultPage({ embedded = false, initialOverview }: { embed
             {envs && (
               <Select
                 label={t('vaultAdmin.environment')}
-                options={envs.known.map(name => ({ value: name, label: name === envs.current ? t('vaultAdmin.currentEnv', { env: name }) : name }))}
-                value={effectiveEnv ?? null}
-                onChange={name => setParam({ env: name })}
+                options={[{ value: BASE_VALUES, label: t('vaultAdmin.baseValues') }, ...envs.known.map(name => ({ value: name, label: name === envs.current ? t('vaultAdmin.currentEnv', { env: name }) : name }))]}
+                value={envParam ?? BASE_VALUES}
+                onChange={name => setParam({ env: name === BASE_VALUES ? null : name })}
                 width="auto"
               />
             )}
@@ -272,7 +281,7 @@ export default function VaultPage({ embedded = false, initialOverview }: { embed
             );
           })}
         </div>
-        {notice && <div role={notice.tone === 'error' ? 'alert' : 'status'} className={`rounded-lg border px-3 py-2 text-xs ${notice.tone === 'error' ? 'border-error/40 bg-error/10 text-error' : 'border-info/30 bg-info/[0.06] text-info'}`}>{notice.text}</div>}
+        {notice && <div role={notice.tone === 'error' ? 'alert' : 'status'} className={`rounded-lg border px-3 py-2 text-xs ${notice.tone === 'error' ? 'border-error/40 bg-error/10 text-error' : 'border-info/30 bg-info/[0.06] text-info'}`}>{notice.text}{notice.more && <p className="mt-1">{notice.more}</p>}</div>}
         <div id="secrets-key" tabIndex={-1}>
           {statusInfo.data && <StatusBand status={statusInfo.data} unreadableKids={[...new Set(items.filter(item => item.readable === false && item.kid).map(item => item.kid!))]} canAdmin={canAdmin} onChanged={changed} showPlainText={false} />}
         </div>
@@ -304,6 +313,7 @@ export default function VaultPage({ embedded = false, initialOverview }: { embed
               <Checkbox className="text-xs items-center" checked={showManaged} onChange={on => setParam({ managed: on ? '1' : null })} label={t('secrets.showManaged')} />
             </div>
 
+            {envs && envParam && <p className="text-xs text-muted">{t('vaultAdmin.onlyOwnValues', { env: envParam })}</p>}
             {list.loading && !list.data ? (
               <SkeletonTable rows={5} columns={envs ? 6 : 5} />
             ) : !list.data ? (
@@ -316,7 +326,7 @@ export default function VaultPage({ embedded = false, initialOverview }: { embed
                       <tr className="border-b border-border">
                         {header('name', t('secrets.colName'))}
                         <th scope="col" className="px-4 py-3 text-left text-xs text-subtle font-medium uppercase tracking-wide hidden sm:table-cell">{t('vault.colType')}</th>
-                        {envs && <th scope="col" className="px-4 py-3 text-left text-xs text-subtle font-medium uppercase tracking-wide hidden md:table-cell">{t('vaultAdmin.environment')}</th>}
+                        {envs && <th scope="col" className="px-4 py-3 text-left text-xs text-subtle font-medium uppercase tracking-wide hidden md:table-cell">{t('vaultAdmin.environments')}</th>}
                         {header('expiresAt', t('vault.colStatus'))}
                         {header('lastUsedAt', t('vault.colLastUsed'), 'hidden md:table-cell')}
                         <th scope="col" className="px-4 py-3 text-left text-xs text-subtle font-medium uppercase tracking-wide hidden lg:table-cell">{t('secrets.colUsedBy')}</th>
@@ -340,8 +350,8 @@ export default function VaultPage({ embedded = false, initialOverview }: { embed
                               <span className="inline-flex items-center gap-1.5 text-xs text-text"><span className="text-muted"><SecretTypeIcon type={row.type ?? 'text'} size={14} /></span>{t(TYPE_KEYS[(row.type ?? 'text') as SecretType].title)}</span>
                             </td>
                             {envs && (
-                              <td className="px-4 py-2.5 hidden md:table-cell text-xs text-text" title={row.environments?.length ? row.environments.join(', ') : undefined}>
-                                {effectiveEnv && row.environments?.includes(effectiveEnv) ? t('vaultAdmin.fromEnv', { env: effectiveEnv }) : t('vaultAdmin.baseFallback')}
+                              <td className="px-4 py-2.5 hidden md:table-cell text-xs text-text">
+                                {envParam ? t('vaultAdmin.fromEnv', { env: row.environment ?? envParam }) : row.environments?.length ? row.environments.join(', ') : t('vaultAdmin.baseOnly')}
                               </td>
                             )}
                             <td className="px-4 py-2.5"><StatusBadge item={row} /></td>
@@ -367,13 +377,13 @@ export default function VaultPage({ embedded = false, initialOverview }: { embed
         />
       )}
       {dialog_?.kind === 'newFolder' && <FolderPathDialog mode="create" from={inUserFolder ? folder : ''} onDone={path => { setParam({ folder: path }); changed(); }} onClose={() => setDialog(null)} />}
-      {dialog_?.kind === 'renameFolder' && <FolderPathDialog mode="rename" from={folder} onDone={path => { setParam({ folder: path }); changed(); }} onClose={() => setDialog(null)} />}
-      {dialog_?.kind === 'rules' && <FolderRulesDialog path={dialog_.path} onSaved={changed} onClose={() => setDialog(null)} />}
+      {dialog_?.kind === 'renameFolder' && <FolderPathDialog mode="rename" from={folder} onDone={(path, result) => { setParam({ folder: path }); if (result) setNotice(renameNotice(result)); changed(); }} onClose={() => setDialog(null)} />}
+      {dialog_?.kind === 'rules' && <FolderRulesDialog key={dialog_.path} path={dialog_.path} onSaved={changed} onOpenFolder={path => setDialog({ kind: 'rules', path })} onClose={() => setDialog(null)} />}
       {(dialog_?.kind === 'import' || dialog_?.kind === 'restore') && (
         <TransferDialog mode={dialog_.kind} folders={folderList} env={envs ? envParam : undefined} onDone={text => { setNotice({ tone: 'info', text }); changed(); }} onClose={() => setDialog(null)} />
       )}
       {dialog_?.kind === 'export' && <ExportDialog folders={folderList} onDone={text => setNotice({ tone: 'info', text })} onClose={() => setDialog(null)} />}
-      {creating && <SecretWizard environment={envs ? effectiveEnv : undefined} folders={folderList} defaultFolder={folder && !builtinFolder ? folder : ''} onSaved={saved => { changed(); open(saved.name); }} onClose={() => setCreating(false)} />}
+      {creating && <SecretWizard folders={folderList} defaultFolder={folder && !builtinFolder ? folder : ''} onSaved={saved => { changed(); open(saved.name); }} onClose={() => setCreating(false)} />}
       {dialog}
     </div>
   );

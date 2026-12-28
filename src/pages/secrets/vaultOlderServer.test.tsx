@@ -3,7 +3,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { cleanup, fireEvent, screen, within } from '@testing-library/react';
 import { setToken } from '../../api/client';
 import { json } from '../../test/fakes';
-import { BASE, PASSWORD_PATH, ACTIVITY, callsTo, calls, mountVault, serveVault } from './vaultTestSupport';
+import { BASE, FOLDER_ROUTE, PASSWORD_PATH, ACTIVITY, callsTo, calls, mountVault, serveVault } from './vaultTestSupport';
 
 const NO_EXTENSIONS: never[] = [];
 vi.mock('../../context/ExtensionsContext', async importOriginal => {
@@ -22,13 +22,13 @@ describe('A server with only the first two parts of the vault (no rules, environ
     expect(screen.queryByRole('combobox', { name: 'Environment' })).toBeNull();
     expect(screen.getByRole('button', { name: 'New secret' })).toBeTruthy();
     expect(callsTo('GET', `${BASE}/environments`)).toHaveLength(1);
-    expect(callsTo('GET', `${BASE}/folders/-/root`)).toHaveLength(1);
+    expect(callsTo('GET', `${FOLDER_ROUTE}/probe`)).toHaveLength(1);
     expect(callsTo('POST', `${BASE}/import/preview`)).toHaveLength(1);
     expect(callsTo('POST', `${BASE}/restore/preview`)).toHaveLength(1);
     fireEvent.click(screen.getByRole('treeitem', { name: /^prod/ }));
     fireEvent.click(screen.getByRole('treeitem', { name: /^All secrets/ }));
     expect(callsTo('GET', `${BASE}/environments`)).toHaveLength(1);
-    expect(callsTo('GET', `${BASE}/folders/-/root`)).toHaveLength(1);
+    expect(callsTo('GET', `${FOLDER_ROUTE}/probe`)).toHaveLength(1);
     expect(calls.filter(c => c.method === 'POST').every(c => c.path.endsWith('/preview'))).toBe(true);
   });
 

@@ -4,7 +4,7 @@ import { act, cleanup, fireEvent, screen, waitFor, within } from '@testing-libra
 import { chooseOption } from '@qodalis/console-kit/testing';
 import { setToken } from '../../api/client';
 import { json } from '../../test/fakes';
-import { BASE, FOLDER_RECORD, callsTo, fullServer, mountVault, serveVault } from './vaultTestSupport';
+import { BASE, FOLDER_RECORD, FOLDER_ROUTE, callsTo, fullServer, mountVault, param, serveVault } from './vaultTestSupport';
 
 let permissions = ['*'];
 const NO_EXTENSIONS: never[] = [];
@@ -29,7 +29,8 @@ const CHOICES = {
   [`GET /api/v1/qcli/choices/flows`]: () => json([{ value: 'nightly', label: 'Nightly' }]),
   [`GET /api/v1/qcli/choices/tokens`]: () => json([{ value: 'ci', label: 'CI token' }]),
 };
-const FOLDER = `${BASE}/folders/prod/db`;
+const FOLDER = `${FOLDER_ROUTE}/prod/db`;
+const CHECK = `${BASE}/-/access/check`;
 const choose = async (path = 'prod/db') => {
   await mountVault(`/secrets?folder=${encodeURIComponent(path)}`);
   await screen.findByRole('button', { name: 'Rename folder' });
@@ -40,18 +41,22 @@ describe('Folders: management', () => {
     serveVault(fullServer());
     await choose();
     for (const name of ['New folder', 'Rename folder', 'Delete folder', 'Folder access rules']) expect(screen.getByRole('button', { name })).toBeTruthy();
-    expect(callsTo('GET', `${BASE}/folders/-/root`)).toHaveLength(1);
+    expect(callsTo('GET', `${FOLDER_ROUTE}/probe`)).toHaveLength(1);
   });
 
-  it('is absent on a server without folder records (404): no folder buttons, no further probing', async () => {
-    serveVault();
+  it.each([
+    ['a bare 404', undefined],
+    ['the answer of a server with the vault but no folder records (400 invalid_name)', () => json({ error: 'not a valid secret name', code: 'invalid_name' }, 400)],
+    ['a 404 that is not about a folder (no such route)', () => json({ error: 'no such route', code: 'not_found' }, 404)],
+  ])('is absent on a server without folder records (%s): no folder buttons, no further probing', async (_name, answer) => {
+    serveVault(answer ? { [`GET ${FOLDER_ROUTE}/probe`]: answer } : {});
     await mountVault('/secrets?folder=prod');
-    expect(callsTo('GET', `${BASE}/folders/-/root`)).toHaveLength(1);
+    expect(callsTo('GET', `${FOLDER_ROUTE}/probe`)).toHaveLength(1);
     for (const name of ['New folder', 'Rename folder', 'Delete folder', 'Folder access rules']) expect(screen.queryByRole('button', { name })).toBeNull();
   });
 
   it('creates a folder: Save stays disabled until the path is valid, then posts it', async () => {
-    serveVault(fullServer({ [`POST ${BASE}/folders`]: () => json({ path: 'prod/db/replica' }, 201) }));
+    serveVault(fullServer({ [`PUT ${FOLDER_ROUTE}/prod/db/replica`]: () => json({ path: 'prod/db/replica', description: 'Read replicas', rules: [], inherit: true, count: 0, explicit: true }, 201) }));
     await choose();
     fireEvent.click(screen.getByRole('button', { name: 'New folder' }));
     const dialog = await screen.findByRole('dialog', { name: 'New folder' });
@@ -67,13 +72,14 @@ describe('Folders: management', () => {
     fireEvent.change(within(dialog).getByLabelText('Description'), { target: { value: 'Read replicas' } });
     expect(save.disabled).toBe(false);
     fireEvent.click(save);
-    await waitFor(() => expect(callsTo('POST', `${BASE}/folders`)).toHaveLength(1));
-    expect(callsTo('POST', `${BASE}/folders`)[0].body).toEqual({ path: 'prod/db/replica', description: 'Read replicas' });
+    await waitFor(() => expect(callsTo('PUT', `${FOLDER_ROUTE}/prod/db/replica`)).toHaveLength(1));
+    expect(callsTo('PUT', `${FOLDER_ROUTE}/prod/db/replica`)[0].body).toEqual({ description: 'Read replicas' });
+    expect(callsTo('POST', `${BASE}/folders`)).toHaveLength(0);
     await waitFor(() => expect(screen.queryByRole('dialog', { name: 'New folder' })).toBeNull());
   });
 
   it('renames a folder: Save is disabled while the path is the same or invalid', async () => {
-    serveVault(fullServer({ [`POST ${FOLDER}/-/rename`]: () => json({ path: 'prod/database', moved: 3 }) }));
+    serveVault(fullServer({ [`POST ${FOLDER}/rename`]: () => json({ renamed: 3, from: 'prod/db', to: 'prod/database', references: { updated: 2, settings: 1, connections: 1 }, unrewritten: [{ kind: 'flow', name: 'nightly', id: 'f-1' }] }) }));
     await choose();
     fireEvent.click(screen.getByRole('button', { name: 'Rename folder' }));
     const dialog = await screen.findByRole('dialog', { name: 'Rename folder prod/db' });
@@ -86,19 +92,40 @@ describe('Folders: management', () => {
     fireEvent.change(path, { target: { value: 'prod/database' } });
     expect(within(dialog).getByText(/references in settings and connections are rewritten/i)).toBeTruthy();
     fireEvent.click(save);
-    await waitFor(() => expect(callsTo('POST', `${FOLDER}/-/rename`)).toHaveLength(1));
-    expect(callsTo('POST', `${FOLDER}/-/rename`)[0].body).toEqual({ to: 'prod/database' });
+    await waitFor(() => expect(callsTo('POST', `${FOLDER}/rename`)).toHaveLength(1));
+    expect(callsTo('POST', `${FOLDER}/rename`)[0].body).toEqual({ to: 'prod/database' });
     await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull());
+    expect(await screen.findByText('Folder renamed to prod/database: 3 secrets moved, 2 references rewritten (1 in settings, 1 in connections).')).toBeTruthy();
+    expect(screen.getByText('Not rewritten, change them by hand: flow nightly.')).toBeTruthy();
+  });
+
+  it('says nothing about references when none were rewritten and none were missed', async () => {
+    serveVault(fullServer({ [`POST ${FOLDER}/rename`]: () => json({ renamed: 1, from: 'prod/db', to: 'prod/x', references: { updated: 0 }, unrewritten: [] }) }));
+    await choose();
+    fireEvent.click(screen.getByRole('button', { name: 'Rename folder' }));
+    const dialog = await screen.findByRole('dialog', { name: 'Rename folder prod/db' });
+    fireEvent.change(within(dialog).getByLabelText(/^New path/), { target: { value: 'prod/x' } });
+    fireEvent.click(within(dialog).getByRole('button', { name: 'Rename' }));
+    expect(await screen.findByText('Folder renamed to prod/x: 1 secrets moved, 0 references rewritten.')).toBeTruthy();
+    expect(screen.queryByText(/Not rewritten/)).toBeNull();
   });
 
   it('deletes a folder after a confirmation and shows the server\'s refusal when it is not empty', async () => {
-    serveVault(fullServer({ [`DELETE ${FOLDER}`]: () => json({ error: 'The folder is not empty', code: 'not_empty' }, 409) }));
+    serveVault(fullServer({ [`DELETE ${FOLDER}`]: () => json({ error: 'the folder prod/db still holds secrets', code: 'not_empty' }, 409) }));
     await choose();
     fireEvent.click(screen.getByRole('button', { name: 'Delete folder' }));
     const dialog = await screen.findByRole('dialog', { name: 'Delete folder prod/db?' });
     fireEvent.click(within(dialog).getByRole('button', { name: 'Delete' }));
     await waitFor(() => expect(callsTo('DELETE', FOLDER)).toHaveLength(1));
     expect(await screen.findByText('A folder can only be deleted when it is empty.')).toBeTruthy();
+  });
+
+  it('offers Delete only for a folder that has a record: an implied one (just a path of secrets) has nothing to delete', async () => {
+    serveVault(fullServer());
+    await mountVault('/secrets?folder=staging');
+    await screen.findByRole('button', { name: 'Rename folder' });
+    expect(screen.queryByRole('button', { name: 'Delete folder' })).toBeNull();
+    expect(screen.getByRole('button', { name: 'Folder access rules' })).toBeTruthy();
   });
 
   it('hides the writing controls without secrets:write, and deleting and rules without secrets:admin', async () => {
@@ -123,7 +150,8 @@ describe('Folders: management', () => {
     expect(screen.getByRole('button', { name: 'New folder' })).toBeTruthy();
     expect(screen.queryByRole('button', { name: 'Rename folder' })).toBeNull();
     expect(screen.queryByRole('button', { name: 'Delete folder' })).toBeNull();
-    expect(screen.getByRole('button', { name: 'Folder access rules' })).toBeTruthy();
+    // The server has no record for the root: nothing to put rules on
+    expect(screen.queryByRole('button', { name: 'Folder access rules' })).toBeNull();
   });
 });
 
@@ -148,6 +176,35 @@ describe('Folders: the access rules editor', () => {
     expect(within(inherited).getByText('ops')).toBeTruthy();
     expect(within(inherited).getByText('Inherited from folder prod')).toBeTruthy();
     expect(within(inherited).queryByRole('checkbox')).toBeNull();
+    // The rules above come from the records of the folders above
+    expect(callsTo('GET', `${FOLDER_ROUTE}/prod`)).toHaveLength(1);
+  });
+
+  it('shows no inherited rules when the folder does not inherit', async () => {
+    serveVault(fullServer({ ...CHOICES, [`GET ${FOLDER}`]: () => json({ ...FOLDER_RECORD, inherit: false }) }));
+    await choose();
+    fireEvent.click(screen.getByRole('button', { name: 'Folder access rules' }));
+    await screen.findByRole('group', { name: 'Rule 1' });
+    expect(screen.queryByRole('list', { name: 'Inherited rules' })).toBeNull();
+  });
+
+  it('checks what a subject may do with a secret in the folder', async () => {
+    serveVault(fullServer({ ...CHOICES, [`GET ${CHECK}`]: () => json({ name: 'prod/db/example', action: 'use', allowed: true, reason: 'baseline', effective: ['prod/db', 'prod'], subject: { kind: 'user', id: 'alice' } }) }));
+    await choose();
+    fireEvent.click(screen.getByRole('button', { name: 'Folder access rules' }));
+    await screen.findByRole('group', { name: 'Rule 1' });
+    const dialog = screen.getByRole('dialog', { name: 'Access rules: prod/db' });
+    const check = within(dialog).getByRole('group', { name: 'Check access' });
+    const name = within(check).getByLabelText('Secret to check') as HTMLInputElement;
+    expect(name.value).toBe('prod/db/');
+    expect((within(check).getByRole('button', { name: 'Check' }) as HTMLButtonElement).disabled).toBe(true);
+    fireEvent.change(name, { target: { value: 'prod/db/example' } });
+    await chooseOption('Subject to check', 'Alice');
+    fireEvent.click(within(check).getByRole('button', { name: 'Check' }));
+    expect(await within(check).findByText('Allowed')).toBeTruthy();
+    expect(param(callsTo('GET', CHECK)[0], 'name')).toBe('prod/db/example');
+    expect(param(callsTo('GET', CHECK)[0], 'subject')).toBe('user:alice');
+    expect(param(callsTo('GET', CHECK)[0], 'action')).toBe('use');
   });
 
   it('keeps Save disabled while nothing changed or a rule is incomplete, and saves the rules as chosen', async () => {
@@ -194,14 +251,14 @@ describe('Folders: the access rules editor', () => {
   });
 
   it('shows the server\'s refusal and keeps the dialog open', async () => {
-    serveVault(fullServer({ ...CHOICES, [`PUT ${FOLDER}`]: () => json({ error: 'You cannot lock yourself out' }, 400) }));
+    serveVault(fullServer({ ...CHOICES, [`PUT ${FOLDER}`]: () => json({ error: 'changing the rules of a folder needs secrets:admin or the admin right on it', code: 'forbidden' }, 403) }));
     await choose();
     fireEvent.click(screen.getByRole('button', { name: 'Folder access rules' }));
     await screen.findByRole('group', { name: 'Rule 1' });
     const dialog = screen.getByRole('dialog', { name: 'Access rules: prod/db' });
     fireEvent.click(within(dialog).getByRole('button', { name: 'Remove rule 1' }));
     fireEvent.click(within(dialog).getByRole('button', { name: 'Save' }));
-    expect(await within(dialog).findByText('You cannot lock yourself out')).toBeTruthy();
+    expect(await within(dialog).findByText(/needs secrets:admin or the admin right on it/)).toBeTruthy();
     await act(async () => {});
     expect(screen.getByRole('dialog', { name: 'Access rules: prod/db' })).toBeTruthy();
   });
