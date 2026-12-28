@@ -309,7 +309,7 @@ function ConnectionForm({ open, title, type, choices, connection, carry, api, on
                 className={`flex items-center gap-2 px-2.5 py-1.5 text-xs rounded-lg border transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary disabled:cursor-default ${choice.id === type.id ? 'border-primary bg-primary/10 text-heading' : 'border-field-border bg-field text-text hover:bg-control-hover'}`}
               >
                 <span aria-hidden className="inline-flex items-center justify-center w-6 h-6 rounded-md border text-[10px] font-semibold uppercase" style={tagStyle(choice.id)}>{choice.id.slice(0, 2)}</span>
-                {choice.label}
+                {choice.title}
               </button>
             ))}
           </div>

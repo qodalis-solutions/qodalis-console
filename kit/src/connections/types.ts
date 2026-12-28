@@ -29,8 +29,12 @@ export interface ConnectionField {
 export interface ConnectionType {
   /** The type's id (`postgres`, …). */
   id: string;
-  /** Its name for people. */
-  label: string;
+  /** Its name for people (the server's `title`; older answers called it `label`). */
+  title: string;
+  /** Older name of `title`. */
+  label?: string;
+  /** The SQL dialect of a `sql` type. */
+  dialect?: string;
   description?: string;
   /** What consumers ask for (`sql`, `mongodb`, …). */
   kind: string;

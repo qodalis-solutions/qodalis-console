@@ -73,7 +73,7 @@ export function ConnectionSelect({ value, onChange, kind, types, optional = fals
   }, [client]);
 
   const options = useMemo(() => {
-    const names = new Map(typeList.map(type => [type.id, type.label]));
+    const names = new Map(typeList.map(type => [type.id, type.title]));
     const defaultName = choices.find(choice => choice.isDefault)?.name;
     const out: SelectOption[] = [
       { value: DEFAULT_OPTION, label: defaultName ? t('connections.selectDefault', { name: defaultName }) : t('connections.selectDefaultNone') },
