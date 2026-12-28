@@ -88,13 +88,20 @@ type Scalar = string | number | boolean | null;
 const isScalar = (v: unknown): v is Scalar => v === null || ['string', 'number', 'boolean'].includes(typeof v);
 const nonEmpty = (v: unknown): string | undefined => (typeof v === 'string' && v !== '' ? v : undefined);
 
+/** A `visibleWhen` condition: the forms it has (`equals`, `in`, `notEmpty`, `startsWith`, `anyOf`) on a `key`, or `anyOf` alone; what is malformed is dropped. */
 function readVisibleWhen(value: unknown): ConfigHints['visibleWhen'] | undefined {
-  if (!isObject(value) || !nonEmpty(value.key)) return undefined;
-  const key = value.key as string;
-  if (Array.isArray(value.in)) return { key, in: value.in.filter(isScalar) };
-  if ('equals' in value && isScalar(value.equals)) return { key, equals: value.equals };
-  if (typeof value.notEmpty === 'boolean') return { key, notEmpty: value.notEmpty };
-  return undefined;
+  if (!isObject(value)) return undefined;
+  const key = nonEmpty(value.key);
+  const out: NonNullable<ConfigHints['visibleWhen']> = {};
+  if (key) out.key = key;
+  if (Array.isArray(value.in)) out.in = value.in.filter(isScalar);
+  if ('equals' in value && isScalar(value.equals)) out.equals = value.equals;
+  if (typeof value.notEmpty === 'boolean') out.notEmpty = value.notEmpty;
+  if (typeof value.startsWith === 'string') out.startsWith = value.startsWith;
+  else if (Array.isArray(value.startsWith)) out.startsWith = value.startsWith.filter((p): p is string => typeof p === 'string');
+  if (Array.isArray(value.anyOf)) out.anyOf = value.anyOf.map(readVisibleWhen).filter((c): c is NonNullable<typeof c> => c !== undefined);
+  // A condition on no setting and without `anyOf` says nothing
+  return key || out.anyOf ? out : undefined;
 }
 
 function readChoices(value: unknown): ConfigHints['choices'] | undefined {
@@ -117,6 +124,7 @@ function readItems(value: unknown): ConfigHints['items'] | undefined {
     const validation = readValidation(f.validation);
     const choices = readChoices(f.choices);
     const connection = readConnection(f.connection);
+    const visibleWhen = readVisibleWhen(f.visibleWhen);
     return {
       key: f.key as string,
       ...(nonEmpty(f.label) ? { label: f.label as string } : {}),
@@ -128,6 +136,7 @@ function readItems(value: unknown): ConfigHints['items'] | undefined {
       ...(nonEmpty(f.unit) ? { unit: f.unit as string } : {}),
       ...(choices ? { choices } : {}),
       ...(connection ? { connection } : {}),
+      ...(visibleWhen ? { visibleWhen } : {}),
     };
   });
   return fields.length ? { fields, ...(nonEmpty(value.keyField) ? { keyField: value.keyField as string } : {}) } : undefined;

@@ -316,10 +316,15 @@ export interface ConfigValidation {
 
 /** Shows a setting only while another setting of the same section has this value (`visibleWhen`). */
 export interface ConfigVisibleWhen {
-  key: string;
+  /** The other setting (of the same section, or the same row); not set on a condition that only has `anyOf`. */
+  key?: string;
   equals?: string | number | boolean | null;
   in?: Array<string | number | boolean | null>;
   notEmpty?: boolean;
+  /** The other setting's text starts with this (or any of these); case-sensitive, an empty or missing value is no match. */
+  startsWith?: string | string[];
+  /** Holds when any of these holds (each a condition of any form); an empty list never holds. */
+  anyOf?: ConfigVisibleWhen[];
 }
 
 /** What a setting's list of options comes from on the server (`GET /config/choices/{provider}`). */
@@ -348,6 +353,8 @@ export interface ConfigItemField {
   unit?: string;
   choices?: ConfigChoices;
   connection?: ConfigConnectionSpec;
+  /** Shown only while this holds for another field of the same row. */
+  visibleWhen?: ConfigVisibleWhen;
 }
 
 /** A `json` setting edited as rows: an array of objects, or with `keyField` an object keyed by that field. */

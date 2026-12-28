@@ -213,6 +213,7 @@ export function validateItems(items: ConfigItems, value: ConfigValue): ValueProb
   const seen = new Set<string>();
   for (let i = 0; i < rows.length; i++) {
     for (const field of items.fields) {
+      if (!cellVisible(items, rows[i], field)) continue;
       const cell = rows[i][field.key];
       if (validateCell(field, cell ?? field.default ?? '')) return { key: 'config.itemsInvalid', params: { row: i + 1, field: field.label || field.key } };
     }
@@ -242,12 +243,42 @@ function sameScalar(a: unknown, b: unknown): boolean {
   return a === b || (a != null && b != null && typeof a !== 'object' && typeof b !== 'object' && String(a) === String(b));
 }
 
-/** Whether `value` satisfies a `visibleWhen` condition. */
-export function conditionMet(when: ConfigVisibleWhen, value: ConfigValue): boolean {
-  if (when.notEmpty !== undefined) return isEmpty(value) === !when.notEmpty;
-  if (when.in) return when.in.some(option => sameScalar(option, value));
-  if ('equals' in when) return sameScalar(when.equals, value) || (when.equals === null && isEmpty(value));
+/**
+ * Whether a `visibleWhen` condition holds, given the value of a setting by key (a key nothing has is `null`). As the
+ * server judges it: every form the condition has must hold, and a condition with none of the known forms holds.
+ */
+export function conditionHolds(when: ConfigVisibleWhen, valueOf: (key: string) => ConfigValue | undefined): boolean {
+  const value = when.key === undefined ? null : (valueOf(when.key) ?? null);
+  if (when.notEmpty !== undefined && isEmpty(value) !== !when.notEmpty) return false;
+  if (Array.isArray(when.in) && !when.in.some(option => sameScalar(option, value))) return false;
+  if ('equals' in when && !(sameScalar(when.equals, value) || (when.equals === null && isEmpty(value)))) return false;
+  if (when.startsWith !== undefined) {
+    const prefixes = Array.isArray(when.startsWith) ? when.startsWith : [when.startsWith];
+    if (!(typeof value === 'string' && prefixes.some(prefix => typeof prefix === 'string' && value.startsWith(prefix)))) return false;
+  }
+  if (Array.isArray(when.anyOf) && !when.anyOf.some(c => c && typeof c === 'object' && conditionHolds(c, valueOf))) return false;
   return true;
+}
+
+/** Whether `value` satisfies a `visibleWhen` condition on one setting. */
+export function conditionMet(when: ConfigVisibleWhen, value: ConfigValue): boolean {
+  return conditionHolds(when, () => value);
+}
+
+/** A row's cell as the editor shows it: the cell, else the field's starting value. */
+export function startValue(field: ConfigItemField): unknown {
+  if (field.default !== undefined && field.default !== null) return field.default;
+  return field.type === 'boolean' ? false : '';
+}
+
+/** Whether a row's field shows: its `visibleWhen` holds for the other cells of the same row. */
+export function cellVisible(items: ConfigItems, row: Record<string, unknown>, field: ConfigItemField): boolean {
+  const when = field.visibleWhen;
+  if (!when || typeof when !== 'object') return true;
+  return conditionHolds(when, key => {
+    const sibling = items.fields.find(f => f.key === key);
+    return (row[key] ?? (sibling ? startValue(sibling) : null)) as ConfigValue;
+  });
 }
 
 /**
@@ -258,10 +289,13 @@ export function visibleEntries<T extends ConfigEntry>(entries: readonly T[], edi
   const byKey = new Map(entries.map(e => [e.key, e]));
   return entries.filter(entry => {
     const when = entry.visibleWhen;
-    if (!when) return true;
-    const other = byKey.get(when.key);
+    if (!when || typeof when !== 'object') return true;
     // A condition on a setting that is not there cannot be judged: the entry stays visible
-    return !other || conditionMet(when, effectiveValue(other, edits[other.key]));
+    if (when.key !== undefined && !byKey.has(when.key)) return true;
+    return conditionHolds(when, key => {
+      const other = byKey.get(key);
+      return other ? effectiveValue(other, edits[other.key]) : null;
+    });
   });
 }
 

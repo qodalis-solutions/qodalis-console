@@ -45,6 +45,16 @@ export type ConsolePluginConfigValue = string | number | boolean | string[] | nu
  * A setting a marketplace plugin declares in its package.json (`qodalis.config.entries`), with the config providers'
  * entry model: the server makes it an entry of the `dashboard-plugins` provider's section for the plugin.
  */
+/** A condition on another setting of the plugin (or of the same row): `equals`, `in`, `notEmpty`, `startsWith` (text or list of texts), `anyOf` (a list of conditions, one must hold). */
+export interface ConsolePluginConfigVisibleWhen {
+    key?: string;
+    equals?: string | number | boolean | null;
+    in?: Array<string | number | boolean | null>;
+    notEmpty?: boolean;
+    startsWith?: string | string[];
+    anyOf?: ConsolePluginConfigVisibleWhen[];
+}
+
 export interface ConsolePluginConfigEntry {
     /** `^[a-zA-Z][a-zA-Z0-9_.-]{0,63}$`. */
     key: string;
@@ -71,7 +81,7 @@ export interface ConsolePluginConfigEntry {
     /** Under a collapsed "Advanced". */
     advanced?: boolean;
     /** Shown only while another setting of the plugin has this value. */
-    visibleWhen?: { key: string; equals?: string | number | boolean | null; in?: Array<string | number | boolean | null>; notEmpty?: boolean };
+    visibleWhen?: ConsolePluginConfigVisibleWhen;
     /** The options come from the server (`GET /config/choices/{provider}`). */
     choices?: { provider: string; params?: Record<string, string | number | boolean>; allowCustom?: boolean };
     /** A `connection` setting: which connections can be chosen. */

@@ -179,6 +179,64 @@ describe('conditional entries', () => {
   });
 });
 
+describe('conditional entries: startsWith and anyOf', () => {
+  const docker = () => [
+    entry({ key: 'endpoint', label: 'Endpoint', value: 'unix:///var/run/docker.sock' }),
+    entry({ key: 'ca', label: 'CA file', required: true, validation: { required: true, min: 3 }, visibleWhen: { key: 'endpoint', startsWith: ['tcp://', 'https://'] } }),
+    entry({ key: 'other', label: 'Other', visibleWhen: { anyOf: [{ key: 'endpoint', equals: 'x' }, { key: 'ca', notEmpty: true }] } }),
+    entry({ key: 'never', label: 'Never', visibleWhen: { anyOf: [] } }),
+  ];
+
+  it('shows the field while the other value starts with a prefix, and anyOf follows', async () => {
+    entries = docker();
+    await mount();
+    expect(row('ca')).toBeNull();
+    expect(row('other')).toBeNull();
+    expect(row('never')).toBeNull();
+    fireEvent.change(screen.getByLabelText('Endpoint'), { target: { value: 'https://h:2376' } });
+    expect(row('ca')).not.toBeNull();
+    expect(row('other')).toBeNull();
+    fireEvent.change(screen.getByLabelText('CA file'), { target: { value: '/ca.pem' } });
+    expect(row('other')).not.toBeNull();
+    fireEvent.change(screen.getByLabelText('Endpoint'), { target: { value: 'unix:///s' } });
+    expect(row('ca')).toBeNull();
+  });
+
+  it('does not validate, require or send a hidden field', async () => {
+    entries = docker();
+    await mount();
+    fireEvent.change(screen.getByLabelText('Endpoint'), { target: { value: 'tcp://h' } });
+    // Shown and checked: too short blocks Save
+    fireEvent.change(screen.getByLabelText('CA file'), { target: { value: 'x' } });
+    expect(save().disabled).toBe(true);
+    fireEvent.change(screen.getByLabelText('Endpoint'), { target: { value: 'npipe://h' } });
+    expect(save().disabled).toBe(false);
+    await saveAndConfirm();
+    expect(patches[0].changes).toEqual({ endpoint: 'npipe://h' });
+  });
+
+  it('a row field shows by a sibling of the same row', async () => {
+    entries = [entry({
+      key: 'hosts', label: 'Hosts', type: 'json', value: [{ url: 'http://h' }] as never, default: [] as never,
+      items: { fields: [
+        { key: 'url', label: 'Url', type: 'string' },
+        { key: 'ca', label: 'CA', type: 'string', validation: { required: true }, visibleWhen: { key: 'url', startsWith: 'https://' } },
+        { key: 'any', label: 'Any', type: 'string', visibleWhen: { anyOf: [{ key: 'url', equals: 'q' }, { key: 'url', startsWith: 'https://' }] } },
+      ] },
+    })];
+    await mount();
+    const rowEl = () => document.querySelector('[data-row="0"]') as HTMLElement;
+    expect(within(rowEl()).queryByLabelText(/^CA/)).toBeNull();
+    expect(within(rowEl()).queryByLabelText(/^Any/)).toBeNull();
+    fireEvent.change(within(rowEl()).getByLabelText(/^Url/), { target: { value: 'https://h' } });
+    expect(within(rowEl()).getByLabelText(/^CA/)).toBeTruthy();
+    expect(within(rowEl()).getByLabelText(/^Any/)).toBeTruthy();
+    expect(save().disabled).toBe(true);
+    fireEvent.change(within(rowEl()).getByLabelText(/^Url/), { target: { value: 'http://x' } });
+    expect(save().disabled).toBe(false);
+  });
+});
+
 describe('layout hints', () => {
   it('puts group headings, required first, and a collapsed Advanced', async () => {
     entries = [

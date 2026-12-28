@@ -270,3 +270,20 @@ describe('marketplace errors', () => {
     expect(marketplaceErrorKind(err)).toBe(kind);
   });
 });
+
+describe('manifest visibleWhen', () => {
+  const read = (visibleWhen: unknown) => readPluginConfig({ entries: [{ key: 'a', type: 'string', visibleWhen }] })?.entries[0].visibleWhen;
+
+  it('keeps the older forms and reads startsWith (text or list) and nested anyOf', () => {
+    expect(read({ key: 'm', equals: 'x' })).toEqual({ key: 'm', equals: 'x' });
+    expect(read({ key: 'e', startsWith: 'tcp://' })).toEqual({ key: 'e', startsWith: 'tcp://' });
+    expect(read({ key: 'e', startsWith: ['tcp://', 'https://', 5] })).toEqual({ key: 'e', startsWith: ['tcp://', 'https://'] });
+    expect(read({ anyOf: [{ key: 'm', equals: 'x' }, { anyOf: [{ key: 'e', startsWith: 'a' }] }] })).toEqual({ anyOf: [{ key: 'm', equals: 'x' }, { anyOf: [{ key: 'e', startsWith: 'a' }] }] });
+    expect(read({ anyOf: [] })).toEqual({ anyOf: [] });
+  });
+
+  it('drops a condition with no key and no anyOf', () => {
+    expect(read({ equals: 'x' })).toBeUndefined();
+    expect(read('nope')).toBeUndefined();
+  });
+});
