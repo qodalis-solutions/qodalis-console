@@ -31,6 +31,14 @@ function Harness({ api, ...rest }: { api: ReturnType<typeof fakeApi>['api'] } & 
 }
 
 describe('ConnectionSelect', () => {
+  it('leaves out "Default" when the field must name a connection', async () => {
+    const { api, calls } = fakeApi({ 'GET /api/v1/qcli/connections/choices': choices, 'GET /api/v1/qcli/connections/types': TYPES });
+    render(<Harness api={api} allowCreate={false} allowDefault={false} />);
+    await waitFor(() => expect(calls.some(c => c.path.includes('/choices'))).toBe(true));
+    await act(async () => {});
+    expect(options('Database')).toEqual(['main', 'reporting']);
+  });
+
   it('lists "Default (name)" first, then the connections; no None and no New without permission', async () => {
     const { api, calls } = fakeApi({ 'GET /api/v1/qcli/connections/choices': choices, 'GET /api/v1/qcli/connections/types': TYPES });
     render(<Harness api={api} allowCreate={false} />);

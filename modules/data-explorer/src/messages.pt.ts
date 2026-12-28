@@ -10,7 +10,7 @@ const pt = {
     loading: 'Carregando fontes de dados…',
     error: 'Erro: {message}',
     noSources: 'Não há fontes de dados que você possa usar neste servidor.',
-    noSourcesHint: 'As fontes vêm de plugins de fonte (PostgreSQL, MySQL, SQL Server, MongoDB, Redis, Elasticsearch, SQL): instale um, defina a conexão e reinicie o servidor.',
+    noSourcesHint: 'As fontes são abertas por plugins de fonte (PostgreSQL, MySQL, SQL Server, MongoDB, Redis, Elasticsearch, SQL): instale um e depois adicione uma fonte de dados nesta página.',
     noSourcesFind: 'Encontrar um plugin de fonte',
     sources: 'Fontes',
     readOnly: 'Somente leitura',

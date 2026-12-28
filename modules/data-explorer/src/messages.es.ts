@@ -10,7 +10,7 @@ const es = {
     loading: 'Cargando orígenes de datos…',
     error: 'Error: {message}',
     noSources: 'No hay orígenes de datos que puedas usar en este servidor.',
-    noSourcesHint: 'Los orígenes vienen de plugins de origen (PostgreSQL, MySQL, SQL Server, MongoDB, Redis, Elasticsearch, SQL): instala uno, configura su conexión y reinicia el servidor.',
+    noSourcesHint: 'Los orígenes los abren plugins de origen (PostgreSQL, MySQL, SQL Server, MongoDB, Redis, Elasticsearch, SQL): instala uno y añade después un origen de datos desde esta página.',
     noSourcesFind: 'Buscar un plugin de origen',
     sources: 'Orígenes',
     readOnly: 'Solo lectura',

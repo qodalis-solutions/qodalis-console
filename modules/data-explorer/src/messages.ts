@@ -12,6 +12,7 @@ import ru from './messages.ru';
 import ro from './messages.ro';
 import diagramTexts from './messages.diagram';
 import accessTexts from './messages.access';
+import sourcesTexts from './messages.sources';
 
 /**
  * The data explorer's texts in the Console's 11 languages: one file per language (`messages.<lang>.ts`, English is the
@@ -46,5 +47,7 @@ const saved = defineMessages({
 /** The relations diagram and the Access tab: their own files (a table per language each). */
 const diagram = defineMessages(diagramTexts);
 const access = defineMessages(accessTexts);
+/** The data source dialog and the Manage sources panel. */
+const sources = defineMessages(sourcesTexts);
 
-export const messages = { dataExplorer, tree, editor, results, saved, diagram, access };
+export const messages = { dataExplorer, tree, editor, results, saved, diagram, access, sources };

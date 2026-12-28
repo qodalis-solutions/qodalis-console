@@ -42,7 +42,13 @@ export interface DataExplorerSource {
   maxRows?: number;
   /** How the source's mask and drop rules apply; present only when it has such rules (absent: show nothing). */
   masking?: DataExplorerMasking;
+  /** The source type that opens it (`postgres`, …); absent on older servers. */
+  type?: string;
+  /** Where it was defined: stored through the Console, or by the host's code or a plugin (read-only); absent on older servers. */
+  origin?: SourceOrigin;
 }
+
+export type SourceOrigin = 'stored' | 'code' | 'plugin';
 
 /** `strict`: queries the server cannot follow are refused and masked columns come back hidden; `results`: columns hidden by name only; `off`: the rules are not applied. */
 export type DataExplorerMasking = 'strict' | 'results' | 'off';
@@ -854,4 +860,107 @@ export function getAccess(fetch: Fetch, source: string, request: DataExplorerAcc
     request.refresh ? 'refresh=true' : '',
   ].filter(Boolean).join('&');
   return call(fetch, `${BASE}/access?${query}`, {}, signal);
+}
+
+
+// ---- Managing the data sources (`data:admin`, spec 3.4) ----
+
+/** A kind of source an installed provider can open (`GET /source-types`). */
+export interface SourceType {
+  type: string;
+  title: string;
+  /** The connection types it can open. */
+  connectionTypes: string[];
+  language: string;
+  dialect?: string;
+  kind?: DataExplorerKind;
+}
+
+/** What a person edits of a source: the fields of the create and update bodies. */
+export interface SourceSettings {
+  name: string;
+  description?: string;
+  /** Left out when exactly one source type fits the connection. */
+  type?: string;
+  connection: string;
+  readOnly: boolean;
+  timeoutMs: number;
+  maxRows: number;
+  masking?: DataExplorerMasking;
+  maskColumns?: string[];
+  dropColumns?: string[];
+  allowedObjects?: string[];
+  requiredPermissions?: string[];
+  exportPermissions?: string[];
+  audit?: boolean;
+}
+
+/** An item of `GET /admin/sources`. */
+export interface ManagedSource extends SourceSettings {
+  type: string;
+  origin: SourceOrigin;
+  /** `error`: it could not be opened (a missing connection or plugin, an unreadable secret); `message` says why. */
+  state: 'ready' | 'error';
+  message?: string;
+  version: number;
+}
+
+/** A refusal of the admin routes: `{ error, code, fields? }`. */
+export class SourceAdminError extends DataExplorerError {
+  constructor(status: number, message: string, readonly code?: string, readonly fields?: Record<string, string>, body?: unknown) {
+    super(status, message, body);
+    this.name = 'SourceAdminError';
+  }
+}
+
+const ADMIN = `${BASE}/admin/sources`;
+
+async function adminCall<T>(fetch: Fetch, path: string, init?: RequestInit): Promise<T> {
+  const res = await fetch(path, init);
+  const text = await res.text();
+  if (!res.ok) {
+    let body: { code?: unknown; fields?: unknown } | null = null;
+    try { body = text ? JSON.parse(text) : null; } catch { /* not JSON: the text is the message */ }
+    const fields = body && typeof body.fields === 'object' && body.fields !== null ? (body.fields as Record<string, string>) : undefined;
+    throw new SourceAdminError(res.status, responseErrorText(res.status, res.statusText, text), typeof body?.code === 'string' ? body.code : undefined, fields, text);
+  }
+  return (text ? JSON.parse(text) : undefined) as T;
+}
+
+/** `GET /source-types`: the types the installed providers can open. */
+export function getSourceTypes(fetch: Fetch): Promise<SourceType[]> {
+  return adminCall<SourceType[]>(fetch, `${BASE}/source-types`);
+}
+
+/** `GET /admin/sources`: one page of the stored and code sources. */
+export function listManagedSources(fetch: Fetch, query: { page: number; size: number; q?: string }): Promise<{ items: ManagedSource[]; total: number }> {
+  const params = new URLSearchParams({ page: String(query.page), size: String(query.size) });
+  if (query.q) params.set('q', query.q);
+  return adminCall(fetch, `${ADMIN}?${params}`);
+}
+
+export function createManagedSource(fetch: Fetch, body: SourceSettings): Promise<ManagedSource> {
+  return adminCall(fetch, ADMIN, { method: 'POST', body: JSON.stringify(body) });
+}
+
+/** `PUT`: the name cannot change; `expectedVersion` is the version the edit is based on (409 `version_conflict` otherwise). */
+export function updateManagedSource(fetch: Fetch, name: string, body: SourceSettings & { expectedVersion: number }): Promise<ManagedSource> {
+  return adminCall(fetch, `${ADMIN}/${enc(name)}`, { method: 'PUT', body: JSON.stringify(body) });
+}
+
+export function deleteManagedSource(fetch: Fetch, name: string): Promise<unknown> {
+  return adminCall(fetch, `${ADMIN}/${enc(name)}`, { method: 'DELETE' });
+}
+
+export interface SourceTestResult {
+  ok: boolean;
+  level?: string;
+  message?: string;
+  serverVersion?: string;
+  latencyMs?: number;
+}
+
+/** `POST /admin/sources/test`: opens a provider on the connection and runs its cheapest check, before anything is saved. */
+export function testManagedSource(fetch: Fetch, body: { connection: string; type?: string }): Promise<SourceTestResult> {
+  return adminCall(fetch, `${ADMIN}/test`, { method: 'POST', body: JSON.stringify(body) });
 }

@@ -32,8 +32,8 @@ function expectedKeys(en: Table, code: string): string[] {
 }
 
 describe('the data explorer messages', () => {
-  it('has the seven namespaces, each with the 11 languages', () => {
-    expect(NAMESPACES.sort()).toEqual(['access', 'dataExplorer', 'diagram', 'editor', 'results', 'saved', 'tree']);
+  it('has the eight namespaces, each with the 11 languages', () => {
+    expect(NAMESPACES.sort()).toEqual(['access', 'dataExplorer', 'diagram', 'editor', 'results', 'saved', 'sources', 'tree']);
     for (const ns of NAMESPACES) for (const { code } of LOCALES) expect(Object.keys(table(ns, code)).length, `${ns} ${code}`).toBeGreaterThan(0);
   });
 

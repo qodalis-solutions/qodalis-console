@@ -9,7 +9,7 @@ const ja = {
     loading: 'データソースを読み込んでいます…',
     error: 'エラー: {message}',
     noSources: 'このサーバーで使用できるデータソースはありません。',
-    noSourcesHint: 'データソースはソースプラグイン (PostgreSQL、MySQL、SQL Server、MongoDB、Redis、Elasticsearch、SQL) から追加されます。インストールして接続を設定し、サーバーを再起動してください。',
+    noSourcesHint: 'データソースはソースプラグイン (PostgreSQL、MySQL、SQL Server、MongoDB、Redis、Elasticsearch、SQL) が開きます。インストールしたら、このページからデータソースを追加してください。',
     noSourcesFind: 'ソースプラグインを探す',
     sources: 'ソース',
     readOnly: '読み取り専用',

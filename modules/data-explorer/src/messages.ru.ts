@@ -12,7 +12,7 @@ const ru = {
     loading: 'Загрузка источников данных…',
     error: 'Ошибка: {message}',
     noSources: 'На этом сервере нет доступных вам источников данных.',
-    noSourcesHint: 'Источники добавляют плагины источников (PostgreSQL, MySQL, SQL Server, MongoDB, Redis, Elasticsearch, SQL): установите один, задайте подключение и перезапустите сервер.',
+    noSourcesHint: 'Источники открывают плагины источников (PostgreSQL, MySQL, SQL Server, MongoDB, Redis, Elasticsearch, SQL): установите один, затем добавьте источник данных на этой странице.',
     noSourcesFind: 'Найти плагин источника',
     sources: 'Источники',
     readOnly: 'Только чтение',

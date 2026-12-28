@@ -15,7 +15,14 @@ export interface SourcePickerProps {
   onOpenAccess?: (source: DataExplorerSource) => void;
   /** Changes at the page's Refresh: the summary is read again. */
   refreshToken?: number;
+  /** Adds the "Add data source…" entry (the caller may manage sources and a source plugin is installed). */
+  onAdd?: () => void;
+  /** Adds the "Manage sources…" entry (the caller may manage sources). */
+  onManage?: () => void;
 }
+
+const ADD_OPTION = '\u0000add';
+const MANAGE_OPTION = '\u0000manage';
 
 const KIND_GLYPH = { relational: '▦', document: '{ }', keyvalue: '⚿', search: '⌕', other: '◇' } as const;
 /** The text key of a kind (`kind_other` would read as the plural form of `kind`). */
@@ -34,7 +41,7 @@ function KindMark({ source }: { source: DataExplorerSource }) {
 }
 
 /** The source of the active tab: a select of the server's sources, and the chosen source's description, badges and access note. */
-export default function SourcePicker({ sources, value, onChange, onOpenAccess, refreshToken = 0 }: SourcePickerProps) {
+export default function SourcePicker({ sources, value, onChange, onOpenAccess, refreshToken = 0, onAdd, onManage }: SourcePickerProps) {
   const { t } = useI18n();
   const source = sources.find(s => s.name === value);
   return (
@@ -44,9 +51,13 @@ export default function SourcePicker({ sources, value, onChange, onOpenAccess, r
         placeholder={t('dataExplorer.pickSource')}
         width="full"
         size="md"
-        options={sources.map(s => ({ value: s.name, label: s.name, description: s.description || undefined }))}
+        options={[
+          ...sources.map(s => ({ value: s.name, label: s.name, description: s.description || undefined })),
+          ...(onAdd ? [{ value: ADD_OPTION, label: `+ ${t('sources.pickerAdd')}` }] : []),
+          ...(onManage ? [{ value: MANAGE_OPTION, label: t('sources.pickerManage') }] : []),
+        ]}
         value={source ? source.name : null}
-        onChange={onChange}
+        onChange={name => (name === ADD_OPTION ? onAdd?.() : name === MANAGE_OPTION ? onManage?.() : onChange(name))}
       />
       {source && (
         <div className="space-y-1.5">

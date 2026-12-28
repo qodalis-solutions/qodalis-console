@@ -9,7 +9,7 @@ const ko = {
     loading: '데이터 소스를 불러오는 중…',
     error: '오류: {message}',
     noSources: '이 서버에서 사용할 수 있는 데이터 소스가 없습니다.',
-    noSourcesHint: '데이터 소스는 소스 플러그인(PostgreSQL, MySQL, SQL Server, MongoDB, Redis, Elasticsearch, SQL)에서 추가됩니다. 하나를 설치하고 연결을 설정한 다음 서버를 다시 시작하세요.',
+    noSourcesHint: '데이터 소스는 소스 플러그인(PostgreSQL, MySQL, SQL Server, MongoDB, Redis, Elasticsearch, SQL)이 엽니다. 하나를 설치한 다음 이 페이지에서 데이터 소스를 추가하세요.',
     noSourcesFind: '소스 플러그인 찾기',
     sources: '소스',
     readOnly: '읽기 전용',
