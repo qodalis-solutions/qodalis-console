@@ -2,6 +2,7 @@ import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { ICliServerAuthTokenProvider_TOKEN } from '@qodalis/cli-core';
 import type { CliOptions, ICliModule } from '@qodalis/cli-core';
 import type { CliEngine } from '@qodalis/react-cli';
+import { fullPreset } from '@qodalis/cli-preset-full';
 import type { ConsoleTheme } from '@qodalis/console-kit';
 import { getToken } from '../../api/client';
 import { useI18n } from '../../i18n';
@@ -109,7 +110,8 @@ export function useConsoleCli(): ConsoleCli {
   const modules = useMemo(
     () => {
       if (usersSession === undefined) return undefined;
-      return usersSession ? [embeddedUsersModule(SERVER_NAME, logout, signInHint), ...languagePacks] : languagePacks;
+      // fullPreset: the commands CLI 2 had built in, and serverModule, which connects the terminal to this server
+      return usersSession ? [...fullPreset, embeddedUsersModule(SERVER_NAME, logout, signInHint), ...languagePacks] : [...fullPreset, ...languagePacks];
     },
     // eslint-disable-next-line react-hooks/exhaustive-deps -- built once, when the check answers
     [usersSession],
