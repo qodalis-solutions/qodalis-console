@@ -232,7 +232,7 @@ export default function SecretsPage() {
   const [editing, setEditing] = useState<Editing | null>(null);
   const [revealing, setRevealing] = useState<SecretSummary | null>(null);
 
-  const fetcher = useCallback(() => listSecrets(consoleKitApi, { page: page + 1, size: pageSize, q: q || undefined, managed: managed || undefined }), [page, pageSize, q, managed]);
+  const fetcher = useCallback(() => listSecrets(consoleKitApi, { page: page + 1, size: pageSize, q: q || undefined, managed: managed ? undefined : false }), [page, pageSize, q, managed]);
   const list = useApi(fetcher, [fetcher]);
   const status = useApi(() => getSecretsStatus(consoleKitApi), []);
   useClampSearchPage(paging, list.data?.total);

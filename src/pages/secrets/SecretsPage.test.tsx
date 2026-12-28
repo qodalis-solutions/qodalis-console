@@ -103,18 +103,18 @@ describe('Secrets page: table and filters', () => {
     expect(param(first, 'page')).toBe('2');
     expect(param(first, 'size')).toBe('50');
     expect(param(first, 'q')).toBe('smtp');
-    expect(param(first, 'managed')).toBe('true');
+    expect(param(first, 'managed')).toBeNull();
     fireEvent.click(screen.getByRole('checkbox', { name: 'Show managed secrets' }));
     await waitFor(() => expect(screen.getByTestId('where').textContent).not.toContain('managed'));
     expect(screen.getByTestId('where').textContent).not.toContain('page=');
-    await waitFor(() => expect(param(listCalls().at(-1)!, 'managed')).toBeNull());
+    await waitFor(() => expect(param(listCalls().at(-1)!, 'managed')).toBe('false'));
   });
 
-  it('leaves managed secrets out of the request by default', async () => {
+  it('asks for managed=false by default, so managed secrets are left out', async () => {
     serve();
     await mount();
     await screen.findByText('stripe.key');
-    expect(param(listCalls()[0], 'managed')).toBeNull();
+    expect(param(listCalls()[0], 'managed')).toBe('false');
   });
 });
 
