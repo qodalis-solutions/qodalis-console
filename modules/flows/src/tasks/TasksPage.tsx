@@ -1,5 +1,5 @@
 import {
-  DataTable, EmptyState, ErrorState, ExtensionLink, NoAccessState, PageHeader, Pagination, SearchBox, Select, SkeletonTable,
+  ChoiceSelect, DataTable, EmptyState, ErrorState, ExtensionLink, NoAccessState, PageHeader, Pagination, Select, SkeletonTable,
   useApi, useAsync, useClampPage, useConsole, useLiveReload, useQueryPaging,
 } from '@qodalis/console-kit';
 import { listTasks } from '../api';
@@ -55,7 +55,7 @@ export default function TasksPage({ params, go, can, open }: { params: URLSearch
             onClear={() => go({ state: undefined })}
             options={TASK_STATUSES.map(s => ({ value: s, label: t(`flows.tasks.status.${s}` as const) }))}
           />
-          <SearchBox value={flow} onApply={v => go({ flow: v || undefined })} label={t('flows.tasks.filter.flow')} />
+          <ChoiceSelect provider="flows" size="sm" width="responsive" label={t('flows.tasks.filter.flow')} placeholder={t('flows.tasks.filter.flow')} value={flow} onChange={v => go({ flow: v || undefined })} fallbackToText allowCustom />
           {filtered && <button type="button" className={BUTTON} onClick={() => go({ state: undefined, flow: undefined })}>{t('flows.filter.clear')}</button>}
         </Toolbar>
         {list.loading && !list.data ? (

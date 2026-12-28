@@ -68,6 +68,23 @@ describe('Log and statistics', () => {
     await waitFor(() => expect(screen.queryByText('user-m1@example.com')).toBeNull());
   });
 
+  it('the template filter is a select fed by messaging.templates (server search), kept in ?template=, and clearable', async () => {
+    const m = await renderPage('/', { choices: { 'messaging.templates': [{ value: 'content.comment.pending', label: 'Comment pending' }, { value: 'auth.reset' }] } });
+    await screen.findByText('user-m1@example.com');
+    await chooseOption('Template', 'Comment pending');
+    expect(m.calls.some(c => c.path.startsWith('/api/v1/qcli/choices/messaging.templates'))).toBe(true);
+    await waitFor(() => expect(fake.state.path).toContain('template=content.comment.pending'));
+    await waitFor(() => expect(m.calls.some(c => c.path.includes('/messages?') && c.path.includes('template=content.comment.pending'))).toBe(true));
+    fireEvent.click(screen.getAllByRole('button', { name: 'Clear' }).at(-1)!);
+    await waitFor(() => expect(fake.state.path).not.toContain('template='));
+  });
+
+  it('without the provider the template filter stays a search box', async () => {
+    await renderPage('/');
+    await screen.findByText('user-m1@example.com');
+    expect(await screen.findByRole('searchbox', { name: 'Template' })).toBeTruthy();
+  });
+
   it('applies the recipient filter after typing stops', async () => {
     const m = await renderPage();
     await screen.findByText('user-m1@example.com');

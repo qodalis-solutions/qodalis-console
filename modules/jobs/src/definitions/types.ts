@@ -125,6 +125,8 @@ export interface JobKind {
   reason?: string;
   /** What the step needs the job to hold (the flows registry's `requiredPermissions`): added to the job's permissions when chosen. */
   requiredPermissions?: string[];
+  /** The step's settings may read `secrets.<name>` (the flows registry's flag, or the server's own on the kind). */
+  secrets?: boolean;
   /** The JSON Schema subset of its settings (what `SchemaForm` draws). */
   configSchema: Record<string, unknown>;
   available: boolean;

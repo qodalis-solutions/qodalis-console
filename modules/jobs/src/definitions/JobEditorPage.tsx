@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useMemo, useReducer, useRef, useState, type ReactNode } from 'react';
 import {
-  ErrorState, NoAccessState, PageHeader, ParameterListEditor, PermissionMultiSelect, SchemaForm, Select, SkeletonPage, PARAMETER_NAME, TimeZoneSelect, useAsync, useConfirm, useConsole, validateAgainstSchema,
+  ChoiceSelect, ErrorState, NoAccessState, PageHeader, ParameterListEditor, PermissionMultiSelect, SchemaForm, Select, SkeletonPage, PARAMETER_NAME, TimeZoneSelect, useAsync, useConfirm, useConsole, validateAgainstSchema,
   CreatableMultiSelect, CreatableSelect, type FormError, type JsonSchemaSubset,
 } from '@qodalis/console-kit';
 import { getJobFacets } from '../api';
@@ -134,7 +134,8 @@ function Editor({ detail, kinds, schema, flows, onReload }: EditorProps) {
     ...form.params.filter(p => PARAMETER_NAME.test(p.name)).map(p => ({ path: `params.${p.name}`, label: p.title || p.name })),
     { path: 'job.name', label: t('definitions.var.jobName') },
     { path: 'job.id', label: t('definitions.var.jobId') },
-  ], [form.params, t]);
+    ...(kind?.secrets ? [{ path: 'secrets.name', label: t('definitions.var.secrets') }] : []),
+  ], [form.params, kind?.secrets, t]);
   const errors = validateDefinitionForm(form, { isNew, flowsInstalled });
   const schemaErrors = useMemo<Record<string, FormError>>(() => (kind ? validateAgainstSchema(settingsSchema(kind, kindText), form.settings) : {}), [kind, form.settings, kindText]);
   const valid = Object.keys(errors).length === 0 && Object.keys(schemaErrors).length === 0 && !!kind;
@@ -338,7 +339,7 @@ function Editor({ detail, kinds, schema, flows, onReload }: EditorProps) {
               {form.when === 'event' && (
                 <div className="grid gap-3 sm:grid-cols-2">
                   <Field id={fieldId('onEvent')} label={t('definitions.onEvent')} hint={t('definitions.onEventHint')} error={err('onEvent')}>
-                    <input id={fieldId('onEvent')} className={`${INPUT} font-mono`} value={form.onEvent} placeholder="store:order.created" spellCheck={false} disabled={readOnly} aria-invalid={!!err('onEvent')} onChange={e => patch({ onEvent: e.target.value }, 'onEvent')} onBlur={() => touch('onEvent')} />
+                    <ChoiceSelect id={fieldId('onEvent')} provider="event-types" allowCustom fallbackToText placeholder="store:order.created" disabled={readOnly} invalid={!!err('onEvent')} aria-describedby={err('onEvent') ? `${fieldId('onEvent')}-error` : undefined} value={form.onEvent} onChange={v => patch({ onEvent: v }, 'onEvent')} onBlur={() => touch('onEvent')} />
                   </Field>
                   <Field id={fieldId('filter')} label={t('definitions.filter')} hint={t('definitions.filterHint')}>
                     <input id={fieldId('filter')} className={`${INPUT} font-mono`} value={form.filter} spellCheck={false} disabled={readOnly} onChange={e => patch({ filter: e.target.value })} />
@@ -386,6 +387,7 @@ function Editor({ detail, kinds, schema, flows, onReload }: EditorProps) {
                   errors={shown('settings') ? schemaErrors : {}}
                   disabled={readOnly}
                   variables={variables}
+                  secrets={kind.secrets === true}
                 />
               )}
               {errors.settings && shown('settings') && <p role="alert" className="text-[11px] text-error">{t(errors.settings)}</p>}

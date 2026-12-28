@@ -3,6 +3,7 @@ export const peopleMessages = {
   en: {
     "builder.section.task": "Ask a person",
     "builder.task.actors": "Who may act",
+    "builder.notify.actors": "Who is notified",
     "builder.task.actorsHint": "Leave empty: anyone with flows:tasks.",
     "builder.task.form": "What the person fills in",
     "builder.task.outcomes": "Outcomes",
@@ -32,6 +33,7 @@ export const peopleMessages = {
   es: {
     "builder.section.task": "Preguntar a una persona",
     "builder.task.actors": "Quién puede actuar",
+    "builder.notify.actors": "A quién se notifica",
     "builder.task.actorsHint": "Vacío: cualquiera con flows:tasks.",
     "builder.task.form": "Qué rellena la persona",
     "builder.task.outcomes": "Resultados",
@@ -61,6 +63,7 @@ export const peopleMessages = {
   fr: {
     "builder.section.task": "Demander à une personne",
     "builder.task.actors": "Qui peut agir",
+    "builder.notify.actors": "Qui est notifié",
     "builder.task.actorsHint": "Vide : toute personne ayant flows:tasks.",
     "builder.task.form": "Ce que la personne renseigne",
     "builder.task.outcomes": "Issues",
@@ -90,6 +93,7 @@ export const peopleMessages = {
   de: {
     "builder.section.task": "Eine Person fragen",
     "builder.task.actors": "Wer handeln darf",
+    "builder.notify.actors": "Wer benachrichtigt wird",
     "builder.task.actorsHint": "Leer: jeder mit flows:tasks.",
     "builder.task.form": "Was die Person ausfüllt",
     "builder.task.outcomes": "Ergebnisse",
@@ -119,6 +123,7 @@ export const peopleMessages = {
   pt: {
     "builder.section.task": "Perguntar a uma pessoa",
     "builder.task.actors": "Quem pode agir",
+    "builder.notify.actors": "Quem é notificado",
     "builder.task.actorsHint": "Vazio: qualquer pessoa com flows:tasks.",
     "builder.task.form": "O que a pessoa preenche",
     "builder.task.outcomes": "Resultados",
@@ -148,6 +153,7 @@ export const peopleMessages = {
   it: {
     "builder.section.task": "Chiedere a una persona",
     "builder.task.actors": "Chi può agire",
+    "builder.notify.actors": "Chi viene avvisato",
     "builder.task.actorsHint": "Vuoto: chiunque abbia flows:tasks.",
     "builder.task.form": "Cosa compila la persona",
     "builder.task.outcomes": "Esiti",
@@ -177,6 +183,7 @@ export const peopleMessages = {
   ja: {
     "builder.section.task": "人に依頼",
     "builder.task.actors": "対応できる人",
+    "builder.notify.actors": "通知する相手",
     "builder.task.actorsHint": "空欄: flows:tasks を持つ全員。",
     "builder.task.form": "入力してもらう項目",
     "builder.task.outcomes": "結果",
@@ -206,6 +213,7 @@ export const peopleMessages = {
   ko: {
     "builder.section.task": "사람에게 요청",
     "builder.task.actors": "처리할 수 있는 사람",
+    "builder.notify.actors": "알림 받는 사람",
     "builder.task.actorsHint": "비워 두면 flows:tasks 권한이 있는 모든 사람.",
     "builder.task.form": "담당자가 입력할 내용",
     "builder.task.outcomes": "결과",
@@ -235,6 +243,7 @@ export const peopleMessages = {
   zh: {
     "builder.section.task": "询问某人",
     "builder.task.actors": "谁可以处理",
+    "builder.notify.actors": "通知对象",
     "builder.task.actorsHint": "留空：拥有 flows:tasks 的任何人。",
     "builder.task.form": "对方需要填写的内容",
     "builder.task.outcomes": "结果",
@@ -264,6 +273,7 @@ export const peopleMessages = {
   ru: {
     "builder.section.task": "Спросить человека",
     "builder.task.actors": "Кто может действовать",
+    "builder.notify.actors": "Кого уведомлять",
     "builder.task.actorsHint": "Пусто: все с flows:tasks.",
     "builder.task.form": "Что заполняет человек",
     "builder.task.outcomes": "Исходы",
@@ -293,6 +303,7 @@ export const peopleMessages = {
   ro: {
     "builder.section.task": "Întreabă o persoană",
     "builder.task.actors": "Cine poate acționa",
+    "builder.notify.actors": "Cine este notificat",
     "builder.task.actorsHint": "Gol: oricine are flows:tasks.",
     "builder.task.form": "Ce completează persoana",
     "builder.task.outcomes": "Rezultate",

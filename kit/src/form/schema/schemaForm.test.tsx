@@ -25,7 +25,8 @@ const CATALOG = { items: [
   { type: 'store:order.paid', description: 'An order was paid', group: 'Store', source: 'store' },
 ], total: 2 };
 
-const okServer: FakeServer = path => (path.includes('/events/catalog') ? json(CATALOG) : json([{ name: 'files:read', description: 'Read files', group: 'Files', surface: 'cli' }]));
+// An older server: no choices route, the event types come from the catalog
+const okServer: FakeServer = path => (path.includes('/events/catalog') ? json(CATALOG) : path.includes('/qcli/choices/') ? json({ error: 'not found' }, 404) : json([{ name: 'files:read', description: 'Read files', group: 'Files', surface: 'cli' }]));
 
 function Host({ schema, initial = {}, extra }: { schema: JsonSchemaSubset; initial?: Record<string, unknown>; extra?: Partial<React.ComponentProps<typeof SchemaForm>> }) {
   const [value, setValue] = useState<Record<string, unknown>>(initial);

@@ -7,6 +7,7 @@ import { I18nProvider } from '../../i18n';
 import { WebSocketProvider } from '../../context/WebSocketContext';
 import { setToken } from '../../api/client';
 import { FakeWebSocket, json } from '../../test/fakes';
+import { chooseOption } from '@qodalis/console-kit/testing';
 
 let granted: string[] = ['*'];
 vi.mock('../../context/ExtensionsContext', async importOriginal => {
@@ -37,7 +38,7 @@ const HISTORY = [
   ...Array.from({ length: 30 }, (_, i) => ({ id: `x${i}`, type: 'user:created', timestamp: `2026-12-24T10:00:${String(i).padStart(2, '0')}Z`, source: 'users', hops: 0, data: {} })),
 ];
 
-interface Options { transport?: 'missing' | 'durable' | 'memory'; history?: boolean; connections?: 'missing' | 'ok'; types?: unknown[]; system?: boolean; dead?: 'forbidden' | 'needs-confirm'; batches?: Array<{ count: number; more: boolean; before?: string }> }
+interface Options { choices?: 'missing'; transport?: 'missing' | 'durable' | 'memory'; history?: boolean; connections?: 'missing' | 'ok'; types?: unknown[]; system?: boolean; dead?: 'forbidden' | 'needs-confirm'; batches?: Array<{ count: number; more: boolean; before?: string }> }
 function serve(options: Options = {}) {
   calls = [];
   const batches = [...(options.batches ?? [{ count: 3, more: false }])];
@@ -52,6 +53,13 @@ function serve(options: Options = {}) {
     if (path === '/api/v1/qcli/events/catalog') {
       const text = (q.get('q') ?? '').toLowerCase();
       return paged(CATALOG.filter(e => (!text || e.type.includes(text)) && (!q.get('source') || e.source === q.get('source'))));
+    }
+    if (path.startsWith('/api/v1/qcli/choices/') && options.choices !== 'missing') {
+      const text = (q.get('q') ?? '').toLowerCase();
+      const rows = path.endsWith('/event-types') ? CATALOG.map(e => ({ value: e.type, description: e.description })) : path.endsWith('/permissions') ? [{ value: 'orders:read', description: 'Read orders' }, { value: 'jobs:read' }] : null;
+      if (!rows) return json({ error: 'unknown', code: 'unknown_choice_provider' }, 404);
+      const items = rows.filter(r => !text || r.value.includes(text));
+      return json({ items, total: items.length });
     }
     if (path === '/api/v1/qcli/events/history') {
       if (options.history === false) return json({ error: 'not found' }, 404);
@@ -209,12 +217,28 @@ describe('History', () => {
     expect(calls.some(c => /history\?.*page=1.*size=20/.test(c.url))).toBe(true);
     fireEvent.click(screen.getByRole('button', { name: 'Next' }));
     await waitFor(() => expect(where()).toContain('historypage=2'));
-    fireEvent.change(screen.getByRole('searchbox', { name: 'Type pattern' }), { target: { value: 'job:' } });
-    fireEvent.keyDown(screen.getByRole('searchbox', { name: 'Type pattern' }), { key: 'Enter' });
-    await waitFor(() => expect(where()).toContain('htype=job%3A'));
+    // the type filter is a select fed by the event-types provider (server search), typed patterns accepted
+    await chooseOption('Type pattern', 'job:completed');
+    await waitFor(() => expect(where()).toContain('htype=job%3Acompleted'));
+    expect(calls.some(c => c.url.startsWith('/api/v1/qcli/choices/event-types'))).toBe(true);
+    fireEvent.click(screen.getByRole('combobox', { name: 'Type pattern' }));
+    fireEvent.change(await screen.findByRole('combobox', { name: /Search/ }), { target: { value: 'job:' } });
+    fireEvent.click(screen.getByRole('option', { name: /Add/ }));
+    await waitFor(() => expect(where()).toMatch(/htype=job%3A(&|$)/));
     expect(where()).not.toContain('historypage');
     fireEvent.click(await screen.findByRole('button', { name: 'job:started' }));
     expect(within(await screen.findByRole('dialog')).getAllByText('job:started').length).toBeGreaterThan(0);
+  });
+});
+
+describe('History without the choices route', () => {
+  it('keeps the type pattern as a search box', async () => {
+    serve({ choices: 'missing' });
+    await mount('/events?tab=history');
+    expect(await screen.findByText('flow:run-started')).toBeTruthy();
+    fireEvent.change(await screen.findByRole('searchbox', { name: 'Type pattern' }), { target: { value: 'job:' } });
+    fireEvent.keyDown(screen.getByRole('searchbox', { name: 'Type pattern' }), { key: 'Enter' });
+    await waitFor(() => expect(where()).toMatch(/htype=job%3A(&|$)/));
   });
 });
 
@@ -337,13 +361,29 @@ describe('Catalog', () => {
     expect(save.disabled).toBe(false);
     fireEvent.change(within(dialog).getByRole('combobox', { name: 'Who may see it' }), { target: { value: 'permission' } });
     expect(save.disabled).toBe(true); // a permission is needed
-    fireEvent.change(within(dialog).getByRole('textbox', { name: 'Permission' }), { target: { value: 'orders:read' } });
+    // the permission is a select of the caller's permissions (provider `permissions`); typed names are accepted
+    await waitFor(() => expect(calls.some(c => c.url.startsWith('/api/v1/qcli/choices/permissions'))).toBe(true));
+    await act(async () => {});
+    await chooseOption('Permission', 'orders:read');
+    expect(save.disabled).toBe(false);
+    expect(calls.some(c => c.url.startsWith('/api/v1/qcli/choices/permissions'))).toBe(true);
     fireEvent.click(save);
     await waitFor(() => expect(calls.some(c => c.method === 'POST' && c.url.endsWith('/events/types'))).toBe(true));
     expect(calls.find(c => c.method === 'POST' && c.url.endsWith('/events/types'))!.body).toEqual({
       type: 'app:order-shipped2', description: 'Shipped', audience: { permission: 'orders:read' },
       schema: { type: 'object', properties: { orderId: { type: 'string' } } },
     });
+  });
+
+  it('without the choices route the permission is a text field', async () => {
+    serve({ choices: 'missing' });
+    await mount('/events?tab=catalog');
+    fireEvent.click(await screen.findByRole('button', { name: 'New event type' }));
+    const dialog = await screen.findByRole('dialog');
+    fireEvent.change(within(dialog).getByRole('combobox', { name: 'Who may see it' }), { target: { value: 'permission' } });
+    const field = await within(dialog).findByRole('textbox', { name: 'Permission' });
+    fireEvent.change(field, { target: { value: 'orders:read' } });
+    expect((field as HTMLInputElement).value).toBe('orders:read');
   });
 
   it('edits and deletes a custom type; the delete asks first', async () => {

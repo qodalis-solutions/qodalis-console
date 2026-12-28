@@ -209,7 +209,7 @@ function Editor({ detail, copyOf, can, go, onReload }: { detail: ActionDetail | 
             onChange={v => patch({ kind: v as ActionKind, run: {} })}
           />
           <p className="text-xs text-subtle">{t('flows.actions.run.variables')}</p>
-          <SchemaForm key={form.kind} schema={runSchema} value={form.run} errors={runErrors} disabled={readOnly} variables={variables} onChange={run => patch({ run })} />
+          <SchemaForm key={form.kind} schema={runSchema} value={form.run} errors={runErrors} disabled={readOnly} variables={variables} secrets onChange={run => patch({ run })} />
         </Card>
 
         <Card title={t('flows.actions.section.result')}>

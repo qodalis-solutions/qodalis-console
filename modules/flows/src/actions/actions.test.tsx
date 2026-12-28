@@ -204,6 +204,17 @@ describe('creating an action', () => {
     fireEvent.click(screen.getByRole('menuitem', { name: /input\.subject/ }));
     expect((screen.getByLabelText(/^URL/) as HTMLInputElement).value).toBe('{{ input.subject }}');
   });
+
+  it('the variables menu also lists the saved secrets, inserted as {{ secrets.<name> }}, the literal placeholder staying last', async () => {
+    await open('/actions/new', { choices: { secrets: [{ value: 'desk_token' }] } });
+    await screen.findByLabelText(/^Name/);
+    await chooseOption('Kind', 'HTTP request');
+    fireEvent.click((await screen.findAllByRole('button', { name: /Variables/ }))[0]);
+    const items = await screen.findAllByRole('menuitem');
+    expect(items[items.length - 1].textContent).toContain('secrets.name');
+    fireEvent.click(items.find(i => (i.textContent ?? '').includes('desk_token'))!);
+    expect((screen.getByLabelText(/^URL/) as HTMLInputElement).value).toBe('{{ secrets.desk_token }}');
+  });
 });
 
 describe('the inputs editor', () => {

@@ -1,5 +1,5 @@
 import { useMemo, useState } from 'react';
-import { Badge, SearchBox, DataTable, EmptyState, ErrorState, Pagination, Select, SkeletonTable, useApi, useAsync, useClampPage, useLiveReload, useQueryPaging } from '@qodalis/console-kit';
+import { Badge, ChoiceSelect, SearchBox, DataTable, EmptyState, ErrorState, Pagination, Select, SkeletonTable, useApi, useAsync, useClampPage, useLiveReload, useQueryPaging } from '@qodalis/console-kit';
 import { CHANNELS, MESSAGE_STATUSES, STATUS_EVENT, getMessages, type MessageSummary } from './api';
 import { STATUS_VARIANT, fromDate } from './messagingView';
 import { useI18n, type MessageKey } from './i18n';
@@ -46,7 +46,9 @@ export default function LogTab({ params, go }: { params: URLSearchParams; go: Go
             <Select<string> label={t('messaging.filter.channel')} placeholder={t('messaging.filter.channel')} value={filters.channel || null} onChange={v => set('channel', v)} onClear={() => set('channel', '')}
               options={CHANNELS.map(c => ({ value: c, label: t(`messaging.channel.${c}` as MessageKey) }))} />
             <SearchBox value={filters.to} onApply={v => set('to', v.trim())} label={t('messaging.filter.to')} className="sm:!w-44" />
-            <SearchBox value={filters.template} onApply={v => set('template', v.trim())} label={t('messaging.filter.template')} className="sm:!w-44" />
+            {/* The templates the server has (server search); without the provider the search box stays */}
+            <ChoiceSelect provider="messaging.templates" size="sm" width="responsive" allowCustom fallbackToText label={t('messaging.filter.template')} placeholder={t('messaging.filter.template')} value={filters.template} onChange={v => set('template', v.trim())}
+              textInput={<SearchBox value={filters.template} onApply={v => set('template', v.trim())} label={t('messaging.filter.template')} className="sm:!w-44" />} />
             <SearchBox value={filters.tag} onApply={v => set('tag', v.trim())} label={t('messaging.filter.tag')} className="sm:!w-28" />
             <input type="date" aria-label={t('messaging.filter.since')} value={filters.since} onChange={e => set('since', e.target.value)} className={`${INPUT} sm:w-40`} />
             <input type="date" aria-label={t('messaging.filter.until')} value={filters.until} onChange={e => set('until', e.target.value)} className={`${INPUT} sm:w-40`} />

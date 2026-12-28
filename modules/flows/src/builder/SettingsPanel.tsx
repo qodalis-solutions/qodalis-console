@@ -1,10 +1,10 @@
 import { useMemo, useState } from 'react';
-import { ActorsPicker, CreatableSelect, PermissionMultiSelect, SchemaForm, Select, validateAgainstSchema, type FormError, type JsonSchemaSubset } from '@qodalis/console-kit';
+import { ActorsPicker, ChoiceSelect, CreatableSelect, PermissionMultiSelect, SchemaForm, Select, validateAgainstSchema, type FormError, type JsonSchemaSubset } from '@qodalis/console-kit';
 import { useI18n } from '../i18n';
 import { registerBlockChoices } from '../blockChoices';
 import { registerJobChoices } from '../jobChoices';
 import { registerTaskChoices } from '../taskChoices';
-import type { FlowDefinition, FlowLimits, FlowNode, FlowPolicy, StepCatalogEntry } from '../types';
+import type { FlowActors, FlowDefinition, FlowLimits, FlowNode, FlowPolicy, StepCatalogEntry } from '../types';
 import { BUTTON, INPUT } from '../ui';
 import { useParkedEdges } from './parkedEdges';
 import {
@@ -102,7 +102,7 @@ function ConnectSelect({ def, node, port, catalog, readOnly, onDef, text }: { de
 
 const SECRET_REF = /^\{\{\s*secrets\.([A-Za-z0-9_.-]+)\s*\}\}$/;
 
-/** A webhook's `secret`: the name of a stored secret, written as `{{ secrets.<name> }}`, never the secret itself (spec 22.2). */
+/** A webhook's `secret`: the name of a stored secret, picked from the saved ones (or typed), written as `{{ secrets.<name> }}`, never the secret itself (spec 22.2). */
 function WebhookSecret({ value, readOnly, onChange }: { value: unknown; readOnly: boolean; onChange: (secret: string) => void }) {
   const { t } = useI18n();
   const text = typeof value === 'string' ? value : '';
@@ -111,19 +111,23 @@ function WebhookSecret({ value, readOnly, onChange }: { value: unknown; readOnly
   const invalid = typed !== '' && !/^[A-Za-z0-9_.-]+$/.test(typed);
   // A secret saved as plain text is shown as a problem until a name replaces it
   const literal = text !== '' && !SECRET_REF.test(text);
+  const apply = (next: string) => { setTyped(next); if (!/[^A-Za-z0-9_.-]/.test(next)) onChange(next ? `{{ secrets.${next} }}` : ''); };
+  const input = (
+    <input
+      id="webhook-secret"
+      type="text"
+      spellCheck={false}
+      autoComplete="off"
+      className={`${INPUT} font-mono`}
+      disabled={readOnly}
+      value={typed}
+      aria-invalid={invalid || (literal && typed === '')}
+      onChange={e => apply(e.target.value)}
+    />
+  );
   return (
     <Field id="webhook-secret" label={t('flows.builder.webhook.secret')} hint={t('flows.builder.webhook.secretHint')} error={invalid ? t('flows.builder.webhook.secretInvalid') : literal && typed === '' ? t('flows.builder.webhook.secretLiteral') : null}>
-      <input
-        id="webhook-secret"
-        type="text"
-        spellCheck={false}
-        autoComplete="off"
-        className={`${INPUT} font-mono`}
-        disabled={readOnly}
-        value={typed}
-        aria-invalid={invalid || (literal && typed === '')}
-        onChange={e => { setTyped(e.target.value); if (!/[^A-Za-z0-9_.-]/.test(e.target.value)) onChange(e.target.value ? `{{ secrets.${e.target.value} }}` : ''); }}
-      />
+      <ChoiceSelect id="webhook-secret" provider="secrets" allowCustom fallbackToText textInput={input} disabled={readOnly} invalid={invalid || (literal && typed === '')} value={typed} onChange={apply} />
     </Field>
   );
 }
@@ -159,6 +163,12 @@ function NodeSettings({ def, node, catalog, entry, savedIds, readOnly, issues, o
     }
     // The SQL is not a template (spec 22.3): its editor offers no variables, values go in `parameters`
     if (node.type === 'databases.query' && s.properties?.sql) return { ...s, properties: { ...s.properties, sql: { ...s.properties.sql, format: 'sql' } } };
+    // The actors of a notification are picked like those of a human task, in a block of their own
+    if (node.type === 'users.notify') {
+      const { actors: _actors, ...left } = s.properties ?? {};
+      void _actors;
+      return { ...s, properties: left, required: (s.required ?? []).filter(k => k !== 'actors') };
+    }
     // A webhook's secret is a reference, picked in a field of its own
     if (node.type === 'trigger.webhook') {
       const { secret: _s, ...left } = s.properties ?? {};
@@ -247,6 +257,7 @@ function NodeSettings({ def, node, catalog, entry, savedIds, readOnly, issues, o
           errors={errors}
           disabled={readOnly}
           variables={variables}
+          secrets={entry?.secrets === true}
           flow={flowView}
           onChange={config => onDef(updateConfig(def, node.id, reconcileConfig(node.type, node.config ?? {}, config), catalog), `config:${node.id}`)}
         />
@@ -261,6 +272,14 @@ function NodeSettings({ def, node, catalog, entry, savedIds, readOnly, issues, o
             variables={variables}
             onChange={params => { const { params: _p, ...rest } = node.config ?? {}; void _p; onDef(updateConfig(def, node.id, params ? { ...rest, params } : rest, catalog), `config:${node.id}`); }}
           />
+        )}
+        {node.type === 'users.notify' && (
+          <div className="space-y-1">
+            <div className="text-xs text-muted">{t('flows.builder.notify.actors')}</div>
+            <fieldset disabled={readOnly} className="contents">
+              <ActorsPicker label={t('flows.builder.notify.actors')} value={node.config?.actors as FlowActors | undefined} disabled={readOnly} onChange={actors => { const { actors: _a, ...rest } = node.config ?? {}; void _a; onDef(updateConfig(def, node.id, actors ? { ...rest, actors } : rest, catalog), `config:${node.id}`); }} />
+            </fieldset>
+          </div>
         )}
         {node.type === 'trigger.webhook' && <WebhookSecret value={node.config?.secret} readOnly={readOnly} onChange={secret => { const { secret: _s, ...rest } = node.config ?? {}; void _s; onDef(updateConfig(def, node.id, secret ? { ...rest, secret } : rest, catalog), `config:${node.id}`); }} />}
         {node.type === 'trigger.webhook' && flowId && <WebhookBlock flowId={flowId} saved={savedIds.has(node.id)} readOnly={readOnly} />}
