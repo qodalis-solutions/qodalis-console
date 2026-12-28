@@ -1,6 +1,7 @@
 import ErrorBoundary from './components/ErrorBoundary';
 import CacheRedirect from './pages/system/CacheRedirect';
 import ConfigRedirect from './pages/system/ConfigRedirect';
+import MovedToSystem from './pages/system/MovedToSystem';
 import { Routes, Route, Navigate, useLocation } from 'react-router';
 import { AuthProvider, useAuth } from './context/AuthContext';
 import { ExtensionsProvider } from './context/ExtensionsContext';
@@ -25,8 +26,6 @@ const EventsPage = lazy(() => import('./pages/events/EventsPage'));
 const EventTypePage = lazy(() => import('./pages/events/type/TypePage'));
 const EventSubscriberPage = lazy(() => import('./pages/events/subscriber/SubscriberPage'));
 const SystemPage = lazy(() => import('./pages/system/SystemPage'));
-const ConnectionsPage = lazy(() => import('./pages/connections/ConnectionsPage'));
-const SecretsPage = lazy(() => import('./pages/secrets/SecretsPage'));
 const LogsPage = lazy(() => import('./pages/logs/LogsPage'));
 const TerminalPage = lazy(() => import('./pages/terminal/TerminalPage'));
 const NotificationsPage = lazy(() => import('./pages/notifications/NotificationsPage'));
@@ -51,7 +50,7 @@ function RequireAuth({ children }: { children: ReactNode }) {
 }
 
 /** The Console's old routes of pages that plugins' modules now serve (docs/extensions.md). */
-const MOVED_PAGES = ['jobs', 'audit', 'filesystem', 'data-explorer', 'tokens'] as const;
+const MOVED_PAGES = ['jobs', 'audit', 'filesystem', 'data-explorer'] as const;
 
 /** Sends an old route (`/jobs/<id>?q=…`) to the module's page (`/x/jobs/<id>?q=…`). */
 function MovedPage({ id }: { id: (typeof MOVED_PAGES)[number] }) {
@@ -92,10 +91,15 @@ function AppRoutes() {
           <Route path="events/types/:type" element={<Lazy><EventTypePage /></Lazy>} />
           <Route path="events/subscribers/:key" element={<Lazy><EventSubscriberPage /></Lazy>} />
           <Route path="system/:tab?" element={<Lazy><SystemPage /></Lazy>} />
+          {/* API tokens embeds its module: the module's own path follows the tab */}
+          <Route path="system/:tab/*" element={<Lazy><SystemPage /></Lazy>} />
           <Route path="cache" element={<CacheRedirect />} />
           <Route path="config" element={<ConfigRedirect />} />
-          <Route path="connections" element={<Lazy><ConnectionsPage /></Lazy>} />
-          <Route path="secrets" element={<Lazy><SecretsPage /></Lazy>} />
+          {/* Connections, Secrets and API tokens are tabs of System; their old addresses keep working */}
+          <Route path="connections/*" element={<MovedToSystem tab="connections" from="/connections" />} />
+          <Route path="secrets/*" element={<MovedToSystem tab="secrets" from="/secrets" />} />
+          <Route path="tokens/*" element={<MovedToSystem tab="tokens" from="/tokens" />} />
+          <Route path="x/tokens/*" element={<MovedToSystem tab="tokens" from="/x/tokens" />} />
           <Route path="logs" element={<Lazy><LogsPage /></Lazy>} />
           <Route path="terminal" element={<Lazy><TerminalPage /></Lazy>} />
           <Route path="notifications" element={<Lazy><NotificationsPage /></Lazy>} />

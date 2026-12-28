@@ -10,7 +10,7 @@ import { serverMessage } from '../../api/auth';
 import Badge from '../../components/Badge';
 import DataTable from '../../components/DataTable';
 import DropdownMenu, { type DropdownMenuItem } from '../../components/DropdownMenu';
-import PageHeader from '../../components/PageHeader';
+import HeaderOrToolbar from '../../components/HeaderOrToolbar';
 import { useConfirm } from '../../components/useConfirm';
 import { useExtensions } from '../../context/ExtensionsContext';
 import { useApi } from '../../hooks/useApi';
@@ -217,7 +217,7 @@ function StatusBand({ status, unreadableKids, canAdmin, onChanged }: { status: S
  * listed: Reveal (`secrets:reveal`) asks for a reason and shows one for 30 seconds; New and Replace never pre-fill. A
  * managed secret (made for a setting or a connection field) can only be revealed: its owner record changes or removes it.
  */
-export default function SecretsPage() {
+export default function SecretsPage({ embedded = false }: { embedded?: boolean } = {}) {
   const { t, formatRelative, formatDate } = useI18n();
   const { hasPermission } = useExtensions();
   const canWrite = hasPermission('secrets:write');
@@ -288,12 +288,13 @@ export default function SecretsPage() {
   const writable = status.data ? status.data.writable : true;
   return (
     <div>
-      <PageHeader
+      <HeaderOrToolbar
+        embedded={embedded}
         title={t('secrets.title')}
         subtitle={t('secrets.subtitle')}
         actions={canWrite ? <button type="button" className={PRIMARY} disabled={!writable} onClick={() => setEditing({ mode: 'new' })}>{t('secrets.newSecret')}</button> : undefined}
       />
-      <div className="p-4 sm:p-6 space-y-4">
+      <div className={embedded ? 'space-y-4' : 'p-4 sm:p-6 space-y-4'}>
         {status.data && <StatusBand status={status.data} unreadableKids={unreadableKids} canAdmin={canAdmin} onChanged={changed} />}
         <div className="flex flex-wrap items-center gap-3">
           <SearchBox value={q} onApply={v => setParam('q', v)} label={t('secrets.search')} />

@@ -357,10 +357,10 @@ describe('Secrets page: status band', () => {
   });
 });
 
-describe('Secrets in the menu', () => {
+describe('Secrets as a palette entry of its System tab', () => {
   it('is hidden from users without secrets:read', () => {
-    expect(navItems.find(i => i.path === '/secrets')).toMatchObject({ permission: 'secrets:read', group: 'settings' });
-    expect(permittedNavItems(navItems, ['admin:access']).map(i => i.path)).not.toContain('/secrets');
-    expect(permittedNavItems(navItems, ['admin:access', 'secrets:read']).map(i => i.path)).toContain('/secrets');
+    expect(navItems.find(i => i.path === '/system/secrets')).toMatchObject({ permission: 'secrets:read', group: 'settings' });
+    expect(permittedNavItems(navItems, ['admin:access']).map(i => i.path)).not.toContain('/system/secrets');
+    expect(permittedNavItems(navItems, ['admin:access', 'secrets:read']).map(i => i.path)).toContain('/system/secrets');
   });
 });

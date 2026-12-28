@@ -9,7 +9,7 @@ import { consoleKitApi } from '../../api/kitApi';
 import Badge from '../../components/Badge';
 import DataTable from '../../components/DataTable';
 import DropdownMenu, { type DropdownMenuItem } from '../../components/DropdownMenu';
-import PageHeader from '../../components/PageHeader';
+import HeaderOrToolbar from '../../components/HeaderOrToolbar';
 import { useConfirm } from '../../components/useConfirm';
 import { useExtensions } from '../../context/ExtensionsContext';
 import { useApi } from '../../hooks/useApi';
@@ -48,12 +48,12 @@ function UsageList({ uses }: { uses: readonly (ConnectionUsage | RestartNeeded)[
 }
 
 /**
- * Connections: the records the server's plugins and data sources use by name (spec 4.1), paged with the pager and the
+ * Connections (a tab of System; `embedded` leaves out the page header the tab bar replaces): the records the server's plugins and data sources use by name (spec 4.1), paged with the pager and the
  * search in the URL. A stored row can be edited, made the default of its kind and deleted (the confirmation lists what
  * uses it and offers to delete anyway); a row from code or from a plugin can only be tested. After a change that needs a
  * restart the page names what has to be restarted.
  */
-export default function ConnectionsPage() {
+export default function ConnectionsPage({ embedded = false }: { embedded?: boolean } = {}) {
   const { t, formatRelative, formatDate } = useI18n();
   const { hasPermission } = useExtensions();
   const canWrite = hasPermission(WRITE);
@@ -178,12 +178,13 @@ export default function ConnectionsPage() {
 
   return (
     <div>
-      <PageHeader
+      <HeaderOrToolbar
+        embedded={embedded}
         title={t('connections.title')}
         subtitle={t('connections.subtitle')}
         actions={canWrite ? <button type="button" className={PRIMARY} onClick={() => setEditing('new')}>{t('connections.newConnection')}</button> : undefined}
       />
-      <div className="p-4 sm:p-6 space-y-4">
+      <div className={embedded ? 'space-y-4' : 'p-4 sm:p-6 space-y-4'}>
         {notice && <div role={notice.kind} className={`rounded-lg border px-3 py-2 text-xs ${notice.kind === 'alert' ? 'border-error/40 bg-error/10 text-error' : 'border-info/30 bg-info/[0.06] text-info'}`}>{notice.text}</div>}
         {restart.length > 0 && (
           <div role="status" className="rounded-lg border border-warning/40 bg-warning/10 px-3 py-2 text-xs text-warning space-y-2">

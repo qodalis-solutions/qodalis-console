@@ -52,6 +52,15 @@ export function navItemText(item: NavItem, t: (key: MessageKey) => string): stri
 /** Path of an extension's page (`/x/<id>`, docs/extensions.md). */
 export const extensionPath = (id: string) => `/x/${id}`;
 
+/** Extensions the Console shows as a tab of another page instead of a page of their own (`/x/tokens` is `/system/tokens`). */
+const EMBEDDED_EXTENSIONS: Record<string, string> = { tokens: '/system/tokens' };
+
+/** Where an extension's page is opened: its tab when the Console embeds it, else `/x/<id>`. */
+export const extensionHome = (id: string) => EMBEDDED_EXTENSIONS[id] ?? extensionPath(id);
+
+/** Whether the Console shows the extension as a tab (it has no entry in the menu). */
+export const isEmbeddedExtension = (id: string) => id in EMBEDDED_EXTENSIONS;
+
 /** The contract's groups mapped to the drawer's sections. */
 const EXTENSION_GROUPS: Record<string, NavGroup> = {
   overview: 'general',
@@ -92,12 +101,14 @@ export function withExtensions(
   /** Keep the extensions hidden from the menu (the command palette lists every page). */
   includeHidden = false,
 ): NavItem[] {
-  const extra = extensions.filter(e => e.group !== ACCOUNT_GROUP && (includeHidden || e.menu !== false)).map((extension): NavItem => ({
-    path: extensionPath(extension.id),
+  const extra = extensions.filter(e => e.group !== ACCOUNT_GROUP && (includeHidden ? true : e.menu !== false && !isEmbeddedExtension(e.id))).map((extension): NavItem => ({
+    path: extensionHome(extension.id),
     title: extensionTitle(extension, locale),
     icon: extension.icon ?? '◆',
     group: EXTENSION_GROUPS[extension.group ?? 'system'] ?? 'settings',
     order: extension.order,
+    // A tab of System: found by the palette, not a page of the menu and not the page its path belongs to
+    ...(isEmbeddedExtension(extension.id) ? { paletteOnly: true } : {}),
   }));
   return [...items.filter(item => includeHidden || !item.paletteOnly), ...extra]
     .map((item, index) => ({ item, index }))
@@ -130,8 +141,9 @@ export const navItems: NavItem[] = [
   // cache API); the page shows only the tabs the user may read. The palette lists the Configuration tab as a page of its own.
   { path: '/system/config', label: 'config.title', icon: '⚙', group: 'settings', order: 50, permission: 'config:read', paletteOnly: true },
   // Where a person looks for server configuration: right after Configuration (a tab of System), before System itself
-  { path: '/connections', label: 'nav.connections', icon: '⇄', group: 'settings', order: 60, permission: 'connections:read' },
-  { path: '/secrets', label: 'nav.secrets', icon: '🔑', group: 'settings', order: 70, permission: 'secrets:read' },
+  // Tabs of System (they were pages of the menu): found by the palette by name; /connections and /secrets redirect here
+  { path: '/system/connections', label: 'nav.connections', icon: '⇄', group: 'settings', order: 60, permission: 'connections:read', paletteOnly: true },
+  { path: '/system/secrets', label: 'nav.secrets', icon: '🔑', group: 'settings', order: 70, permission: 'secrets:read', paletteOnly: true },
   // Last in the menu, after every plugin's page of the section (those default to 100)
   { path: '/system', label: 'nav.system', icon: '▤', group: 'settings', order: 1000 },
 ];
