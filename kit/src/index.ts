@@ -14,7 +14,7 @@ export {
   CONNECTIONS_API, listConnectionTypes, loadConnectionTypes, listConnectionChoices, listConnections, createConnection, updateConnection,
   deleteConnection, setDefaultConnection, testConnection,
 } from './connections/api';
-export type { KitApi, NewConnection, ConnectionChange } from './connections/api';
+export type { KitApi, NewConnection, ConnectionChange, RestartNeeded } from './connections/api';
 export type {
   Connection, ConnectionChoice, ConnectionField, ConnectionFieldType, ConnectionOrigin, ConnectionSecretState, ConnectionSettings,
   ConnectionTestResult, ConnectionType, LastTest, Paged, SecretFieldValue,

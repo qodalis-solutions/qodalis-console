@@ -23,7 +23,8 @@ function query(params: Record<string, string | number | boolean | undefined | re
 /** `GET /types`: the descriptors the dialog builds its fields from. */
 export async function listConnectionTypes(api: KitApi): Promise<ConnectionType[]> {
   const answer = await api.get<ConnectionType[] | { items: ConnectionType[] }>(`${CONNECTIONS_API}/types`);
-  return Array.isArray(answer) ? answer : answer.items;
+  const list = Array.isArray(answer) ? answer : answer.items;
+  return list.map(type => ({ ...type, title: type.title ?? type.label ?? type.id }));
 }
 
 // One request for the types per API object, shared by every select and dialog on a page
@@ -66,6 +67,16 @@ export function createConnection(api: KitApi, body: NewConnection): Promise<Conn
   return api.post<Connection>(CONNECTIONS_API, body);
 }
 
+/** What follows a change that needs a restart: the consumers that read the connection at start. */
+export interface RestartNeeded {
+  kind: string;
+  provider?: string;
+  section?: string;
+  key?: string;
+  plugin?: string;
+  source?: string;
+}
+
 export interface ConnectionChange {
   description?: string;
   /** A secret key left out stays as it is, `null` clears it, `{ secretRef }` points it at a shared secret. */
@@ -74,8 +85,8 @@ export interface ConnectionChange {
 }
 
 /** `PUT /{name}`. */
-export function updateConnection(api: KitApi, name: string, body: ConnectionChange): Promise<Connection> {
-  return api.put<Connection>(`${CONNECTIONS_API}/${enc(name)}`, body);
+export function updateConnection(api: KitApi, name: string, body: ConnectionChange): Promise<Connection & { restartNeeded?: RestartNeeded[] }> {
+  return api.put<Connection & { restartNeeded?: RestartNeeded[] }>(`${CONNECTIONS_API}/${enc(name)}`, body);
 }
 
 /** `DELETE /{name}` (409 `in_use` unless `force`). */

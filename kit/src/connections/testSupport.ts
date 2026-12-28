@@ -22,7 +22,7 @@ export function fakeApi(routes: Record<string, unknown | ((call: Call) => unknow
 }
 
 export const POSTGRES: ConnectionType = {
-  id: 'postgres', label: 'PostgreSQL', kind: 'sql', testable: true,
+  id: 'postgres', title: 'PostgreSQL', kind: 'sql', testable: true,
   fields: [
     { key: 'host', label: 'Host', type: 'string', validation: { required: true } },
     { key: 'port', label: 'Port', type: 'number', default: 5432, validation: { min: 1, max: 65535 } },
@@ -34,11 +34,11 @@ export const POSTGRES: ConnectionType = {
   ],
 };
 export const SQLITE: ConnectionType = {
-  id: 'sqlite', label: 'SQLite', kind: 'sql',
+  id: 'sqlite', title: 'SQLite', kind: 'sql',
   fields: [{ key: 'file', label: 'File', type: 'string', validation: { required: true } }],
 };
 export const REDIS: ConnectionType = {
-  id: 'redis', label: 'Redis', kind: 'redis',
+  id: 'redis', title: 'Redis', kind: 'redis',
   fields: [{ key: 'host', label: 'Host', type: 'string', validation: { required: true } }, { key: 'tls', label: 'Use TLS', type: 'boolean', default: false }],
 };
 
