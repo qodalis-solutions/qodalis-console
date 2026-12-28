@@ -21,3 +21,5 @@ export {
   validateParameterValues, schemaToParameters,
 } from './parameters/parameters';
 export type { ParameterDef, ParameterType } from './parameters/parameters';
+export { ChoiceSelect, listChoices, CHOICES_API, LOCAL_SEARCH_LIMIT } from './ChoiceSelect';
+export type { Choice, ChoiceSelectProps } from './ChoiceSelect';

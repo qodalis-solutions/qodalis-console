@@ -178,6 +178,11 @@ export function useConsole(): ConsoleExtensionContext {
     return context;
 }
 
+/** {@link useConsole}, or `null` outside an extension (the Console's own pages, tests). */
+export function useOptionalConsole(): ConsoleExtensionContext | null {
+    return useContext(ExtensionContext);
+}
+
 /** @deprecated Use {@link useConsole} (the same hook, from before the rename to Qodalis Console). */
 export const useDashboard = useConsole;
 

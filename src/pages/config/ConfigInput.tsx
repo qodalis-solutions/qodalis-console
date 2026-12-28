@@ -1,4 +1,5 @@
 import { useState } from 'react';
+import { SecretInput, type SecretEdit } from '@qodalis/console-kit';
 import Select from '../../components/Select';
 import { useI18n } from '../../i18n';
 import type { ConfigEntry, ConfigValue } from '../../types';
@@ -70,62 +71,18 @@ export function TagInput({ id, value, onChange, disabled, label, invalid }: {
   );
 }
 
-/** A secret: never shown; Replace types a new one, Clear removes it (the server's default applies again). */
-function SecretInput({ id, entry, edit, onEdit, disabled, label, invalid }: {
-  id: string;
-  entry: ConfigEntry;
-  edit: Edit | undefined;
-  onEdit: (edit: Edit | undefined) => void;
-  disabled: boolean;
-  label: string;
-  invalid: boolean;
-}) {
-  const { t } = useI18n();
-  if (edit?.kind === 'reset') {
-    return (
-      <div className="flex flex-wrap items-center gap-2 text-xs">
-        <span className="text-warning">{t('config.secretWillClear')}</span>
-        <button type="button" onClick={() => onEdit(undefined)} className="px-2 py-1 rounded-md bg-control hover:bg-control-hover text-text">{t('config.undo')}</button>
-      </div>
-    );
-  }
-  if (edit?.kind === 'set') {
-    return (
-      <div className="flex flex-wrap items-center gap-2">
-        <input
-          id={id}
-          type="password"
-          autoComplete="new-password"
-          value={String(edit.draft)}
-          disabled={disabled}
-          onChange={e => onEdit({ kind: 'set', draft: e.target.value })}
-          placeholder={t('config.newSecret')}
-          aria-label={label}
-          aria-invalid={invalid || undefined}
-          autoFocus
-          className={fieldClass(invalid, 'max-w-xs')}
-        />
-        <button type="button" onClick={() => onEdit(undefined)} className="px-2 py-1 text-xs rounded-md bg-control hover:bg-control-hover text-text">{t('config.cancelEdit')}</button>
-      </div>
-    );
-  }
-  return (
-    <div className="flex flex-wrap items-center gap-2 text-xs">
-      <span className="font-mono text-subtle">{entry.isSet ? '••••••••' : t('config.secretNotSet')}</span>
-      {!disabled && (
-        <>
-          <button type="button" onClick={() => onEdit({ kind: 'set', draft: '' })} className="px-2 py-1 rounded-md bg-control hover:bg-control-hover text-text">
-            {entry.isSet ? t('config.replaceSecret') : t('config.setSecret')}
-          </button>
-          {entry.isSet && (
-            <button type="button" onClick={() => onEdit({ kind: 'reset' })} className="px-2 py-1 rounded-md bg-control hover:bg-error/15 text-error">
-              {t('config.clearSecret')}
-            </button>
-          )}
-        </>
-      )}
-    </div>
-  );
+/** A pending secret change of the settings form as the kit's secret input holds it. */
+function toSecretEdit(edit: Edit): SecretEdit | undefined {
+  if (edit.kind === 'reset') return { kind: 'clear' };
+  if (edit.kind === 'set') return { kind: 'set', value: String(edit.draft) };
+  const ref = (edit.value as { secretRef?: unknown } | null)?.secretRef;
+  return typeof ref === 'string' ? { kind: 'ref', name: ref } : undefined;
+}
+
+function fromSecretEdit(edit: SecretEdit): Edit {
+  if (edit.kind === 'clear') return { kind: 'reset' };
+  if (edit.kind === 'set') return { kind: 'set', draft: edit.value };
+  return { kind: 'value', value: { secretRef: edit.name } };
 }
 
 export interface ConfigInputProps {
@@ -162,7 +119,17 @@ export default function ConfigInput({ id, entry, edit, onEdit, disabled, error, 
   }
 
   if (entry.type === 'secret' || entry.sensitive) {
-    return <SecretInput id={id} entry={entry} edit={edit} onEdit={onEdit} disabled={disabled} label={label} invalid={invalid} />;
+    return (
+      <SecretInput
+        id={id}
+        label={label}
+        value={edit ? toSecretEdit(edit) : undefined}
+        isSet={entry.isSet === true}
+        onChange={next => onEdit(next ? fromSecretEdit(next) : undefined)}
+        disabled={disabled}
+        invalid={invalid}
+      />
+    );
   }
 
   switch (entry.type) {
