@@ -1,4 +1,5 @@
 import { useEffect, useMemo, useState } from 'react';
+import { Checkbox as KitCheckbox } from '@qodalis/console-kit';
 import { ErrorState, Select, SkeletonPage, SubmitButton, useAsync, useConfirm, useForm, type FormError } from '@qodalis/console-kit';
 import {
   createContainer, getCompose, getContainerSpec, getAllImages, getAllNetworks, getAllVolumes, updateContainer,
@@ -411,10 +412,7 @@ function VolumesSection({ form, patch, issues, bindMounts }: SectionProps & { bi
             )}
             <Cell label={`${t('docker.col.destination')} ${n}`} placeholder={t('docker.eg', { value: '/data' })} value={row.destination} onChange={destination => change({ destination })} mono className="flex-1 min-w-[10rem]" />
             {row.type === 'tmpfs' && <Cell label={`${t('docker.form.mount.tmpfsSize')} ${n}`} placeholder={t('docker.eg', { value: '64m' })} value={row.tmpfsSize} onChange={tmpfsSize => change({ tmpfsSize })} mono className="w-28" />}
-            <label className="inline-flex items-center gap-1.5 text-xs text-muted min-h-8">
-              <input type="checkbox" role="switch" aria-label={`${t('docker.form.mount.readOnly')} ${n}`} checked={row.readOnly} onChange={e => change({ readOnly: e.target.checked })} />
-              {t('docker.form.mount.readOnly')}
-            </label>
+            <KitCheckbox className="text-xs text-muted min-h-8" aria-label={`${t('docker.form.mount.readOnly')} ${n}`} checked={row.readOnly} onChange={readOnly => change({ readOnly })} label={t('docker.form.mount.readOnly')} />
           </>
         )}
       />

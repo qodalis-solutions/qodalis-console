@@ -82,10 +82,14 @@ describe('SchemaForm: one control per field kind', () => {
     expect(value()).toEqual({});
   });
 
-  it('a boolean is a checkbox', async () => {
-    await mount(object({ enabled: { type: 'boolean', title: 'Enabled' } }));
-    fireEvent.click(screen.getByLabelText('Enabled'));
+  it('a boolean is a switch', async () => {
+    await mount(object({ enabled: { type: 'boolean', title: 'Enabled' }, on: { type: 'boolean', title: 'On by default', default: true } }));
+    expect(screen.queryByRole('checkbox')).toBeNull();
+    expect(screen.getByRole('switch', { name: 'Enabled' }).getAttribute('aria-checked')).toBe('false');
+    expect(screen.getByRole('switch', { name: 'On by default' }).getAttribute('aria-checked')).toBe('true');
+    fireEvent.click(screen.getByRole('switch', { name: 'Enabled' }));
     expect(value()).toEqual({ enabled: true });
+    expect(screen.getByRole('switch', { name: 'Enabled' }).getAttribute('aria-checked')).toBe('true');
   });
 
   it('an array of strings is a list editor with add and remove', async () => {

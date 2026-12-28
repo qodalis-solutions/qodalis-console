@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { Badge, CreatableSelect, DataTable, EmptyState, ErrorState, FormDialog, FormField, Modal, Pagination, SkeletonTable, errorText, useApi, useAsync, useConfirm, useConsole, useClampPage, useForm, useFormErrorText, useQueryPaging } from '@qodalis/console-kit';
+import { Badge, CreatableSelect, DataTable, EmptyState, ErrorState, FormDialog, FormField, Modal, Pagination, SkeletonTable, errorText, useApi, useAsync, useConfirm, useConsole, useClampPage, useForm, useFormErrorText, useQueryPaging, Switch } from '@qodalis/console-kit';
 import { createSource, deleteSource, fetchSource, getAllCategories, getSources, updateSource, type FetchResult, type Source } from './api';
 import { categoryTree, newSourceForm, sourceFormFrom, sourceInputFrom, sourceRules, toggleId, type Abilities, type SourceForm, type TermRow } from './contentView';
 import { useI18n } from './i18n';
@@ -242,9 +242,9 @@ function SourceDialog({ target, categories, groups, onClose, onSaved }: { target
         {p => <textarea {...p} className={TEXTAREA} rows={3} spellCheck={false} />}
       </FormField>
       <div className="flex flex-wrap gap-x-6">
-        <Check label={t('content.sources.enabled')} checked={values.enabled} onChange={on => form.setValue('enabled', on)} />
-        <Check label={t('content.sources.requireApproval')} checked={values.requireApproval} onChange={on => form.setValue('requireApproval', on)} />
-        <Check label={t('content.sources.allowImages')} checked={values.allowImages} onChange={on => form.setValue('allowImages', on)} />
+        <Switch label={t('content.sources.enabled')} checked={values.enabled} onChange={on => form.setValue('enabled', on)} />
+        <Switch label={t('content.sources.requireApproval')} checked={values.requireApproval} onChange={on => form.setValue('requireApproval', on)} />
+        <Switch label={t('content.sources.allowImages')} checked={values.allowImages} onChange={on => form.setValue('allowImages', on)} />
       </div>
       {tree.length > 0 && (
         <fieldset className="space-y-1">

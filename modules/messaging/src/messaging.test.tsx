@@ -318,7 +318,7 @@ describe('Providers', () => {
     expect(within(lab).getByText('Certificate not verified')).toBeTruthy();
     expect(within(await screen.findByTestId('provider-email-smtp')).queryByText('Certificate not verified')).toBeNull();
     fireEvent.click(within(lab).getByRole('button', { name: 'Edit lab' }));
-    expect((screen.getByLabelText('Verify the server certificate') as HTMLInputElement).checked).toBe(false);
+    expect(screen.getByLabelText('Verify the server certificate').getAttribute('aria-checked')).toBe('false');
     fireEvent.click(screen.getByLabelText('Verify the server certificate'));
     // Turning the check on changes the trust of the connection: the stored secrets are asked for again
     expect(screen.getByTestId('resecret')).toBeTruthy();
@@ -331,7 +331,7 @@ describe('Providers', () => {
     const m = await renderPage('/?tab=providers');
     fireEvent.click(await screen.findByRole('button', { name: 'Add a provider' }));
     await chooseOption('Type', 'smtp');
-    expect((screen.getByLabelText('Verify the server certificate') as HTMLInputElement).checked).toBe(true);
+    expect(screen.getByLabelText('Verify the server certificate').getAttribute('aria-checked')).toBe('true');
     fireEvent.change(label('Name'), { target: { value: 'office' } });
     fireEvent.change(label('Host'), { target: { value: 'mail.example.com' } });
     fireEvent.change(label('From address'), { target: { value: 'a@b.c' } });

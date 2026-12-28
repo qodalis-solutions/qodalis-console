@@ -1,8 +1,8 @@
-import { ErrorState, FormField, SelectField, SkeletonText, SubmitButton, integer, required, useApi, useAsync, useConsole, useForm } from '@qodalis/console-kit';
+import { ErrorState, FormField, SelectField, SkeletonText, SubmitButton, integer, required, useApi, useAsync, useConsole, useForm, Switch } from '@qodalis/console-kit';
 import { getSettings, saveSettings, type ContentSettings } from './api';
 import { parseList } from './contentView';
 import { useI18n } from './i18n';
-import { Check, INPUT, TEXTAREA } from './ui';
+import { INPUT, TEXTAREA } from './ui';
 
 /** The moderation settings (`content:admin`); the word filter is one word or phrase per line. */
 export default function SettingsTab() {
@@ -58,9 +58,8 @@ function SettingsForm({ initial }: { initial: ContentSettings }) {
   return (
     <form id={form.formId} onSubmit={form.handleSubmit(save)} className="space-y-4 max-w-2xl" noValidate>
       <div className="space-y-1">
-        <Check label={t('content.settings.allowGuests')} checked={values.allowGuests} onChange={on => form.setValue('allowGuests', on)} />
-        <p className="text-xs text-subtle pl-6">{t('content.settings.allowGuestsHint')}</p>
-        <Check label={t('content.settings.autoApproveUsers')} checked={values.autoApproveUsers} onChange={on => form.setValue('autoApproveUsers', on)} />
+        <Switch label={t('content.settings.allowGuests')} description={t('content.settings.allowGuestsHint')} checked={values.allowGuests} onChange={on => form.setValue('allowGuests', on)} />
+        <Switch label={t('content.settings.autoApproveUsers')} checked={values.autoApproveUsers} onChange={on => form.setValue('autoApproveUsers', on)} />
       </div>
       <FormField form={form} name="wordFilter" label={t('content.settings.wordFilter')} hint={t('content.settings.wordFilterHint')}>
         {p => <textarea {...p} rows={5} className={TEXTAREA} />}

@@ -1,7 +1,5 @@
 import { useCallback, useEffect, useState } from 'react';
-import {
-  ErrorState, ExtensionLink, FormField, Modal, SkeletonList, SubmitButton, maxLength, required, useApi, useConfirm, useConsole, useForm, useLiveReload,
-} from '@qodalis/console-kit';
+import { ErrorState, ExtensionLink, FormField, Modal, SkeletonList, SubmitButton, maxLength, required, useApi, useConfirm, useConsole, useForm, useLiveReload, Switch } from '@qodalis/console-kit';
 import { archiveProject, deleteProject, errorCode, errorMessage, getProject, updateProject } from './api';
 import { useTasks } from './context';
 import { useI18n } from './i18n';
@@ -108,10 +106,7 @@ function General({ project, manage, admin, onChanged }: { project: Project; mana
       <form id={form.formId} noValidate onSubmit={save} className="space-y-3">
         <FormField form={form} name="name" label={t('tasks.project.name')} required>{p => <input {...p} disabled={!manage} className={INPUT} />}</FormField>
         <FormField form={form} name="description" label={t('tasks.project.description')}>{p => <textarea {...p} disabled={!manage} rows={3} className={INPUT} />}</FormField>
-        <label className="flex items-start gap-2 text-xs text-muted">
-          <input type="checkbox" disabled={!manage} checked={form.values.private} onChange={e => form.setValue('private', e.target.checked)} className="mt-0.5 h-4 w-4 accent-[var(--qcli-primary)]" />
-          <span><span className="text-text">{t('tasks.project.private')}</span><br />{t('tasks.project.privateHint')}</span>
-        </label>
+        <Switch className="text-xs" disabled={!manage} checked={form.values.private} onChange={on => form.setValue('private', on)} label={t('tasks.project.private')} description={<span className="text-muted">{t('tasks.project.privateHint')}</span>} />
         {form.submitError && <p role="alert" className="text-xs text-error">{form.submitError}</p>}
         {manage && <SubmitButton form={form} requireDirty labels={{ name: t('tasks.project.name') }}>{t('tasks.save')}</SubmitButton>}
       </form>

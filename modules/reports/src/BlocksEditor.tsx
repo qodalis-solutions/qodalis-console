@@ -1,9 +1,9 @@
 import { useId } from 'react';
-import { MultiSelect, Select, type ReportFormat } from '@qodalis/console-kit';
+import { MultiSelect, Select, type ReportFormat, Checkbox } from '@qodalis/console-kit';
 import { BUCKETS, type Aggregate, type BlockType, type ReportBlock, type ReportChartDef, type ReportChartSeriesDef, type ReportDefinition, type StatAggregate } from './api';
 import { useI18n, type MessageKey } from './i18n';
 import { moveItem, newBlock, withChartKind, type DefinitionProblem } from './reportsView';
-import { BUTTON, Check, Field, INPUT, TEXTAREA } from './ui';
+import { BUTTON, Field, INPUT, TEXTAREA } from './ui';
 
 const BLOCK_TYPES: BlockType[] = ['stat', 'chart', 'table', 'text'];
 const CHART_KINDS: ReportChartDef['kind'][] = ['line', 'area', 'bar', 'donut', 'scatter', 'combo'];
@@ -70,9 +70,9 @@ function ChartForm({ chart, columns, onChange, problems }: { chart: ReportChartD
         {problems.series && <p role="alert" className="text-xs text-error">{problems.series}</p>}
       </div>
       <div className="flex flex-wrap items-end gap-4">
-        {(chart.kind === 'bar' || chart.kind === 'area' || chart.kind === 'combo') && <Check label={t('reports.chart.stacked')} checked={!!chart.stacked} onChange={stacked => onChange({ ...chart, stacked })} />}
-        {chart.kind === 'bar' && <Check label={t('reports.chart.horizontal')} checked={!!chart.horizontal} onChange={horizontal => onChange({ ...chart, horizontal })} />}
-        <Check label={t('reports.chart.percent')} checked={!!chart.percent} onChange={percent => onChange({ ...chart, percent })} />
+        {(chart.kind === 'bar' || chart.kind === 'area' || chart.kind === 'combo') && <Checkbox label={t('reports.chart.stacked')} checked={!!chart.stacked} onChange={stacked => onChange({ ...chart, stacked })} />}
+        {chart.kind === 'bar' && <Checkbox label={t('reports.chart.horizontal')} checked={!!chart.horizontal} onChange={horizontal => onChange({ ...chart, horizontal })} />}
+        <Checkbox label={t('reports.chart.percent')} checked={!!chart.percent} onChange={percent => onChange({ ...chart, percent })} />
         <Opt<string> label={t('reports.chart.yFormat')} value={chart.yFormat} options={Y_FORMATS.map(f => ({ value: f, label: t(`reports.format.${f}` as MessageKey) }))} onChange={f => onChange({ ...chart, yFormat: f as ReportFormat | undefined })} />
         {combo && <Opt<string> label={t('reports.chart.y2Format')} value={chart.y2Format} options={Y_FORMATS.map(f => ({ value: f, label: t(`reports.format.${f}` as MessageKey) }))} onChange={f => onChange({ ...chart, y2Format: f as ReportFormat | undefined })} />}
       </div>
@@ -141,7 +141,7 @@ export default function BlocksEditor({ draft, blocks, onChange, knownColumns, pr
                   <input id={`sx-${i}`} value={b.label ?? ''} onChange={e => set(i, { ...b, label: e.target.value || undefined })} className={INPUT} />
                 </Field>
                 <Opt<string> label={t('reports.stat.format')} value={b.format} options={STAT_FORMATS.map(f => ({ value: f, label: t(`reports.format.${f}` as MessageKey) }))} onChange={f => set(i, { ...b, format: f as ReportFormat | undefined })} />
-                <Check label={t('reports.stat.compare')} checked={b.compare === 'previous-period'} onChange={on => set(i, { ...b, compare: on ? 'previous-period' : undefined })} />
+                <Checkbox label={t('reports.stat.compare')} checked={b.compare === 'previous-period'} onChange={on => set(i, { ...b, compare: on ? 'previous-period' : undefined })} />
                 <ColumnInput label={t('reports.stat.sparklineX')} value={b.sparkline?.x ?? ''} columns={columns} onChange={x => set(i, { ...b, sparkline: x ? { ...b.sparkline, x } : undefined })} className="w-40" />
               </div>
             )}
@@ -161,7 +161,7 @@ export default function BlocksEditor({ draft, blocks, onChange, knownColumns, pr
                   )}
                 </div>
                 <ColumnInput label={t('reports.table.sort')} value={b.sort?.column ?? ''} columns={columns} onChange={c => set(i, { ...b, sort: c ? { column: c, desc: b.sort?.desc } : undefined })} className="w-40" />
-                {b.sort && <Check label={t('reports.table.desc')} checked={!!b.sort.desc} onChange={desc => set(i, { ...b, sort: { ...b.sort!, desc } })} />}
+                {b.sort && <Checkbox label={t('reports.table.desc')} checked={!!b.sort.desc} onChange={desc => set(i, { ...b, sort: { ...b.sort!, desc } })} />}
                 <div className="text-xs space-y-1 min-w-[12rem]">
                   <span className="block text-muted">{t('reports.table.totals')}</span>
                   <MultiSelect label={t('reports.table.totals')} size="md" width="full" options={columns.map(c => ({ value: c, label: c }))} value={b.totals ?? []} onChange={totals => set(i, { ...b, totals: totals.length ? totals : undefined })} clearable placeholder="—" />

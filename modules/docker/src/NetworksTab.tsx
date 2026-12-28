@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { Badge, SearchBox, DataTable, EmptyState, ErrorState, FormField, Modal, Pagination, SkeletonTable, SubmitButton, required, useAsync, useClampPage, useConfirm, useConsole, useForm, useQueryPaging } from '@qodalis/console-kit';
+import { Badge, SearchBox, DataTable, EmptyState, ErrorState, FormField, Modal, Pagination, SkeletonTable, SubmitButton, required, useAsync, useClampPage, useConfirm, useConsole, useForm, useQueryPaging, Switch } from '@qodalis/console-kit';
 import { createNetwork, getNetworks, pruneNetworks, removeNetwork, type Network } from './api';
 import { useAction, useApi, useDocker, type Go } from './DockerContext';
 import { NONE } from './format';
@@ -134,10 +134,7 @@ export default function NetworksTab({ go }: { go?: Go }) {
           <FormField form={form} name="subnet" label={t('docker.subnet')}>
             {p => <input {...p} placeholder={t('docker.eg', { value: '172.30.0.0/16' })} className={INPUT} autoComplete="off" />}
           </FormField>
-          <label className="inline-flex items-center gap-2 text-xs text-muted">
-            <input type="checkbox" checked={form.values.internal} onChange={e => form.setValue('internal', e.target.checked)} />
-            {t('docker.internalNetwork')}
-          </label>
+          <Switch className="text-xs text-muted" checked={form.values.internal} onChange={on => form.setValue('internal', on)} label={t('docker.internalNetwork')} />
         </form>
       </Modal>
       {dialog}

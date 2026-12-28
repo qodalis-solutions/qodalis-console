@@ -556,6 +556,7 @@ describe('schedules tab', () => {
     expect(selectedText(/^Recipients/)).toEqual(['ana@example.com', 'bo@example.com', 'user:42']);
     fireEvent.keyDown(to, { key: 'Escape' });
     expect(save().disabled).toBe(false);
+    expect(within(dialog).getByRole('switch', { name: /Attach the files/ }).getAttribute('aria-checked')).toBe('false');
     fireEvent.click(within(dialog).getByLabelText(/Attach the files/));
     fireEvent.click(save());
     await waitFor(() => expect(calls(r, 'POST', '/sales/schedules')).toHaveLength(1));

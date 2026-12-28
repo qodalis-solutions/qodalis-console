@@ -268,6 +268,19 @@ describe('layout hints', () => {
     expect((screen.getByLabelText('Directory') as HTMLInputElement).placeholder).toBe('/var/data/reports');
   });
 
+  it('a boolean setting is a switch that saves true and false', async () => {
+    entries = [entry({ key: 'verbose', label: 'Verbose logging', type: 'boolean', value: false, default: false })];
+    await mount();
+    expect(screen.queryByRole('checkbox')).toBeNull();
+    const sw = screen.getByRole('switch', { name: 'Verbose logging' });
+    expect(sw.getAttribute('aria-checked')).toBe('false');
+    fireEvent.click(sw);
+    expect(sw.getAttribute('aria-checked')).toBe('true');
+    expect(save().disabled).toBe(false);
+    await saveAndConfirm();
+    expect(patches[0].changes).toEqual({ verbose: true });
+  });
+
   it('shows the raw key only behind "Show keys"', async () => {
     entries = [entry({ key: 'db.host', label: 'Database host', value: 'h' })];
     await mount();
@@ -351,7 +364,10 @@ describe('items entries', () => {
     // A new row starts with the fields' defaults: the empty required name blocks Save (once the cell was touched or typed in)
     fireEvent.change(within(rowEls()[1]).getByLabelText(/^Name/), { target: { value: 'beta' } });
     fireEvent.change(within(rowEls()[1]).getByLabelText(/^Port/), { target: { value: '8080' } });
-    fireEvent.click(within(rowEls()[1]).getByLabelText(/^TLS/));
+    // A boolean cell of a row is a checkbox (a dense grid), not a switch
+    expect(within(rowEls()[1]).queryByRole('switch')).toBeNull();
+    expect((within(rowEls()[1]).getByRole('checkbox', { name: /^TLS/ }) as HTMLInputElement).checked).toBe(false);
+    fireEvent.click(within(rowEls()[1]).getByRole('checkbox', { name: /^TLS/ }));
     fireEvent.click(screen.getByRole('button', { name: 'Move row 2 up' }));
     expect((within(rowEls()[0]).getByLabelText(/^Name/) as HTMLInputElement).value).toBe('beta');
     expect(save().disabled).toBe(false);

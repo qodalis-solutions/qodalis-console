@@ -164,7 +164,7 @@ describe('Folders: the access rules editor', () => {
     expect(save.disabled).toBe(true);
     fireEvent.click(within(row).getByRole('checkbox', { name: 'Write' }));
     expect(save.disabled).toBe(false);
-    fireEvent.click(within(dialog).getByRole('checkbox', { name: 'Inherit rules from the folders above' }));
+    fireEvent.click(within(dialog).getByRole('switch', { name: 'Inherit rules from the folders above' }));
     fireEvent.click(save);
     await waitFor(() => expect(callsTo('PUT', FOLDER)).toHaveLength(1));
     expect(callsTo('PUT', FOLDER)[0].body).toEqual({

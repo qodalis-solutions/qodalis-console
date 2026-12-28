@@ -1,6 +1,6 @@
 import { useRef } from 'react';
 import { Link, useSearchParams } from 'react-router';
-import { EmptyState, ErrorState, SkeletonTable } from '@qodalis/console-kit';
+import { EmptyState, ErrorState, SkeletonTable, Checkbox } from '@qodalis/console-kit';
 import Badge from '../../../components/Badge';
 import Select from '../../../components/Select';
 import { getCopiesQuietly } from '../../../api/copies';
@@ -161,10 +161,7 @@ export default function OverviewTab({ transport }: { transport: EventTransportIn
           </div>
           <div className="grid gap-3 grid-cols-1 xl:grid-cols-2">
             <Panel title={t('eventsStats.busiestTypes')} actions={<div className="flex items-center gap-3">
-              <label className="inline-flex items-center gap-1.5 text-xs text-text">
-                <input type="checkbox" checked={showSystem} onChange={e => setSystem(e.target.checked)} className="accent-primary" />
-                {t('eventsStats.showSystemTypes')}
-              </label>
+              <Checkbox className="text-xs items-center" checked={showSystem} onChange={setSystem} label={t('eventsStats.showSystemTypes')} />
               <Link to="/events?tab=catalog" className="text-xs text-accent hover:underline">{t('eventsStats.openCatalog')}</Link>
             </div>}>
               <DataTable<TypeStatsRow>

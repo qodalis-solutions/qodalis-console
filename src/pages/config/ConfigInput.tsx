@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { ChoiceSelect, ConnectionSelect, SecretInput, type SecretEdit } from '@qodalis/console-kit';
+import { ChoiceSelect, ConnectionSelect, SecretInput, type SecretEdit, Switch, Checkbox } from '@qodalis/console-kit';
 import { consoleKitApi } from '../../api/kitApi';
 import { useExtensions } from '../../context/ExtensionsContext';
 import Select from '../../components/Select';
@@ -105,12 +105,14 @@ export interface ConfigInputProps {
   disabled: boolean;
   /** The message shown under the input (validation or the server's), if any. */
   error?: string;
+  /** A cell in a dense grid of rows (an `items` row): a boolean is a checkbox there, a switch otherwise. */
+  dense?: boolean;
   /** Custom editors by `editor` hint. */
   editors?: ReadonlyMap<string, ConfigEditor>;
 }
 
 /** The input for an entry: a custom editor for its `editor` hint, else the one of its type. */
-export default function ConfigInput({ id, entry, edit, onEdit, disabled, error, editors }: ConfigInputProps) {
+export default function ConfigInput({ id, entry, edit, onEdit, disabled, error, editors, dense }: ConfigInputProps) {
   const { t } = useI18n();
   const { hasPermission } = useExtensions();
   const label = entry.label || entry.key;
@@ -184,18 +186,18 @@ export default function ConfigInput({ id, entry, edit, onEdit, disabled, error, 
   switch (entry.type) {
     case 'boolean': {
       const checked = draft === true;
+      // A boolean cell of an `items` row (dense) is a checkbox; a setting of its own row is a switch
+      const Control = dense ? Checkbox : Switch;
       return (
-        <button
-          {...common}
-          type="button"
-          role="switch"
-          aria-checked={checked}
-          onClick={() => setDraft(!checked)}
+        <Control
+          id={id}
+          disabled={disabled}
+          aria-label={label}
+          aria-invalid={invalid || undefined}
+          checked={checked}
+          onChange={setDraft}
           title={checked ? t('common.enabled') : t('common.disabled')}
-          className={`relative inline-flex h-5 w-9 items-center rounded-full transition-colors focus:outline-none focus-visible:ring-2 focus-visible:ring-primary disabled:opacity-50 disabled:cursor-not-allowed ${checked ? 'bg-primary' : 'bg-subtle'}`}
-        >
-          <span className={`inline-block h-3.5 w-3.5 transform rounded-full bg-on-primary transition-transform ${checked ? 'translate-x-4' : 'translate-x-0.5'}`} />
-        </button>
+        />
       );
     }
     case 'string[]':

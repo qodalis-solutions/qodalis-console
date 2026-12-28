@@ -1,7 +1,5 @@
 import { useEffect, useMemo, useState } from 'react';
-import {
-  EmptyState, ErrorState, FormDialog, FormField, Pagination, SkeletonTable, maxLength, pattern, required, useApi, useAsync, useClampPage, useConsole, useForm, useLiveReload, useQueryPaging, Badge,
-} from '@qodalis/console-kit';
+import { EmptyState, ErrorState, FormDialog, FormField, Pagination, SkeletonTable, maxLength, pattern, required, useApi, useAsync, useClampPage, useConsole, useForm, useLiveReload, useQueryPaging, Badge, Switch, Checkbox } from '@qodalis/console-kit';
 import { createProject, listProjects } from './api';
 import { useTasks } from './context';
 import { KEY_PATTERN, suggestKey } from './taskView';
@@ -27,10 +25,7 @@ export default function ProjectsTab() {
     <div className="space-y-3">
       <Toolbar>
         {can.use && <button type="button" className={PRIMARY_BUTTON} onClick={() => setCreating(true)}>{t('tasks.project.new')}</button>}
-        <label className="flex items-center gap-2 text-xs text-muted">
-          <input type="checkbox" checked={archived} onChange={e => setQuery({ archived: e.target.checked ? '1' : undefined, page: undefined })} className="h-4 w-4 accent-[var(--qcli-primary)]" />
-          {t('tasks.project.showArchived')}
-        </label>
+        <Checkbox className="text-xs text-muted" checked={archived} onChange={on => setQuery({ archived: on ? '1' : undefined, page: undefined })} label={t('tasks.project.showArchived')} />
       </Toolbar>
       {list.loading && !list.data ? (
         <SkeletonTable rows={4} columns={5} label={t('tasks.loading')} />
@@ -107,10 +102,7 @@ function NewProject({ onClose, onCreated }: { onClose: () => void; onCreated: (k
         {p => <input {...p} onChange={e => { setKeyEdited(true); p.onChange((e.target as HTMLInputElement).value.toUpperCase()); }} className={`${INPUT} font-mono`} maxLength={10} />}
       </FormField>
       <FormField form={form} name="description" label={t('tasks.project.description')}>{p => <textarea {...p} rows={3} className={INPUT} />}</FormField>
-      <label className="flex items-start gap-2 text-xs text-muted">
-        <input type="checkbox" checked={form.values.private} onChange={e => form.setValue('private', e.target.checked)} className="mt-0.5 h-4 w-4 accent-[var(--qcli-primary)]" />
-        <span><span className="text-text">{t('tasks.project.private')}</span><br />{t('tasks.project.privateHint')}</span>
-      </label>
+      <Switch className="text-xs" checked={form.values.private} onChange={on => form.setValue('private', on)} label={t('tasks.project.private')} description={<span className="text-muted">{t('tasks.project.privateHint')}</span>} />
     </FormDialog>
   );
 }

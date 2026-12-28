@@ -1,8 +1,6 @@
 import { useMemo, useState } from 'react';
-import {
-  ErrorState, FormDialog, FormField, Modal, SchemaForm, SkeletonText, applyParameterDefaults, custom, json, parametersToSchema, useApi, useAsync, useConsole, useForm, validateAgainstSchema, validateParameterValues,
-  type FormError, type JsonSchemaSubset, type ParameterDef,
-} from '@qodalis/console-kit';
+import { ErrorState, FormDialog, FormField, Modal, SchemaForm, SkeletonText, applyParameterDefaults, custom, json, parametersToSchema, useApi, useAsync, useConsole, useForm, validateAgainstSchema, validateParameterValues,
+  type FormError, type JsonSchemaSubset, type ParameterDef, Checkbox } from '@qodalis/console-kit';
 import { errorCode, errorMessage, getFlow, getVersion, listRuns, runFlow } from './api';
 import { useI18n } from './i18n';
 import type { FlowDefinition, FlowListItem } from './types';
@@ -156,10 +154,7 @@ function RunForm({ flow, defs, canEdit, draftOnly, debug, onClose, onStarted }: 
       )}
       {debug && (
         <div className="space-y-2">
-          <label className="flex items-center gap-2 text-xs text-text">
-            <input type="checkbox" checked={form.values.pause} onChange={e => form.setValue('pause', e.target.checked)} />
-            {t('flows.debug.pauseFirst')}
-          </label>
+          <Checkbox className="text-xs" checked={form.values.pause} onChange={on => form.setValue('pause', on)} label={t('flows.debug.pauseFirst')} />
           {recent.length > 0 && (
             <div className="text-xs space-y-1">
               <label htmlFor="debug-from-run" className="block text-muted">{t('flows.debug.fromRun')}</label>
@@ -172,10 +167,7 @@ function RunForm({ flow, defs, canEdit, draftOnly, debug, onClose, onStarted }: 
         </div>
       )}
       {(choice || (forced && !draftOnly)) && (
-        <label className="flex items-center gap-2 text-xs text-text">
-          <input type="checkbox" checked={draft} disabled={forced} onChange={e => form.setValue('draft', e.target.checked)} />
-          {t('flows.run.dialog.draft')}
-        </label>
+        <Checkbox className="text-xs" checked={draft} disabled={forced} onChange={on => form.setValue('draft', on)} label={t('flows.run.dialog.draft')} />
       )}
     </FormDialog>
   );

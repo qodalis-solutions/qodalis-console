@@ -1,6 +1,10 @@
 export { useForm } from './useForm';
 export type { FieldProps, FormConfig, FormRules, FormState } from './useForm';
 export { FormField, useFormErrorText } from './FormField';
+export { Switch } from './Switch';
+export type { SwitchProps } from './Switch';
+export { Checkbox } from './Checkbox';
+export type { CheckboxProps } from './Checkbox';
 export { SubmitButton, useInvalidReason } from './SubmitButton';
 export { SelectField, MultiSelectField } from './SelectField';
 export { PermissionSelectField, PermissionMultiSelectField } from './PermissionField';

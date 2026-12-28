@@ -1,8 +1,6 @@
 import { useCallback, useMemo } from 'react';
-import {
-  ACCESS_ACTIONS, ACCESS_SUBJECT_KINDS, Badge, ChoiceSelect, ErrorState, FormDialog, FormField, INPUT_CLASS, Modal, Select, Spinner, createSecretFolder, getSecretFolder,
-  renameSecretFolder, required, saveSecretFolder, useAsync, useForm,
-} from '@qodalis/console-kit';
+import { ACCESS_ACTIONS, ACCESS_SUBJECT_KINDS, Badge, ChoiceSelect, ErrorState, FormDialog, FormField, INPUT_CLASS, Modal, Select, Spinner, createSecretFolder, getSecretFolder,
+  renameSecretFolder, required, saveSecretFolder, useAsync, useForm, Switch, Checkbox } from '@qodalis/console-kit';
 import type { AccessAction, AccessRule, AccessSubjectKind, EffectiveRule, FormRules, Rule } from '@qodalis/console-kit';
 import { consoleKitApi } from '../../../api/kitApi';
 import { useI18n } from '../../../i18n';
@@ -152,10 +150,7 @@ function RulesForm({ path, record, onSaved, onClose }: { path: string; record: {
             </div>
             <div className="flex flex-wrap gap-x-4 gap-y-1">
               {ACCESS_ACTIONS.map(action => (
-                <label key={action} className="inline-flex items-center gap-1.5 text-xs text-text">
-                  <input type="checkbox" className="accent-primary" checked={row.actions.includes(action)} onChange={() => toggle(index, action)} />
-                  {t(`vaultAdmin.action_${action}`)}
-                </label>
+                <Checkbox key={action} className="text-xs items-center" checked={row.actions.includes(action)} onChange={() => toggle(index, action)} label={t(`vaultAdmin.action_${action}`)} />
               ))}
             </div>
           </div>
@@ -163,10 +158,7 @@ function RulesForm({ path, record, onSaved, onClose }: { path: string; record: {
         <button type="button" className={BUTTON} onClick={() => form.setValue('rules', [...rows, { kind: 'user', id: '', actions: [] }])}>{t('vaultAdmin.addRule')}</button>
         {form.visibleError('rules') !== undefined && <p role="alert" className="text-xs text-error">{String(form.visibleError('rules'))}</p>}
       </div>
-      <label className="flex items-start gap-2 text-xs text-text">
-        <input type="checkbox" className="mt-0.5 accent-primary" checked={form.values.inherit} onChange={e => form.setValue('inherit', e.target.checked)} />
-        <span>{t('vaultAdmin.inherit')}</span>
-      </label>
+      <Switch className="text-xs" checked={form.values.inherit} onChange={on => form.setValue('inherit', on)} label={t('vaultAdmin.inherit')} />
     </FormDialog>
   );
 }

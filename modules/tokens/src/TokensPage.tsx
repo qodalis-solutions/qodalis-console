@@ -1,8 +1,6 @@
 import { useCallback, useMemo, useState } from 'react';
-import {
-  SearchBox,
-  Badge, ButtonGroup, ChipList, ConfirmDialog, DataTable, EmptyState, ErrorState, PageHeader, Pagination, RevokeIcon, SkeletonTable, Tooltip, useApi, useAsync, useClampPage, useConsole, usePermissionCatalog, useQueryPaging, useQueryParams,
-} from '@qodalis/console-kit';
+import { SearchBox,
+  Badge, ButtonGroup, ChipList, ConfirmDialog, DataTable, EmptyState, ErrorState, PageHeader, Pagination, RevokeIcon, SkeletonTable, Tooltip, useApi, useAsync, useClampPage, useConsole, usePermissionCatalog, useQueryPaging, useQueryParams, Checkbox } from '@qodalis/console-kit';
 import NewTokenModal from './NewTokenModal';
 import { getApiTokens, revokeApiToken, type ApiTokenView } from './api';
 import { useI18n } from './i18n';
@@ -192,10 +190,7 @@ export default function TokensPage() {
           <>
             <SearchBox value={query} onApply={v => setQuery(v.trim())} label={t('tokens.search')} className="sm:!w-auto max-w-xs" />
             {canReadAll && (
-              <label className="inline-flex items-center gap-2 text-xs text-muted">
-                <input type="checkbox" checked={all} onChange={e => setAll(e.target.checked)} className="accent-primary" />
-                {t('tokens.allUsers')}
-              </label>
+              <Checkbox className="text-xs text-muted" checked={all} onChange={setAll} label={t('tokens.allUsers')} />
             )}
             <button onClick={refetch} className={BUTTON}>{t('tokens.refresh')}</button>
             <button onClick={() => setCreating(true)} className={PRIMARY_BUTTON}>{t('tokens.newToken')}</button>

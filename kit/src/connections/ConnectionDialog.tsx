@@ -3,6 +3,8 @@ import Modal from '../components/Modal';
 import { FormDialog } from '../form/FormDialog';
 import { FormField } from '../form/FormField';
 import { SelectField } from '../form/SelectField';
+import { Switch } from '../form/Switch';
+import { Checkbox } from '../form/Checkbox';
 import { INPUT_CLASS, BUTTON_CLASS } from '../form/styles';
 import { useForm, type FormRules, type FormState } from '../form/useForm';
 import type { FormError, Rule } from '../form/rules';
@@ -737,16 +739,12 @@ function ConnectionForm({ open, title, type, connection, carry, carryTyped, canC
       )}
 
       <div className="text-xs space-y-1">
-        <label className="flex items-center gap-2 text-text">
-          <input
-            type="checkbox"
-            className="h-4 w-4 accent-primary"
-            checked={isFirst || isCurrentDefault || form.values.makeDefault === true}
-            disabled={isFirst || isCurrentDefault || (!editing && defaults === 'loading')}
-            onChange={e => form.setValue('makeDefault', e.target.checked)}
-          />
-          {t('connections.defaultFor', { kind: kindName(type.kind) })}
-        </label>
+        <Checkbox
+          checked={isFirst || isCurrentDefault || form.values.makeDefault === true}
+          disabled={isFirst || isCurrentDefault || (!editing && defaults === 'loading')}
+          onChange={on => form.setValue('makeDefault', on)}
+          label={t('connections.defaultFor', { kind: kindName(type.kind) })}
+        />
         {(isFirst || isCurrentDefault) && <p className="text-subtle">{isFirst ? t('connections.defaultFirst') : t('connections.defaultCurrent')}</p>}
       </div>
 
@@ -776,10 +774,7 @@ function ConnectionFieldInput({ form, field, connection, api, hint }: {
   if (field.type === 'boolean') {
     return (
       <div className="text-xs space-y-1">
-        <label className="flex items-center gap-2 text-text">
-          <input type="checkbox" className="h-4 w-4 accent-primary" checked={form.values[name] === true} onChange={e => form.setValue(name, e.target.checked)} />
-          {field.label}
-        </label>
+        <Switch checked={form.values[name] === true} onChange={on => form.setValue(name, on)} label={field.label} />
         {description && <p className="text-subtle">{description}</p>}
       </div>
     );

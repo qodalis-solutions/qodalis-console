@@ -168,7 +168,7 @@ describe('ConnectionDialog step 2: details', () => {
     fireEvent.change(field(/^Paste a connection string/), { target: { value: 'Server=h;Encrypt=false;TrustServerCertificate=true' } });
     fireEvent.click(screen.getByRole('button', { name: 'Fill the fields' }));
     expect(screen.getByRole('button', { name: 'Advanced' }).getAttribute('aria-expanded')).toBe('true');
-    expect((screen.getByRole('checkbox', { name: 'Trust server certificate' }) as HTMLInputElement).checked).toBe(true);
+    expect(screen.getByRole('switch', { name: 'Trust server certificate' }).getAttribute('aria-checked')).toBe('true');
   });
 
   it('moves focus to the first field of the step', async () => {

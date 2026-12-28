@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react';
-import { FormField, Modal, Select, SubmitButton, useApi, useForm } from '@qodalis/console-kit';
+import { FormField, Modal, Select, SubmitButton, useApi, useForm, Checkbox } from '@qodalis/console-kit';
 import { bulkTasks, errorMessage, getProject } from './api';
 import { useI18n } from './i18n';
 import { LabelSelect, PeopleSelect } from './pickers';
@@ -102,10 +102,7 @@ export default function BulkDialog({ tasks, onClose, onDone }: { tasks: Task[]; 
             <FormField form={form} name="dueAt" label={t('tasks.field.due')}>
               {p => <input id={p.id} type="date" value={String(p.value)} disabled={form.values.clearDue} onChange={e => form.setValue('dueAt', e.target.value)} className={INPUT} />}
             </FormField>
-            <label className="flex items-center gap-2 self-end pb-2 text-xs text-muted">
-              <input type="checkbox" checked={form.values.clearDue} onChange={e => form.setValue('clearDue', e.target.checked)} className="h-4 w-4 accent-[var(--qcli-primary)]" />
-              {t('tasks.bulk.clearDue')}
-            </label>
+            <Checkbox className="self-end pb-2 text-xs text-muted" checked={form.values.clearDue} onChange={on => form.setValue('clearDue', on)} label={t('tasks.bulk.clearDue')} />
           </div>
         </form>
       )}

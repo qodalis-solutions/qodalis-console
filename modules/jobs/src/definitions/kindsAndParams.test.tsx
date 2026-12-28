@@ -153,6 +153,9 @@ describe('parameters', () => {
   it('a required parameter needs a default when the job starts by itself', async () => {
     await open('/new', { [`POST ${D}`]: (c: HarnessCall) => stored(c.body.definition), ...afterCreate('nightly') });
     fireEvent.change(await screen.findByLabelText('Name'), { target: { value: 'nightly' } });
+    // The editor's own on/off values are switches
+    expect(screen.getByRole('switch', { name: 'Enabled' }).getAttribute('aria-checked')).toBe('true');
+    expect(screen.getByRole('switch', { name: 'Notify when a run fails' })).toBeTruthy();
     fireEvent.click(screen.getByRole('button', { name: 'Add commands' }));
     fireEvent.change(screen.getByLabelText('commands 1'), { target: { value: 'echo {{ params.who }}' } });
     fireEvent.click(screen.getByRole('button', { name: 'Add a parameter' }));

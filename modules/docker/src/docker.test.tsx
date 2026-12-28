@@ -539,7 +539,7 @@ describe('Stacks: compose', () => {
     await rowAction('shop', 'Deploy');
     const dialog = await screen.findByRole('dialog', { name: 'Deploy shop?' });
     expect(docker.calls.to('POST', '/admin/stacks/shop/up')).toHaveLength(0);
-    fireEvent.click(within(dialog).getByRole('switch', { name: 'Pull images first' }));
+    fireEvent.click(within(dialog).getByRole('checkbox', { name: 'Pull images first' }));
     fireEvent.click(within(dialog).getByRole('button', { name: 'Deploy' }));
     await waitFor(() => expect(docker.calls.to('POST', '/admin/stacks/shop/up')).toHaveLength(1));
     expect(docker.calls.to('POST', '/admin/stacks/shop/up')[0].body).toEqual({ pull: true });
@@ -550,7 +550,7 @@ describe('Stacks: compose', () => {
     const docker = await renderPage({ stacks: [...STACKS, { ...DOWN_STACK, name: 'legacy', state: 'running', containers: 1, running: 1, composeFile: null }] }, stacksTab);
     await rowAction('shop', 'Down');
     let dialog = await screen.findByRole('dialog', { name: 'Bring shop down?' });
-    fireEvent.click(within(dialog).getByRole('switch', { name: "Also remove the stack's volumes" }));
+    fireEvent.click(within(dialog).getByRole('checkbox', { name: "Also remove the stack's volumes" }));
     fireEvent.click(within(dialog).getByRole('button', { name: 'Down' }));
     await waitFor(() => expect(docker.calls.to('POST', '/admin/stacks/shop/down')).toHaveLength(1));
     expect(docker.calls.to('POST', '/admin/stacks/shop/down')[0].body).toEqual({ volumes: true });
@@ -748,6 +748,7 @@ describe('Volumes, Networks and System', () => {
     const dialog = await screen.findByRole('dialog', { name: 'Create network' });
     fireEvent.change(within(dialog).getByLabelText('Name'), { target: { value: 'edge-net' } });
     fireEvent.change(within(dialog).getByLabelText('Subnet'), { target: { value: '172.30.0.0/16' } });
+    expect(within(dialog).getByRole('switch', { name: /Internal network/ }).getAttribute('aria-checked')).toBe('false');
     fireEvent.click(within(dialog).getByLabelText(/Internal network/));
     fireEvent.click(within(dialog).getByRole('button', { name: 'Create' }));
     await waitFor(() => expect(docker.calls.to('POST', '/admin/networks')).toHaveLength(1));

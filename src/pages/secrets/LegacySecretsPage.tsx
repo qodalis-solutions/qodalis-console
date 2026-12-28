@@ -1,9 +1,7 @@
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import { useSearchParams } from 'react-router';
-import {
-  EmptyState, ErrorState, FormDialog, FormField, INPUT_CLASS, Modal, Pagination, SearchBox, SkeletonTable, copyText, deleteSecret, getSecret,
-  getSecretsStatus, listSecrets, maxLength, minLength, pattern, putSecret, required, revealSecret, useForm,
-} from '@qodalis/console-kit';
+import { EmptyState, ErrorState, FormDialog, FormField, INPUT_CLASS, Modal, Pagination, SearchBox, SkeletonTable, copyText, deleteSecret, getSecret,
+  getSecretsStatus, listSecrets, maxLength, minLength, pattern, putSecret, required, revealSecret, useForm, Checkbox } from '@qodalis/console-kit';
 import type { FormRules, Rule, SecretSummary, SecretUsage } from '@qodalis/console-kit';
 import { consoleKitApi } from '../../api/kitApi';
 import Badge from '../../components/Badge';
@@ -228,10 +226,7 @@ export default function LegacySecretsPage({ embedded = false }: { embedded?: boo
         {status.data && <StatusBand status={status.data} unreadableKids={unreadableKids} canAdmin={canAdmin} onChanged={changed} />}
         <div className="flex flex-wrap items-center gap-3">
           <SearchBox value={q} onApply={v => setParam('q', v)} label={t('secrets.search')} />
-          <label className="inline-flex items-center gap-2 text-xs text-text">
-            <input type="checkbox" checked={managed} onChange={e => setParam('managed', e.target.checked ? '1' : null)} className="accent-primary" />
-            {t('secrets.showManaged')}
-          </label>
+          <Checkbox className="text-xs items-center" checked={managed} onChange={on => setParam('managed', on ? '1' : null)} label={t('secrets.showManaged')} />
         </div>
         {list.loading && !list.data ? (
           <SkeletonTable rows={5} columns={5} />

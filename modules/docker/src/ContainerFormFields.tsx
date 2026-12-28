@@ -1,4 +1,5 @@
 import { Select } from '@qodalis/console-kit';
+import { Switch as KitSwitch } from '@qodalis/console-kit';
 import { useId, type ReactNode } from 'react';
 import type { ContainerForm, SpecIssue } from './containerSpec';
 import { useI18n } from './i18n';
@@ -118,12 +119,7 @@ export function SelectField<V extends string>({ label, value, onChange, options,
 }
 
 export function Switch({ label, checked, onChange, hint }: { label: string; checked: boolean; onChange: (value: boolean) => void; hint?: string }) {
-  return (
-    <label className="flex items-start gap-2 text-sm text-text min-h-8">
-      <input type="checkbox" role="switch" checked={checked} onChange={e => onChange(e.target.checked)} className="mt-1" />
-      <span>{label}{hint && <span className="block text-xs text-subtle">{hint}</span>}</span>
-    </label>
-  );
+  return <KitSwitch className="text-sm min-h-8" label={label} description={hint} checked={checked} onChange={onChange} />;
 }
 
 /**

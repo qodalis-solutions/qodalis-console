@@ -1,6 +1,6 @@
 import { useMemo } from 'react';
 import { useSearchParams } from 'react-router';
-import { EmptyState, ErrorState, Select, SearchBox, SkeletonTable } from '@qodalis/console-kit';
+import { EmptyState, ErrorState, Select, SearchBox, SkeletonTable, Checkbox } from '@qodalis/console-kit';
 import { getEventCatalogUpTo, getEventSubscribers, MAP_LIMIT, SUBSCRIBER_KINDS, type SubscriberKind } from '../../../api/events';
 import { useApi } from '../../../hooks/useApi';
 import { useI18n } from '../../../i18n';
@@ -63,14 +63,8 @@ export default function MapTab({ copies = 1 }: { copies?: number }) {
         <SearchBox value={q} onApply={v => set({ mq: v })} label={t('eventsAdmin.mapSearch')} />
         <Select<string> label={t('eventsAdmin.mapSource')} value={source || ALL} onChange={v => set({ msource: v })} options={[{ value: ALL, label: t('eventsAdmin.mapAllSources') }, ...sources.map(s => ({ value: s, label: shortSource(s) || '—' }))]} />
         <Select<string> label={t('eventsAdmin.mapKind')} value={kind || ALL} onChange={v => set({ mkind: v })} options={[{ value: ALL, label: t('eventsAdmin.mapAllKinds') }, ...SUBSCRIBER_KINDS.map(k => ({ value: k, label: kindLabel(k, t) }))]} />
-        <label className="inline-flex items-center gap-2 text-xs text-text">
-          <input type="checkbox" checked={live} onChange={e => set({ mlive: e.target.checked ? '1' : '0' })} className="accent-primary" />
-          {t('eventsAdmin.mapLive')}
-        </label>
-        <label className="inline-flex items-center gap-2 text-xs text-text">
-          <input type="checkbox" checked={system} onChange={e => set({ msystem: e.target.checked ? '' : '0' })} className="accent-primary" />
-          {t('eventsAdmin.mapShowSystem')}
-        </label>
+        <Checkbox className="text-xs items-center" checked={live} onChange={on => set({ mlive: on ? '1' : '0' })} label={t('eventsAdmin.mapLive')} />
+        <Checkbox className="text-xs items-center" checked={system} onChange={on => set({ msystem: on ? '' : '0' })} label={t('eventsAdmin.mapShowSystem')} />
         {!narrow && <button type="button" className={`${BUTTON} ml-auto`} aria-pressed={view === 'list'} onClick={() => set({ mview: view === 'list' ? '' : 'list' })}>{view === 'list' ? t('eventsAdmin.mapShowDiagram') : t('eventsAdmin.mapShowList')}</button>}
       </div>
       {limited && <div role="status" className="rounded-lg border border-warning/30 bg-warning/[0.06] px-3 py-2 text-xs text-warning">{t('eventsAdmin.mapLimit', { types: data.data!.catalog.total, subscribers: data.data!.subscribers.total })}</div>}

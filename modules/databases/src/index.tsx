@@ -1,7 +1,6 @@
 import './styles.css';
 import { useCallback, useEffect, useRef, useState, type ReactNode } from 'react';
-import {
-  SearchBox,
+import { SearchBox,
   ApiError,
   Badge,
   ChartCard,
@@ -31,8 +30,7 @@ import {
   useServerEvents,
   useTranslations,
   type AttentionItem,
-  type ExtensionApi,
-} from '@qodalis/console-kit';
+  type ExtensionApi, Checkbox } from '@qodalis/console-kit';
 import { messages } from './messages';
 import {
   API,
@@ -306,10 +304,7 @@ function RunDialog({ database, run, problems, onClose, onDone }: {
         <pre className="max-h-[50vh] overflow-auto rounded-lg border border-border bg-surface p-3 text-[11px] leading-relaxed font-mono text-text whitespace-pre-wrap break-words">{run.sql}</pre>
       )}
       {problems && (
-        <label className="flex items-start gap-2 text-xs text-warning">
-          <input type="checkbox" className="mt-0.5" checked={force} onChange={(e) => setForce(e.target.checked)} />
-          <span>{t('databases.force')}</span>
-        </label>
+        <Checkbox className="text-xs text-warning" checked={force} onChange={setForce} label={t('databases.force')} />
       )}
     </div>
   );

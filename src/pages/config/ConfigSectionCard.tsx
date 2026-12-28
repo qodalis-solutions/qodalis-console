@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from 'react';
-import { Pagination, SubmitButton, custom, pageCount, pageSlice, required, useForm, useFormErrorText } from '@qodalis/console-kit';
+import { Pagination, SubmitButton, custom, pageCount, pageSlice, required, useForm, useFormErrorText, Switch } from '@qodalis/console-kit';
 import { useClampSearchPage, useSearchPaging } from '../../hooks/useSearchPaging';
 import Badge from '../../components/Badge';
 import Select from '../../components/Select';
@@ -120,10 +120,7 @@ export default function ConfigSectionCard(props: ConfigSectionCardProps) {
         <h3 id={`cfg-${providerId}-${section.id}`} className="text-sm font-semibold text-heading">{section.title || section.id}</h3>
         {!sectionWritable && <Badge variant="neutral">{t('config.readOnly')}</Badge>}
         {hasKeys && (
-          <label className="ml-auto flex items-center gap-1.5 text-xs text-muted cursor-pointer">
-            <input type="checkbox" role="switch" className="h-3.5 w-3.5 accent-primary" checked={showKeys} onChange={e => setShowKeys(e.target.checked)} />
-            {t('config.showKeys')}
-          </label>
+          <Switch className="ml-auto items-center text-xs text-muted" checked={showKeys} onChange={setShowKeys} label={t('config.showKeys')} />
         )}
         {section.description && <p className="basis-full text-xs text-subtle">{section.description}</p>}
       </div>

@@ -1,5 +1,5 @@
 import { useMemo, useRef, useState, type ReactNode } from 'react';
-import { CodeEditor, FormField, Modal, SubmitButton, integer, putSecret, useForm } from '@qodalis/console-kit';
+import { CodeEditor, FormField, Modal, SubmitButton, integer, putSecret, useForm, Checkbox } from '@qodalis/console-kit';
 import type { FormRules, Rule, SecretFolder, SecretSummary, SecretType, SecretWrite } from '@qodalis/console-kit';
 import { SECRET_TYPES } from '@qodalis/console-kit';
 import { consoleKitApi } from '../../../api/kitApi';
@@ -582,13 +582,14 @@ function DetailsStep({ form, editing, folders, fullPath, environment }: { form: 
         ))}
       </fieldset>
       {environment && (
-        <div className="flex items-start gap-2 text-xs text-text">
-          <input id={`${form.formId}-override`} type="checkbox" className="mt-0.5 accent-primary" aria-describedby={`${form.formId}-override-hint`} checked={form.values.override} onChange={e => form.setValue('override', e.target.checked)} />
-          <div>
-            <label htmlFor={`${form.formId}-override`} className="font-medium">{t('vaultAdmin.overrideFor', { env: environment })}</label>
-            <p id={`${form.formId}-override-hint`} className="text-muted">{t('vaultAdmin.overrideHint')}</p>
-          </div>
-        </div>
+        <Checkbox
+          id={`${form.formId}-override`}
+          className="text-xs"
+          checked={form.values.override}
+          onChange={on => form.setValue('override', on)}
+          label={<span className="font-medium">{t('vaultAdmin.overrideFor', { env: environment })}</span>}
+          description={<span className="text-muted">{t('vaultAdmin.overrideHint')}</span>}
+        />
       )}
       {editing && (
         <FormField form={form} name="comment" label={t('vault.field_comment')} hint={t('vault.commentHint')}>

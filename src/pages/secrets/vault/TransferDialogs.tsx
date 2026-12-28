@@ -1,5 +1,5 @@
 import { useMemo, useState } from 'react';
-import { FormDialog, FormField, INPUT_CLASS, SelectField, downloadBlob, exportSecrets, previewImport, previewRestore, required, runImport, runRestore, useForm } from '@qodalis/console-kit';
+import { FormDialog, FormField, INPUT_CLASS, SelectField, downloadBlob, exportSecrets, previewImport, previewRestore, required, runImport, runRestore, useForm, Checkbox } from '@qodalis/console-kit';
 import type { FormRules, Rule, SecretFolder, TransferResult, TransferRow } from '@qodalis/console-kit';
 import { consoleKitApi } from '../../../api/kitApi';
 import { useI18n } from '../../../i18n';
@@ -154,10 +154,7 @@ export function TransferDialog({ mode, folders, env, onDone, onClose }: { mode: 
         )
       )}
       {restoring && rows !== null && overwrites > 0 && (
-        <label className="flex items-start gap-2 text-xs text-text">
-          <input type="checkbox" className="mt-0.5 accent-primary" checked={v.confirmed} onChange={e => form.setValue('confirmed', e.target.checked)} />
-          <span>{t('vaultAdmin.confirmOverwrite', { count: overwrites })}</span>
-        </label>
+        <Checkbox className="text-xs" checked={v.confirmed} onChange={on => form.setValue('confirmed', on)} label={t('vaultAdmin.confirmOverwrite', { count: overwrites })} />
       )}
     </FormDialog>
   );
@@ -196,10 +193,7 @@ export function ExportDialog({ folders, onDone, onClose }: { folders: readonly S
     <FormDialog title={t('vaultAdmin.exportTitle')} size="md" onClose={onClose} form={form} onSubmit={save} labels={labels} submitLabel={t('vaultAdmin.export')} cancelLabel={t('secrets.cancel')}>
       <p className="text-xs text-muted">{t('vaultAdmin.exportIntro')}</p>
       <SelectField form={form} name="scope" label={t('vaultAdmin.whatToExport')} options={options} />
-      <label className="flex items-start gap-2 text-xs text-text">
-        <input type="checkbox" className="mt-0.5 accent-primary" checked={v.history} onChange={e => form.setValue('history', e.target.checked)} />
-        <span>{t('vaultAdmin.includeHistory')}</span>
-      </label>
+      <Checkbox className="text-xs" checked={v.history} onChange={on => form.setValue('history', on)} label={t('vaultAdmin.includeHistory')} />
       <FormField form={form} name="passphrase" label={labels.passphrase} hint={hint} required>
         {props => <input {...props} type="password" autoComplete="new-password" className={INPUT_CLASS} />}
       </FormField>

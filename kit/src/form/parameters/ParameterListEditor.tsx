@@ -2,6 +2,7 @@ import { useId } from 'react';
 import { Select } from '../../components/Select';
 import { useKitText } from '../../i18n/text';
 import { useFormErrorText } from '../FormField';
+import { Checkbox } from '../Checkbox';
 import type { FormError } from '../rules';
 import { BUTTON_CLASS, INPUT_CLASS } from '../styles';
 import { MAX_PARAMETERS, PARAMETER_TYPES, emptyParameter, validateParameters, type ParameterDef, type ParameterType } from './parameters';
@@ -21,7 +22,7 @@ function Labelled({ id, label, error, children }: { id: string; label: string; e
 function DefaultControl({ id, label, param, disabled, onChange }: { id: string; label: string; param: ParameterDef; disabled: boolean; onChange: (value: unknown) => void }) {
   switch (param.type) {
     case 'boolean':
-      return <input id={id} type="checkbox" className="h-4 w-4 accent-primary" checked={param.default === true} disabled={disabled} onChange={e => onChange(e.target.checked ? true : undefined)} />;
+      return <Checkbox id={id} checked={param.default === true} disabled={disabled} onChange={on => onChange(on ? true : undefined)} />;
     case 'number':
       return <input id={id} type="number" step="any" className={INPUT_CLASS} disabled={disabled} value={typeof param.default === 'number' ? param.default : ''} onChange={e => onChange(e.target.value === '' ? undefined : Number(e.target.value))} />;
     case 'select': {
@@ -104,10 +105,7 @@ export function ParameterListEditor({ value, onChange, disabled = false, issues 
                   onChange={v => patch(i, { type: v as ParameterType, default: undefined })} />
               </Labelled>
               <div className="text-xs flex items-end pb-2">
-                <label className="flex items-center gap-2 text-muted">
-                  <input type="checkbox" className="h-4 w-4 accent-primary" disabled={disabled} checked={row.required === true} onChange={e => patch(i, { required: e.target.checked })} />
-                  {t('paramRequired')}
-                </label>
+                <Checkbox className="text-muted" disabled={disabled} checked={row.required === true} onChange={required => patch(i, { required })} label={t('paramRequired')} />
               </div>
             </div>
             {row.type === 'select' && (

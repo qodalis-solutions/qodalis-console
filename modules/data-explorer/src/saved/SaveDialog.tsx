@@ -1,4 +1,4 @@
-import { FormDialog, FormField, SelectField, maxLength, required, useForm } from '@qodalis/console-kit';
+import { FormDialog, FormField, SelectField, maxLength, required, useForm, Checkbox } from '@qodalis/console-kit';
 import type { DataExplorerSource } from '../api';
 import { useI18n } from '../i18n';
 
@@ -78,17 +78,7 @@ export default function SaveDialog({ mode, title, source, initial, canShare, loc
             ]}
           />
           {canShare && (
-            <label htmlFor={sharedField.id} className="flex items-start gap-2 text-xs text-text">
-              <input
-                type="checkbox"
-                id={sharedField.id}
-                name={sharedField.name}
-                checked={form.values.shared}
-                onChange={sharedField.onChange}
-                className="mt-0.5 h-4 w-4 accent-primary"
-              />
-              <span>{t('saved.fieldShared')}</span>
-            </label>
+            <Checkbox id={sharedField.id} name={sharedField.name} className="text-xs" checked={form.values.shared} onChange={on => form.setValue('shared', on)} label={t('saved.fieldShared')} />
           )}
         </>
       )}

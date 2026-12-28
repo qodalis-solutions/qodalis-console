@@ -1,9 +1,7 @@
 import { useCallback, useEffect, useMemo, useState, type ReactNode } from 'react';
 import { useSearchParams } from 'react-router';
-import {
-  API_PAGE_SIZES, EmptyState, ErrorState, Pagination, SearchBox, Select, SkeletonTable, Tree, deleteSecretFolder, getSecretsOverview, getSecretsStatus, listSecretFolders, listSecrets,
-  migrateSecrets, SECRET_TYPES, useAsync, useConfirm,
-} from '@qodalis/console-kit';
+import { API_PAGE_SIZES, EmptyState, ErrorState, Pagination, SearchBox, Select, SkeletonTable, Tree, deleteSecretFolder, getSecretsOverview, getSecretsStatus, listSecretFolders, listSecrets,
+  migrateSecrets, SECRET_TYPES, useAsync, useConfirm, Checkbox } from '@qodalis/console-kit';
 import type { ListSecretsParams, SecretFolder, SecretType, SecretsOverview, TreeNode } from '@qodalis/console-kit';
 import { consoleKitApi } from '../../../api/kitApi';
 import { serverMessage } from '../../../api/auth';
@@ -303,10 +301,7 @@ export default function VaultPage({ embedded = false, initialOverview }: { embed
                   {SECRET_TYPES.map(type => <option key={type} value={type}>{t(TYPE_KEYS[type].title)}</option>)}
                 </select>
               </label>
-              <label className="inline-flex items-center gap-2 text-xs text-text">
-                <input type="checkbox" checked={showManaged} onChange={e => setParam({ managed: e.target.checked ? '1' : null })} className="accent-primary" />
-                {t('secrets.showManaged')}
-              </label>
+              <Checkbox className="text-xs items-center" checked={showManaged} onChange={on => setParam({ managed: on ? '1' : null })} label={t('secrets.showManaged')} />
             </div>
 
             {list.loading && !list.data ? (

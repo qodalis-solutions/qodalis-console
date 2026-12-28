@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
-import { ErrorState, Select, Spinner, errorText } from '@qodalis/console-kit';
+import { ErrorState, Select, Spinner, errorText, Switch } from '@qodalis/console-kit';
 import { getStackLogs, type StackLogLine } from './api';
 import { useApi, useDocker, usePolling } from './DockerContext';
 import { containerColor } from './containerColor';
@@ -100,14 +100,8 @@ export default function StackLogs({ name }: { name: string }) {
           onChange={v => setTail(Number(v))}
           options={TAILS.map(n => ({ value: String(n), label: t('docker.logs.lines', { count: n }) }))}
         />
-        <label className="inline-flex items-center gap-2 text-xs text-muted min-h-8">
-          <input type="checkbox" role="switch" checked={follow} onChange={e => setFollow(e.target.checked)} />
-          {t('docker.logs.follow')}
-        </label>
-        <label className="inline-flex items-center gap-2 text-xs text-muted min-h-8">
-          <input type="checkbox" role="switch" checked={wrap} onChange={e => setWrap(e.target.checked)} />
-          {t('docker.logs.wrap')}
-        </label>
+        <Switch className="text-xs text-muted min-h-8" checked={follow} onChange={setFollow} label={t('docker.logs.follow')} />
+        <Switch className="text-xs text-muted min-h-8" checked={wrap} onChange={setWrap} label={t('docker.logs.wrap')} />
         <button type="button" className={BUTTON} onClick={() => void load(true)}>{t('docker.refresh')}</button>
         <button type="button" className={BUTTON} onClick={() => void copy()} disabled={lines.length === 0}>
           {copied ? t('docker.copied') : t('docker.copy')}

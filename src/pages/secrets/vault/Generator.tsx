@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useId, useRef, useState } from 'react';
-import { generateSecret, type GenerateOptions } from '@qodalis/console-kit';
+import { generateSecret, type GenerateOptions, Checkbox } from '@qodalis/console-kit';
 import { consoleKitApi } from '../../../api/kitApi';
 import { useI18n } from '../../../i18n';
 import { vaultError } from './vaultError';
@@ -69,15 +69,9 @@ export function GeneratorOptions({ value, onChange }: { value: GenerateOptions; 
       {value.kind === 'password' && (
         <div className="flex flex-wrap items-center gap-x-4 gap-y-2">
           {CLASSES.map(name => (
-            <label key={name} className="inline-flex items-center gap-1.5 text-text">
-              <input type="checkbox" className="accent-primary" checked={value[name] !== false} disabled={value[name] !== false && on.length === 1} onChange={e => onChange({ ...value, [name]: e.target.checked })} />
-              {t(CLASS_LABEL[name])}
-            </label>
+            <Checkbox key={name} className="items-center" checked={value[name] !== false} disabled={value[name] !== false && on.length === 1} onChange={next => onChange({ ...value, [name]: next })} label={t(CLASS_LABEL[name])} />
           ))}
-          <label className="inline-flex items-center gap-1.5 text-text">
-            <input type="checkbox" className="accent-primary" checked={value.excludeAmbiguous === true} onChange={e => onChange({ ...value, excludeAmbiguous: e.target.checked })} />
-            {t('vault.genAmbiguous')}
-          </label>
+          <Checkbox className="items-center" checked={value.excludeAmbiguous === true} onChange={on => onChange({ ...value, excludeAmbiguous: on })} label={t('vault.genAmbiguous')} />
         </div>
       )}
     </div>

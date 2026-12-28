@@ -1,4 +1,4 @@
-import { FormField, Modal, SubmitButton, custom, required, useApi, useForm } from '@qodalis/console-kit';
+import { FormField, Modal, SubmitButton, custom, required, useApi, useForm, Checkbox } from '@qodalis/console-kit';
 import { setPassword, type User } from './api';
 import { useI18n } from './i18n';
 import { BUTTON, ERROR, INPUT } from './ui';
@@ -50,10 +50,7 @@ export default function PasswordModal({ target, onClose, onSaved }: Props) {
         <FormField form={form} name="confirm" label={t('users.confirmPassword')}>
           {p => <input {...p} type="password" autoComplete="new-password" className={INPUT} />}
         </FormField>
-        <label className="inline-flex items-center gap-2 text-sm text-text">
-          <input type="checkbox" checked={form.values.temporary} onChange={e => form.setValue('temporary', e.target.checked)} className="accent-primary" />
-          {t('users.temporary')}
-        </label>
+        <Checkbox className="text-sm" checked={form.values.temporary} onChange={on => form.setValue('temporary', on)} label={t('users.temporary')} />
       </form>
     </Modal>
   );

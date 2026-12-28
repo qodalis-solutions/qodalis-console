@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { Badge, EmptyState, ErrorState, FormDialog, FormField, Pagination, SelectField, SkeletonTable, errorText, useApi, useAsync, useClampPage, useConfirm, useConsole, useForm, useFormErrorText, useQueryPaging, type FormState } from '@qodalis/console-kit';
+import { Badge, EmptyState, ErrorState, FormDialog, FormField, Pagination, SelectField, SkeletonTable, errorText, useApi, useAsync, useClampPage, useConfirm, useConsole, useForm, useFormErrorText, useQueryPaging, type FormState, Switch } from '@qodalis/console-kit';
 import { CHANNELS, createProvider, deleteProvider, getAllProviders, testProvider, updateProvider, type Channel, type Provider } from './api';
 import { PROVIDER_TYPES, certificateUnverified, defaultSettings, endpointChanged, failoverOrder, isMasked, moveProvider, newProviderForm, nextPriority, providerFormFrom, providerInput, validateProvider, type ProviderForm } from './messagingView';
 import { useI18n, type MessageKey } from './i18n';
@@ -271,7 +271,7 @@ function ProviderDialog({ target, priority, onClose, onSaved }: { target: Target
         const placeholder = field.secret && editing && stored && isMasked(stored) ? `${String(stored)} · ${t('messaging.providers.keepSecret')}` : undefined;
         const label = t(`messaging.providers.field.${field.key}` as MessageKey);
         if (field.type === 'boolean') {
-          return <Check key={field.key} label={label} checked={values[field.key] !== 'false'} onChange={on => setSetting(field.key, String(on))} />;
+          return <Switch key={field.key} label={label} checked={values[field.key] !== 'false'} onChange={on => setSetting(field.key, String(on))} />;
         }
         return (
           field.type === 'select' ? (
@@ -287,7 +287,7 @@ function ProviderDialog({ target, priority, onClose, onSaved }: { target: Target
           )
         );
       })}
-      <Check label={t('messaging.providers.enabled')} checked={values.enabled} onChange={on => form.setValue('enabled', on)} />
+      <Switch label={t('messaging.providers.enabled')} checked={values.enabled} onChange={on => form.setValue('enabled', on)} />
     </FormDialog>
   );
 }
