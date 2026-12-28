@@ -26,9 +26,11 @@ const save = () => screen.getByRole('button', { name: /^(Create|Save)$/ }) as HT
 const field = (name: RegExp) => screen.getByLabelText(name) as HTMLInputElement;
 const type = (label: RegExp, value: string) => fireEvent.change(field(label), { target: { value } });
 
+/** The dialog open on the details of PostgreSQL (step 2), after choosing its card in step 1. */
 async function opened(...args: Parameters<typeof setup>) {
   const result = setup(...args);
-  await screen.findByRole('radio', { name: /PostgreSQL/ });
+  fireEvent.click(await screen.findByRole('button', { name: /PostgreSQL/ }));
+  await screen.findByLabelText(/^Host/);
   await act(async () => {});
   return result;
 }
@@ -65,7 +67,8 @@ describe('ConnectionDialog: validation', () => {
 
   it('asks for the fields of the chosen type, taken from the descriptor', async () => {
     await opened();
-    fireEvent.click(screen.getByRole('radio', { name: /SQLite/ }));
+    fireEvent.click(screen.getByRole('button', { name: 'Change type' }));
+    fireEvent.click(await screen.findByRole('button', { name: /SQLite/ }));
     expect(screen.queryByLabelText(/^Host/)).toBeNull();
     type(/^Name/, 'local');
     expect(save().disabled).toBe(true);
@@ -77,7 +80,8 @@ describe('ConnectionDialog: validation', () => {
     await opened();
     type(/^Name/, 'cache');
     type(/^Host/, 'redis.local');
-    fireEvent.click(screen.getByRole('radio', { name: /Redis/ }));
+    fireEvent.click(screen.getByRole('button', { name: 'Change type' }));
+    fireEvent.click(await screen.findByRole('button', { name: /Redis/ }));
     expect(field(/^Name/).value).toBe('cache');
     expect(field(/^Host/).value).toBe('redis.local');
     expect(save().disabled).toBe(false);
@@ -111,6 +115,7 @@ describe('ConnectionDialog: saving', () => {
     type(/^Port/, '5433');
     fireEvent.click(screen.getByRole('button', { name: 'Set' }));
     fireEvent.change(screen.getByLabelText(/^Password/), { target: { value: 's3cret' } });
+    fireEvent.click(screen.getByRole('button', { name: 'Advanced' }));
     await chooseOption(/^SSL/, 'require');
     fireEvent.click(save());
     await waitFor(() => expect(onSaved).toHaveBeenCalledWith(created));
@@ -160,9 +165,9 @@ describe('ConnectionDialog: Test', () => {
     type(/^Database/, 'app');
     expect(test.disabled).toBe(false);
     fireEvent.click(test);
-    await waitFor(() => expect(screen.getByRole('status').textContent).toContain('The connection works'));
-    expect(screen.getByRole('status').textContent).toContain('Server version 16.2');
-    expect(screen.getByRole('status').textContent).toContain('12 ms');
+    await waitFor(() => expect(screen.getByTestId('test-result').textContent).toContain('The connection works'));
+    expect(screen.getByTestId('test-result').textContent).toContain('Server version 16.2');
+    expect(screen.getByTestId('test-result').textContent).toContain('12 ms');
     expect(screen.getByRole('dialog')).toBeTruthy();
     expect(onClose).not.toHaveBeenCalled();
     expect(calls.find(c => c.path === `${BASE}/test`)?.body).toEqual({ type: 'postgres', settings: { host: 'db.local', port: 5432, database: 'app', ssl: 'off' } });
@@ -174,7 +179,7 @@ describe('ConnectionDialog: Test', () => {
     type(/^Host/, 'h');
     type(/^Database/, 'd');
     fireEvent.click(screen.getByRole('button', { name: 'Test' }));
-    await waitFor(() => expect(screen.getByRole('status').textContent).toContain('password authentication failed'));
+    await waitFor(() => expect(screen.getByTestId('test-result').textContent).toContain('password authentication failed'));
     cleanup();
 
     await opened();
@@ -182,7 +187,7 @@ describe('ConnectionDialog: Test', () => {
     type(/^Host/, 'h');
     type(/^Database/, 'd');
     fireEvent.click(screen.getByRole('button', { name: 'Test' }));
-    await waitFor(() => expect(screen.getByRole('status').textContent).toContain('The test failed'));
+    await waitFor(() => expect(screen.getByTestId('test-result').textContent).toContain('The test failed'));
   });
 
   it('says the host answers when the server could only reach it', async () => {
@@ -191,12 +196,12 @@ describe('ConnectionDialog: Test', () => {
     type(/^Host/, 'h');
     type(/^Database/, 'd');
     fireEvent.click(screen.getByRole('button', { name: 'Test' }));
-    await waitFor(() => expect(screen.getByRole('status').textContent).toContain('The host answers'));
+    await waitFor(() => expect(screen.getByTestId('test-result').textContent).toContain('The host answers'));
   });
 });
 
 describe('ConnectionDialog: default', () => {
-  const checkbox = () => screen.getByRole('checkbox', { name: 'Default for sql' }) as HTMLInputElement;
+  const checkbox = () => screen.getByRole('checkbox', { name: 'Default SQL connection' }) as HTMLInputElement;
 
   it('is ticked and disabled for the first connection of a kind', async () => {
     const { calls } = await opened({ [`POST ${BASE}`]: connection() });
@@ -236,8 +241,10 @@ describe('ConnectionDialog: editing', () => {
     expect(field(/^Name/).disabled).toBe(true);
     expect(field(/^Name/).value).toBe('main');
     expect(field(/^Host/).value).toBe('db.local');
-    expect((screen.getByRole('radio', { name: /PostgreSQL/ }) as HTMLButtonElement).disabled).toBe(true);
-    expect(screen.queryByRole('radio', { name: /SQLite/ })).toBeNull();
+    // The type is a heading, not a choice
+    expect(screen.getByRole('heading', { name: 'PostgreSQL' })).toBeTruthy();
+    expect(screen.queryByRole('button', { name: 'Change type' })).toBeNull();
+    expect(screen.queryByRole('button', { name: /SQLite/ })).toBeNull();
     // The password is set: dots, no input holding anything
     expect(screen.getByText('••••••••')).toBeTruthy();
     expect(screen.queryByDisplayValue('s3cret')).toBeNull();
@@ -257,7 +264,7 @@ describe('ConnectionDialog: editing', () => {
     expect(save().disabled).toBe(false);
     type(/^Host/, 'db2.local');
     fireEvent.click(screen.getByRole('button', { name: 'Test' }));
-    await waitFor(() => expect(screen.getByRole('status').textContent).toContain('The connection works'));
+    await waitFor(() => expect(screen.getByTestId('test-result').textContent).toContain('The connection works'));
     const test = calls.find(c => c.path === `${BASE}/test`)?.body as { name: string; settings: Record<string, unknown> };
     expect(test.name).toBe('main');
     expect(test.settings).not.toHaveProperty('password');
@@ -274,14 +281,14 @@ describe('ConnectionDialog: editing', () => {
     });
     render(<ConnectionDialog api={api} connection={connection()} onSaved={() => {}} onClose={() => {}} />);
     await screen.findByLabelText(/^Host/);
-    fireEvent.click(screen.getByRole('checkbox', { name: 'Default for sql' }));
+    fireEvent.click(screen.getByRole('checkbox', { name: 'Default SQL connection' }));
     fireEvent.click(save());
     await waitFor(() => expect(calls.some(c => c.path === `${BASE}/main/default`)).toBe(true));
     cleanup();
 
     render(<ConnectionDialog api={api} connection={connection({ isDefault: true })} onSaved={() => {}} onClose={() => {}} />);
     await screen.findByLabelText(/^Host/);
-    const box = screen.getByRole('checkbox', { name: 'Default for sql' }) as HTMLInputElement;
+    const box = screen.getByRole('checkbox', { name: 'Default SQL connection' }) as HTMLInputElement;
     expect(box.checked).toBe(true);
     expect(box.disabled).toBe(true);
   });
@@ -301,8 +308,8 @@ describe('ConnectionDialog: editing', () => {
 describe('ConnectionDialog: types', () => {
   it('offers only the types it was given', async () => {
     setup({}, { types: ['sqlite', 'redis'] });
-    await screen.findByRole('radio', { name: /SQLite/ });
-    expect(screen.queryByRole('radio', { name: /PostgreSQL/ })).toBeNull();
+    await screen.findByRole('button', { name: /SQLite/ });
+    expect(screen.queryByRole('button', { name: /PostgreSQL/ })).toBeNull();
   });
 
   it('says so when the types cannot be loaded', async () => {

@@ -362,7 +362,7 @@ server shows a page only when it has the plugin. The pages are served at `/qcli/
 | `filesystem` | filesystem | `/x/filesystem` | |
 | `flows` | flows | `/x/flows` (the list; the builder, detail, runs and import follow in later releases) | |
 | `data-explorer` | data explorer | `/x/data-explorer` | |
-| `tokens` | users | `/x/tokens` | |
+| `tokens` | users | `/system/tokens` (the API tokens tab of System; `/x/tokens` redirects) | |
 | `users` | users | `/x/users` (users, groups, sessions); registered again as `account` (group `account`): `/x/account` in the account menu | search |
 | `databases` | databases | `/x/databases` | databases stat; unreadable databases, problems and pending migrations as attention items |
 | `weather` | weather | `/x/weather`, a place `/x/weather?place=<place>` | the default location's condition and temperature |

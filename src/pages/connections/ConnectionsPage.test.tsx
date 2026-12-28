@@ -114,8 +114,8 @@ describe('Connections page', () => {
     serve();
     await mount();
     await screen.findByText('reporting');
-    expect(within(rowOf('main')).getByText('Default for sql')).toBeTruthy();
-    expect(within(rowOf('cache')).getByText('Default for redis')).toBeTruthy();
+    expect(within(rowOf('main')).getByText('Default SQL connection')).toBeTruthy();
+    expect(within(rowOf('cache')).getByText('Default Redis connection')).toBeTruthy();
     expect(within(rowOf('cache')).getByText('Default set in code')).toBeTruthy();
     const menu = await openMenu('reporting');
     expect(within(menu).getByRole('menuitem', { name: 'Make default' })).toBeTruthy();
@@ -235,6 +235,30 @@ describe('Connections page', () => {
     await mount();
     expect(await screen.findByText('The connections could not be loaded')).toBeTruthy();
     expect(screen.getByRole('button', { name: /retry/i })).toBeTruthy();
+  });
+});
+
+describe('Connections: after Create', () => {
+  it('highlights the new row, and the dialog closes', async () => {
+    let items = [...ITEMS];
+    serve({
+      [`GET ${BASE}`]: () => json({ items, total: items.length }),
+      [`POST ${BASE}`]: call => {
+        const made = row({ name: (call.body as { name: string }).name, version: 1 });
+        items = [...items, made];
+        return json(made);
+      },
+    });
+    await mount();
+    await screen.findByText('reporting');
+    fireEvent.click(screen.getByRole('button', { name: 'New connection' }));
+    fireEvent.click(await screen.findByRole('button', { name: /PostgreSQL/ }));
+    fireEvent.change(await screen.findByLabelText('Name *'), { target: { value: 'fresh' } });
+    fireEvent.change(screen.getByLabelText(/^Host/), { target: { value: 'h' } });
+    fireEvent.click(screen.getByRole('button', { name: 'Create' }));
+    await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull());
+    await waitFor(() => expect(rowOf('fresh').getAttribute('data-highlight')).toBe('true'));
+    expect(rowOf('reporting').getAttribute('data-highlight')).toBeNull();
   });
 });
 

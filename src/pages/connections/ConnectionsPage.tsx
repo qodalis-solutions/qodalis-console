@@ -5,6 +5,7 @@ import {
   loadConnectionTypes, setDefaultConnection, testConnection,
 } from '@qodalis/console-kit';
 import type { Connection, ConnectionType, ConnectionUsage, ConnectionUsedByCounts, RestartNeeded } from '@qodalis/console-kit';
+import { kindName } from '@qodalis/console-kit';
 import { consoleKitApi } from '../../api/kitApi';
 import Badge from '../../components/Badge';
 import DataTable from '../../components/DataTable';
@@ -67,6 +68,8 @@ export default function ConnectionsPage({ embedded = false }: { embedded?: boole
   const [notice, setNotice] = useState<Notice | null>(null);
   const [restart, setRestart] = useState<RestartNeeded[]>([]);
   const [testing, setTesting] = useState<string | null>(null);
+  // The connection just created: its row is highlighted until the next change of the list
+  const [created, setCreated] = useState<string | null>(null);
 
   const fetcher = useCallback(() => listConnections(consoleKitApi, { page: page + 1, size: pageSize, q: q || undefined }), [page, pageSize, q]);
   const list = useApi(fetcher, [fetcher]);
@@ -141,6 +144,7 @@ export default function ConnectionsPage({ embedded = false }: { embedded?: boole
 
   const saved = (record: Connection & { restartNeeded?: RestartNeeded[] }) => {
     setRestart(record.restartNeeded ?? []);
+    setCreated(editing === 'new' ? record.name : null);
     void list.refresh();
   };
 
@@ -203,6 +207,7 @@ export default function ConnectionsPage({ embedded = false }: { embedded?: boole
             <DataTable
               data={items}
               keyExtractor={row => row.name}
+              highlight={row => row.name === created}
               emptyMessage={<EmptyState message={q ? t('connections.noMatch', { q }) : t('connections.noConnections')} />}
               columns={[
                 {
@@ -222,7 +227,7 @@ export default function ConnectionsPage({ embedded = false }: { embedded?: boole
                 {
                   key: 'default', header: t('connections.colDefault'),
                   render: (row: Connection) => (row.isDefault
-                    ? <span className="inline-flex flex-wrap items-center gap-2"><Badge variant="success" dot>{t('connections.defaultFor', { kind: row.kind })}</Badge>{row.defaultInCode && <span className="text-[11px] text-subtle">{t('connections.defaultInCode')}</span>}</span>
+                    ? <span className="inline-flex flex-wrap items-center gap-2"><Badge variant="success" dot>{t('connections.defaultFor', { kind: kindName(row.kind) })}</Badge>{row.defaultInCode && <span className="text-[11px] text-subtle">{t('connections.defaultInCode')}</span>}</span>
                     : null),
                 },
                 { key: 'usedBy', header: t('connections.colUsedBy'), className: 'hidden md:table-cell', render: usedBy },

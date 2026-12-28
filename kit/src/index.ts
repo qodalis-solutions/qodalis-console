@@ -24,6 +24,9 @@ export type { ConnectionSelectProps } from './connections/ConnectionSelect';
 export { ConnectionDialog } from './connections/ConnectionDialog';
 export type { ConnectionDialogProps } from './connections/ConnectionDialog';
 export { useKitApi } from './connections/useKitApi';
+export { kindName } from './connections/typeCatalog';
+export { parseConnectionString } from './connections/connectionString';
+export type { ParsedConnectionString } from './connections/connectionString';
 export {
   SECRETS_API, listSecrets, getSecretsStatus, getSecret, putSecret, deleteSecret, revealSecret, migrateSecrets, rekeySecrets,
 } from './secrets/api';
