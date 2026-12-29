@@ -1,5 +1,5 @@
 import { ACCESS_ACTIONS, ACCESS_SUBJECT_KINDS, Badge, ChoiceSelect, Checkbox, Select } from '@qodalis/console-kit';
-import type { AccessAction, AccessRule, AccessSubjectKind, EffectiveRule } from '@qodalis/console-kit';
+import type { AccessAction, AccessRule, AccessSubject, AccessSubjectKind, EffectiveRule } from '@qodalis/console-kit';
 import { consoleKitApi } from '../../../api/kitApi';
 import { useI18n } from '../../../i18n';
 
@@ -9,8 +9,19 @@ const SMALL = 'px-2 py-1 text-xs rounded-md bg-control hover:bg-control-hover te
 /** A rule as the editor holds it: the subject flattened, the actions in the order of {@link ACCESS_ACTIONS}. */
 export interface RuleRow { kind: AccessSubjectKind; id: string; actions: AccessAction[] }
 
-/** The choice provider that lists the subjects of a kind (`plugins` and `tokens` may not exist on a server: the field is then plain text). */
+/** The choice provider that lists the subjects of a kind (a server that answers 404 `unknown_choice_provider` for one of them gets a plain text field). */
 export const SUBJECT_PROVIDER: Record<AccessSubjectKind, string> = { user: 'users', group: 'groups', plugin: 'plugins', flow: 'flows', token: 'tokens' };
+
+/** A rule's subject as a person reads it: the label when the server resolved one (the id then secondary, and in the tooltip), else the id. Never sent back. */
+export function SubjectName({ subject, className = 'text-text' }: { subject: AccessSubject; className?: string }) {
+  if (!subject.label || subject.label === subject.id) return <span className={`font-mono break-all ${className}`}>{subject.id}</span>;
+  return (
+    <span title={subject.id} className="inline-flex flex-wrap items-baseline gap-x-1.5">
+      <span className={`break-all ${className}`}>{subject.label}</span>
+      <span className="font-mono text-[11px] text-muted break-all">{subject.id}</span>
+    </span>
+  );
+}
 
 export const toRows = (rules: readonly AccessRule[]): RuleRow[] => rules.map(rule => ({ kind: rule.subject.kind, id: rule.subject.id, actions: [...rule.actions] }));
 export const fromRows = (rows: readonly RuleRow[]): AccessRule[] => rows.map(row => ({ subject: { kind: row.kind, id: row.id.trim() }, actions: row.actions }));
@@ -35,7 +46,7 @@ export function RuleRowsEditor({ rows, onChange, error, emptyText }: { rows: rea
             <Select<AccessSubjectKind> label={t('vaultAdmin.kindOfRule', { n: index + 1 })} options={kindOptions} value={row.kind} size="md" width="full"
               onChange={kind => setRow(index, { kind, id: '' })} />
             <ChoiceSelect key={row.kind} api={consoleKitApi} provider={SUBJECT_PROVIDER[row.kind]} label={t('vaultAdmin.subjectOfRule', { n: index + 1 })} value={row.id} onChange={id => setRow(index, { id })}
-              fallbackToText clearable={false} />
+              textWhenUnknown clearable={false} />
             <button type="button" className={SMALL} aria-label={t('vaultAdmin.removeRule', { n: index + 1 })} onClick={() => onChange(rows.filter((_, at) => at !== index))}>{t('vaultAdmin.remove')}</button>
           </div>
           <div className="flex flex-wrap gap-x-4 gap-y-1">
@@ -51,7 +62,7 @@ export function RuleRowsEditor({ rows, onChange, error, emptyText }: { rows: rea
   );
 }
 
-const whereOf = (rule: EffectiveRule, root: string) => rule.source.path || root;
+const whereOf = (rule: EffectiveRule, root: string) => rule.origin.path || root;
 
 /** Rules that come from the folders above, greyed: nothing here changes them. `onOpen` jumps to the rules of the folder they come from. */
 export function InheritedRules({ rules, onOpen }: { rules: readonly EffectiveRule[]; onOpen?: (path: string) => void }) {
@@ -65,13 +76,13 @@ export function InheritedRules({ rules, onOpen }: { rules: readonly EffectiveRul
           <li key={index} className="rounded-lg border border-dashed border-border px-3 py-1.5 text-xs space-y-1">
             <div className="flex flex-wrap items-center gap-2 opacity-80">
               <span className="text-muted">{t(`vaultAdmin.kind_${rule.subject.kind}`)}</span>
-              <span className="font-mono text-text break-all">{rule.subject.id}</span>
+              <SubjectName subject={rule.subject} />
               {rule.actions.map(action => <Badge key={action} variant="neutral">{t(`vaultAdmin.action_${action}`)}</Badge>)}
             </div>
             <div className="flex flex-wrap items-center gap-2 text-[11px] text-muted">
               <span>{t('vaultAdmin.inheritedFrom', { path: whereOf(rule, t('vault.allSecrets')) })}</span>
-              {onOpen && rule.source.kind === 'folder' && (
-                <button type="button" className={SMALL} aria-label={t('vaultAdmin.rulesOf', { path: whereOf(rule, t('vault.allSecrets')) })} onClick={() => onOpen(rule.source.path)}>{t('vaultAdmin.openRules')}</button>
+              {onOpen && rule.origin.kind === 'folder' && (
+                <button type="button" className={SMALL} aria-label={t('vaultAdmin.rulesOf', { path: whereOf(rule, t('vault.allSecrets')) })} onClick={() => onOpen(rule.origin.path)}>{t('vaultAdmin.openRules')}</button>
               )}
             </div>
           </li>

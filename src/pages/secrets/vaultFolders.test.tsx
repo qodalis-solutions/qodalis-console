@@ -4,7 +4,7 @@ import { act, cleanup, fireEvent, screen, waitFor, within } from '@testing-libra
 import { chooseOption } from '@qodalis/console-kit/testing';
 import { setToken } from '../../api/client';
 import { json } from '../../test/fakes';
-import { BASE, FOLDER_RECORD, FOLDER_ROUTE, callsTo, fullServer, mountVault, param, serveVault } from './vaultTestSupport';
+import { BASE, FOLDER_RECORD, ROOT_RECORD, FOLDER_ROUTE, callsTo, fullServer, mountVault, param, serveVault } from './vaultTestSupport';
 
 let permissions = ['*'];
 const NO_EXTENSIONS: never[] = [];
@@ -56,7 +56,7 @@ describe('Folders: management', () => {
   });
 
   it('creates a folder: Save stays disabled until the path is valid, then posts it', async () => {
-    serveVault(fullServer({ [`PUT ${FOLDER_ROUTE}/prod/db/replica`]: () => json({ path: 'prod/db/replica', description: 'Read replicas', rules: [], inherit: true, count: 0, explicit: true }, 201) }));
+    serveVault(fullServer({ [`POST ${FOLDER_ROUTE}`]: () => json({ path: 'prod/db/replica', description: 'Read replicas', rules: [], inherit: true, count: 0, explicit: true }, 201) }));
     await choose();
     fireEvent.click(screen.getByRole('button', { name: 'New folder' }));
     const dialog = await screen.findByRole('dialog', { name: 'New folder' });
@@ -72,14 +72,14 @@ describe('Folders: management', () => {
     fireEvent.change(within(dialog).getByLabelText('Description'), { target: { value: 'Read replicas' } });
     expect(save.disabled).toBe(false);
     fireEvent.click(save);
-    await waitFor(() => expect(callsTo('PUT', `${FOLDER_ROUTE}/prod/db/replica`)).toHaveLength(1));
-    expect(callsTo('PUT', `${FOLDER_ROUTE}/prod/db/replica`)[0].body).toEqual({ description: 'Read replicas' });
-    expect(callsTo('POST', `${BASE}/folders`)).toHaveLength(0);
+    await waitFor(() => expect(callsTo('POST', FOLDER_ROUTE)).toHaveLength(1));
+    expect(callsTo('POST', FOLDER_ROUTE)[0].body).toEqual({ path: 'prod/db/replica', description: 'Read replicas' });
+    expect(callsTo('PUT', `${FOLDER_ROUTE}/prod/db/replica`)).toHaveLength(0);
     await waitFor(() => expect(screen.queryByRole('dialog', { name: 'New folder' })).toBeNull());
   });
 
   it('renames a folder: Save is disabled while the path is the same or invalid', async () => {
-    serveVault(fullServer({ [`POST ${FOLDER}/rename`]: () => json({ renamed: 3, from: 'prod/db', to: 'prod/database', references: { updated: 2, settings: 1, connections: 1 }, unrewritten: [{ kind: 'flow', name: 'nightly', id: 'f-1' }] }) }));
+    serveVault(fullServer({ [`POST ${FOLDER}/-/rename`]: () => json({ renamed: 3, from: 'prod/db', to: 'prod/database', references: { updated: 2, settings: 1, connections: 1 }, unrewritten: [{ kind: 'flow', name: 'nightly', id: 'f-1' }] }) }));
     await choose();
     fireEvent.click(screen.getByRole('button', { name: 'Rename folder' }));
     const dialog = await screen.findByRole('dialog', { name: 'Rename folder prod/db' });
@@ -92,15 +92,15 @@ describe('Folders: management', () => {
     fireEvent.change(path, { target: { value: 'prod/database' } });
     expect(within(dialog).getByText(/references in settings and connections are rewritten/i)).toBeTruthy();
     fireEvent.click(save);
-    await waitFor(() => expect(callsTo('POST', `${FOLDER}/rename`)).toHaveLength(1));
-    expect(callsTo('POST', `${FOLDER}/rename`)[0].body).toEqual({ to: 'prod/database' });
+    await waitFor(() => expect(callsTo('POST', `${FOLDER}/-/rename`)).toHaveLength(1));
+    expect(callsTo('POST', `${FOLDER}/-/rename`)[0].body).toEqual({ to: 'prod/database' });
     await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull());
     expect(await screen.findByText('Folder renamed to prod/database: 3 secrets moved, 2 references rewritten (1 in settings, 1 in connections).')).toBeTruthy();
     expect(screen.getByText('Not rewritten, change them by hand: flow nightly.')).toBeTruthy();
   });
 
   it('says nothing about references when none were rewritten and none were missed', async () => {
-    serveVault(fullServer({ [`POST ${FOLDER}/rename`]: () => json({ renamed: 1, from: 'prod/db', to: 'prod/x', references: { updated: 0 }, unrewritten: [] }) }));
+    serveVault(fullServer({ [`POST ${FOLDER}/-/rename`]: () => json({ renamed: 1, from: 'prod/db', to: 'prod/x', references: { updated: 0 }, unrewritten: [] }) }));
     await choose();
     fireEvent.click(screen.getByRole('button', { name: 'Rename folder' }));
     const dialog = await screen.findByRole('dialog', { name: 'Rename folder prod/db' });
@@ -150,8 +150,8 @@ describe('Folders: management', () => {
     expect(screen.getByRole('button', { name: 'New folder' })).toBeTruthy();
     expect(screen.queryByRole('button', { name: 'Rename folder' })).toBeNull();
     expect(screen.queryByRole('button', { name: 'Delete folder' })).toBeNull();
-    // The server has no record for the root: nothing to put rules on
-    expect(screen.queryByRole('button', { name: 'Folder access rules' })).toBeNull();
+    // The root has a record of its own: its rules apply to everything
+    expect(screen.getByRole('button', { name: 'Folder access rules' })).toBeTruthy();
   });
 });
 
@@ -173,11 +173,13 @@ describe('Folders: the access rules editor', () => {
     expect(within(own).getByRole('checkbox', { name: 'Read' })).toHaveProperty('checked', true);
     expect(within(own).getByRole('checkbox', { name: 'Reveal' })).toHaveProperty('checked', false);
     const inherited = within(dialog).getByRole('list', { name: 'Inherited rules' });
+    // The label first, the id as secondary text
+    expect(within(inherited).getByText('Operations')).toBeTruthy();
     expect(within(inherited).getByText('ops')).toBeTruthy();
     expect(within(inherited).getByText('Inherited from folder prod')).toBeTruthy();
     expect(within(inherited).queryByRole('checkbox')).toBeNull();
-    // The rules above come from the records of the folders above
-    expect(callsTo('GET', `${FOLDER_ROUTE}/prod`)).toHaveLength(1);
+    // The rules above come in the folder's own record (`inherited`): the folders above are not fetched
+    expect(callsTo('GET', `${FOLDER_ROUTE}/prod`)).toHaveLength(0);
   });
 
   it('shows no inherited rules when the folder does not inherit', async () => {
@@ -241,6 +243,40 @@ describe('Folders: the access rules editor', () => {
     },
   );
 
+  it('never sends a label back, and falls back to a text field only when the provider is unknown (404 unknown_choice_provider)', async () => {
+    serveVault(fullServer({
+      ...CHOICES,
+      [`GET ${FOLDER}`]: () => json({ ...FOLDER_RECORD, rules: [{ subject: { kind: 'user', id: 'alice', label: 'Alice' }, actions: ['use'] }] }),
+      [`GET /api/v1/qcli/choices/plugins`]: () => json({ error: 'no choice provider plugins', code: 'unknown_choice_provider' }, 404),
+      [`GET /api/v1/qcli/choices/tokens`]: () => json({ items: [] }),
+    }));
+    await choose();
+    fireEvent.click(screen.getByRole('button', { name: 'Folder access rules' }));
+    await screen.findByRole('group', { name: 'Rule 1' });
+    const dialog = screen.getByRole('dialog', { name: 'Access rules: prod/db' });
+    fireEvent.click(within(dialog).getByRole('button', { name: 'Add rule' }));
+    await chooseOption('Kind of rule 2', 'Plugin');
+    const typed = await within(dialog).findByLabelText('Subject of rule 2');
+    expect(typed.tagName).toBe('INPUT');
+    fireEvent.change(typed, { target: { value: 'mail' } });
+    fireEvent.click(within(within(dialog).getByRole('group', { name: 'Rule 2' })).getByRole('checkbox', { name: 'Use' }));
+    fireEvent.click(within(dialog).getByRole('button', { name: 'Save' }));
+    await waitFor(() => expect(callsTo('PUT', FOLDER)).toHaveLength(1));
+    expect(JSON.stringify(callsTo('PUT', FOLDER)[0].body)).not.toContain('label');
+  });
+
+  it('an empty list of a known provider (tokens) is no reason for a text field', async () => {
+    serveVault(fullServer({ ...CHOICES, [`GET /api/v1/qcli/choices/tokens`]: () => json({ items: [] }) }));
+    await choose();
+    fireEvent.click(screen.getByRole('button', { name: 'Folder access rules' }));
+    await screen.findByRole('group', { name: 'Rule 1' });
+    const dialog = screen.getByRole('dialog', { name: 'Access rules: prod/db' });
+    fireEvent.click(within(dialog).getByRole('button', { name: 'Add rule' }));
+    await chooseOption('Kind of rule 2', 'Token');
+    await waitFor(() => expect(callsTo('GET', '/api/v1/qcli/choices/tokens').length).toBeGreaterThan(0));
+    expect(within(dialog).queryByRole('textbox', { name: 'Subject of rule 2' })).toBeNull();
+  });
+
   it('removes a rule', async () => {
     const dialog = await openRules();
     await within(dialog).findByRole('group', { name: 'Rule 1' });
@@ -261,5 +297,22 @@ describe('Folders: the access rules editor', () => {
     expect(await within(dialog).findByText(/needs secrets:admin or the admin right on it/)).toBeTruthy();
     await act(async () => {});
     expect(screen.getByRole('dialog', { name: 'Access rules: prod/db' })).toBeTruthy();
+  });
+});
+
+describe('Folders: the rules of the root ("All secrets")', () => {
+  it('opens at /folders/-/root, has no inherit switch and no inherited list, and saves to the same address', async () => {
+    serveVault(fullServer({ ...CHOICES, [`PUT ${FOLDER_ROUTE}/-/root`]: () => json({ ...ROOT_RECORD }) }));
+    await mountVault('/secrets');
+    fireEvent.click(await screen.findByRole('button', { name: 'Folder access rules' }));
+    await screen.findByRole('group', { name: 'Rule 1' });
+    const dialog = screen.getByRole('dialog', { name: 'Access rules: All secrets' });
+    expect(callsTo('GET', `${FOLDER_ROUTE}/-/root`)).toHaveLength(1);
+    expect(within(dialog).queryByRole('switch')).toBeNull();
+    expect(within(dialog).queryByRole('list', { name: 'Inherited rules' })).toBeNull();
+    fireEvent.click(within(dialog).getByRole('button', { name: 'Remove rule 1' }));
+    fireEvent.click(within(dialog).getByRole('button', { name: 'Save' }));
+    await waitFor(() => expect(callsTo('PUT', `${FOLDER_ROUTE}/-/root`)).toHaveLength(1));
+    expect(callsTo('PUT', `${FOLDER_ROUTE}/-/root`)[0].body).toEqual({ description: '', rules: [] });
   });
 });

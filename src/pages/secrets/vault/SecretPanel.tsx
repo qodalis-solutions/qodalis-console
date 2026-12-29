@@ -286,16 +286,8 @@ export function SecretPanel({ name, folders, env, onOpenFolderRules, onClose, on
   const { confirm, dialog } = useConfirm();
   const [params, setParams] = useSearchParams();
   const prefix = useId();
-  // An environment answers only for a secret that has a value of its own there (404 otherwise): then the base value is what the environment uses
-  const fetcher = useCallback(async () => {
-    if (!env.name) return await getSecret(consoleKitApi, name) as Detail;
-    try {
-      return await getSecret(consoleKitApi, name, env.name) as Detail;
-    } catch (e) {
-      if (vaultError(e).status !== 404) throw e;
-      return await getSecret(consoleKitApi, name) as Detail;
-    }
-  }, [name, env.name]);
+  // `resolved`: an environment without a value of its own answers the base value, marked `fallback`
+  const fetcher = useCallback(async () => await getSecret(consoleKitApi, name, env.name, true) as Detail, [name, env.name]);
   // The Access tab exists only on a server that answers the rules; a 404 leaves it out
   const accessFetcher = useCallback(() => getSecretAccess(consoleKitApi, name), [name]);
   const access = useAsync(accessFetcher, [accessFetcher]);
