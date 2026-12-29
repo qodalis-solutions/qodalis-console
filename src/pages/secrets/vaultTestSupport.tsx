@@ -1,6 +1,6 @@
 // @vitest-environment jsdom
 import { vi } from 'vitest';
-import { act, render, screen } from '@testing-library/react';
+import { act, fireEvent, render, screen } from '@testing-library/react';
 import { MemoryRouter, Route, Routes, useLocation } from 'react-router';
 import SecretsPage from './SecretsPage';
 import { I18nProvider } from '../../i18n';
@@ -74,7 +74,7 @@ function Where() {
   const l = useLocation();
   return <output data-testid="where">{l.pathname + l.search}</output>;
 }
-export async function mountVault(path = '/secrets') {
+export async function mountVault(path = '/secrets', ready: () => Promise<unknown> = () => screen.findByRole('tree')) {
   render(
     <I18nProvider>
       <MemoryRouter initialEntries={[path]}>
@@ -84,7 +84,7 @@ export async function mountVault(path = '/secrets') {
     </I18nProvider>,
   );
   await act(async () => {});
-  await screen.findByRole('tree');
+  await ready();
 }
 export const where = () => screen.getByTestId('where').textContent ?? '';
 
@@ -134,4 +134,23 @@ export function fullServer(extra: Record<string, (call: Call) => Response> = {})
     [`POST ${BASE}/restore/preview`]: () => json({ error: 'the file and the passphrase are required', code: 'invalid', fields: { passphrase: 'is required' } }, 400),
     ...extra,
   };
+}
+
+/**
+ * The folder actions are one menu on the selected row (a "New folder" button stays above the tree). `folderMenu()` opens it and
+ * lists its entries; `folderAction(name)` runs one.
+ */
+export const folderActionsButton = () => screen.queryByRole('button', { name: 'Folder actions' });
+export function folderMenu(): string[] {
+  const button = folderActionsButton();
+  if (!button) return [];
+  fireEvent.click(button);
+  return screen.queryAllByRole('menuitem').map(item => item.textContent ?? '');
+}
+export function closeFolderMenu() {
+  fireEvent.keyDown(screen.getByRole('menu'), { key: 'Escape' });
+}
+export async function folderAction(name: string) {
+  fireEvent.click(screen.getByRole('button', { name: 'Folder actions' }));
+  fireEvent.click(await screen.findByRole('menuitem', { name }));
 }

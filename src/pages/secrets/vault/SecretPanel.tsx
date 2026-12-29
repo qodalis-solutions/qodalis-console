@@ -2,9 +2,9 @@ import { useCallback, useId, useMemo, useState, type ReactNode } from 'react';
 import { useSearchParams } from 'react-router';
 import {
   API_PAGE_SIZES, Badge, ErrorState, Pagination, SidePanel, Spinner, Tabs, copyText, deleteSecret, deleteSecretVersion, downloadBlob, formatBytes, getSecret,
-  getSecretAccess, listSecretVersions, restoreSecretVersion, revealSecretField, revealSecretVersion, tabId, useAsync, useConfirm,
+  getSecretAccess, getSecretMount, listSecretVersions, restoreSecretVersion, revealSecretField, revealSecretVersion, tabId, useAsync, useConfirm,
 } from '@qodalis/console-kit';
-import type { SecretFolder, SecretStatus, SecretSummary, SecretUsage, SecretVersion } from '@qodalis/console-kit';
+import type { SecretFolder, SecretMount, SecretStatus, SecretSummary, SecretUsage, SecretVersion } from '@qodalis/console-kit';
 import { consoleKitApi } from '../../../api/kitApi';
 import { useExtensions } from '../../../context/ExtensionsContext';
 import { useSearchPaging } from '../../../hooks/useSearchPaging';
@@ -94,7 +94,7 @@ function Fact({ term, children }: { term: string; children: ReactNode }) {
 /** The environment the panel looks at: `name` is the one asked for; `shown` only when the server has environments. */
 export interface PanelEnv { name?: string; shown: boolean }
 
-function ValueTab({ item, env, asked }: { item: Detail; env: PanelEnv; asked?: string }) {
+function ValueTab({ item, env, asked, mount }: { item: Detail; env: PanelEnv; asked?: string; mount?: SecretMount }) {
   const { t, formatDate, formatNumber } = useI18n();
   const { hasPermission } = useExtensions();
   const errorText = useVaultErrorText();
@@ -118,7 +118,14 @@ function ValueTab({ item, env, asked }: { item: Detail; env: PanelEnv; asked?: s
         <Fact term={t('vault.factType')}>
           <span className="inline-flex items-center gap-1.5"><span className="text-primary"><SecretTypeIcon type={item.type ?? 'text'} size={14} /></span>{t(TYPE_KEYS[item.type ?? 'text'].title)}</span>
         </Fact>
-        <Fact term={t('vault.factStatus')}><StatusBadge item={item} /></Fact>
+        <Fact term={t('vault.factStatus')}>
+          <span className="inline-flex flex-wrap items-center gap-1.5">
+            <StatusBadge item={item} />
+            {item.stale && <Badge variant="warning">{t('vaultMounts.state_stale')}</Badge>}
+            {item.missing && <Badge variant="error">{t('vaultMounts.badgeMissing')}</Badge>}
+          </span>
+        </Fact>
+        {item.mount && <Fact term={t('vaultMounts.secretFrom')}>{mount ? `${mount.backendTitle ?? mount.backend} (${mount.path})` : item.mount}</Fact>}
         {item.description && <Fact term={t('secrets.description')}>{item.description}</Fact>}
         <Fact term={t('secrets.colOwner')}>{item.managed ? t('secrets.managed') : item.owner || t('secrets.shared')}</Fact>
         {item.expiresAt && <Fact term={t('vault.factExpires')}>{formatDate(item.expiresAt)}{' · '}{item.onExpiry === 'block' ? t('vault.blocked') : t('vault.warned')}</Fact>}
@@ -170,12 +177,13 @@ function ValueTab({ item, env, asked }: { item: Detail; env: PanelEnv; asked?: s
           ))}
         </section>
       )}
+      {item.mountReadOnly && <p role="note" className="rounded-lg border border-border bg-surface px-3 py-2 text-xs text-muted">{t('vaultMounts.readOnlyNote', { backend: mount?.backendTitle ?? mount?.backend ?? item.mount ?? '' })}</p>}
       <Notices announce={reveal.announce} error={error} text={errorText} />
     </div>
   );
 }
 
-function VersionsTab({ item, env, onChanged }: { item: Detail; env: PanelEnv; onChanged: () => void }) {
+function VersionsTab({ item, env, onChanged, mount }: { item: Detail; env: PanelEnv; onChanged: () => void; mount?: SecretMount }) {
   const { t, formatDate, formatRelative } = useI18n();
   const { hasPermission } = useExtensions();
   const errorText = useVaultErrorText();
@@ -187,7 +195,20 @@ function VersionsTab({ item, env, onChanged }: { item: Detail; env: PanelEnv; on
   const canWrite = hasPermission('secrets:write');
   const canAdmin = hasPermission('secrets:admin');
   const fetcher = useCallback(() => listSecretVersions(consoleKitApi, item.name, { page: paging.page + 1, size: paging.pageSize, env: env.name }), [item.name, paging.page, paging.pageSize, env.name]);
-  const list = useAsync(fetcher, [fetcher]);
+  // A mounted secret has the versions of its backend: none when the backend keeps none, and the server refuses (409 `mounted`) what it cannot do
+  const keepsNone = item.mount !== undefined && mount?.capabilities.versions === false;
+  const [refused, setRefused] = useState<VaultError | null>(null);
+  const list = useAsync(useCallback(async () => {
+    if (keepsNone) return { items: [], total: 0 };
+    try {
+      setRefused(null);
+      return await fetcher();
+    } catch (e) {
+      const failure = vaultError(e);
+      setRefused(failure.code === 'mounted' ? failure : null);
+      throw e;
+    }
+  }, [keepsNone, fetcher]), [keepsNone, fetcher]);
 
   const guarded = (action: () => Promise<void>) => { setError(null); void action().catch(e => setError(vaultError(e))); };
 
@@ -207,7 +228,9 @@ function VersionsTab({ item, env, onChanged }: { item: Detail; env: PanelEnv; on
     onConfirm: async () => { await deleteSecretVersion(consoleKitApi, item.name, v.version); void list.refresh(); },
   });
 
+  if (keepsNone) return <p className="text-xs text-muted">{t('vaultMounts.noVersions')}</p>;
   if (list.loading && !list.data) return <div className="flex justify-center py-6"><Spinner /></div>;
+  if (!list.data && refused) return <p role="alert" className="text-xs text-muted">{errorText(refused)}</p>;
   if (!list.data) return <ErrorState title={t('vault.versionsFailed')} error={list.error} onRetry={list.refetch} />;
   const fieldsOf = (v: SecretVersion) => (v.fields.length ? v.fields : [undefined]);
   return (
@@ -257,7 +280,7 @@ function VersionsTab({ item, env, onChanged }: { item: Detail; env: PanelEnv; on
             {!v.current && (
               <div className="flex flex-wrap gap-2">
                 {v.readable && canWrite && <button type="button" className={SMALL} aria-label={t('vault.restoreVersion', { version: v.version })} onClick={() => void restore(v)}>{t('vault.restore')}</button>}
-                {canAdmin && <button type="button" className={SMALL} aria-label={t('vault.deleteVersion', { version: v.version })} onClick={() => void remove(v)}>{t('secrets.delete')}</button>}
+                {canAdmin && !item.mount && <button type="button" className={SMALL} aria-label={t('vault.deleteVersion', { version: v.version })} onClick={() => void remove(v)}>{t('secrets.delete')}</button>}
               </div>
             )}
           </li>
@@ -297,6 +320,10 @@ export function SecretPanel({ name, folders, env, onOpenFolderRules, onClose, on
   const dialogs = dialogFor?.name === name ? dialogFor.kind : null;
   const setDialogs = (kind: 'edit' | 'rotate' | null) => setDialogFor(kind ? { name, kind } : null);
   const item = detail.data;
+  // The mount a secret comes from (its backend and what that can do); without it the panel still works
+  const mountId = item?.mount;
+  const mountFetcher = useCallback(async (): Promise<SecretMount | null> => (mountId ? await getSecretMount(consoleKitApi, mountId).catch(() => null) : null), [mountId]);
+  const mountInfo = useAsync(mountFetcher, [mountFetcher]).data ?? undefined;
   const canWrite = hasPermission('secrets:write');
   const canAdmin = hasPermission('secrets:admin');
   const changed = () => { void detail.refresh(); onChanged(); };
@@ -341,7 +368,7 @@ export function SecretPanel({ name, folders, env, onOpenFolderRules, onClose, on
     { id: 'activity', label: t('vaultAdmin.tabActivity') },
     { id: 'usedby', label: t('vault.usedBy') },
   ], [t, hasAccess]);
-  const writable = canWrite && item && !item.managed;
+  const writable = canWrite && item && !item.managed && !item.mountReadOnly;
   const actions = item ? (
     <>
       {writable && item.readable !== false && <button type="button" className={BUTTON} onClick={() => setDialogs('rotate')}>{t('vault.rotate')}</button>}
@@ -358,10 +385,15 @@ export function SecretPanel({ name, folders, env, onOpenFolderRules, onClose, on
           <div className="space-y-4">
             <Tabs tabs={tabs} active={tab} onChange={setTab} label={t('vault.panelTabs')} idPrefix={prefix} />
             <div role="tabpanel" aria-labelledby={tabId(prefix, tab)} key={`${name}:${tab}`}>
-              {tab === 'value' && <ValueTab item={item} env={ops} asked={env.name} />}
-              {tab === 'versions' && <VersionsTab item={item} env={ops} onChanged={changed} />}
+              {tab === 'value' && <ValueTab item={item} env={ops} asked={env.name} mount={mountInfo} />}
+              {tab === 'versions' && <VersionsTab item={item} env={ops} onChanged={changed} mount={mountInfo} />}
               {tab === 'access' && (access.data
-                ? <AccessTab key={JSON.stringify(access.data)} name={name} access={access.data} canEdit={canAdmin && !item.managed} onChanged={() => void access.refresh()} onOpenFolderRules={onOpenFolderRules} />
+                ? (
+                  <div className="space-y-3">
+                    {item.mount && <p role="note" className="text-xs text-muted">{t('vaultMounts.rulesNote')}</p>}
+                    <AccessTab key={JSON.stringify(access.data)} name={name} access={access.data} canEdit={canAdmin && !item.managed && !item.mount} onChanged={() => void access.refresh()} onOpenFolderRules={onOpenFolderRules} />
+                  </div>
+                )
                 : <div className="flex justify-center py-6"><Spinner /></div>)}
               {tab === 'activity' && <ActivityTab name={name} env={item.environment} />}
               {tab === 'usedby' && <UsedByTab uses={item.usedBy ?? []} />}
