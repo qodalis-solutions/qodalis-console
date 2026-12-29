@@ -24,6 +24,8 @@ export interface ConnectionSelectProps {
   types?: readonly string[];
   /** Offers "None". */
   optional?: boolean;
+  /** How the plugin words "None" (e.g. "None (in memory)"); the translated "None" without it. */
+  noneLabel?: string;
   /** Offers "Default (name)" (default true); without it the empty value shows the placeholder, for a field that must name a connection. */
   allowDefault?: boolean;
   /** Offers "New connection…" (default: the caller holds `connections:write`). */
@@ -45,7 +47,7 @@ export interface ConnectionSelectProps {
  * connection with its type and last test result, and "New connection…" for who may write them, which opens the dialog
  * and selects what it saved.
  */
-export function ConnectionSelect({ value, onChange, kind, types, optional = false, allowDefault = true, allowCreate, api, id, label, disabled, invalid, size = 'md', width = 'full', className, onBlur, ...rest }: ConnectionSelectProps) {
+export function ConnectionSelect({ value, onChange, kind, types, optional = false, noneLabel, allowDefault = true, allowCreate, api, id, label, disabled, invalid, size = 'md', width = 'full', className, onBlur, ...rest }: ConnectionSelectProps) {
   const { t } = useTranslations(messages);
   const client = useKitApi(api);
   const canCreate = useCan('connections:write', allowCreate);
@@ -80,7 +82,7 @@ export function ConnectionSelect({ value, onChange, kind, types, optional = fals
     const out: SelectOption[] = allowDefault
       ? [{ value: DEFAULT_OPTION, label: defaultName ? t('connections.selectDefault', { name: defaultName }) : t('connections.selectDefaultNone') }]
       : [];
-    if (optional) out.push({ value: NO_CONNECTION, label: t('connections.selectNone') });
+    if (optional) out.push({ value: NO_CONNECTION, label: noneLabel || t('connections.selectNone') });
     for (const choice of choices) {
       const test = choice.lastTest ? (choice.lastTest.ok ? t('connections.lastTestOk') : t('connections.lastTestFailed')) : '';
       out.push({
@@ -92,7 +94,7 @@ export function ConnectionSelect({ value, onChange, kind, types, optional = fals
     }
     if (canCreate) out.push({ value: NEW_OPTION, label: t('connections.selectNew') });
     return out;
-  }, [choices, typeList, optional, allowDefault, canCreate, t]);
+  }, [choices, typeList, optional, noneLabel, allowDefault, canCreate, t]);
 
   const selected = value === '' ? (allowDefault ? DEFAULT_OPTION : null) : value;
   const saved = (connection: Connection) => {

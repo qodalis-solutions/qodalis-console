@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
-import { Badge, ConnectionFieldInput, FormDialog, FormField, INPUT_CLASS, Modal, Switch, TestResultPanel, createSecretMount, fieldKey, fieldProblem, integer, isAdvancedField,
+import { Badge, ConnectionFieldInput, addressChanged, FormDialog, FormField, INPUT_CLASS, Modal, Switch, TestResultPanel, createSecretMount, fieldKey, fieldProblem, integer, isAdvancedField,
   required, secretEditPayload, testSecretMountDraft, updateSecretMount, useForm, differsFromDefault } from '@qodalis/console-kit';
 import type { FormRules, Rule, SecretBackend, SecretBackendField, SecretEdit, SecretMount, SecretMountBody } from '@qodalis/console-kit';
 import { consoleKitApi } from '../../../api/kitApi';
@@ -99,10 +99,23 @@ function MountForm({ backend, mount, onChangeBackend, onSaved, onClose }: { back
       as((v: string) => { const why = validateSecretPath(v.trim()); return why && why !== 'empty' ? pathMessage(why) : null; }),
     ];
   }
+  // A saved vault whose address changed asks for its stored credentials again (the server refuses them otherwise)
+  const addressOf = (values: Values) => editing && addressChanged(fields.filter(field => isShown(field, values)), values, initial);
   for (const field of fields) {
-    rules[fieldKey(field.key)] = as((_value: unknown, values: Values) => (isShown(field, values) ? fieldProblem(field, values, secrets) : null));
+    rules[fieldKey(field.key)] = as((_value: unknown, values: Values) => (isShown(field, values) ? fieldProblem(field, values, secrets, addressOf(values)) : null));
   }
   const form = useForm<Values>({ initial, rules });
+  const reenter = addressOf(form.values);
+  const wasReenter = useRef(false);
+  useEffect(() => {
+    // Back to the stored address: back to "keep what is stored"
+    if (wasReenter.current && !reenter) {
+      for (const field of fields) if (field.type === 'secret') form.setValue(fieldKey(field.key), initial[fieldKey(field.key)]);
+    }
+    wasReenter.current = reenter;
+    // `form` changes every render; the flag decides
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [reenter]);
   const labels: Partial<Record<string, string>> = { path: t('vaultMounts.folderPath'), refreshSeconds: t('vaultMounts.refreshEvery'), maxStaleSeconds: t('vaultMounts.maxStale') };
   for (const field of fields) labels[fieldKey(field.key)] = field.label;
 
@@ -148,6 +161,7 @@ function MountForm({ backend, mount, onChangeBackend, onSaved, onClose }: { back
       setOutcome({ values: tested, result: { ok: answer.ok, message: answer.message || (answer.ok ? t('vaultMounts.testPassed') : t('vaultMounts.testFailed')), serverVersion: answer.serverVersion, latencyMs: answer.latencyMs, ...(answer.ok && answer.secrets !== undefined ? { found: answer.secrets } : {}) } });
     } catch (e) {
       const error = vaultError(e);
+      for (const [name, message] of Object.entries(error.fields ?? {})) if (fields.some(field => field.key === name)) form.setServerError(fieldKey(name), message);
       setOutcome({ values: tested, result: { ok: false, message: errorText(error) } });
     } finally {
       setTesting(false);
@@ -178,7 +192,7 @@ function MountForm({ backend, mount, onChangeBackend, onSaved, onClose }: { back
     }
   };
 
-  const input = (field: SecretBackendField) => <ConnectionFieldInput key={field.key} form={form} field={field} secrets={secrets} api={consoleKitApi} />;
+  const input = (field: SecretBackendField) => <ConnectionFieldInput key={field.key} form={form} field={field} secrets={secrets} reenter={reenter} api={consoleKitApi} />;
   const blocked = form.saving || testing;
   return (
     <FormDialog

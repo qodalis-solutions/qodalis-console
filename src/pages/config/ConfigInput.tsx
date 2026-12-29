@@ -159,6 +159,7 @@ export default function ConfigInput({ id, entry, edit, onEdit, disabled, error, 
           kind={entry.connection?.kind}
           types={entry.connection?.types}
           optional={entry.connection?.optional}
+          noneLabel={entry.connection?.noneLabel}
           allowCreate={hasPermission('connections:write')}
           value={String(draft)}
           onChange={setDraft}
