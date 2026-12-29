@@ -27,7 +27,7 @@ const exportable = relational({ capabilities: caps({ export: true }) });
 type Body = { source: string; query?: string; object?: string; format: string; parameters?: Record<string, unknown>; requestId?: string };
 
 const CSV = (n: number) => `a,b\n${Array.from({ length: n }, (_, i) => `${i},"x,${i}"`).join('\n')}`;
-const reply = (body: string, limit?: number) => new Response(body, { status: 200, headers: limit === undefined ? {} : { 'X-Qcli-Export-Max-Rows': String(limit) } });
+const reply = (body: string, limit?: number) => new Response(body, { status: 200, headers: limit === undefined ? {} : { 'X-Qd-Export-Max-Rows': String(limit) } });
 
 async function mount(server: (body: Body, init?: RequestInit) => Response | Promise<Response>, props: Partial<Parameters<typeof ExportMenu>[0]> = {}) {
   const mounted = await mountNode(<ExportMenu source={exportable} query="SELECT * FROM t" {...props} />, {
@@ -125,7 +125,7 @@ describe('export', () => {
   });
 
   it('a real JSON export (it has Content-Disposition: attachment) is saved even though it is JSON', async () => {
-    await mount(() => new Response('[{"a":1},{"a":2}]', { status: 200, headers: { 'Content-Type': 'application/json', 'Content-Disposition': 'attachment; filename="x.json"', 'X-Qcli-Export-Max-Rows': '2' } }));
+    await mount(() => new Response('[{"a":1},{"a":2}]', { status: 200, headers: { 'Content-Type': 'application/json', 'Content-Disposition': 'attachment; filename="x.json"', 'X-Qd-Export-Max-Rows': '2' } }));
     choose('JSON');
     await waitFor(() => expect(saved).toHaveLength(1));
     expect(await screen.findByText(/reached the limit of 2 rows/)).toBeTruthy();

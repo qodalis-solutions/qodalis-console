@@ -1,7 +1,7 @@
 import { ApiError, pageOrSlice, responseErrorText, type ExtensionApi } from '@qodalis/console-kit';
 
-/** The filesystem API of the server (`/api/qcli/fs`), the same on the three servers. */
-export const FS_API = '/api/qcli/fs';
+/** The filesystem API of the server (`/api/qd/fs`), the same on the three servers. */
+export const FS_API = '/api/qd/fs';
 
 export interface FsEntry {
   name: string;

@@ -63,7 +63,7 @@ function ExternalSignIn({ signInUrl }: { signInUrl: string | null }) {
         <a
           href={signInHref(signInUrl, withHandoff(currentConsoleUrl(), nonce))}
           onClick={() => markSigningIn(nonce)}
-          className="block w-full mb-3 py-2.5 rounded-lg bg-primary hover:bg-primary-hover text-on-primary font-medium text-center break-all transition-colors qcli-auth-submit focus:outline-none focus-visible:ring-2 focus-visible:ring-primary focus-visible:ring-offset-2 focus-visible:ring-offset-[var(--qcli-popover)]"
+          className="block w-full mb-3 py-2.5 rounded-lg bg-primary hover:bg-primary-hover text-on-primary font-medium text-center break-all transition-colors qd-auth-submit focus:outline-none focus-visible:ring-2 focus-visible:ring-primary focus-visible:ring-offset-2 focus-visible:ring-offset-[var(--qd-popover)]"
         >
           {t('login.signInAt', { url: signInLabel(signInUrl) })}
         </a>
@@ -86,7 +86,7 @@ function ExternalSignIn({ signInUrl }: { signInUrl: string | null }) {
 }
 
 const INPUT = 'w-full px-3 py-2 rounded-lg bg-field border border-field-border text-heading placeholder-subtle focus:outline-none focus:border-primary focus:ring-1 focus:ring-primary aria-[invalid=true]:border-error aria-[invalid=true]:focus:ring-error';
-const SUBMIT = 'w-full py-2.5 rounded-lg bg-primary hover:bg-primary-hover text-on-primary font-medium transition-colors disabled:bg-control-hover disabled:text-muted disabled:cursor-not-allowed qcli-auth-submit focus:outline-none focus-visible:ring-2 focus-visible:ring-primary focus-visible:ring-offset-2 focus-visible:ring-offset-[var(--qcli-popover)]';
+const SUBMIT = 'w-full py-2.5 rounded-lg bg-primary hover:bg-primary-hover text-on-primary font-medium transition-colors disabled:bg-control-hover disabled:text-muted disabled:cursor-not-allowed qd-auth-submit focus:outline-none focus-visible:ring-2 focus-visible:ring-primary focus-visible:ring-offset-2 focus-visible:ring-offset-[var(--qd-popover)]';
 
 /** The identity error the server put in the address (`?identityError=<code>&provider=<id>`), read once. */
 function useIdentityError(): IdentityResult | null {

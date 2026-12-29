@@ -401,7 +401,7 @@ describe('runs', () => {
     await chooseOption('Filter by flow name', 'Nightly report');
     await waitFor(() => expect(fake.state.path).toContain('rflow=nightly-report'));
     await waitFor(() => expect(calls(s, 'GET', /\/runs\?.*flow=nightly-report/)).toHaveLength(1));
-    expect(s.calls.some(c => c.path.startsWith('/api/v1/qcli/choices/flows'))).toBe(true);
+    expect(s.calls.some(c => c.path.startsWith('/api/v1/qd/choices/flows'))).toBe(true);
     // clearing it drops the parameter
     fireEvent.click(screen.getAllByRole('button', { name: 'Clear' }).at(-1)!);
     await waitFor(() => expect(fake.state.path).not.toContain('rflow='));

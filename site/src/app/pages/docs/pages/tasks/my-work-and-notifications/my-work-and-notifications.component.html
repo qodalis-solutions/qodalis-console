@@ -66,7 +66,7 @@ TasksService.MyWork.Register(provider);</code></pre>
     <li>Each person gets <strong>one digest a day</strong>: the open tasks they are assigned that are due tomorrow, and those that became overdue in the last 7 days, for example "2 tasks are due tomorrow, 1 is overdue". It links to My work and has the key <code ngNonBindable>tasks.reminders:&lt;userId&gt;:&lt;day&gt;</code>.</li>
     <li>A deleted task, a task in a <code ngNonBindable>done</code> status, a task of an archived project and a project the person can no longer see are left out. So are a disabled account and an account without <code ngNonBindable>tasks:use</code>.</li>
     <li>When a new digest is sent, the digest of an earlier day is withdrawn, and so is the one of a person with nothing left to say.</li>
-    <li><strong>It runs once per day per deployment.</strong> Before sending, the job inserts the day into <code ngNonBindable>QcliTasksReminderRuns</code>, and the copy of the server whose insert fails because the row exists skips the run. Rows older than 30 days are removed by the same job.</li>
+    <li><strong>It runs once per day per deployment.</strong> Before sending, the job inserts the day into <code ngNonBindable>QdTasksReminderRuns</code>, and the copy of the server whose insert fails because the row exists skips the run. Rows older than 30 days are removed by the same job.</li>
     <li>After downtime at 08:00 the job runs at its next time and does <strong>not catch up</strong> on missed days; an overdue task stays in the digests for 7 days.</li>
     <li>Changing the zone of the job in the jobs plugin moves the hour it fires, not the days the digest is computed for: those follow the plugin's <code ngNonBindable>timeZone</code>.</li>
 </ul>

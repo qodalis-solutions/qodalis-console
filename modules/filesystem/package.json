@@ -1,6 +1,6 @@
 {
   "name": "@qodalis/console-module-filesystem",
-  "version": "3.0.0",
+  "version": "3.1.0",
   "description": "Filesystem page of Qodalis Console, the web interface of a Qodalis server: browse, upload, download, create and delete the server's files. A Console extension the servers' filesystem plugins embed",
   "license": "MIT",
   "private": false,
@@ -30,13 +30,13 @@
     "build": "vite build"
   },
   "devDependencies": {
-    "@qodalis/console-kit": "3.0.0"
+    "@qodalis/console-kit": "3.1.0"
   },
   "qodalis": {
     "serverPackages": {
-      "node": "@qodalis/cli-server-plugin-filesystem",
-      "python": "qodalis-cli-server-plugin-filesystem",
-      "dotnet": "Qodalis.Cli.Plugin.FileSystem"
+      "node": "@qodalis/server-plugin-filesystem",
+      "python": "qodalis-server-plugin-filesystem",
+      "dotnet": "Qodalis.Server.Plugin.FileSystem"
     }
   }
 }

@@ -49,21 +49,21 @@
         <tr><th>Setting</th><th>Node.js</th><th>Python</th><th>.NET</th></tr>
     </thead>
     <tbody>
-        <tr><td>This copy's id (a UUID by default)</td><td><code ngNonBindable>QCLI_INSTANCE_ID</code>, option <code ngNonBindable>instanceId</code></td><td><code ngNonBindable>QCLI_INSTANCE_ID</code>, option <code ngNonBindable>instance_id</code></td><td><code ngNonBindable>QCLI_INSTANCE_ID</code>, option <code ngNonBindable>InstanceId</code></td></tr>
-        <tr><td>The deployment (default <code ngNonBindable>default</code>)</td><td><code ngNonBindable>QCLI_DEPLOYMENT_ID</code>, <code ngNonBindable>deploymentId</code></td><td><code ngNonBindable>QCLI_DEPLOYMENT_ID</code>, <code ngNonBindable>deployment_id</code></td><td><code ngNonBindable>QCLI_DEPLOYMENT_ID</code>, <code ngNonBindable>DeploymentId</code></td></tr>
-        <tr><td>The event transport</td><td>plugin <code ngNonBindable>events-database</code> or <code ngNonBindable>events-rabbitmq</code>, or <code ngNonBindable>QCLI_EVENTS_TRANSPORT</code></td><td>the same plugins, or <code ngNonBindable>QCLI_EVENTS_TRANSPORT</code></td><td><code ngNonBindable>cli.AddEventsEfCore(...)</code> or <code ngNonBindable>cli.AddEventsRabbitMq(...)</code></td></tr>
+        <tr><td>This copy's id (a UUID by default)</td><td><code ngNonBindable>QD_INSTANCE_ID</code>, option <code ngNonBindable>instanceId</code></td><td><code ngNonBindable>QD_INSTANCE_ID</code>, option <code ngNonBindable>instance_id</code></td><td><code ngNonBindable>QD_INSTANCE_ID</code>, option <code ngNonBindable>InstanceId</code></td></tr>
+        <tr><td>The deployment (default <code ngNonBindable>default</code>)</td><td><code ngNonBindable>QD_DEPLOYMENT_ID</code>, <code ngNonBindable>deploymentId</code></td><td><code ngNonBindable>QD_DEPLOYMENT_ID</code>, <code ngNonBindable>deployment_id</code></td><td><code ngNonBindable>QD_DEPLOYMENT_ID</code>, <code ngNonBindable>DeploymentId</code></td></tr>
+        <tr><td>The event transport</td><td>plugin <code ngNonBindable>events-database</code> or <code ngNonBindable>events-rabbitmq</code>, or <code ngNonBindable>QD_EVENTS_TRANSPORT</code></td><td>the same plugins, or <code ngNonBindable>QD_EVENTS_TRANSPORT</code></td><td><code ngNonBindable>cli.AddEventsEfCore(...)</code> or <code ngNonBindable>cli.AddEventsRabbitMq(...)</code></td></tr>
         <tr><td>The version a heartbeat reports</td><td colspan="3">the version of your application when you give one, else the version of the server package</td></tr>
     </tbody>
 </table>
 <div class="code-block">
     <span class="code-label">bash</span>
     <pre ngNonBindable><code># every copy of the same deployment
-QCLI_DEPLOYMENT_ID=production
-QCLI_EVENTS_TRANSPORT=rabbitmq
-QCLI_RABBITMQ_URL=amqp://user:password@broker:5672
-QCLI_EVENTS_SECRET=at-least-32-characters-the-same-on-every-copy
+QD_DEPLOYMENT_ID=production
+QD_EVENTS_TRANSPORT=rabbitmq
+QD_RABBITMQ_URL=amqp://user:password@broker:5672
+QD_EVENTS_SECRET=at-least-32-characters-the-same-on-every-copy
 # only when you want to name the copy yourself
-QCLI_INSTANCE_ID=web-2</code></pre>
+QD_INSTANCE_ID=web-2</code></pre>
 </div>
 <p>A plugin that starts background work tells the heartbeat whether this copy runs it, and when it is ready for traffic. The three servers do it in their own way:</p>
 <div class="code-block">
@@ -85,13 +85,13 @@ def copy_runs(self):
 </div>
 <div class="code-block">
     <span class="code-label">csharp</span>
-    <pre ngNonBindable><code>// .NET: register the interfaces from Qodalis.Cli.Abstractions.Events
-sealed class JobsCopyRuns(CliJobScheduler scheduler) : ICliCopyRuns
+    <pre ngNonBindable><code>// .NET: register the interfaces from Qodalis.Server.Abstractions.Events
+sealed class JobsCopyRuns(QdJobScheduler scheduler) : IQdCopyRuns
 &#123;
     public bool? Jobs =&gt; scheduler.IsRunning;      // Flows and Outbox default to null (not here)
 &#125;
-services.AddSingleton&lt;ICliCopyRuns, JobsCopyRuns&gt;();
-// ICliReadyProbe has a Task Ready: /status/ready stays 503 until it completes (and while one faulted)</code></pre>
+services.AddSingleton&lt;IQdCopyRuns, JobsCopyRuns&gt;();
+// IQdReadyProbe has a Task Ready: /status/ready stays 503 until it completes (and while one faulted)</code></pre>
 </div>
 <h2 id="heartbeat">The heartbeat</h2>
 <p>On a shared transport (database or RabbitMQ) every copy publishes the internal broadcast <code ngNonBindable>server:heartbeat</code> at start and every 15 seconds. On the memory transport there is one copy and nothing is sent. The event is declared internal, starts no flow and is not kept in the history: it reaches no socket. A copy keeps the last heartbeat of every copy for <strong>2 minutes</strong>; a copy that is silent for that long disappears from the list.</p>
@@ -121,7 +121,7 @@ services.AddSingleton&lt;ICliCopyRuns, JobsCopyRuns&gt;();
 <p>It does not guarantee that a peer with the broker's credentials tells the truth: it can report a false version or hide a problem. That is why the credentials are the boundary.</p>
 <h2 id="list">The list of copies</h2>
 <ul>
-    <li><strong>API.</strong> <code ngNonBindable>GET /api/v1/qcli/status/copies</code> (<code ngNonBindable>admin:access</code>) answers <code ngNonBindable>&#123; instanceId, transport, heartbeatSeconds, keptSeconds, droppedHeartbeats, items, problems &#125;</code>. Each item has <code ngNonBindable>self</code>, <code ngNonBindable>role</code>, <code ngNonBindable>version</code>, <code ngNonBindable>startedAt</code>, <code ngNonBindable>host</code>, <code ngNonBindable>heartbeatAge</code>, <code ngNonBindable>plugins</code>, <code ngNonBindable>runs</code>, <code ngNonBindable>health</code>, <code ngNonBindable>status</code>.</li>
+    <li><strong>API.</strong> <code ngNonBindable>GET /api/v1/qd/status/copies</code> (<code ngNonBindable>admin:access</code>) answers <code ngNonBindable>&#123; instanceId, transport, heartbeatSeconds, keptSeconds, droppedHeartbeats, items, problems &#125;</code>. Each item has <code ngNonBindable>self</code>, <code ngNonBindable>role</code>, <code ngNonBindable>version</code>, <code ngNonBindable>startedAt</code>, <code ngNonBindable>host</code>, <code ngNonBindable>heartbeatAge</code>, <code ngNonBindable>plugins</code>, <code ngNonBindable>runs</code>, <code ngNonBindable>health</code>, <code ngNonBindable>status</code>.</li>
     <li><strong>Console, System, Server.</strong> A <strong>Copies of the server</strong> section: this copy marked, role, version, host, id, started, last heartbeat, what it runs, groups it consumes, CPU, memory, failing entries. The CPU shows as "x % of N cores". A copy that is silent gets a "no heartbeat" badge until it drops off. A copy is named by its host; two copies on one host are shown as <code ngNonBindable>host · id</code>.</li>
     <li><strong>Health tab.</strong> Failing entries of the other copies, marked "in &lt;copy&gt;". The tab and its entries are described on <a routerLink="/docs/system/health">Health</a>.</li>
 </ul>
@@ -149,17 +149,17 @@ services.AddSingleton&lt;ICliCopyRuns, JobsCopyRuns&gt;();
         <tr><th>Route</th><th>Answer</th><th>Use as</th></tr>
     </thead>
     <tbody>
-        <tr><td><code ngNonBindable>GET</code> or <code ngNonBindable>HEAD /api/v1/qcli/status/live</code></td><td>200 <code ngNonBindable>&#123; "status": "ok" &#125;</code> while the process serves (no body for <code ngNonBindable>HEAD</code>)</td><td>liveness probe</td></tr>
-        <tr><td><code ngNonBindable>GET</code> or <code ngNonBindable>HEAD /api/v1/qcli/status/ready</code></td><td>200 once the server has finished starting: the stores, the events transport, the cache and the start hooks of the plugins. 503 with no body before, and while a plugin's start failed</td><td>readiness probe</td></tr>
+        <tr><td><code ngNonBindable>GET</code> or <code ngNonBindable>HEAD /api/v1/qd/status/live</code></td><td>200 <code ngNonBindable>&#123; "status": "ok" &#125;</code> while the process serves (no body for <code ngNonBindable>HEAD</code>)</td><td>liveness probe</td></tr>
+        <tr><td><code ngNonBindable>GET</code> or <code ngNonBindable>HEAD /api/v1/qd/status/ready</code></td><td>200 once the server has finished starting: the stores, the events transport, the cache and the start hooks of the plugins. 503 with no body before, and while a plugin's start failed</td><td>readiness probe</td></tr>
     </tbody>
 </table>
-<p>They answer whether the server has finished starting, not whether each dependency works at this moment: that is the <a routerLink="/docs/system/health">Health</a> list, which needs <code ngNonBindable>admin:access</code>. Both are <strong>public</strong> on every server and in every composition (no plugins, sign-in only, the admin plugin only, or both): they need no credentials, pass the host-name check of a server without sign-in, and reveal nothing. <code ngNonBindable>/status/copies</code> and <code ngNonBindable>/status</code> are not public; they need <code ngNonBindable>admin:access</code>. On Node.js <em>ready</em> also waits for each mounted plugin's <code ngNonBindable>ready</code> promise, on .NET for each <code ngNonBindable>ICliReadyProbe</code> and the end of the application's start, on Python for the end of the lifespan (no plugin has a promise of its own).</p>
+<p>They answer whether the server has finished starting, not whether each dependency works at this moment: that is the <a routerLink="/docs/system/health">Health</a> list, which needs <code ngNonBindable>admin:access</code>. Both are <strong>public</strong> on every server and in every composition (no plugins, sign-in only, the admin plugin only, or both): they need no credentials, pass the host-name check of a server without sign-in, and reveal nothing. <code ngNonBindable>/status/copies</code> and <code ngNonBindable>/status</code> are not public; they need <code ngNonBindable>admin:access</code>. On Node.js <em>ready</em> also waits for each mounted plugin's <code ngNonBindable>ready</code> promise, on .NET for each <code ngNonBindable>IQdReadyProbe</code> and the end of the application's start, on Python for the end of the lifespan (no plugin has a promise of its own).</p>
 <div class="code-block">
     <span class="code-label">yaml</span>
     <pre ngNonBindable><code>livenessProbe:
-  httpGet: &#123; path: /api/v1/qcli/status/live, port: 8047 &#125;   # 8046 for .NET, 8048 for Python
+  httpGet: &#123; path: /api/v1/qd/status/live, port: 8047 &#125;   # 8046 for .NET, 8048 for Python
 readinessProbe:
-  httpGet: &#123; path: /api/v1/qcli/status/ready, port: 8047 &#125;</code></pre>
+  httpGet: &#123; path: /api/v1/qd/status/ready, port: 8047 &#125;</code></pre>
 </div>
 <h2 id="logs">Logs from other copies</h2>
 <p>A copy's warnings and errors (level WARN and above) are forwarded as the internal broadcast <code ngNonBindable>log:remote</code>, at most 20 a second per copy (the receiver enforces it too), and join the receiving copy's log buffer with the copy's host and instance id. The Logs page shows a badge "host · id" on those lines. A forwarded line is never forwarded again, and nothing is sent on the memory transport.</p>
@@ -173,9 +173,9 @@ readinessProbe:
         <tr><td><strong>The database</strong> of your plugins</td><td>flows, jobs and users keep their state there; the database transport's queues and scheduled events too</td></tr>
         <tr><td><strong>A config store</strong> that all copies read</td><td>plugin settings (a settings file is per host, so copies on several machines need a shared store, for example the config-redis plugin). Not the pause of a group: on RabbitMQ that lives in the broker, on the database transport in the database</td></tr>
         <tr><td><strong>The cache</strong> in <code ngNonBindable>redis</code> or <code ngNonBindable>hybrid</code> mode</td><td>copies share entries and drop them together (<a routerLink="/docs/cache/stores">stores</a>)</td></tr>
-        <tr><td><strong><code ngNonBindable>QCLI_DEPLOYMENT_ID</code></strong>, distinct per deployment</td><td>deployments that share a broker or a Redis must not mix events or keys</td></tr>
+        <tr><td><strong><code ngNonBindable>QD_DEPLOYMENT_ID</code></strong>, distinct per deployment</td><td>deployments that share a broker or a Redis must not mix events or keys</td></tr>
     </tbody>
 </table>
 <p>See also <a href="https://cli.qodalis.com/docs/security-and-deployment#copies">Security and deployment</a>.</p>
 <h2 id="sockets">WebSockets and sticky sessions</h2>
-<p>A WebSocket ticket (<code ngNonBindable>POST /api/v1/qcli/sessions/ws-ticket</code>, single use, 30 seconds) is kept in the memory of the copy that issued it. Behind a load balancer, send the person to the same copy for the ticket and the socket: use <strong>sticky sessions</strong>, or the socket on another copy is refused. Prompts of an interactive command also live in one process. A socket lists only what its own copy sends: the Map's "socket" entries are the answering copy's.</p>
+<p>A WebSocket ticket (<code ngNonBindable>POST /api/v1/qd/sessions/ws-ticket</code>, single use, 30 seconds) is kept in the memory of the copy that issued it. Behind a load balancer, send the person to the same copy for the ticket and the socket: use <strong>sticky sessions</strong>, or the socket on another copy is refused. Prompts of an interactive command also live in one process. A socket lists only what its own copy sends: the Map's "socket" entries are the answering copy's.</p>

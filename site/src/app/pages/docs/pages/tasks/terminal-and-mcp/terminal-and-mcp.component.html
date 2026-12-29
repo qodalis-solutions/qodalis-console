@@ -54,7 +54,7 @@ todo use local</code></pre>
 </ul>
 <p>The plugin's page has the details: <a href="https://cli.qodalis.com/docs/plugins/todo">Todo</a>.</p>
 <h2 id="mcp">MCP tools</h2>
-<p>With the server's MCP endpoint on (<code ngNonBindable>mcp: true</code> on Node, <code ngNonBindable>mcp=True</code> on Python, <code ngNonBindable>cli.AddMcp()</code> on .NET) the plugin adds eight tools. They use the same permissions and project roles as the routes: a tool never sees a project the caller cannot, and a refusal is an error result with the route's body (<code ngNonBindable>&#123; error: "forbidden", ... &#125;</code>). A scoped API token (<code ngNonBindable>qcli_pat_…</code>) that lacks <code ngNonBindable>tasks:use</code> is refused by every tool, though its owner holds it.</p>
+<p>With the server's MCP endpoint on (<code ngNonBindable>mcp: true</code> on Node, <code ngNonBindable>mcp=True</code> on Python, <code ngNonBindable>cli.AddMcp()</code> on .NET) the plugin adds eight tools. They use the same permissions and project roles as the routes: a tool never sees a project the caller cannot, and a refusal is an error result with the route's body (<code ngNonBindable>&#123; error: "forbidden", ... &#125;</code>). A scoped API token (<code ngNonBindable>qd_pat_…</code>) that lacks <code ngNonBindable>tasks:use</code> is refused by every tool, though its owner holds it.</p>
 <table>
     <thead>
         <tr><th>Tool</th><th>What it does</th><th>Writes</th></tr>
@@ -71,7 +71,7 @@ todo use local</code></pre>
     </tbody>
 </table>
 <ul>
-    <li>The four reads are annotated <code ngNonBindable>readOnlyHint: true</code>; the four writes are not, so the server's <strong>read-only switch</strong> hides and refuses them (<code ngNonBindable>mcp: &#123; readOnly: true &#125;</code> or <code ngNonBindable>QCLI_READ_ONLY</code> on Node, <code ngNonBindable>CliMcpOptions(read_only=True)</code> or <code ngNonBindable>QCLI_READ_ONLY</code> on Python, the MCP read-only option on .NET).</li>
+    <li>The four reads are annotated <code ngNonBindable>readOnlyHint: true</code>; the four writes are not, so the server's <strong>read-only switch</strong> hides and refuses them (<code ngNonBindable>mcp: &#123; readOnly: true &#125;</code> or <code ngNonBindable>QD_READ_ONLY</code> on Node, <code ngNonBindable>QdMcpOptions(read_only=True)</code> or <code ngNonBindable>QD_READ_ONLY</code> on Python, the MCP read-only option on .NET).</li>
     <li>People, labels and the status are written <strong>by name</strong>. A date is <code ngNonBindable>YYYY-MM-DD</code>, an ISO date-time (its date part counts), <code ngNonBindable>today</code>, <code ngNonBindable>tomorrow</code>, a weekday or <code ngNonBindable>+3d</code>, counted in the tasks time zone. The schemas carry the limits (title 300, description and comment 50,000, 20 assignees, 10 labels, page size 1 to 100).</li>
     <li>The <code ngNonBindable>todo</code> commands are <strong>not</strong> offered as MCP tools next to these, so there is no delete over MCP.</li>
 </ul>

@@ -25,11 +25,11 @@ vi.mock('@qodalis/react-cli', () => ({
 vi.mock('./terminalUsers', () => ({ hasUsersSession: () => Promise.resolve(false), embeddedUsersModule: vi.fn() }));
 vi.mock('../../context/AuthContext', () => ({ useAuth: () => ({ logout: vi.fn() }) }));
 
-const setScheme = (scheme: string) => act(() => { document.documentElement.dataset.qcliTheme = scheme; });
+const setScheme = (scheme: string) => act(() => { document.documentElement.dataset.qdTheme = scheme; });
 
 beforeEach(() => {
-  localStorage.setItem('qcli_admin_locale', 'en');
-  document.documentElement.dataset.qcliTheme = 'light';
+  localStorage.setItem('qd_admin_locale', 'en');
+  document.documentElement.dataset.qdTheme = 'light';
   engine.setTheme.mockClear();
 });
 afterEach(cleanup);
@@ -52,9 +52,9 @@ describe('TerminalPage theme', () => {
 
   it('takes the light terminal colors from the Console\'s theme tokens, dark stays the CLI\'s', () => {
     const root = document.documentElement;
-    root.style.setProperty('--qcli-surface', 'snow');
-    root.style.setProperty('--qcli-text', 'navy');
-    root.style.setProperty('--qcli-subtle', 'slategray');
+    root.style.setProperty('--qd-surface', 'snow');
+    root.style.setProperty('--qd-text', 'navy');
+    root.style.setProperty('--qd-subtle', 'slategray');
     try {
       const light = terminalTheme('light');
       expect(light.background).toBe('snow');
@@ -64,7 +64,7 @@ describe('TerminalPage theme', () => {
       expect(light.red).toBe(resolvePanelTheme('light', false).terminal.red);
       expect(terminalTheme('dark')).toEqual(resolvePanelTheme('dark', true).terminal);
     } finally {
-      for (const name of ['surface', 'text', 'subtle']) root.style.removeProperty(`--qcli-${name}`);
+      for (const name of ['surface', 'text', 'subtle']) root.style.removeProperty(`--qd-${name}`);
     }
   });
 

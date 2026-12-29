@@ -15,15 +15,15 @@ async function build(important: string, html: string): Promise<string> {
 describe('extensionScope', () => {
   it('scopes to the extension\'s own mounts and to a mount of an older Console that sets the class alone', () => {
     expect(extensionScope('flows')).toBe(
-      ':is(.qcli-extension[data-qcli-ext="flows"], .qcli-extension:not([data-qcli-ext], [data-qcli-overlays]))',
+      ':is(.qd-extension[data-qd-ext="flows"], .qd-extension:not([data-qd-ext], [data-qd-overlays]))',
     );
-    expect(EXTENSION_SCOPE).toBe('qcli-extension');
-    expect(EXTENSION_ID_ATTRIBUTE).toBe('data-qcli-ext');
+    expect(EXTENSION_SCOPE).toBe('qd-extension');
+    expect(EXTENSION_ID_ATTRIBUTE).toBe('data-qd-ext');
   });
 
   it('takes several ids for one build registered more than once', () => {
     expect(extensionScope(['users', 'account'])).toBe(
-      ':is(.qcli-extension[data-qcli-ext="users"], .qcli-extension[data-qcli-ext="account"], .qcli-extension:not([data-qcli-ext], [data-qcli-overlays]))',
+      ':is(.qd-extension[data-qd-ext="users"], .qd-extension[data-qd-ext="account"], .qd-extension:not([data-qd-ext], [data-qd-overlays]))',
     );
   });
 
@@ -51,7 +51,7 @@ describe('which elements the selector reaches (a new module `flows`)', () => {
   function element(kind: 'mount' | 'overlay', attribute: string | null): Element {
     const root = document.createElement('div');
     root.className = EXTENSION_SCOPE;
-    if (kind === 'overlay') root.setAttribute('data-qcli-overlays', '');
+    if (kind === 'overlay') root.setAttribute('data-qd-overlays', '');
     if (attribute) root.setAttribute(EXTENSION_ID_ATTRIBUTE, attribute);
     const inner = document.createElement('span');
     inner.className = 'x';
@@ -70,7 +70,7 @@ describe('which elements the selector reaches (a new module `flows`)', () => {
     expect(element('overlay', 'jobs').matches(selector)).toBe(false);
   });
 
-  it('does not reach the overlay root of a module built with an older kit (class and data-qcli-overlays only), on any host', () => {
+  it('does not reach the overlay root of a module built with an older kit (class and data-qd-overlays only), on any host', () => {
     expect(element('overlay', null).matches(selector)).toBe(false);
   });
 

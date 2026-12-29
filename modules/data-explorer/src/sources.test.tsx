@@ -10,8 +10,8 @@ vi.mock('@qodalis/console-kit', async importOriginal => ({
   CodeEditor: (props: CodeEditorProps) => <PlainCodeEditor {...props} />,
 }));
 
-const BASE = '/api/qcli/data-explorer';
-const CONNECTIONS = '/api/v1/qcli/connections';
+const BASE = '/api/qd/data-explorer';
+const CONNECTIONS = '/api/v1/qd/connections';
 const SQLITE = { name: 'demo-sqlite', description: 'Demo SQLite', language: 'sql', defaultOutputFormat: 'table', templates: [], parameters: [], readOnly: true, dialect: 'sqlite', type: 'sqlite', origin: 'stored' };
 const CACHE = { name: 'cache', description: 'Redis', language: 'redis', defaultOutputFormat: 'json', templates: [], parameters: [], readOnly: false, type: 'redis', origin: 'code' };
 const TYPES = [

@@ -8,14 +8,14 @@ import { I18nProvider } from '../../i18n';
 const json = (body: unknown, status = 200) => new Response(JSON.stringify(body), { status, headers: { 'Content-Type': 'application/json' } });
 
 const PACKAGES = [
-  { id: '@acme/cli-server-plugin-store', name: 'Store', version: '1.2.0', pluginId: 'store' },
-  { id: '@qodalis/cli-server-plugin-users', name: 'Users', version: '1.0.0-beta.35' },
+  { id: '@acme/server-plugin-store', name: 'Store', version: '1.2.0', pluginId: 'store' },
+  { id: '@qodalis/server-plugin-users', name: 'Users', version: '1.0.0-beta.35' },
 ];
 
 const GRAPH = {
   nodes: [
-    { id: 'store', package: '@acme/cli-server-plugin-store', version: '1.2.0', status: 'needs-dependencies', source: 'marketplace' },
-    { id: 'users', package: '@qodalis/cli-server-plugin-users', version: '1.0.0-beta.35', status: 'loaded', source: 'code' },
+    { id: 'store', package: '@acme/server-plugin-store', version: '1.2.0', status: 'needs-dependencies', source: 'marketplace' },
+    { id: 'users', package: '@qodalis/server-plugin-users', version: '1.0.0-beta.35', status: 'loaded', source: 'code' },
     { id: 'contacts', status: 'missing', provides: [] },
     { id: 'mailer', status: 'loaded', source: 'marketplace', provides: ['messaging.email'] },
     { id: 'weather', status: 'loaded' },
@@ -35,7 +35,7 @@ const requests: string[] = [];
 
 beforeEach(() => {
   localStorage.clear();
-  localStorage.setItem('qcli_admin_locale', 'en');
+  localStorage.setItem('qd_admin_locale', 'en');
   requests.length = 0;
   graph = () => json(GRAPH);
   vi.stubGlobal('fetch', vi.fn(async (input: RequestInfo | URL) => {
@@ -171,7 +171,7 @@ describe('Plugins → Dependencies', () => {
     await screen.findByRole('group', { name: 'Plugin dependency graph' });
     expect(node('store').getAttribute('tabindex')).toBe('0');
     fireEvent.keyDown(node('store'), { key: 'Enter' });
-    expect(location()).toBe(`/plugins/${encodeURIComponent('@acme/cli-server-plugin-store')}`);
+    expect(location()).toBe(`/plugins/${encodeURIComponent('@acme/server-plugin-store')}`);
   });
 
   it('opens a dependency nobody has in the marketplace', async () => {
@@ -185,7 +185,7 @@ describe('Plugins → Dependencies', () => {
     renderTab();
     await screen.findByRole('group', { name: 'Plugin dependency graph' });
     fireEvent.keyDown(node('users'), { key: ' ' });
-    expect(location()).toBe(`/plugins/${encodeURIComponent('@qodalis/cli-server-plugin-users')}`);
+    expect(location()).toBe(`/plugins/${encodeURIComponent('@qodalis/server-plugin-users')}`);
   });
 
   it('says so when no plugin declares dependencies', async () => {

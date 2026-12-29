@@ -1,6 +1,6 @@
 /**
  * Color tokens of the Console. Every color in the UI comes from one of these,
- * as the CSS custom property `--qcli-<kebab-name>` (e.g. `--qcli-primary-hover`).
+ * as the CSS custom property `--qd-<kebab-name>` (e.g. `--qd-primary-hover`).
  * Tailwind exposes each one as a color (`bg-primary`, `text-muted`,
  * `border-border`, ...), see tailwind.config.ts.
  *
@@ -113,7 +113,7 @@ export const DEFAULT_THEME: ConsoleTheme = {
   light: LIGHT_COLORS,
 };
 
-/** `primaryHover` -> `--qcli-primary-hover` */
+/** `primaryHover` -> `--qd-primary-hover` */
 export function cssVarName(token: ThemeToken): string {
-  return `--qcli-${token.replace(/[A-Z]/g, c => `-${c.toLowerCase()}`)}`;
+  return `--qd-${token.replace(/[A-Z]/g, c => `-${c.toLowerCase()}`)}`;
 }

@@ -17,7 +17,7 @@ const clipboard = { writeText: vi.fn(async () => {}) };
 beforeEach(() => {
   permissions = ['*'];
   localStorage.clear();
-  localStorage.setItem('qcli_admin_locale', 'en');
+  localStorage.setItem('qd_admin_locale', 'en');
   setToken('good-token');
   clipboard.writeText.mockClear();
   Object.defineProperty(navigator, 'clipboard', { value: clipboard, configurable: true });

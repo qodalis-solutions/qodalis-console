@@ -2,31 +2,31 @@ import { ApiError, apiFetch } from './client';
 import type { JobDto, JobExecutionDto, JobHistoryResponse, JobRunDto, JobRunsResponse, JobStatsResponse } from '../types';
 
 export function getJobs(): Promise<JobDto[]> {
-  return apiFetch<JobDto[]>('/api/v1/qcli/jobs');
+  return apiFetch<JobDto[]>('/api/v1/qd/jobs');
 }
 
 export function getJob(id: string): Promise<JobDto> {
-  return apiFetch<JobDto>(`/api/v1/qcli/jobs/${encodeURIComponent(id)}`);
+  return apiFetch<JobDto>(`/api/v1/qd/jobs/${encodeURIComponent(id)}`);
 }
 
 export function triggerJob(id: string): Promise<void> {
-  return apiFetch<void>(`/api/v1/qcli/jobs/${encodeURIComponent(id)}/trigger`, { method: 'POST' });
+  return apiFetch<void>(`/api/v1/qd/jobs/${encodeURIComponent(id)}/trigger`, { method: 'POST' });
 }
 
 export function pauseJob(id: string): Promise<void> {
-  return apiFetch<void>(`/api/v1/qcli/jobs/${encodeURIComponent(id)}/pause`, { method: 'POST' });
+  return apiFetch<void>(`/api/v1/qd/jobs/${encodeURIComponent(id)}/pause`, { method: 'POST' });
 }
 
 export function resumeJob(id: string): Promise<void> {
-  return apiFetch<void>(`/api/v1/qcli/jobs/${encodeURIComponent(id)}/resume`, { method: 'POST' });
+  return apiFetch<void>(`/api/v1/qd/jobs/${encodeURIComponent(id)}/resume`, { method: 'POST' });
 }
 
 export function stopJob(id: string): Promise<void> {
-  return apiFetch<void>(`/api/v1/qcli/jobs/${encodeURIComponent(id)}/stop`, { method: 'POST' });
+  return apiFetch<void>(`/api/v1/qd/jobs/${encodeURIComponent(id)}/stop`, { method: 'POST' });
 }
 
 export function cancelJob(id: string): Promise<void> {
-  return apiFetch<void>(`/api/v1/qcli/jobs/${encodeURIComponent(id)}/cancel`, { method: 'POST' });
+  return apiFetch<void>(`/api/v1/qd/jobs/${encodeURIComponent(id)}/cancel`, { method: 'POST' });
 }
 
 /** Fields of `PUT /jobs/{id}`; intervals and timeouts as durations such as "30s" or "5m". */
@@ -47,7 +47,7 @@ export interface JobUpdate {
 }
 
 export function updateJob(id: string, update: JobUpdate): Promise<void> {
-  return apiFetch<void>(`/api/v1/qcli/jobs/${encodeURIComponent(id)}`, { method: 'PUT', body: JSON.stringify(update) });
+  return apiFetch<void>(`/api/v1/qd/jobs/${encodeURIComponent(id)}`, { method: 'PUT', body: JSON.stringify(update) });
 }
 
 export interface JobStatsParams {
@@ -65,7 +65,7 @@ export function getJobStats(params: JobStatsParams): Promise<JobStatsResponse> {
   if (params.buckets !== undefined) query.set('buckets', String(params.buckets));
   if (params.jobs?.length) query.set('job', params.jobs.join(','));
   if (params.group) query.set('group', params.group);
-  return apiFetch<JobStatsResponse>(`/api/v1/qcli/jobs/stats?${query}`);
+  return apiFetch<JobStatsResponse>(`/api/v1/qd/jobs/stats?${query}`);
 }
 
 export interface JobHistoryParams {
@@ -81,22 +81,22 @@ export function getJobHistory(id: string, params: JobHistoryParams = {}, signal?
   if (params.offset !== undefined) query.set('offset', String(params.offset));
   if (params.status) query.set('status', params.status);
   const qs = query.toString();
-  return apiFetch<JobHistoryResponse>(`/api/v1/qcli/jobs/${encodeURIComponent(id)}/history${qs ? `?${qs}` : ''}`, { signal });
+  return apiFetch<JobHistoryResponse>(`/api/v1/qd/jobs/${encodeURIComponent(id)}/history${qs ? `?${qs}` : ''}`, { signal });
 }
 
 export function getJobExecution(id: string, execId: string, signal?: AbortSignal): Promise<JobExecutionDto> {
-  return apiFetch<JobExecutionDto>(`/api/v1/qcli/jobs/${encodeURIComponent(id)}/history/${encodeURIComponent(execId)}`, { signal });
+  return apiFetch<JobExecutionDto>(`/api/v1/qd/jobs/${encodeURIComponent(id)}/history/${encodeURIComponent(execId)}`, { signal });
 }
 
 /** Deletes a finished run and its logs (servers since 1.0.0-beta.21; 409 while it runs). */
 export function deleteJobRun(id: string, execId: string): Promise<void> {
-  return apiFetch<void>(`/api/v1/qcli/jobs/${encodeURIComponent(id)}/history/${encodeURIComponent(execId)}`, { method: 'DELETE' });
+  return apiFetch<void>(`/api/v1/qd/jobs/${encodeURIComponent(id)}/history/${encodeURIComponent(execId)}`, { method: 'DELETE' });
 }
 
 /** Deletes the job's finished runs, or only those with `status`; running runs are kept. */
 export function deleteJobRuns(id: string, status?: string): Promise<{ deleted: number }> {
   const qs = status ? `?${new URLSearchParams({ status })}` : '';
-  return apiFetch<{ deleted: number }>(`/api/v1/qcli/jobs/${encodeURIComponent(id)}/history${qs}`, { method: 'DELETE' });
+  return apiFetch<{ deleted: number }>(`/api/v1/qd/jobs/${encodeURIComponent(id)}/history${qs}`, { method: 'DELETE' });
 }
 
 export interface JobRunsParams {
@@ -120,7 +120,7 @@ export function getJobRuns(params: JobRunsParams = {}): Promise<JobRunsResponse>
   if (params.limit !== undefined) query.set('limit', String(params.limit));
   if (params.offset !== undefined) query.set('offset', String(params.offset));
   const qs = query.toString();
-  return apiFetch<JobRunsResponse>(`/api/v1/qcli/jobs/executions${qs ? `?${qs}` : ''}`);
+  return apiFetch<JobRunsResponse>(`/api/v1/qd/jobs/executions${qs ? `?${qs}` : ''}`);
 }
 
 /** The servers return at most this many runs per request. */

@@ -9,9 +9,9 @@ const module = (id: string, name: string, icon?: string | null) =>
   ({ id, name, version: '1.0.0', description: '', enabled: true, processorCount: 1, processors: ['cmd'], ...(icon !== undefined ? { icon } : {}) });
 
 const installed = [
-  { id: 'Qodalis.Cli', name: 'Core', version: '1.0.0', description: '', icon: '🖥️' },
-  { id: '@qodalis/cli-server-plugin-users', name: 'Users', version: '1.0.0' },
-  { id: '@acme/cli-server-plugin-billing', name: 'Billing', icon: null },
+  { id: 'Qodalis.Server', name: 'Core', version: '1.0.0', description: '', icon: '🖥️' },
+  { id: '@qodalis/server-plugin-users', name: 'Users', version: '1.0.0' },
+  { id: '@acme/server-plugin-billing', name: 'Billing', icon: null },
   { id: 'Acme.Logo', name: 'Logo', icon: '/logo.png' },
 ];
 
@@ -25,7 +25,7 @@ function stubFetch(handler: (input: RequestInfo | URL, init?: RequestInit) => Pr
 
 beforeEach(() => {
   localStorage.clear();
-  localStorage.setItem('qcli_admin_locale', 'en');
+  localStorage.setItem('qd_admin_locale', 'en');
   stubFetch(vi.fn(async (input: RequestInfo | URL) =>
     String(input).endsWith('/installed') ? json(installed) : json([
       module('weather', 'Weather', '🌤'),
@@ -143,7 +143,7 @@ describe('PluginsPage loading, errors and toggles', () => {
     fireEvent.click(screen.getByTitle('Disable plugin'));
     const alert = await screen.findByRole('alert');
     expect(alert.textContent).toContain('Could not change Weather: core modules cannot be disabled');
-    expect(calls).toContain('POST /api/v1/qcli/plugins/weather/toggle');
+    expect(calls).toContain('POST /api/v1/qd/plugins/weather/toggle');
     // The list is reloaded quietly: the cards stay
     expect(screen.getByText('Weather')).toBeTruthy();
     expect((screen.getByTitle('Disable plugin') as HTMLButtonElement).disabled).toBe(false);
@@ -171,7 +171,7 @@ describe('PluginsPage cards open the details page', () => {
     const weather = (await screen.findByText('Weather')).closest('a')!;
     expect(weather.getAttribute('href')).toBe('/plugins/weather');
     expect(screen.getByText('Jobs').closest('a')!.getAttribute('href')).toBe('/plugins/jobs');
-    expect(screen.getByText('Billing').closest('a')!.getAttribute('href')).toBe('/plugins/%40acme%2Fcli-server-plugin-billing');
+    expect(screen.getByText('Billing').closest('a')!.getAttribute('href')).toBe('/plugins/%40acme%2Fserver-plugin-billing');
 
     fireEvent.click(weather);
     expect(location()).toBe('/plugins/weather');
@@ -180,7 +180,7 @@ describe('PluginsPage cards open the details page', () => {
   it('opens an installed package from its card', async () => {
     renderPage();
     fireEvent.click((await screen.findByText('Users')).closest('a')!);
-    expect(location()).toBe('/plugins/%40qodalis%2Fcli-server-plugin-users');
+    expect(location()).toBe('/plugins/%40qodalis%2Fserver-plugin-users');
   });
 
   it('keeps the toggle outside the link: toggling never opens the page', async () => {
@@ -234,7 +234,7 @@ describe('PluginsPage cards open the details page', () => {
 describe('PluginsPage installed package that needs other plugins', () => {
   it('shows Needs other plugins with what is missing under the card', async () => {
     stubFetch(vi.fn(async (input: RequestInfo | URL) => (String(input).endsWith('/installed') ? json([{
-      id: '@acme/cli-server-plugin-store', name: 'Store', status: 'needs-dependencies', source: 'code',
+      id: '@acme/server-plugin-store', name: 'Store', status: 'needs-dependencies', source: 'code',
       dependencies: [{ kind: 'requires', id: 'contacts', range: '>=1.2', status: 'missing' }, { kind: 'requires', id: 'users', status: 'not-loaded' }],
     }]) : json([]))));
     renderPage();

@@ -25,7 +25,7 @@ const BUILT_IN: ExtensionConfigSource = {
 export const isMarketplaceExtension = (extension: ConsoleExtensionInfo) => extension.source === 'marketplace';
 
 /**
- * The npm package of a marketplace extension, as `GET /dashboard/extensions` sends it (`package`, with
+ * The npm package of a marketplace extension, as `GET /console/extensions` sends it (`package`, with
  * `source: 'marketplace'`). Without it the settings cannot be read: the extension mounts with `{}`.
  */
 function packageOf(extension: ConsoleExtensionInfo): string {
@@ -34,7 +34,7 @@ function packageOf(extension: ConsoleExtensionInfo): string {
 }
 
 /**
- * The settings of a marketplace extension (`GET /dashboard/marketplace/installed/{name}/config`: stored values over the
+ * The settings of a marketplace extension (`GET /console/marketplace/installed/{name}/config`: stored values over the
  * defaults). When the first read fails the extension mounts with `{}` (it applies its own defaults, as the kit
  * documents) and `onError` is called so the user is told; a failed later read keeps the last values and calls it too.
  */

@@ -22,7 +22,7 @@ NODE_PATH=/tmp/de-e2e/node_modules E2E_STATE=/tmp/de-e2e/state.json E2E_OUTPUT=/
 
 | Variable | Default | Meaning |
 |---|---|---|
-| `E2E_BASE_URL` | `http://localhost:18147` (a local demo server) | the server (the page is at `<base>/qcli/admin/x/data-explorer`) |
+| `E2E_BASE_URL` | `http://localhost:18147` (a local demo server) | the server (the page is at `<base>/qd/admin/x/data-explorer`) |
 | `E2E_USER`, `E2E_PASSWORD` | `root`, `admin` | sign-in (generic defaults for a demo server, never real credentials) |
 | `E2E_STATE` | `e2e-state.json` | where the signed-in session is kept for the specs |
 | `E2E_OUTPUT` | `test-results` | failure screenshots |

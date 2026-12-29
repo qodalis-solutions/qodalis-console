@@ -38,7 +38,7 @@
 <ul>
     <li>Console: the flow's <strong>Run</strong> button (shown only when you may run it: <code ngNonBindable>flows:run</code>, and the flow's <code ngNonBindable>runners</code> when it has them).</li>
     <li>Terminal: <code ngNonBindable>flows run &lt;name&gt; --input '&#123;"name":"Ana"&#125;' [--draft] [--wait]</code>.</li>
-    <li>API: <code ngNonBindable>POST /api/v1/qcli/flows/&#123;id&#125;/run</code> with <code ngNonBindable>&#123; "input": &#123; ... &#125; &#125;</code> (optionally <code ngNonBindable>version</code>, a number or <code ngNonBindable>"draft"</code>); it answers 202 <code ngNonBindable>&#123; "runId": ... &#125;</code>.</li>
+    <li>API: <code ngNonBindable>POST /api/v1/qd/flows/&#123;id&#125;/run</code> with <code ngNonBindable>&#123; "input": &#123; ... &#125; &#125;</code> (optionally <code ngNonBindable>version</code>, a number or <code ngNonBindable>"draft"</code>); it answers 202 <code ngNonBindable>&#123; "runId": ... &#125;</code>.</li>
     <li>A job of kind <code ngNonBindable>flow</code> or a custom action of kind <code ngNonBindable>flow</code>, and the <code ngNonBindable>run_flow</code> step: they start the flow through the same input check. A flow started by <code ngNonBindable>run_flow</code> sees <code ngNonBindable>trigger.kind</code> equal to <code ngNonBindable>flow</code>.</li>
 </ul>
 <h2 id="event">Event</h2>
@@ -120,19 +120,19 @@
 <p>A person with <code ngNonBindable>flows:edit</code> reads the address of a flow that has a webhook trigger. The token (64 hexadecimal characters) is made the first time it is asked for:</p>
 <div class="code-block">
     <span class="code-label">http</span>
-    <pre ngNonBindable><code>GET /api/v1/qcli/flows/&#123;id&#125;/webhook
+    <pre ngNonBindable><code>GET /api/v1/qd/flows/&#123;id&#125;/webhook
 
-&#123; "token": "9f2c...", "path": "/api/qcli/flows/hooks/9f2c...", "url": "https://example.com/api/qcli/flows/hooks/9f2c...", "signed": true &#125;</code></pre>
+&#123; "token": "9f2c...", "path": "/api/qd/flows/hooks/9f2c...", "url": "https://example.com/api/qd/flows/hooks/9f2c...", "signed": true &#125;</code></pre>
 </div>
-<p><code ngNonBindable>signed</code> tells whether the trigger has a <code ngNonBindable>secret</code>. The address of the hook is the <code ngNonBindable>path</code> on your server. It lives under <code ngNonBindable>/api/qcli</code>, not <code ngNonBindable>/api/v1/qcli</code>, and needs no sign-in: the server opens no public path under the versioned API. To replace a token that leaked, rotate it; the old one stops working at once:</p>
+<p><code ngNonBindable>signed</code> tells whether the trigger has a <code ngNonBindable>secret</code>. The address of the hook is the <code ngNonBindable>path</code> on your server. It lives under <code ngNonBindable>/api/qd</code>, not <code ngNonBindable>/api/v1/qd</code>, and needs no sign-in: the server opens no public path under the versioned API. To replace a token that leaked, rotate it; the old one stops working at once:</p>
 <div class="code-block">
     <span class="code-label">http</span>
-    <pre ngNonBindable><code>POST /api/v1/qcli/flows/&#123;id&#125;/webhook/rotate</code></pre>
+    <pre ngNonBindable><code>POST /api/v1/qd/flows/&#123;id&#125;/webhook/rotate</code></pre>
 </div>
 <h3 id="webhook-call">Calling it</h3>
 <div class="code-block">
     <span class="code-label">bash</span>
-    <pre ngNonBindable><code>curl -X POST "$SERVER/api/qcli/flows/hooks/$TOKEN" \
+    <pre ngNonBindable><code>curl -X POST "$SERVER/api/qd/flows/hooks/$TOKEN" \
   -H 'content-type: application/json' \
   -d '&#123;"id":"A-17","customer":"Dana","lines":[&#123;"sku":"mug","qty":2,"price":8&#125;]&#125;'
 
@@ -150,7 +150,7 @@
     <span class="code-label">bash</span>
     <pre ngNonBindable><code>BODY='&#123;"id":"A-17","customer":"Dana"&#125;'
 SIG=$(printf '%s' "$BODY" | openssl dgst -sha256 -hmac "$SECRET" | sed 's/^.* //')
-curl -X POST "$SERVER/api/qcli/flows/hooks/$TOKEN" \
+curl -X POST "$SERVER/api/qd/flows/hooks/$TOKEN" \
   -H 'content-type: application/json' \
   -H "X-Signature: sha256=$SIG" \
   -d "$BODY"</code></pre>

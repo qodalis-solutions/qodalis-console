@@ -54,7 +54,7 @@ const DONE: Record<MarketplaceAction, MessageKey> = {
  * server answered 500" without one): in the dialog, which stays open, for install and update; on the page, brought
  * into view, for remove. Settings the server refuses (400 per
  * key) keep the dialog open with the messages under their fields. The extensions are reloaded after every change, so
- * the plugin's page appears in or leaves the navigation at once (the server's `dashboard:extensions-changed` event does
+ * the plugin's page appears in or leaves the navigation at once (the server's `console:extensions-changed` event does
  * the same for every other open Console).
  */
 export function useMarketplaceActions(onChanged: () => void) {

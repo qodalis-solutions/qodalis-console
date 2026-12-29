@@ -21,7 +21,7 @@ function matchesClient(client: WsClientInfo, q: string): boolean {
 export async function getWsClientsPage({ page, size, q = '' }: { page: number; size: number; q?: string }): Promise<PagedAnswer<WsClientInfo>> {
   const query = new URLSearchParams({ page: String(page), size: String(size) });
   if (q.trim()) query.set('q', q.trim());
-  const answer = await apiFetch<unknown>(`/api/v1/qcli/ws/clients?${query}`);
+  const answer = await apiFetch<unknown>(`/api/v1/qd/ws/clients?${query}`);
   const paged = answer as { items?: unknown; total?: unknown } | null;
   if (paged && !Array.isArray(paged) && Array.isArray(paged.items) && typeof paged.total === 'number') return answer as PagedAnswer<WsClientInfo>;
   const all = wsClientsOf(answer as WsClientsResponse).filter(c => matchesClient(c, q)).sort((a, b) => Date.parse(b.connectedAt) - Date.parse(a.connectedAt));
@@ -57,7 +57,7 @@ export function getEventCatalog({ page, size, q = '', source }: { page: number; 
   const query = new URLSearchParams({ page: String(page), size: String(size) });
   if (q.trim()) query.set('q', q.trim());
   if (source) query.set('source', source);
-  return apiFetch<PagedAnswer<EventCatalogItem>>(`/api/v1/qcli/events/catalog?${query}`);
+  return apiFetch<PagedAnswer<EventCatalogItem>>(`/api/v1/qd/events/catalog?${query}`);
 }
 
 /** An event as `GET /history` lists it. */
@@ -78,7 +78,7 @@ export function getEventHistory({ page, size, type, q, correlationId, subscriber
   if (type?.trim()) query.set('type', type.trim());
   if (q?.trim()) query.set('q', q.trim());
   if (correlationId?.trim()) query.set('correlationId', correlationId.trim());
-  return apiFetch<PagedAnswer<HistoryEvent> & { recorded?: boolean }>(`/api/v1/qcli/events/history?${query}`);
+  return apiFetch<PagedAnswer<HistoryEvent> & { recorded?: boolean }>(`/api/v1/qd/events/history?${query}`);
 }
 
 /** When to deliver an event later: a delay in seconds, or a moment (ISO, with a zone). At most 7 days ahead (the server refuses more). */
@@ -89,7 +89,7 @@ export const MAX_DELAY_SECONDS = 7 * 24 * 3600;
 
 /** `POST /publish` (`events:publish`): 403 `reserved_event_type`, 400 `invalid_data` with the issues; with a delay also 409 `delay_needs_database`, 429 `too_many_scheduled`. */
 export const publishEvent = (type: string, data?: Record<string, unknown>, delay?: PublishDelay) =>
-  apiFetch<{ id?: string; type?: string; notBefore?: string }>('/api/v1/qcli/events/publish', { method: 'POST', body: JSON.stringify({ type, ...(data === undefined ? {} : { data }), ...(delay?.delaySeconds !== undefined ? { delaySeconds: delay.delaySeconds } : {}), ...(delay?.notBefore ? { notBefore: delay.notBefore } : {}) }) });
+  apiFetch<{ id?: string; type?: string; notBefore?: string }>('/api/v1/qd/events/publish', { method: 'POST', body: JSON.stringify({ type, ...(data === undefined ? {} : { data }), ...(delay?.delaySeconds !== undefined ? { delaySeconds: delay.delaySeconds } : {}), ...(delay?.notBefore ? { notBefore: delay.notBefore } : {}) }) });
 
 /** The machine code and the words of a refused request (`{ error, code }`), or the plain message. */
 export function errorParts(err: unknown): { code?: string; text: string; status?: number } {
@@ -113,10 +113,10 @@ export interface CustomEventType {
   sample?: unknown;
 }
 
-export const listCustomTypes = () => apiFetch<{ items: CustomEventType[] } | CustomEventType[]>('/api/v1/qcli/events/types').then(a => (Array.isArray(a) ? a : a?.items ?? []));
-export const createCustomType = (definition: CustomEventType) => apiFetch<unknown>('/api/v1/qcli/events/types', { method: 'POST', body: JSON.stringify(definition) });
-export const updateCustomType = (definition: CustomEventType) => apiFetch<unknown>(`/api/v1/qcli/events/types/${encodeURIComponent(definition.type)}`, { method: 'PUT', body: JSON.stringify(definition) });
-export const deleteCustomType = (type: string) => apiFetch<unknown>(`/api/v1/qcli/events/types/${encodeURIComponent(type)}`, { method: 'DELETE' });
+export const listCustomTypes = () => apiFetch<{ items: CustomEventType[] } | CustomEventType[]>('/api/v1/qd/events/types').then(a => (Array.isArray(a) ? a : a?.items ?? []));
+export const createCustomType = (definition: CustomEventType) => apiFetch<unknown>('/api/v1/qd/events/types', { method: 'POST', body: JSON.stringify(definition) });
+export const updateCustomType = (definition: CustomEventType) => apiFetch<unknown>(`/api/v1/qd/events/types/${encodeURIComponent(definition.type)}`, { method: 'PUT', body: JSON.stringify(definition) });
+export const deleteCustomType = (type: string) => apiFetch<unknown>(`/api/v1/qd/events/types/${encodeURIComponent(type)}`, { method: 'DELETE' });
 
 export interface EventConnection {
   id: string;
@@ -132,7 +132,7 @@ export interface EventConnection {
 
 /** The events sockets (`events:admin`). A server from before the redesign answers 404: the caller falls back to `getWsClientsPage`. */
 export const getEventConnections = ({ page, size }: { page: number; size: number }) =>
-  apiFetch<PagedAnswer<EventConnection>>(`/api/v1/qcli/events/connections?${new URLSearchParams({ page: String(page), size: String(size) })}`);
+  apiFetch<PagedAnswer<EventConnection>>(`/api/v1/qd/events/connections?${new URLSearchParams({ page: String(page), size: String(size) })}`);
 
 export interface EventGroupStats {
   group: string;
@@ -163,7 +163,7 @@ export const isMissing = (error: unknown) => error instanceof ApiError && (error
 export const isNotFound = (error: unknown) => error instanceof ApiError && error.status === 404;
 
 export const getEventTransport = () =>
-  apiFetch<EventTransportInfo>('/api/v1/qcli/events/transport').catch((error: unknown) => {
+  apiFetch<EventTransportInfo>('/api/v1/qd/events/transport').catch((error: unknown) => {
     if (error instanceof ApiError && (error.status === 404 || error.status === 403)) return null;
     throw error;
   });
@@ -179,7 +179,7 @@ export interface DeadLetter {
 
 export function getDeadLetters({ group, page, size }: { group: string; page: number; size: number }): Promise<PagedAnswer<DeadLetter>> {
   const query = new URLSearchParams({ group, page: String(page), size: String(size) });
-  return apiFetch<PagedAnswer<DeadLetter>>(`/api/v1/qcli/events/dead-letters?${query}`);
+  return apiFetch<PagedAnswer<DeadLetter>>(`/api/v1/qd/events/dead-letters?${query}`);
 }
 
 /**
@@ -187,9 +187,9 @@ export function getDeadLetters({ group, page, size }: { group: string; page: num
  * `confirm=<group>` once the person typed the name; 409 `confirm_required` without it).
  */
 export const replayDeadLetters = (group: string, ids?: string[], confirm = false) =>
-  apiFetch<{ replayed: number }>(`/api/v1/qcli/events/dead-letters/replay${confirmQuery(group, confirm)}`, { method: 'POST', body: JSON.stringify(ids ? { group, ids } : { group }) });
+  apiFetch<{ replayed: number }>(`/api/v1/qd/events/dead-letters/replay${confirmQuery(group, confirm)}`, { method: 'POST', body: JSON.stringify(ids ? { group, ids } : { group }) });
 export const discardDeadLetters = (group: string, ids?: string[], confirm = false) =>
-  apiFetch<{ discarded: number }>(`/api/v1/qcli/events/dead-letters/discard${confirmQuery(group, confirm)}`, { method: 'POST', body: JSON.stringify(ids ? { group, ids } : { group }) });
+  apiFetch<{ discarded: number }>(`/api/v1/qd/events/dead-letters/discard${confirmQuery(group, confirm)}`, { method: 'POST', body: JSON.stringify(ids ? { group, ids } : { group }) });
 
 // --- Subscribers (events transport contract, section 26) ---
 
@@ -230,7 +230,7 @@ export function getEventSubscribers({ type, kind, q, page = 1, size = 100 }: { t
   if (type) query.set('type', type);
   if (kind) query.set('kind', kind);
   if (q?.trim()) query.set('q', q.trim());
-  return apiFetch<SubscribersAnswer>(`/api/v1/qcli/events/subscribers?${query}`);
+  return apiFetch<SubscribersAnswer>(`/api/v1/qd/events/subscribers?${query}`);
 }
 
 /** At most this many types and subscribers are loaded for the map. */
@@ -328,7 +328,7 @@ export const getEventStats = ({ types = 10, subscribers = 100, copy, internal }:
   if (internal === false) query.set('internal', '0');
   // Summed over the copies by default; `copy` (an instance id) asks for one copy's own numbers (404 `unknown_copy`)
   if (copy) query.set('copy', copy);
-  return apiFetch<EventStats | StatsOff>(`/api/v1/qcli/events/stats?${query}`);
+  return apiFetch<EventStats | StatsOff>(`/api/v1/qd/events/stats?${query}`);
 };
 
 /** `GET /stats/history`: the totals, or one type or subscriber (404 `no_history` when it was never among the busiest). `from` and `to` are epoch seconds. */
@@ -339,14 +339,14 @@ export function getEventStatsHistory({ from, to, step, type, subscriber }: { fro
   if (step !== undefined) query.set('step', String(step));
   if (type) query.set('type', type);
   if (subscriber) query.set('subscriber', subscriber);
-  return apiFetch<StatsHistory | StatsOff>(`/api/v1/qcli/events/stats/history?${query}`);
+  return apiFetch<StatsHistory | StatsOff>(`/api/v1/qd/events/stats/history?${query}`);
 }
 
 /** `GET /types/<type>/stats`; 404 `unknown_type` for a type nobody declared or published. */
-export const getTypeStats = (type: string) => apiFetch<TypeStats | StatsOff>(`/api/v1/qcli/events/types/${encodeURIComponent(type)}/stats`);
+export const getTypeStats = (type: string) => apiFetch<TypeStats | StatsOff>(`/api/v1/qd/events/types/${encodeURIComponent(type)}/stats`);
 
 /** `GET /subscribers/<key>/stats`; 404 `unknown_subscriber`. */
-export const getSubscriberStats = (key: string) => apiFetch<SubscriberStats | StatsOff>(`/api/v1/qcli/events/subscribers/${encodeURIComponent(key)}/stats`);
+export const getSubscriberStats = (key: string) => apiFetch<SubscriberStats | StatsOff>(`/api/v1/qd/events/subscribers/${encodeURIComponent(key)}/stats`);
 
 /** The answer of a stats route, or `null` when the server has no such route (404) or numbers are off. */
 export async function statsOrNull<T extends { enabled: boolean }>(request: Promise<T | StatsOff>): Promise<Exclude<T, StatsOff> | null> {
@@ -397,7 +397,7 @@ export interface EventGroup {
 export function getEventGroups({ page, size, q }: { page: number; size: number; q?: string }): Promise<PagedAnswer<EventGroup>> {
   const query = new URLSearchParams({ page: String(page), size: String(size) });
   if (q?.trim()) query.set('q', q.trim());
-  return apiFetch<PagedAnswer<EventGroup>>(`/api/v1/qcli/events/groups?${query}`);
+  return apiFetch<PagedAnswer<EventGroup>>(`/api/v1/qd/events/groups?${query}`);
 }
 
 /** One group by its name (null where the server has no queues, or no such group). */
@@ -411,7 +411,7 @@ export async function getEventGroup(name: string): Promise<EventGroup | null> {
   }
 }
 
-const groupUrl = (group: string, action: string) => `/api/v1/qcli/events/groups/${encodeURIComponent(group)}/${action}`;
+const groupUrl = (group: string, action: string) => `/api/v1/qd/events/groups/${encodeURIComponent(group)}/${action}`;
 /** A system group needs `confirm=<group>` (the Console sends it in the query once the person typed the name). */
 const confirmQuery = (group: string, confirm: boolean) => (confirm ? `?${new URLSearchParams({ confirm: group })}` : '');
 /** The query of a Replay all / Discard all call: `confirm` for a system group, `before` on the repeats of one run. */
@@ -455,7 +455,7 @@ export interface ScheduledEvent {
 export function getScheduledEvents({ page, size, type }: { page: number; size: number; type?: string }): Promise<PagedAnswer<ScheduledEvent>> {
   const query = new URLSearchParams({ page: String(page), size: String(size) });
   if (type) query.set('type', type);
-  return apiFetch<PagedAnswer<ScheduledEvent>>(`/api/v1/qcli/events/scheduled?${query}`);
+  return apiFetch<PagedAnswer<ScheduledEvent>>(`/api/v1/qd/events/scheduled?${query}`);
 }
 
 /** The scheduled events (`events:admin`), or `null` where the server has no such route or the transport cannot delay (404, 409 `not_supported`); a 403 is thrown, so the page can show the server's words. */
@@ -469,7 +469,7 @@ export async function getScheduledOrNull(params: { page: number; size: number; t
 }
 
 /** `DELETE /scheduled/<id>` (`events:operate`): 404 `unknown_scheduled` when it was released meanwhile. */
-export const cancelScheduled = (id: string) => apiFetch<void>(`/api/v1/qcli/events/scheduled/${encodeURIComponent(id)}`, { method: 'DELETE' });
+export const cancelScheduled = (id: string) => apiFetch<void>(`/api/v1/qd/events/scheduled/${encodeURIComponent(id)}`, { method: 'DELETE' });
 
 /** The Console path of a group's page: the subscriber page of the group key. */
 export const groupPath = (group: string, from = 'queues') => subscriberPath(group, from);

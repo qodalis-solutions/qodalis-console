@@ -1,6 +1,6 @@
 import { pageOrSlice, type ExtensionApi } from '@qodalis/console-kit';
 
-/** An API token (`qcli_pat_…`) as `GET /api/v1/qcli/tokens` lists it (users plugin): never the token itself. */
+/** An API token (`qd_pat_…`) as `GET /api/v1/qd/tokens` lists it (users plugin): never the token itself. */
 export interface ApiTokenView {
   id: string;
   name: string;
@@ -28,7 +28,7 @@ export interface ApiTokenUsage {
   days: { date: string; requests: number }[];
 }
 
-export const API = '/api/v1/qcli/tokens';
+export const API = '/api/v1/qd/tokens';
 
 export interface TokensQuery {
   /** 1-based. */
@@ -86,7 +86,7 @@ export interface CreateApiTokenRequest {
 }
 
 export interface CreateApiTokenResponse {
-  /** The token itself (`qcli_pat_…`): returned once, never again. */
+  /** The token itself (`qd_pat_…`): returned once, never again. */
   token: string;
   apiToken: ApiTokenView;
 }

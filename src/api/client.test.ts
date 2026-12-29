@@ -4,7 +4,7 @@ import { errorText } from '@qodalis/console-kit';
 import { apiFetch, ApiError } from './client';
 import { serverMessage } from './auth';
 
-const EXPRESS_404 = '<!DOCTYPE html>\n<html lang="en">\n<head>\n<meta charset="utf-8">\n<title>Error</title>\n</head>\n<body>\n<pre>Cannot GET /api/qcli/data-explorer/sources</pre>\n</body>\n</html>\n';
+const EXPRESS_404 = '<!DOCTYPE html>\n<html lang="en">\n<head>\n<meta charset="utf-8">\n<title>Error</title>\n</head>\n<body>\n<pre>Cannot GET /api/qd/data-explorer/sources</pre>\n</body>\n</html>\n';
 
 afterEach(() => vi.unstubAllGlobals());
 
@@ -21,10 +21,10 @@ async function failure(response: Response): Promise<ApiError> {
 describe('apiFetch failures', () => {
   it('never makes an HTML page the message: its text, the body kept', async () => {
     const err = await failure(new Response(EXPRESS_404, { status: 404, statusText: 'Not Found' }));
-    expect(err.message).toBe('Cannot GET /api/qcli/data-explorer/sources');
+    expect(err.message).toBe('Cannot GET /api/qd/data-explorer/sources');
     expect(err.body).toBe(EXPRESS_404);
-    expect(errorText(err)).toBe('Cannot GET /api/qcli/data-explorer/sources');
-    expect(serverMessage(err)).toBe('Cannot GET /api/qcli/data-explorer/sources');
+    expect(errorText(err)).toBe('Cannot GET /api/qd/data-explorer/sources');
+    expect(serverMessage(err)).toBe('Cannot GET /api/qd/data-explorer/sources');
   });
 
   it('an HTML page without text: HTTP 404 Not Found', async () => {

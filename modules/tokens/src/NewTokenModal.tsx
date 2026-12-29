@@ -20,7 +20,7 @@ interface Props {
   onCreated: (token: ApiTokenView) => void;
 }
 
-/** `POST /api/v1/qcli/tokens`: name, expiry and permissions (everything, or picked from the server's list); then the token, shown once. */
+/** `POST /api/v1/qd/tokens`: name, expiry and permissions (everything, or picked from the server's list); then the token, shown once. */
 export default function NewTokenModal({ open, onClose, onCreated }: Props) {
   const { t } = useI18n();
   const api = useApi();

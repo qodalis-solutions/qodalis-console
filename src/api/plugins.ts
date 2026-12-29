@@ -3,11 +3,11 @@ import { readDeclarations, readDependencyFields } from './pluginDependencies';
 import type { InstalledPluginDto, PluginsListResponse, PluginToggleResponse } from '../types';
 
 export function getPlugins(): Promise<PluginsListResponse> {
-  return apiFetch<PluginsListResponse>('/api/v1/qcli/plugins');
+  return apiFetch<PluginsListResponse>('/api/v1/qd/plugins');
 }
 
 export function togglePlugin(id: string): Promise<PluginToggleResponse> {
-  return apiFetch<PluginToggleResponse>(`/api/v1/qcli/plugins/${encodeURIComponent(id)}/toggle`, {
+  return apiFetch<PluginToggleResponse>(`/api/v1/qd/plugins/${encodeURIComponent(id)}/toggle`, {
     method: 'POST',
   });
 }
@@ -20,7 +20,7 @@ const DEPENDENCY_FIELDS = ['requires', 'optional', 'requiresCapability', 'provid
  */
 export async function getInstalledPlugins(): Promise<InstalledPluginDto[] | null> {
   try {
-    const plugins = await apiFetch<unknown>('/api/v1/qcli/plugins/installed');
+    const plugins = await apiFetch<unknown>('/api/v1/qd/plugins/installed');
     if (!Array.isArray(plugins)) return null;
     return plugins
       .filter((p): p is Record<string, unknown> => !!p && typeof p === 'object' && typeof (p as { id?: unknown }).id === 'string')

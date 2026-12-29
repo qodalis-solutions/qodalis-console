@@ -1,6 +1,6 @@
 {
   "name": "@qodalis/console-module-messaging",
-  "version": "3.0.0",
+  "version": "3.1.0",
   "description": "Messaging page of Qodalis Console, the web interface of a Qodalis server: the delivery log with each message's timeline, templates with a live preview and test send, providers with failover order, the suppression list, the capture inbox and delivery statistics. A Console extension the servers' messaging plugins embed",
   "license": "MIT",
   "private": false,
@@ -31,13 +31,13 @@
     "build": "vite build"
   },
   "devDependencies": {
-    "@qodalis/console-kit": "3.0.0"
+    "@qodalis/console-kit": "3.1.0"
   },
   "qodalis": {
     "serverPackages": {
-      "node": "@qodalis/cli-server-plugin-messaging",
-      "python": "qodalis-cli-server-plugin-messaging",
-      "dotnet": "Qodalis.Cli.Plugin.Messaging"
+      "node": "@qodalis/server-plugin-messaging",
+      "python": "qodalis-server-plugin-messaging",
+      "dotnet": "Qodalis.Server.Plugin.Messaging"
     }
   }
 }

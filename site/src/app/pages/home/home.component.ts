@@ -26,7 +26,7 @@ export type Server = 'node' | 'dotnet' | 'python';
 export class HomeComponent {
     private readonly cdr = inject(ChangeDetectorRef);
 
-    readonly installCommand = 'npm install @qodalis/cli-server-plugin-admin';
+    readonly installCommand = 'npm install @qodalis/server-plugin-admin';
 
     copied = false;
     activeServer: Server = 'node';
@@ -88,15 +88,15 @@ export class HomeComponent {
     serverSnippets: Record<Server, { label: string; code: string }> = {
         node: {
             label: 'Node.js',
-            code: `npm install @qodalis/cli-server-node @qodalis/cli-server-plugin-users @qodalis/cli-server-plugin-admin
+            code: `npm install @qodalis/server-node @qodalis/server-plugin-users @qodalis/server-plugin-admin
 
-import { createCliServer } from '@qodalis/cli-server-node';
-import { CliUsersBuilder } from '@qodalis/cli-server-plugin-users';
-import { CliAdminBuilder } from '@qodalis/cli-server-plugin-admin';
+import { createQdServer } from '@qodalis/server-node';
+import { QdUsersBuilder } from '@qodalis/server-plugin-users';
+import { QdAdminBuilder } from '@qodalis/server-plugin-admin';
 
-const cli = createCliServer({ configure: (builder) => builder });
-const users = new CliUsersBuilder().build(cli.eventBus);
-const admin = new CliAdminBuilder()
+const cli = createQdServer({ configure: (builder) => builder });
+const users = new QdUsersBuilder().build(cli.eventBus);
+const admin = new QdAdminBuilder()
     .setAuthProvider(users.serverAuth)    // sign in with the users plugin's accounts
     .build({ registry: cli.registry, eventSocketManager: cli.eventSocketManager, builder: cli.builder, executor: cli.executor });
 cli.mountPlugin(admin);
@@ -107,10 +107,10 @@ cli.eventSocketManager.attach(server);`,
         },
         dotnet: {
             label: '.NET',
-            code: `dotnet add package Qodalis.Cli.Plugin.Users
-dotnet add package Qodalis.Cli.Plugin.Admin
+            code: `dotnet add package Qodalis.Server.Plugin.Users
+dotnet add package Qodalis.Server.Plugin.Admin
 
-builder.Services.AddControllers().AddCli(cli =>
+builder.Services.AddControllers().AddQd(cli =>
 {
     cli.AddUsers();
     cli.AddAdmin();
@@ -121,20 +121,20 @@ app.UseWebSockets();
 app.UseQodalisUsers();
 app.UseQodalisAdmin();
 app.MapControllers();
-app.UseCli();`,
+app.UseQd();`,
         },
         python: {
             label: 'Python',
-            code: `pip install qodalis-cli-server qodalis-cli-server-plugin-users qodalis-cli-server-plugin-admin
+            code: `pip install qodalis-server qodalis-server-plugin-users qodalis-server-plugin-admin
 
-from qodalis_cli import CliServerOptions, create_cli_server
-from qodalis_cli_users import CliUsersBuilder
-from qodalis_cli_admin import CliAdminBuilder, AdminBuildDeps
+from qodalis_server import QdServerOptions, create_qd_server
+from qodalis_server_users import QdUsersBuilder
+from qodalis_server_admin import QdAdminBuilder, AdminBuildDeps
 
-result = create_cli_server(CliServerOptions())
-users_plugin = CliUsersBuilder().build()
+result = create_qd_server(QdServerOptions())
+users_plugin = QdUsersBuilder().build()
 result.mount_plugin(users_plugin)
-admin_plugin = CliAdminBuilder().set_users_plugin(users_plugin).build(AdminBuildDeps(
+admin_plugin = QdAdminBuilder().set_users_plugin(users_plugin).build(AdminBuildDeps(
     registry=result.registry, event_socket_manager=result.event_socket_manager, builder=result.builder,
 ))
 result.mount_plugin(admin_plugin)

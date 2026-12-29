@@ -44,14 +44,14 @@ describe('TryIt', () => {
     vi.stubGlobal('fetch', fetchMock);
     renderTryIt(getRates);
 
-    fireEvent.change(tokenInput(), { target: { value: 'qcli_pat_x' } });
+    fireEvent.change(tokenInput(), { target: { value: 'qd_pat_x' } });
     send();
 
     expect(await screen.findByText('200')).toBeTruthy();
     const [url, init] = fetchMock.mock.calls[0] as unknown as [string, RequestInit];
     expect(url).toBe('https://api.example.com/v1/rates/md');
     expect(init.method).toBe('GET');
-    expect((init.headers as Record<string, string>).Authorization).toBe('Bearer qcli_pat_x');
+    expect((init.headers as Record<string, string>).Authorization).toBe('Bearer qd_pat_x');
     expect(init.credentials).toBe('omit');
     expect(screen.getByText('X-RateLimit-Limit')).toBeTruthy();
     expect(screen.getByText('1000')).toBeTruthy();
@@ -81,7 +81,7 @@ describe('TryIt', () => {
     const input = tokenInput();
     expect(input.type).toBe('password');
     expect(input.getAttribute('autocomplete')).toBe('off');
-    fireEvent.change(input, { target: { value: 'qcli_pat_x' } });
+    fireEvent.change(input, { target: { value: 'qd_pat_x' } });
     send();
     await screen.findByText('200');
 
@@ -91,19 +91,19 @@ describe('TryIt', () => {
       document.cookie,
       window.location.href,
     ].join('\n');
-    expect(stored).not.toContain('qcli_pat_x');
+    expect(stored).not.toContain('qd_pat_x');
   });
 
   it('the token is kept while switching operations in the same tab and gone after a remount', () => {
     const { rerender, unmount } = renderTryIt(getRates);
-    fireEvent.change(tokenInput(), { target: { value: 'qcli_pat_x' } });
+    fireEvent.change(tokenInput(), { target: { value: 'qd_pat_x' } });
 
     rerender(
       <ReferenceStateProvider>
         <TryIt operation={postAlert} serverUrl={SERVER} />
       </ReferenceStateProvider>,
     );
-    expect(tokenInput().value).toBe('qcli_pat_x');
+    expect(tokenInput().value).toBe('qd_pat_x');
 
     unmount();
     renderTryIt(getRates);
@@ -160,7 +160,7 @@ describe('TryIt', () => {
 
   it('Clear empties the token', () => {
     renderTryIt(getRates);
-    fireEvent.change(tokenInput(), { target: { value: 'qcli_pat_x' } });
+    fireEvent.change(tokenInput(), { target: { value: 'qd_pat_x' } });
 
     fireEvent.click(screen.getByRole('button', { name: 'Clear token' }));
 

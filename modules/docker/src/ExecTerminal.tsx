@@ -11,7 +11,7 @@ import { BUTTON, CARD } from './ui';
 type Status = { state: 'connecting' | 'open' | 'closed'; message?: string };
 
 /**
- * An interactive shell in the container: xterm on `/ws/v1/qcli/docker/exec` (opened with the kit's ticketed socket).
+ * An interactive shell in the container: xterm on `/ws/v1/qd/docker/exec` (opened with the kit's ticketed socket).
  * The protocol is the shell socket's: the page sends `{type:'stdin', data}` and `{type:'resize', cols, rows}`; the server
  * sends `stdout`/`stderr` (`data`), `exit` (`code`), `error` (`message`) and `ready`. Closing the view closes the
  * socket, which ends the exec. Needs `docker:exec`.
@@ -125,7 +125,7 @@ export default function ExecTerminal({ id }: { id: string }) {
         </span>
         {status.state === 'closed' && <button type="button" className={BUTTON} onClick={reconnect}>{t('docker.term.reconnect')}</button>}
       </div>
-      <div className={`${CARD} overflow-hidden p-2`} style={{ background: 'var(--qcli-background)' }}>
+      <div className={`${CARD} overflow-hidden p-2`} style={{ background: 'var(--qd-background)' }}>
         <div ref={box} aria-label={t('docker.view.terminal')} className="h-[26rem] w-full" />
       </div>
     </div>

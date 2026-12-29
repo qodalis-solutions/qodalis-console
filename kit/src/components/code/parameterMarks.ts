@@ -75,7 +75,7 @@ export function parameterMarksExtension(source: { current: ParameterMarks | unde
       },
     };
   }, { hoverTime: 250 });
-  const v = (token: string) => `var(--qcli-${token})`;
+  const v = (token: string) => `var(--qd-${token})`;
   const theme = EditorView.baseTheme({
     '.cm-param': { color: v('accent'), backgroundColor: `color-mix(in srgb, ${v('accent')} 14%, transparent)`, borderRadius: '0.25rem' },
     '.cm-param-missing': { color: v('warning'), backgroundColor: `color-mix(in srgb, ${v('warning')} 14%, transparent)`, textDecoration: `underline wavy ${v('warning')}`, textUnderlineOffset: '3px' },

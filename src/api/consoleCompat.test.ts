@@ -5,15 +5,13 @@ import { ApiError, setToken } from './client';
 import {
   canInstallConsolePlugins,
   consoleFetch,
-  EXTENSIONS_CHANGED_PAIR_MS,
   isConsoleKind,
   isConsolePluginsProvider,
   officialModuleId,
   subscribeExtensionsChanged,
-  usesLegacyConsoleRoutes,
 } from './consoleCompat';
 import { getConsoleExtensions } from './extensions';
-import { getMarketplaceInstalled, installMarketplacePlugin } from './marketplace';
+import { getMarketplaceInstalled } from './marketplace';
 import { packagePluginKey } from '../pages/plugins/pluginMatch';
 import { knownPluginIcon } from '../pages/plugins/moduleIcon';
 
@@ -37,70 +35,47 @@ beforeEach(() => {
 
 afterEach(() => vi.unstubAllGlobals());
 
-const JOBS = { id: 'jobs', title: 'Jobs', entry: '/qcli/modules/jobs/extension.js' };
+const JOBS = { id: 'jobs', title: 'Jobs', entry: '/qd/modules/jobs/extension.js' };
 
-describe('Console routes: new paths, the old ones on older servers', () => {
-  it('a new server: the new paths only, remembered', async () => {
+describe('Console routes', () => {
+  it('the Console endpoints are asked at /api/v1/qd/console only', async () => {
     routes = {
-      'GET /api/v1/qcli/console/extensions': () => json({ extensions: [JOBS] }),
-      'GET /api/v1/qcli/console/marketplace/installed': () => json([{ name: '@acme/x', version: '1.0.0', id: 'x' }]),
+      'GET /api/v1/qd/console/extensions': () => json({ extensions: [JOBS] }),
+      'GET /api/v1/qd/console/marketplace/installed': () => json([{ name: '@acme/x', version: '1.0.0', id: 'x' }]),
     };
     expect(await getConsoleExtensions()).toEqual([JOBS]);
-    expect(usesLegacyConsoleRoutes()).toBe(false);
     expect((await getMarketplaceInstalled()).map(p => p.name)).toEqual(['@acme/x']);
-    expect(requested).toEqual(['GET /api/v1/qcli/console/extensions', 'GET /api/v1/qcli/console/marketplace/installed']);
+    expect(requested).toEqual(['GET /api/v1/qd/console/extensions', 'GET /api/v1/qd/console/marketplace/installed']);
   });
 
-  it('an old server: the new path 404s once, then the old paths for the rest of the session', async () => {
-    routes = {
-      'GET /api/v1/qcli/dashboard/extensions': () => json({ extensions: [JOBS] }),
-      'GET /api/v1/qcli/dashboard/marketplace/installed': () => json([]),
-      'POST /api/v1/qcli/dashboard/marketplace/installed': () => json({ id: 'x' }),
-    };
-    expect(await getConsoleExtensions()).toEqual([JOBS]);
-    expect(usesLegacyConsoleRoutes()).toBe(true);
-    await getMarketplaceInstalled();
-    await installMarketplacePlugin('@acme/x');
-    expect(requested).toEqual([
-      'GET /api/v1/qcli/console/extensions',
-      'GET /api/v1/qcli/dashboard/extensions',
-      'GET /api/v1/qcli/dashboard/marketplace/installed',
-      'POST /api/v1/qcli/dashboard/marketplace/installed',
-    ]);
-  });
-
-  it('a server with neither: a 404 (no pages), nothing remembered', async () => {
+  it('a server without the endpoint: a 404 (no pages), and the old dashboard path is never asked', async () => {
     routes = {};
     expect(await getConsoleExtensions()).toEqual([]);
-    expect(usesLegacyConsoleRoutes()).toBeNull();
-    expect(requested).toEqual(['GET /api/v1/qcli/console/extensions', 'GET /api/v1/qcli/dashboard/extensions']);
+    expect(requested).toEqual(['GET /api/v1/qd/console/extensions']);
   });
 
-  it('once the new paths answered, a 404 is the answer (a plugin that does not exist)', async () => {
-    routes = { 'GET /api/v1/qcli/console/extensions': () => json({ extensions: [] }) };
-    await getConsoleExtensions();
-    requested.length = 0;
+  it('a 404 is the answer (a plugin that does not exist)', async () => {
+    routes = {};
     await expect(consoleFetch('/marketplace/plugins/%40acme%2Fnone')).rejects.toMatchObject({ status: 404 });
-    expect(requested).toEqual(['GET /api/v1/qcli/console/marketplace/plugins/%40acme%2Fnone']);
+    expect(requested).toEqual(['GET /api/v1/qd/console/marketplace/plugins/%40acme%2Fnone']);
   });
 
-  it('other failures of the new path are not retried at the old one, and tell nothing', async () => {
-    routes = { 'GET /api/v1/qcli/console/marketplace': () => json({ error: 'Forbidden' }, 403) };
+  it('other failures are thrown as they are', async () => {
+    routes = { 'GET /api/v1/qd/console/marketplace': () => json({ error: 'Forbidden' }, 403) };
     await expect(consoleFetch('/marketplace')).rejects.toBeInstanceOf(ApiError);
-    expect(requested).toEqual(['GET /api/v1/qcli/console/marketplace']);
-    expect(usesLegacyConsoleRoutes()).toBeNull();
+    expect(requested).toEqual(['GET /api/v1/qd/console/marketplace']);
   });
 });
 
-describe('the install permission under either name', () => {
+describe('the install permission', () => {
   const holder = (...permissions: string[]) => (p: string) => cliHasPermission(permissions, p);
 
   it.each([
     [['console:install'], true],
-    [['dashboard:install'], true],
     [['console:*'], true],
-    [['dashboard:*'], true],
     [['*'], true],
+    [['dashboard:install'], false],
+    [['dashboard:*'], false],
     [['plugins:install'], false],
     [[], false],
   ])('%j → %s', (permissions, expected) => {
@@ -108,76 +83,47 @@ describe('the install permission under either name', () => {
   });
 });
 
-describe('extensions-changed under either name', () => {
-  function bus() {
+describe('extensions-changed', () => {
+  it('the listener is called for console:extensions-changed only, and unsubscribes', () => {
     const listeners = new Map<string, Set<(event: Record<string, unknown>) => void>>();
-    return {
-      subscribe: (type: string, fn: (event: Record<string, unknown>) => void) => {
-        if (!listeners.has(type)) listeners.set(type, new Set());
-        listeners.get(type)!.add(fn);
-        return () => void listeners.get(type)!.delete(fn);
-      },
-      emit: (type: string) => listeners.get(type)?.forEach(fn => fn({ type })),
-      count: () => [...listeners.values()].reduce((n, set) => n + set.size, 0),
+    const subscribe = (type: string, fn: (event: Record<string, unknown>) => void) => {
+      if (!listeners.has(type)) listeners.set(type, new Set());
+      listeners.get(type)!.add(fn);
+      return () => void listeners.get(type)!.delete(fn);
     };
-  }
-
-  afterEach(() => vi.useRealTimers());
-
-  it('an old server (dashboard:…) and a new server sending only console:…: each change once', () => {
-    const events = bus();
+    const emit = (type: string) => listeners.get(type)?.forEach(fn => fn({ type }));
     const listener = vi.fn();
-    subscribeExtensionsChanged(events.subscribe, listener);
-    events.emit('dashboard:extensions-changed');
-    expect(listener).toHaveBeenCalledTimes(1);
-    events.emit('dashboard:extensions-changed');
+    const off = subscribeExtensionsChanged(subscribe, listener);
+    emit('console:extensions-changed');
+    emit('console:extensions-changed');
+    emit('dashboard:extensions-changed');
     expect(listener).toHaveBeenCalledTimes(2);
-    events.emit('console:extensions-changed');
-    events.emit('console:extensions-changed');
-    // The first console:… came right after a dashboard:…: taken as its pair
-    expect(listener).toHaveBeenCalledTimes(3);
-  });
-
-  it('a new server sending both for one change: once, in either order; the next change counts again', () => {
-    vi.useFakeTimers();
-    const events = bus();
-    const listener = vi.fn();
-    const off = subscribeExtensionsChanged(events.subscribe, listener);
-    events.emit('console:extensions-changed');
-    events.emit('dashboard:extensions-changed');
-    expect(listener).toHaveBeenCalledTimes(1);
-    vi.advanceTimersByTime(EXTENSIONS_CHANGED_PAIR_MS + 1);
-    events.emit('dashboard:extensions-changed');
-    events.emit('console:extensions-changed');
-    expect(listener).toHaveBeenCalledTimes(2);
+    expect([...listeners.keys()]).toEqual(['console:extensions-changed']);
     off();
-    expect(events.count()).toBe(0);
+    expect(listeners.get('console:extensions-changed')!.size).toBe(0);
   });
 });
 
 describe('names of the provider, the kind and the official modules', () => {
-  it('the Console plugins provider under either id', () => {
+  it('the Console plugins provider', () => {
     expect(isConsolePluginsProvider('console-plugins')).toBe(true);
-    expect(isConsolePluginsProvider('dashboard-plugins')).toBe(true);
+    expect(isConsolePluginsProvider('dashboard-plugins')).toBe(false);
     expect(isConsolePluginsProvider('server-plugins')).toBe(false);
   });
 
-  it('the Console kind as `console` or `dashboard`', () => {
+  it('the Console kind as `console` or `dashboard` (the Plugin store wire value)', () => {
     expect(isConsoleKind('console')).toBe(true);
     expect(isConsoleKind('dashboard')).toBe(true);
     expect(isConsoleKind('server')).toBe(false);
   });
 
-  it('an official module under its new and old package names is the same module', () => {
+  it('an official module package is a known module', () => {
     expect(officialModuleId('@qodalis/console-module-jobs')).toBe('jobs');
-    expect(officialModuleId('@qodalis/cli-dashboard-module-jobs')).toBe('jobs');
     expect(officialModuleId('@qodalis/console-module-data-explorer')).toBe('data-explorer');
     expect(officialModuleId('@acme/console-module-jobs')).toBeNull();
-    expect(officialModuleId('@qodalis/cli-server-plugin-jobs')).toBeNull();
+    expect(officialModuleId('@qodalis/server-plugin-jobs')).toBeNull();
     expect(packagePluginKey('@qodalis/console-module-data-explorer')).toBe('data-explorer');
-    expect(packagePluginKey('@qodalis/cli-dashboard-module-data-explorer')).toBe('data-explorer');
     expect(knownPluginIcon('@qodalis/console-module-jobs')).toBe('⏱️');
-    expect(knownPluginIcon('@qodalis/cli-dashboard-module-data-explorer')).toBe('📊');
   });
 });
 

@@ -10,7 +10,7 @@ import type {
 } from '../types';
 
 /** The servers' plugin dependency graph (admin read). */
-export const PLUGIN_DEPENDENCIES_API = '/api/v1/qcli/plugins/dependencies';
+export const PLUGIN_DEPENDENCIES_API = '/api/v1/qd/plugins/dependencies';
 
 type Json = Record<string, unknown>;
 

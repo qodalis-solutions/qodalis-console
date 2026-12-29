@@ -25,7 +25,7 @@ const json = (body: unknown, status = 200) => new Response(JSON.stringify(body),
 
 beforeEach(() => {
   localStorage.clear();
-  localStorage.setItem('qcli_admin_locale', 'en');
+  localStorage.setItem('qd_admin_locale', 'en');
   vi.stubGlobal('fetch', vi.fn(async (input: RequestInfo | URL) =>
     String(input).split('?')[0].endsWith('/commands') ? json(COMMANDS) : json({ error: 'not found' }, 404)));
 });

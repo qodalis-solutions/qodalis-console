@@ -67,7 +67,7 @@ async function renderPage(path: string, setup: Setup = {}, permissions = ['*']) 
   const base = flowsServer(setup);
   const statsCalls: string[] = [];
   const server = async (p: string, init?: RequestInit) => {
-    if (p.startsWith('/api/v1/qcli/flows/stats')) {
+    if (p.startsWith('/api/v1/qd/flows/stats')) {
       statsCalls.push(p);
       if (setup.delay?.current) await setup.delay.current;
       if (setup.failWith?.current) return json({ error: 'boom', message: 'The server is down' }, setup.failWith.current);
@@ -89,12 +89,12 @@ describe('flows overview', () => {
   it('asks the stats with the range of the URL, 24 h without one', async () => {
     const a = await renderPage('/overview?range=7d');
     await screen.findByTestId('flows-tiles');
-    expect(a.statsCalls).toEqual(['/api/v1/qcli/flows/stats?range=7d']);
+    expect(a.statsCalls).toEqual(['/api/v1/qd/flows/stats?range=7d']);
     unmount?.();
     cleanup();
     const b = await renderPage('/overview');
     await screen.findByTestId('flows-tiles');
-    expect(b.statsCalls).toEqual(['/api/v1/qcli/flows/stats?range=24h']);
+    expect(b.statsCalls).toEqual(['/api/v1/qd/flows/stats?range=24h']);
   });
 
   it('the range switch changes the URL and asks again with the new range', async () => {
@@ -103,7 +103,7 @@ describe('flows overview', () => {
     expect(screen.getByRole('button', { name: '1 hour' }).getAttribute('aria-pressed')).toBe('true');
     fireEvent.click(screen.getByRole('button', { name: '7 days' }));
     await waitFor(() => expect(s.fake.state.path).toContain('range=7d'));
-    await waitFor(() => expect(s.statsCalls).toContain('/api/v1/qcli/flows/stats?range=7d'));
+    await waitFor(() => expect(s.statsCalls).toContain('/api/v1/qd/flows/stats?range=7d'));
     await waitFor(() => expect(screen.getByRole('button', { name: '7 days' }).getAttribute('aria-pressed')).toBe('true'));
   });
 
@@ -213,7 +213,7 @@ describe('flows overview', () => {
     await screen.findByTestId('flows-tiles');
     const panel = within(screen.getByRole('region', { name: 'Waiting longest' }));
     await waitFor(() => expect(panel.getAllByRole('link', { name: /Open run/ })).toHaveLength(5));
-    const call = s.base.calls.find(c => c.path.startsWith('/api/v1/qcli/flows/runs'))!;
+    const call = s.base.calls.find(c => c.path.startsWith('/api/v1/qd/flows/runs'))!;
     expect(call.path).toContain('sort=waiting');
     expect(call.path).toContain('size=5');
     const link = panel.getByRole('link', { name: 'Open run w0' });
@@ -289,7 +289,7 @@ describe('flows overview', () => {
   it('the runs list filters by the time of the overview link', async () => {
     const s = await renderPage(`/runs?rfrom=${encodeURIComponent(STATS.from)}&rto=${encodeURIComponent(STATS.to)}&rstatus=failed%2Ctimed_out`, { runs: [] });
     await screen.findByTestId('runs-time-filter');
-    const call = s.base.calls.find(c => c.path.startsWith('/api/v1/qcli/flows/runs'))!;
+    const call = s.base.calls.find(c => c.path.startsWith('/api/v1/qd/flows/runs'))!;
     const q = new URLSearchParams(call.path.split('?')[1]);
     expect(q.get('from')).toBe(STATS.from);
     expect(q.get('to')).toBe(STATS.to);

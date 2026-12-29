@@ -147,14 +147,14 @@ describe('the routes', () => {
   it('listObjects builds the query string', async () => {
     const f = answering(() => json(200, { source: 'a b', items: [], total: 0 }));
     await listObjects(f, 'a b', { namespace: 'public', q: ' us ', page: 2, size: 25 });
-    expect(f.mock.calls[0][0]).toBe('/api/qcli/data-explorer/objects?source=a%20b&namespace=public&q=us&page=2&size=25');
+    expect(f.mock.calls[0][0]).toBe('/api/qd/data-explorer/objects?source=a%20b&namespace=public&q=us&page=2&size=25');
     await listObjects(f, 's', { cursor: 'c1', size: 10 });
-    expect(f.mock.calls[1][0]).toBe('/api/qcli/data-explorer/objects?source=s&cursor=c1&size=10');
+    expect(f.mock.calls[1][0]).toBe('/api/qd/data-explorer/objects?source=s&cursor=c1&size=10');
   });
   it('describeObject encodes the object (an odd name is only ever a parameter)', async () => {
     const f = answering(() => json(200, { source: 's' }));
     await describeObject(f, 's', 'x"; DROP&a.b');
-    expect(f.mock.calls[0][0]).toBe('/api/qcli/data-explorer/objects/describe?source=s&object=x%22%3B%20DROP%26a.b');
+    expect(f.mock.calls[0][0]).toBe('/api/qd/data-explorer/objects/describe?source=s&object=x%22%3B%20DROP%26a.b');
   });
   it('browseObject, countObject and explainQuery post their bodies', async () => {
     const f = answering(() => json(200, { source: 's', object: 'o', count: 1, estimated: true }));
@@ -183,7 +183,7 @@ describe('cancelRequest', () => {
   it('posts the id and resolves on 204', async () => {
     const f = answering(() => new Response(null, { status: 204 }));
     await expect(cancelRequest(f, 'r1')).resolves.toBeUndefined();
-    expect(f.mock.calls[0][0]).toBe('/api/qcli/data-explorer/cancel');
+    expect(f.mock.calls[0][0]).toBe('/api/qd/data-explorer/cancel');
     expect(bodyOf(f)).toEqual({ requestId: 'r1' });
   });
   it('is quiet on 404, other statuses and network errors', async () => {
@@ -195,7 +195,7 @@ describe('cancelRequest', () => {
 
 describe('exportRows', () => {
   it('gives the blob, the limit and the file name', async () => {
-    const f = answering(() => new Response('a\n1\n', { status: 200, headers: { 'X-Qcli-Export-Max-Rows': '100000', 'Content-Disposition': 'attachment; filename="rows.csv"' } }));
+    const f = answering(() => new Response('a\n1\n', { status: 200, headers: { 'X-Qd-Export-Max-Rows': '100000', 'Content-Disposition': 'attachment; filename="rows.csv"' } }));
     const out = await exportRows(f, { source: 's', object: 'o', format: 'csv', requestId: 'r' });
     expect(bodyOf(f)).toEqual({ source: 's', object: 'o', format: 'csv', requestId: 'r' });
     expect(out.kind === 'ok' && out.data.maxRows).toBe(100000);
@@ -262,8 +262,8 @@ describe('saved queries', () => {
     const f = answering(() => json(200, { items: [], total: 0 }));
     await listSavedQueries(f, { source: 's', q: 'x y', scope: 'shared', page: 1, size: 20 });
     await listSavedQueries(f);
-    expect(f.mock.calls[0][0]).toBe('/api/qcli/data-explorer/saved-queries?source=s&q=x%20y&scope=shared&page=1&size=20');
-    expect(f.mock.calls[1][0]).toBe('/api/qcli/data-explorer/saved-queries');
+    expect(f.mock.calls[0][0]).toBe('/api/qd/data-explorer/saved-queries?source=s&q=x%20y&scope=shared&page=1&size=20');
+    expect(f.mock.calls[1][0]).toBe('/api/qd/data-explorer/saved-queries');
   });
   it('creates, updates (PUT with the version) and deletes', async () => {
     const f = answering(() => json(200, { id: 'a/b' }));
@@ -271,9 +271,9 @@ describe('saved queries', () => {
     await updateSavedQuery(f, 'a/b', { ...input, version: 3 });
     await deleteSavedQuery(f, 'a/b');
     expect(f.mock.calls.map((c) => [c[0], (c[1] as RequestInit).method])).toEqual([
-      ['/api/qcli/data-explorer/saved-queries', 'POST'],
-      ['/api/qcli/data-explorer/saved-queries/a%2Fb', 'PUT'],
-      ['/api/qcli/data-explorer/saved-queries/a%2Fb', 'DELETE'],
+      ['/api/qd/data-explorer/saved-queries', 'POST'],
+      ['/api/qd/data-explorer/saved-queries/a%2Fb', 'PUT'],
+      ['/api/qd/data-explorer/saved-queries/a%2Fb', 'DELETE'],
     ]);
     expect(bodyOf(f, 1)).toEqual({ ...input, version: 3 });
   });
@@ -292,12 +292,12 @@ describe('getRelations', () => {
   it('asks for the source, the schema, the search and the limit, encoded', async () => {
     const f = answering(() => json(200, answer));
     expect(await getRelations(f, 'my db', { namespace: 'sales', q: ' a&b ', limit: 50 })).toEqual({ kind: 'ok', data: answer });
-    expect(f.mock.calls[0][0]).toBe('/api/qcli/data-explorer/relations?source=my%20db&namespace=sales&q=a%26b&limit=50');
+    expect(f.mock.calls[0][0]).toBe('/api/qd/data-explorer/relations?source=my%20db&namespace=sales&q=a%26b&limit=50');
   });
   it('sends only the source by default', async () => {
     const f = answering(() => json(200, answer));
     await getRelations(f, 's');
-    expect(f.mock.calls[0][0]).toBe('/api/qcli/data-explorer/relations?source=s');
+    expect(f.mock.calls[0][0]).toBe('/api/qd/data-explorer/relations?source=s');
   });
   it('refuses with the server code and fails on a network error', async () => {
     expect(await getRelations(answering(() => json(400, { error: 'no', errorCode: 'not_supported' })), 's')).toEqual({ kind: 'refused', code: 'not_supported', message: 'no' });
@@ -313,12 +313,12 @@ describe('getAccess', () => {
   it('asks for a page (1-based), a size, a search and a refresh', async () => {
     const f = answering(() => json(200, answer));
     expect(await getAccess(f, 's', { page: 2, size: 25, q: 'ord', refresh: true })).toEqual({ kind: 'ok', data: answer });
-    expect(f.mock.calls[0][0]).toBe('/api/qcli/data-explorer/access?source=s&page=2&size=25&q=ord&refresh=true');
+    expect(f.mock.calls[0][0]).toBe('/api/qd/data-explorer/access?source=s&page=2&size=25&q=ord&refresh=true');
   });
   it('sends only the source by default, and no refresh=false', async () => {
     const f = answering(() => json(200, answer));
     await getAccess(f, 's', { refresh: false });
-    expect(f.mock.calls[0][0]).toBe('/api/qcli/data-explorer/access?source=s');
+    expect(f.mock.calls[0][0]).toBe('/api/qd/data-explorer/access?source=s');
   });
   it('refuses and cancels like the other calls', async () => {
     expect(await getAccess(answering(() => json(429, { error: 'slow' })), 's')).toMatchObject({ kind: 'refused', code: 'rate_limited' });

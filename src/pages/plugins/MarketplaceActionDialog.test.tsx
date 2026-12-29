@@ -27,7 +27,7 @@ const ENTRIES = [
 
 beforeEach(() => {
   localStorage.clear();
-  localStorage.setItem('qcli_admin_locale', 'en');
+  localStorage.setItem('qd_admin_locale', 'en');
   setToken('good-token');
   vi.stubGlobal('fetch', vi.fn(async (input: RequestInfo | URL) => {
     const url = String(input);
@@ -37,9 +37,9 @@ beforeEach(() => {
         readme: '', versions: [{ version: '1.0.0', files: [], config: { entries: ENTRIES } }], serverPackages: [],
       });
     }
-    if (url.startsWith('/api/v1/qcli/connections/choices')) return json([{ name: 'main', type: 'postgres', kind: 'sql', isDefault: true }]);
-    if (url.startsWith('/api/v1/qcli/connections/types')) return json([]);
-    if (url.startsWith('/api/v1/qcli/config/choices/docker.hosts')) return json([{ value: 'prod', label: 'Production' }]);
+    if (url.startsWith('/api/v1/qd/connections/choices')) return json([{ name: 'main', type: 'postgres', kind: 'sql', isDefault: true }]);
+    if (url.startsWith('/api/v1/qd/connections/types')) return json([]);
+    if (url.startsWith('/api/v1/qd/config/choices/docker.hosts')) return json([{ value: 'prod', label: 'Production' }]);
     if (url.includes('/config')) return json({ values: {} });
     return json({ error: 'not found' }, 404);
   }));

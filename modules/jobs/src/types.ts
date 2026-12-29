@@ -1,4 +1,4 @@
-/** The jobs plugin's API types (`/api/v1/qcli/jobs`), the same on the three servers. */
+/** The jobs plugin's API types (`/api/v1/qd/jobs`), the same on the three servers. */
 
 /** Runs of one column or one job, by result. */
 export interface RunCounts {
@@ -157,4 +157,4 @@ export interface JobStatsResponse {
   })[];
 }
 
-// GET /api/v1/qcli/logs/histogram
+// GET /api/v1/qd/logs/histogram

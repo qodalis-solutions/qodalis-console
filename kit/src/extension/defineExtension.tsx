@@ -299,7 +299,7 @@ export function useServerEvents(patterns: string | readonly string[], reload: ()
 
 /**
  * Opens WebSockets to server paths with the Console's session: `const open = useOpenSocket();
- * const ws = await open('/ws/v1/qcli/docker/exec', { container, cols, rows })`. A single-use ticket is asked first and
+ * const ws = await open('/ws/v1/qd/docker/exec', { container, cols, rows })`. A single-use ticket is asked first and
  * sent as `?ticket=` (none on a server without tickets); see {@link openSocket}. The function is stable.
  */
 export function useOpenSocket(): (path: string, params?: SocketParams) => Promise<WebSocket> {

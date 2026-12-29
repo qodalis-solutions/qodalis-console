@@ -17,7 +17,7 @@ let requests: string[];
 
 beforeEach(() => {
   localStorage.clear();
-  localStorage.setItem('qcli_admin_locale', 'en');
+  localStorage.setItem('qd_admin_locale', 'en');
   commands = make(45);
   pages = true;
   stats = null;
@@ -26,8 +26,8 @@ beforeEach(() => {
     const url = String(input);
     const [path, query = ''] = url.split('?');
     requests.push(url);
-    if (path === '/api/v1/qcli/commands/stats') return stats ? json(stats) : json({ error: 'not found' }, 404);
-    if (path !== '/api/v1/qcli/commands') return json({ error: 'not found' }, 404);
+    if (path === '/api/v1/qd/commands/stats') return stats ? json(stats) : json({ error: 'not found' }, 404);
+    if (path !== '/api/v1/qd/commands') return json({ error: 'not found' }, 404);
     const params = new URLSearchParams(query);
     const q = (params.get('q') ?? '').toLowerCase();
     const found = commands.filter(c => !q || c.command.includes(q) || c.description.toLowerCase().includes(q));
@@ -49,7 +49,7 @@ function Location() {
 }
 const location = () => screen.getByTestId('location').textContent;
 const listed = () => screen.getAllByRole('row').slice(1).map(r => r.querySelector('.font-mono')?.textContent);
-const commandRequests = () => requests.filter(r => r.startsWith('/api/v1/qcli/commands?'));
+const commandRequests = () => requests.filter(r => r.startsWith('/api/v1/qd/commands?'));
 
 function renderPage(url = '/commands') {
   render(
@@ -66,19 +66,19 @@ describe('CommandsPage pagination', () => {
   it('asks for page 1 of 20, goes to page 2 kept in the URL and starts again when the size changes', async () => {
     renderPage();
     await screen.findByText('cmd00');
-    expect(commandRequests()[0]).toBe('/api/v1/qcli/commands?page=1&size=20');
+    expect(commandRequests()[0]).toBe('/api/v1/qd/commands?page=1&size=20');
     expect(listed()).toHaveLength(20);
 
     fireEvent.click(screen.getByRole('button', { name: 'Next' }));
     await waitFor(() => expect(location()).toBe('/commands?page=2'));
     await screen.findByText('cmd20');
-    expect(commandRequests().at(-1)).toBe('/api/v1/qcli/commands?page=2&size=20');
+    expect(commandRequests().at(-1)).toBe('/api/v1/qd/commands?page=2&size=20');
 
     fireEvent.click(screen.getByRole('combobox', { name: /rows per page/i }));
     fireEvent.click(await screen.findByRole('option', { name: '50' }));
     await waitFor(() => expect(location()).toBe('/commands?size=50'));
     await waitFor(() => expect(listed()).toHaveLength(45));
-    expect(commandRequests().at(-1)).toBe('/api/v1/qcli/commands?page=1&size=50');
+    expect(commandRequests().at(-1)).toBe('/api/v1/qd/commands?page=1&size=50');
   });
 
   it('searches on the server and goes back to the first page', async () => {
@@ -87,7 +87,7 @@ describe('CommandsPage pagination', () => {
     fireEvent.change(screen.getByLabelText('Search commands…'), { target: { value: 'cmd3' } });
     await waitFor(() => expect(location()).toBe('/commands?q=cmd3'));
     await waitFor(() => expect(listed()).toHaveLength(10));
-    expect(commandRequests().at(-1)).toBe('/api/v1/qcli/commands?page=1&size=20&q=cmd3');
+    expect(commandRequests().at(-1)).toBe('/api/v1/qd/commands?page=1&size=20&q=cmd3');
     expect(screen.queryByRole('navigation', { name: 'Pages' })).toBeNull();
   });
 

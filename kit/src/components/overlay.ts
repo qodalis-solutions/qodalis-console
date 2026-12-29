@@ -38,7 +38,7 @@ export function overlayRoot(): HTMLElement {
   if (!scopedOverlays?.isConnected) {
     scopedOverlays = document.createElement('div');
     scopedOverlays.className = overlayScope;
-    scopedOverlays.dataset.qcliOverlays = '';
+    scopedOverlays.dataset.qdOverlays = '';
     markOverlays(scopedOverlays);
     document.body.appendChild(scopedOverlays);
   }

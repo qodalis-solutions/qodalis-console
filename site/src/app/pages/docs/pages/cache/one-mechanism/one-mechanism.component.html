@@ -13,14 +13,14 @@ context.cache.invalidateOn('shop:rates-changed', () =&gt; ['rates']);</code></pr
 <div class="code-block">
     <span class="code-label">python</span>
     <pre ngNonBindable><code># Python
-rates = await context.cache.get_or_create("rates:EUR", fetch_rates, CliCacheOptions(ttl=600, tags=["rates"]))
+rates = await context.cache.get_or_create("rates:EUR", fetch_rates, QdCacheOptions(ttl=600, tags=["rates"]))
 context.cache.invalidate_on("shop:rates-changed", lambda event: ["rates"])</code></pre>
 </div>
 <div class="code-block">
     <span class="code-label">csharp</span>
     <pre ngNonBindable><code>// .NET
-var cache = services.GetRequiredService&lt;ICliCache&gt;().Namespace("shop");
-var rates = await cache.GetOrCreateAsync("rates", () =&gt; LoadRatesAsync(), new CliCacheOptions &#123; Ttl = 600, Tags = ["rates"] &#125;);
+var cache = services.GetRequiredService&lt;IQdCache&gt;().Namespace("shop");
+var rates = await cache.GetOrCreateAsync("rates", () =&gt; LoadRatesAsync(), new QdCacheOptions &#123; Ttl = 600, Tags = ["rates"] &#125;);
 cache.InvalidateOn("shop:rates-changed", e =&gt; ["rates"]);   // returns an IDisposable: dispose it when the plugin stops</code></pre>
 </div>
 <p>A factory that throws caches nothing, concurrent callers run it once, and a value read before an invalidation is never stored after it. See <a routerLink="/docs/cache/api">the cache API</a> for every option.</p>
@@ -49,7 +49,7 @@ const unregister = cache.registerLocal(&#123;
 <div class="code-block">
     <span class="code-label">python</span>
     <pre ngNonBindable><code># Python
-unregister = cache.register_local(CliLocalCacheRegistration(
+unregister = cache.register_local(QdLocalCacheRegistration(
     "shop.parsed-prices", "Parsed price lists",
     lambda: &#123;"entries": len(parsed), "hits": hits, "misses": misses&#125;,   # entries, and optionally bytes, hits, misses
     parsed.clear,                                                       # optional; may be a coroutine function
@@ -58,14 +58,14 @@ unregister = cache.register_local(CliLocalCacheRegistration(
 <div class="code-block">
     <span class="code-label">csharp</span>
     <pre ngNonBindable><code>// .NET
-var handle = cache.RegisterLocal(new CliLocalCacheRegistration
+var handle = cache.RegisterLocal(new QdLocalCacheRegistration
 &#123;
     Name = "shop.parsed-prices",
     Title = "Parsed price lists",
-    Stats = () =&gt; new CliLocalCacheNumbers(entries, bytes, hits, misses),
+    Stats = () =&gt; new QdLocalCacheNumbers(entries, bytes, hits, misses),
     Clear = () =&gt; parsed.Clear(),       // optional
 &#125;);
-// dispose the handle to unregister; CliLocalCacheRegistrar does it for you when the server stops</code></pre>
+// dispose the handle to unregister; QdLocalCacheRegistrar does it for you when the server stops</code></pre>
 </div>
 <ul>
     <li>A name is <code ngNonBindable>&lt;plugin&gt;.&lt;what&gt;</code> and unique. The host drops a plugin's registrations when the plugin stops.</li>
@@ -85,7 +85,7 @@ var handle = cache.RegisterLocal(new CliLocalCacheRegistration
 </div>
 <div class="code-block">
     <span class="code-label">csharp</span>
-    <pre ngNonBindable><code>cache.Namespace("vault", new CliCacheNamespaceOptions &#123; Private = true &#125;);   // .NET</code></pre>
+    <pre ngNonBindable><code>cache.Namespace("vault", new QdCacheNamespaceOptions &#123; Private = true &#125;);   // .NET</code></pre>
 </div>
 <p>A private namespace hides the value from the people who browse the cache. It does not encrypt it: with a Redis store the value is at rest in Redis like any cached answer, so keep that Redis where only the servers can reach it. The users plugin's principals and the per-token HTTP answers are private in the same way.</p>
 <h2 id="copies">How a change reaches every copy</h2>
@@ -139,7 +139,7 @@ var handle = cache.RegisterLocal(new CliLocalCacheRegistration
     <li><code ngNonBindable>invalidateOn</code> works as before: each copy drops the tags when the change event arrives.</li>
     <li>The Plugin store's <code ngNonBindable>?refresh=1</code> and the data explorer's refresh therefore clear every copy.</li>
 </ul>
-<p><strong>A lost announcement is visible.</strong> When <code ngNonBindable>cache:invalidated</code> cannot be published, the cache logs a warning (at most once a minute) and counts it as <code ngNonBindable>announceFailures</code> in <code ngNonBindable>GET /cache/stats</code>; the Cache tab shows it (see below). Copies that share one <code ngNonBindable>QCLI_INSTANCE_ID</code> ignore each other's announcements: that is a deployment error, and nothing detects it.</p>
+<p><strong>A lost announcement is visible.</strong> When <code ngNonBindable>cache:invalidated</code> cannot be published, the cache logs a warning (at most once a minute) and counts it as <code ngNonBindable>announceFailures</code> in <code ngNonBindable>GET /cache/stats</code>; the Cache tab shows it (see below). Copies that share one <code ngNonBindable>QD_INSTANCE_ID</code> ignore each other's announcements: that is a deployment error, and nothing detects it.</p>
 <h3 id="moved">What the server keeps this way</h3>
 <table>
     <thead>
@@ -165,8 +165,8 @@ var handle = cache.RegisterLocal(new CliLocalCacheRegistration
 </ul>
 <h3 id="api">API and commands</h3>
 <ul>
-    <li><code ngNonBindable>GET /api/v1/qcli/cache/stats</code> lists the caches in <code ngNonBindable>stores</code>; a registered one has <code ngNonBindable>kind: "registered"</code>, <code ngNonBindable>title</code>, <code ngNonBindable>plugin</code>, <code ngNonBindable>canClear</code>, and its <code ngNonBindable>id</code> is its name. It cannot be chosen with <code ngNonBindable>?store=</code>. <code ngNonBindable>announceFailures</code> is in the same answer.</li>
-    <li><code ngNonBindable>POST /api/v1/qcli/cache/clear</code> with <code ngNonBindable>&#123; "registered": "&lt;name&gt;" &#125;</code> empties one and answers <code ngNonBindable>&#123; cleared: true, copy, deleted &#125;</code> (<code ngNonBindable>cache:manage</code>; audited as <code ngNonBindable>cache.clear</code>, "registered &lt;name&gt; (this copy only)").</li>
+    <li><code ngNonBindable>GET /api/v1/qd/cache/stats</code> lists the caches in <code ngNonBindable>stores</code>; a registered one has <code ngNonBindable>kind: "registered"</code>, <code ngNonBindable>title</code>, <code ngNonBindable>plugin</code>, <code ngNonBindable>canClear</code>, and its <code ngNonBindable>id</code> is its name. It cannot be chosen with <code ngNonBindable>?store=</code>. <code ngNonBindable>announceFailures</code> is in the same answer.</li>
+    <li><code ngNonBindable>POST /api/v1/qd/cache/clear</code> with <code ngNonBindable>&#123; "registered": "&lt;name&gt;" &#125;</code> empties one and answers <code ngNonBindable>&#123; cleared: true, copy, deleted &#125;</code> (<code ngNonBindable>cache:manage</code>; audited as <code ngNonBindable>cache.clear</code>, "registered &lt;name&gt; (this copy only)").</li>
     <li>Terminal: <code ngNonBindable>cache stats</code> prints the registered caches under "Kept in this process"; <code ngNonBindable>cache clear --registered &lt;name&gt; --yes</code> clears one on this copy.</li>
 </ul>
 <p>More on routes and commands: <a routerLink="/docs/cache/configuration">configuration, API and commands</a>. Where the Cache tab sits among the System tabs: <a routerLink="/docs/system/health">Health</a>.</p>

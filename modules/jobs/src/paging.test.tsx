@@ -64,7 +64,7 @@ function pagingServer({ jobs = [], unpaged = false, noFacets = false, runs = [],
       deletedRuns.push(url.pathname.split('/').pop()!);
       return json({});
     }
-    if (url.pathname === '/api/v1/qcli/jobs/stats') {
+    if (url.pathname === '/api/v1/qd/jobs/stats') {
       const hour = 3_600_000;
       return json({
         bucketMs: hour,
@@ -74,8 +74,8 @@ function pagingServer({ jobs = [], unpaged = false, noFacets = false, runs = [],
       });
     }
     // Like the Node server: the job filters are announced, so the runs and stats take them as query parameters
-    if (url.pathname === '/api/v1/qcli/capabilities') return json({ jobs: { filters: ['search', 'status', 'tag', 'group', ...(runStatusFilter ? ['runStatus'] : []), ...(jobStateFilter ? ['jobState'] : [])] } });
-    if (url.pathname === '/api/v1/qcli/jobs/facets') {
+    if (url.pathname === '/api/v1/qd/capabilities') return json({ jobs: { filters: ['search', 'status', 'tag', 'group', ...(runStatusFilter ? ['runStatus'] : []), ...(jobStateFilter ? ['jobState'] : [])] } });
+    if (url.pathname === '/api/v1/qd/jobs/facets') {
       if (noFacets) return json({ error: 'not found' }, 404);
       if (control.facetsStatus) return json({ error: 'boom' }, control.facetsStatus);
       // Each facet applies every filter but its own, like the Node server
@@ -97,7 +97,7 @@ function pagingServer({ jobs = [], unpaged = false, noFacets = false, runs = [],
         groups: tally(pick({ state: true, tags: true }).map(j => j.group)).map(([group, count]) => ({ group, count })),
       });
     }
-    if (url.pathname === '/api/v1/qcli/jobs') {
+    if (url.pathname === '/api/v1/qd/jobs') {
       if (unpaged || !q.has('page')) return json(jobs);
       const needle = (q.get('q') ?? '').toLowerCase();
       const tags = q.getAll('tag');
@@ -109,7 +109,7 @@ function pagingServer({ jobs = [], unpaged = false, noFacets = false, runs = [],
         .sort((a, b) => a.name.localeCompare(b.name));
       return json(pageOf(found, q));
     }
-    if (url.pathname === '/api/v1/qcli/jobs/executions' && execs) {
+    if (url.pathname === '/api/v1/qd/jobs/executions' && execs) {
       // Like the Node server: `runStatus` (repeatable or comma-separated) is a run status; `status` is a job state or a run status; search/q, group and tag pick jobs; since is inclusive, until exclusive
       const needle = (q.get('q') ?? q.get('search') ?? '').toLowerCase();
       const wanted = q.get('job')?.split(',');
@@ -144,24 +144,24 @@ function pagingServer({ jobs = [], unpaged = false, noFacets = false, runs = [],
       }
       return json(noByStatus ? pageOf(found, q) : { ...pageOf(found, q), byStatus });
     }
-    if (/^\/api\/v1\/qcli\/jobs\/[^/]+$/.test(url.pathname) && jobs.some(j => url.pathname.endsWith(`/${j.id}`))) {
+    if (/^\/api\/v1\/qd\/jobs\/[^/]+$/.test(url.pathname) && jobs.some(j => url.pathname.endsWith(`/${j.id}`))) {
       return json(jobs.find(j => url.pathname.endsWith(`/${j.id}`)));
     }
-    if (url.pathname === '/api/v1/qcli/jobs/job-1') return json(job(1));
-    if (url.pathname === '/api/v1/qcli/jobs/job-1/history') {
+    if (url.pathname === '/api/v1/qd/jobs/job-1') return json(job(1));
+    if (url.pathname === '/api/v1/qd/jobs/job-1/history') {
       const limit = Number(q.get('limit') ?? 20);
       const offset = Number(q.get('offset') ?? 0);
       return json({ items: runs.slice(offset, offset + limit), total: runs.length, limit, offset });
     }
-    if (url.pathname.startsWith('/api/v1/qcli/jobs/job-1/history/')) {
+    if (url.pathname.startsWith('/api/v1/qd/jobs/job-1/history/')) {
       return q.has('page') ? json(pageOf(lines, q)) : json({ id: 'r0', jobId: 'job-1', logs: lines });
     }
     return json([]);
   });
-  const jobsCalls = () => calls.filter(c => c.startsWith('/api/v1/qcli/jobs?')).map(c => new URLSearchParams(c.split('?')[1]));
+  const jobsCalls = () => calls.filter(c => c.startsWith('/api/v1/qd/jobs?')).map(c => new URLSearchParams(c.split('?')[1]));
   // The table's requests; the filters' choices and counts read every job in pages of 100
   const tableCalls = () => jobsCalls().filter(p => p.get('size') !== '100' && p.get('size') !== '1');
-  const facetCalls = () => calls.filter(c => c.startsWith('/api/v1/qcli/jobs/facets')).map(c => new URLSearchParams(c.split('?')[1] ?? ''));
+  const facetCalls = () => calls.filter(c => c.startsWith('/api/v1/qd/jobs/facets')).map(c => new URLSearchParams(c.split('?')[1] ?? ''));
   const fullLoads = () => jobsCalls().filter(p => p.get('size') === '100');
   return { harness, calls, jobsCalls, tableCalls, facetCalls, fullLoads, state: control, deletedRuns, failDelete };
 }
@@ -385,7 +385,7 @@ describe('job runs and logs paging', () => {
   }));
   const lines = Array.from({ length: 45 }, (_, i) => ({ timestamp: '2026-12-15T10:00:00Z', level: 'INFO', message: `log line ${i}` }));
   const historyCalls = (server: ReturnType<typeof pagingServer>) =>
-    server.calls.filter(c => c.startsWith('/api/v1/qcli/jobs/job-1/history?')).map(c => new URLSearchParams(c.split('?')[1]));
+    server.calls.filter(c => c.startsWith('/api/v1/qd/jobs/job-1/history?')).map(c => new URLSearchParams(c.split('?')[1]));
 
   it('pages a job\'s runs with the shared pager, page and size in the URL', async () => {
     const server = pagingServer({ jobs: many(1), runs });
@@ -434,8 +434,8 @@ describe('recent runs tab paging', () => {
   }));
   /** The paged requests for the run list (the chart's recent runs are asked for by limit and offset). */
   const pagedRuns = (server: ReturnType<typeof pagingServer>) =>
-    server.calls.filter(c => c.startsWith('/api/v1/qcli/jobs/executions?') && c.includes('page=')).map(c => new URLSearchParams(c.split('?')[1]));
-  const jobFetches = (server: ReturnType<typeof pagingServer>, id: string) => server.calls.filter(c => c === `/api/v1/qcli/jobs/${id}`);
+    server.calls.filter(c => c.startsWith('/api/v1/qd/jobs/executions?') && c.includes('page=')).map(c => new URLSearchParams(c.split('?')[1]));
+  const jobFetches = (server: ReturnType<typeof pagingServer>, id: string) => server.calls.filter(c => c === `/api/v1/qd/jobs/${id}`);
 
   it('asks for page 1 of 20, pages in the URL and never loads every job', async () => {
     const server = pagingServer({ jobs, execs });
@@ -608,9 +608,9 @@ describe('recent runs tab paging', () => {
     expect(jobFetches(server, 'job-1')).toHaveLength(0);
     const again = screen.getAllByRole('button', { name: /Run again/ });
     fireEvent.click(again[0]);
-    await waitFor(() => expect(server.calls.filter(c => c === '/api/v1/qcli/jobs/job-1/trigger')).toHaveLength(1));
+    await waitFor(() => expect(server.calls.filter(c => c === '/api/v1/qd/jobs/job-1/trigger')).toHaveLength(1));
     fireEvent.click(screen.getAllByRole('button', { name: /Run again/ })[1]);
-    await waitFor(() => expect(server.calls.filter(c => c === '/api/v1/qcli/jobs/job-1/trigger')).toHaveLength(2));
+    await waitFor(() => expect(server.calls.filter(c => c === '/api/v1/qd/jobs/job-1/trigger')).toHaveLength(2));
     expect(jobFetches(server, 'job-1')).toHaveLength(1);
     expect(server.fullLoads()).toHaveLength(0);
   });
@@ -621,7 +621,7 @@ describe('recent runs tab paging', () => {
     expect(await screen.findByText('1–20 of 45')).toBeTruthy();
     await waitFor(() => expect(server.fullLoads().length).toBeGreaterThan(0));
     fireEvent.click(screen.getByRole('button', { name: 'Next' }));
-    await waitFor(() => expect(server.calls.some(c => c.startsWith('/api/v1/qcli/jobs/executions?') && c.includes('limit=20') && c.includes('offset=20'))).toBe(true));
+    await waitFor(() => expect(server.calls.some(c => c.startsWith('/api/v1/qd/jobs/executions?') && c.includes('limit=20') && c.includes('offset=20'))).toBe(true));
   });
 
   it('shows no pager when the runs fit on a page', async () => {
@@ -641,7 +641,7 @@ describe('recent runs tab: delete listed and result counts', () => {
   const execs = Array.from({ length: 250 }, (_, i) => run(i, 'completed'));
   const deleteCalls = (server: ReturnType<typeof pagingServer>) => server.calls.filter(c => c.startsWith('DELETE '));
   const collect = (server: ReturnType<typeof pagingServer>) =>
-    server.calls.filter(c => c.startsWith('/api/v1/qcli/jobs/executions?') && c.includes('size=100')).map(c => new URLSearchParams(c.split('?')[1]));
+    server.calls.filter(c => c.startsWith('/api/v1/qd/jobs/executions?') && c.includes('size=100')).map(c => new URLSearchParams(c.split('?')[1]));
   const deleteButton = () => screen.findByRole('button', { name: /Delete listed runs \(/ });
 
   it('deletes every matching run across pages after a confirmation with the total', async () => {
@@ -717,7 +717,7 @@ describe('recent runs tab: delete listed and result counts', () => {
 });
 
 const pagedFor = (server: ReturnType<typeof pagingServer>) =>
-  server.calls.filter(c => c.startsWith('/api/v1/qcli/jobs/executions?') && c.includes('page=')).map(c => new URLSearchParams(c.split('?')[1]));
+  server.calls.filter(c => c.startsWith('/api/v1/qd/jobs/executions?') && c.includes('page=')).map(c => new URLSearchParams(c.split('?')[1]));
 
 describe('job runs page api', () => {
   const page = (rows: number) => Array.from({ length: rows }, (_, i) => ({ id: `r${i}`, jobId: 'a', jobName: 'A', status: 'completed', startedAt: '2026-12-15T10:00:00Z' }));

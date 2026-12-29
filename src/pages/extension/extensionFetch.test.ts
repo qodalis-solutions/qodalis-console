@@ -17,14 +17,14 @@ afterEach(() => {
 
 describe('extensionFetch', () => {
   it('signs out on a 401 of a request that carried the token', async () => {
-    const res = await extensionFetch('/api/v1/qcli/jobs');
+    const res = await extensionFetch('/api/v1/qd/jobs');
     expect(res.status).toBe(401);
     expect(getToken()).toBeNull();
     expect(navigation.toSignIn).toHaveBeenCalledOnce();
   });
 
   it('keeps the session on a 401 of a quiet request, and does not send the flag on', async () => {
-    const res = await extensionFetch('/api/v1/qcli/permissions', { quiet: true });
+    const res = await extensionFetch('/api/v1/qd/permissions', { quiet: true });
     expect(res.status).toBe(401);
     expect(getToken()).toBe('tok');
     expect(navigation.toSignIn).not.toHaveBeenCalled();

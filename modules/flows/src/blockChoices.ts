@@ -27,17 +27,17 @@ async function load(api: ExtensionApi, path: string, q: string, key: string | un
   return rowsOf(answer, key).map(choice).filter((c): c is SchemaChoice => !!c && matches(q, c.value, c.label, c.description)).slice(0, 50);
 }
 
-/** The reports plugin's reports (`GET /api/v1/qcli/reports?q=`): the report's id; its title is the label. */
+/** The reports plugin's reports (`GET /api/v1/qd/reports?q=`): the report's id; its title is the label. */
 export const loadReportChoices: SchemaChoiceLoader = ({ q, api }) =>
-  load(api, '/api/v1/qcli/reports', q, undefined, r => (text(r.id) ? { value: r.id as string, label: text(r.title) || (r.id as string), description: r.id as string } : null));
+  load(api, '/api/v1/qd/reports', q, undefined, r => (text(r.id) ? { value: r.id as string, label: text(r.title) || (r.id as string), description: r.id as string } : null));
 
-/** The databases plugin's databases (`GET /api/v1/qcli/databases`, answered as `{ databases }`, `{ items }` or a bare list): the database's name; its dialect is the second line. */
+/** The databases plugin's databases (`GET /api/v1/qd/databases`, answered as `{ databases }`, `{ items }` or a bare list): the database's name; its dialect is the second line. */
 export const loadDatabaseChoices: SchemaChoiceLoader = ({ q, api }) =>
-  load(api, '/api/v1/qcli/databases', q, 'databases', r => (text(r.name) ? { value: r.name as string, label: r.name as string, description: text(r.dialect) } : null), false);
+  load(api, '/api/v1/qd/databases', q, 'databases', r => (text(r.name) ? { value: r.name as string, label: r.name as string, description: text(r.dialect) } : null), false);
 
-/** The docker plugin's containers, stopped ones too (`GET /api/v1/qcli/docker/containers?all=true&q=`): the container's name; its image is the second line. */
+/** The docker plugin's containers, stopped ones too (`GET /api/v1/qd/docker/containers?all=true&q=`): the container's name; its image is the second line. */
 export const loadContainerChoices: SchemaChoiceLoader = ({ q, api }) =>
-  load(api, '/api/v1/qcli/docker/containers?all=true', q, 'containers', r => (text(r.name) ? { value: (r.name as string).replace(/^\//, ''), label: (r.name as string).replace(/^\//, ''), description: text(r.image) } : null));
+  load(api, '/api/v1/qd/docker/containers?all=true', q, 'containers', r => (text(r.name) ? { value: (r.name as string).replace(/^\//, ''), label: (r.name as string).replace(/^\//, ''), description: text(r.image) } : null));
 
 /** Makes the settings of these formats lists of the server's flows, reports, databases and containers. A plugin that is not there answers an error: the field stays plain text. */
 export function registerBlockChoices(): void {

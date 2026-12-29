@@ -77,15 +77,15 @@ function declarations(colors: ThemeColors, scheme: 'dark' | 'light'): string {
   return [...vars, tagColorDeclarations(scheme), `  color-scheme: ${scheme};`].join('\n');
 }
 
-/** Stylesheet defining every token for both schemes, keyed on `data-qcli-theme`. */
+/** Stylesheet defining every token for both schemes, keyed on `data-qd-theme`. */
 export function buildThemeCss(theme: ConsoleTheme): string {
   return [
-    `:root, :root[data-qcli-theme="dark"] {\n${declarations(theme.dark, 'dark')}\n}`,
-    `:root[data-qcli-theme="light"] {\n${declarations(theme.light, 'light')}\n}`,
+    `:root, :root[data-qd-theme="dark"] {\n${declarations(theme.dark, 'dark')}\n}`,
+    `:root[data-qd-theme="light"] {\n${declarations(theme.light, 'light')}\n}`,
   ].join('\n');
 }
 
-const STYLE_ID = 'qcli-theme';
+const STYLE_ID = 'qd-theme';
 let stopFollowingSystem: (() => void) | undefined;
 
 /** Writes the theme's variables into the document and selects its scheme. */
@@ -102,11 +102,11 @@ export function applyTheme(theme: ConsoleTheme, doc: Document = document): void 
   stopFollowingSystem = undefined;
   const root = doc.documentElement;
   if (theme.mode !== 'system') {
-    root.dataset.qcliTheme = theme.mode;
+    root.dataset.qdTheme = theme.mode;
     return;
   }
   const query = window.matchMedia('(prefers-color-scheme: light)');
-  const update = () => { root.dataset.qcliTheme = query.matches ? 'light' : 'dark'; };
+  const update = () => { root.dataset.qdTheme = query.matches ? 'light' : 'dark'; };
   update();
   query.addEventListener('change', update);
   stopFollowingSystem = () => query.removeEventListener('change', update);

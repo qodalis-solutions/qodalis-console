@@ -1,8 +1,8 @@
 # @qodalis/console-module-databases
 
 The databases page of Qodalis Console (the web interface of a Qodalis server), a [Console extension](../../docs/extensions.md) built with
-the kit. The servers' databases plugins (Node `@qodalis/cli-server-plugin-databases`, .NET
-`Qodalis.Cli.Plugin.Databases`, Python `qodalis-cli-server-plugin-databases`) embed its build and register it
+the kit. The servers' databases plugins (Node `@qodalis/server-plugin-databases`, .NET
+`Qodalis.Server.Plugin.Databases`, Python `qodalis-server-plugin-databases`) embed its build and register it
 (id `databases`, group Data, permission `databases:read`); hosts install nothing else.
 
 - **The databases**: dialect, size, applied / pending / problem migrations and the last run.
@@ -23,4 +23,4 @@ npm run build -w modules/databases   # dist/extension.js, dist/extension.css
 ```
 
 The servers' packages copy `dist/` at build time from the npm package or, in a workspace checkout, from a sibling
-`../qodalis-console/modules/databases/dist` (`../cli-server-dashboard/modules/databases/dist` before the folder is renamed), as they do with the Console.
+`../qodalis-console/modules/databases/dist`, as they do with the Console.

@@ -1,5 +1,5 @@
 <h1>The Flows overview</h1>
-<p>One place answers "are my flows healthy, what runs now, what fails, what is slow". It is the <strong>Flows overview</strong> in the Console, backed by one read route, <code ngNonBindable>GET /api/v1/qcli/flows/stats</code>, a terminal command and an MCP tool, so a person, a script and an AI client read the same numbers. The Events page has had the same kind of Overview since it got its tabs; this is the one for flows.</p>
+<p>One place answers "are my flows healthy, what runs now, what fails, what is slow". It is the <strong>Flows overview</strong> in the Console, backed by one read route, <code ngNonBindable>GET /api/v1/qd/flows/stats</code>, a terminal command and an MCP tool, so a person, a script and an AI client read the same numbers. The Events page has had the same kind of Overview since it got its tabs; this is the one for flows.</p>
 <p class="note">The overview works the same on the Node.js, Python and .NET servers: the same route, answer, ranges and rules, checked by shared test vectors. It needs the permission <code ngNonBindable>flows:read</code>, and everyone who holds it already sees every run.</p>
 <h2 id="questions">What it answers</h2>
 <table>
@@ -37,7 +37,7 @@
 <h3 id="reload">How it stays current</h3>
 <p>The page asks again 30 seconds after the last answer, and sooner when a <code ngNonBindable>flow:*</code> event arrives, but never within 10 seconds of the last request. It never has two requests in flight, waits longer after an error, and pauses in a hidden tab. Because the server keeps each answer for 10 seconds (see <a href="#cost">cost</a>), many open pages cost one computation.</p>
 <h2 id="api">The route</h2>
-<p><code ngNonBindable>GET /api/v1/qcli/flows/stats?range=1h|24h|7d</code>, permission <code ngNonBindable>flows:read</code>. A missing or empty <code ngNonBindable>range</code> is <code ngNonBindable>24h</code>. Any other value, and a repeated <code ngNonBindable>range</code>, is 400 <code ngNonBindable>invalid_field</code> with the field <code ngNonBindable>range</code>; the permission is checked before the range.</p>
+<p><code ngNonBindable>GET /api/v1/qd/flows/stats?range=1h|24h|7d</code>, permission <code ngNonBindable>flows:read</code>. A missing or empty <code ngNonBindable>range</code> is <code ngNonBindable>24h</code>. Any other value, and a repeated <code ngNonBindable>range</code>, is 400 <code ngNonBindable>invalid_field</code> with the field <code ngNonBindable>range</code>; the permission is checked before the range.</p>
 <div class="code-block">
     <span class="code-label">json</span>
     <pre ngNonBindable><code>&#123;

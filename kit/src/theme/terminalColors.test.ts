@@ -5,11 +5,11 @@ import { THEME_TOKENS } from './tokens';
 
 const names = THEME_TOKENS.map(t => t.replace(/[A-Z]/g, c => `-${c.toLowerCase()}`));
 const set = (el: HTMLElement, values: Record<string, string>) => {
-  for (const [k, v] of Object.entries(values)) el.style.setProperty(`--qcli-${k}`, v);
+  for (const [k, v] of Object.entries(values)) el.style.setProperty(`--qd-${k}`, v);
 };
 
 afterEach(() => {
-  for (const n of names) document.documentElement.style.removeProperty(`--qcli-${n}`);
+  for (const n of names) document.documentElement.style.removeProperty(`--qd-${n}`);
 });
 
 describe('terminalTokenColors', () => {

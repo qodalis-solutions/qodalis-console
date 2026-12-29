@@ -7,7 +7,7 @@ import type {
 /** What the clients need of an API: the Console's `useApi()` or the app's own. */
 export type KitApi = Pick<ExtensionApi, 'get' | 'post' | 'put' | 'del'>;
 
-export const CONNECTIONS_API = '/api/v1/qcli/connections';
+export const CONNECTIONS_API = '/api/v1/qd/connections';
 
 const enc = encodeURIComponent;
 

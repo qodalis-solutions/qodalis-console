@@ -22,7 +22,7 @@ export function getAudit(query: AuditQuery = {}): Promise<AuditEntryDto[]> {
     if (value !== undefined && value !== '') params.set(key, String(value).trim());
   }
   const qs = params.toString();
-  return apiFetch<AuditEntryDto[]>(`/api/v1/qcli/audit${qs ? `?${qs}` : ''}`);
+  return apiFetch<AuditEntryDto[]>(`/api/v1/qd/audit${qs ? `?${qs}` : ''}`);
 }
 
 /** A property bag as short `key=value` pairs (objects as JSON). */

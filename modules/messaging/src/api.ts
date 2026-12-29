@@ -1,11 +1,11 @@
 import { fetchAllPages, type ExtensionApi } from '@qodalis/console-kit';
 
 /**
- * The messaging plugin's admin API (`/api/v1/qcli/messaging`, contract: web-cli
+ * The messaging plugin's admin API (`/api/v1/qd/messaging`, contract: web-cli
  * docs/superpowers/specs/2026-12-14-messaging-plugin-design.md, section "API"). Times are ISO 8601 UTC or null; JSON is
  * camelCase. The spec lists the routes; the shapes below are what the page reads of them.
  */
-export const API = '/api/v1/qcli/messaging';
+export const API = '/api/v1/qd/messaging';
 
 export const enc = encodeURIComponent;
 

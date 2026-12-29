@@ -7,6 +7,6 @@ import type { ServerPluginRequirement } from '@qodalis/console-kit';
 export const SERVER_PLUGIN: ServerPluginRequirement = {
   id: 'jobs',
   title: 'Jobs',
-  packages: { node: '@qodalis/cli-server-plugin-jobs', python: 'qodalis-cli-server-plugin-jobs', dotnet: 'Qodalis.Cli.Plugin.Jobs' },
-  api: '/api/v1/qcli/jobs',
+  packages: { node: '@qodalis/server-plugin-jobs', python: 'qodalis-server-plugin-jobs', dotnet: 'Qodalis.Server.Plugin.Jobs' },
+  api: '/api/v1/qd/jobs',
 };

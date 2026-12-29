@@ -1,10 +1,10 @@
 # @qodalis/console-module-reports
 
 The Reports page of Qodalis Console (the web interface of a Qodalis server), a [Console extension](../../docs/extensions.md)
-built with the kit. The servers' reports plugins (Node `@qodalis/cli-server-plugin-reports`, Python
-`qodalis-cli-server-plugin-reports`, .NET `Qodalis.Cli.Plugin.Reports`) embed its build and register it (id `reports`,
+built with the kit. The servers' reports plugins (Node `@qodalis/server-plugin-reports`, Python
+`qodalis-server-plugin-reports`, .NET `Qodalis.Server.Plugin.Reports`) embed its build and register it (id `reports`,
 group `insights`, permission `reports:read`, icon 📊). The contract between the page and the plugins is
-`web-cli/docs/superpowers/specs/2026-12-19-reports-plugin-design.md` (the admin API under `/api/v1/qcli/reports`).
+`web-cli/docs/superpowers/specs/2026-12-19-reports-plugin-design.md` (the admin API under `/api/v1/qd/reports`).
 
 Routes below the page (`/x/reports`):
 

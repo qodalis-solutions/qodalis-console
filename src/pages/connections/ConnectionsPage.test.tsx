@@ -16,7 +16,7 @@ vi.mock('../../context/ExtensionsContext', async importOriginal => {
   return { ...original, useExtensions: () => ({ extensions: NO_EXTENSIONS, loading: false, user: { id: '1', name: 'a' }, permissions, hasPermission: has, reload: () => {} }) };
 });
 
-const BASE = '/api/v1/qcli/connections';
+const BASE = '/api/v1/qd/connections';
 const TYPES = [
   { id: 'postgres', title: 'PostgreSQL', kind: 'sql', testable: true, fields: [
     { key: 'host', label: 'Host', type: 'string', validation: { required: true } },
@@ -79,7 +79,7 @@ async function openMenu(name: string) {
 beforeEach(() => {
   permissions = ['*'];
   localStorage.clear();
-  localStorage.setItem('qcli_admin_locale', 'en');
+  localStorage.setItem('qd_admin_locale', 'en');
   setToken('good-token');
 });
 afterEach(() => {

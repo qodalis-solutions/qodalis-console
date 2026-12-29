@@ -84,7 +84,7 @@
 <ul>
     <li><strong>Console, Events, Map</strong> (needs <code ngNonBindable>events:admin</code>). Point at or focus a node to light its lines and dim the rest; select it to keep that. Filters in the address: search, publisher, kind, "only types somebody reacts to" (on by default when there are more than 40 types) and system subscribers. Types nobody reacts to, and subscribers whose pattern matches no declared type, are drawn muted, because both are what a person looks for. It draws at most 500 types and 500 subscribers, and asks for a filter beyond that. Under 640 px wide the picture gives way to a list with the same content, and "Show as list" gives it on any width.</li>
     <li><strong>Console, Events, Catalog.</strong> The <strong>Who reacts</strong> part of a type lists its subscribers: kind, title as a link, source.</li>
-    <li><strong>API.</strong> <code ngNonBindable>GET /api/v1/qcli/events/subscribers?type=&amp;kind=&amp;q=&amp;page=&amp;size=</code>, permission <code ngNonBindable>events:admin</code>. <code ngNonBindable>size</code> is 1 to 500, default 20; a bad page or size is 400.</li>
+    <li><strong>API.</strong> <code ngNonBindable>GET /api/v1/qd/events/subscribers?type=&amp;kind=&amp;q=&amp;page=&amp;size=</code>, permission <code ngNonBindable>events:admin</code>. <code ngNonBindable>size</code> is 1 to 500, default 20; a bad page or size is 400.</li>
     <li><strong>Terminal.</strong> <code ngNonBindable>events subscribers [--type &lt;type&gt;] [--kind &lt;kind&gt;]</code>, the same permission.</li>
 </ul>
 <h2 id="answer">The answer</h2>
@@ -93,9 +93,9 @@
     <pre ngNonBindable><code>&#123;
   "items": [
     &#123; "kind": "flow", "pattern": "user:created", "id": "ee17f093-…", "title": "welcome-new-user",
-      "link": "/flows/ee17f093-…", "key": "flow~ee17f093-…", "source": "@qodalis/cli-server-plugin-flows" &#125;,
+      "link": "/flows/ee17f093-…", "key": "flow~ee17f093-…", "source": "@qodalis/server-plugin-flows" &#125;,
     &#123; "kind": "job", "pattern": "job:failed", "id": "def:on-fail", "title": "Tell on failure",
-      "link": "/jobs/def%3Aon-fail", "source": "@qodalis/cli-server-plugin-jobs" &#125;,
+      "link": "/jobs/def%3Aon-fail", "source": "@qodalis/server-plugin-jobs" &#125;,
     &#123; "kind": "handler", "pattern": "order:*", "source": "core" &#125;
   ],
   "total": 3
@@ -148,16 +148,16 @@
 </div>
 <div class="code-block">
     <span class="code-label">python</span>
-    <pre ngNonBindable><code>from qodalis_cli_server_abstractions import CliEventSubscribeOptions
+    <pre ngNonBindable><code>from qodalis_server_server_abstractions import QdEventSubscribeOptions
 
-event_bus.subscribe("invoice:paid", record, CliEventSubscribeOptions(
+event_bus.subscribe("invoice:paid", record, QdEventSubscribeOptions(
     group="billing.ledger",
     title="Writes the invoice to the ledger",
 ))</code></pre>
 </div>
 <div class="code-block">
     <span class="code-label">csharp</span>
-    <pre ngNonBindable><code>bus.Subscribe("invoice:paid", Record, new CliEventSubscribeOptions
+    <pre ngNonBindable><code>bus.Subscribe("invoice:paid", Record, new QdEventSubscribeOptions
 &#123;
     Group = "billing.ledger",
     Title = "Writes the invoice to the ledger",
@@ -186,7 +186,7 @@ registrar.register('flows.triggers', async () =&gt;
     <pre ngNonBindable><code># registrar: set_event_subscribers(registrar) on the plugin result, or context.event_subscribers
 async def triggers():
     return [
-        CliEventSubscriberDraft("flow", row["trigger"]["event"], id=row["id"], title=row["name"],
+        QdEventSubscriberDraft("flow", row["trigger"]["event"], id=row["id"], title=row["name"],
                                 link=f"/flows/&#123;row['id']&#125;", read_permission="flows:read")
         for row in await store().list_trigger_flows()
         if row["trigger"].get("type") == "trigger.event" and row["trigger"].get("event")
@@ -196,11 +196,11 @@ registrar.register("flows.triggers", triggers)</code></pre>
 </div>
 <div class="code-block">
     <span class="code-label">csharp</span>
-    <pre ngNonBindable><code>var registrar = subscribers.ForSource(FlowsEvents.Source);   // subscribers: ICliEventSubscribers
+    <pre ngNonBindable><code>var registrar = subscribers.ForSource(FlowsEvents.Source);   // subscribers: IQdEventSubscribers
 registrar.Register(FlowTriggers.Group, async ct =&gt;
     [.. (await store.ListTriggerFlowsAsync(ct))
         .Where(row =&gt; row.Trigger.Type == "trigger.event" &amp;&amp; !string.IsNullOrEmpty(row.Trigger.Event))
-        .Select(row =&gt; new CliEventSubscriberDraft(CliEventSubscriberKinds.Flow, row.Trigger.Event!, row.Id, row.Name,
+        .Select(row =&gt; new QdEventSubscriberDraft(QdEventSubscriberKinds.Flow, row.Trigger.Event!, row.Id, row.Name,
             $"/flows/&#123;row.Id&#125;", ReadPermission: "flows:read"))]);</code></pre>
 </div>
 <p class="note">A provider is asked on every request and its answer is never cached longer than the request. One that throws or takes over 2 seconds is left out, and so is a malformed entry; the answer says <code ngNonBindable>incomplete</code>.</p>

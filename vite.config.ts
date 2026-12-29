@@ -22,7 +22,7 @@ export default defineConfig({
       { find: /^@qodalis\/console-kit\/testing$/, replacement: fileURLToPath(new URL('./kit/src/testing.tsx', import.meta.url)) },
     ],
   },
-  base: '/qcli/admin/',
+  base: '/qd/admin/',
   test: {
     setupFiles: ['src/test/setup.ts'],
     // A whole run uses every core: a test that takes 300 ms alone can take seconds inside it. A real hang still fails, only later.
@@ -35,9 +35,9 @@ export default defineConfig({
     proxy: {
       '/api': proxyTarget,
       // The server's color scheme (admin plugin `theme` option)
-      '/qcli/admin/theme.json': proxyTarget,
+      '/qd/admin/theme.json': proxyTarget,
       // Plugins' pages (extension.js/.css) are served by their plugins outside the Console's base
-      '^/qcli/(?!admin/)': proxyTarget,
+      '^/qd/(?!admin/)': proxyTarget,
       '/ws': {
         target: proxyTarget.replace(/^http/, 'ws'),
         ws: true,

@@ -18,7 +18,7 @@ const ENTRIES = [
 let unmount: (() => void) | undefined;
 let dashboard: ReturnType<typeof fakeConsole>;
 /** The audit log's requests: the user filter's own list of users is left out. */
-const auditRequests = () => dashboard.state.requests.filter(r => !r.path.startsWith('/api/v1/qcli/users'));
+const auditRequests = () => dashboard.state.requests.filter(r => !r.path.startsWith('/api/v1/qd/users'));
 
 async function renderPage(server: FakeServer, path = '/') {
   dashboard = fakeConsole('audit', { server, path });
@@ -44,13 +44,13 @@ describe('getAudit', () => {
   it('sends only the set filters, trimmed', async () => {
     const { api, paths } = recorder();
     await getAudit(api, { event: 'login', actor: ' alice ', username: '', limit: 51, offset: 50 });
-    expect(paths[0]).toBe('/api/v1/qcli/audit?event=login&actor=alice&limit=51&offset=50');
+    expect(paths[0]).toBe('/api/v1/qd/audit?event=login&actor=alice&limit=51&offset=50');
   });
 
   it('asks for everything without filters', async () => {
     const { api, paths } = recorder();
     await getAudit(api);
-    expect(paths[0]).toBe('/api/v1/qcli/audit');
+    expect(paths[0]).toBe('/api/v1/qd/audit');
   });
 });
 
@@ -78,8 +78,8 @@ describe('audit page', () => {
     expect(screen.getByText('Most frequent events')).toBeTruthy();
     expect(screen.getByText('3 entries · who did what, and when')).toBeTruthy();
     // The default range asks the server from 7 days back
-    expect(auditRequests()[0].path).toMatch(/^\/api\/v1\/qcli\/audit\/stats\?/);
-    expect(auditRequests().some(r => /^\/api\/v1\/qcli\/audit\?from=.+&limit=1000$/.test(r.path))).toBe(true);
+    expect(auditRequests()[0].path).toMatch(/^\/api\/v1\/qd\/audit\/stats\?/);
+    expect(auditRequests().some(r => /^\/api\/v1\/qd\/audit\?from=.+&limit=1000$/.test(r.path))).toBe(true);
   });
 
   it('searches from the page’s query (?q=), as the command palette opens it', async () => {
@@ -92,7 +92,7 @@ describe('audit page', () => {
 
   it('picks the user filter from the users plugin and sends the same name as typed text did', async () => {
     const USERS = [{ name: 'bob', email: 'bob@x.io' }, { name: 'carol', email: 'carol@x.io' }];
-    await renderPage(path => (path.startsWith('/api/v1/qcli/users') ? json({ items: USERS, total: 2 }) : json(ENTRIES)));
+    await renderPage(path => (path.startsWith('/api/v1/qd/users') ? json({ items: USERS, total: 2 }) : json(ENTRIES)));
     await screen.findByRole('table');
     await chooseOption('About (user)', 'carol');
     expect(dashboard.state.path).toBe('/?user=carol');
@@ -101,7 +101,7 @@ describe('audit page', () => {
   });
 
   it('keeps the text input for the user filter without the users plugin', async () => {
-    await renderPage(path => (path.startsWith('/api/v1/qcli/users') ? json({ error: 'Not Found' }, 404) : json(ENTRIES)));
+    await renderPage(path => (path.startsWith('/api/v1/qd/users') ? json({ error: 'Not Found' }, 404) : json(ENTRIES)));
     await screen.findByRole('table');
     const input = await screen.findByRole('textbox', { name: 'About (user)' });
     fireEvent.change(input, { target: { value: 'dan' } });
@@ -159,10 +159,10 @@ describe('audit page (from the dashboard)', () => {
 
     // The range's entries, as many as the server sends at once
     const paths = () => auditRequests().map(r => r.path);
-    expect(paths().find(u => u.startsWith('/api/v1/qcli/audit?') && u.includes('limit=1000') && !u.includes('page='))).toMatch(/^\/api\/v1\/qcli\/audit\?from=[^&]+&limit=1000$/);
+    expect(paths().find(u => u.startsWith('/api/v1/qd/audit?') && u.includes('limit=1000') && !u.includes('page='))).toMatch(/^\/api\/v1\/qd\/audit\?from=[^&]+&limit=1000$/);
 
     await act(async () => fireEvent.change(screen.getByLabelText('By (user)'), { target: { value: ' admin@example.com ' } }));
-    await waitFor(() => expect(paths().some(u => u.startsWith('/api/v1/qcli/audit?actor=admin%40example.com&from='))).toBe(true));
+    await waitFor(() => expect(paths().some(u => u.startsWith('/api/v1/qd/audit?actor=admin%40example.com&from='))).toBe(true));
     expect(dashboard.state.path).toBe('/?actor=+admin%40example.com+');
   });
 });

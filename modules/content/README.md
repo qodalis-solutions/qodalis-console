@@ -1,10 +1,10 @@
 # @qodalis/console-module-content
 
 The Content page of Qodalis Console (the web interface of a Qodalis server), a [Console extension](../../docs/extensions.md)
-built with the kit. The servers' content plugins (Node `@qodalis/cli-server-plugin-content`, Python
-`qodalis-cli-server-plugin-content`, .NET `Qodalis.Cli.Plugin.Content`) embed its build and register it (id `content`,
+built with the kit. The servers' content plugins (Node `@qodalis/server-plugin-content`, Python
+`qodalis-server-plugin-content`, .NET `Qodalis.Server.Plugin.Content`) embed its build and register it (id `content`,
 group `content`, permission `content:read`). The contract between the page and the plugins is
-`web-cli/docs/superpowers/specs/2026-12-14-content-plugin-design.md` (the admin API under `/api/v1/qcli/content`).
+`web-cli/docs/superpowers/specs/2026-12-14-content-plugin-design.md` (the admin API under `/api/v1/qd/content`).
 
 Tabs (`?tab=`), each shown only with its permission; the editor opens in the page with `?article=<id>` (`new` for a new one):
 

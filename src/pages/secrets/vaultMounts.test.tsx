@@ -1,5 +1,5 @@
 // @vitest-environment jsdom
-// Connected vaults (spec 1b.8, 1b.10). Built against MOCKS shaped as cli-server-node 728a1369 answers (secrets-mounts-api.test.ts):
+// Connected vaults (spec 1b.8, 1b.10). Built against MOCKS shaped as server-node 728a1369 answers (secrets-mounts-api.test.ts):
 // the demo server on port 8047 has no mount routes.
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { cleanup, fireEvent, screen, waitFor, within } from '@testing-library/react';
@@ -19,7 +19,7 @@ vi.mock('../../context/ExtensionsContext', async importOriginal => {
 beforeEach(() => {
   permissions = ['*'];
   localStorage.clear();
-  localStorage.setItem('qcli_admin_locale', 'en');
+  localStorage.setItem('qd_admin_locale', 'en');
   setToken('good-token');
 });
 afterEach(() => { cleanup(); vi.useRealTimers(); vi.unstubAllGlobals(); });

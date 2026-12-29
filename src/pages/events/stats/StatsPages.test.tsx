@@ -50,32 +50,32 @@ function serve(o: Options = {}) {
     const page = Number(q.get('page') ?? 1);
     const size = Number(q.get('size') ?? 20);
     const paged = <T,>(items: T[]) => json({ items: items.slice((page - 1) * size, page * size), total: items.length });
-    if (path === '/api/v1/qcli/capabilities') return json({ os: 'linux', shell: false, platform: 'node', version: '1', features: [], sockets: { events: [1, 2] } });
+    if (path === '/api/v1/qd/capabilities') return json({ os: 'linux', shell: false, platform: 'node', version: '1', features: [], sockets: { events: [1, 2] } });
     const missing = o.stats === 'missing';
-    if (path === '/api/v1/qcli/events/stats') return missing ? json({ error: 'nf' }, 404) : json(o.stats === 'off' ? { enabled: false } : STATS);
-    if (path === '/api/v1/qcli/events/stats/history') return missing ? json({ error: 'nf' }, 404) : json({ enabled: true, step: Number(q.get('step') ?? 10), points: POINTS });
-    const typeStats = /^\/api\/v1\/qcli\/events\/types\/(.+)\/stats$/.exec(path);
+    if (path === '/api/v1/qd/events/stats') return missing ? json({ error: 'nf' }, 404) : json(o.stats === 'off' ? { enabled: false } : STATS);
+    if (path === '/api/v1/qd/events/stats/history') return missing ? json({ error: 'nf' }, 404) : json({ enabled: true, step: Number(q.get('step') ?? 10), points: POINTS });
+    const typeStats = /^\/api\/v1\/qd\/events\/types\/(.+)\/stats$/.exec(path);
     if (typeStats) return missing ? json({ error: 'nf' }, 404) : json({ enabled: true, type: typeStats[1], published: 12, delivered: 30, rate: 0.2, lastPublishedAt: '2026-12-26T10:05:00Z', step: 10, points: POINTS });
-    const subStats = /^\/api\/v1\/qcli\/events\/subscribers\/(.+)\/stats$/.exec(path);
+    const subStats = /^\/api\/v1\/qd\/events\/subscribers\/(.+)\/stats$/.exec(path);
     if (subStats) {
       const found = STATS.subscribers.find(r => r.key === subStats[1]);
       return missing ? json({ error: 'nf' }, 404) : json({ enabled: true, ...(found ?? row({ key: subStats[1] })), step: 10, points: POINTS });
     }
-    if (path === '/api/v1/qcli/events/subscribers') return json({ items: (o.subscribers ?? SUBS).slice(0, size), total: (o.subscribers ?? SUBS).length });
-    if (path === '/api/v1/qcli/events/catalog') {
+    if (path === '/api/v1/qd/events/subscribers') return json({ items: (o.subscribers ?? SUBS).slice(0, size), total: (o.subscribers ?? SUBS).length });
+    if (path === '/api/v1/qd/events/catalog') {
       const text = q.get('q') ?? '';
       return paged(CATALOG.map(c => ({ ...c, publishable: c.type === 'job:completed', sample: { jobId: 'a' } })).filter(c => !text || c.type.includes(text)));
     }
-    if (path === '/api/v1/qcli/events/history') {
+    if (path === '/api/v1/qd/events/history') {
       if (q.get('subscriber')) return o.recorded ? json({ items: [{ id: 'r1', type: 'user:created', timestamp: '2026-12-26T10:00:00Z', source: 'users', data: {} }], total: 1, recorded: true }) : json({ items: [], total: 0, recorded: false });
       return paged([{ id: 'h1', type: q.get('type') ?? 'job:completed', timestamp: '2026-12-26T10:00:00Z', source: 'jobs', data: { jobId: 'nightly' } }]);
     }
-    if (path === '/api/v1/qcli/events/transport') return json({ name: 'memory', durable: false, instanceId: 'i1', instances: 2, groups: [{ group: 'audit.users', pattern: 'user:*', source: 'core', pending: 1, inFlight: 0, dead: 2 }] });
-    if (path === '/api/v1/qcli/events/dead-letters') return json({ items: [{ id: 'd1', group: 'audit.users', event: { id: 'e1', type: 'user:created', data: {} }, attempts: 3, error: 'boom', failedAt: '2026-12-26T10:00:00Z' }], total: 1 });
-    if (path === '/api/v1/qcli/events/dead-letters/replay') return json({ replayed: 1 });
-    if (path === '/api/v1/qcli/events/dead-letters/discard') return json({ discarded: 1 });
-    if (path === '/api/v1/qcli/events/connections') return json({ items: [], total: 0 });
-    if (path === '/api/v1/qcli/events/publish') return json({ ok: true });
+    if (path === '/api/v1/qd/events/transport') return json({ name: 'memory', durable: false, instanceId: 'i1', instances: 2, groups: [{ group: 'audit.users', pattern: 'user:*', source: 'core', pending: 1, inFlight: 0, dead: 2 }] });
+    if (path === '/api/v1/qd/events/dead-letters') return json({ items: [{ id: 'd1', group: 'audit.users', event: { id: 'e1', type: 'user:created', data: {} }, attempts: 3, error: 'boom', failedAt: '2026-12-26T10:00:00Z' }], total: 1 });
+    if (path === '/api/v1/qd/events/dead-letters/replay') return json({ replayed: 1 });
+    if (path === '/api/v1/qd/events/dead-letters/discard') return json({ discarded: 1 });
+    if (path === '/api/v1/qd/events/connections') return json({ items: [], total: 0 });
+    if (path === '/api/v1/qd/events/publish') return json({ ok: true });
     return json({ error: 'not found' }, 404);
   }));
 }
@@ -85,7 +85,7 @@ const where = () => screen.getByTestId('where').textContent;
 beforeEach(() => {
   granted = ['*'];
   localStorage.clear();
-  localStorage.setItem('qcli_admin_locale', 'en');
+  localStorage.setItem('qd_admin_locale', 'en');
   setToken('good-token');
   FakeWebSocket.install();
 });
@@ -170,7 +170,7 @@ describe('Overview', () => {
     await waitFor(() => expect(where()).toContain('range=24h'));
     await waitFor(() => expect(calls.some(c => c.url.includes('stats/history') && c.url.includes('step=300'))).toBe(true));
     fireEvent.click(screen.getByRole('button', { name: 'Every 30 s' }));
-    expect(localStorage.getItem('qcli.events.refresh')).toBe('30');
+    expect(localStorage.getItem('qd.events.refresh')).toBe('30');
     expect(screen.getByRole('button', { name: 'Every 30 s' }).getAttribute('aria-pressed')).toBe('true');
     cleanup();
     serve();
@@ -302,7 +302,7 @@ describe('Links into the pages', () => {
 
   it('open from an event of Live', async () => {
     serve();
-    localStorage.setItem('qcli_events_live_patterns', JSON.stringify(['job:*']));
+    localStorage.setItem('qd_events_live_patterns', JSON.stringify(['job:*']));
     await mount('/events?tab=live');
     await act(async () => { FakeWebSocket.instances[0].open(); });
     await act(async () => { FakeWebSocket.instances[0].emit({ op: 'event', subs: [...FakeWebSocket.instances[0].subscriptions.keys()], event: { id: 'e1', type: 'job:started', time: '2026-12-26T10:00:00Z', source: 'jobs', data: {} } }); });

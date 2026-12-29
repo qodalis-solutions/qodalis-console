@@ -20,12 +20,12 @@ const FALLBACK: Palette = {
   info: '#5ea9ff', warning: '#f08a42', accent: '#a78bfa', surface: 'rgba(255, 255, 255, 0.05)',
 };
 
-/** The colours of the theme in effect at `element` (its `--qcli-*` custom properties). */
+/** The colours of the theme in effect at `element` (its `--qd-*` custom properties). */
 export function readPalette(element: Element): Palette {
   const style = getComputedStyle(element);
   const out = { ...FALLBACK };
   for (const token of PALETTE_TOKENS) {
-    const value = style.getPropertyValue(`--qcli-${token.replace(/[A-Z]/g, c => `-${c.toLowerCase()}`)}`).trim();
+    const value = style.getPropertyValue(`--qd-${token.replace(/[A-Z]/g, c => `-${c.toLowerCase()}`)}`).trim();
     if (value) out[token] = value;
   }
   return out;

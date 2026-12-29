@@ -1,6 +1,6 @@
 {
   "name": "@qodalis/console-module-content",
-  "version": "3.0.0",
+  "version": "3.1.0",
   "description": "Content page of Qodalis Console, the web interface of a Qodalis server: articles and news links (editor with markdown preview, revisions, scheduling), feed importer sources, comment moderation and the moderation settings. A Console extension the servers' content plugins embed",
   "license": "MIT",
   "private": false,
@@ -31,13 +31,13 @@
     "build": "vite build"
   },
   "devDependencies": {
-    "@qodalis/console-kit": "3.0.0"
+    "@qodalis/console-kit": "3.1.0"
   },
   "qodalis": {
     "serverPackages": {
-      "node": "@qodalis/cli-server-plugin-content",
-      "python": "qodalis-cli-server-plugin-content",
-      "dotnet": "Qodalis.Cli.Plugin.Content"
+      "node": "@qodalis/server-plugin-content",
+      "python": "qodalis-server-plugin-content",
+      "dotnet": "Qodalis.Server.Plugin.Content"
     }
   }
 }

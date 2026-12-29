@@ -57,7 +57,7 @@
         <tr><td><strong>scheduled</strong></td><td>delayed events waiting, in the totals and per type</td></tr>
         <tr><td><strong>rate</strong></td><td>per second: published for a type, delivered for a subscriber, from the last six samples of 10 seconds</td></tr>
         <tr><td><strong>CPU</strong> (System page, copies)</td><td>a percentage of <strong>one core</strong>, so it can pass 100 (two busy cores read 200). The server also reports the cores it may use (<code ngNonBindable>cpuCores</code> in <code ngNonBindable>GET /status</code>, <code ngNonBindable>status.cores</code> in a heartbeat), and the Console shows "14.5 % of 8 cores"</td></tr>
-        <tr><td><strong>versions</strong></td><td><code ngNonBindable>GET /version</code>, <code ngNonBindable>capabilities.version</code> and <code ngNonBindable>serverVersion</code> of <code ngNonBindable>GET /api/qcli/versions</code> are the server's package version. <code ngNonBindable>supportedVersions</code> and <code ngNonBindable>preferredVersion</code> are versions of the API. A heartbeat reports your application's version when you give one</td></tr>
+        <tr><td><strong>versions</strong></td><td><code ngNonBindable>GET /version</code>, <code ngNonBindable>capabilities.version</code> and <code ngNonBindable>serverVersion</code> of <code ngNonBindable>GET /api/qd/versions</code> are the server's package version. <code ngNonBindable>supportedVersions</code> and <code ngNonBindable>preferredVersion</code> are versions of the API. A heartbeat reports your application's version when you give one</td></tr>
         <tr><td><strong>since</strong></td><td>when the answering copy started. Counters start from zero at a restart</td></tr>
     </tbody>
 </table>
@@ -69,7 +69,7 @@
     <li><strong>Types nobody declared</strong>: at most <strong>200 distinct names</strong> are counted one by one, in the same way on all three servers, and the rest are counted together as <code ngNonBindable>(other undeclared)</code>, so invented type names cannot push real ones out. A declared type is never dropped to make room for an undeclared one. The same budget holds for the types summed over the copies.</li>
 </ul>
 <h2 id="api">Routes and commands</h2>
-<p>All under <code ngNonBindable>/api/v1/qcli</code>, all <code ngNonBindable>events:admin</code>. Each answers 200 <code ngNonBindable>&#123; "enabled": false &#125;</code> when the numbers are off.</p>
+<p>All under <code ngNonBindable>/api/v1/qd</code>, all <code ngNonBindable>events:admin</code>. Each answers 200 <code ngNonBindable>&#123; "enabled": false &#125;</code> when the numbers are off.</p>
 <table>
     <thead>
         <tr><th>Route</th><th>Answer</th></tr>
@@ -86,7 +86,7 @@
 <div class="code-block">
     <span class="code-label">bash</span>
     <pre ngNonBindable><code>curl -s -H "Authorization: Bearer $TOKEN" \
-  "https://server.example/api/v1/qcli/events/stats?types=5&amp;subscribers=5"</code></pre>
+  "https://server.example/api/v1/qd/events/stats?types=5&amp;subscribers=5"</code></pre>
 </div>
 <div class="code-block">
     <span class="code-label">json</span>
@@ -101,7 +101,7 @@
 &#125;</code></pre>
 </div>
 <h2 id="off">Turning the numbers off</h2>
-<p>Counting costs one clock read, one map lookup and integer increments per publish and per handler call. To stop it, and the sampler, set the option <code ngNonBindable>eventStats: false</code> (Node.js), <code ngNonBindable>event_stats=False</code> (Python) or <code ngNonBindable>EventStats = false</code> (.NET), or the environment variable <code ngNonBindable>QCLI_EVENT_STATS=0</code>. The routes then answer <code ngNonBindable>&#123; "enabled": false &#125;</code>.</p>
+<p>Counting costs one clock read, one map lookup and integer increments per publish and per handler call. To stop it, and the sampler, set the option <code ngNonBindable>eventStats: false</code> (Node.js), <code ngNonBindable>event_stats=False</code> (Python) or <code ngNonBindable>EventStats = false</code> (.NET), or the environment variable <code ngNonBindable>QD_EVENT_STATS=0</code>. The routes then answer <code ngNonBindable>&#123; "enabled": false &#125;</code>.</p>
 <h2 id="debugging">When something does not happen</h2>
 <ol>
     <li>Open the type's page. <strong>Published 0</strong>: nothing published it on any copy you are looking at; check the publisher, the <a routerLink="/docs/events/declaring">declaration</a> and <code ngNonBindable>events publish</code>.</li>

@@ -64,7 +64,7 @@ const selectable = (label: string, select: () => void, focusable = true) => ({
     if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); select(); }
   },
 });
-const SELECTABLE_CLASS = 'cursor-pointer outline-none focus-visible:stroke-[var(--qcli-primary)] focus-visible:[stroke-width:2px]';
+const SELECTABLE_CLASS = 'cursor-pointer outline-none focus-visible:stroke-[var(--qd-primary)] focus-visible:[stroke-width:2px]';
 
 /**
  * A report chart block drawn from the server's `ReportChartData` (line, area, bar grouped / stacked / horizontal, donut,
@@ -231,7 +231,7 @@ function Donut({ data, options, hidden, height, ariaLabel, locale, timeZone, col
                 onPointerEnter={() => setActive(s.i)}
                 onFocus={() => setActive(s.i)}
                 onBlur={() => setActive(null)}
-                className={`outline-none focus-visible:stroke-[var(--qcli-heading)]${onSelect ? ' cursor-pointer' : ''}`}
+                className={`outline-none focus-visible:stroke-[var(--qd-heading)]${onSelect ? ' cursor-pointer' : ''}`}
               />
             ))}
           </g>
@@ -379,7 +379,7 @@ function Cartesian({ data, options, hidden, height, ariaLabel, locale, timeZone,
                 width={horizontal ? plotW : size}
                 height={horizontal ? size : plotH}
                 fill="transparent"
-                className="outline-none focus-visible:stroke-[var(--qcli-primary)]"
+                className="outline-none focus-visible:stroke-[var(--qd-primary)]"
                 onPointerEnter={() => setActive(i)}
                 onFocus={() => setActive(i)}
                 onBlur={() => setActive(null)}
@@ -398,12 +398,12 @@ function Cartesian({ data, options, hidden, height, ariaLabel, locale, timeZone,
             <g key={tick}>
               {horizontal ? (
                 <>
-                  <line x1={scale('left', tick)} x2={scale('left', tick)} y1={margin.top} y2={margin.top + plotH} stroke="var(--qcli-border)" strokeWidth={1} shapeRendering="crispEdges" />
+                  <line x1={scale('left', tick)} x2={scale('left', tick)} y1={margin.top} y2={margin.top + plotH} stroke="var(--qd-border)" strokeWidth={1} shapeRendering="crispEdges" />
                   <text x={scale('left', tick)} y={height - 4} textAnchor="middle" className="fill-subtle text-[10px] tabular-nums">{tickValue(tick, 'left', options, locale)}</text>
                 </>
               ) : (
                 <>
-                  <line x1={margin.left} x2={margin.left + plotW} y1={scale('left', tick)} y2={scale('left', tick)} stroke="var(--qcli-border)" strokeWidth={1} shapeRendering="crispEdges" />
+                  <line x1={margin.left} x2={margin.left + plotW} y1={scale('left', tick)} y2={scale('left', tick)} stroke="var(--qd-border)" strokeWidth={1} shapeRendering="crispEdges" />
                   <text x={margin.left - 8} y={scale('left', tick)} dy="0.32em" textAnchor="end" className="fill-subtle text-[10px] tabular-nums">{tickValue(tick, 'left', options, locale)}</text>
                 </>
               )}
@@ -460,10 +460,10 @@ function Cartesian({ data, options, hidden, height, ariaLabel, locale, timeZone,
             </g>
           ))}
 
-          <line x1={margin.left} x2={margin.left + plotW} y1={horizontal ? margin.top + plotH : zeroLeft} y2={horizontal ? margin.top + plotH : zeroLeft} stroke="var(--qcli-border)" strokeWidth={1} shapeRendering="crispEdges" />
+          <line x1={margin.left} x2={margin.left + plotW} y1={horizontal ? margin.top + plotH : zeroLeft} y2={horizontal ? margin.top + plotH : zeroLeft} stroke="var(--qd-border)" strokeWidth={1} shapeRendering="crispEdges" />
           {active !== null && (horizontal
-            ? <line x1={margin.left} x2={margin.left + plotW} y1={pos(active)} y2={pos(active)} stroke="var(--qcli-subtle)" strokeDasharray="3 3" />
-            : <line x1={pos(active)} x2={pos(active)} y1={margin.top} y2={margin.top + plotH} stroke="var(--qcli-subtle)" strokeDasharray="3 3" />)}
+            ? <line x1={margin.left} x2={margin.left + plotW} y1={pos(active)} y2={pos(active)} stroke="var(--qd-subtle)" strokeDasharray="3 3" />
+            : <line x1={pos(active)} x2={pos(active)} y1={margin.top} y2={margin.top + plotH} stroke="var(--qd-subtle)" strokeDasharray="3 3" />)}
 
           {!onSelect && hitRects}
         </svg>

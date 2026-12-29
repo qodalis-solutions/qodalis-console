@@ -6,7 +6,7 @@ export const TASK_STATUS_FORMAT = 'task-status';
 export const TASK_PEOPLE_FORMAT = 'task-people';
 export const TASK_LABELS_FORMAT = 'task-labels';
 
-const API = '/api/v1/qcli/tasks';
+const API = '/api/v1/qd/tasks';
 const hasTemplate = (text: string) => text.includes('{{');
 const REF = /^([A-Za-z][A-Za-z0-9]*)-\d+$/;
 

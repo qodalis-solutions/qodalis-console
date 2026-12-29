@@ -9,7 +9,7 @@ import {
 /**
  * The server refuses a key a route does not take (400 `invalid`, `fields.<key>`), so a body with a stray key (a field read back from
  * an answer, a leftover of a form) would break a call that used to work. Each call here is given a body with a `stray` key on top of
- * what it takes and must send exactly the keys of the server's list (cli-server-node: `refuseUnknownKeys`).
+ * what it takes and must send exactly the keys of the server's list (server-node: `refuseUnknownKeys`).
  */
 const STRAY = { stray: 1, origin: 'stored', version: 3 };
 

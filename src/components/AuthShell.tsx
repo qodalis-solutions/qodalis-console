@@ -12,10 +12,10 @@ export default function AuthShell({ children, subtitle, wide }: { children: Reac
   const appName = useAppName();
   const sub = subtitle === undefined ? t('login.subtitle') : subtitle;
   return (
-    <div className="qcli-auth">
-      <div className={`qcli-auth-card${wide ? ' qcli-auth-card--wide' : ''}`}>
+    <div className="qd-auth">
+      <div className={`qd-auth-card${wide ? ' qd-auth-card--wide' : ''}`}>
         <div className="flex items-center gap-3 mb-6 sm:mb-8">
-          <div className="qcli-auth-logo"><AppLogo size={28} /></div>
+          <div className="qd-auth-logo"><AppLogo size={28} /></div>
           <div>
             <h1 className="text-xl font-bold text-heading">{appName}</h1>
             {sub && <p className="text-sm text-muted">{sub}</p>}

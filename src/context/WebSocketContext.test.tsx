@@ -211,11 +211,11 @@ const envelope = (type: string, data: Record<string, unknown> = {}, extra: Parti
 const event = (ev: EventEnvelope, subs: string[]) => act(() => last().emit({ op: 'event', subs, event: ev }));
 
 describe('protocol v2', () => {
-  it('connects to /ws/v2/qcli/events and subscribes the narrow patterns of its consumers, never `*`', async () => {
+  it('connects to /ws/v2/qd/events and subscribes the narrow patterns of its consumers, never `*`', async () => {
     const seen: EventEnvelope[] = [];
     render(<WebSocketProvider><Probe /><Consumer onEvent={e => seen.push(e)} /></WebSocketProvider>);
     await open();
-    expect(last().url).toContain('/ws/v2/qcli/events');
+    expect(last().url).toContain('/ws/v2/qd/events');
     expect(frames('subscribe')).toEqual([{ op: 'subscribe', id: 's1', patterns: ['job:*'] }]);
     await event(envelope('job:started', { jobId: 'a' }), ['s1']);
     expect(seen).toEqual([envelope('job:started', { jobId: 'a' })]);
@@ -302,7 +302,7 @@ describe('which protocol: the capabilities say', () => {
     await flush();
     expect(ctx.status).toBe('connecting');
     expect(sockets()).toHaveLength(1);
-    expect(last().url).toContain('/ws/v2/qcli/events');
+    expect(last().url).toContain('/ws/v2/qd/events');
     await act(async () => { last().open(); });
     expect(ctx.status).toBe('connected');
     expect(ctx.protocol).toBe(2);
@@ -314,7 +314,7 @@ describe('which protocol: the capabilities say', () => {
     await flush();
     await advance(10_000);
     expect(sockets()).toHaveLength(1);
-    expect(last().url).toContain('/ws/v1/qcli/events');
+    expect(last().url).toContain('/ws/v1/qd/events');
     await act(async () => { last().open(); });
     expect(ctx.protocol).toBe(1);
   });

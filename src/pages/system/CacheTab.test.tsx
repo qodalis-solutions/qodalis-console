@@ -33,15 +33,15 @@ function serve(options: { stats?: Response; lists?: boolean; deleted?: number; h
     calls.push({ method: init?.method ?? 'GET', url, body: init?.body ? JSON.parse(String(init.body)) : undefined });
     const custom = options.handler?.(path, q);
     if (custom) return custom;
-    if (path === '/api/v1/qcli/cache/stats') return options.stats ?? json({ ...STATS, lists: options.lists !== false });
-    if (path === '/api/v1/qcli/cache/keys') {
+    if (path === '/api/v1/qd/cache/stats') return options.stats ?? json({ ...STATS, lists: options.lists !== false });
+    if (path === '/api/v1/qd/cache/keys') {
       const text = q.get('q') ?? '';
       const found = KEYS.filter(k => (!q.get('namespace') || k.key.startsWith(`${q.get('namespace')}:`)) && k.key.includes(text));
       const page = Number(q.get('page')); const size = Number(q.get('size'));
       return json({ items: found.slice((page - 1) * size, page * size), total: found.length });
     }
-    if (path === '/api/v1/qcli/cache/entry') return json({ key: q.get('key'), bytes: 100, expiresAt: '2026-12-26T10:00:00Z', tags: ['t1'], value: '{"a":1}' });
-    if (path === '/api/v1/qcli/cache/clear') return json({ deleted: options.deleted ?? 3 });
+    if (path === '/api/v1/qd/cache/entry') return json({ key: q.get('key'), bytes: 100, expiresAt: '2026-12-26T10:00:00Z', tags: ['t1'], value: '{"a":1}' });
+    if (path === '/api/v1/qd/cache/clear') return json({ deleted: options.deleted ?? 3 });
     return json({ error: 'not found' }, 404);
   }));
 }
@@ -60,7 +60,7 @@ const clearCalls = () => calls.filter(c => c.url.endsWith('/clear'));
 beforeEach(() => {
   permissions = ['*'];
   localStorage.clear();
-  localStorage.setItem('qcli_admin_locale', 'en');
+  localStorage.setItem('qd_admin_locale', 'en');
   setToken('good-token');
 });
 afterEach(() => {
@@ -195,13 +195,13 @@ function serveStores() {
   serve({
     handler: (path, q) => {
       const store = q.get('store');
-      if (path === '/api/v1/qcli/cache/stats') {
+      if (path === '/api/v1/qd/cache/stats') {
         if (store && !['main', 'memory', 'local'].includes(store)) return json({ error: 'unknown_store' }, 400);
         const id = store ?? 'main';
         const own = STORES.find(x => x.id === id)!;
         return json({ backend: own.kind, shared: own.shared, lists: own.lists, entries: own.entries, bytes: own.bytes, defaultTtl: 300, namespaces: id === 'local' ? [{ ...NAMESPACES[0], name: 'users' }] : NAMESPACES, store: id, stores: STORES });
       }
-      if (path === '/api/v1/qcli/cache/entry' && q.get('key') === 'users:1') return json({ key: 'users:1', private: true, size: 536, bytes: 536, expiresAt: null, value: '' });
+      if (path === '/api/v1/qd/cache/entry' && q.get('key') === 'users:1') return json({ key: 'users:1', private: true, size: 536, bytes: 536, expiresAt: null, value: '' });
       return undefined;
     },
   });
@@ -275,7 +275,7 @@ describe('Cache tab (the store switch)', () => {
     await mount();
     fireEvent.click(await screen.findByRole('button', { name: 'Open the entry flows:k0' }));
     cleanup();
-    serve({ handler: (path, q) => (path === '/api/v1/qcli/cache/entry' ? json({ key: q.get('key'), private: true, size: 536, bytes: 536, expiresAt: null, value: '' }) : undefined) });
+    serve({ handler: (path, q) => (path === '/api/v1/qd/cache/entry' ? json({ key: q.get('key'), private: true, size: 536, bytes: 536, expiresAt: null, value: '' }) : undefined) });
     await mount();
     fireEvent.click(await screen.findByRole('button', { name: 'Open the entry flows:k1' }));
     const dialog = await screen.findByRole('dialog');
@@ -285,7 +285,7 @@ describe('Cache tab (the store switch)', () => {
   });
 
   it('a private entry without a value shows its size, expiry and tags and nothing breaks', async () => {
-    serve({ handler: (path, q) => (path === '/api/v1/qcli/cache/entry' ? json({ key: q.get('key'), private: true, size: 536, expiresAt: '2030-01-01T00:00:00Z', tags: ['flow:a'] }) : undefined) });
+    serve({ handler: (path, q) => (path === '/api/v1/qd/cache/entry' ? json({ key: q.get('key'), private: true, size: 536, expiresAt: '2030-01-01T00:00:00Z', tags: ['flow:a'] }) : undefined) });
     await mount();
     fireEvent.click(await screen.findByRole('button', { name: 'Open the entry flows:k1' }));
     const dialog = await screen.findByRole('dialog');

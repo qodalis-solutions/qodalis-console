@@ -130,13 +130,13 @@ describe('TagPage', () => {
     expect(within(main).getByRole('heading', { name: 'Authentication' })).toBeTruthy();
     expect(within(main).getAllByText(/Authorization: Bearer/).length).toBeGreaterThan(0);
     expect(within(main).getByRole('link', { name: /Rates/ }).getAttribute('href')).toBe('/reference/Rates');
-    expect(within(main).getByRole('link', { name: 'Swagger UI' }).getAttribute('href')).toBe('/qcli/api/swagger');
+    expect(within(main).getByRole('link', { name: 'Swagger UI' }).getAttribute('href')).toBe('/qd/api/swagger');
   });
 
   it('a document that fails to load shows an error, the guides still work', async () => {
     vi.stubGlobal('fetch', vi.fn(async (input: string) => {
       if (input.endsWith('/portal.json')) return new Response(JSON.stringify(PORTAL_CONFIG), { status: 200 });
-      if (input === '/qcli/docs/pages') return new Response('[]', { status: 200 });
+      if (input === '/qd/docs/pages') return new Response('[]', { status: 200 });
       return new Response('boom', { status: 500 });
     }));
     renderAt('/reference');

@@ -24,8 +24,8 @@ const contextWith = (fetch: ConsoleExtensionContext['fetch'], apiBase = 'https:/
 
 describe('socketUrl', () => {
     it('makes http ws and https wss, with the params as the query', () => {
-        expect(socketUrl('https://host.example/prefix', '/ws/v1/qcli/x', { a: 'b c', n: 3, skip: undefined, none: null, yes: true })).toBe(
-            'wss://host.example/prefix/ws/v1/qcli/x?a=b+c&n=3&yes=true',
+        expect(socketUrl('https://host.example/prefix', '/ws/v1/qd/x', { a: 'b c', n: 3, skip: undefined, none: null, yes: true })).toBe(
+            'wss://host.example/prefix/ws/v1/qd/x?a=b+c&n=3&yes=true',
         );
         expect(socketUrl('http://localhost:8047', '/ws/a')).toBe('ws://localhost:8047/ws/a');
     });
@@ -39,9 +39,9 @@ describe('openServerSocket', () => {
     it('asks a ticket over the Console’s fetch and sends it as ?ticket=', async () => {
         vi.stubGlobal('WebSocket', RecordingSocket);
         const fetch = vi.fn(async () => json({ ticket: 't/1' }));
-        await openServerSocket(contextWith(fetch), '/ws/v1/qcli/docker/exec', { container: 'web' });
+        await openServerSocket(contextWith(fetch), '/ws/v1/qd/docker/exec', { container: 'web' });
         expect(fetch).toHaveBeenCalledWith(WS_TICKET_PATH, expect.objectContaining({ method: 'POST', body: '{}', quiet: true }));
-        expect(RecordingSocket.urls).toEqual(['wss://host.example/prefix/ws/v1/qcli/docker/exec?container=web&ticket=t%2F1']);
+        expect(RecordingSocket.urls).toEqual(['wss://host.example/prefix/ws/v1/qd/docker/exec?container=web&ticket=t%2F1']);
     });
 
     it('opens without a ticket on a server that has none (404, 405)', async () => {
@@ -87,7 +87,7 @@ describe('useOpenSocket and the fake', () => {
         const [text, setText] = useState('');
         useEffect(() => {
             let socket: WebSocket | undefined;
-            void open('/ws/v1/qcli/echo', { name: 'a' }).then((ws) => {
+            void open('/ws/v1/qd/echo', { name: 'a' }).then((ws) => {
                 socket = ws;
                 ws.onopen = () => ws.send(JSON.stringify({ type: 'stdin', data: 'hi' }));
                 ws.onmessage = (e) => setText(String(e.data));
@@ -103,7 +103,7 @@ describe('useOpenSocket and the fake', () => {
         await waitFor(() => expect(fake.state.sockets).toHaveLength(1));
         const socket = fake.state.sockets[0];
         expect(socket).toBeInstanceOf(FakeSocket);
-        expect(socket.url).toBe('/ws/v1/qcli/echo?name=a');
+        expect(socket.url).toBe('/ws/v1/qd/echo?name=a');
         socket.open();
         expect(socket.messages()).toEqual([{ type: 'stdin', data: 'hi' }]);
         socket.receive('hello');

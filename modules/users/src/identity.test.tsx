@@ -31,25 +31,25 @@ function server(calls: string[], options: Options = {}): FakeServer {
   return async (path, init) => {
     const method = init?.method ?? 'GET';
     calls.push(`${method} ${path}${init?.body ? ` ${init.body}` : ''}`);
-    if (path === '/api/v1/qcli/auth/mode') return json({ mode: 'password' });
-    if (path === '/api/v1/qcli/sessions/current') return json({ user: USER, permissions: ['*'], usersReadOnly: false, groupsReadOnly: false });
-    if (path.startsWith('/api/v1/qcli/permissions')) return json([]);
-    if (path === '/api/v1/qcli/identity/links' && method === 'GET') {
+    if (path === '/api/v1/qd/auth/mode') return json({ mode: 'password' });
+    if (path === '/api/v1/qd/sessions/current') return json({ user: USER, permissions: ['*'], usersReadOnly: false, groupsReadOnly: false });
+    if (path.startsWith('/api/v1/qd/permissions')) return json([]);
+    if (path === '/api/v1/qd/identity/links' && method === 'GET') {
       return options.links === null ? json({ error: 'not found' }, 404) : json(options.links ?? { links: [OCTOCAT], providers: [GITHUB, GOOGLE], hasPassword: true });
     }
-    if (path === '/api/v1/qcli/identity/link-intents') return json({ intent: 'abc123', expiresIn: 120 });
-    if (path.startsWith('/api/v1/qcli/identity/links/') && method === 'DELETE') {
+    if (path === '/api/v1/qd/identity/link-intents') return json({ intent: 'abc123', expiresIn: 120 });
+    if (path.startsWith('/api/v1/qd/identity/links/') && method === 'DELETE') {
       return options.unlinkStatus === 409 ? json({ error: 'last sign-in method', code: 'last_sign_in_method' }, 409) : new Response(null, { status: options.unlinkStatus ?? 204 });
     }
-    if (path === '/api/v1/qcli/identity/users/2/links' && method === 'GET') {
+    if (path === '/api/v1/qd/identity/users/2/links' && method === 'GET') {
       const answer = options.userLinks ?? [];
       return typeof answer === 'number' ? json({ error: 'no' }, answer) : json({ links: answer });
     }
-    if (path.startsWith('/api/v1/qcli/identity/users/2/links/') && method === 'DELETE') return new Response(null, { status: 204 });
-    if (path.startsWith('/api/v1/qcli/users/stats')) return json({ error: 'not found' }, 404);
-    if (path.startsWith('/api/v1/qcli/users')) return json([USER, ALICE]);
-    if (path.startsWith('/api/v1/qcli/groups')) return json([]);
-    if (path.startsWith('/api/v1/qcli/sessions')) return json([]);
+    if (path.startsWith('/api/v1/qd/identity/users/2/links/') && method === 'DELETE') return new Response(null, { status: 204 });
+    if (path.startsWith('/api/v1/qd/users/stats')) return json({ error: 'not found' }, 404);
+    if (path.startsWith('/api/v1/qd/users')) return json([USER, ALICE]);
+    if (path.startsWith('/api/v1/qd/groups')) return json([]);
+    if (path.startsWith('/api/v1/qd/sessions')) return json([]);
     return json({ error: 'not found' }, 404);
   };
 }
@@ -63,7 +63,7 @@ async function render(id: 'users' | 'account', calls: string[], options: Options
 
 beforeEach(() => {
   goTo.mockReset();
-  window.history.replaceState(null, '', '/qcli/admin/x/account');
+  window.history.replaceState(null, '', '/qd/admin/x/account');
 });
 afterEach(() => {
   unmount?.();
@@ -93,7 +93,7 @@ describe('Account page: sign-in methods', () => {
     const calls: string[] = [];
     await render('account', calls, { links: null });
     expect(await screen.findByText('Profile')).toBeTruthy();
-    await waitFor(() => expect(calls).toContain('GET /api/v1/qcli/identity/links'));
+    await waitFor(() => expect(calls).toContain('GET /api/v1/qd/identity/links'));
     expect(screen.queryByText('Sign-in methods')).toBeNull();
   });
 
@@ -102,16 +102,16 @@ describe('Account page: sign-in methods', () => {
     await render('account', calls);
     fireEvent.click(await screen.findByRole('button', { name: 'Link Google' }));
     await waitFor(() => expect(goTo).toHaveBeenCalledTimes(1));
-    expect(calls).toContain('POST /api/v1/qcli/identity/link-intents {"provider":"google"}');
-    expect(goTo).toHaveBeenCalledWith('/api/v1/qcli/identity/google/start?mode=link&intent=abc123&returnTo=%2Fqcli%2Fadmin%2Fx%2Faccount');
+    expect(calls).toContain('POST /api/v1/qd/identity/link-intents {"provider":"google"}');
+    expect(goTo).toHaveBeenCalledWith('/api/v1/qd/identity/google/start?mode=link&intent=abc123&returnTo=%2Fqd%2Fadmin%2Fx%2Faccount');
   });
 
   it('keeps the page query in returnTo but never the callback parameters', async () => {
-    window.history.replaceState(null, '', '/qcli/admin/x/account?tab=a&identityError=x&provider=github');
+    window.history.replaceState(null, '', '/qd/admin/x/account?tab=a&identityError=x&provider=github');
     await render('account', []);
     fireEvent.click(await screen.findByRole('button', { name: 'Link Google' }));
     await waitFor(() => expect(goTo).toHaveBeenCalled());
-    expect(goTo.mock.calls[0][0]).toMatch(/returnTo=%2Fqcli%2Fadmin%2Fx%2Faccount%3Ftab%3Da$/);
+    expect(goTo.mock.calls[0][0]).toMatch(/returnTo=%2Fqd%2Fadmin%2Fx%2Faccount%3Ftab%3Da$/);
   });
 
   it('says so when the link intent cannot be made, and stays on the page', async () => {
@@ -130,7 +130,7 @@ describe('Account page: sign-in methods', () => {
     const dialog = await screen.findByRole('dialog', { name: 'Unlink GitHub?' });
     expect(calls.some(c => c.startsWith('DELETE'))).toBe(false);
     fireEvent.click(within(dialog).getByRole('button', { name: 'Unlink' }));
-    await waitFor(() => expect(calls).toContain('DELETE /api/v1/qcli/identity/links/github'));
+    await waitFor(() => expect(calls).toContain('DELETE /api/v1/qd/identity/links/github'));
     await waitFor(() => expect(console_.state.notices).toContainEqual({ message: 'GitHub unlinked', kind: 'success' }));
   });
 
@@ -172,24 +172,24 @@ describe('Account page: sign-in methods', () => {
     console_ = fakeConsole('account', {
       path: '/x/account?identity=confirm&provider=google&code=v1.sealed&keep=1',
       server: async (path, init) => {
-        if (path === '/api/v1/qcli/identity/links/confirm') {
+        if (path === '/api/v1/qd/identity/links/confirm') {
           // The address was already cleaned when the request went out
           expect(console_.state.path).toBe('/x/account?keep=1');
           linked = true;
           calls.push(`POST ${path} ${init?.body}`);
           return json({ link: { ...OCTOCAT, provider: 'google', title: 'Google', login: 'me' } });
         }
-        if (path === '/api/v1/qcli/identity/links' && linked) calls.push('refreshed');
+        if (path === '/api/v1/qd/identity/links' && linked) calls.push('refreshed');
         return base(path, init);
       },
     });
     unmount = await mountExtension(extension as ConsoleExtension, console_.context);
     await waitFor(() => expect(console_.state.notices).toContainEqual({ message: 'Google linked', kind: 'success' }));
-    expect(calls).toContain('POST /api/v1/qcli/identity/links/confirm {"code":"v1.sealed"}');
+    expect(calls).toContain('POST /api/v1/qd/identity/links/confirm {"code":"v1.sealed"}');
     await waitFor(() => expect(calls).toContain('refreshed'));
     expect(console_.state.path).toBe('/x/account?keep=1');
     expect(console_.state.notices.filter(n => n.message === 'Google linked')).toHaveLength(1);
-    expect(calls.filter(c => c.startsWith('POST /api/v1/qcli/identity/links/confirm'))).toHaveLength(1);
+    expect(calls.filter(c => c.startsWith('POST /api/v1/qd/identity/links/confirm'))).toHaveLength(1);
   });
 
   it('shows "Linking <Provider>…" while the confirmation runs', async () => {
@@ -198,7 +198,7 @@ describe('Account page: sign-in methods', () => {
     const base = server([]);
     console_ = fakeConsole('account', {
       path: '/x/account?identity=confirm&provider=google&code=v1.sealed',
-      server: async (path, init) => (path === '/api/v1/qcli/identity/links/confirm' ? (await gate, json({ link: OCTOCAT })) : base(path, init)),
+      server: async (path, init) => (path === '/api/v1/qd/identity/links/confirm' ? (await gate, json({ link: OCTOCAT })) : base(path, init)),
     });
     unmount = await mountExtension(extension as ConsoleExtension, console_.context);
     expect((await screen.findByRole('status')).textContent).toBe('Linking Google…');
@@ -217,7 +217,7 @@ describe('Account page: sign-in methods', () => {
     const base = server([]);
     console_ = fakeConsole('account', {
       path: '/x/account?identity=confirm&provider=google&code=v1.sealed',
-      server: (path, init) => (path === '/api/v1/qcli/identity/links/confirm' ? json({ error: 'no', code }, status) : base(path, init)),
+      server: (path, init) => (path === '/api/v1/qd/identity/links/confirm' ? json({ error: 'no', code }, status) : base(path, init)),
     });
     unmount = await mountExtension(extension as ConsoleExtension, console_.context);
     expect((await screen.findByRole('alert')).textContent).toBe(text);
@@ -249,7 +249,7 @@ describe('Account page: sign-in methods', () => {
 
 describe('Account page: the callback', () => {
   const GATED = (calls: string[], gate: Promise<void>, base = server(calls)): FakeServer => async (path, init) => {
-    if (path === '/api/v1/qcli/identity/links/confirm') {
+    if (path === '/api/v1/qd/identity/links/confirm') {
       calls.push(`POST ${path} ${init?.body}`);
       await gate;
       return json({ link: { ...OCTOCAT, provider: 'google', title: 'Google', login: 'me' } });
@@ -292,7 +292,7 @@ describe('Account page: the callback', () => {
     const base = server([]);
     console_ = fakeConsole('account', {
       path: '/x/account?identityError=access_denied&provider=github&keep=1',
-      server: (path, init) => (path === '/api/v1/qcli/sessions/current' ? json({ error: 'boom' }, 500) : base(path, init)),
+      server: (path, init) => (path === '/api/v1/qd/sessions/current' ? json({ error: 'boom' }, 500) : base(path, init)),
     });
     unmount = await mountExtension(extension as ConsoleExtension, console_.context);
     await waitFor(() => expect(console_.state.path).toBe('/x/account?keep=1'));
@@ -301,7 +301,7 @@ describe('Account page: the callback', () => {
   it('says Sign-in methods could not be loaded (not "unlink failed") when the links request fails', async () => {
     const base = server([]);
     console_ = fakeConsole('account', {
-      server: (path, init) => (path === '/api/v1/qcli/identity/links' ? json({ error: 'boom' }, 500) : base(path, init)),
+      server: (path, init) => (path === '/api/v1/qd/identity/links' ? json({ error: 'boom' }, 500) : base(path, init)),
     });
     unmount = await mountExtension(extension as ConsoleExtension, console_.context);
     const alert = await screen.findByText(/could not be loaded/);
@@ -311,7 +311,7 @@ describe('Account page: the callback', () => {
 });
 
 describe('Account page: password form', () => {
-  const PASSWORD_PUT = '/api/v1/qcli/users/1/password';
+  const PASSWORD_PUT = '/api/v1/qd/users/1/password';
   function passwordServer(calls: string[], links: Options['links']): FakeServer {
     const base = server(calls, { links });
     return (path, init) => (path === PASSWORD_PUT ? (calls.push(`PUT ${path} ${init?.body}`), new Response(null, { status: 204 })) : base(path, init));
@@ -322,7 +322,7 @@ describe('Account page: password form', () => {
     let hasPassword = false;
     const base = passwordServer(calls, undefined);
     console_ = fakeConsole('account', {
-      server: (path, init) => (path === '/api/v1/qcli/identity/links' && (init?.method ?? 'GET') === 'GET'
+      server: (path, init) => (path === '/api/v1/qd/identity/links' && (init?.method ?? 'GET') === 'GET'
         ? json({ links: [OCTOCAT], providers: [GITHUB], hasPassword })
         : (path === PASSWORD_PUT && (hasPassword = true), base(path, init))),
     });
@@ -383,20 +383,20 @@ describe('Users page: linked accounts of a user', () => {
     const confirm = await screen.findByRole('dialog', { name: 'Unlink GitHub?' });
     expect(confirm.textContent).toContain('Unlink GitHub from alice?');
     fireEvent.click(within(confirm).getByRole('button', { name: 'Unlink' }));
-    await waitFor(() => expect(calls).toContain('DELETE /api/v1/qcli/identity/users/2/links/github'));
+    await waitFor(() => expect(calls).toContain('DELETE /api/v1/qd/identity/users/2/links/github'));
   });
 
   it.each([[404], [403]])('shows nothing when the endpoint answers %s', async status => {
     const calls: string[] = [];
     const dialog = await openAlice(calls, { userLinks: status });
-    await waitFor(() => expect(calls).toContain('GET /api/v1/qcli/identity/users/2/links'));
+    await waitFor(() => expect(calls).toContain('GET /api/v1/qd/identity/users/2/links'));
     expect(within(dialog).queryByText('Linked sign-in accounts')).toBeNull();
   });
 
   it('shows nothing for a user without linked accounts', async () => {
     const calls: string[] = [];
     const dialog = await openAlice(calls, { userLinks: [] });
-    await waitFor(() => expect(calls).toContain('GET /api/v1/qcli/identity/users/2/links'));
+    await waitFor(() => expect(calls).toContain('GET /api/v1/qd/identity/users/2/links'));
     expect(within(dialog).queryByText('Linked sign-in accounts')).toBeNull();
   });
 

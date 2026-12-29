@@ -29,10 +29,10 @@ describe('messaging api', () => {
     await cancelMessage(api, 'm1');
     await getStats(api, '2026-12-13T00:00:00.000Z');
     expect(calls.map(c => `${c.init?.method} ${c.path}`)).toEqual([
-      'GET /api/v1/qcli/messaging/messages?status=failed',
-      'POST /api/v1/qcli/messaging/messages/m%2F1/retry',
-      'POST /api/v1/qcli/messaging/messages/m1/cancel',
-      'GET /api/v1/qcli/messaging/stats?since=2026-12-13T00%3A00%3A00.000Z',
+      'GET /api/v1/qd/messaging/messages?status=failed',
+      'POST /api/v1/qd/messaging/messages/m%2F1/retry',
+      'POST /api/v1/qd/messaging/messages/m1/cancel',
+      'GET /api/v1/qd/messaging/stats?since=2026-12-13T00%3A00%3A00.000Z',
     ]);
   });
 
@@ -42,9 +42,9 @@ describe('messaging api', () => {
     await saveTemplate(api, ref, { subject: 's', text: 't', html: 'h' });
     await previewTemplate(api, { source: { subject: 's', text: 't', html: 'h' }, channel: 'email', language: 'en', data: { a: 1 } });
     await testTemplate(api, { key: ref.key, channel: 'email', language: 'en', data: {}, to: 'x@y.z' });
-    expect(calls[0].path).toBe('/api/v1/qcli/messaging/templates/content.comment.pending/email/pt-BR');
+    expect(calls[0].path).toBe('/api/v1/qd/messaging/templates/content.comment.pending/email/pt-BR');
     expect(calls[0].init?.method).toBe('PUT');
-    expect(calls[1].path).toBe('/api/v1/qcli/messaging/templates/preview');
+    expect(calls[1].path).toBe('/api/v1/qd/messaging/templates/preview');
     expect(body(calls[1])).toMatchObject({ source: { text: 't' }, data: { a: 1 } });
     expect(body(calls[2])).toEqual({ key: ref.key, channel: 'email', language: 'en', data: {}, to: 'x@y.z' });
   });
@@ -53,8 +53,8 @@ describe('messaging api', () => {
     const { api, calls } = recorder();
     await updateProvider(api, 'resend', { type: 'resend', channels: ['email'], settings: {}, priority: 5, enabled: true });
     await removeSuppression(api, { channel: 'email', address: 'a+b@example.com' });
-    expect(calls[0].path).toBe('/api/v1/qcli/messaging/providers/resend');
-    expect(calls[1].path).toBe('/api/v1/qcli/messaging/suppressions/email/a%2Bb%40example.com');
+    expect(calls[0].path).toBe('/api/v1/qd/messaging/providers/resend');
+    expect(calls[1].path).toBe('/api/v1/qd/messaging/suppressions/email/a%2Bb%40example.com');
     expect(calls[1].init?.method).toBe('DELETE');
   });
 });

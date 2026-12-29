@@ -14,8 +14,8 @@ export interface Actors {
   permission?: string;
 }
 
-/** The users plugin's groups (`GET /api/v1/qcli/groups`). */
-export const GROUPS_PATH = '/api/v1/qcli/groups';
+/** The users plugin's groups (`GET /api/v1/qd/groups`). */
+export const GROUPS_PATH = '/api/v1/qd/groups';
 
 /** The groups of the users plugin as options; `available` is false without the plugin (or the permission). */
 function useGroupOptions(): { available: boolean; loading: boolean; options: SelectOption[] } {

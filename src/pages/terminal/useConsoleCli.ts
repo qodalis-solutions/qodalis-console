@@ -32,7 +32,7 @@ const consoleAuthProvider = {
     if (name !== SERVER_NAME) return undefined;
     const token = getToken();
     if (!token) return {};
-    const res = await fetch('/api/v1/qcli/sessions/ws-ticket', {
+    const res = await fetch('/api/v1/qd/sessions/ws-ticket', {
       method: 'POST',
       headers: { Authorization: `Bearer ${token}`, 'Content-Type': 'application/json' },
       body: '{}',

@@ -180,15 +180,15 @@ describe('overlays of an extension mounted by the Console', () => {
     scopeOverlays(EXTENSION_SCOPE, 'flows');
     render(<Modal open onClose={() => {}} title="Scoped">x</Modal>);
     const root = screen.getByRole('dialog').closest(`.${EXTENSION_SCOPE}`);
-    expect(root?.getAttribute('data-qcli-ext')).toBe('flows');
+    expect(root?.getAttribute('data-qd-ext')).toBe('flows');
   });
 
   it('follow a later mount under another id (the users module is also `account`)', () => {
     scopeOverlays(EXTENSION_SCOPE, 'users');
     render(<Modal open onClose={() => {}} title="A">x</Modal>);
     scopeOverlays(EXTENSION_SCOPE, 'account');
-    expect(screen.getByRole('dialog').closest(`.${EXTENSION_SCOPE}`)?.getAttribute('data-qcli-ext')).toBe('account');
+    expect(screen.getByRole('dialog').closest(`.${EXTENSION_SCOPE}`)?.getAttribute('data-qd-ext')).toBe('account');
     scopeOverlays(EXTENSION_SCOPE);
-    expect(screen.getByRole('dialog').closest(`.${EXTENSION_SCOPE}`)?.hasAttribute('data-qcli-ext')).toBe(false);
+    expect(screen.getByRole('dialog').closest(`.${EXTENSION_SCOPE}`)?.hasAttribute('data-qd-ext')).toBe(false);
   });
 });

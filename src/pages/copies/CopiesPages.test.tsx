@@ -46,21 +46,21 @@ function serve(w: World = {}) {
     calls.push(url);
     const path = decodeURIComponent(url.split('?')[0]);
     const q = new URLSearchParams(url.split('?')[1] ?? '');
-    if (path === '/api/v1/qcli/status/copies') return w.copies === 'missing' || w.copies === undefined ? json({ error: 'nf' }, 404) : w.copies === 'forbidden' ? json({ error: 'forbidden' }, 403) : json(w.copies);
-    if (path === '/api/v1/qcli/status') return json({ uptimeSeconds: 100, instanceId: 'copy-a', platform: 'node', app: { name: 'Demo' } });
-    if (path === '/api/v1/qcli/version') return json({ version: '1.0.0' });
-    if (path === '/api/v1/qcli/capabilities') return json({ version: '1', sockets: { events: [1, 2] } });
-    if (path === '/api/v1/qcli/status/services') return json({ items: w.services ?? [] });
-    if (path === '/api/v1/qcli/cache/stats') return json({ error: 'nf' }, 404);
-    if (path === '/api/v1/qcli/events/transport') return json({ name: 'database', durable: true, instanceId: 'copy-a', instances: 2, groups: [] });
-    if (path === '/api/v1/qcli/events/stats') return w.stats ? w.stats(q.get('copy')) : json(stats(2));
-    if (path === '/api/v1/qcli/events/stats/history') return json({ enabled: true, step: 10, points: [] });
-    if (path === '/api/v1/qcli/events/groups') {
+    if (path === '/api/v1/qd/status/copies') return w.copies === 'missing' || w.copies === undefined ? json({ error: 'nf' }, 404) : w.copies === 'forbidden' ? json({ error: 'forbidden' }, 403) : json(w.copies);
+    if (path === '/api/v1/qd/status') return json({ uptimeSeconds: 100, instanceId: 'copy-a', platform: 'node', app: { name: 'Demo' } });
+    if (path === '/api/v1/qd/version') return json({ version: '1.0.0' });
+    if (path === '/api/v1/qd/capabilities') return json({ version: '1', sockets: { events: [1, 2] } });
+    if (path === '/api/v1/qd/status/services') return json({ items: w.services ?? [] });
+    if (path === '/api/v1/qd/cache/stats') return json({ error: 'nf' }, 404);
+    if (path === '/api/v1/qd/events/transport') return json({ name: 'database', durable: true, instanceId: 'copy-a', instances: 2, groups: [] });
+    if (path === '/api/v1/qd/events/stats') return w.stats ? w.stats(q.get('copy')) : json(stats(2));
+    if (path === '/api/v1/qd/events/stats/history') return json({ enabled: true, step: 10, points: [] });
+    if (path === '/api/v1/qd/events/groups') {
       const items = w.groups ?? [];
       return json({ items, total: items.length });
     }
-    if (path === '/api/v1/qcli/events/subscribers') return json({ items: [], total: 0 });
-    if (path === '/api/v1/qcli/logs') return json({ entries: [], total: 0, limit: 100, offset: 0, hasMore: false, store: 'memory', persistent: false, services: [] });
+    if (path === '/api/v1/qd/events/subscribers') return json({ items: [], total: 0 });
+    if (path === '/api/v1/qd/logs') return json({ entries: [], total: 0, limit: 100, offset: 0, hasMore: false, store: 'memory', persistent: false, services: [] });
     return json({ error: 'not found' }, 404);
   }));
 }
@@ -68,7 +68,7 @@ function serve(w: World = {}) {
 function Where() { const l = useLocation(); return <output data-testid="where">{l.pathname + l.search}</output>; }
 beforeEach(() => {
   localStorage.clear();
-  localStorage.setItem('qcli_admin_locale', 'en');
+  localStorage.setItem('qd_admin_locale', 'en');
   setToken('good-token');
   FakeWebSocket.install();
 });

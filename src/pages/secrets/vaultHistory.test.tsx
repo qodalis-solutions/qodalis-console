@@ -15,7 +15,7 @@ vi.mock('../../context/ExtensionsContext', async importOriginal => {
   const original = await importOriginal<typeof import('../../context/ExtensionsContext')>();
   return { ...original, useExtensions: () => ({ extensions: NO_EXTENSIONS, loading: false, user: { id: '1', name: 'a' }, permissions: ['*'], hasPermission: () => true, reload: () => {} }) };
 });
-beforeEach(() => { localStorage.clear(); localStorage.setItem('qcli_admin_locale', 'en'); setToken('good-token'); });
+beforeEach(() => { localStorage.clear(); localStorage.setItem('qd_admin_locale', 'en'); setToken('good-token'); });
 afterEach(() => { cleanup(); vi.unstubAllGlobals(); });
 
 function Browser() {

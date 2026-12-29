@@ -37,7 +37,7 @@ const items = (...values: string[]) => json({ items: values.map(v => ({ value: v
 describe('SchemaForm: properties with choices', () => {
   it('draws a property with choices as a select fed by the provider, and stores the pick', async () => {
     await mount(object({ event: { type: 'string', title: 'Event', choices: { provider: 'event-types' } } }), () => items('a.created', 'a.deleted'));
-    expect(requests).toEqual(['/api/v1/qcli/choices/event-types']);
+    expect(requests).toEqual(['/api/v1/qd/choices/event-types']);
     await chooseOption('Event', 'A.DELETED');
     expect(value()).toEqual({ event: 'a.deleted' });
   });
@@ -48,13 +48,13 @@ describe('SchemaForm: properties with choices', () => {
       status: { type: 'string', title: 'Status', choices: { provider: 'tasks.statuses', params: { open: true }, paramsFrom: { project: 'project' } } },
     });
     await mount(schema, () => items('todo'), { initial: { project: 'AA' } });
-    expect(requests).toEqual(['/api/v1/qcli/choices/tasks.statuses?open=true&project=AA']);
+    expect(requests).toEqual(['/api/v1/qd/choices/tasks.statuses?open=true&project=AA']);
     cleanup(); unmount?.();
     await mount(schema, () => items('todo'), { initial: { project: '{{ trigger.data.project }}' } });
-    expect(requests).toEqual(['/api/v1/qcli/choices/tasks.statuses?open=true']);
+    expect(requests).toEqual(['/api/v1/qd/choices/tasks.statuses?open=true']);
     cleanup(); unmount?.();
     await mount(schema, () => items('todo'));
-    expect(requests).toEqual(['/api/v1/qcli/choices/tasks.statuses?open=true']);
+    expect(requests).toEqual(['/api/v1/qd/choices/tasks.statuses?open=true']);
   });
 
   it('asks again when the sibling changes', async () => {
@@ -62,7 +62,7 @@ describe('SchemaForm: properties with choices', () => {
     const fake = await mount(schema, () => items('todo'), { initial: { project: 'AA' } });
     fireEvent.change(screen.getByLabelText('Project'), { target: { value: 'BB' } });
     await act(async () => {});
-    expect(fake.state.requests.map(r => r.path)).toContain('/api/v1/qcli/choices/tasks.statuses?project=BB');
+    expect(fake.state.requests.map(r => r.path)).toContain('/api/v1/qd/choices/tasks.statuses?project=BB');
   });
 
   it('accepts typed text (a template) even when allowCustom is not set', async () => {
@@ -118,7 +118,7 @@ describe('SchemaForm: properties with choices', () => {
 
 describe('SchemaForm: the Secrets group of the variables menu', () => {
   const schema = object({ body: { type: 'string', title: 'Body' } });
-  const server: FakeServer = path => (path.startsWith('/api/v1/qcli/choices/secrets') ? items('db-password', 'api-key') : json({}, 404));
+  const server: FakeServer = path => (path.startsWith('/api/v1/qd/choices/secrets') ? items('db-password', 'api-key') : json({}, 404));
   const variables = [{ path: 'trigger.data', label: 'Trigger' }, { path: 'secrets.name', label: 'Secret name' }];
 
   it('lists the saved secrets when the step allows secrets, and inserts {{ secrets.<name> }}', async () => {
@@ -152,8 +152,8 @@ describe('SchemaForm: the event-type field', () => {
   const CATALOG = { items: [{ type: 'store:order.created', group: 'Store' }], total: 1 };
 
   it('asks the event-types provider (server search) instead of the first 100 of the catalog', async () => {
-    const fake = await mount(schema, path => (path.startsWith('/api/v1/qcli/choices/event-types') ? items('a:one', 'a:two') : json(CATALOG)));
-    expect(requests).toEqual(['/api/v1/qcli/choices/event-types']);
+    const fake = await mount(schema, path => (path.startsWith('/api/v1/qd/choices/event-types') ? items('a:one', 'a:two') : json(CATALOG)));
+    expect(requests).toEqual(['/api/v1/qd/choices/event-types']);
     await chooseOption('Event', 'A:TWO');
     expect(value()).toEqual({ event: 'a:two' });
     expect(fake.state.requests.some(r => r.path.includes('/events/catalog'))).toBe(false);
@@ -161,7 +161,7 @@ describe('SchemaForm: the event-type field', () => {
 
   it('falls back to the catalog when the provider route is missing', async () => {
     await mount(schema, path => (path.includes('/events/catalog') ? json(CATALOG) : json({ error: 'no' }, 404)));
-    expect(requests.some(r => r.startsWith('/api/v1/qcli/events/catalog'))).toBe(true);
+    expect(requests.some(r => r.startsWith('/api/v1/qd/events/catalog'))).toBe(true);
     await chooseOption('Event', 'store:order.created');
     expect(value()).toEqual({ event: 'store:order.created' });
   });

@@ -28,7 +28,7 @@ outbox = context.outbox("main")
 async with connection.session() as db:
     await db.exec("BEGIN")
     await db.query("INSERT INTO orders ...", [])
-    await outbox.enqueue(db, "order:placed", &#123;"id": order_id&#125;, CliEventAudience(permission="orders:read"))   # you own the transaction
+    await outbox.enqueue(db, "order:placed", &#123;"id": order_id&#125;, QdEventAudience(permission="orders:read"))   # you own the transaction
     await db.exec("COMMIT")   # ROLLBACK on an error: the row goes with the change</code></pre>
 </div>
 <p class="note">.NET samples: to be added when that port is done. </p>

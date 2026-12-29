@@ -12,10 +12,10 @@ const json = (body: unknown, status = 200) =>
 const DATABASES = {
   databases: [
     {
-      name: 'main', dialect: 'postgres', sources: ['ef', 'qcli-audit'], applied: 1, pending: 1, problems: 0, sizeBytes: 9_437_184,
+      name: 'main', dialect: 'postgres', sources: ['ef', 'qd-audit'], applied: 1, pending: 1, problems: 0, sizeBytes: 9_437_184,
       lastRun: { id: 'r1', direction: 'up', status: 'succeeded', startedAt: '2026-11-23T10:00:00.000Z', finishedAt: '2026-11-23T10:00:01.000Z', trigger: 'startup' },
     },
-    { name: 'files', dialect: 'sqlite', sources: ['qcli-filesystem'], applied: 0, pending: 0, problems: 0, error: 'unable to open database file' },
+    { name: 'files', dialect: 'sqlite', sources: ['qd-filesystem'], applied: 0, pending: 0, problems: 0, error: 'unable to open database file' },
   ],
 };
 const DETAIL = {
@@ -29,7 +29,7 @@ const DETAIL = {
 let migrationList: typeof DETAIL.migrations;
 /** An older server: answers every migration as `{ migrations }`, whatever the query. */
 let oldServer = false;
-const isMigrationsList = (p: string) => /^\/api\/v1\/qcli\/databases\/main\/migrations(\?|$)/.test(p);
+const isMigrationsList = (p: string) => /^\/api\/v1\/qd\/databases\/main\/migrations(\?|$)/.test(p);
 /** Like the Node server: `status` and `q` (id, name) filter, by id, then the page. */
 function migrationsAnswer(p: string) {
   if (oldServer) return { ...DETAIL, migrations: migrationList };
@@ -84,12 +84,12 @@ function context(): ConsoleExtensionContext {
       requests.push({ path: p, init });
       const answer = override?.(p);
       if (answer) return answer;
-      if (p === '/api/v1/qcli/databases') return json(DATABASES);
-      if (p === '/api/v1/qcli/databases/main/stats') return json(stats());
+      if (p === '/api/v1/qd/databases') return json(DATABASES);
+      if (p === '/api/v1/qd/databases/main/stats') return json(stats());
       if (isMigrationsList(p)) return json(migrationsAnswer(p));
-      if (p.startsWith('/api/v1/qcli/databases/main/migrations/runs')) return json({ items: [RUN], total: 1 });
-      if (p.startsWith('/api/v1/qcli/databases/main/migrations/sql')) return json({ sql: '-- ef:20260102000000_CreateTags CreateTags (up)\nCREATE TABLE "Tags" ();' });
-      if (p === '/api/v1/qcli/databases/main/migrations/up') return json(RUN);
+      if (p.startsWith('/api/v1/qd/databases/main/migrations/runs')) return json({ items: [RUN], total: 1 });
+      if (p.startsWith('/api/v1/qd/databases/main/migrations/sql')) return json({ sql: '-- ef:20260102000000_CreateTags CreateTags (up)\nCREATE TABLE "Tags" ();' });
+      if (p === '/api/v1/qd/databases/main/migrations/up') return json(RUN);
       return json({ error: 'not found' }, 404);
     },
     user: { id: '1', name: 'root' },
@@ -199,18 +199,18 @@ describe('databases page', () => {
 
     await act(async () => fireEvent.click(screen.getByText('Migrate to here')));
     expect(await screen.findByText(/CREATE TABLE "Tags"/)).toBeTruthy();
-    expect(requests.some((r) => r.path === '/api/v1/qcli/databases/main/migrations/sql?direction=up&to=ef%3A20260102000000_CreateTags')).toBe(true);
+    expect(requests.some((r) => r.path === '/api/v1/qd/databases/main/migrations/sql?direction=up&to=ef%3A20260102000000_CreateTags')).toBe(true);
 
     await act(async () => fireEvent.click(screen.getByRole('button', { name: 'Apply' })));
     await waitFor(() => expect(notify).toHaveBeenCalledWith('Applied 1 migration', 'success'));
-    const post = requests.find((r) => r.path === '/api/v1/qcli/databases/main/migrations/up');
+    const post = requests.find((r) => r.path === '/api/v1/qd/databases/main/migrations/up');
     expect(JSON.parse(String(post?.init?.body))).toEqual({ to: 'ef:20260102000000_CreateTags', force: false });
   });
 
   it('keeps Apply disabled while the SQL preview loads and when it failed', async () => {
     path = '/db/main/migrations';
     let release!: () => void;
-    override = p => p.startsWith('/api/v1/qcli/databases/main/migrations/sql')
+    override = p => p.startsWith('/api/v1/qd/databases/main/migrations/sql')
       ? new Promise<Response>(resolve => { release = () => resolve(json({ sql: 'CREATE TABLE "Tags" ();' })); })
       : undefined;
     await mount();
@@ -224,7 +224,7 @@ describe('databases page', () => {
 
   it('keeps Apply disabled when the preview of the SQL failed', async () => {
     path = '/db/main/migrations';
-    override = p => (p.startsWith('/api/v1/qcli/databases/main/migrations/sql') ? json({ error: 'cannot script' }, 500) : undefined);
+    override = p => (p.startsWith('/api/v1/qd/databases/main/migrations/sql') ? json({ error: 'cannot script' }, 500) : undefined);
     await mount();
     await screen.findByText('ef:20260102000000_CreateTags');
     await act(async () => fireEvent.click(screen.getByText('Migrate to here')));
@@ -287,7 +287,7 @@ describe('databases messages', () => {
 describe('databases loading and failures', () => {
   it('shows a table skeleton with the list\'s 7 columns until the databases arrive', async () => {
     let answer!: (r: Response) => void;
-    override = p => (p === '/api/v1/qcli/databases' ? new Promise<Response>(r => { answer = r; }) : undefined);
+    override = p => (p === '/api/v1/qd/databases' ? new Promise<Response>(r => { answer = r; }) : undefined);
     await mount();
 
     const skeleton = screen.getAllByRole('status').find(s => s.textContent === 'Loading…')!;
@@ -301,7 +301,7 @@ describe('databases loading and failures', () => {
 
   it('shows a failed list with Retry, and Retry loads it', async () => {
     let fail = true;
-    override = p => (p === '/api/v1/qcli/databases' && fail ? json({ error: 'pool exhausted' }, 500) : undefined);
+    override = p => (p === '/api/v1/qd/databases' && fail ? json({ error: 'pool exhausted' }, 500) : undefined);
     await mount();
 
     const alert = await screen.findByRole('alert');
@@ -313,14 +313,14 @@ describe('databases loading and failures', () => {
   });
 
   it('says so when there are no databases', async () => {
-    override = p => (p === '/api/v1/qcli/databases' ? json({ databases: [] }) : undefined);
+    override = p => (p === '/api/v1/qd/databases' ? json({ databases: [] }) : undefined);
     await mount();
     expect(await screen.findByText('No databases are registered with the databases plugin.')).toBeTruthy();
   });
 
   it("holds the stats' place (cards and the load chart) until the first sample arrives", async () => {
     let answer!: (r: Response) => void;
-    override = p => (p === '/api/v1/qcli/databases/main/stats' ? new Promise<Response>(r => { answer = r; }) : undefined);
+    override = p => (p === '/api/v1/qd/databases/main/stats' ? new Promise<Response>(r => { answer = r; }) : undefined);
     path = '/db/main';
     await mount();
 
@@ -343,13 +343,13 @@ describe('databases loading and failures', () => {
     const skeleton = screen.getAllByRole('status').find(s => s.querySelectorAll(':scope > div').length === 7)!;
     expect(skeleton.querySelectorAll(':scope > div')[1].children).toHaveLength(6);
 
-    await act(async () => answer(json(migrationsAnswer('/api/v1/qcli/databases/main/migrations?page=1&size=20'))));
+    await act(async () => answer(json(migrationsAnswer('/api/v1/qd/databases/main/migrations?page=1&size=20'))));
     expect(await screen.findByText('CreateTags')).toBeTruthy();
   });
 
   it('keeps only the latest answer: a slow earlier load never replaces a newer one', async () => {
     const answers: Array<(r: Response) => void> = [];
-    override = p => (p === '/api/v1/qcli/databases' ? new Promise<Response>(r => { answers.push(r); }) : undefined);
+    override = p => (p === '/api/v1/qd/databases' ? new Promise<Response>(r => { answers.push(r); }) : undefined);
     await mount();
     await waitFor(() => expect(answers).toHaveLength(1));
 
@@ -410,7 +410,7 @@ describe('databases statistics', () => {
   });
 
   it('says all is well, without highlights, when nothing waits', async () => {
-    override = p => (p === '/api/v1/qcli/databases'
+    override = p => (p === '/api/v1/qd/databases'
       ? json({ databases: [db('main', { sizeBytes: 2048, applied: 3 })] })
       : undefined);
     await mount();
@@ -426,7 +426,7 @@ describe('databases statistics', () => {
   });
 
   it('counts problems with unreachable databases, and a size no database reports', async () => {
-    override = p => (p === '/api/v1/qcli/databases'
+    override = p => (p === '/api/v1/qd/databases'
       ? json({ databases: [db('a', { pending: 2, problems: 1 }), db('b', { pending: 3 }), db('c', { error: 'down' }), db('d', { error: 'timeout' })] })
       : undefined);
     await mount();
@@ -440,7 +440,7 @@ describe('databases statistics', () => {
 
   it('holds the cards\' place with four skeletons until the databases arrive', async () => {
     let answer!: (r: Response) => void;
-    override = p => (p === '/api/v1/qcli/databases' ? new Promise<Response>(r => { answer = r; }) : undefined);
+    override = p => (p === '/api/v1/qd/databases' ? new Promise<Response>(r => { answer = r; }) : undefined);
     await mount();
 
     const skeleton = screen.getAllByRole('status').find(s => s.textContent === 'Loading statistics…')!;
@@ -453,14 +453,14 @@ describe('databases statistics', () => {
   });
 
   it('shows no cards for an empty list, and none beside a failed list', async () => {
-    override = p => (p === '/api/v1/qcli/databases' ? json({ databases: [] }) : undefined);
+    override = p => (p === '/api/v1/qd/databases' ? json({ databases: [] }) : undefined);
     await mount();
     expect(await screen.findByText('No databases are registered with the databases plugin.')).toBeTruthy();
     expect(screen.queryByRole('region', { name: 'Statistics' })).toBeNull();
 
     act(() => { if (typeof unmount === 'function') unmount(); });
     unmount = undefined;
-    override = p => (p === '/api/v1/qcli/databases' ? json({ error: 'pool exhausted' }, 500) : undefined);
+    override = p => (p === '/api/v1/qd/databases' ? json({ error: 'pool exhausted' }, 500) : undefined);
     await mount();
     expect((await screen.findByRole('alert')).textContent).toContain('pool exhausted');
     expect(screen.queryByRole('region', { name: 'Statistics' })).toBeNull();
@@ -471,7 +471,7 @@ describe('databases statistics', () => {
     let list = DATABASES;
     let answer: ((r: Response) => void) | null = null;
     override = p => {
-      if (p !== '/api/v1/qcli/databases') return undefined;
+      if (p !== '/api/v1/qd/databases') return undefined;
       if (list === DATABASES) return json(list);
       return new Promise<Response>(r => { answer = r; });
     };
@@ -519,7 +519,7 @@ describe('databases pagination', () => {
     path = '/db/main/migrations';
     await mount();
     expect(await screen.findByText('ef:20260001_Step1')).toBeTruthy();
-    expect(lists()[0]).toBe('/api/v1/qcli/databases/main/migrations?page=1&size=20');
+    expect(lists()[0]).toBe('/api/v1/qd/databases/main/migrations?page=1&size=20');
     expect(screen.queryByText('ef:20260021_Step21')).toBeNull();
 
     await act(async () => fireEvent.click(screen.getByRole('button', { name: 'Next' })));
@@ -616,11 +616,11 @@ describe('databases pagination', () => {
       const all = Array.from({ length: 45 }, (_, i) => ({ ...RUN, id: `run-${String(i).padStart(2, '0')}`, trigger: 'api', actor: `user${i}` }));
       return json({ items: all.slice((page - 1) * size, page * size), total: all.length });
     };
-    override = (p) => (p.startsWith('/api/v1/qcli/databases/main/migrations/runs') ? runsOf(p) : undefined);
+    override = (p) => (p.startsWith('/api/v1/qd/databases/main/migrations/runs') ? runsOf(p) : undefined);
     path = '/db/main/runs';
     await mount();
     expect(await screen.findByText('user0')).toBeTruthy();
-    expect(requests.some((r) => r.path === '/api/v1/qcli/databases/main/migrations/runs?page=1&size=20')).toBe(true);
+    expect(requests.some((r) => r.path === '/api/v1/qd/databases/main/migrations/runs?page=1&size=20')).toBe(true);
     await act(async () => fireEvent.click(screen.getByRole('button', { name: 'Next' })));
     expect(await screen.findByText('user20')).toBeTruthy();
     expect(path).toContain('page=2');
@@ -632,7 +632,7 @@ describe('databases pagination', () => {
 
   it('pages the databases list in the browser, only past one page', async () => {
     const dbs = Array.from({ length: 25 }, (_, i) => ({ ...DATABASES.databases[1], name: `db-${String(i).padStart(2, '0')}`, error: undefined }));
-    override = (p) => (p === '/api/v1/qcli/databases' ? json({ databases: dbs }) : undefined);
+    override = (p) => (p === '/api/v1/qd/databases' ? json({ databases: dbs }) : undefined);
     await mount();
     expect(await screen.findByText('db-00')).toBeTruthy();
     expect(screen.queryByText('db-20')).toBeNull();

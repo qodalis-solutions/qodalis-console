@@ -3,8 +3,7 @@ import { apiFetch, ApiError } from './client';
 import { consoleFetch } from './consoleCompat';
 
 /**
- * The pages plugins add to the Console (`GET /api/v1/qcli/console/extensions`, `/api/v1/qcli/dashboard/extensions` on
- * servers before the rename; docs/extensions.md). Servers before the endpoint answer 404: no extensions. Entries without an id, a title or an entry are dropped.
+ * The pages plugins add to the Console (`GET /api/v1/qd/console/extensions`; docs/extensions.md). Servers before the endpoint answer 404: no extensions. Entries without an id, a title or an entry are dropped.
  */
 export async function getConsoleExtensions(): Promise<ConsoleExtensionInfo[]> {
   try {
@@ -28,14 +27,14 @@ export interface ExtensionUser {
 }
 
 /**
- * The signed-in user and the permissions they hold, wildcards included (`GET /api/v1/qcli/sessions/current`, users
+ * The signed-in user and the permissions they hold, wildcards included (`GET /api/v1/qd/sessions/current`, users
  * plugin). Null when the server has no sessions (404: one admin account, holding every permission); any other
  * failure rejects, so the caller can fail closed.
  */
 export async function getCurrentSession(): Promise<{ user: ExtensionUser; permissions: string[] } | null> {
   try {
     const res = await apiFetch<{ user?: { id?: unknown; name?: unknown; email?: unknown }; permissions?: unknown }>(
-      '/api/v1/qcli/sessions/current',
+      '/api/v1/qd/sessions/current',
       { quiet: true },
     );
     if (!res?.user || typeof res.user.name !== 'string') return null;

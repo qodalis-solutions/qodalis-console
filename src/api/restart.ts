@@ -1,7 +1,7 @@
 import { apiFetch, ApiError } from './client';
 import type { PendingRestartItem, RestartMode, RestartStatus, RestartSupervisor } from '../types';
 
-const BASE = '/api/v1/qcli/server/restart';
+const BASE = '/api/v1/qd/server/restart';
 
 /** The pending list changed (sent to admin:access holders). */
 export const RESTART_REQUIRED_EVENT = 'server:restart-required';
@@ -36,7 +36,7 @@ export function pendingSignature(pending: readonly PendingRestartItem[]): string
 }
 
 /**
- * What waits for a restart and whether the server can restart itself (`GET /api/v1/qcli/server/restart`, admin:access);
+ * What waits for a restart and whether the server can restart itself (`GET /api/v1/qd/server/restart`, admin:access);
  * null on servers without it (404) or when the user may not read it (403). `quiet`: a 401 is an error instead of a
  * redirect to sign-in (checking whether a restarted server is back).
  */
@@ -67,7 +67,7 @@ export class RestartNotSupportedError extends Error {
 }
 
 /**
- * Asks the server to restart (`POST /api/v1/qcli/server/restart`, permission `server:restart`); it answers 202 and
+ * Asks the server to restart (`POST /api/v1/qd/server/restart`, permission `server:restart`); it answers 202 and
  * then goes down. Rejects with {@link RestartNotSupportedError} on 409, otherwise the {@link ApiError}.
  */
 export async function restartServer(reason?: string): Promise<void> {
@@ -89,10 +89,10 @@ export async function restartServer(reason?: string): Promise<void> {
   }
 }
 
-/** The server answers at all (`GET /api/qcli/versions`, no sign-in needed): false while it is down. */
+/** The server answers at all (`GET /api/qd/versions`, no sign-in needed): false while it is down. */
 export async function serverResponds(): Promise<boolean> {
   try {
-    const res = await fetch('/api/qcli/versions', { cache: 'no-store' });
+    const res = await fetch('/api/qd/versions', { cache: 'no-store' });
     return res.ok;
   } catch {
     return false;

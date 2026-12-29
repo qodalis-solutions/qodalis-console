@@ -26,10 +26,10 @@ const STATS = {
   ],
 };
 const ROUTES = {
-  '/api/v1/qcli/jobs': [job('fetch', 'Fetch rates'), job('mail', 'Send mail', 'mail'), job('sync', 'Sync')],
-  '/api/v1/qcli/jobs/fetch': job('fetch', 'Fetch rates'),
-  '/api/v1/qcli/jobs/sync': job('sync', 'Sync'),
-  '/api/v1/qcli/jobs/stats': STATS,
+  '/api/v1/qd/jobs': [job('fetch', 'Fetch rates'), job('mail', 'Send mail', 'mail'), job('sync', 'Sync')],
+  '/api/v1/qd/jobs/fetch': job('fetch', 'Fetch rates'),
+  '/api/v1/qd/jobs/sync': job('sync', 'Sync'),
+  '/api/v1/qd/jobs/stats': STATS,
 };
 
 const mounted: Array<() => void> = [];
@@ -71,7 +71,7 @@ describe('overview', () => {
     expect(await within(host).findByText(/Success rate: 60%/)).toBeTruthy();
     fireEvent.click(within(host).getByRole('button', { name: 'View all' }));
     expect(harness.path).toBe('/');
-    expect(harness.requests).toContain('/api/v1/qcli/jobs/stats');
+    expect(harness.requests).toContain('/api/v1/qd/jobs/stats');
   });
 
   it('reports failing jobs as attention items, worst first, linking to each', async () => {
@@ -87,9 +87,9 @@ describe('overview', () => {
 
   it('counts the runs itself on servers without statistics', async () => {
     const harness = createHarness({
-      '/api/v1/qcli/jobs': [job('fetch', 'Fetch rates')],
-      '/api/v1/qcli/jobs/fetch': job('fetch', 'Fetch rates'),
-      '/api/v1/qcli/jobs/executions': {
+      '/api/v1/qd/jobs': [job('fetch', 'Fetch rates')],
+      '/api/v1/qd/jobs/fetch': job('fetch', 'Fetch rates'),
+      '/api/v1/qd/jobs/executions': {
         items: [{ id: 'r1', jobId: 'fetch', jobName: 'Fetch rates', status: 'failed', startedAt: new Date(now - 60_000).toISOString(), completedAt: null, duration: 5, error: 'x' }],
         total: 1, limit: 100, offset: 0,
       },
@@ -101,7 +101,7 @@ describe('overview', () => {
 
 describe('palette', () => {
   const askedJobs = (harness: ReturnType<typeof createHarness>) =>
-    harness.fetch.mock.calls.map(([path]: [string]) => String(path)).filter(path => path.startsWith('/api/v1/qcli/jobs?')).map(path => new URLSearchParams(path.split('?')[1]));
+    harness.fetch.mock.calls.map(([path]: [string]) => String(path)).filter(path => path.startsWith('/api/v1/qd/jobs?')).map(path => new URLSearchParams(path.split('?')[1]));
 
   it('lists the first page of jobs for an empty query, with their group and id', async () => {
     const harness = createHarness(ROUTES);
@@ -116,7 +116,7 @@ describe('palette', () => {
   });
 
   it('searches the typed text on the server', async () => {
-    const harness = createHarness({ ...ROUTES, '/api/v1/qcli/jobs': { items: [job('mail', 'Send mail', 'mail')], total: 1 } });
+    const harness = createHarness({ ...ROUTES, '/api/v1/qd/jobs': { items: [job('mail', 'Send mail', 'mail')], total: 1 } });
     const entries = await (module.palette as (c: unknown, q: string) => Promise<unknown[]>)(harness.context(), '  mail ');
     expect(entries).toEqual([{ id: 'mail', label: 'Send mail', hint: 'mail · mail', icon: '⏱', path: '/mail' }]);
     const [asked] = askedJobs(harness);
@@ -125,7 +125,7 @@ describe('palette', () => {
 
   it('cuts an old server\'s unpaged answer to 10 entries', async () => {
     const many = Array.from({ length: 15 }, (_, i) => job(`j${String(i).padStart(2, '0')}`, `Job ${String(i).padStart(2, '0')}`));
-    const harness = createHarness({ ...ROUTES, '/api/v1/qcli/jobs': many });
+    const harness = createHarness({ ...ROUTES, '/api/v1/qd/jobs': many });
     expect(await module.palette!(harness.context())).toHaveLength(10);
   });
 
@@ -140,14 +140,14 @@ describe('routing', () => {
   it('opens a job from the list', async () => {
     const harness = createHarness({
       ...ROUTES,
-      '/api/v1/qcli/jobs/fetch': job('fetch', 'Fetch rates'),
-      '/api/v1/qcli/jobs/fetch/history': { items: [], total: 0, limit: 20, offset: 0 },
+      '/api/v1/qd/jobs/fetch': job('fetch', 'Fetch rates'),
+      '/api/v1/qd/jobs/fetch/history': { items: [], total: 0, limit: 20, offset: 0 },
     });
     await harness.open('/');
     fireEvent.click(await screen.findByText('Fetch rates'));
     expect(harness.path).toBe('/fetch');
     expect(await screen.findByRole('heading', { name: /Fetch rates/ })).toBeTruthy();
-    expect(harness.requests).toContain('/api/v1/qcli/jobs/fetch');
+    expect(harness.requests).toContain('/api/v1/qd/jobs/fetch');
     harness.close();
   });
 });

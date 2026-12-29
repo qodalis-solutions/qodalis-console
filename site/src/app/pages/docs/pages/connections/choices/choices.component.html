@@ -20,7 +20,7 @@
 </table>
 <p>Plugins add their own (groups, users, Docker hosts and containers, flows, jobs, reports, messaging templates, task projects and more).</p>
 <h2 id="route">The route</h2>
-<p><code ngNonBindable>GET /api/v1/qcli/choices/&#123;provider&#125;?q=&amp;&lt;params&gt;</code> answers <code ngNonBindable>&#123; items, total &#125;</code> for any signed-in caller; <code ngNonBindable>GET /api/v1/qcli/config/choices/&#123;provider&#125;</code> (<code ngNonBindable>config:read</code>) is the older alias. An answer holds at most <strong>50</strong> options, and <code ngNonBindable>total</code> is how many matched. An unknown provider is 404 <code ngNonBindable>unknown_choice_provider</code>. A choice is <code ngNonBindable>&#123; value, label?, description?, group?, badge?, disabled? &#125;</code>.</p>
+<p><code ngNonBindable>GET /api/v1/qd/choices/&#123;provider&#125;?q=&amp;&lt;params&gt;</code> answers <code ngNonBindable>&#123; items, total &#125;</code> for any signed-in caller; <code ngNonBindable>GET /api/v1/qd/config/choices/&#123;provider&#125;</code> (<code ngNonBindable>config:read</code>) is the older alias. An answer holds at most <strong>50</strong> options, and <code ngNonBindable>total</code> is how many matched. An unknown provider is 404 <code ngNonBindable>unknown_choice_provider</code>. A choice is <code ngNonBindable>&#123; value, label?, description?, group?, badge?, disabled? &#125;</code>.</p>
 <h2 id="authors">For plugin authors</h2>
 <div class="code-block">
     <span class="code-label">ts</span>
@@ -31,7 +31,7 @@
     &#123; permission: 'billing:read' &#125;,
 );
 
-export const settings: CliConfigSettingDefinition[] = [
+export const settings: QdConfigSettingDefinition[] = [
     &#123; key: 'plan', label: 'Plan', type: 'string', choices: &#123; provider: 'billing.plans', params: &#123; group: 'team' &#125;, allowCustom: false &#125; &#125;,
     &#123; key: 'hosts', label: 'Hosts', type: 'string[]', choices: &#123; provider: 'docker.hosts' &#125; &#125;,
 ];</code></pre>

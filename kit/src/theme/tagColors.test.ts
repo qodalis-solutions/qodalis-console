@@ -86,19 +86,19 @@ describe('tagStyle / tagColorDeclarations', () => {
   it('styles a chip from the theme variables of its hue', () => {
     const i = tagColorIndex('demo');
     expect(tagStyle('demo')).toEqual({
-      color: `var(--qcli-tag-${i}-fg)`,
-      backgroundColor: `var(--qcli-tag-${i}-bg)`,
-      borderColor: `var(--qcli-tag-${i}-border)`,
+      color: `var(--qd-tag-${i}-fg)`,
+      backgroundColor: `var(--qd-tag-${i}-bg)`,
+      borderColor: `var(--qd-tag-${i}-border)`,
     });
-    expect(tagStyle('demo', true)).toMatchObject({ color: `var(--qcli-tag-${i}-on-solid)`, backgroundColor: `var(--qcli-tag-${i}-solid)` });
+    expect(tagStyle('demo', true)).toMatchObject({ color: `var(--qd-tag-${i}-on-solid)`, backgroundColor: `var(--qd-tag-${i}-solid)` });
   });
 
   it('declares every variable for each scheme', () => {
     const dark = tagColorDeclarations('dark');
     const light = tagColorDeclarations('light');
     TAG_PALETTE.forEach((h, i) => {
-      expect(dark).toContain(`--qcli-tag-${i}-fg: ${h.dark.fg};`);
-      expect(light).toContain(`--qcli-tag-${i}-on-solid: ${h.light.onSolid};`);
+      expect(dark).toContain(`--qd-tag-${i}-fg: ${h.dark.fg};`);
+      expect(light).toContain(`--qd-tag-${i}-on-solid: ${h.light.onSolid};`);
     });
   });
 });

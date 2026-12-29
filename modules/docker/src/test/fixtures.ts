@@ -178,7 +178,7 @@ export function dockerServer(options: Options = {}): { server: FakeServer; calls
     const method = (init?.method ?? 'GET').toUpperCase();
     const body = typeof init?.body === 'string' && init.body ? JSON.parse(init.body) : undefined;
     list.push({ method, path, body });
-    const route = url.pathname.replace('/api/v1/qcli/docker', '');
+    const route = url.pathname.replace('/api/v1/qd/docker', '');
     const key = `${method} ${route}`;
     const own = options.override?.[key];
     if (own) return own(path, init);
@@ -306,7 +306,7 @@ export function dockerServer(options: Options = {}): { server: FakeServer; calls
   };
   const calls: Calls = {
     list,
-    to: (method, route) => list.filter(c => c.method === method && c.path.split('?')[0] === `/api/v1/qcli/docker${route}`).map(({ path, body }) => ({ path, body })),
+    to: (method, route) => list.filter(c => c.method === method && c.path.split('?')[0] === `/api/v1/qd/docker${route}`).map(({ path, body }) => ({ path, body })),
   };
   return { server, calls };
 }

@@ -1,5 +1,5 @@
 // Copies the CLI's optional WebAssembly module next to the app so the embedded
-// terminal finds it at ./assets/wasm/ (relative to /qcli/admin/) instead of 404ing.
+// terminal finds it at ./assets/wasm/ (relative to /qd/admin/) instead of 404ing.
 import { copyFileSync, existsSync, mkdirSync } from 'node:fs';
 import { dirname, join } from 'node:path';
 

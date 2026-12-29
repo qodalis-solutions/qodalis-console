@@ -141,8 +141,8 @@ describe('Chart', () => {
 
   it('colors series with theme tokens, so dark and light both work', () => {
     draw(base({}));
-    expect(marks('a', 'line')[0].getAttribute('stroke')).toBe('var(--qcli-primary)');
-    expect(marks('b', 'line')[0].getAttribute('stroke')).toBe('var(--qcli-info)');
+    expect(marks('a', 'line')[0].getAttribute('stroke')).toBe('var(--qd-primary)');
+    expect(marks('b', 'line')[0].getAttribute('stroke')).toBe('var(--qd-info)');
   });
 
   it('keeps the last axis label inside the chart by ending it at the last point', () => {

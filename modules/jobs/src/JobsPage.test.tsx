@@ -34,8 +34,8 @@ describe('job history retention', () => {
 
   it('shows the prune job\'s last run on the jobs page, linking to it', async () => {
     const server = track(createHarness({
-      '/api/v1/qcli/jobs': [job({ id: 'fetch-rates', name: 'Fetch rates' }), prune],
-      '/api/v1/qcli/jobs/jobs%3Aprune-history/history': { items: [pruneRun], total: 1, limit: 1, offset: 0 },
+      '/api/v1/qd/jobs': [job({ id: 'fetch-rates', name: 'Fetch rates' }), prune],
+      '/api/v1/qd/jobs/jobs%3Aprune-history/history': { items: [pruneRun], total: 1, limit: 1, offset: 0 },
     }));
     await server.open('/');
 
@@ -49,10 +49,10 @@ describe('job history retention', () => {
   it('shows a job\'s limits and whether they are its own, and hides them on older servers', async () => {
     const retention = { maxAge: 30 * 86_400_000, maxRunsPerJob: 500, failedMaxAge: null, failedMaxRunsPerJob: 50, overridden: true, keepAll: false };
     const server = track(createHarness({
-      '/api/v1/qcli/jobs/fetch-rates': job({ id: 'fetch-rates', name: 'Fetch rates', historyRetention: retention }),
-      '/api/v1/qcli/jobs/fetch-rates/history': { items: [], total: 0, limit: 20, offset: 0 },
-      '/api/v1/qcli/jobs/old': job({ id: 'old', name: 'Old server job' }),
-      '/api/v1/qcli/jobs/old/history': { items: [], total: 0, limit: 20, offset: 0 },
+      '/api/v1/qd/jobs/fetch-rates': job({ id: 'fetch-rates', name: 'Fetch rates', historyRetention: retention }),
+      '/api/v1/qd/jobs/fetch-rates/history': { items: [], total: 0, limit: 20, offset: 0 },
+      '/api/v1/qd/jobs/old': job({ id: 'old', name: 'Old server job' }),
+      '/api/v1/qd/jobs/old/history': { items: [], total: 0, limit: 20, offset: 0 },
     }));
     await server.open('/fetch-rates');
 
@@ -75,9 +75,9 @@ describe('job history retention', () => {
       completedAt: new Date(1000).toISOString(), duration: 1000, triggerType: 'schedule', error: 'boom', logs: [],
     };
     const server = track(createHarness({
-      '/api/v1/qcli/jobs/fetch-rates': job({ id: 'fetch-rates', name: 'Fetch rates' }),
-      '/api/v1/qcli/jobs/fetch-rates/history': { items: [run], total: 1, limit: 20, offset: 0 },
-      '/api/v1/qcli/jobs/fetch-rates/history/e1': {},
+      '/api/v1/qd/jobs/fetch-rates': job({ id: 'fetch-rates', name: 'Fetch rates' }),
+      '/api/v1/qd/jobs/fetch-rates/history': { items: [run], total: 1, limit: 20, offset: 0 },
+      '/api/v1/qd/jobs/fetch-rates/history/e1': {},
     }));
     await server.open('/fetch-rates');
 
@@ -87,16 +87,16 @@ describe('job history retention', () => {
     fireEvent.click(within(group).getByRole('button', { name: 'More actions' }));
     fireEvent.click(screen.getByRole('menuitem', { name: 'Delete' }));
     const dialog = screen.getByRole('dialog', { name: 'Delete run?' });
-    expect(server.requests).not.toContain('/api/v1/qcli/jobs/fetch-rates/history/e1');
+    expect(server.requests).not.toContain('/api/v1/qd/jobs/fetch-rates/history/e1');
     fireEvent.click(within(dialog).getByRole('button', { name: 'Delete' }));
-    await waitFor(() => expect(server.requests).toContain('/api/v1/qcli/jobs/fetch-rates/history/e1'));
+    await waitFor(() => expect(server.requests).toContain('/api/v1/qd/jobs/fetch-rates/history/e1'));
     await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull());
   });
 
   it('says a job without limits keeps its history forever', async () => {
     const server = track(createHarness({
-      '/api/v1/qcli/jobs/fetch-rates': job({ id: 'fetch-rates', name: 'Fetch rates', historyRetention: null }),
-      '/api/v1/qcli/jobs/fetch-rates/history': { items: [], total: 0, limit: 20, offset: 0 },
+      '/api/v1/qd/jobs/fetch-rates': job({ id: 'fetch-rates', name: 'Fetch rates', historyRetention: null }),
+      '/api/v1/qd/jobs/fetch-rates/history': { items: [], total: 0, limit: 20, offset: 0 },
     }));
     await server.open('/fetch-rates');
 
@@ -113,7 +113,7 @@ describe('jobs page', () => {
   }));
 
   it('folds the filters away, shows how many are set and remembers it', async () => {
-    const server = track(createHarness({ '/api/v1/qcli/jobs': jobs }));
+    const server = track(createHarness({ '/api/v1/qd/jobs': jobs }));
     await server.open('/?q=job&group=rates');
 
     const toggle = await screen.findByRole('button', { name: /Filters/ });
@@ -124,7 +124,7 @@ describe('jobs page', () => {
     fireEvent.click(toggle);
     expect(toggle.getAttribute('aria-expanded')).toBe('false');
     expect(screen.queryByLabelText('Search jobs…')).toBeNull();
-    expect(localStorage.getItem('qcli_admin_jobs_filters_open')).toBe('false');
+    expect(localStorage.getItem('qd_admin_jobs_filters_open')).toBe('false');
     // Still filtered while folded
     expect(await screen.findByText('Job 0')).toBeTruthy();
     expect(screen.queryByText('Job 1')).toBeNull();
@@ -140,8 +140,8 @@ describe('jobs page', () => {
       completedAt: null, duration: 5, error: 'boom',
     };
     const server = track(createHarness({
-      '/api/v1/qcli/jobs': jobs,
-      '/api/v1/qcli/jobs/executions': { items: [run], total: 1, limit: 100, offset: 0 },
+      '/api/v1/qd/jobs': jobs,
+      '/api/v1/qd/jobs/executions': { items: [run], total: 1, limit: 100, offset: 0 },
     }));
     await server.open('/');
 
@@ -167,8 +167,8 @@ describe('jobs page', () => {
       completedAt: null, duration: 5, error: i === 0 ? 'first page' : null,
     }));
     const server = track(createHarness({
-      '/api/v1/qcli/jobs': many,
-      '/api/v1/qcli/jobs/executions': { items: runs, total: 950, limit: 20, offset: 0 },
+      '/api/v1/qd/jobs': many,
+      '/api/v1/qd/jobs/executions': { items: runs, total: 950, limit: 20, offset: 0 },
     }));
     await server.open('/');
 
@@ -188,7 +188,7 @@ describe('jobs page', () => {
     expect(await screen.findByText('1–20 of 950')).toBeTruthy();
     fireEvent.click(screen.getByRole('button', { name: 'Next' }));
     await waitFor(() => expect(server.fetch.mock.calls.map(([u]) => String(u))
-      .some(u => u.startsWith('/api/v1/qcli/jobs/executions?') && u.includes('limit=20') && u.includes('offset=20'))).toBe(true));
+      .some(u => u.startsWith('/api/v1/qd/jobs/executions?') && u.includes('limit=20') && u.includes('offset=20'))).toBe(true));
   });
 
   it('lists timed out and error runs under Failed, paging the loaded runs instead of asking the server for one status', async () => {
@@ -200,8 +200,8 @@ describe('jobs page', () => {
       { id: 'r4', jobId: 'job-1', jobName: 'Job 1', status: 'completed', startedAt: at(4), completedAt: null, duration: 5, error: 'not a failure' },
     ];
     const server = track(createHarness({
-      '/api/v1/qcli/jobs': jobs,
-      '/api/v1/qcli/jobs/executions': { items: runs, total: runs.length, limit: 100, offset: 0 },
+      '/api/v1/qd/jobs': jobs,
+      '/api/v1/qd/jobs/executions': { items: runs, total: runs.length, limit: 100, offset: 0 },
     }));
     await server.open('/?tab=runs&result=failed');
 
@@ -210,11 +210,11 @@ describe('jobs page', () => {
     expect(screen.getByText('crashed')).toBeTruthy();
     expect(screen.queryByText('not a failure')).toBeNull();
     const urls = server.fetch.mock.calls.map(([u]) => String(u));
-    expect(urls.some(u => u.startsWith('/api/v1/qcli/jobs/executions?') && u.includes('status='))).toBe(false);
+    expect(urls.some(u => u.startsWith('/api/v1/qd/jobs/executions?') && u.includes('status='))).toBe(false);
   });
 
   it('shows every job status as a filter, also those no job has (dimmed), with counts', async () => {
-    const server = track(createHarness({ '/api/v1/qcli/jobs': [...jobs, { ...jobs[0], id: 'job-p', name: 'Paused job', status: 'paused' }] }));
+    const server = track(createHarness({ '/api/v1/qd/jobs': [...jobs, { ...jobs[0], id: 'job-p', name: 'Paused job', status: 'paused' }] }));
     await server.open('/');
 
     const group = await screen.findByRole('group', { name: 'Status' });
@@ -240,8 +240,8 @@ describe('jobs page', () => {
       { id: 'r3', jobId: 'job-1', jobName: 'Job 1', status: 'completed', startedAt: at(3), completedAt: null, duration: 5, error: null },
     ];
     const server = track(createHarness({
-      '/api/v1/qcli/jobs': jobs,
-      '/api/v1/qcli/jobs/executions': { items: runs, total: runs.length, limit: 100, offset: 0 },
+      '/api/v1/qd/jobs': jobs,
+      '/api/v1/qd/jobs/executions': { items: runs, total: runs.length, limit: 100, offset: 0 },
     }));
     await server.open('/?tab=runs');
 
@@ -261,7 +261,7 @@ describe('jobs page', () => {
     fireEvent.click(within(group).getByRole('button', { name: /Succeeded/ }));
     // Succeeded runs are asked of the server (which filters them; this fake answers every run)
     await waitFor(() => expect(server.fetch.mock.calls.map(([u]) => String(u))
-      .some(u => u.startsWith('/api/v1/qcli/jobs/executions?') && u.includes('status='))).toBe(true));
+      .some(u => u.startsWith('/api/v1/qd/jobs/executions?') && u.includes('status='))).toBe(true));
     expect(within(group).getByRole('button', { name: /Succeeded/ }).getAttribute('aria-pressed')).toBe('true');
 
     fireEvent.click(within(group).getByRole('button', { name: /All/ }));
@@ -271,8 +271,8 @@ describe('jobs page', () => {
   it('leaves the run counts out when only the latest runs are loaded', async () => {
     const run = { id: 'r1', jobId: 'job-0', jobName: 'Job 0', status: 'completed', startedAt: new Date().toISOString(), completedAt: null, duration: 5, error: 'one of many' };
     const server = track(createHarness({
-      '/api/v1/qcli/jobs': jobs,
-      '/api/v1/qcli/jobs/executions': { items: [run], total: 5000, limit: 100, offset: 0 },
+      '/api/v1/qd/jobs': jobs,
+      '/api/v1/qd/jobs/executions': { items: [run], total: 5000, limit: 100, offset: 0 },
     }));
     await server.open('/?tab=runs');
 
@@ -283,7 +283,7 @@ describe('jobs page', () => {
 
   it('groups each job\'s run controls: Resume when paused, only the actions the job offers', async () => {
     const server = track(createHarness({
-      '/api/v1/qcli/jobs': [
+      '/api/v1/qd/jobs': [
           { ...jobs[0], name: 'Active job' },
           { ...jobs[1], name: 'Paused job', status: 'paused' },
           { ...jobs[2], name: 'Trigger only', actions: ['trigger'] },
@@ -299,7 +299,7 @@ describe('jobs page', () => {
     expect(within(limited).getAllByRole('button').map(b => b.getAttribute('aria-label'))).toEqual(['Trigger']);
 
     fireEvent.click(within(paused).getByRole('button', { name: 'Resume' }));
-    await waitFor(() => expect(server.requests).toContain('/api/v1/qcli/jobs/job-1/resume'));
+    await waitFor(() => expect(server.requests).toContain('/api/v1/qd/jobs/job-1/resume'));
   });
 
   it('shows a run\'s details on a bar of its last runs, loading them once, and opens the run on click', async () => {
@@ -308,17 +308,17 @@ describe('jobs page', () => {
     const run = { id: 'r9', jobId: 'job-1', jobName: 'Job 1', status: 'failed', startedAt, completedAt: null, duration: 1200, error: 'bank timed out' };
     const full = { ...run, triggerType: 'schedule', retryAttempt: 1, logs: [{ timestamp: startedAt, level: 'error', message: 'GET /rates failed' }], properties: { items: 3 } };
     const server = track(createHarness({
-      '/api/v1/qcli/jobs': jobs,
-      '/api/v1/qcli/jobs/executions': { items: [run], total: 1, limit: 100, offset: 0 },
-      '/api/v1/qcli/jobs/job-1': jobs[1],
-      '/api/v1/qcli/jobs/job-1/history': { items: [full], total: 1, limit: 20, offset: 0 },
-      '/api/v1/qcli/jobs/job-1/history/r9': full,
+      '/api/v1/qd/jobs': jobs,
+      '/api/v1/qd/jobs/executions': { items: [run], total: 1, limit: 100, offset: 0 },
+      '/api/v1/qd/jobs/job-1': jobs[1],
+      '/api/v1/qd/jobs/job-1/history': { items: [full], total: 1, limit: 20, offset: 0 },
+      '/api/v1/qd/jobs/job-1/history/r9': full,
     }));
     await server.open('/');
 
     const bar = await screen.findByRole('link', { name: /^Run of .*: Failed, 1\.2s$/ });
     expect(bar.getAttribute('href')).toBe(`${PAGE_URL}/job-1?run=r9`);
-    const fetched = () => server.requests.filter(path => path === '/api/v1/qcli/jobs/job-1/history/r9').length;
+    const fetched = () => server.requests.filter(path => path === '/api/v1/qd/jobs/job-1/history/r9').length;
 
     // Hover: what the bar knows at once, then the run's details
     fireEvent.pointerEnter(bar.parentElement!);
@@ -352,7 +352,7 @@ describe('jobs page long tag lists', () => {
   };
 
   it('shows three tags in the table, +3 more opens “Tags of job Sync rates” with all of them, without opening the job', async () => {
-    const server = track(createHarness({ '/api/v1/qcli/jobs': [job] }));
+    const server = track(createHarness({ '/api/v1/qd/jobs': [job] }));
     await server.open('/');
     const row = (await screen.findByText('Sync rates')).closest('tr')!;
     const tags = within(row).getByRole('list', { name: 'Tags' });

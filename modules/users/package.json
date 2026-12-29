@@ -1,7 +1,7 @@
 {
   "name": "@qodalis/console-module-users",
-  "version": "3.0.0",
-  "description": "Users, groups and sessions pages of Qodalis Console, the Qodalis CLI servers' admin UI, and the signed-in user's Account page (profile, password change). A Console extension the servers' users plugins embed",
+  "version": "3.1.0",
+  "description": "Users, groups and sessions pages of Qodalis Console, the Qodalis servers' admin UI, and the signed-in user's Account page (profile, password change). A Console extension the servers' users plugins embed",
   "license": "MIT",
   "private": false,
   "type": "module",
@@ -32,14 +32,14 @@
     "build": "vite build"
   },
   "devDependencies": {
-    "@qodalis/console-kit": "3.0.0"
+    "@qodalis/console-kit": "3.1.0"
   },
   "qodalis": {
     "extensionIds": ["users", "account"],
     "serverPackages": {
-      "node": "@qodalis/cli-server-plugin-users",
-      "python": "qodalis-cli-server-plugin-users",
-      "dotnet": "Qodalis.Cli.Plugin.Users"
+      "node": "@qodalis/server-plugin-users",
+      "python": "qodalis-server-plugin-users",
+      "dotnet": "Qodalis.Server.Plugin.Users"
     }
   }
 }

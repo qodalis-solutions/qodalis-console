@@ -349,7 +349,7 @@ describe('generateSample', () => {
   it('never contains a pasted token', () => {
     for (const { lang } of SAMPLE_LANGS) {
       expect(samplesFor(operation('/v1/rates/{country}', 'get'), 'https://api.example.com').map(s => s.source).join('\n'))
-        .not.toContain('qcli_pat_');
+        .not.toContain('qd_pat_');
       expect(generateSample(lang, GET)).toContain('YOUR_TOKEN');
     }
   });

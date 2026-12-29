@@ -1,6 +1,6 @@
 # Change Log
 
-Notable changes to `@qodalis/cli-server-portal`, the developer portal of the Qodalis CLI servers.
+Notable changes to `@qodalis/server-portal`, the developer portal of the Qodalis CLI servers.
 
 ## 1.0.0-beta.26
 

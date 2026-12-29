@@ -194,7 +194,7 @@ describe('the import page', () => {
     let release: (r: Response) => void = () => {};
     const inner = flowsServer({ flows: FLOWS });
     fake = fakeConsole('flows', {
-      server: (p, i) => (p.startsWith('/api/v1/qcli/flows?') && p.includes('q=slow') ? new Promise<Response>(r => { release = r; }) : inner.server(p, i)),
+      server: (p, i) => (p.startsWith('/api/v1/qd/flows?') && p.includes('q=slow') ? new Promise<Response>(r => { release = r; }) : inner.server(p, i)),
       permissions: ['*'],
       path: '/import',
     });

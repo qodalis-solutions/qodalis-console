@@ -11,7 +11,7 @@ vi.mock('../../context/ExtensionsContext', async importOriginal => {
   return { ...original, useExtensions: () => ({ extensions: NO_EXTENSIONS, loading: false, user: { id: '1', name: 'a' }, permissions: ['*'], hasPermission: () => true, reload: () => {} }) };
 });
 
-beforeEach(() => { localStorage.clear(); localStorage.setItem('qcli_admin_locale', 'en'); setToken('good-token'); });
+beforeEach(() => { localStorage.clear(); localStorage.setItem('qd_admin_locale', 'en'); setToken('good-token'); });
 afterEach(() => { cleanup(); vi.unstubAllGlobals(); });
 
 describe('A server with only the first two parts of the vault (no rules, environments, import, export)', () => {

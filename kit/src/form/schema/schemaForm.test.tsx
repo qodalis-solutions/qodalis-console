@@ -26,7 +26,7 @@ const CATALOG = { items: [
 ], total: 2 };
 
 // An older server: no choices route, the event types come from the catalog
-const okServer: FakeServer = path => (path.includes('/events/catalog') ? json(CATALOG) : path.includes('/qcli/choices/') ? json({ error: 'not found' }, 404) : json([{ name: 'files:read', description: 'Read files', group: 'Files', surface: 'cli' }]));
+const okServer: FakeServer = path => (path.includes('/events/catalog') ? json(CATALOG) : path.includes('/qd/choices/') ? json({ error: 'not found' }, 404) : json([{ name: 'files:read', description: 'Read files', group: 'Files', surface: 'cli' }]));
 
 function Host({ schema, initial = {}, extra }: { schema: JsonSchemaSubset; initial?: Record<string, unknown>; extra?: Partial<React.ComponentProps<typeof SchemaForm>> }) {
   const [value, setValue] = useState<Record<string, unknown>>(initial);
@@ -269,7 +269,7 @@ describe('event-type field', () => {
 
   it('lists the catalog and still takes a value that is not listed', async () => {
     await mount(schema);
-    expect(requests).toContain('/api/v1/qcli/events/catalog?size=100');
+    expect(requests).toContain('/api/v1/qd/events/catalog?size=100');
     await chooseOption('Event', 'store:order.paid');
     expect(value()).toEqual({ event: 'store:order.paid' });
     fireEvent.click(screen.getByRole('combobox', { name: 'Event' }));

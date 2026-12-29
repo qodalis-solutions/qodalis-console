@@ -14,9 +14,9 @@ afterEach(() => {
 });
 
 const server: FakeServer = path => {
-  if (path.startsWith('/api/v1/qcli/users')) return json({ items: [{ name: 'ann', email: 'ann@x.test' }, { name: 'bob', email: 'bob@x.test' }], total: 2 });
-  if (path.startsWith('/api/v1/qcli/groups')) return json({ items: [{ name: 'finance' }, { name: 'support' }], total: 2 });
-  if (path.startsWith('/api/v1/qcli/permissions')) return json([{ name: 'files:read', description: 'Read files', group: 'Files', surface: 'cli' }]);
+  if (path.startsWith('/api/v1/qd/users')) return json({ items: [{ name: 'ann', email: 'ann@x.test' }, { name: 'bob', email: 'bob@x.test' }], total: 2 });
+  if (path.startsWith('/api/v1/qd/groups')) return json({ items: [{ name: 'finance' }, { name: 'support' }], total: 2 });
+  if (path.startsWith('/api/v1/qd/permissions')) return json([{ name: 'files:read', description: 'Read files', group: 'Files', surface: 'cli' }]);
   return json([]);
 };
 const noPlugin: FakeServer = path => (path.includes('/users') || path.includes('/groups') ? json({ error: 'not_found' }, 404) : server(path));

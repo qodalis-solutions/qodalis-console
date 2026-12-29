@@ -3,7 +3,7 @@ import { useSearchParams } from 'react-router';
 import { readStored, writeStored } from '@qodalis/console-kit';
 import { DEFAULT_REFRESH, parseRange, parseRefresh, type RangeId, type RefreshSeconds } from './model';
 
-const KEY = 'qcli.events.refresh';
+const KEY = 'qd.events.refresh';
 
 /** The range of the charts (`range` in the URL) and how often the numbers are asked for again (`refresh` in the URL, else the browser's last choice, else 10 s). */
 export function useRangeAndRefresh() {

@@ -2,7 +2,7 @@ import { pageOrSlice } from '@qodalis/console-kit';
 import { apiFetch, ApiError } from './client';
 import type { NotificationItem, NotificationList, NotificationSeverity } from '../types';
 
-const BASE = '/api/v1/qcli/notifications';
+const BASE = '/api/v1/qd/notifications';
 
 /** Sent on the events socket when a notification is added, changed, read, dismissed or resolved. */
 export const NOTIFICATION_CHANGED_EVENT = 'notification:changed';
@@ -52,7 +52,7 @@ export function readNotificationList(value: unknown): NotificationList {
 }
 
 /**
- * The user's notifications (`GET /api/v1/qcli/notifications`), newest first; null on a server without them
+ * The user's notifications (`GET /api/v1/qd/notifications`), newest first; null on a server without them
  * (404/405).
  */
 export async function getNotifications(options: { unread?: boolean; severity?: NotificationSeverity | null; limit?: number; page?: number; size?: number } = {}): Promise<NotificationList | null> {

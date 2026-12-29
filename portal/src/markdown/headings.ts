@@ -9,7 +9,7 @@ interface HastNode {
 }
 
 /** Ids the page itself uses: a heading never takes them. */
-const RESERVED_IDS = new Set(['root', 'qcli-theme', 'main', 'content']);
+const RESERVED_IDS = new Set(['root', 'qd-theme', 'main', 'content']);
 
 export function slugify(text: string): string {
   const slug = text

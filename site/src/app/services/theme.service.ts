@@ -5,7 +5,7 @@ export type ThemeMode = 'light' | 'dark' | 'system';
 export type ColorScheme = 'light' | 'dark';
 
 /** Read by the inline script in index.html too, so keep both in step. */
-export const THEME_STORAGE_KEY = 'qcli-docs-theme';
+export const THEME_STORAGE_KEY = 'qd-docs-theme';
 
 const MODES: ThemeMode[] = ['system', 'light', 'dark'];
 

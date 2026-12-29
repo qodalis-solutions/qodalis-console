@@ -96,7 +96,7 @@ describe('the builder’s Debug', () => {
     await startDebug(s);
     await waitFor(() => expect(button('Step').disabled).toBe(false));
     fireEvent.click(screen.getByRole('button', { name: 'Set a breakpoint before tell' }));
-    expect(JSON.parse(localStorage.getItem('qcli.flows.breakpoints.id-big-orders') ?? '[]')).toEqual(['tell']);
+    expect(JSON.parse(localStorage.getItem('qd.flows.breakpoints.id-big-orders') ?? '[]')).toEqual(['tell']);
     fireEvent.click(button('Step'));
     await waitFor(() => expect(calls(s, 'POST', '/runs/dbg-1/debug')).toHaveLength(1));
     expect(calls(s, 'POST', '/runs/dbg-1/debug')[0].body).toEqual({ action: 'step', breakpoints: ['tell'], mocks: {} });
@@ -113,7 +113,7 @@ describe('the builder’s Debug', () => {
   });
 
   it('breakpoints are kept per flow in the browser and sent with the start', async () => {
-    localStorage.setItem('qcli.flows.breakpoints.id-big-orders', JSON.stringify(['tell']));
+    localStorage.setItem('qd.flows.breakpoints.id-big-orders', JSON.stringify(['tell']));
     const s = await open();
     expect(await startDebug(s)).toMatchObject({ breakpoints: ['tell'] });
     expect(screen.getByTestId('node-tell').getAttribute('data-breakpoint')).toBe('true');

@@ -1,6 +1,6 @@
 <h1>Events API and commands</h1>
 <h2 id="routes">Routes</h2>
-<p>All routes are under <code ngNonBindable>/api/v1/qcli/events</code>.</p>
+<p>All routes are under <code ngNonBindable>/api/v1/qd/events</code>.</p>
 <table>
     <thead>
         <tr><th>Route</th><th>Permission</th><th>Answer</th></tr>
@@ -20,7 +20,7 @@
 <p>An event published through <code ngNonBindable>POST /publish</code>, <code ngNonBindable>events publish</code> or a <code ngNonBindable>publish_event</code> step has the source <code ngNonBindable>manual</code>, and always gets the <strong>server's time</strong>: a <code ngNonBindable>data.timestamp</code> you send does not change the event's time. Who receives it is the declaration's audience.</p>
 <div class="code-block">
     <span class="code-label">bash</span>
-    <pre ngNonBindable><code>curl -X POST https://server.example.com/api/v1/qcli/events/publish \
+    <pre ngNonBindable><code>curl -X POST https://server.example.com/api/v1/qd/events/publish \
   -H "Authorization: Bearer $TOKEN" -H 'Content-Type: application/json' \
   -d '&#123;"type":"app:deploy-finished","data":&#123;"service":"api","ok":true&#125;&#125;'</code></pre>
 </div>

@@ -40,12 +40,12 @@ function serve(o: Options = {}) {
     calls.push(url);
     const page = Number(q.get('page') ?? 1);
     const size = Number(q.get('size') ?? 20);
-    if (path === '/api/v1/qcli/capabilities') return json({ os: 'linux', shell: false, platform: 'node', version: '1', features: [], sockets: { events: [1, 2] } });
-    if (path === '/api/v1/qcli/events/catalog') {
+    if (path === '/api/v1/qd/capabilities') return json({ os: 'linux', shell: false, platform: 'node', version: '1', features: [], sockets: { events: [1, 2] } });
+    if (path === '/api/v1/qd/events/catalog') {
       const items = options.catalog ?? CATALOG;
       return json({ items: items.slice((page - 1) * size, page * size), total: options.catalogTotal ?? items.length });
     }
-    if (path === '/api/v1/qcli/events/subscribers') {
+    if (path === '/api/v1/qd/events/subscribers') {
       if (options.subscribers === 'missing') return json({ error: 'not found' }, 404);
       if (options.failMap && size > 1) return json({ error: options.failMap === 403 ? 'forbidden: missing permission events:admin' : 'nope' }, options.failMap);
       const all = options.list ?? SUBSCRIBERS;
@@ -53,9 +53,9 @@ function serve(o: Options = {}) {
       const items = type ? all.filter(s => s.pattern === '*' || s.pattern === type || (s.pattern.endsWith('*') && type.startsWith(s.pattern.slice(0, -1)))) : all;
       return json({ items: items.slice(0, size), total: options.listTotal ?? items.length, ...(options.incomplete ? { incomplete: true } : {}) });
     }
-    if (path === '/api/v1/qcli/events/history') return json({ items: [], total: 0 });
-    if (path === '/api/v1/qcli/events/transport') return json({ name: 'database', durable: true, instanceId: 'i1', instances: options.instances ?? 1, groups: [{ group: 'flows.triggers', pattern: 'store:*', source: 'flows', pending: 0, inFlight: 0, dead: 0 }] });
-    if (path === '/api/v1/qcli/events/connections') return json({ items: [], total: 0 });
+    if (path === '/api/v1/qd/events/history') return json({ items: [], total: 0 });
+    if (path === '/api/v1/qd/events/transport') return json({ name: 'database', durable: true, instanceId: 'i1', instances: options.instances ?? 1, groups: [{ group: 'flows.triggers', pattern: 'store:*', source: 'flows', pending: 0, inFlight: 0, dead: 0 }] });
+    if (path === '/api/v1/qd/events/connections') return json({ items: [], total: 0 });
     return json({ error: 'not found' }, 404);
   }));
 }
@@ -69,7 +69,7 @@ const where = () => screen.getByTestId('where').textContent;
 beforeEach(() => {
   granted = ['*'];
   localStorage.clear();
-  localStorage.setItem('qcli_admin_locale', 'en');
+  localStorage.setItem('qd_admin_locale', 'en');
   setToken('good-token');
   FakeWebSocket.install();
 });

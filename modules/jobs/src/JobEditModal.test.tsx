@@ -20,8 +20,8 @@ const job = {
 
 async function openEdit() {
   server = createHarness({
-    '/api/v1/qcli/jobs/fetch-rates': job,
-    '/api/v1/qcli/jobs/fetch-rates/history': { items: [], total: 0, limit: 20, offset: 0 },
+    '/api/v1/qd/jobs/fetch-rates': job,
+    '/api/v1/qd/jobs/fetch-rates/history': { items: [], total: 0, limit: 20, offset: 0 },
   });
   await server.open('/fetch-rates');
   fireEvent.click(await screen.findByRole('button', { name: 'Edit' }));
@@ -56,7 +56,7 @@ describe('job edit dialog', () => {
     fireEvent.change(screen.getByLabelText('Max Retries'), { target: { value: '0' } });
     await act(async () => fireEvent.click(save()));
 
-    await waitFor(() => expect(server!.fetch.mock.calls.some(([p, init]) => p === '/api/v1/qcli/jobs/fetch-rates' && init?.method === 'PUT')).toBe(true));
+    await waitFor(() => expect(server!.fetch.mock.calls.some(([p, init]) => p === '/api/v1/qd/jobs/fetch-rates' && init?.method === 'PUT')).toBe(true));
     const put = server!.fetch.mock.calls.find(([, init]) => init?.method === 'PUT')!;
     expect(JSON.parse(String(put[1]!.body))).toEqual({ interval: '10m', maxRetries: 0 });
   });

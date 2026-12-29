@@ -89,7 +89,7 @@ export default function NodeCard({ data, selected }: NodeProps) {
                 position={Position.Bottom}
                 id={port}
                 aria-label={portLabel(port)}
-                style={{ left: '50%', ...(port === 'error' ? { background: 'var(--qcli-error)' } : {}) }}
+                style={{ left: '50%', ...(port === 'error' ? { background: 'var(--qd-error)' } : {}) }}
               />
             </div>
           ))}

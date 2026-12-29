@@ -33,14 +33,14 @@ const SCHEME_TOKENS: Record<Scheme, Record<string, string>> = {
 };
 
 /**
- * xterm theme colors taken from the Console's theme tokens (the CSS variables `--qcli-<token>`), so a terminal
+ * xterm theme colors taken from the Console's theme tokens (the CSS variables `--qd-<token>`), so a terminal
  * follows the scheme and the colors are the ones checked for contrast. A color whose variable is not set is left
  * out, there is no fallback. Read from `element` (default: the document root).
  */
 export function terminalTokenColors(scheme: Scheme, element?: Element): Record<string, string> {
   if (typeof document === 'undefined') return {};
   const css = getComputedStyle(element ?? document.documentElement);
-  const read = (token: string) => css.getPropertyValue(`--qcli-${token}`).trim();
+  const read = (token: string) => css.getPropertyValue(`--qd-${token}`).trim();
   const colors: Record<string, string> = {};
   for (const [key, token] of Object.entries(SCHEME_TOKENS[scheme])) {
     const value = read(token);

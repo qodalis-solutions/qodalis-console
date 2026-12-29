@@ -1,6 +1,6 @@
 /**
  * Where a markdown link points inside the portal, as a router path, or null when it leaves the portal (a URL with a
- * scheme, `//host`, or a root-relative server path such as `/qcli/api/swagger`).
+ * scheme, `//host`, or a root-relative server path such as `/qd/api/swagger`).
  *
  * - `auth`, `./auth`, `auth.md`, `./auth.md#section` → `/guides/auth(#section)`
  * - `../reference/Rates`, `reference` → `/reference/Rates`, `/reference`

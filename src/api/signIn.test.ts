@@ -19,7 +19,7 @@ beforeEach(() => {
   referrer('');
   dropPendingHandoff();
   localStorage.clear();
-  window.history.replaceState(null, '', '/qcli/admin/');
+  window.history.replaceState(null, '', '/qd/admin/');
 });
 
 afterEach(() => {
@@ -30,7 +30,7 @@ afterEach(() => {
 /** The Console's click on "sign in": stores a nonce and returns the URL the sign-in comes back to with `fragment`. */
 function signedInUrl(fragment: string, { nonce = newHandoffNonce(), stored = nonce, extra = '' } = {}): string {
   markSigningIn(stored);
-  return `/qcli/admin/?tab=1&handoff=${nonce}${extra}${fragment}`;
+  return `/qd/admin/?tab=1&handoff=${nonce}${extra}${fragment}`;
 }
 
 describe('the nonce', () => {
@@ -41,10 +41,10 @@ describe('the nonce', () => {
   });
 
   it('is added to the Console URL the sign-in returns to (relative or absolute), keeping the rest', () => {
-    expect(withHandoff('/qcli/admin/x/users?tab=groups#a', 'n1')).toBe('/qcli/admin/x/users?tab=groups&handoff=n1#a');
-    expect(withHandoff('/qcli/admin/', 'n1')).toBe('/qcli/admin/?handoff=n1');
-    expect(withHandoff('https://c.example/qcli/admin/?x=1', 'n1')).toBe('https://c.example/qcli/admin/?x=1&handoff=n1');
-    expect(withHandoff('/qcli/admin/?handoff=old', 'n2')).toBe('/qcli/admin/?handoff=n2');
+    expect(withHandoff('/qd/admin/x/users?tab=groups#a', 'n1')).toBe('/qd/admin/x/users?tab=groups&handoff=n1#a');
+    expect(withHandoff('/qd/admin/', 'n1')).toBe('/qd/admin/?handoff=n1');
+    expect(withHandoff('https://c.example/qd/admin/?x=1', 'n1')).toBe('https://c.example/qd/admin/?x=1&handoff=n1');
+    expect(withHandoff('/qd/admin/?handoff=old', 'n2')).toBe('/qd/admin/?handoff=n2');
   });
 });
 
@@ -55,9 +55,9 @@ describe('consumeFragmentToken (host handoff)', () => {
 
     expect(consumeFragmentToken()).toBe(true);
 
-    expect(localStorage.getItem('qcli_admin_token')).toBe('host.jwt.value');
+    expect(localStorage.getItem('qd_admin_token')).toBe('host.jwt.value');
     expect(window.location.hash).toBe('');
-    expect(window.location.pathname + window.location.search).toBe('/qcli/admin/?tab=1');
+    expect(window.location.pathname + window.location.search).toBe('/qd/admin/?tab=1');
     expect(window.location.href).not.toContain('host.jwt.value');
     // Replaced, not pushed: the token is not left in history either
     expect(replace).toHaveBeenCalledTimes(1);
@@ -97,7 +97,7 @@ describe('consumeFragmentToken (host handoff)', () => {
 });
 
 describe('a token in a link nobody asked for (login CSRF)', () => {
-  const crafted = (hash = '#token=attacker.jwt&view=jobs', query = '?tab=1') => window.history.replaceState(null, '', `/qcli/admin/${query}${hash}`);
+  const crafted = (hash = '#token=attacker.jwt&view=jobs', query = '?tab=1') => window.history.replaceState(null, '', `/qd/admin/${query}${hash}`);
   const cleaned = () => {
     expect(window.location.hash).toBe('#view=jobs');
     expect(window.location.href).not.toContain('attacker.jwt');
@@ -112,7 +112,7 @@ describe('a token in a link nobody asked for (login CSRF)', () => {
     cleaned();
     // Single use: the same URL again is not expected
     expect(sessionStorage.getItem(SIGNING_IN_MARKER)).toBeNull();
-    window.history.replaceState(null, '', '/qcli/admin/?handoff=' + 'a'.repeat(32) + '#token=second.jwt&view=jobs');
+    window.history.replaceState(null, '', '/qd/admin/?handoff=' + 'a'.repeat(32) + '#token=second.jwt&view=jobs');
     expect(consumeFragmentToken()).toBe(false);
     expect(getToken()).toBe('attacker.jwt');
     expect(getPendingHandoff()?.token).toBe('second.jwt');
@@ -146,7 +146,7 @@ describe('a token in a link nobody asked for (login CSRF)', () => {
   it('an expired nonce does not count, and is cleared', () => {
     const nonce = newHandoffNonce();
     sessionStorage.setItem(SIGNING_IN_MARKER, JSON.stringify({ nonce, at: Date.now() - SIGNING_IN_MAX_AGE_MS - 1000 }));
-    window.history.replaceState(null, '', `/qcli/admin/?handoff=${nonce}#token=attacker.jwt&view=jobs`);
+    window.history.replaceState(null, '', `/qd/admin/?handoff=${nonce}#token=attacker.jwt&view=jobs`);
     expect(consumeFragmentToken()).toBe(false);
     expect(getToken()).toBeNull();
     expect(getPendingHandoff()?.token).toBe('attacker.jwt');
@@ -157,7 +157,7 @@ describe('a token in a link nobody asked for (login CSRF)', () => {
     const nonce = newHandoffNonce();
     for (const value of ['soon', JSON.stringify({ nonce, at: Date.now() + 60_000 }), JSON.stringify({ nonce: 'short', at: Date.now() })]) {
       sessionStorage.setItem(SIGNING_IN_MARKER, value);
-      window.history.replaceState(null, '', `/qcli/admin/?handoff=${nonce}#token=attacker.jwt`);
+      window.history.replaceState(null, '', `/qd/admin/?handoff=${nonce}#token=attacker.jwt`);
       expect(consumeFragmentToken()).toBe(false);
       expect(getToken()).toBeNull();
       dropPendingHandoff();
@@ -173,7 +173,7 @@ describe('a token in a link nobody asked for (login CSRF)', () => {
 
   it('a load that arrives without a token forgets the nonce', () => {
     markSigningIn(newHandoffNonce());
-    window.history.replaceState(null, '', '/qcli/admin/login');
+    window.history.replaceState(null, '', '/qd/admin/login');
     consumeFragmentToken();
     expect(sessionStorage.getItem(SIGNING_IN_MARKER)).toBeNull();
   });
@@ -181,7 +181,7 @@ describe('a token in a link nobody asked for (login CSRF)', () => {
   it('a page restored from the back/forward cache forgets the nonce; a normal pageshow does not', () => {
     guardRestoredPages();
     markSigningIn(newHandoffNonce());
-    window.history.replaceState(null, '', '/qcli/admin/login');
+    window.history.replaceState(null, '', '/qd/admin/login');
     window.dispatchEvent(new PageTransitionEvent('pageshow', { persisted: false }));
     expect(sessionStorage.getItem(SIGNING_IN_MARKER)).not.toBeNull();
     window.dispatchEvent(new PageTransitionEvent('pageshow', { persisted: true }));
@@ -270,7 +270,7 @@ describe('fetchAuthMode', () => {
     const fetchMock = vi.fn().mockResolvedValue(json({ mode: 'external', signInUrl: 'https://app.example.com/sign-in' }));
     vi.stubGlobal('fetch', fetchMock);
     expect(await fetchAuthMode()).toEqual({ mode: 'external', signInUrl: 'https://app.example.com/sign-in' });
-    expect(fetchMock.mock.calls[0][0]).toBe('/api/v1/qcli/auth/mode');
+    expect(fetchMock.mock.calls[0][0]).toBe('/api/v1/qd/auth/mode');
   });
 
   it('returns password mode', async () => {
@@ -315,7 +315,7 @@ describe('apiFetch on 401', () => {
     const toSignIn = vi.spyOn(navigation, 'toSignIn').mockImplementation(() => {});
     vi.stubGlobal('fetch', vi.fn().mockResolvedValue(json({ error: 'Invalid or expired token' }, 401)));
 
-    await expect(apiFetch('/api/v1/qcli/status')).rejects.toThrow('Unauthorized');
+    await expect(apiFetch('/api/v1/qd/status')).rejects.toThrow('Unauthorized');
 
     expect(getToken()).toBeNull();
     expect(toSignIn).toHaveBeenCalledTimes(1);
@@ -325,25 +325,25 @@ describe('apiFetch on 401', () => {
     setToken('host-token');
     const fetchMock = vi.fn().mockResolvedValue(json({ ok: true }));
     vi.stubGlobal('fetch', fetchMock);
-    await apiFetch('/api/v1/qcli/status');
+    await apiFetch('/api/v1/qd/status');
     expect(fetchMock.mock.calls[0][1].headers.Authorization).toBe('Bearer host-token');
   });
 
   it('leaves anonymous requests and quiet checks on the page', async () => {
     const toSignIn = vi.spyOn(navigation, 'toSignIn').mockImplementation(() => {});
     vi.stubGlobal('fetch', vi.fn().mockImplementation(async () => json({ error: 'no' }, 401)));
-    await expect(apiFetch('/api/v1/qcli/auth/login', { anonymous: true })).rejects.toThrow();
-    await expect(apiFetch('/api/v1/qcli/auth/me', { quiet: true })).rejects.toThrow('Unauthorized');
+    await expect(apiFetch('/api/v1/qd/auth/login', { anonymous: true })).rejects.toThrow();
+    await expect(apiFetch('/api/v1/qd/auth/me', { quiet: true })).rejects.toThrow('Unauthorized');
     expect(toSignIn).not.toHaveBeenCalled();
   });
 
   it('targets the sign-in page under the base path', () => {
-    expect(LOGIN_URL).toBe('/qcli/admin/login');
+    expect(LOGIN_URL).toBe('/qd/admin/login');
   });
 });
 
 describe('signInHref (returnTo)', () => {
-  const back = 'https://dash.example.com/qcli/admin/link?code=ABCD-2345';
+  const back = 'https://dash.example.com/qd/admin/link?code=ABCD-2345';
   const encoded = encodeURIComponent(back);
 
   it('replaces the {returnTo} placeholder', () => {
@@ -360,8 +360,8 @@ describe('signInHref (returnTo)', () => {
   });
 
   it('returns to the current page without its fragment by default', () => {
-    window.history.replaceState(null, '', '/qcli/admin/jobs?x=1#section');
-    expect(signInHref('/login')).toBe(`/login?returnTo=${encodeURIComponent(`${window.location.origin}/qcli/admin/jobs?x=1`)}`);
+    window.history.replaceState(null, '', '/qd/admin/jobs?x=1#section');
+    expect(signInHref('/login')).toBe(`/login?returnTo=${encodeURIComponent(`${window.location.origin}/qd/admin/jobs?x=1`)}`);
   });
 
   it('labels the link without its query', () => {
@@ -378,7 +378,7 @@ describe('onFragmentToken (handoff into the open page)', () => {
     markSigningIn(nonce);
     const offA = onFragmentToken(a);
     const offB = onFragmentToken(b);
-    window.history.replaceState(null, '', `/qcli/admin/?handoff=${nonce}#token=fresh`);
+    window.history.replaceState(null, '', `/qd/admin/?handoff=${nonce}#token=fresh`);
     window.dispatchEvent(new HashChangeEvent('hashchange'));
     expect(getToken()).toBe('fresh');
     expect(window.location.hash).toBe('');
@@ -388,7 +388,7 @@ describe('onFragmentToken (handoff into the open page)', () => {
 
     offA();
     offB();
-    window.history.replaceState(null, '', '/qcli/admin/#token=later');
+    window.history.replaceState(null, '', '/qd/admin/#token=later');
     window.dispatchEvent(new HashChangeEvent('hashchange'));
     expect(getToken()).toBe('fresh');
     expect(a).toHaveBeenCalledTimes(1);
@@ -397,7 +397,7 @@ describe('onFragmentToken (handoff into the open page)', () => {
   it('ignores fragments without a token', () => {
     const listener = vi.fn();
     const off = onFragmentToken(listener);
-    window.history.replaceState(null, '', '/qcli/admin/#section');
+    window.history.replaceState(null, '', '/qd/admin/#section');
     window.dispatchEvent(new HashChangeEvent('hashchange'));
     expect(listener).not.toHaveBeenCalled();
     off();

@@ -1,11 +1,11 @@
 import { ApiError, fetchAllPages, type ExtensionApi, type ReportChartData, type ReportColumn, type ReportFormat } from '@qodalis/console-kit';
 
 /**
- * The reports plugin's admin API (`/api/v1/qcli/reports`; contract: web-cli docs/superpowers/specs/2026-12-19-reports-plugin-design.md,
+ * The reports plugin's admin API (`/api/v1/qd/reports`; contract: web-cli docs/superpowers/specs/2026-12-19-reports-plugin-design.md,
  * sections 3-8 and 11). JSON is camelCase on the three servers; lists are `{ items, total }`.
  */
-export const API = '/api/v1/qcli/reports';
-export const CAPABILITIES = '/api/v1/qcli/capabilities';
+export const API = '/api/v1/qd/reports';
+export const CAPABILITIES = '/api/v1/qd/capabilities';
 
 export const enc = encodeURIComponent;
 

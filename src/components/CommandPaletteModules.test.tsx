@@ -29,7 +29,7 @@ vi.mock('../pages/extension/useExtensionHost', () => ({
 
 beforeEach(() => {
   Element.prototype.scrollIntoView = vi.fn();
-  localStorage.setItem('qcli_admin_locale', 'en');
+  localStorage.setItem('qd_admin_locale', 'en');
   setToken('tok');
   asked.length = 0;
   vi.stubGlobal('fetch', vi.fn(async (input: RequestInfo | URL) => {

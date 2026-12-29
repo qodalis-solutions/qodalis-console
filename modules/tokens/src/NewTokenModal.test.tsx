@@ -24,14 +24,14 @@ function stubServer(permissionsStatus = 200, catalog: unknown[] = CATALOG) {
   const posted: unknown[] = [];
   server = (input: string, init?: RequestInit) => {
     const url = String(input);
-    if (url.startsWith('/api/v1/qcli/permissions')) {
+    if (url.startsWith('/api/v1/qd/permissions')) {
       return permissionsStatus === 200 ? json(catalog) : json({ error: 'Not Found' }, permissionsStatus);
     }
-    if (url === '/api/v1/qcli/tokens' && init?.method === 'POST') {
+    if (url === '/api/v1/qd/tokens' && init?.method === 'POST') {
       const body = JSON.parse(String(init.body)) as { name: string };
       posted.push(body);
       const apiToken = { id: `t${posted.length}`, name: body.name, userId: 'u1', userName: 'root', createdAt: 0, expiresAt: null, lastUsedAt: null, audience: 'cli' };
-      return json({ token: 'qcli_pat_secret', apiToken }, 201);
+      return json({ token: 'qd_pat_secret', apiToken }, 201);
     }
     return json({ error: 'unexpected' }, 500);
   };
@@ -146,7 +146,7 @@ describe('NewTokenModal', () => {
     stubServer();
     const base = server;
     let reply: Response = json({ error: 'name already taken', field: 'name' }, 409);
-    server = (input, init) => (String(input) === '/api/v1/qcli/tokens' && init?.method === 'POST' ? reply : base(input, init));
+    server = (input, init) => (String(input) === '/api/v1/qd/tokens' && init?.method === 'POST' ? reply : base(input, init));
     const dialog = await renderModal();
     fireEvent.change(within(dialog).getByLabelText('Name'), { target: { value: 'ci' } });
     fireEvent.click(createButton(dialog));
@@ -204,7 +204,7 @@ describe('NewTokenModal catalog loading', () => {
     let answer!: (r: Response) => void;
     stubServer();
     const base = server;
-    server = (input, init) => (String(input).startsWith('/api/v1/qcli/permissions') ? new Promise<Response>(r => { answer = r; }) : base(input, init));
+    server = (input, init) => (String(input).startsWith('/api/v1/qd/permissions') ? new Promise<Response>(r => { answer = r; }) : base(input, init));
     const dialog = await renderModal();
     fireEvent.click(within(dialog).getByRole('radio', { name: 'Selected' }));
     fireEvent.click(screen.getByRole('combobox', { name: 'Permissions' }));

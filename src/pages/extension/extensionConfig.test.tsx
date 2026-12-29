@@ -23,9 +23,9 @@ vi.mock('./loadExtension', async original => ({
   loadExtension: vi.fn(),
 }));
 
-const API = '/api/v1/qcli/console/marketplace';
-const KANBAN = { id: 'kanban', title: 'Kanban', entry: '/qcli/modules/kanban/extension.js', source: 'marketplace', package: '@acme/dashboard-kanban' };
-const JOBS = { id: 'jobs', title: 'Jobs', entry: '/qcli/modules/jobs/extension.js' };
+const API = '/api/v1/qd/console/marketplace';
+const KANBAN = { id: 'kanban', title: 'Kanban', entry: '/qd/modules/kanban/extension.js', source: 'marketplace', package: '@acme/dashboard-kanban' };
+const JOBS = { id: 'jobs', title: 'Jobs', entry: '/qd/modules/jobs/extension.js' };
 
 let extensions: unknown[];
 let config: () => Response | Promise<Response>;
@@ -33,7 +33,7 @@ const requests: string[] = [];
 
 beforeEach(() => {
   localStorage.clear();
-  localStorage.setItem('qcli_admin_locale', 'en');
+  localStorage.setItem('qd_admin_locale', 'en');
   setToken('tok');
   FakeWebSocket.install();
   requests.length = 0;
@@ -137,22 +137,21 @@ describe('a marketplace extension’s settings', () => {
     const socket = await openSocket();
 
     // Other sections and providers: nothing to read
-    act(() => socket.emit({ type: 'config:changed', provider: 'dashboard-plugins', section: 'jobs', keys: ['x'], version: 'v2' }));
+    act(() => socket.emit({ type: 'config:changed', provider: 'console-plugins', section: 'jobs', keys: ['x'], version: 'v2' }));
     act(() => socket.emit({ type: 'config:changed', provider: 'server', section: 'kanban', keys: ['x'], version: 'v2' }));
     expect(configRequests()).toHaveLength(1);
 
     config = () => json({ values: { refreshSeconds: 5, mode: 'full' }, version: 'v2' });
-    act(() => socket.emit({ type: 'config:changed', provider: 'dashboard-plugins', section: 'kanban', keys: ['refreshSeconds'], version: 'v2' }));
+    act(() => socket.emit({ type: 'config:changed', provider: 'console-plugins', section: 'kanban', keys: ['refreshSeconds'], version: 'v2' }));
     await waitFor(() => expect(seen.changes).toEqual([{ refreshSeconds: 5, mode: 'full' }]));
     expect(configRequests()).toHaveLength(2);
     expect(seen.context?.config).toEqual({ refreshSeconds: 5, mode: 'full' });
 
     // The same values again: no change to report
-    act(() => socket.emit({ type: 'config:changed', provider: 'dashboard-plugins', section: 'kanban', keys: ['mode'], version: 'v3' }));
+    act(() => socket.emit({ type: 'config:changed', provider: 'console-plugins', section: 'kanban', keys: ['mode'], version: 'v3' }));
     await waitFor(() => expect(configRequests()).toHaveLength(3));
     expect(seen.changes).toHaveLength(1);
 
-    // Servers after the rename name the provider console-plugins (older ones dashboard-plugins, above)
     act(() => socket.emit({ type: 'config:changed', provider: 'console-plugins', section: 'jobs', keys: ['x'], version: 'v4' }));
     expect(configRequests()).toHaveLength(3);
     config = () => json({ values: { refreshSeconds: 9, mode: 'full' }, version: 'v4' });
@@ -170,7 +169,7 @@ describe('a marketplace extension’s settings', () => {
     expect(await screen.findByText('refresh every 60s')).toBeTruthy();
     const socket = await openSocket();
     config = () => json({ values: { refreshSeconds: 15 }, version: 'v2' });
-    act(() => socket.emit({ type: 'config:changed', provider: 'dashboard-plugins', section: 'kanban', keys: ['refreshSeconds'], version: 'v2' }));
+    act(() => socket.emit({ type: 'config:changed', provider: 'console-plugins', section: 'kanban', keys: ['refreshSeconds'], version: 'v2' }));
     expect(await screen.findByText('refresh every 15s')).toBeTruthy();
   });
 
@@ -191,7 +190,7 @@ describe('a marketplace extension’s settings', () => {
     expect(await screen.findByText('mounted kanban')).toBeTruthy();
     const socket = await openSocket();
     config = () => json({ error: 'boom' }, 500);
-    act(() => socket.emit({ type: 'config:changed', provider: 'dashboard-plugins', section: 'kanban', keys: ['mode'], version: 'v2' }));
+    act(() => socket.emit({ type: 'config:changed', provider: 'console-plugins', section: 'kanban', keys: ['mode'], version: 'v2' }));
     expect(await screen.findByText('Could not load the settings of Kanban: it runs with its defaults.')).toBeTruthy();
     expect(seen.changes).toEqual([]);
     expect(seen.context?.config).toEqual({ refreshSeconds: 60, mode: 'full' });
@@ -218,7 +217,7 @@ describe('a built-in extension', () => {
     expect(seen.mounted).toEqual([undefined]);
     expect('config' in (seen.context ?? {}) ? seen.context?.config : 'absent').toBeUndefined();
     const socket = await openSocket();
-    act(() => socket.emit({ type: 'config:changed', provider: 'dashboard-plugins', section: 'jobs', keys: ['x'], version: 'v2' }));
+    act(() => socket.emit({ type: 'config:changed', provider: 'console-plugins', section: 'jobs', keys: ['x'], version: 'v2' }));
     expect(configRequests()).toEqual([]);
     expect(seen.changes).toEqual([]);
   });

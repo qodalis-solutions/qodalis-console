@@ -20,9 +20,9 @@ describe('getJobRuns', () => {
     await getJobHistory('a b', { limit: 20, offset: 0, status: 'failed' });
 
     expect(fetchMock.mock.calls.map(c => (c as unknown[])[0])).toEqual([
-      '/api/v1/qcli/jobs/executions?job=a%2Cb&group=rates&status=failed&since=2026-11-05T19%3A00%3A00.000Z&limit=50&offset=100',
-      '/api/v1/qcli/jobs/executions',
-      '/api/v1/qcli/jobs/a%20b/history?limit=20&offset=0&status=failed',
+      '/api/v1/qd/jobs/executions?job=a%2Cb&group=rates&status=failed&since=2026-11-05T19%3A00%3A00.000Z&limit=50&offset=100',
+      '/api/v1/qd/jobs/executions',
+      '/api/v1/qd/jobs/a%20b/history?limit=20&offset=0&status=failed',
     ]);
   });
 });
@@ -77,8 +77,8 @@ describe('insight endpoints', () => {
 
     const calls = fetchMock.mock.calls as unknown as [string, RequestInit][];
     expect(calls.map(c => c[0])).toEqual([
-      '/api/v1/qcli/jobs/stats?since=2026-11-05T00%3A00%3A00.000Z&until=2026-11-06T00%3A00%3A00.000Z&buckets=24&job=a%2Cb',
-      '/api/v1/qcli/jobs/a%20b',
+      '/api/v1/qd/jobs/stats?since=2026-11-05T00%3A00%3A00.000Z&until=2026-11-06T00%3A00%3A00.000Z&buckets=24&job=a%2Cb',
+      '/api/v1/qd/jobs/a%20b',
     ]);
     expect(calls[1][1]).toMatchObject({ method: 'PUT', body: '{"interval":"5m"}' });
   });
@@ -95,9 +95,9 @@ describe('deleteJobRun(s)', () => {
 
     const calls = fetchMock.mock.calls.map(c => c as unknown as [string, RequestInit]);
     expect(calls.map(([url]) => url)).toEqual([
-      '/api/v1/qcli/jobs/a%20b/history/r%2F1',
-      '/api/v1/qcli/jobs/a%20b/history?status=failed',
-      '/api/v1/qcli/jobs/a/history',
+      '/api/v1/qd/jobs/a%20b/history/r%2F1',
+      '/api/v1/qd/jobs/a%20b/history?status=failed',
+      '/api/v1/qd/jobs/a/history',
     ]);
     expect(calls.every(([, init]) => init.method === 'DELETE')).toBe(true);
   });

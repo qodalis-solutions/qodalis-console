@@ -61,7 +61,7 @@ export function JobParamsField({ job, value, readOnly, variables, onChange }: { 
   useEffect(() => {
     if (!literal) return;
     let live = true;
-    api.get<{ params?: ParameterDef[] | null }>(`/api/v1/qcli/jobs/${encodeURIComponent(job)}`, { quiet: true })
+    api.get<{ params?: ParameterDef[] | null }>(`/api/v1/qd/jobs/${encodeURIComponent(job)}`, { quiet: true })
       .then(j => live && setLoaded({ job, params: Array.isArray(j?.params) && j.params.length > 0 ? cleanParameters(j.params) : null }))
       .catch(() => live && setLoaded({ job, params: null }));
     return () => { live = false; };

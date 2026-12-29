@@ -1,5 +1,5 @@
 <h1>API reference</h1>
-<p>The admin API is at <strong><code ngNonBindable>/api/v1/qcli/flows</code></strong> on every server, with the same routes, bodies and errors. It uses the server's sign-in (a session, or an API token <code ngNonBindable>qcli_pat_...</code> for scripts and CI) and the permissions below. Bodies are JSON (up to 2 MB; the YAML routes take at most 256 KB). Lists are paged with <code ngNonBindable>page</code> (1-based) and <code ngNonBindable>size</code> (default 20, max 100) and answer <code ngNonBindable>&#123; "items": [...], "total": n &#125;</code>; a bad value is 400 <code ngNonBindable>invalid_field</code> with the <code ngNonBindable>field</code>. Errors are <code ngNonBindable>&#123; "error": "&lt;code&gt;", "message": "...", "field"?: "..." &#125;</code> plus the details of the code (see <a routerLink="/docs/flows/api" fragment="errors">errors</a>).</p>
+<p>The admin API is at <strong><code ngNonBindable>/api/v1/qd/flows</code></strong> on every server, with the same routes, bodies and errors. It uses the server's sign-in (a session, or an API token <code ngNonBindable>qd_pat_...</code> for scripts and CI) and the permissions below. Bodies are JSON (up to 2 MB; the YAML routes take at most 256 KB). Lists are paged with <code ngNonBindable>page</code> (1-based) and <code ngNonBindable>size</code> (default 20, max 100) and answer <code ngNonBindable>&#123; "items": [...], "total": n &#125;</code>; a bad value is 400 <code ngNonBindable>invalid_field</code> with the <code ngNonBindable>field</code>. Errors are <code ngNonBindable>&#123; "error": "&lt;code&gt;", "message": "...", "field"?: "..." &#125;</code> plus the details of the code (see <a routerLink="/docs/flows/api" fragment="errors">errors</a>).</p>
 <p>The API gate asks for <code ngNonBindable>flows:read</code> (the task routes ask for <code ngNonBindable>flows:tasks</code>); each route then needs the permission in the table (see <a routerLink="/docs/flows/permissions">permissions</a>). Routes that name a flow take its <strong>id or its name</strong>.</p>
 <h2 id="flows">Flows and versions</h2>
 <table>
@@ -30,7 +30,7 @@
 <h3 id="creating-and-saving">Create, save, publish</h3>
 <div class="code-block">
     <span class="code-label">bash</span>
-    <pre ngNonBindable><code>BASE=https://server/api/v1/qcli/flows
+    <pre ngNonBindable><code>BASE=https://server/api/v1/qd/flows
 curl -X POST $BASE -H "Authorization: Bearer $TOKEN" -H "Content-Type: application/json" \
   -d '&#123; "name": "hello", "title": "Say hello" &#125;'
 
@@ -152,10 +152,10 @@ curl -X POST $BASE/tasks/8a1d3c70/complete -H "Authorization: Bearer $TOKEN" -H 
         <tr><th>Method</th><th>Path</th><th>Permission</th><th>Answers</th></tr>
     </thead>
     <tbody>
-        <tr><td>POST</td><td><code ngNonBindable>/api/qcli/flows/hooks/&#123;token&#125;</code></td><td>none: the token is the credential</td><td>202 <code ngNonBindable>&#123; runId &#125;</code></td></tr>
+        <tr><td>POST</td><td><code ngNonBindable>/api/qd/flows/hooks/&#123;token&#125;</code></td><td>none: the token is the credential</td><td>202 <code ngNonBindable>&#123; runId &#125;</code></td></tr>
     </tbody>
 </table>
-<p>The path is outside <code ngNonBindable>/api/v1/qcli</code>. The JSON body (at most 256 KB) becomes <code ngNonBindable>trigger.data</code> and <code ngNonBindable>trigger.input</code>; the headers (lower case, without <code ngNonBindable>authorization</code> and <code ngNonBindable>cookie</code>) become <code ngNonBindable>trigger.headers</code>. When the trigger has a <code ngNonBindable>secret</code>, send <code ngNonBindable>X-Signature: sha256=&lt;hmac-sha256 of the raw body&gt;</code> (401 <code ngNonBindable>bad_signature</code> otherwise). Other answers: 404 <code ngNonBindable>not_found</code> for an unknown token or a flow that is disabled or unpublished, 413 <code ngNonBindable>too_large</code>, 429 <code ngNonBindable>rate_limited</code> over 60 calls a minute per token, and 429 <code ngNonBindable>flow_busy</code> when the flow's limits refuse a run. See <a routerLink="/docs/flows/triggers">triggers</a>.</p>
+<p>The path is outside <code ngNonBindable>/api/v1/qd</code>. The JSON body (at most 256 KB) becomes <code ngNonBindable>trigger.data</code> and <code ngNonBindable>trigger.input</code>; the headers (lower case, without <code ngNonBindable>authorization</code> and <code ngNonBindable>cookie</code>) become <code ngNonBindable>trigger.headers</code>. When the trigger has a <code ngNonBindable>secret</code>, send <code ngNonBindable>X-Signature: sha256=&lt;hmac-sha256 of the raw body&gt;</code> (401 <code ngNonBindable>bad_signature</code> otherwise). Other answers: 404 <code ngNonBindable>not_found</code> for an unknown token or a flow that is disabled or unpublished, 413 <code ngNonBindable>too_large</code>, 429 <code ngNonBindable>rate_limited</code> over 60 calls a minute per token, and 429 <code ngNonBindable>flow_busy</code> when the flow's limits refuse a run. See <a routerLink="/docs/flows/triggers">triggers</a>.</p>
 <h2 id="events">Events</h2>
 <p>The plugin publishes these events on the server's event bus (source <code ngNonBindable>flows</code>). A client sees an event only if it holds the permission in the second column.</p>
 <table>

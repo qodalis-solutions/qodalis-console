@@ -46,9 +46,9 @@ const MODULES = [
 ];
 
 const PACKAGES = [
-  { id: '@qodalis/cli-server-node', name: 'Core', version: '1.0.0-beta.31', description: 'The server', icon: '🖥️' },
-  { id: '@qodalis/cli-server-plugin-weather', name: 'Weather', version: '1.0.0-beta.31', description: 'Weather plugin package', icon: '🌤️' },
-  { id: '@qodalis/cli-server-plugin-users', name: 'Users', version: '1.0.0-beta.31', description: 'Users plugin' },
+  { id: '@qodalis/server-node', name: 'Core', version: '1.0.0-beta.31', description: 'The server', icon: '🖥️' },
+  { id: '@qodalis/server-plugin-weather', name: 'Weather', version: '1.0.0-beta.31', description: 'Weather plugin package', icon: '🌤️' },
+  { id: '@qodalis/server-plugin-users', name: 'Users', version: '1.0.0-beta.31', description: 'Users plugin' },
 ];
 
 const COMMANDS = [
@@ -104,7 +104,7 @@ beforeEach(() => {
   ext.canWrite = true;
   ext.reload.mockClear();
   localStorage.clear();
-  localStorage.setItem('qcli_admin_locale', 'en');
+  localStorage.setItem('qd_admin_locale', 'en');
   stubServer();
 });
 
@@ -197,8 +197,8 @@ describe('PluginDetailsPage of a command module', () => {
     expect(within(configuration).queryByText('Pages hidden from the menu')).toBeNull();
 
     const pkg = within(await sectionOf('Package')).getByRole('link');
-    expect(pkg.getAttribute('href')).toBe('/plugins/%40qodalis%2Fcli-server-plugin-weather');
-    expect(pkg.textContent).toContain('@qodalis/cli-server-plugin-weather');
+    expect(pkg.getAttribute('href')).toBe('/plugins/%40qodalis%2Fserver-plugin-weather');
+    expect(pkg.textContent).toContain('@qodalis/server-plugin-weather');
   });
 
   it('leaves out the package, pages and configuration when none match', async () => {
@@ -232,10 +232,10 @@ describe('PluginDetailsPage of a command module', () => {
 
 describe('PluginDetailsPage of an installed package', () => {
   it('shows the package and links the modules it provides', async () => {
-    renderAt('/plugins/%40qodalis%2Fcli-server-plugin-weather');
+    renderAt('/plugins/%40qodalis%2Fserver-plugin-weather');
     const heading = await screen.findByRole('heading', { name: 'Weather', level: 2 });
     const card = heading.closest('div.rounded-xl') as HTMLElement;
-    expect(within(card).getByText('@qodalis/cli-server-plugin-weather')).toBeTruthy();
+    expect(within(card).getByText('@qodalis/server-plugin-weather')).toBeTruthy();
     expect(within(card).getByText('Weather plugin package')).toBeTruthy();
     expect(within(card).queryByRole('switch')).toBeNull();
     expect(screen.getByText('Installed package')).toBeTruthy();
@@ -253,7 +253,7 @@ describe('PluginDetailsPage of an installed package', () => {
   });
 
   it('shows the pages of a package without command modules, and no modules section', async () => {
-    renderAt('/plugins/%40qodalis%2Fcli-server-plugin-users');
+    renderAt('/plugins/%40qodalis%2Fserver-plugin-users');
     await screen.findByRole('heading', { name: 'Users', level: 2 });
     expect(screen.getByRole('link', { name: 'Users' }).getAttribute('href')).toBe('/x/users');
     expect(screen.queryByRole('heading', { name: 'Command modules' })).toBeNull();
@@ -318,7 +318,7 @@ describe('PluginDetailsPage toggle', () => {
     const toggle = await screen.findByRole('switch', { name: 'Enable plugin' });
     expect(toggle.getAttribute('aria-checked')).toBe('false');
     expect(screen.getByText('Disabled')).toBeTruthy();
-    expect(calls).toContain('POST /api/v1/qcli/plugins/weather/toggle');
+    expect(calls).toContain('POST /api/v1/qd/plugins/weather/toggle');
     expect(location()).toBe('/plugins/weather');
   });
 
@@ -367,7 +367,7 @@ describe('PluginDetailsPage settings', () => {
     fireEvent.change(input, { target: { value: 'Paris' } });
     fireEvent.click(screen.getByRole('button', { name: 'Save (1)' }));
     fireEvent.click(await screen.findByRole('button', { name: 'Save' }));
-    await waitFor(() => expect(calls).toContain('PATCH /api/v1/qcli/config/weather/a'));
+    await waitFor(() => expect(calls).toContain('PATCH /api/v1/qd/config/weather/a'));
   });
 
   it('asks before leaving with unsaved edits, and leaves on confirmation', async () => {
@@ -466,14 +466,14 @@ describe('PluginDetailsPage: the settings of a plugin added in code', () => {
   it('links the provider the package declares (settings), whatever its name', async () => {
     stubServer(url => {
       if (url.endsWith('/plugins/installed')) {
-        return json([...PACKAGES, { id: '@acme/cli-server-plugin-tickets', name: 'Tickets', version: '1.0.0', source: 'code', settings: 'helpdesk' }]);
+        return json([...PACKAGES, { id: '@acme/server-plugin-tickets', name: 'Tickets', version: '1.0.0', source: 'code', settings: 'helpdesk' }]);
       }
       if (url.endsWith('/config')) {
         return json({ providers: [...CONFIG.providers, { id: 'helpdesk', title: 'Helpdesk', description: '', order: 2, writable: true, sections: [section('settings', [entry('queue', 'support', { label: 'Queue' })])] }] });
       }
       return undefined;
     });
-    renderAt('/plugins/%40acme%2Fcli-server-plugin-tickets');
+    renderAt('/plugins/%40acme%2Fserver-plugin-tickets');
     expect(await screen.findByText('Queue')).toBeTruthy();
     expect(screen.getByRole('link', { name: 'Open in Config' }).getAttribute('href')).toBe('/system/config?provider=helpdesk');
     expect(screen.queryByTestId('no-settings')).toBeNull();
@@ -482,7 +482,7 @@ describe('PluginDetailsPage: the settings of a plugin added in code', () => {
 
 describe('PluginDetailsPage dependencies', () => {
   const STORE = {
-    id: '@acme/cli-server-plugin-store', name: 'Store', version: '1.2.0', source: 'marketplace', pluginId: 'store',
+    id: '@acme/server-plugin-store', name: 'Store', version: '1.2.0', source: 'marketplace', pluginId: 'store',
     status: 'needs-dependencies',
     requires: { contacts: '>=1.2', users: 'before:*' }, optional: { search: '*' }, requiresCapability: ['messaging.email'],
     dependencies: [
@@ -493,10 +493,10 @@ describe('PluginDetailsPage dependencies', () => {
     ],
     dependents: ['site'],
   };
-  const SITE = { id: '@acme/cli-server-plugin-site', name: 'Site', version: '1.0.0', pluginId: 'site', requires: { store: '>=1.0' }, dependents: [] };
+  const SITE = { id: '@acme/server-plugin-site', name: 'Site', version: '1.0.0', pluginId: 'site', requires: { store: '>=1.0' }, dependents: [] };
   const CONTACTS = {
     name: 'contacts', title: 'Contacts', description: '', publisher: { name: 'acme', verified: true }, platforms: {},
-    platform: { package: '@acme/cli-server-plugin-contacts', latest: '1.3.0', installed: null, compatible: true },
+    platform: { package: '@acme/server-plugin-contacts', latest: '1.3.0', installed: null, compatible: true },
     autoInstall: true, allowed: true, updateAvailable: false,
   };
 
@@ -520,7 +520,7 @@ describe('PluginDetailsPage dependencies', () => {
     expect(within(rows[0]).getByText('contacts is not installed')).toBeTruthy();
     // Not installed: the marketplace searching it; installed: its page
     expect(within(rows[0]).getByRole('link', { name: 'contacts' }).getAttribute('href')).toBe('/plugins?tab=marketplace&kind=server&q=contacts');
-    expect(within(rows[1]).getByRole('link', { name: 'users' }).getAttribute('href')).toBe(`/plugins/${encodeURIComponent('@qodalis/cli-server-plugin-users')}`);
+    expect(within(rows[1]).getByRole('link', { name: 'users' }).getAttribute('href')).toBe(`/plugins/${encodeURIComponent('@qodalis/server-plugin-users')}`);
     expect(within(rows[1]).getByText('loads before it')).toBeTruthy();
     expect(within(rows[1]).getByText('Found 1.0.0-beta.35')).toBeTruthy();
     expect(within(rows[2]).getByText('Optional')).toBeTruthy();
@@ -549,7 +549,7 @@ describe('PluginDetailsPage dependencies', () => {
     fireEvent.click(await within(notice).findByRole('button', { name: 'Install the plugins Store needs' }));
     const dialog = await screen.findByRole('dialog');
     expect(within(dialog).getByText('Install Contacts on the server?')).toBeTruthy();
-    expect(within(dialog).getByText('@acme/cli-server-plugin-contacts@1.3.0')).toBeTruthy();
+    expect(within(dialog).getByText('@acme/server-plugin-contacts@1.3.0')).toBeTruthy();
     fireEvent.click(within(dialog).getByRole('button', { name: 'Cancel' }));
     expect(calls.some(c => c.startsWith('POST'))).toBe(false);
   });

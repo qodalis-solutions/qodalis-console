@@ -7,8 +7,8 @@ import { createHarness, json, type HarnessCall } from '../testHarness';
 
 vi.mock('@qodalis/console-kit', async orig => ({ ...(await orig<typeof import('@qodalis/console-kit')>()), CodeEditor: PlainCodeEditor }));
 
-const D = '/api/v1/qcli/jobs/definitions';
-const FLOWS = '/api/v1/qcli/flows';
+const D = '/api/v1/qd/jobs/definitions';
+const FLOWS = '/api/v1/qd/flows';
 let server: ReturnType<typeof createHarness> | undefined;
 
 beforeEach(() => {
@@ -51,8 +51,8 @@ const save = () => screen.getByRole('button', { name: 'Save' }) as HTMLButtonEle
 describe('jobForm in the editor', () => {
   it('Group and Tags are chosen from what the jobs have (the facets) or added by typing, and saved as the job\u2019s group and tags', async () => {
     const facets = { total: 2, byStatus: { active: 2, running: 0, paused: 0, stopped: 0, failing: 0 }, tags: [{ tag: 'nightly', count: 1 }], groups: [{ group: 'Maintenance', count: 2 }] };
-    await open('/new', { routes: { '/api/v1/qcli/jobs/facets': facets, [`POST ${D}`]: (c: HarnessCall) => ({ ...stored({ name: 'tidy', id: 'def:tidy', revision: 1 }), definition: c.body.definition }),
-      '/api/v1/qcli/jobs/def%3Atidy': baseJob({ id: 'def:tidy', name: 'tidy', origin: 'ui', kind: 'command' }), '/api/v1/qcli/jobs/def%3Atidy/history': { items: [], total: 0, limit: 20, offset: 0 }, [`${D}/tidy/versions`]: { items: [], total: 0 } } });
+    await open('/new', { routes: { '/api/v1/qd/jobs/facets': facets, [`POST ${D}`]: (c: HarnessCall) => ({ ...stored({ name: 'tidy', id: 'def:tidy', revision: 1 }), definition: c.body.definition }),
+      '/api/v1/qd/jobs/def%3Atidy': baseJob({ id: 'def:tidy', name: 'tidy', origin: 'ui', kind: 'command' }), '/api/v1/qd/jobs/def%3Atidy/history': { items: [], total: 0, limit: 20, offset: 0 }, [`${D}/tidy/versions`]: { items: [], total: 0 } } });
     fireEvent.change(await screen.findByLabelText('Name'), { target: { value: 'tidy' } });
     fireEvent.click(await screen.findByRole('button', { name: 'Add commands' }));
     fireEvent.change(screen.getByLabelText('commands 1'), { target: { value: 'echo hi' } });
@@ -71,7 +71,7 @@ describe('jobForm in the editor', () => {
 
   describe('jobs:edit and jobs:manage are separate', () => {
     const job = baseJob({ id: 'def:prune', name: 'prune', origin: 'ui' });
-    const routes = { '/api/v1/qcli/jobs': [job], [`${D}/prune`]: stored(), [`${D}/def%3Aprune`]: stored(), '/api/v1/qcli/jobs/def%3Aprune': job, '/api/v1/qcli/jobs/def:prune': job };
+    const routes = { '/api/v1/qd/jobs': [job], [`${D}/prune`]: stored(), [`${D}/def%3Aprune`]: stored(), '/api/v1/qd/jobs/def%3Aprune': job, '/api/v1/qd/jobs/def:prune': job };
 
     it('edit and manage: New job, Edit, Test run and Save', async () => {
       await open('/', { permissions: ['jobs:read', 'jobs:edit', 'jobs:manage'], routes });
@@ -117,7 +117,7 @@ describe('jobForm in the editor', () => {
   });
 
   it('New job is shown only with jobs:edit', async () => {
-    const jobs = { '/api/v1/qcli/jobs': [baseJob({ id: 'a', name: 'A' })] };
+    const jobs = { '/api/v1/qd/jobs': [baseJob({ id: 'a', name: 'A' })] };
     await open('/', { routes: jobs });
     expect(await screen.findByRole('button', { name: 'New job' })).toBeTruthy();
     server!.close();
@@ -159,8 +159,8 @@ describe('jobForm in the editor', () => {
     await open('/new', {
       routes: {
         [`POST ${D}`]: (c: HarnessCall) => ({ ...stored({ name: c.body.definition.name, id: `def:${c.body.definition.name}`, revision: 1 }), definition: c.body.definition }),
-        '/api/v1/qcli/jobs/def%3Anightly': baseJob({ id: 'def:nightly', name: 'nightly', origin: 'ui', kind: 'command' }),
-        '/api/v1/qcli/jobs/def%3Anightly/history': { items: [], total: 0, limit: 20, offset: 0 },
+        '/api/v1/qd/jobs/def%3Anightly': baseJob({ id: 'def:nightly', name: 'nightly', origin: 'ui', kind: 'command' }),
+        '/api/v1/qd/jobs/def%3Anightly/history': { items: [], total: 0, limit: 20, offset: 0 },
         [`${D}/nightly/versions`]: { items: [], total: 0 },
       },
     });
@@ -356,8 +356,8 @@ describe('versions', () => {
     return { items: all.slice((page - 1) * size, page * size), total: all.length };
   };
   const detailRoutes = (extra: Record<string, unknown> = {}) => ({
-    '/api/v1/qcli/jobs/def%3Aprune': baseJob({ id: 'def:prune', name: 'prune', origin: 'ui', kind: 'command', definitionVersion: 25 }),
-    '/api/v1/qcli/jobs/def%3Aprune/history': { items: [], total: 0, limit: 20, offset: 0 },
+    '/api/v1/qd/jobs/def%3Aprune': baseJob({ id: 'def:prune', name: 'prune', origin: 'ui', kind: 'command', definitionVersion: 25 }),
+    '/api/v1/qd/jobs/def%3Aprune/history': { items: [], total: 0, limit: 20, offset: 0 },
     [`${D}/prune/versions`]: versions,
     ...extra,
   });
@@ -392,8 +392,8 @@ describe('versions', () => {
   it('a job from code has no versions section', async () => {
     await open('/plain', {
       routes: {
-        '/api/v1/qcli/jobs/plain': baseJob({ id: 'plain', name: 'plain' }),
-        '/api/v1/qcli/jobs/plain/history': { items: [], total: 0, limit: 20, offset: 0 },
+        '/api/v1/qd/jobs/plain': baseJob({ id: 'plain', name: 'plain' }),
+        '/api/v1/qd/jobs/plain/history': { items: [], total: 0, limit: 20, offset: 0 },
       },
     });
     await screen.findByText('Job Information');
@@ -410,7 +410,7 @@ describe('origin of a job', () => {
   const row = (name: string) => screen.getByText(name).closest('tr') as HTMLElement;
 
   it('a job from a file or from code has no Edit and shows its origin', async () => {
-    await open('/', { routes: { '/api/v1/qcli/jobs': list } });
+    await open('/', { routes: { '/api/v1/qd/jobs': list } });
     await screen.findByText('made');
     expect(within(row('made')).getByText('Console')).toBeTruthy();
     expect(within(row('made')).getByText('HTTP request')).toBeTruthy();
@@ -427,7 +427,7 @@ describe('origin of a job', () => {
   });
 
   it('Delete asks first, then deletes the runtime job', async () => {
-    await open('/', { routes: { '/api/v1/qcli/jobs': list, [`DELETE ${D}/made`]: { ok: true } } });
+    await open('/', { routes: { '/api/v1/qd/jobs': list, [`DELETE ${D}/made`]: { ok: true } } });
     await screen.findByText('made');
     fireEvent.click(within(row('made')).getByRole('button', { name: /more/i }));
     fireEvent.click(await screen.findByRole('menuitem', { name: 'Delete' }));

@@ -11,7 +11,7 @@ import {
 } from './preference';
 import { DEFAULT_THEME, type ConsoleTheme } from './tokens';
 
-const root = () => document.documentElement.dataset.qcliTheme;
+const root = () => document.documentElement.dataset.qdTheme;
 const server = (mode: ConsoleTheme['mode']): ConsoleTheme => ({ ...DEFAULT_THEME, mode });
 
 /** A matchMedia whose `(prefers-color-scheme: light)` answer can be changed, firing `change`. */
@@ -32,7 +32,7 @@ function mockMatchMedia(light: boolean) {
 beforeEach(() => {
   localStorage.clear();
   resetThemeChoiceForTests();
-  delete document.documentElement.dataset.qcliTheme;
+  delete document.documentElement.dataset.qdTheme;
 });
 afterEach(() => {
   vi.unstubAllGlobals();
@@ -74,7 +74,7 @@ describe('applyConsoleTheme', () => {
     localStorage.setItem(THEME_CHOICE_KEY, 'light');
     applyConsoleTheme(DEFAULT_THEME);
     expect(root()).toBe('light');
-    expect(document.getElementById('qcli-theme')?.textContent).toContain('[data-qcli-theme="light"]');
+    expect(document.getElementById('qd-theme')?.textContent).toContain('[data-qd-theme="light"]');
   });
 
   it('falls back to dark for Device without matchMedia', () => {
@@ -111,7 +111,7 @@ describe('setThemeChoice', () => {
     setThemeChoice('light');
     expect(localStorage.getItem(THEME_CHOICE_KEY)).toBe('light');
     expect(root()).toBe('light');
-    expect(document.getElementById('qcli-theme')?.textContent).toContain('#123456');
+    expect(document.getElementById('qd-theme')?.textContent).toContain('#123456');
     // A later load reads it back
     resetThemeChoiceForTests();
     expect(readThemeChoice()).toBe('light');

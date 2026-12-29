@@ -56,8 +56,8 @@ export default function StatsView({ id, running }: { id: string; running: boolea
   const tick = (time: number) => formatDate(time, { hour: '2-digit', minute: '2-digit', second: '2-digit' });
   const bytes = (n: number) => formatBytes(n, formatNumber);
   const limit = latest.memoryLimitBytes > 0 ? ` / ${bytes(latest.memoryLimitBytes)}` : '';
-  const cpu = [{ key: 'cpu', label: t('docker.col.cpu'), color: 'var(--qcli-info)', values: samples.map(s => s.cpu) }];
-  const memory = [{ key: 'mem', label: t('docker.col.memory'), color: 'var(--qcli-success)', values: samples.map(s => s.memory) }];
+  const cpu = [{ key: 'cpu', label: t('docker.col.cpu'), color: 'var(--qd-info)', values: samples.map(s => s.cpu) }];
+  const memory = [{ key: 'mem', label: t('docker.col.memory'), color: 'var(--qd-success)', values: samples.map(s => s.memory) }];
 
   return (
     <div className="space-y-4">
@@ -70,7 +70,7 @@ export default function StatsView({ id, running }: { id: string; running: boolea
         <StatCard label={t('docker.stats.pids')} value={formatNumber(latest.pids)} />
       </div>
       <div className="grid grid-cols-1 lg:grid-cols-2 gap-4">
-        <ChartCard title={t('docker.stats.cpuChart')} legend={<ChartLegend items={[{ label: t('docker.col.cpu'), color: 'var(--qcli-info)' }]} />}>
+        <ChartCard title={t('docker.stats.cpuChart')} legend={<ChartLegend items={[{ label: t('docker.col.cpu'), color: 'var(--qd-info)' }]} />}>
           <LineChart
             ariaLabel={t('docker.stats.cpuChart')}
             times={times}
@@ -81,7 +81,7 @@ export default function StatsView({ id, running }: { id: string; running: boolea
             formatTick={tick}
           />
         </ChartCard>
-        <ChartCard title={t('docker.stats.memoryChart')} legend={<ChartLegend items={[{ label: t('docker.col.memory'), color: 'var(--qcli-success)' }]} />}>
+        <ChartCard title={t('docker.stats.memoryChart')} legend={<ChartLegend items={[{ label: t('docker.col.memory'), color: 'var(--qd-success)' }]} />}>
           <LineChart ariaLabel={t('docker.stats.memoryChart')} times={times} series={memory} formatValue={bytes} formatTime={tick} formatTick={tick} />
         </ChartCard>
       </div>

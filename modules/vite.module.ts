@@ -41,12 +41,12 @@ export function moduleConfig(extra: UserConfig = {}, dir = process.cwd()) {
 }
 
 /**
- * The ids this module's CSS is scoped to (`__QCLI_EXTENSION_IDS__`), from the same package.json and the same rule as its
- * Tailwind config (`moduleExtensionIds`), so the kit puts exactly those in `data-qcli-ext` at run time.
+ * The ids this module's CSS is scoped to (`__QD_EXTENSION_IDS__`), from the same package.json and the same rule as its
+ * Tailwind config (`moduleExtensionIds`), so the kit puts exactly those in `data-qd-ext` at run time.
  */
 export function moduleDefine(dir = process.cwd()): Record<string, string> {
   const pkg = JSON.parse(readFileSync(join(dir, 'package.json'), 'utf8'));
-  return { __QCLI_EXTENSION_IDS__: JSON.stringify(moduleExtensionIds(pkg)) };
+  return { __QD_EXTENSION_IDS__: JSON.stringify(moduleExtensionIds(pkg)) };
 }
 
 /**
@@ -57,7 +57,7 @@ export function moduleDefine(dir = process.cwd()): Record<string, string> {
 export function moduleBanner(dir = process.cwd()): Plugin {
   const pkg = JSON.parse(readFileSync(join(dir, 'package.json'), 'utf8')) as { name: string; version: string };
   return {
-    name: 'qcli-module-banner',
+    name: 'qd-module-banner',
     enforce: 'post',
     generateBundle(_options, bundle) {
       const entry = bundle['extension.js'];

@@ -24,7 +24,7 @@ const COMPONENTS: Components = {
       <span>{alt}</span>
     ),
   table: ({ children }) => (
-    <div className="qcli-readme-table">
+    <div className="qd-readme-table">
       <table>{children}</table>
     </div>
   ),
@@ -43,7 +43,7 @@ export function Readme({ text, format }: { text: string; format?: string }) {
       className="bg-control border border-border rounded-lg p-3 max-h-[28rem] overflow-y-auto text-xs text-text"
     >
       {markdown ? (
-        <div className="qcli-readme">
+        <div className="qd-readme">
           <ReactMarkdown skipHtml remarkPlugins={REMARK} components={COMPONENTS}>
             {text}
           </ReactMarkdown>

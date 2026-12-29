@@ -3,10 +3,10 @@ import { recordCounter, type ExportFormat } from './recordCounter';
 
 export type { ExportFormat };
 /**
- * The data explorer of the server (`/api/qcli/data-explorer`, the data explorer plugin): its sources, their schema
+ * The data explorer of the server (`/api/qd/data-explorer`, the data explorer plugin): its sources, their schema
  * and queries. Servers with data explorer hardening refuse queries a source does not allow (`errorCode`).
  */
-export const BASE = '/api/qcli/data-explorer';
+export const BASE = '/api/qd/data-explorer';
 
 /** The Console's `fetch` (the extension context's). */
 export type Fetch = (path: string, init?: RequestInit) => Promise<Response>;
@@ -576,7 +576,7 @@ export interface ExportRequest {
 
 export interface ExportedRows {
   blob: Blob;
-  /** The server's row limit for an export (`X-Qcli-Export-Max-Rows`); null when it did not say. */
+  /** The server's row limit for an export (`X-Qd-Export-Max-Rows`); null when it did not say. */
   maxRows: number | null;
   /** The records the file holds (counted while it was read). */
   records: number;
@@ -657,7 +657,7 @@ export async function exportRows(fetch: Fetch, request: ExportRequest, signal?: 
     if (!res.ok) return toRefusal(res.status, parseBody(await res.text()));
     const disposition = res.headers.get('Content-Disposition');
     const attachment = !!disposition && /attachment/i.test(disposition);
-    const limit = Number(res.headers.get('X-Qcli-Export-Max-Rows'));
+    const limit = Number(res.headers.get('X-Qd-Export-Max-Rows'));
     const maxRows = Number.isInteger(limit) && limit > 0 ? limit : null;
     const filename = filenameOf(disposition, `export.${request.format}`);
     if (!attachment && /json/i.test(res.headers.get('Content-Type') ?? '')) {

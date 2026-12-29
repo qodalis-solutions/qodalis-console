@@ -6,7 +6,7 @@ import SecretsPage from './SecretsPage';
 import { I18nProvider } from '../../i18n';
 import { json } from '../../test/fakes';
 
-export const BASE = '/api/v1/qcli/secrets';
+export const BASE = '/api/v1/qd/secrets';
 
 export const OVERVIEW = {
   total: 12,
@@ -88,7 +88,7 @@ export async function mountVault(path = '/secrets', ready: () => Promise<unknown
 }
 export const where = () => screen.getByTestId('where').textContent ?? '';
 
-// ---- Part two of the vault, as the Node server answers it (cli-server-node d3c4d851) ----
+// ---- Part two of the vault, as the Node server answers it (server-node d3c4d851) ----
 export const PASSWORD_PATH = `${BASE}/prod/db/password`;
 export const FOLDER_ROUTE = `${BASE}/folders`;
 export const ACCESS = {

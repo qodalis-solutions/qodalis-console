@@ -114,7 +114,7 @@ export function TransferDialog({ mode, folders, env, onDone, onClose }: { mode: 
       <p className="text-xs text-muted">{restoring ? t('vaultAdmin.restoreIntro') : t('vaultAdmin.importIntro')}</p>
       {restoring && preview?.historyRestored !== true && <p className="text-xs text-warning">{t('vaultAdmin.noHistoryRestored')}</p>}
       <FormField form={form} name="content" label={restoring ? t('vaultAdmin.backupFile') : t('vaultAdmin.file')} hint={v.fileName || (restoring ? t('vaultAdmin.backupHint') : t('vaultAdmin.fileHint'))} required>
-        {props => <input id={props.id} type="file" accept={restoring ? '.qcli,application/json' : '.env,.json,.txt,text/plain,application/json'} aria-describedby={props['aria-describedby']} onBlur={props.onBlur}
+        {props => <input id={props.id} type="file" accept={restoring ? '.qd,application/json' : '.env,.json,.txt,text/plain,application/json'} aria-describedby={props['aria-describedby']} onBlur={props.onBlur}
           onChange={e => void chooseFile(e.target.files?.[0])} className="block w-full text-xs text-text file:mr-3 file:px-3 file:py-1.5 file:rounded-lg file:border-0 file:bg-control file:text-text" />}
       </FormField>
       {restoring && (

@@ -4,8 +4,8 @@ import type {
   DefinitionDetail, DefinitionListItem, DefinitionVersion, JobDefinition, JobKind, JobOrigin, TestRunResult, YamlCheckResult, YamlProblem,
 } from './types';
 
-export const DEFINITIONS = '/api/v1/qcli/jobs/definitions';
-const FLOWS = '/api/v1/qcli/flows';
+export const DEFINITIONS = '/api/v1/qd/jobs/definitions';
+const FLOWS = '/api/v1/qd/flows';
 const enc = (id: string) => encodeURIComponent(id);
 const json = (body: unknown) => ({ method: 'POST', body: JSON.stringify(body) });
 

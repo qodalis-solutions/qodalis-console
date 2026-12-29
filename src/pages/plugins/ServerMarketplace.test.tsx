@@ -16,25 +16,25 @@ import serverMessages from '../../i18n/messages/serverMarketplace';
 import { FakeWebSocket } from '../../test/fakes';
 
 const json = (body: unknown, status = 200) => new Response(JSON.stringify(body), { status, headers: { 'Content-Type': 'application/json' } });
-const API = '/api/v1/qcli/server/marketplace';
-const DASH = '/api/v1/qcli/console/marketplace';
+const API = '/api/v1/qd/server/marketplace';
+const DASH = '/api/v1/qd/console/marketplace';
 
 const QODALIS = { id: '@qodalis', name: 'qodalis', verified: true };
 const platforms = (name: string, latest = '1.1.0') => ({
-  node: { package: `@qodalis/cli-server-plugin-${name}`, registry: 'npm', latest, install: `npm install @qodalis/cli-server-plugin-${name}` },
-  python: { package: `qodalis-cli-server-plugin-${name}`, registry: 'pypi', latest: '1.0.0b31', install: `pip install qodalis-cli-server-plugin-${name}` },
-  dotnet: { package: `Qodalis.Cli.Plugin.${name[0].toUpperCase()}${name.slice(1)}`, registry: 'nuget', latest: '1.0.0-beta.31' },
+  node: { package: `@qodalis/server-plugin-${name}`, registry: 'npm', latest, install: `npm install @qodalis/server-plugin-${name}` },
+  python: { package: `qodalis-server-plugin-${name}`, registry: 'pypi', latest: '1.0.0b31', install: `pip install qodalis-server-plugin-${name}` },
+  dotnet: { package: `Qodalis.Server.Plugin.${name[0].toUpperCase()}${name.slice(1)}`, registry: 'nuget', latest: '1.0.0-beta.31' },
 });
 
 const WEATHER = {
   name: 'weather', kind: 'server', title: 'Weather', icon: '🌤️', description: 'The weather plugin', publisher: QODALIS,
   platforms: platforms('weather'), latest: '1.1.0', compatible: true,
-  platform: { package: '@qodalis/cli-server-plugin-weather', latest: '1.1.0', installed: null, compatible: true },
+  platform: { package: '@qodalis/server-plugin-weather', latest: '1.1.0', installed: null, compatible: true },
   otherPlatforms: ['python', 'dotnet'], autoInstall: true, updateAvailable: false, allowed: true,
 };
 const JOBS = {
   ...WEATHER, name: 'jobs', title: 'Jobs', description: 'Background jobs', platforms: platforms('jobs'),
-  platform: { package: '@qodalis/cli-server-plugin-jobs', latest: '1.1.0', installed: '1.0.0', compatible: true }, updateAvailable: true,
+  platform: { package: '@qodalis/server-plugin-jobs', latest: '1.1.0', installed: '1.0.0', compatible: true }, updateAvailable: true,
 };
 const PYONLY = {
   name: 'pyonly', kind: 'server', title: 'Py only', description: 'Python only', publisher: QODALIS,
@@ -43,26 +43,26 @@ const PYONLY = {
 };
 const OLD = {
   ...WEATHER, name: 'old', title: 'Old', platforms: platforms('old'), compatible: false,
-  platform: { package: '@qodalis/cli-server-plugin-old', latest: null, installed: null, compatible: false, reason: 'needs server ^99.0.0 (this server has 1.0.0-beta.31)' },
+  platform: { package: '@qodalis/server-plugin-old', latest: null, installed: null, compatible: false, reason: 'needs server ^99.0.0 (this server has 1.0.0-beta.31)' },
   allowed: false, blockedReason: 'needs server ^99.0.0 (this server has 1.0.0-beta.31)',
 };
 const PORTAL = {
   ...WEATHER, name: 'portal', title: 'Portal', platforms: platforms('portal'), homepage: 'https://github.com/qodalis-solutions/portal#readme',
-  platform: { package: '@qodalis/cli-server-plugin-portal', latest: '1.1.0', installed: null, compatible: true },
+  platform: { package: '@qodalis/server-plugin-portal', latest: '1.1.0', installed: null, compatible: true },
   autoInstall: false, autoInstallReason: 'needs the host’s auth and routes', allowed: false, blockedReason: 'needs setup in code',
 };
 const ACME = {
   ...WEATHER, name: 'acme', title: 'Acme', publisher: { name: 'acme', verified: false }, platforms: platforms('acme'),
-  platform: { package: '@qodalis/cli-server-plugin-acme', latest: '1.1.0', installed: null, compatible: true },
+  platform: { package: '@qodalis/server-plugin-acme', latest: '1.1.0', installed: null, compatible: true },
   allowed: false, blockedReason: 'unverified publisher',
 };
 
 const INSTALLED = [
-  { name: 'jobs', package: '@qodalis/cli-server-plugin-jobs', version: '1.0.0', title: 'Jobs', icon: '⏱', installedAt: '2026-11-25T10:00:00Z', installedBy: 'admin', status: 'loaded', loadedVersion: '1.0.0', updateAvailable: true },
-  { name: 'weather', package: '@qodalis/cli-server-plugin-weather', version: '1.1.0', title: 'Weather', installedBy: 'admin', status: 'pending', loadedVersion: '1.0.0' },
-  { name: 'broken', package: '@acme/cli-server-plugin-broken', version: '0.1.0', title: 'Broken', status: 'failed', loadedVersion: null, error: 'Cannot find module ./plugin.js' },
-  { name: 'mailer', package: '@qodalis/cli-server-plugin-mailer', version: '1.0.0', title: 'Mailer', status: 'needs-configuration', loadedVersion: null, missing: ['smtp.host', 'smtp.password'], settings: 'mailer-plugin' },
-  { name: 'gone', package: '@qodalis/cli-server-plugin-gone', version: '1.0.0', title: 'Gone', status: 'removed', loadedVersion: '1.0.0' },
+  { name: 'jobs', package: '@qodalis/server-plugin-jobs', version: '1.0.0', title: 'Jobs', icon: '⏱', installedAt: '2026-11-25T10:00:00Z', installedBy: 'admin', status: 'loaded', loadedVersion: '1.0.0', updateAvailable: true },
+  { name: 'weather', package: '@qodalis/server-plugin-weather', version: '1.1.0', title: 'Weather', installedBy: 'admin', status: 'pending', loadedVersion: '1.0.0' },
+  { name: 'broken', package: '@acme/server-plugin-broken', version: '0.1.0', title: 'Broken', status: 'failed', loadedVersion: null, error: 'Cannot find module ./plugin.js' },
+  { name: 'mailer', package: '@qodalis/server-plugin-mailer', version: '1.0.0', title: 'Mailer', status: 'needs-configuration', loadedVersion: null, missing: ['smtp.host', 'smtp.password'], settings: 'mailer-plugin' },
+  { name: 'gone', package: '@qodalis/server-plugin-gone', version: '1.0.0', title: 'Gone', status: 'removed', loadedVersion: '1.0.0' },
 ];
 
 interface Server {
@@ -78,7 +78,7 @@ interface Server {
   action: (method: string, url: string, body?: string) => Response | Promise<Response>;
   /** Answers GET /plan (404 without: a server without dependencies). */
   plan?: (url: string) => Response;
-  /** Answers GET /api/v1/qcli/plugins/dependencies (404 without). */
+  /** Answers GET /api/v1/qd/plugins/dependencies (404 without). */
   graph?: () => Response;
   requests: Array<{ method: string; url: string; body?: string }>;
 }
@@ -88,7 +88,7 @@ let server: Server;
 beforeEach(() => {
   localStorage.clear();
   sessionStorage.clear();
-  localStorage.setItem('qcli_admin_locale', 'en');
+  localStorage.setItem('qd_admin_locale', 'en');
   setToken('tok');
   FakeWebSocket.install();
   server = {
@@ -112,7 +112,7 @@ beforeEach(() => {
     if (path.endsWith('/sessions/ws-ticket')) return new Response('', { status: 404 });
     if (path.endsWith('/sessions/current')) return json({ user: { id: 'u1', name: 'root' }, permissions: server.permissions });
     if (path.endsWith('/console/extensions')) return json({ extensions: [] });
-    if (path === '/api/v1/qcli/server/restart') return server.restart();
+    if (path === '/api/v1/qd/server/restart') return server.restart();
     if (path.startsWith(DASH)) {
       if (path === DASH) return json({ marketplaceUrl: 'https://plugins.qodalis.com', install: 'verified', dashboardApi: 1 });
       if (path === `${DASH}/plugins`) return json({ items: [{ name: '@qodalis/console-module-jobs', title: 'Jobs board', publisher: QODALIS, latest: '1.0.0', allowed: true }], total: 1 });
@@ -120,7 +120,7 @@ beforeEach(() => {
     }
     if (method !== 'GET' && path.startsWith(`${API}/installed`)) return server.action(method, url, init?.body as string | undefined);
     if (path === `${API}/plan`) return server.plan ? server.plan(url) : json({ error: 'not found' }, 404);
-    if (path === '/api/v1/qcli/plugins/dependencies') return server.graph ? server.graph() : json({ error: 'Plugin not found' }, 404);
+    if (path === '/api/v1/qd/plugins/dependencies') return server.graph ? server.graph() : json({ error: 'Plugin not found' }, 404);
     if (path === API) return server.info();
     if (path === `${API}/plugins`) return server.list ? server.list() : json({ items: server.items, total: server.items.length, page: 1, pageSize: 20 });
     if (path.startsWith(`${API}/plugins/`)) return server.details(decodeURIComponent(path.slice(`${API}/plugins/`.length)));
@@ -258,14 +258,14 @@ describe('Server plugin cards', () => {
     expect(badges.map(b => b.getAttribute('aria-current'))).toEqual(['true', null, null]);
     expect(badges.map(b => b.getAttribute('data-available'))).toEqual(['true', 'true', 'true']);
     expect(badges[0].getAttribute('aria-label')).toBe('Node: this server');
-    expect(weather.getByText('@qodalis/cli-server-plugin-weather')).toBeTruthy();
+    expect(weather.getByText('@qodalis/server-plugin-weather')).toBeTruthy();
     expect(weather.getByText('v1.1.0')).toBeTruthy();
     expect(weather.getByText('by qodalis')).toBeTruthy();
   });
 
   it('highlights the platform the server names (a Python server)', async () => {
     server.info = () => json({ marketplaceUrl: 'https://m', install: 'verified', platform: 'python', enabled: true });
-    server.items = [{ ...WEATHER, platform: { ...WEATHER.platform, package: 'qodalis-cli-server-plugin-weather' } }];
+    server.items = [{ ...WEATHER, platform: { ...WEATHER.platform, package: 'qodalis-server-plugin-weather' } }];
     renderPage();
     const badges = within((await findCard('Weather')).getByRole('list', { name: 'Platforms' })).getAllByRole('listitem');
     expect(badges.map(b => b.getAttribute('aria-current'))).toEqual([null, 'true', null]);
@@ -399,14 +399,14 @@ describe('Server plugin filters', () => {
 
   it('reads the platform from the URL; another platform is shown but not installable here, its details on that tab', async () => {
     server.permissions = ['*'];
-    server.details = () => json({ ...WEATHER, readme: '# Weather', versions: [{ version: '1.0.0b31', platform: 'python', package: 'qodalis-cli-server-plugin-weather' }] });
+    server.details = () => json({ ...WEATHER, readme: '# Weather', versions: [{ version: '1.0.0b31', platform: 'python', package: 'qodalis-server-plugin-weather' }] });
     renderPage('/plugins?tab=marketplace&kind=server&platform=python');
     await sessionLoaded();
     expect(chips('Platform').getByRole('button', { name: 'Python' }).getAttribute('aria-pressed')).toBe('true');
     const py = await findCard('Py only');
     expect(py.getByText('Not installable here')).toBeTruthy();
     expect(py.getByTestId('other-platform').textContent).toBe('For Python: this server runs Node, so it cannot install it here.');
-    expect(py.getByText('qodalis-cli-server-plugin-pyonly')).toBeTruthy();
+    expect(py.getByText('qodalis-server-plugin-pyonly')).toBeTruthy();
     expect(py.queryByText('Not available for Node')).toBeNull();
     const weather = card('Weather');
     expect(weather.getAllByRole('button').map(b => b.textContent)).toEqual(['Details']);
@@ -474,7 +474,7 @@ describe('Server plugins: install, update, remove', () => {
     expect(within(dialog).getByText('Install Weather on the server?')).toBeTruthy();
     expect(within(dialog).getByText(/runs code inside the server process with its full rights/)).toBeTruthy();
     expect(within(dialog).getByText('qodalis')).toBeTruthy();
-    expect(within(dialog).getByText('@qodalis/cli-server-plugin-weather@1.1.0')).toBeTruthy();
+    expect(within(dialog).getByText('@qodalis/server-plugin-weather@1.1.0')).toBeTruthy();
     expect(within(dialog).getByText('The change applies after the server restarts.')).toBeTruthy();
 
     fireEvent.click(within(dialog).getByRole('button', { name: 'Cancel' }));
@@ -527,7 +527,7 @@ describe('Server plugins: install, update, remove', () => {
     fireEvent.click(card('Jobs').getByRole('button', { name: 'Remove' }));
     const remove = await screen.findByRole('dialog');
     expect(within(remove).getByText('Remove Jobs from the server?')).toBeTruthy();
-    expect(within(remove).getByText(/@qodalis\/cli-server-plugin-jobs is uninstalled; it keeps running until the server restarts/)).toBeTruthy();
+    expect(within(remove).getByText(/@qodalis\/server-plugin-jobs is uninstalled; it keeps running until the server restarts/)).toBeTruthy();
     fireEvent.click(within(remove).getByRole('button', { name: 'Remove' }));
     expect(await screen.findByText('Jobs removed.')).toBeTruthy();
     expect(requests('DELETE', `${API}/installed/jobs`)).toHaveLength(1);
@@ -553,10 +553,10 @@ describe('Server plugins: install, update, remove', () => {
     ['an integrity mismatch (502)', 502, 'integrity mismatch: sha512-abc', 'The downloaded package does not match its checksum: nothing was installed.'],
     ['an unverified publisher (403)', 403, 'publisher not verified', 'The publisher is not verified, and this server installs plugins of verified publishers only.'],
     ['a missing permission (403)', 403, 'forbidden: missing permission plugins:install', 'You are not allowed to install server plugins.'],
-    ['an incompatible version (400)', 400, 'incompatible: @qodalis/cli-server-plugin-weather 1.1.0 needs server ^99.0.0 (this server has 1.0.0-beta.31)', 'Not compatible with this server: @qodalis/cli-server-plugin-weather 1.1.0 needs server ^99.0.0 (this server has 1.0.0-beta.31)'],
+    ['an incompatible version (400)', 400, 'incompatible: @qodalis/server-plugin-weather 1.1.0 needs server ^99.0.0 (this server has 1.0.0-beta.31)', 'Not compatible with this server: @qodalis/server-plugin-weather 1.1.0 needs server ^99.0.0 (this server has 1.0.0-beta.31)'],
     ['autoInstall false (400)', 400, 'needs setup in code: needs the host’s auth', 'Needs setup in code: needs the host’s auth'],
     ['no package for this platform (400)', 400, 'not available for node', 'This plugin has no package for Node.'],
-    ['the host’s own package (409)', 409, '@qodalis/cli-server-plugin-weather is installed by the host', 'The server already has this package from its own code.'],
+    ['the host’s own package (409)', 409, '@qodalis/server-plugin-weather is installed by the host', 'The server already has this package from its own code.'],
   ];
   for (const [what, status, error, shown] of failures) {
     it(`reports ${what}`, async () => {
@@ -585,9 +585,9 @@ describe('Server plugin details', () => {
     ...WEATHER,
     readme: '# Weather\n\nCurrent weather and forecasts as commands.',
     versions: [
-      { version: '1.0.0', platform: 'node', package: '@qodalis/cli-server-plugin-weather', serverRange: '^1.0.0-beta.3', status: 'listed' },
-      { version: '1.1.0', platform: 'node', package: '@qodalis/cli-server-plugin-weather', serverRange: '^1.0.0-beta.30', status: 'listed', allowed: true },
-      { version: '1.0.0b31', platform: 'python', package: 'qodalis-cli-server-plugin-weather', serverRange: '>=1.0.0b30', status: 'listed' },
+      { version: '1.0.0', platform: 'node', package: '@qodalis/server-plugin-weather', serverRange: '^1.0.0-beta.3', status: 'listed' },
+      { version: '1.1.0', platform: 'node', package: '@qodalis/server-plugin-weather', serverRange: '^1.0.0-beta.30', status: 'listed', allowed: true },
+      { version: '1.0.0b31', platform: 'python', package: 'qodalis-server-plugin-weather', serverRange: '>=1.0.0b30', status: 'listed' },
     ],
     config: { entries: [{ key: 'units', label: 'Units', type: 'enum', default: 'metric', validation: { options: ['metric', 'imperial'] } }] },
   };
@@ -606,12 +606,12 @@ describe('Server plugin details', () => {
     // Node by default, marked as this server's, with the note that this is what it installs
     expect(tabs.getByRole('tab', { name: 'Node · this server' }).getAttribute('aria-selected')).toBe('true');
     expect(dialog.getByTestId('platform-note').textContent).toBe('This server runs Node: this is the package it installs.');
-    expect(dialog.getByTestId('platform-package').textContent).toBe('@qodalis/cli-server-plugin-weather');
+    expect(dialog.getByTestId('platform-package').textContent).toBe('@qodalis/server-plugin-weather');
     expect(dialog.getByText('v1.1.0')).toBeTruthy();
     expect(dialog.getByText('v1.0.0')).toBeTruthy();
     expect(dialog.queryByText('v1.0.0b31')).toBeNull();
-    expect(dialog.getByText('npm install @qodalis/cli-server-plugin-weather')).toBeTruthy();
-    expect(dialog.queryByText('pip install qodalis-cli-server-plugin-weather')).toBeNull();
+    expect(dialog.getByText('npm install @qodalis/server-plugin-weather')).toBeTruthy();
+    expect(dialog.queryByText('pip install qodalis-server-plugin-weather')).toBeNull();
     // Node has no readme of its own: the plugin's
     expect(dialog.getByText('Readme (Node)')).toBeTruthy();
     expect(dialog.getByTestId('readme').textContent).toContain('Current weather and forecasts');
@@ -622,7 +622,7 @@ describe('Server plugin details', () => {
     expect(dialog.getByTestId('platform-note').textContent).toBe('This server runs Node: shown for reference, it installs the Node package.');
     expect(dialog.getByText('v1.0.0b31')).toBeTruthy();
     expect(dialog.queryByText('v1.1.0')).toBeNull();
-    expect(dialog.getByText('pip install qodalis-cli-server-plugin-weather')).toBeTruthy();
+    expect(dialog.getByText('pip install qodalis-server-plugin-weather')).toBeTruthy();
     expect(within(dialog.getByTestId('readme')).getByRole('heading', { name: 'Weather for Python' })).toBeTruthy();
     expect(dialog.getByTestId('readme').textContent).toContain('pip it.');
 
@@ -630,7 +630,7 @@ describe('Server plugin details', () => {
     fireEvent.click(tabs.getByRole('tab', { name: '.NET' }));
     expect(dialog.getByText('v1.0.0-beta.31')).toBeTruthy();
     fireEvent.click(dialog.getByRole('button', { name: 'Copy the .NET install command' }));
-    await waitFor(() => expect(writeText).toHaveBeenCalledWith('dotnet add package Qodalis.Cli.Plugin.Weather'));
+    await waitFor(() => expect(writeText).toHaveBeenCalledWith('dotnet add package Qodalis.Server.Plugin.Weather'));
     expect(await dialog.findByText('Copied')).toBeTruthy();
 
     expect(dialog.getByText('units')).toBeTruthy();
@@ -649,7 +649,7 @@ describe('Server plugin details', () => {
     expect((tabs.getByRole('tab', { name: '.NET: not available' }) as HTMLButtonElement).disabled).toBe(true);
     expect(tabs.getByRole('tab', { name: 'Python' }).getAttribute('aria-selected')).toBe('true');
     expect(dialog.getByTestId('platform-note').textContent).toBe('This plugin has no package for Node.');
-    expect(dialog.getByText('pip install qodalis-cli-server-plugin-pyonly')).toBeTruthy();
+    expect(dialog.getByText('pip install qodalis-server-plugin-pyonly')).toBeTruthy();
     // No readme at all: the description
     expect(dialog.getByTestId('readme').textContent).toBe('Python only');
   });
@@ -677,8 +677,8 @@ describe('Installed tab: server plugins from the marketplace', () => {
   beforeEach(() => {
     server.installed = INSTALLED;
     server.hostPackages = [
-      { id: '@qodalis/cli-server-node', name: 'Core', version: '1.0.0-beta.31' },
-      { id: '@qodalis/cli-server-plugin-jobs', name: 'Jobs', version: '1.0.0' },
+      { id: '@qodalis/server-node', name: 'Core', version: '1.0.0-beta.31' },
+      { id: '@qodalis/server-plugin-jobs', name: 'Jobs', version: '1.0.0' },
     ];
   });
 
@@ -745,8 +745,8 @@ describe('Installed tab: server plugins from the marketplace', () => {
 
   it('shows needs-configuration with Configure for a plugin added in code', async () => {
     server.hostPackages = [
-      { id: '@qodalis/cli-server-node', name: 'Core', version: '1.0.0-beta.31' },
-      { id: '@qodalis/cli-server-plugin-users-postgres', name: 'Users Postgres', version: '1.0.0', source: 'code', status: 'needs-configuration', missing: ['settings.connectionString'], settings: 'users-postgres' },
+      { id: '@qodalis/server-node', name: 'Core', version: '1.0.0-beta.31' },
+      { id: '@qodalis/server-plugin-users-postgres', name: 'Users Postgres', version: '1.0.0', source: 'code', status: 'needs-configuration', missing: ['settings.connectionString'], settings: 'users-postgres' },
     ];
     renderPage('/plugins');
     const pg = await findCard('Users Postgres');
@@ -755,15 +755,15 @@ describe('Installed tab: server plugins from the marketplace', () => {
     expect(within(note).getByText('Missing: settings.connectionString')).toBeTruthy();
     expect(within(note).getByRole('link', { name: 'Configure Users Postgres' }).getAttribute('href')).toBe('/system/config?provider=users-postgres');
     // The card still opens the details page
-    expect(pg.getAllByRole('link').map(l => l.getAttribute('href'))).toContain('/plugins/%40qodalis%2Fcli-server-plugin-users-postgres');
+    expect(pg.getAllByRole('link').map(l => l.getAttribute('href'))).toContain('/plugins/%40qodalis%2Fserver-plugin-users-postgres');
     // A plugin without the status shows none
     expect(within(screen.getByRole('article', { name: 'Core' })).queryByTestId('needs-configuration')).toBeNull();
   });
 
   it('lists a package marked source marketplace once, in the marketplace section', async () => {
     server.hostPackages = [
-      { id: '@qodalis/cli-server-node', name: 'Core', version: '1.0.0-beta.31' },
-      { id: '@qodalis/cli-server-plugin-other', name: 'Other', version: '1.0.0', source: 'marketplace' },
+      { id: '@qodalis/server-node', name: 'Core', version: '1.0.0-beta.31' },
+      { id: '@qodalis/server-plugin-other', name: 'Other', version: '1.0.0', source: 'marketplace' },
     ];
     renderPage('/plugins');
     expect(await screen.findByText('Core')).toBeTruthy();
@@ -783,7 +783,7 @@ describe('Server marketplace API helpers', () => {
     const item = readServerPluginItem(WEATHER);
     expect(ownPlatform({ marketplaceUrl: '', install: 'verified', platform: 'dotnet', serverVersion: null, enabled: true }, item)).toBe('dotnet');
     expect(ownPlatform({ marketplaceUrl: '', install: 'verified', platform: null, serverVersion: null, enabled: true }, item)).toBe('node');
-    const python = readServerPluginItem({ ...WEATHER, platform: { ...WEATHER.platform, package: 'qodalis-cli-server-plugin-weather' } });
+    const python = readServerPluginItem({ ...WEATHER, platform: { ...WEATHER.platform, package: 'qodalis-server-plugin-weather' } });
     expect(ownPlatform(null, python)).toBe('python');
     expect(ownPlatform(null, readServerPluginItem(PYONLY))).toBeNull();
   });
@@ -808,7 +808,7 @@ describe('Server plugin translations', () => {
   });
 
   it('shows the switch and cards in German', async () => {
-    localStorage.setItem('qcli_admin_locale', 'de');
+    localStorage.setItem('qd_admin_locale', 'de');
     renderPage('/plugins?tab=marketplace&kind=server&platform=all');
     expect(screen.getByRole('button', { name: 'Server-Plugins' })).toBeTruthy();
     expect(await (await findCard('Py only')).findByText('Nicht verfügbar für Node')).toBeTruthy();
@@ -816,7 +816,7 @@ describe('Server plugin translations', () => {
 });
 
 describe('Server plugins: the server\'s failure is shown', () => {
-  const EACCES = 'cannot write the plugins folder /app/server/qcli-data/server-plugins: permission denied (EACCES). Set dataDir (or QCLI_DATA_DIR) to a writable folder';
+  const EACCES = 'cannot write the plugins folder /app/server/qd-data/server-plugins: permission denied (EACCES). Set dataDir (or QD_DATA_DIR) to a writable folder';
   let scrolled: Element[];
   beforeEach(() => {
     scrolled = [];
@@ -870,8 +870,8 @@ describe('Server plugins: opened on one plugin', () => {
 describe('Server plugins: dependencies', () => {
   const PLAN = {
     action: 'install', ok: true, plugin: { name: 'weather', version: '1.1.0' },
-    install: [{ name: 'geo', package: '@qodalis/cli-server-plugin-geo', version: '2.0.0', range: '>=2', requiredBy: ['weather'] }],
-    update: [{ name: 'maps', package: '@qodalis/cli-server-plugin-maps', from: '1.0.0', version: '1.1.0', range: '>=1.1', requiredBy: ['weather'] }],
+    install: [{ name: 'geo', package: '@qodalis/server-plugin-geo', version: '2.0.0', range: '>=2', requiredBy: ['weather'] }],
+    update: [{ name: 'maps', package: '@qodalis/server-plugin-maps', from: '1.0.0', version: '1.1.0', range: '>=1.1', requiredBy: ['weather'] }],
     satisfied: [{ name: 'users', version: '1.0.0-beta.35', range: '*', source: 'code' }],
     optional: [{ name: 'search', range: '*', installed: false }],
     capabilities: [{ capability: 'messaging.email', providedBy: ['mailer'] }],
@@ -1021,21 +1021,21 @@ describe('Server plugins: dependencies', () => {
 
   it('says what an installed plugin requires and what requires it, and links a waiting one to its page', async () => {
     server.installed = [
-      { name: 'reports', package: '@qodalis/cli-server-plugin-reports', version: '1.0.0', title: 'Reports', status: 'needs-dependencies', loadedVersion: null,
+      { name: 'reports', package: '@qodalis/server-plugin-reports', version: '1.0.0', title: 'Reports', status: 'needs-dependencies', loadedVersion: null,
         dependencies: [{ kind: 'requires', id: 'jobs', status: 'ok' }, { kind: 'requires', id: 'geo', status: 'missing' }, { kind: 'optional', id: 'search', status: 'missing' }] },
-      { name: 'jobs', package: '@qodalis/cli-server-plugin-jobs', version: '1.0.0', title: 'Jobs', status: 'loaded', loadedVersion: '1.0.0', dependencies: [], dependents: ['reports'], provides: ['jobs'] },
+      { name: 'jobs', package: '@qodalis/server-plugin-jobs', version: '1.0.0', title: 'Jobs', status: 'loaded', loadedVersion: '1.0.0', dependencies: [], dependents: ['reports'], provides: ['jobs'] },
     ];
     renderPage('/plugins');
     const reports = await findCard('Reports');
     expect(reports.getByTestId('summary-requires').textContent).toBe('Requires jobs, geo (missing)');
-    expect(reports.getByRole('link', { name: 'Reports' }).getAttribute('href')).toBe(`/plugins/${encodeURIComponent('@qodalis/cli-server-plugin-reports')}`);
+    expect(reports.getByRole('link', { name: 'Reports' }).getAttribute('href')).toBe(`/plugins/${encodeURIComponent('@qodalis/server-plugin-reports')}`);
     const jobs = card('Jobs');
     expect(jobs.getByTestId('summary-required-by').textContent).toBe('Required by reports');
     expect(jobs.queryByTestId('summary-requires')).toBeNull();
   });
 
   it('reloads the installed plugins when a needs-dependencies notification changes', async () => {
-    server.installed = [{ name: 'reports', package: '@qodalis/cli-server-plugin-reports', version: '1.0.0', title: 'Reports', status: 'needs-dependencies', loadedVersion: null }];
+    server.installed = [{ name: 'reports', package: '@qodalis/server-plugin-reports', version: '1.0.0', title: 'Reports', status: 'needs-dependencies', loadedVersion: null }];
     renderPage('/plugins');
     await findCard('Reports');
     const socket = await openSocket();
@@ -1083,7 +1083,7 @@ describe('Server plugins: dependencies', () => {
 
   it('shows Needs other plugins on an installed card, with Install missing from the marketplace', async () => {
     server.installed = [{
-      name: 'reports', package: '@qodalis/cli-server-plugin-reports', version: '1.0.0', title: 'Reports', status: 'needs-dependencies', loadedVersion: null,
+      name: 'reports', package: '@qodalis/server-plugin-reports', version: '1.0.0', title: 'Reports', status: 'needs-dependencies', loadedVersion: null,
       dependencies: [
         { kind: 'requires', id: 'weather', range: '>=1', status: 'missing' },
         { kind: 'requires', id: 'jobs', range: '>=2', status: 'incompatible', version: '1.0.0' },

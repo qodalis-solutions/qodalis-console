@@ -16,7 +16,7 @@ vi.mock('../../context/ExtensionsContext', async importOriginal => {
   return { ...original, useExtensions: () => ({ extensions: NO_EXTENSIONS, loading: false, user: { id: '1', name: 'a' }, permissions, hasPermission: has, reload: () => {} }) };
 });
 
-const BASE = '/api/v1/qcli/secrets';
+const BASE = '/api/v1/qd/secrets';
 const secret = (patch: Record<string, unknown> = {}) => ({
   name: 'smtp.password', description: 'Mail password', owner: null, managed: false, version: 2, createdAt: '2026-12-01T10:00:00Z',
   updatedAt: '2026-12-27T10:00:00Z', rotatedAt: '2026-12-27T10:00:00Z', kid: 'k1', readable: true, usedBy: { settings: 1, connections: 1 }, ...patch,
@@ -73,7 +73,7 @@ async function openMenu(name: string) {
 beforeEach(() => {
   permissions = ['*'];
   localStorage.clear();
-  localStorage.setItem('qcli_admin_locale', 'en');
+  localStorage.setItem('qd_admin_locale', 'en');
   setToken('good-token');
 });
 afterEach(() => {
@@ -285,7 +285,7 @@ describe('Secrets page: status band', () => {
     serve();
     await mount();
     await screen.findByText('stripe.key');
-    expect(screen.getByText(/QCLI_SECRETS_KEY/)).toBeTruthy();
+    expect(screen.getByText(/QD_SECRETS_KEY/)).toBeTruthy();
     expect(screen.queryByRole('alert')).toBeNull();
   });
 
@@ -303,7 +303,7 @@ describe('Secrets page: status band', () => {
     cleanup();
     serve({ [`GET ${BASE}/status`]: () => json({ ...STATUS, keySource: 'none', writable: false }) });
     await mount();
-    const error = await screen.findByText(/needs the key QCLI_SECRETS_KEY/i);
+    const error = await screen.findByText(/needs the key QD_SECRETS_KEY/i);
     expect(error.closest('[role=alert]')).toBeTruthy();
     expect((screen.getByRole('button', { name: 'New secret' }) as HTMLButtonElement).disabled).toBe(true);
   });

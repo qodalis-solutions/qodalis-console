@@ -47,7 +47,7 @@ export interface CopiesAnswer {
 /** The copies, or `null` on a server without the route (404, 405, 501): its section is then absent. Other failures are thrown. */
 export async function getCopies(): Promise<CopiesAnswer | null> {
   try {
-    const answer = await apiFetch<Partial<CopiesAnswer>>('/api/v1/qcli/status/copies');
+    const answer = await apiFetch<Partial<CopiesAnswer>>('/api/v1/qd/status/copies');
     if (!answer || !Array.isArray(answer.items)) return null;
     return { instanceId: '', transport: '', heartbeatSeconds: 15, keptSeconds: 120, droppedHeartbeats: 0, ...answer, items: answer.items, problems: Array.isArray(answer.problems) ? answer.problems : [] };
   } catch (err) {

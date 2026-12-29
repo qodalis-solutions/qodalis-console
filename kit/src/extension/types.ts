@@ -1,4 +1,4 @@
-/** An extension as the server lists it (`GET /api/v1/qcli/dashboard/extensions`, see docs/extensions.md). */
+/** An extension as the server lists it (`GET /api/v1/qd/console/extensions`, see docs/extensions.md). */
 export interface ConsoleExtensionInfo {
     id: string;
     title: string;
@@ -22,7 +22,7 @@ export interface ConsoleExtensionInfo {
      */
     search?: string;
     /**
-     * `marketplace`: installed at runtime from the marketplace (its settings are the `dashboard-plugins` config
+     * `marketplace`: installed at runtime from the marketplace (its settings are the `console-plugins` config
      * provider's section with the extension's id); absent for the server's built-in extensions.
      */
     source?: string;
@@ -43,7 +43,7 @@ export type ConsolePluginConfigValue = string | number | boolean | string[] | nu
 
 /**
  * A setting a marketplace plugin declares in its package.json (`qodalis.config.entries`), with the config providers'
- * entry model: the server makes it an entry of the `dashboard-plugins` provider's section for the plugin.
+ * entry model: the server makes it an entry of the `console-plugins` provider's section for the plugin.
  */
 /** A condition on another setting of the plugin (or of the same row): `equals`, `in`, `notEmpty`, `startsWith` (text or list of texts), `anyOf` (a list of conditions, one must hold). */
 export interface ConsolePluginConfigVisibleWhen {
@@ -110,7 +110,7 @@ export interface ConsoleExtensionContext {
     /** The server's API base, e.g. `https://host` or `https://host/prefix` (no trailing slash). */
     apiBase: string;
     /**
-     * fetch against the server: a path (`/api/v1/qcli/...`) is resolved against `apiBase`, with the
+     * fetch against the server: a path (`/api/v1/qd/...`) is resolved against `apiBase`, with the
      * Console's credentials and JSON headers; a 401 signs the user out as the Console's own requests do, unless
      * `quiet` (an optional request the user may not be allowed: its 401 is just an answer).
      */
@@ -128,7 +128,7 @@ export interface ConsoleExtensionContext {
     navigate(path: string, options?: { replace?: boolean }): void;
     onPathChange(listener: (path: string) => void): () => void;
     /**
-     * Server events (`/ws/v1/qcli/events`, the Console's own socket): `pattern` is a type (`databases:migration-run`), a
+     * Server events (`/ws/v1/qd/events`, the Console's own socket): `pattern` is a type (`databases:migration-run`), a
      * prefix (`job:*`) or `*`. The event is the message as the server sent it (`{ type, ... }`). Returns the
      * unsubscribe function.
      */
@@ -146,7 +146,7 @@ export interface ConsoleExtensionContext {
     onServerEvent(pattern: string, listener: (event: Record<string, unknown>) => void): () => void;
     notify(message: string, kind?: 'success' | 'error' | 'info'): void;
     /**
-     * Opens a WebSocket to a server path (`/ws/v1/qcli/...`) with a single-use ticket, as the Console opens its own.
+     * Opens a WebSocket to a server path (`/ws/v1/qd/...`) with a single-use ticket, as the Console opens its own.
      * Optional: Consoles without it get the kit's implementation through `openSocket(context, ...)` / `useOpenSocket()`,
      * which is what extensions call; tests give a fake one (`fakeConsole`).
      */

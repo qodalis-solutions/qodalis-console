@@ -136,7 +136,7 @@ export default function JobsPage() {
     return next;
   }, { replace: true });
   // Open or folded, remembered per viewer; folded by default on small screens
-  const [filtersOpen, setFiltersOpen] = useStoredState('qcli_admin_jobs_filters_open', v => (v === 'true' ? true : v === 'false' ? false : null), wideScreen);
+  const [filtersOpen, setFiltersOpen] = useStoredState('qd_admin_jobs_filters_open', v => (v === 'true' ? true : v === 'false' ? false : null), wideScreen);
   const filtersSet = !!search || status !== 'all' || !!group || selectedTags.length > 0;
   const clearFilters = () => setParams(prev => {
     const next = new URLSearchParams(prev);

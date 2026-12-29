@@ -25,7 +25,7 @@ describe('restart API', () => {
       supported: true, mode: 'exit', supervisor: 'docker', startedAt: '2026-11-25T09:00:00Z',
       pending: [CORS, { id: 'plugin:x', source: '', description: '', since: '' }],
     });
-    expect(fetchMock.mock.calls[0][0]).toBe('/api/v1/qcli/server/restart');
+    expect(fetchMock.mock.calls[0][0]).toBe('/api/v1/qd/server/restart');
 
     fetchMock.mockResolvedValueOnce(json({ supported: 'yes', mode: 'reboot', supervisor: 'init', pending: 'none' }));
     expect(await getRestartStatus()).toEqual({ supported: false, mode: null, supervisor: null, startedAt: null, pending: [] });
@@ -43,7 +43,7 @@ describe('restart API', () => {
   it('posts the restart with the trimmed reason, none when blank', async () => {
     fetchMock.mockResolvedValueOnce(json({ restarting: true }, 202));
     await restartServer('  apply CORS  ');
-    expect(fetchMock.mock.calls[0][0]).toBe('/api/v1/qcli/server/restart');
+    expect(fetchMock.mock.calls[0][0]).toBe('/api/v1/qd/server/restart');
     expect(fetchMock.mock.calls[0][1]).toMatchObject({ method: 'POST', body: JSON.stringify({ reason: 'apply CORS' }) });
     fetchMock.mockResolvedValueOnce(json({ restarting: true }, 202));
     await restartServer('   ');
@@ -62,7 +62,7 @@ describe('restart API', () => {
   it('tells whether the server answers', async () => {
     fetchMock.mockResolvedValueOnce(json({ supportedVersions: [1] }));
     expect(await serverResponds()).toBe(true);
-    expect(fetchMock.mock.calls[0][0]).toBe('/api/qcli/versions');
+    expect(fetchMock.mock.calls[0][0]).toBe('/api/qd/versions');
     fetchMock.mockResolvedValueOnce(json({}, 502));
     expect(await serverResponds()).toBe(false);
     fetchMock.mockRejectedValueOnce(new TypeError('Failed to fetch'));

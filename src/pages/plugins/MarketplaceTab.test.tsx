@@ -13,17 +13,17 @@ import marketplaceMessages from '../../i18n/messages/marketplace';
 import { FakeWebSocket } from '../../test/fakes';
 
 const json = (body: unknown, status = 200) => new Response(JSON.stringify(body), { status, headers: { 'Content-Type': 'application/json' } });
-const API = '/api/v1/qcli/console/marketplace';
+const API = '/api/v1/qd/console/marketplace';
 
 const JOBS = {
   name: '@qodalis/console-module-jobs', title: 'Jobs board', description: 'Background jobs at a glance', icon: '⏱',
   publisher: { id: 'qodalis', name: 'Qodalis', verified: true }, latest: '1.2.0', installed: null, updateAvailable: false,
-  allowed: true, requires: { serverPackage: '@qodalis/cli-server-plugin-jobs', installed: true },
+  allowed: true, requires: { serverPackage: '@qodalis/server-plugin-jobs', installed: true },
 };
 const KANBAN = {
   name: '@acme/dashboard-kanban', title: 'Kanban', description: 'Boards and cards', icon: '🗂️',
   publisher: { id: 'acme', name: 'Acme', verified: false }, latest: '0.3.0', installed: null, updateAvailable: false,
-  allowed: false, blockedReason: 'unverified publisher', requires: { serverPackage: '@acme/cli-server-plugin-kanban', installed: false },
+  allowed: false, blockedReason: 'unverified publisher', requires: { serverPackage: '@acme/server-plugin-kanban', installed: false },
 };
 const REPORTS = {
   name: '@qodalis/console-module-reports', title: 'Reports', description: 'Charts', publisher: { name: 'Qodalis', verified: true },
@@ -40,14 +40,14 @@ interface Server {
   permissions: string[];
   /** GET /installed/{name}/config. */
   pluginConfig: (name: string) => Response;
-  /** GET /api/v1/qcli/config. */
+  /** GET /api/v1/qd/config. */
   configOverview: () => Response;
   /** Answer to POST/PUT/DELETE. */
   action: (method: string, url: string) => Response | Promise<Response>;
   requests: Array<{ method: string; url: string; body?: string }>;
-  /** GET /api/v1/qcli/plugins/installed (the server's packages). */
+  /** GET /api/v1/qd/plugins/installed (the server's packages). */
   packages?: unknown[];
-  /** Answers the server marketplace (`/api/v1/qcli/server/marketplace...`); none: 404. */
+  /** Answers the server marketplace (`/api/v1/qd/server/marketplace...`); none: 404. */
   serverMarket?: (method: string, path: string) => Response;
 }
 
@@ -55,7 +55,7 @@ let server: Server;
 
 beforeEach(() => {
   localStorage.clear();
-  localStorage.setItem('qcli_admin_locale', 'en');
+  localStorage.setItem('qd_admin_locale', 'en');
   setToken('tok');
   FakeWebSocket.install();
   server = {
@@ -80,12 +80,12 @@ beforeEach(() => {
     if (path.endsWith('/sessions/ws-ticket')) return new Response('', { status: 404 });
     if (path.endsWith('/sessions/current')) return json({ user: { id: 'u1', name: 'root' }, permissions: server.permissions });
     if (path.endsWith('/console/extensions')) return json({ extensions: server.extensions });
-    if (path.startsWith('/api/v1/qcli/server/marketplace')) return server.serverMarket ? server.serverMarket(method, path) : json({ error: 'not found' }, 404);
+    if (path.startsWith('/api/v1/qd/server/marketplace')) return server.serverMarket ? server.serverMarket(method, path) : json({ error: 'not found' }, 404);
     if (method !== 'GET' && path.startsWith(`${API}/installed`)) return server.action(method, url);
     if (path.startsWith(`${API}/installed/`) && path.endsWith('/config')) {
       return server.pluginConfig(decodeURIComponent(path.slice(`${API}/installed/`.length, -'/config'.length)));
     }
-    if (path === '/api/v1/qcli/config') return server.configOverview();
+    if (path === '/api/v1/qd/config') return server.configOverview();
     if (path === API) return typeof server.info === 'function' ? server.info() : server.info.clone();
     if (path === `${API}/plugins`) return json({ items: server.items, total: server.total ?? server.items.length, page: 1, pageSize: 20 });
     if (path.startsWith(`${API}/plugins/`)) return server.details(decodeURIComponent(path.slice(`${API}/plugins/`.length)));
@@ -291,7 +291,7 @@ describe('Marketplace tab: cards', () => {
     expect(kanban.getByText('by Acme')).toBeTruthy();
     expect(kanban.queryByText(/✓/)).toBeNull();
     expect(kanban.getByText('Unverified publisher').className).toContain('sr-only');
-    expect(kanban.getByText('⚠ Needs the server plugin @acme/cli-server-plugin-kanban')).toBeTruthy();
+    expect(kanban.getByText('⚠ Needs the server plugin @acme/server-plugin-kanban')).toBeTruthy();
   });
 
   it('shows the installed version and an available update', async () => {
@@ -315,7 +315,7 @@ describe('Marketplace tab: added in code', () => {
 
   it('shows a page the host adds in code as added in code with its version, no Install, Update or Remove', async () => {
     server.items = [AUDIT, USERS, INSTALLED];
-    server.permissions = ['admin:access', 'dashboard:install'];
+    server.permissions = ['admin:access', 'console:install'];
     renderPage();
     await sessionLoaded();
     const audit = await findCard('Audit log');
@@ -394,8 +394,8 @@ describe('Marketplace tab: search and paging', () => {
 });
 
 describe('Marketplace tab: permission', () => {
-  it('shows Install, Update and Remove with dashboard:install', async () => {
-    server.permissions = ['admin:access', 'dashboard:install'];
+  it('shows Install, Update and Remove with console:install', async () => {
+    server.permissions = ['admin:access', 'console:install'];
     renderPage();
     await sessionLoaded();
     expect(await (await findCard('Jobs board')).findByRole('button', { name: 'Install' })).toBeTruthy();
@@ -412,7 +412,7 @@ describe('Marketplace tab: permission', () => {
   });
 
   it('shows them through a wildcard permission', async () => {
-    server.permissions = ['dashboard:*'];
+    server.permissions = ['console:*'];
     renderPage();
     expect(await (await findCard('Jobs board')).findByRole('button', { name: 'Install' })).toBeTruthy();
   });
@@ -489,7 +489,7 @@ describe('Marketplace tab: install, update, remove', () => {
     expect(requests('POST', `${API}/installed`).map(r => r.body)).toEqual([JSON.stringify({ name: JOBS.name })]);
 
     server.items = [{ ...JOBS, installed: { version: '1.2.0' } }, KANBAN, REPORTS];
-    server.extensions = [{ id: 'jobs', title: 'Jobs', entry: '/qcli/modules/jobs/extension.js', source: 'marketplace' }];
+    server.extensions = [{ id: 'jobs', title: 'Jobs', entry: '/qd/modules/jobs/extension.js', source: 'marketplace' }];
     act(() => finish());
     expect(await screen.findByText('Jobs board installed: its page is in the navigation.')).toBeTruthy();
     expect(screen.queryByText('Installing Jobs board…')).toBeNull();
@@ -571,7 +571,7 @@ describe('Marketplace tab: install, update, remove', () => {
     expect((await screen.findByRole('alert')).textContent).toContain('Could not remove Reports');
   });
 
-  it('reloads the list on dashboard:extensions-changed from another dashboard', async () => {
+  it('reloads the list on console:extensions-changed from another dashboard', async () => {
     renderPage();
     await screen.findByRole('article', { name: 'Jobs board' });
     await waitFor(() => expect(FakeWebSocket.live).toHaveLength(1));
@@ -579,7 +579,7 @@ describe('Marketplace tab: install, update, remove', () => {
     act(() => socket.open());
     const before = requests('GET', `${API}/plugins?`).length;
     server.items = [{ ...JOBS, installed: { version: '1.2.0' } }];
-    act(() => socket.emit({ type: 'dashboard:extensions-changed' }));
+    act(() => socket.emit({ type: 'console:extensions-changed' }));
     expect(await (await findCard('Jobs board')).findByText('Installed: v1.2.0')).toBeTruthy();
     expect(requests('GET', `${API}/plugins?`).length).toBe(before + 1);
   });
@@ -597,7 +597,7 @@ describe('Marketplace tab: details', () => {
       ] },
       ...versions,
     ],
-    serverPackages: { node: '@acme/cli-server-plugin-kanban', dotnet: 'Acme.Cli.Plugin.Kanban' },
+    serverPackages: { node: '@acme/server-plugin-kanban', dotnet: 'Acme.Cli.Plugin.Kanban' },
   };
 
   it('opens a dialog with the rendered readme, versions, files with sizes and server packages', async () => {
@@ -616,7 +616,7 @@ describe('Marketplace tab: details', () => {
     expect(dialog.getByText('Files of v0.3.0')).toBeTruthy();
     expect(dialog.getByText('dist/extension.js · 2 KB')).toBeTruthy();
     expect(dialog.getByText('dist/extension.css · 512 B')).toBeTruthy();
-    expect(dialog.getByText('node: @acme/cli-server-plugin-kanban')).toBeTruthy();
+    expect(dialog.getByText('node: @acme/server-plugin-kanban')).toBeTruthy();
     expect(dialog.getByText('dotnet: Acme.Cli.Plugin.Kanban')).toBeTruthy();
     expect(server.requests.some(r => r.url === `${API}/plugins/%40acme%2Fdashboard-kanban`)).toBe(true);
   });
@@ -687,7 +687,7 @@ describe('Installed tab: marketplace plugins', () => {
     expect(card('Reports').getByRole('button', { name: 'Remove' })).toBeTruthy();
   });
 
-  it('hides Update and Remove without dashboard:install', async () => {
+  it('hides Update and Remove without console:install', async () => {
     server.installed = INSTALLED;
     server.permissions = ['admin:access'];
     renderPage('/plugins');
@@ -764,7 +764,7 @@ describe('Marketplace translations', () => {
   });
 
   it('shows the tab in German', async () => {
-    localStorage.setItem('qcli_admin_locale', 'de');
+    localStorage.setItem('qd_admin_locale', 'de');
     renderPage();
     expect(screen.getByRole('tab', { name: 'Store' })).toBeTruthy();
     expect(await (await findCard('Jobs board')).findByText('von Qodalis')).toBeTruthy();
@@ -1032,7 +1032,7 @@ describe('Marketplace plugin settings', () => {
       { name: '@qodalis/console-module-reports', version: '2.0.0', title: 'Reports', id: 'reports' },
     ];
     const overview = (sections: string[]) => () => json({
-      providers: [{ id: 'dashboard-plugins', title: 'Dashboard plugins', description: '', order: 3, writable: true,
+      providers: [{ id: 'console-plugins', title: 'Dashboard plugins', description: '', order: 3, writable: true,
         sections: sections.map(id => ({ id, title: id, description: '', mutable: true, version: '1', allowCustomKeys: false, entries: [] })) }],
     });
 
@@ -1049,7 +1049,7 @@ describe('Marketplace plugin settings', () => {
       expect(location()).toBe('/system/config?provider=console-plugins&section=kanban');
     });
 
-    it('is there without dashboard:install too', async () => {
+    it('is there without console:install too', async () => {
       server.installed = INSTALLED;
       server.permissions = ['admin:access'];
       server.configOverview = overview(['kanban', 'reports']);
@@ -1070,7 +1070,7 @@ describe('Marketplace plugin settings', () => {
 });
 
 describe('Marketplace actions: the server\'s failure is shown', () => {
-  const EACCES = 'cannot write the plugins folder /app/server/qcli-data/dashboard-plugins: permission denied (EACCES). Set dataDir (or QCLI_DATA_DIR) to a writable folder';
+  const EACCES = 'cannot write the plugins folder /app/server/qd-data/console-plugins: permission denied (EACCES). Set dataDir (or QD_DATA_DIR) to a writable folder';
   const INSTALLED = [
     { name: '@acme/dashboard-kanban', version: '0.3.0', title: 'Kanban', id: 'kanban', updateAvailable: true, hasConfig: false },
   ];
@@ -1166,7 +1166,7 @@ describe('Marketplace actions: the server\'s failure is shown', () => {
 
 describe('Installed tab: settings of the plugins', () => {
   const overview = (sections: string[]) => () => json({
-    providers: [{ id: 'dashboard-plugins', title: 'Dashboard plugins', description: '', order: 3, writable: true,
+    providers: [{ id: 'console-plugins', title: 'Dashboard plugins', description: '', order: 3, writable: true,
       sections: sections.map(id => ({ id, title: id, description: '', mutable: true, version: '1', allowCustomKeys: false, entries: [] })) }],
   });
 
@@ -1190,8 +1190,8 @@ describe('Installed tab: settings of the plugins', () => {
 
   it('Configure for a plugin added in code that has settings', async () => {
     server.packages = [
-      { id: '@acme/cli-server-plugin-tickets', name: 'Tickets', version: '1.0.0', source: 'code', settings: 'helpdesk' },
-      { id: '@acme/cli-server-plugin-plain', name: 'Plain', version: '1.0.0', source: 'code' },
+      { id: '@acme/server-plugin-tickets', name: 'Tickets', version: '1.0.0', source: 'code', settings: 'helpdesk' },
+      { id: '@acme/server-plugin-plain', name: 'Plain', version: '1.0.0', source: 'code' },
     ];
     renderPage('/plugins');
     const link = await (await findCard('Tickets')).findByRole('link', { name: 'Configure Tickets' });
@@ -1204,19 +1204,19 @@ describe('Installing a dashboard plugin whose server plugin is missing', () => {
   const EXPLORER = {
     name: '@qodalis/console-module-data-explorer', title: 'Data explorer', description: 'SQL', icon: '🔎',
     publisher: { id: 'qodalis', name: 'Qodalis', verified: true }, latest: '1.0.0', installed: null, updateAvailable: false,
-    allowed: true, requires: { serverPackage: '@qodalis/cli-server-plugin-data-explorer', installed: false },
+    allowed: true, requires: { serverPackage: '@qodalis/server-plugin-data-explorer', installed: false },
   };
   const DETAILS = {
     ...EXPLORER, readme: '', versions: [{ version: '1.0.0', dashboardApi: 1, files: [] }],
     serverPackages: [
-      { ecosystem: 'npm', name: '@qodalis/cli-server-plugin-data-explorer' },
-      { ecosystem: 'pypi', name: 'qodalis-cli-server-plugin-data-explorer' },
+      { ecosystem: 'npm', name: '@qodalis/server-plugin-data-explorer' },
+      { ecosystem: 'pypi', name: 'qodalis-server-plugin-data-explorer' },
     ],
   };
   const SERVER_ITEM = {
     name: 'data-explorer', kind: 'server', title: 'Data explorer server', description: '', publisher: { name: 'qodalis', verified: true },
-    platforms: { node: { package: '@qodalis/cli-server-plugin-data-explorer', registry: 'npm', latest: '1.0.0' } },
-    platform: { package: '@qodalis/cli-server-plugin-data-explorer', latest: '1.0.0', installed: null, compatible: true },
+    platforms: { node: { package: '@qodalis/server-plugin-data-explorer', registry: 'npm', latest: '1.0.0' } },
+    platform: { package: '@qodalis/server-plugin-data-explorer', latest: '1.0.0', installed: null, compatible: true },
     latest: '1.0.0', compatible: true, otherPlatforms: [], autoInstall: true, updateAvailable: false, allowed: true, installed: null,
   };
   const marketOn = (method: string, path: string) => {
@@ -1244,13 +1244,13 @@ describe('Installing a dashboard plugin whose server plugin is missing', () => {
   it('says so and installs the server plugin too when this server can (the default), then says to restart', async () => {
     server.serverMarket = marketOn;
     const note = await openInstall();
-    expect(note.textContent).toContain('Data explorer needs the server plugin @qodalis/cli-server-plugin-data-explorer, which is not installed on this server.');
+    expect(note.textContent).toContain('Data explorer needs the server plugin @qodalis/server-plugin-data-explorer, which is not installed on this server.');
     const box = await within(note).findByRole('checkbox', { name: /Also install the server plugin Data explorer server/ });
     expect((box as HTMLInputElement).checked).toBe(true);
     fireEvent.click(within(screen.getByRole('dialog')).getByRole('button', { name: 'Install' }));
     expect(await screen.findByText('Data explorer installed. The server plugin Data explorer server is installed too: restart the server to load it.')).toBeTruthy();
     expect(requests('POST', `${API}/installed`)).toHaveLength(1);
-    const serverInstall = requests('POST', '/api/v1/qcli/server/marketplace/installed');
+    const serverInstall = requests('POST', '/api/v1/qd/server/marketplace/installed');
     expect(serverInstall.map(r => JSON.parse(r.body!))).toEqual([{ name: 'data-explorer' }]);
   });
 
@@ -1260,14 +1260,14 @@ describe('Installing a dashboard plugin whose server plugin is missing', () => {
     fireEvent.click(await within(note).findByRole('checkbox'));
     fireEvent.click(within(screen.getByRole('dialog')).getByRole('button', { name: 'Install' }));
     expect(await screen.findByText('Data explorer installed: its page is in the navigation.')).toBeTruthy();
-    expect(requests('POST', '/api/v1/qcli/server/marketplace/installed')).toHaveLength(0);
+    expect(requests('POST', '/api/v1/qd/server/marketplace/installed')).toHaveLength(0);
   });
 
   it('explains the code way when this server cannot install it, and still installs the page', async () => {
     const note = await openInstall();
     expect(await within(note).findByText(/add it in the server’s code/)).toBeTruthy();
-    expect(note.textContent).toContain('npm: @qodalis/cli-server-plugin-data-explorer');
-    expect(note.textContent).toContain('pypi: qodalis-cli-server-plugin-data-explorer');
+    expect(note.textContent).toContain('npm: @qodalis/server-plugin-data-explorer');
+    expect(note.textContent).toContain('pypi: qodalis-server-plugin-data-explorer');
     expect(note.textContent).toContain('You can install the page now');
     expect(within(note).queryByRole('checkbox')).toBeNull();
     fireEvent.click(within(screen.getByRole('dialog')).getByRole('button', { name: 'Install' }));
@@ -1276,10 +1276,10 @@ describe('Installing a dashboard plugin whose server plugin is missing', () => {
 
   it('explains the code way without plugins:install', async () => {
     server.serverMarket = marketOn;
-    server.permissions = ['admin:access', 'dashboard:install'];
+    server.permissions = ['admin:access', 'console:install'];
     const note = await openInstall();
     expect(await within(note).findByText(/add it in the server’s code/)).toBeTruthy();
-    expect(requests('GET', '/api/v1/qcli/server/marketplace')).toHaveLength(0);
+    expect(requests('GET', '/api/v1/qd/server/marketplace')).toHaveLength(0);
   });
 
   it('reports a server plugin that fails to install, the page installed', async () => {

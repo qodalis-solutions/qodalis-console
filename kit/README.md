@@ -11,9 +11,8 @@ The contract between server, Console and extension is in
 ## How an extension works
 
 1. The plugin registers the page on the server: `builder.addConsoleExtension({ id, title, entry, ... })` (Node),
-   `cli.AddConsoleExtension(...)` (.NET), `builder.add_console_extension(...)` (Python); servers before the rename
-   to Qodalis Console call it `addDashboardExtension`, `AddDashboardExtension`, `add_dashboard_extension`.
-2. The plugin serves `entry` (an ES module) and its stylesheet, e.g. under `/qcli/<plugin>/admin/`.
+   `cli.AddConsoleExtension(...)` (.NET), `builder.add_console_extension(...)` (Python).
+2. The plugin serves `entry` (an ES module) and its stylesheet, e.g. under `/qd/<plugin>/admin/`.
 3. The Console lists the page in its navigation (only for users holding its `permission`), and at `/x/<id>` it
    loads the module and calls `mount(element, context)`.
 
@@ -42,7 +41,7 @@ const messages = {
 
 function Billing() {
     const { user } = useConsole();
-    const api = useApi(); // JSON over the Console's session: api.get('/api/v1/qcli/...')
+    const api = useApi(); // JSON over the Console's session: api.get('/api/v1/qd/...')
     const { t, formatDate } = useTranslations(messages); // the Console's language, plural rules, dates
     // ...
     return <PageHeader title={t('billing.title')} subtitle={t('billing.invoices', { count: 3 })} />;
@@ -89,9 +88,9 @@ arrow button next to it calls `onSelect` for that series (its last value) or sli
 
 ## WebSockets
 
-`const open = useOpenSocket(); const ws = await open('/ws/v1/qcli/docker/exec', { container, cols, rows })` opens a
+`const open = useOpenSocket(); const ws = await open('/ws/v1/qd/docker/exec', { container, cols, rows })` opens a
 socket to a server path the way the Console opens its own: it asks a single-use ticket
-(`POST /api/v1/qcli/sessions/ws-ticket`, with the Console's session) and sends it as `?ticket=`; a server without
+(`POST /api/v1/qd/sessions/ws-ticket`, with the Console's session) and sends it as `?ticket=`; a server without
 tickets (404/405) gets the socket without one. The promise resolves with the `WebSocket` as soon as it is created, so
 attach `onopen`/`onmessage` then; it rejects with `SocketTicketError` (`status`, 0 when unreachable) when the ticket
 cannot be had, and the token never goes into the URL. `openSocket(context, path, params)` is the same outside React.
@@ -129,7 +128,7 @@ With `widgets: ["menu"]`, `menuBadge(context)` gives a number for what waits for
 
 ```tsx
 export default defineExtension(TasksPage, {
-  menuBadge: async ctx => (await (await ctx.fetch('/api/v1/qcli/tasks/my-work/count')).json()).total,
+  menuBadge: async ctx => (await (await ctx.fetch('/api/v1/qd/tasks/my-work/count')).json()).total,
   menuBadgeEvents: ['task:*', 'flow:task-*'],
 });
 ```
@@ -171,7 +170,7 @@ server config providers' entry model (`ConsolePluginConfigEntry`):
   JSON; the plugin store rejects a version otherwise.
 - The install dialog shows the settings with their defaults to change; afterwards they are the section `<id>` of the
   `console-plugins` provider on the Configuration tab of System (`/system/config?provider=console-plugins&section=<id>`) and
-  `config set console-plugins.<id>.<key> <value>` in the CLI (`dashboard-plugins` on servers before the rename). An update keeps the values the new version still
+  `config set console-plugins.<id>.<key> <value>` in the CLI. An update keeps the values the new version still
   accepts and resets the others to its defaults.
 
 The plugin reads the stored values over the defaults, by key. The Console reads them before it mounts the page (and
@@ -288,8 +287,8 @@ views, the flow import):
   cannot turn a tab's text into another document's) unless **`undoableValue`** is set (`SqlEditor` sets it: a value set from
   outside stays undoable there, as it always was). **`documentKey`** (a tab id): while it stays the same `value` is diffed in as
   above; when it changes the editor starts a new document with `value`: empty undo history, the cursor at the start (the page
-  passes the active tab's id). **`className`** adds classes on the root, which carries `qcli-code-editor` (`SqlEditor` adds
-  `qcli-sql-editor`; the Console's phone rule sets the 16px font on `.qcli-code-editor .cm-editor`).
+  passes the active tab's id). **`className`** adds classes on the root, which carries `qd-code-editor` (`SqlEditor` adds
+  `qd-sql-editor`; the Console's phone rule sets the 16px font on `.qd-code-editor .cm-editor`).
 - **`onRun`** (Ctrl/⌘+Enter) and **`onRunStatement`** (Ctrl/⌘+Shift+Enter, e.g. the statement under the cursor) are bound only when
   given and prevent the default of the key, so a page shortcut with the same keys (`useShortcuts`) does not run a second time.
   **`selection(text)`** is called on every selection change with the selected text (`''` when none).
@@ -436,7 +435,7 @@ function StepSettings({ schema, onSave }: { schema: JsonSchemaSubset; onSave: (c
   textarea.
 - **Fields**: text input, select (enum), number input, checkbox, string list, key-value editor (an object whose values
   are all strings; switch to JSON by hand) or JSON textarea, textarea (`multiline`), `cron` and `duration` with their format
-  as a hint, `event-type` (a select of `GET /api/v1/qcli/events/catalog?size=100`, a text input when that fails or is
+  as a hint, `event-type` (a select of `GET /api/v1/qd/events/catalog?size=100`, a text input when that fails or is
   empty, and a value that is not listed, such as `ns:*`, can always be typed), `permission` (`PermissionSelect`).
   Labels come from `title` (else the key), help from `description`, `*` from `required`, the placeholder from `default`.
 - **`variables`** (`{ path, label?, type? }[]`): expression and template fields get a "Variables" menu that inserts the
@@ -490,23 +489,23 @@ own page, and unscoped utility classes (`.grid-cols-1`, ...) would override the 
 pages. `extensionScope('my-extension')` is
 
 ```css
-:is(.qcli-extension[data-qcli-ext="my-extension"], .qcli-extension:not([data-qcli-ext], [data-qcli-overlays]))
+:is(.qd-extension[data-qd-ext="my-extension"], .qd-extension:not([data-qd-ext], [data-qd-overlays]))
 ```
 
 with `my-extension` the id the server registers the extension under (a build registered under several ids, as the users
-module is `users` and `account`, passes an array). The Console puts the class `qcli-extension` and the attribute
-`data-qcli-ext="<id>"` on the element it mounts the page (and each Overview card or Config editor) into, and
+module is `users` and `account`, passes an array). The Console puts the class `qd-extension` and the attribute
+`data-qd-ext="<id>"` on the element it mounts the page (and each Overview card or Config editor) into, and
 `defineExtension` renders the kit's modals, menus, selects and tooltips into a body-level element with the same class
 and attribute (the id it was mounted under). The id is in the scope because every extension's stylesheet carries the
 same utilities under the same class: with the class alone, a `.hidden` of an extension loaded later would beat the
 `sm:table-cell` of an extension loaded earlier (same specificity, later wins) and hide its table columns until the page
 is reloaded. With the id, each stylesheet applies only inside its own extension's mounts. The second part,
-`:not([data-qcli-ext])`, keeps the styles working on a Console that sets the class alone (older than the attribute; it
+`:not([data-qd-ext])`, keeps the styles working on a Console that sets the class alone (older than the attribute; it
 then behaves as before), and does not match the dialogs and menus of a module built with an older kit.
 
 The kit sets the attribute itself, from the id your build put in the CSS, so it cannot disagree with the selector
 whatever id the server registers the module under: add the same id to the bundle in the Vite config,
-`define: { __QCLI_EXTENSION_IDS__: JSON.stringify(['my-extension']) }` (the official modules read both from one
+`define: { __QD_EXTENSION_IDS__: JSON.stringify(['my-extension']) }` (the official modules read both from one
 place, `modules/vite.module.ts` and `modules/tailwind.module.js`). Without it the kit uses the id the Console mounts the
 module under, which must then equal the one in `extensionScope(...)`.
 
@@ -539,12 +538,11 @@ plugin store.
 
 A complete example is in [example/](example/) (`npm run build:example -w kit` in this repository).
 
-## Moving from @qodalis/cli-server-dashboard-kit
+## Moving from the dashboard kit
 
-The kit was `@qodalis/cli-server-dashboard-kit` before the admin UI was renamed Qodalis Console. The old package gets
-the same releases for a while and is then deprecated; its exports keep working. To move:
+The kit had another package name before the admin UI was renamed Qodalis Console; that package is deprecated and no longer published. To move:
 
-1. Depend on `@qodalis/console-kit` instead (`npm uninstall @qodalis/cli-server-dashboard-kit && npm install -D @qodalis/console-kit`)
+1. Depend on `@qodalis/console-kit` instead of the old kit package (`npm install -D @qodalis/console-kit`)
    and change the imports (`@qodalis/console-kit`, `@qodalis/console-kit/testing`, `@qodalis/console-kit/styles.css`,
    `@qodalis/console-kit/tailwind-preset`).
 2. Rename what you use (the old names are deprecated aliases of the new ones):

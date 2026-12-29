@@ -1,4 +1,4 @@
-/** The tasks plugin's data (README of `@qodalis/cli-server-plugin-tasks`, spec `2026-12-26-tasks-plugin-design.md`), with its field names. */
+/** The tasks plugin's data (README of `@qodalis/server-plugin-tasks`, spec `2026-12-26-tasks-plugin-design.md`), with its field names. */
 
 export type Role = 'viewer' | 'member' | 'admin';
 export type Category = 'todo' | 'active' | 'done';

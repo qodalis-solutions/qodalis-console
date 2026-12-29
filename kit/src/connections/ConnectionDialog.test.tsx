@@ -7,7 +7,7 @@ import { POSTGRES, REDIS, SQLITE, connection, fakeApi } from './testSupport';
 
 afterEach(cleanup);
 
-const BASE = '/api/v1/qcli/connections';
+const BASE = '/api/v1/qd/connections';
 const TYPES = [POSTGRES, SQLITE, REDIS];
 
 function setup(routes: Record<string, unknown> = {}, props: Partial<React.ComponentProps<typeof ConnectionDialog>> = {}) {
@@ -127,7 +127,7 @@ describe('ConnectionDialog: saving', () => {
   it('a secret can point at a saved secret: the body has { secretRef }', async () => {
     const { calls } = await opened({
       [`POST ${BASE}`]: connection(),
-      'GET /api/v1/qcli/secrets': { items: [{ name: 'db-password' }], total: 1 },
+      'GET /api/v1/qd/secrets': { items: [{ name: 'db-password' }], total: 1 },
     });
     type(/^Name/, 'main');
     type(/^Host/, 'h');

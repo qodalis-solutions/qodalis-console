@@ -66,7 +66,7 @@ function main() {
   }
 
   const links = [
-    `**npm:** [\`@qodalis/console@${version}\`](https://www.npmjs.com/package/@qodalis/console/v/${version}) and the other packages of this repository (\`@qodalis/console-kit\`, \`@qodalis/cli-server-portal\`, \`@qodalis/console-module-*\`) at ${version}`,
+    `**npm:** [\`@qodalis/console@${version}\`](https://www.npmjs.com/package/@qodalis/console/v/${version}) and the other packages of this repository (\`@qodalis/console-kit\`, \`@qodalis/server-portal\`, \`@qodalis/console-module-*\`) at ${version}`,
   ];
   const previous = previousArg
     ? previousArg.slice("--previous=".length).replace(/^v/, "")

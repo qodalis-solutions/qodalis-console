@@ -41,8 +41,8 @@ const sidebar = () => screen.getByRole('navigation');
 beforeEach(() => {
   resetCacheSupport();
   localStorage.clear();
-  localStorage.setItem('qcli_admin_locale', 'en');
-  window.history.replaceState(null, '', '/qcli/admin/');
+  localStorage.setItem('qd_admin_locale', 'en');
+  window.history.replaceState(null, '', '/qd/admin/');
   FakeWebSocket.install();
 });
 
@@ -58,7 +58,7 @@ afterEach(() => {
 describe('sign-in mode', () => {
   it('a failed provider sign-in landing on the Console root reaches the sign-in page with its error', async () => {
     installFakeServer({ mode: json({ mode: 'password' }) });
-    window.history.replaceState(null, '', '/qcli/admin/?identityError=sign_up_disabled&provider=github');
+    window.history.replaceState(null, '', '/qd/admin/?identityError=sign_up_disabled&provider=github');
     renderApp('/?identityError=sign_up_disabled&provider=github');
     await screen.findByPlaceholderText('root');
     expect(screen.getByTestId('location').textContent).toContain('/login?identityError=sign_up_disabled');
@@ -84,12 +84,12 @@ describe('sign-in mode', () => {
     const link = await screen.findByRole('link', { name: 'Sign in at https://app.example.com/sign-in' });
     const returnTo = new URL(link.getAttribute('href')!).searchParams.get('returnTo')!;
     const back = new URL(returnTo);
-    expect(`${back.origin}${back.pathname}`).toBe(`${window.location.origin}/qcli/admin/`);
+    expect(`${back.origin}${back.pathname}`).toBe(`${window.location.origin}/qd/admin/`);
     expect(back.searchParams.get('handoff')).toMatch(/^[0-9a-f]{32}$/);
     // Clicking stores that nonce (the browser would follow the link: stopped here)
     link.addEventListener('click', e => e.preventDefault());
     fireEvent.click(link);
-    expect(JSON.parse(sessionStorage.getItem('qcli-console-signing-in')!).nonce).toBe(back.searchParams.get('handoff'));
+    expect(JSON.parse(sessionStorage.getItem('qd-console-signing-in')!).nonce).toBe(back.searchParams.get('handoff'));
     expect(screen.getByRole('button', { name: 'Retry' })).toBeTruthy();
     expect(screen.queryByPlaceholderText('root')).toBeNull();
     expect(document.querySelector('input[type="password"]')).toBeNull();
@@ -141,7 +141,7 @@ describe('host handoff (#token=)', () => {
   it('signs in with the host token from the fragment and removes it from the URL', async () => {
     const server = installFakeServer({ mode: json({ mode: 'external', signInUrl: '/sign-in' }), validToken: 'host.jwt' });
     const nonce = newHandoffNonce();
-    window.history.replaceState(null, '', `/qcli/admin/?handoff=${nonce}#token=host.jwt`);
+    window.history.replaceState(null, '', `/qd/admin/?handoff=${nonce}#token=host.jwt`);
 
     markSigningIn(nonce); // the Console sent the person to the host's sign-in
     consumeFragmentToken(); // main.tsx, before the first render
@@ -150,8 +150,8 @@ describe('host handoff (#token=)', () => {
 
     renderApp('/');
     expect(await screen.findByText('alice')).toBeTruthy();
-    expect(server.requests).toContain('/api/v1/qcli/auth/me');
-    const me = vi.mocked(fetch).mock.calls.find(([url]) => url === '/api/v1/qcli/auth/me')!;
+    expect(server.requests).toContain('/api/v1/qd/auth/me');
+    const me = vi.mocked(fetch).mock.calls.find(([url]) => url === '/api/v1/qd/auth/me')!;
     expect((me[1]!.headers as Record<string, string>).Authorization).toBe('Bearer host.jwt');
   });
 });
@@ -165,7 +165,7 @@ describe('host handoff into the open page', () => {
     markSigningIn(nonce);
 
     act(() => {
-      window.history.replaceState(null, '', `/qcli/admin/login?handoff=${nonce}#token=host.jwt`);
+      window.history.replaceState(null, '', `/qd/admin/login?handoff=${nonce}#token=host.jwt`);
       window.dispatchEvent(new HashChangeEvent('hashchange'));
     });
     expect(await screen.findByText('alice')).toBeTruthy();
@@ -233,7 +233,7 @@ describe('navigation on small screens', () => {
   it('keeps the title of a page hidden from the menu (menu: false) in the top bar', async () => {
     stubScreenWidth(390);
     installFakeServer({
-      routes: { '/api/v1/qcli/console/extensions': { extensions: [{ id: 'kanban', title: 'Kanban board', entry: '/k.js', menu: false }] } },
+      routes: { '/api/v1/qd/console/extensions': { extensions: [{ id: 'kanban', title: 'Kanban board', entry: '/k.js', menu: false }] } },
     });
     setToken('good-token');
     renderApp('/x/kanban');
@@ -313,7 +313,7 @@ describe('events socket', () => {
 
     expect(FakeWebSocket.instances).toHaveLength(1);
     expect(FakeWebSocket.instances[0].readyState).toBe(FakeWebSocket.OPEN);
-    expect(FakeWebSocket.instances[0].url).toContain('/ws/v2/qcli/events');
+    expect(FakeWebSocket.instances[0].url).toContain('/ws/v2/qd/events');
   });
 
   it('opens no socket while signed out', async () => {
@@ -334,7 +334,7 @@ describe('a password that must be changed first', () => {
   it('asks for a new password after signing in, sets it, then opens the dashboard', async () => {
     installFakeServer({
       login: () => json({ token: 'good-token', expiresIn: 3600, username: 'alice', mustChangePassword: true }),
-      routes: { '/api/v1/qcli/users/alice/password': {} },
+      routes: { '/api/v1/qd/users/alice/password': {} },
     });
     renderApp('/login');
     await screen.findByPlaceholderText('root');
@@ -393,7 +393,7 @@ describe('theme', () => {
     const picker = await screen.findByRole('radiogroup', { name: 'Theme' });
     expect(screen.getByRole('complementary').contains(picker)).toBe(true);
     fireEvent.click(within(picker).getByRole('radio', { name: 'Light' }));
-    expect(document.documentElement.dataset.qcliTheme).toBe('light');
+    expect(document.documentElement.dataset.qdTheme).toBe('light');
   });
 
   it('switches from the command palette', async () => {
@@ -407,18 +407,18 @@ describe('theme', () => {
     fireEvent.change(input, { target: { value: 'light' } });
     const option = await screen.findByRole('option', { name: /Light/ });
     fireEvent.click(option);
-    expect(document.documentElement.dataset.qcliTheme).toBe('light');
+    expect(document.documentElement.dataset.qdTheme).toBe('light');
     expect(screen.queryByRole('dialog')).toBeNull();
-    expect(localStorage.getItem('qcli_admin_theme')).toBe('light');
+    expect(localStorage.getItem('qd_admin_theme')).toBe('light');
     expect(within(screen.getByRole('radiogroup', { name: 'Theme' })).getByRole('radio', { name: 'Light' }).getAttribute('aria-checked')).toBe('true');
   });
 });
 
 describe('account menu', () => {
-  const ACCOUNT = { id: 'account', title: 'Account', icon: '👤', group: 'account', order: 0, entry: '/qcli/modules/account/extension.js' };
+  const ACCOUNT = { id: 'account', title: 'Account', icon: '👤', group: 'account', order: 0, entry: '/qd/modules/account/extension.js' };
 
   it("lists the plugins' account pages above Sign out, not in the sidebar", async () => {
-    installFakeServer({ routes: { '/api/v1/qcli/console/extensions': { extensions: [ACCOUNT] } } });
+    installFakeServer({ routes: { '/api/v1/qd/console/extensions': { extensions: [ACCOUNT] } } });
     setToken('good-token');
     renderApp('/');
     const nav = within(await screen.findByRole('navigation'));
@@ -435,12 +435,12 @@ describe('account menu', () => {
 });
 
 describe("plugins' pages", () => {
-  const JOBS = { id: 'jobs', title: 'Jobs', icon: '⏱', group: 'operations', order: 10, entry: '/qcli/modules/jobs/extension.js' };
-  const AUDIT = { id: 'audit', title: 'Audit', icon: '🛡', group: 'operations', order: 30, entry: '/qcli/modules/audit/extension.js' };
-  const FILES = { id: 'filesystem', title: 'Filesystem', icon: '📁', group: 'data', order: 10, entry: '/qcli/modules/filesystem/extension.js' };
+  const JOBS = { id: 'jobs', title: 'Jobs', icon: '⏱', group: 'operations', order: 10, entry: '/qd/modules/jobs/extension.js' };
+  const AUDIT = { id: 'audit', title: 'Audit', icon: '🛡', group: 'operations', order: 30, entry: '/qd/modules/audit/extension.js' };
+  const FILES = { id: 'filesystem', title: 'Filesystem', icon: '📁', group: 'data', order: 10, entry: '/qd/modules/filesystem/extension.js' };
 
   it('shows only the pages the server registers, in their sections, and always the Terminal', async () => {
-    installFakeServer({ routes: { '/api/v1/qcli/console/extensions': { extensions: [AUDIT, JOBS, FILES] } } });
+    installFakeServer({ routes: { '/api/v1/qd/console/extensions': { extensions: [AUDIT, JOBS, FILES] } } });
     setToken('good-token');
     renderApp('/');
     const nav = within(await screen.findByRole('navigation'));
@@ -449,14 +449,14 @@ describe("plugins' pages", () => {
     expect(links).toEqual(['Overview', 'Commands', 'Plugins', 'Terminal', 'Jobs', 'Audit', 'Events', 'Logs', 'Filesystem', 'System']);
   });
 
-  const TOKENS = { id: 'tokens', title: 'API tokens', group: 'access', entry: '/qcli/modules/tokens/extension.js' };
+  const TOKENS = { id: 'tokens', title: 'API tokens', group: 'access', entry: '/qd/modules/tokens/extension.js' };
   it.each([
     ['/x/tokens', '/system/tokens'],
     ['/x/tokens/abc?all=true', '/system/tokens/abc?all=true'],
     ['/tokens', '/system/tokens'],
     ['/tokens/abc?all=true#top', '/system/tokens/abc?all=true#top'],
   ])('redirects the old address %s to the API tokens tab %s', async (from, to) => {
-    installFakeServer({ routes: { '/api/v1/qcli/console/extensions': { extensions: [TOKENS] } } });
+    installFakeServer({ routes: { '/api/v1/qd/console/extensions': { extensions: [TOKENS] } } });
     setToken('good-token');
     renderApp(from);
     await waitFor(() => expect(screen.getByTestId('location').textContent).toBe(to));
@@ -469,8 +469,8 @@ describe("plugins' pages", () => {
     ['/secrets?q=smtp#top', '/system/secrets?q=smtp#top'],
   ])('redirects the old address %s to %s (the tab itself falls back to Server on a server without the API)', async (from, to) => {
     installFakeServer({ routes: {
-      '/api/v1/qcli/connections/types': json({ error: 'not found' }, 404),
-      '/api/v1/qcli/secrets/status': json({ error: 'not found' }, 404),
+      '/api/v1/qd/connections/types': json({ error: 'not found' }, 404),
+      '/api/v1/qd/secrets/status': json({ error: 'not found' }, 404),
     } });
     setToken('good-token');
     renderApp(from);
@@ -513,7 +513,7 @@ describe('pages the user may not open', () => {
     nav.getAllByRole('link').map(a => a.textContent?.replace(/^\W+/u, '').trim());
 
   it('hides the built-in pages whose permission the user lacks', async () => {
-    installFakeServer({ routes: { '/api/v1/qcli/sessions/current': session('admin:access', 'events:read') } });
+    installFakeServer({ routes: { '/api/v1/qd/sessions/current': session('admin:access', 'events:read') } });
     setToken('good-token');
     renderApp('/');
     const nav = within(await screen.findByRole('navigation'));
@@ -533,7 +533,7 @@ describe('pages the user may not open', () => {
   });
 
   it('shows a page once the user holds its permission (wildcards too)', async () => {
-    installFakeServer({ routes: { '/api/v1/qcli/sessions/current': session('admin:access', 'events:read', 'config:read', 'logs:*') } });
+    installFakeServer({ routes: { '/api/v1/qd/sessions/current': session('admin:access', 'events:read', 'config:read', 'logs:*') } });
     setToken('good-token');
     renderApp('/');
     const nav = within(await screen.findByRole('navigation'));
@@ -543,7 +543,7 @@ describe('pages the user may not open', () => {
   });
 
   it('lists System in place of Cache, and /cache opens its Cache tab on a server that has the cache API', async () => {
-    installFakeServer({ routes: { '/api/v1/qcli/sessions/current': session('admin:access', 'events:read', 'cache:read', 'config:read'), '/api/v1/qcli/cache/stats': { backend: 'memory', shared: false, lists: true, entries: 0, bytes: 0, defaultTtl: 300, namespaces: [] } } });
+    installFakeServer({ routes: { '/api/v1/qd/sessions/current': session('admin:access', 'events:read', 'cache:read', 'config:read'), '/api/v1/qd/cache/stats': { backend: 'memory', shared: false, lists: true, entries: 0, bytes: 0, defaultTtl: 300, namespaces: [] } } });
     setToken('good-token');
     renderApp('/cache?kq=x');
     const nav = within(await screen.findByRole('navigation'));
@@ -553,7 +553,7 @@ describe('pages the user may not open', () => {
   });
 
   it('keeps every page on a server without sessions', async () => {
-    installFakeServer({ routes: { '/api/v1/qcli/sessions/current': json({ error: 'not found' }, 404) } });
+    installFakeServer({ routes: { '/api/v1/qd/sessions/current': json({ error: 'not found' }, 404) } });
     setToken('good-token');
     renderApp('/');
     const nav = within(await screen.findByRole('navigation'));
@@ -564,8 +564,8 @@ describe('pages the user may not open', () => {
   it('says so on a direct visit, instead of a load failure', async () => {
     installFakeServer({
       routes: {
-        '/api/v1/qcli/sessions/current': session('admin:access', 'config:read'),
-        '/api/v1/qcli/config': json({ error: 'permission denied: config:read' }, 403),
+        '/api/v1/qd/sessions/current': session('admin:access', 'config:read'),
+        '/api/v1/qd/config': json({ error: 'permission denied: config:read' }, 403),
       },
     });
     setToken('good-token');
@@ -581,7 +581,7 @@ describe('Configuration, a tab of System', () => {
   const where = () => screen.getByTestId('location').textContent;
 
   it('has no menu entry, and /config?provider=… opens the tab at the same state', async () => {
-    installFakeServer({ routes: { '/api/v1/qcli/sessions/current': session('admin:access', 'config:read') } });
+    installFakeServer({ routes: { '/api/v1/qd/sessions/current': session('admin:access', 'config:read') } });
     setToken('good-token');
     renderApp('/config?provider=demo&section=main#top');
     const nav = within(await screen.findByRole('navigation'));
@@ -593,7 +593,7 @@ describe('Configuration, a tab of System', () => {
   });
 
   it('a person without config:read sees System without the tab, and its address leads to the Server tab', async () => {
-    installFakeServer({ routes: { '/api/v1/qcli/sessions/current': session('admin:access') } });
+    installFakeServer({ routes: { '/api/v1/qd/sessions/current': session('admin:access') } });
     setToken('good-token');
     renderApp('/config');
     expect(await screen.findByRole('tab', { name: 'Server', selected: true })).toBeTruthy();
@@ -603,7 +603,7 @@ describe('Configuration, a tab of System', () => {
 
   it('the command palette finds Configuration and opens the tab; without config:read it does not list it', async () => {
     Element.prototype.scrollIntoView = vi.fn(); // not in jsdom
-    installFakeServer({ routes: { '/api/v1/qcli/sessions/current': session('admin:access', 'config:read') } });
+    installFakeServer({ routes: { '/api/v1/qd/sessions/current': session('admin:access', 'config:read') } });
     setToken('good-token');
     renderApp('/');
     await within(await screen.findByRole('navigation')).findByRole('link', { name: /System/ });
@@ -621,8 +621,8 @@ describe('plugins page', () => {
   it('lists the installed server plugins above the command modules', async () => {
     installFakeServer({
       installedPlugins: [
-        { id: 'Qodalis.Cli', name: 'Core', version: '1.0.0-beta.15', description: 'ASP.NET Core integration' },
-        { id: 'Qodalis.Cli.Plugin.Users', name: 'Users', version: '1.0.0-beta.15', description: 'User management plugin' },
+        { id: 'Qodalis.Server', name: 'Core', version: '1.0.0-beta.15', description: 'ASP.NET Core integration' },
+        { id: 'Qodalis.Server.Plugin.Users', name: 'Users', version: '1.0.0-beta.15', description: 'User management plugin' },
       ],
       plugins: [{ id: 'weather', name: 'weather', version: '1.0.0', description: 'Weather', enabled: true, processorCount: 1, processors: ['weather'] }],
     });
@@ -630,7 +630,7 @@ describe('plugins page', () => {
     renderApp('/plugins');
 
     expect(await screen.findByText('Server plugins')).toBeTruthy();
-    expect(screen.getByText('Qodalis.Cli.Plugin.Users')).toBeTruthy();
+    expect(screen.getByText('Qodalis.Server.Plugin.Users')).toBeTruthy();
     expect(screen.getByText('User management plugin')).toBeTruthy();
     expect(screen.getByText('Command modules')).toBeTruthy();
     expect(await screen.findByText('Weather')).toBeTruthy();
@@ -658,7 +658,7 @@ describe('loading the app and its pages', () => {
     const inner = globalThis.fetch;
     let answerMe!: () => void;
     vi.stubGlobal('fetch', vi.fn((input: RequestInfo | URL, init?: RequestInit) =>
-      String(input).split('?')[0] === '/api/v1/qcli/auth/me'
+      String(input).split('?')[0] === '/api/v1/qd/auth/me'
         ? new Promise<Response>(resolve => { answerMe = () => resolve(inner(input, init) as unknown as Response); })
         : inner(input, init)));
     renderApp('/');
@@ -672,7 +672,7 @@ describe('loading the app and its pages', () => {
   });
 
   it('loads a page on its first visit (Commands is its own chunk)', async () => {
-    installFakeServer({ routes: { '/api/v1/qcli/commands': [{ command: 'echo', description: 'Echoes text' }] } });
+    installFakeServer({ routes: { '/api/v1/qd/commands': [{ command: 'echo', description: 'Echoes text' }] } });
     setToken('good-token');
     renderApp('/commands');
     expect(await screen.findByText('Echoes text')).toBeTruthy();
@@ -682,7 +682,7 @@ describe('loading the app and its pages', () => {
 describe('extension pages in the shell', () => {
   it('a page that cleans its own query (navigate with replace) stays mounted', async () => {
     installFakeServer({
-      routes: { '/api/v1/qcli/console/extensions': { extensions: [{ id: 'kanban', title: 'Kanban board', entry: '/k.js' }] } },
+      routes: { '/api/v1/qd/console/extensions': { extensions: [{ id: 'kanban', title: 'Kanban board', entry: '/k.js' }] } },
     });
     setToken('good-token');
     let mounts = 0;
@@ -709,7 +709,7 @@ function installServerWithOther(me: Record<string, unknown> = {}) {
   const base = vi.mocked(fetch).getMockImplementation()!;
   vi.stubGlobal('fetch', vi.fn(async (input: RequestInfo | URL, init: RequestInit = {}) => {
     const auth = (init.headers as Record<string, string> | undefined)?.Authorization;
-    if (String(input) === '/api/v1/qcli/auth/me' && auth === 'Bearer other-token') {
+    if (String(input) === '/api/v1/qd/auth/me' && auth === 'Bearer other-token') {
       return json({ username: 'mallory', authenticatedAt: '', ...me });
     }
     return base(input, init);
@@ -719,7 +719,7 @@ function installServerWithOther(me: Record<string, unknown> = {}) {
 
 describe('a #token= link the Console did not ask for', () => {
   const open = () => {
-    window.history.replaceState(null, '', '/qcli/admin/#token=other-token&keep=1');
+    window.history.replaceState(null, '', '/qd/admin/#token=other-token&keep=1');
     consumeFragmentToken();
   };
 
@@ -808,7 +808,7 @@ describe('a #token= link the Console did not ask for', () => {
 });
 
 describe('an account without access to this server', () => {
-  const me = (extra: Record<string, unknown>) => ({ '/api/v1/qcli/auth/me': { username: 'alice', authenticatedAt: '', ...extra } });
+  const me = (extra: Record<string, unknown>) => ({ '/api/v1/qd/auth/me': { username: 'alice', authenticatedAt: '', ...extra } });
 
   it('"serverAccess": false shows the message with the name and Sign out instead of the shell', async () => {
     const server = installFakeServer({ routes: me({ serverAccess: false }) });
@@ -820,7 +820,7 @@ describe('an account without access to this server', () => {
     expect(screen.queryByRole('navigation')).toBeNull();
     expect(screen.queryByRole('link')).toBeNull();
     // No pages, no terminal, no sockets
-    expect(server.requests).not.toContain('/api/v1/qcli/status');
+    expect(server.requests).not.toContain('/api/v1/qd/status');
     expect(FakeWebSocket.instances.length).toBe(0);
   });
 
@@ -835,8 +835,8 @@ describe('an account without access to this server', () => {
     fireEvent.click(screen.getByRole('button', { name: 'Sign in' }));
     expect(await screen.findByText("This account cannot use this server's Console.")).toBeTruthy();
     expect(screen.queryByRole('navigation')).toBeNull();
-    expect(server.requests).not.toContain('/api/v1/qcli/status');
-    expect(server.requests).not.toContain('/api/v1/qcli/console/extensions');
+    expect(server.requests).not.toContain('/api/v1/qd/status');
+    expect(server.requests).not.toContain('/api/v1/qd/console/extensions');
     expect(FakeWebSocket.instances.length).toBe(0);
   });
 

@@ -7,6 +7,6 @@ import type { ServerPluginRequirement } from '@qodalis/console-kit';
 export const SERVER_PLUGIN: ServerPluginRequirement = {
   id: 'messaging',
   title: 'Messaging',
-  packages: { node: '@qodalis/cli-server-plugin-messaging', python: 'qodalis-cli-server-plugin-messaging', dotnet: 'Qodalis.Cli.Plugin.Messaging' },
-  api: '/api/v1/qcli/messaging/stats',
+  packages: { node: '@qodalis/server-plugin-messaging', python: 'qodalis-server-plugin-messaging', dotnet: 'Qodalis.Server.Plugin.Messaging' },
+  api: '/api/v1/qd/messaging/stats',
 };

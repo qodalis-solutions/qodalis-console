@@ -19,7 +19,7 @@ describe('getLogs', () => {
       from: '2026-11-05T19:00:00.000Z', to: '2026-11-05T20:00:00.000Z', limit: 100, offset: 200,
     });
 
-    expect(fetchMock.mock.calls[0][0]).toBe('/api/v1/qcli/logs?level=WARN%2CERROR&search=timeout&service=ratebell-jobs'
+    expect(fetchMock.mock.calls[0][0]).toBe('/api/v1/qd/logs?level=WARN%2CERROR&search=timeout&service=ratebell-jobs'
       + '&from=2026-11-05T19%3A00%3A00.000Z&to=2026-11-05T20%3A00%3A00.000Z&limit=100&offset=200');
   });
 
@@ -29,7 +29,7 @@ describe('getLogs', () => {
     await getLogs({ search: '  ', service: '' });
     await getLogs();
 
-    expect(fetchMock.mock.calls[0][0]).toBe('/api/v1/qcli/logs');
-    expect(fetchMock.mock.calls[1][0]).toBe('/api/v1/qcli/logs');
+    expect(fetchMock.mock.calls[0][0]).toBe('/api/v1/qd/logs');
+    expect(fetchMock.mock.calls[1][0]).toBe('/api/v1/qd/logs');
   });
 });

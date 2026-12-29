@@ -7,6 +7,6 @@ import type { ServerPluginRequirement } from '@qodalis/console-kit';
 export const SERVER_PLUGIN: ServerPluginRequirement = {
   id: 'reports',
   title: 'Reports',
-  packages: { node: '@qodalis/cli-server-plugin-reports', python: 'qodalis-cli-server-plugin-reports', dotnet: 'Qodalis.Cli.Plugin.Reports' },
-  api: '/api/v1/qcli/reports/categories',
+  packages: { node: '@qodalis/server-plugin-reports', python: 'qodalis-server-plugin-reports', dotnet: 'Qodalis.Server.Plugin.Reports' },
+  api: '/api/v1/qd/reports/categories',
 };

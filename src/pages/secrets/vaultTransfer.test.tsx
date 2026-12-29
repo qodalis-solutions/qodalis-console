@@ -17,7 +17,7 @@ vi.mock('../../context/ExtensionsContext', async importOriginal => {
 beforeEach(() => {
   permissions = ['*'];
   localStorage.clear();
-  localStorage.setItem('qcli_admin_locale', 'en');
+  localStorage.setItem('qd_admin_locale', 'en');
   setToken('good-token');
 });
 afterEach(() => { cleanup(); vi.useRealTimers(); vi.unstubAllGlobals(); });
@@ -174,7 +174,7 @@ describe('Export', () => {
   const serve = (extra: Record<string, (c: import('./vaultTestSupport').Call) => Response> = {}) =>
     serveVault(fullServer({
       [`POST ${BASE}/export`]: () => new Response(JSON.stringify({ format: 1, kdf: { name: 'pbkdf2-sha256', iterations: 600000, salt: 's' }, iv: 'i', data: 'd' }), {
-        status: 200, headers: { 'Content-Type': 'application/vnd.qcli.secrets; charset=utf-8', 'Content-Disposition': 'attachment; filename="secrets-2026-12-28.qcli"', 'X-Qcli-Secrets-Count': '2' },
+        status: 200, headers: { 'Content-Type': 'application/vnd.qd.secrets; charset=utf-8', 'Content-Disposition': 'attachment; filename="secrets-2026-12-28.qd"', 'X-Qd-Secrets-Count': '2' },
       }),
       ...extra,
     }));
@@ -225,8 +225,8 @@ describe('Export', () => {
     await waitFor(() => expect(callsTo('POST', `${BASE}/export`)).toHaveLength(1));
     expect(callsTo('POST', `${BASE}/export`)[0].body).toEqual({ passphrase: PASS, history: true });
     await waitFor(() => expect(saved).toHaveLength(1));
-    expect(saved[0].name).toBe('secrets-2026-12-28.qcli');
-    expect(saved[0].blob.type).toBe('application/vnd.qcli.secrets');
+    expect(saved[0].name).toBe('secrets-2026-12-28.qd');
+    expect(saved[0].blob.type).toBe('application/vnd.qd.secrets');
     const text = await new Promise<string>(resolve => { const reader = new FileReader(); reader.onload = () => resolve(String(reader.result)); reader.readAsText(saved[0].blob); });
     expect(text).toBe(JSON.stringify({ format: 1, kdf: { name: 'pbkdf2-sha256', iterations: 600000, salt: 's' }, iv: 'i', data: 'd' }));
     expect(where()).not.toContain('correct');
@@ -246,7 +246,7 @@ describe('Export', () => {
   });
 
   it('names the file by the server\'s Content-Disposition, and by today when it sends none', async () => {
-    serve({ [`POST ${BASE}/export`]: () => new Response('{"format":1}', { status: 200, headers: { 'Content-Type': 'application/vnd.qcli.secrets' } }) });
+    serve({ [`POST ${BASE}/export`]: () => new Response('{"format":1}', { status: 200, headers: { 'Content-Type': 'application/vnd.qd.secrets' } }) });
     await mountVault();
     fireEvent.click(await screen.findByRole('button', { name: 'Export' }));
     const dialog = await screen.findByRole('dialog', { name: 'Export secrets' });
@@ -254,7 +254,7 @@ describe('Export', () => {
     fireEvent.change(within(dialog).getByLabelText(/^Repeat the passphrase/), { target: { value: PASS } });
     fireEvent.click(within(dialog).getByRole('button', { name: 'Export' }));
     await waitFor(() => expect(saved).toHaveLength(1));
-    expect(saved[0].name).toMatch(/^secrets-\d{4}-\d{2}-\d{2}\.qcli$/);
+    expect(saved[0].name).toMatch(/^secrets-\d{4}-\d{2}-\d{2}\.qd$/);
   });
 
   it('shows the rate limit with its wait, and keeps the dialog open', async () => {
@@ -292,7 +292,7 @@ describe('Restore', () => {
     const dialog = await screen.findByRole('dialog', { name: 'Restore secrets' });
     const preview = within(dialog).getByRole('button', { name: 'Preview' }) as HTMLButtonElement;
     expect(preview.disabled).toBe(true);
-    await pick(dialog, file(FILE, 'secrets-2026-12-28.qcli'), /^Backup file/);
+    await pick(dialog, file(FILE, 'secrets-2026-12-28.qd'), /^Backup file/);
     expect(preview.disabled).toBe(true);
     const pass = within(dialog).getByLabelText(/^Passphrase/) as HTMLInputElement;
     expect(pass.type).toBe('password');
@@ -319,7 +319,7 @@ describe('Restore', () => {
     fireEvent.click(await screen.findByRole('button', { name: 'Restore' }));
     const dialog = await screen.findByRole('dialog', { name: 'Restore secrets' });
     expect(within(dialog).getByText('The version history is not restored, even from a file made with it: only the current value of each secret is brought back.')).toBeTruthy();
-    await pick(dialog, file(FILE, 'a.qcli'), /^Backup file/);
+    await pick(dialog, file(FILE, 'a.qd'), /^Backup file/);
     fireEvent.change(within(dialog).getByLabelText(/^Passphrase/), { target: { value: 'a long passphrase' } });
     fireEvent.click(within(dialog).getByRole('button', { name: 'Preview' }));
     await within(dialog).findByRole('table');
@@ -331,7 +331,7 @@ describe('Restore', () => {
     await mountVault();
     fireEvent.click(await screen.findByRole('button', { name: 'Restore' }));
     const dialog = await screen.findByRole('dialog', { name: 'Restore secrets' });
-    await pick(dialog, file(FILE, 'a.qcli'), /^Backup file/);
+    await pick(dialog, file(FILE, 'a.qd'), /^Backup file/);
     fireEvent.change(within(dialog).getByLabelText(/^Passphrase/), { target: { value: 'a long passphrase' } });
     fireEvent.click(within(dialog).getByRole('button', { name: 'Preview' }));
     await within(dialog).findByRole('table');
@@ -343,7 +343,7 @@ describe('Restore', () => {
     await mountVault();
     fireEvent.click(await screen.findByRole('button', { name: 'Restore' }));
     const dialog = await screen.findByRole('dialog', { name: 'Restore secrets' });
-    await pick(dialog, file(FILE, 'a.qcli'), /^Backup file/);
+    await pick(dialog, file(FILE, 'a.qd'), /^Backup file/);
     fireEvent.change(within(dialog).getByLabelText(/^Passphrase/), { target: { value: 'wrong' } });
     fireEvent.click(within(dialog).getByRole('button', { name: 'Preview' }));
     expect(await within(dialog).findByText('The passphrase is wrong or the file is damaged.')).toBeTruthy();
@@ -354,7 +354,7 @@ describe('Restore', () => {
     await mountVault();
     fireEvent.click(await screen.findByRole('button', { name: 'Restore' }));
     const dialog = await screen.findByRole('dialog', { name: 'Restore secrets' });
-    await pick(dialog, file(FILE, 'a.qcli'), /^Backup file/);
+    await pick(dialog, file(FILE, 'a.qd'), /^Backup file/);
     fireEvent.change(within(dialog).getByLabelText(/^Passphrase/), { target: { value: 'whatever it is' } });
     fireEvent.click(within(dialog).getByRole('button', { name: 'Preview' }));
     expect(await within(dialog).findByText(/Try again in 600 seconds/)).toBeTruthy();

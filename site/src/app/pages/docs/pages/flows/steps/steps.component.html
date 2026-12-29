@@ -1,5 +1,5 @@
 <h1>Steps</h1>
-<p>A flow is a trigger and steps. Each step has a <strong>type</strong> (<code ngNonBindable>control.if</code>, <code ngNonBindable>action.http</code>), which the YAML writes as a short name (<code ngNonBindable>if</code>, <code ngNonBindable>http</code>), a few <strong>settings</strong>, and one or more <strong>ports</strong>: the exits a step can leave by. This page lists every step a server ships with and every step the plugins add. The server's own list is <code ngNonBindable>GET /api/v1/qcli/flows/steps</code> (and the Console's step picker); it also shows the steps of the plugins installed on that server.</p>
+<p>A flow is a trigger and steps. Each step has a <strong>type</strong> (<code ngNonBindable>control.if</code>, <code ngNonBindable>action.http</code>), which the YAML writes as a short name (<code ngNonBindable>if</code>, <code ngNonBindable>http</code>), a few <strong>settings</strong>, and one or more <strong>ports</strong>: the exits a step can leave by. This page lists every step a server ships with and every step the plugins add. The server's own list is <code ngNonBindable>GET /api/v1/qd/flows/steps</code> (and the Console's step picker); it also shows the steps of the plugins installed on that server.</p>
 <h2 id="how-a-step-runs">How a step runs</h2>
 <ul>
     <li><strong>Settings are templates.</strong> Before a step runs, every text in its settings is rendered with <code ngNonBindable>&#123;&#123; ... &#125;&#125;</code> (see <a routerLink="/docs/flows/expressions">expressions</a>), except a setting that is an expression itself (<code ngNonBindable>condition</code>, <code ngNonBindable>items</code>, <code ngNonBindable>value</code>, and the filter of an event trigger): those are written without braces. After rendering, the settings are checked against the step's schema again; a failure is the step error <code ngNonBindable>config_error</code>.</li>
@@ -20,7 +20,7 @@
         <tr><td><a routerLink="/docs/flows/steps" fragment="step-trigger-event"><code ngNonBindable>trigger.event</code></a></td><td><code ngNonBindable>event</code></td><td>Starts when a matching event is published and the filter is true.</td><td><code ngNonBindable>out</code></td><td></td></tr>
         <tr><td><a routerLink="/docs/flows/steps" fragment="step-trigger-manual"><code ngNonBindable>trigger.manual</code></a></td><td><code ngNonBindable>manual</code></td><td>Starts when someone runs the flow: the Console, <code ngNonBindable>flows run</code>, the API, MCP or a job.</td><td><code ngNonBindable>out</code></td><td></td></tr>
         <tr><td><a routerLink="/docs/flows/steps" fragment="step-trigger-schedule"><code ngNonBindable>trigger.schedule</code></a></td><td><code ngNonBindable>schedule</code></td><td>Starts when the time comes (needs the jobs plugin).</td><td><code ngNonBindable>out</code></td><td></td></tr>
-        <tr><td><a routerLink="/docs/flows/steps" fragment="step-trigger-webhook"><code ngNonBindable>trigger.webhook</code></a></td><td><code ngNonBindable>webhook</code></td><td>Starts when <code ngNonBindable>POST /api/qcli/flows/hooks/&lt;token&gt;</code> is called (the token is the credential; <code ngNonBindable>GET /flows/&#123;id&#125;/webhook</code> shows it to who may edit).</td><td><code ngNonBindable>out</code></td><td></td></tr>
+        <tr><td><a routerLink="/docs/flows/steps" fragment="step-trigger-webhook"><code ngNonBindable>trigger.webhook</code></a></td><td><code ngNonBindable>webhook</code></td><td>Starts when <code ngNonBindable>POST /api/qd/flows/hooks/&lt;token&gt;</code> is called (the token is the credential; <code ngNonBindable>GET /flows/&#123;id&#125;/webhook</code> shows it to who may edit).</td><td><code ngNonBindable>out</code></td><td></td></tr>
     </tbody>
 </table>
 <h3 id="step-trigger-event"><code ngNonBindable>trigger.event</code></h3>
@@ -70,7 +70,7 @@
 <p><strong>Output:</strong> None.</p>
 <docs-flow-example file="nightly-report.flow.yaml" part="trigger"></docs-flow-example>
 <h3 id="step-trigger-webhook"><code ngNonBindable>trigger.webhook</code></h3>
-<p>Starts when <code ngNonBindable>POST /api/qcli/flows/hooks/&lt;token&gt;</code> is called (the token is the credential; <code ngNonBindable>GET /flows/&#123;id&#125;/webhook</code> shows it to who may edit). The JSON body is trigger.data, the headers trigger.headers.</p>
+<p>Starts when <code ngNonBindable>POST /api/qd/flows/hooks/&lt;token&gt;</code> is called (the token is the credential; <code ngNonBindable>GET /flows/&#123;id&#125;/webhook</code> shows it to who may edit). The JSON body is trigger.data, the headers trigger.headers.</p>
 <p>YAML: <code ngNonBindable>type: webhook</code>.</p>
 <table>
     <thead>

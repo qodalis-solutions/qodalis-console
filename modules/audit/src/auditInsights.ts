@@ -19,10 +19,10 @@ export function auditEntryKind(entry: Pick<AuditEntryDto, 'event' | 'metadata'>)
 }
 
 export const AUDIT_KIND_COLORS: Record<AuditKind, string> = {
-  failure: 'var(--qcli-error)',
-  removal: 'var(--qcli-warning)',
-  access: 'var(--qcli-info)',
-  other: 'var(--qcli-subtle)',
+  failure: 'var(--qd-error)',
+  removal: 'var(--qd-warning)',
+  access: 'var(--qd-info)',
+  other: 'var(--qd-subtle)',
 };
 
 export type AuditRange = '24h' | '7d' | '30d' | 'all';

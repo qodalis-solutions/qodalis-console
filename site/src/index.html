@@ -15,7 +15,7 @@
     <script>
       (function () {
         var mode = 'system';
-        try { mode = localStorage.getItem('qcli-docs-theme') || 'system'; } catch (e) {}
+        try { mode = localStorage.getItem('qd-docs-theme') || 'system'; } catch (e) {}
         if (mode !== 'light' && mode !== 'dark') {
           mode = window.matchMedia('(prefers-color-scheme: light)').matches ? 'light' : 'dark';
         }

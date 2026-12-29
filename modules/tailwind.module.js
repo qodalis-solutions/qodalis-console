@@ -5,14 +5,13 @@ import kit, { extensionScope } from '../kit/src/theme/tailwind-preset.ts';
 
 /**
  * The ids a module is registered under in the Console, from its package.json: `qodalis.extensionIds` when it lists them
- * (one build registered more than once, as `users` is also `account`), else the name after `@qodalis/console-module-`
- * (or `@qodalis/cli-dashboard-module-`, the old package name). The servers register a module under that id, and the
- * Console marks the element it mounts the module into with it (`data-qcli-ext`).
+ * (one build registered more than once, as `users` is also `account`), else the name after `@qodalis/console-module-`. The servers register a module under that id, and the
+ * Console marks the element it mounts the module into with it (`data-qd-ext`).
  */
 export function moduleExtensionIds(pkg) {
   const listed = pkg.qodalis?.extensionIds;
   if (Array.isArray(listed) && listed.length > 0) return listed;
-  const match = /^@qodalis\/(?:console|cli-dashboard)-module-(.+)$/.exec(pkg.name ?? '');
+  const match = /^@qodalis\/console-module-(.+)$/.exec(pkg.name ?? '');
   if (!match) throw new Error(`${pkg.name}: not a Console module package; list its ids in package.json qodalis.extensionIds`);
   return [match[1]];
 }

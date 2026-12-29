@@ -512,7 +512,7 @@ function CatalogEventTypeControl(p: ControlProps) {
   const [entries, setEntries] = useState<CatalogEntry[] | null | 'loading'>('loading');
   useEffect(() => {
     let live = true;
-    api.get<{ items?: CatalogEntry[] }>('/api/v1/qcli/events/catalog?size=100', { quiet: true })
+    api.get<{ items?: CatalogEntry[] }>('/api/v1/qd/events/catalog?size=100', { quiet: true })
       .then(r => live && setEntries(Array.isArray(r?.items) && r.items.length > 0 ? r.items : null))
       .catch(() => live && setEntries(null));
     return () => { live = false; };

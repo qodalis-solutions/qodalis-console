@@ -35,6 +35,9 @@ jobs:
           done
           exit $STATUS
       - run: npm ci
+      # No name from before the rename to `qd` outside scripts/check-names.allow
+      - name: Old names
+        run: node scripts/check-names.mjs
       # Lints the Console and the portal (one ESLint config at the root)
       - run: npm run lint
       - name: Test (Console)

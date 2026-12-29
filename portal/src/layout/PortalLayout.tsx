@@ -131,9 +131,9 @@ function SiteLogo({ logo, name }: { logo: string | null; name: string }) {
   if (logo) return <img src={logo} alt={name} className="h-7 w-auto max-w-[8rem] object-contain" />;
   return (
     <svg aria-hidden width="28" height="28" viewBox="0 0 32 32" className="shrink-0">
-      <rect x="2" y="2" width="28" height="28" rx="7" fill="var(--qcli-primary)" />
-      <path d="M9 9.5c2.6-.9 5-.6 7 1 2-1.6 4.4-1.9 7-1v13c-2.6-.9-5-.6-7 1-2-1.6-4.4-1.9-7-1z" fill="none" stroke="var(--qcli-on-primary)" strokeWidth="1.8" strokeLinejoin="round" />
-      <path d="M16 10.5v13" stroke="var(--qcli-on-primary)" strokeWidth="1.8" />
+      <rect x="2" y="2" width="28" height="28" rx="7" fill="var(--qd-primary)" />
+      <path d="M9 9.5c2.6-.9 5-.6 7 1 2-1.6 4.4-1.9 7-1v13c-2.6-.9-5-.6-7 1-2-1.6-4.4-1.9-7-1z" fill="none" stroke="var(--qd-on-primary)" strokeWidth="1.8" strokeLinejoin="round" />
+      <path d="M16 10.5v13" stroke="var(--qd-on-primary)" strokeWidth="1.8" />
     </svg>
   );
 }
@@ -143,7 +143,7 @@ function useScheme() {
   return useSyncExternalStore(
     notify => {
       const observer = new MutationObserver(notify);
-      observer.observe(document.documentElement, { attributes: true, attributeFilter: ['data-qcli-theme'] });
+      observer.observe(document.documentElement, { attributes: true, attributeFilter: ['data-qd-theme'] });
       return () => observer.disconnect();
     },
     currentScheme,

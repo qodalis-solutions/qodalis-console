@@ -94,7 +94,7 @@ describe('the actions list', () => {
     const s = await open('/actions');
     fireEvent.click(await screen.findByRole('button', { name: 'Delete: say_hello' }));
     fireEvent.click(await screen.findByRole('button', { name: 'Delete' }));
-    await waitFor(() => expect(calls(s, 'DELETE').map(c => c.path)).toEqual(['/api/v1/qcli/flows/actions/act-say_hello']));
+    await waitFor(() => expect(calls(s, 'DELETE').map(c => c.path)).toEqual(['/api/v1/qd/flows/actions/act-say_hello']));
   });
 
   it('an action in use names the flows and is deleted only with "Delete anyway"', async () => {
@@ -104,7 +104,7 @@ describe('the actions list', () => {
     expect(await screen.findByText(/Used by: big-orders, nightly-report\./)).toBeTruthy();
     expect(calls(s, 'DELETE')).toHaveLength(1);
     fireEvent.click(screen.getByRole('button', { name: 'Delete anyway' }));
-    await waitFor(() => expect(calls(s, 'DELETE').map(c => c.path)).toContain('/api/v1/qcli/flows/actions/act-create_ticket?force=true'));
+    await waitFor(() => expect(calls(s, 'DELETE').map(c => c.path)).toContain('/api/v1/qd/flows/actions/act-create_ticket?force=true'));
   });
 
   it('Duplicate opens the editor with a copy and no name', async () => {
@@ -312,7 +312,7 @@ describe('editing an action', () => {
     await waitFor(() => expect(save().disabled).toBe(false));
     fireEvent.click(save());
     await waitFor(() => expect(calls(s, 'PUT')).toHaveLength(1));
-    expect(calls(s, 'PUT')[0].path).toBe('/api/v1/qcli/flows/actions/act-create_ticket');
+    expect(calls(s, 'PUT')[0].path).toBe('/api/v1/qd/flows/actions/act-create_ticket');
     expect(calls(s, 'PUT')[0].body).toMatchObject({ expectedRevision: 1, definition: { name: 'create_ticket', title: 'Open a ticket' } });
     await waitFor(() => expect(save().disabled).toBe(true));
   });

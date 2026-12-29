@@ -1,4 +1,4 @@
-/** Wire types of `/api/v1/qcli/connections` (spec 2.1, 2.2, 2.4). */
+/** Wire types of `/api/v1/qd/connections` (spec 2.1, 2.2, 2.4). */
 
 export type ConnectionFieldType = 'string' | 'number' | 'boolean' | 'enum' | 'secret';
 

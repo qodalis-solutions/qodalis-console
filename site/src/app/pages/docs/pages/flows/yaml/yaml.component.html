@@ -111,7 +111,7 @@
     </tbody>
 </table>
 <p>MCP has <code ngNonBindable>flows_schema</code>, <code ngNonBindable>flows_check_yaml</code>, <code ngNonBindable>flows_import</code> and <code ngNonBindable>flows_export</code>, and <code ngNonBindable>flows_save_draft</code> accepts <code ngNonBindable>yaml</code> instead of a definition.</p>
-<p>The schema is built from the step types available <em>now</em> (one entry per step type, with its settings, titles and descriptions) and changes when plugins are installed or removed. Point your editor's YAML support at <code ngNonBindable>/api/v1/qcli/flows/schema</code> to get completion while you write files.</p>
+<p>The schema is built from the step types available <em>now</em> (one entry per step type, with its settings, titles and descriptions) and changes when plugins are installed or removed. Point your editor's YAML support at <code ngNonBindable>/api/v1/qd/flows/schema</code> to get completion while you write files.</p>
 <p><strong>Import is all or none.</strong></p>
 <ul>
     <li>Any error in the text: 400 <code ngNonBindable>invalid_yaml</code> with the list of <code ngNonBindable>errors</code>; nothing is written.</li>

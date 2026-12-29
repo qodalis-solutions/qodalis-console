@@ -7,6 +7,6 @@ import type { ServerPluginRequirement } from '@qodalis/console-kit';
 export const SERVER_PLUGIN: ServerPluginRequirement = {
   id: 'audit',
   title: 'Audit',
-  packages: { node: '@qodalis/cli-server-plugin-audit', python: 'qodalis-cli-server-plugin-audit', dotnet: 'Qodalis.Cli.Plugin.Audit' },
-  api: '/api/v1/qcli/audit',
+  packages: { node: '@qodalis/server-plugin-audit', python: 'qodalis-server-plugin-audit', dotnet: 'Qodalis.Server.Plugin.Audit' },
+  api: '/api/v1/qd/audit',
 };

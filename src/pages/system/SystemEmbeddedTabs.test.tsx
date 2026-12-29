@@ -27,20 +27,20 @@ vi.mock('../extension/loadExtension', async original => ({
   }),
 }));
 
-const TOKENS = { id: 'tokens', title: 'API tokens', group: 'access', entry: '/qcli/modules/tokens/extension.js' };
-const CONN = '/api/v1/qcli/connections';
-const SEC = '/api/v1/qcli/secrets';
+const TOKENS = { id: 'tokens', title: 'API tokens', group: 'access', entry: '/qd/modules/tokens/extension.js' };
+const CONN = '/api/v1/qd/connections';
+const SEC = '/api/v1/qd/secrets';
 
 let routes: Record<string, () => Response> = {};
 function serve(over: Record<string, () => Response> = {}) {
   routes = {
-    '/api/v1/qcli/status': () => json({ uptimeSeconds: 1, platform: 'node', os: 'darwin', app: { name: 'X' } }),
-    '/api/v1/qcli/version': () => json({ version: '1.0.0' }),
-    '/api/v1/qcli/capabilities': () => json({ version: '1.0.0' }),
-    '/api/v1/qcli/events/transport': () => json({ name: 'memory', durable: false, instanceId: 'i', instances: 1, groups: [] }),
-    '/api/v1/qcli/config': () => json({ providers: [] }),
-    '/api/v1/qcli/cache/stats': () => json({ error: 'nf' }, 404),
-    '/api/v1/qcli/status/services': () => json({ items: [] }),
+    '/api/v1/qd/status': () => json({ uptimeSeconds: 1, platform: 'node', os: 'darwin', app: { name: 'X' } }),
+    '/api/v1/qd/version': () => json({ version: '1.0.0' }),
+    '/api/v1/qd/capabilities': () => json({ version: '1.0.0' }),
+    '/api/v1/qd/events/transport': () => json({ name: 'memory', durable: false, instanceId: 'i', instances: 1, groups: [] }),
+    '/api/v1/qd/config': () => json({ providers: [] }),
+    '/api/v1/qd/cache/stats': () => json({ error: 'nf' }, 404),
+    '/api/v1/qd/status/services': () => json({ items: [] }),
     [`${CONN}/types`]: () => json([{ id: 'postgres', title: 'PostgreSQL', kind: 'sql', fields: [] }]),
     [CONN]: () => json({ items: [{ name: 'main', type: 'postgres', kind: 'sql', settings: {}, secrets: {}, isDefault: false, origin: 'stored', version: 1, usedBy: { total: 0, settings: 0, sources: 0 } }], total: 31 }),
     [`${SEC}/status`]: () => json({ backend: 'file', keySource: 'env', kid: 'k', previousKids: [], unreadable: 0, needsRekey: 0, writable: true, plainTextSettings: [] }),
@@ -78,7 +78,7 @@ beforeEach(() => {
   extensions = [TOKENS];
   mounted.paths.length = 0;
   localStorage.clear();
-  localStorage.setItem('qcli_admin_locale', 'en');
+  localStorage.setItem('qd_admin_locale', 'en');
   setToken('good-token');
   resetCacheSupport();
 });

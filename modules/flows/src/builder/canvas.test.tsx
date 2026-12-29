@@ -116,7 +116,7 @@ describe('Canvas (the real React Flow in jsdom)', () => {
     expect(within(screen.getByTestId('node-check')).getByText('error')).toBeTruthy();
     expect(container.querySelectorAll('.react-flow__edge')).toHaveLength(3);
     const error = container.querySelector('[data-id="e3"] .react-flow__edge-path') as SVGPathElement;
-    expect(error.getAttribute('style')).toContain('var(--qcli-error)');
+    expect(error.getAttribute('style')).toContain('var(--qd-error)');
   });
 
   it('marks the selected node, and read-only turns off dragging and connecting', async () => {
@@ -149,7 +149,7 @@ describe('Canvas (the real React Flow in jsdom)', () => {
     expect(screen.getByTestId('node-old').className).toContain('opacity-40');
     expect(screen.getByTestId('node-trigger').className).not.toContain('opacity-40');
     const style = (id: string) => (container.querySelector(`[data-id="${id}"] .react-flow__edge-path`) as SVGPathElement).getAttribute('style') ?? '';
-    expect(style('e1')).toContain('var(--qcli-primary)');
+    expect(style('e1')).toContain('var(--qd-primary)');
     expect(container.querySelector('[data-id="e1"]')!.classList.contains('taken')).toBe(true);
     expect(style('e3')).toContain('opacity: 0.35');
     expect(container.querySelector('[data-id="e3"]')!.classList.contains('taken')).toBe(false);

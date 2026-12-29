@@ -1,6 +1,6 @@
 import { ApiError, IDENTITY_API, fetchAllPages, pageOrSlice, type ExtensionApi, type IdentityLink, type IdentityLinks, errorText } from '@qodalis/console-kit';
 
-/** A user as the users plugin returns it (`/api/v1/qcli/users`). */
+/** A user as the users plugin returns it (`/api/v1/qd/users`). */
 export interface User {
   id: string;
   name: string;
@@ -29,7 +29,7 @@ export interface Group {
   updatedAt: number;
 }
 
-/** A signed-in session (`GET /api/v1/qcli/sessions`, `sessions:read`): never its token. */
+/** A signed-in session (`GET /api/v1/qd/sessions`, `sessions:read`): never its token. */
 export interface Session {
   id: string;
   userId: string;
@@ -42,7 +42,7 @@ export interface Session {
   current?: boolean;
 }
 
-/** The signed-in user's session (`GET /api/v1/qcli/sessions/current`). */
+/** The signed-in user's session (`GET /api/v1/qd/sessions/current`). */
 export interface CurrentSession {
   user: User;
   permissions: string[];
@@ -52,9 +52,9 @@ export interface CurrentSession {
   groupsReadOnly: boolean;
 }
 
-const USERS = '/api/v1/qcli/users';
-const GROUPS = '/api/v1/qcli/groups';
-const SESSIONS = '/api/v1/qcli/sessions';
+const USERS = '/api/v1/qd/users';
+const GROUPS = '/api/v1/qd/groups';
+const SESSIONS = '/api/v1/qd/sessions';
 const user = (idOrName: string) => `${USERS}/${encodeURIComponent(idOrName)}`;
 const group = (name: string) => `${GROUPS}/${encodeURIComponent(name)}`;
 
@@ -184,7 +184,7 @@ export const getCurrentSession = (api: ExtensionApi) => api.get<CurrentSession>(
 
 /** `password`: the Console's own sign-in; `external`: the host application signs users in (no passwords here). */
 export const getAuthMode = (api: ExtensionApi) =>
-  api.get<{ mode: 'password' | 'external' }>('/api/v1/qcli/auth/mode', { quiet: true });
+  api.get<{ mode: 'password' | 'external' }>('/api/v1/qd/auth/mode', { quiet: true });
 
 /** The server's reason (`{ "error": "…" }`), else the message as it came. */
 export function errorMessage(err: unknown): string {

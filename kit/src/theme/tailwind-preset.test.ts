@@ -20,12 +20,12 @@ describe('tailwind preset: bg-surface-solid', () => {
   it('paints the surface over the opaque page color', async () => {
     const out = await css();
     expect(out).toContain('.bg-surface-solid');
-    expect(out).toContain('background-color: var(--qcli-background)');
-    expect(out).toContain('background-image: linear-gradient(var(--qcli-surface), var(--qcli-surface))');
+    expect(out).toContain('background-color: var(--qd-background)');
+    expect(out).toContain('background-image: linear-gradient(var(--qd-surface), var(--qd-surface))');
   });
 
   it('is scoped by the extensions\' important selector like every utility', async () => {
-    const out = await css({ important: '.qcli-extension' });
-    expect(out).toMatch(/\.qcli-extension\s+\.bg-surface-solid/);
+    const out = await css({ important: '.qd-extension' });
+    expect(out).toMatch(/\.qd-extension\s+\.bg-surface-solid/);
   });
 });

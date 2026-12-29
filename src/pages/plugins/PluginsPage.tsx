@@ -148,7 +148,7 @@ function NeedsConfiguration({ title, missing, settingsPath, className = '' }: {
  */
 function MarketplaceInstalledCard({ plugin, hasSettings, canInstall, busy, working, onAction }: {
   plugin: MarketplaceInstalledPlugin;
-  /** It has a section in the `dashboard-plugins` config provider. */
+  /** It has a section in the `console-plugins` config provider. */
   hasSettings: boolean;
   canInstall: boolean;
   busy: 'install' | 'update' | 'remove' | null;
@@ -206,7 +206,7 @@ const ACTION_DANGER = `${ACTION} bg-control text-error hover:bg-error/10`;
 const ACTION_SECONDARY = `${ACTION} bg-control hover:bg-control-hover text-text`;
 
 /**
- * The ids of the installed Console plugins that have settings (their sections of the `dashboard-plugins` config
+ * The ids of the installed Console plugins that have settings (their sections of the `console-plugins` config
  * provider); null when the settings could not be read (every card links then: the Config page says what it finds).
  */
 async function pluginSettingSections(): Promise<ReadonlySet<string> | null> {

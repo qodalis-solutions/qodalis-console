@@ -1,7 +1,7 @@
 # @qodalis/console-module-jobs
 
 The jobs page of Qodalis Console (the web interface of a Qodalis server), a [Console extension](../../docs/extensions.md) built with the
-kit. The servers' jobs plugins (Node `@qodalis/cli-server-plugin-jobs`, .NET and Python alike) embed its build and
+kit. The servers' jobs plugins (Node `@qodalis/server-plugin-jobs`, .NET and Python alike) embed its build and
 register it (id `jobs`, group Operations, permission `jobs:read`, `widgets: ["overview", "palette"]`, `search: "/?q="`);
 hosts install nothing else.
 
@@ -9,7 +9,7 @@ hosts install nothing else.
   chart, each job's last runs, its actions (trigger, pause, resume, stop, cancel) and the history pruning job.
 - **Recent runs**: across jobs, paged by the server, with each run's details and logs.
 - **A job** (`/x/jobs/<id>`): its schedule and options (editable), history retention, run history, statistics and actions.
-- **Runtime jobs** (`jobs:manage`, server routes under `/api/v1/qcli/jobs/definitions`): **New job** (`/x/jobs/new`) and
+- **Runtime jobs** (`jobs:manage`, server routes under `/api/v1/qd/jobs/definitions`): **New job** (`/x/jobs/new`) and
   **Edit** (`/x/jobs/<id>/edit`) for a job made in the Console. *When it runs* is a cron schedule with time zone, an
   interval, an event (with a filter; only when the flows plugin is installed) or by hand only; *what it does* is a command,
   an HTTP request, a flow (the server's flows, hidden without the flows plugin) or any step type the flows plugin offers; its
@@ -29,4 +29,4 @@ npm run build -w modules/jobs   # dist/extension.js, dist/extension.css
 ```
 
 The servers' packages copy `dist/` at build time from the npm package or, in a workspace checkout, from a sibling
-`../qodalis-console/modules/jobs/dist` (`../cli-server-dashboard/modules/jobs/dist` before the folder is renamed).
+`../qodalis-console/modules/jobs/dist`.

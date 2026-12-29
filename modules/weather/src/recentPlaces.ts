@@ -1,5 +1,5 @@
 /** The places looked up in this browser, the latest first (localStorage; storage may be unavailable). */
-export const RECENT_KEY = 'qcli.weather.recent';
+export const RECENT_KEY = 'qd.weather.recent';
 export const MAX_RECENT = 5;
 
 /** The remembered places; none when storage is unavailable or holds something else. */

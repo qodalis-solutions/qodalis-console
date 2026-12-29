@@ -47,7 +47,7 @@ builder.definitions_from_config(&#123;"sales": &#123;...&#125;, "ops": json_stri
 </div>
 <div class="code-block">
     <span class="code-label">csharp .NET</span>
-    <pre ngNonBindable><code>// appsettings.json, environment variables, a secret store: Qcli:Reports:Definitions (the default section)
+    <pre ngNonBindable><code>// appsettings.json, environment variables, a secret store: Qd:Reports:Definitions (the default section)
 cli.AddReports(r =&gt; r.AddDefinitionsFromConfiguration());
 
 // or any other section
@@ -56,7 +56,7 @@ cli.AddReports(r =&gt; r.AddDefinitionsFromConfiguration(config.GetSection("MyRe
 <p><strong>.NET appsettings.json.</strong> Each child of the section is one definition (a named key or a number). <code ngNonBindable>IConfiguration</code> holds only text and turns arrays into numbered keys, so the section is converted by the definition's schema: numbers and booleans where the model has them, text elsewhere, and the free-form members (<code ngNonBindable>source.options</code>, a parameter's <code ngNonBindable>default</code>) by the shape of the value (<code ngNonBindable>true</code>/<code ngNonBindable>false</code>, a number, else text).</p>
 <div class="code-block">
     <span class="code-label">json .NET appsettings.json</span>
-    <pre ngNonBindable><code>&#123; "Qcli": &#123; "Reports": &#123; "Definitions": &#123; "sales": &#123;
+    <pre ngNonBindable><code>&#123; "Qd": &#123; "Reports": &#123; "Definitions": &#123; "sales": &#123;
   "Id": "sales", "Title": "Sales", "Category": "Sales",
   "Parameters": [&#123; "Key": "range", "Label": "Period", "Type": "dateRange", "Default": "last-30-days" &#125;],
   "Datasets": [&#123; "Id": "d", "Source": &#123; "Provider": "data-explorer", "Source": "main", "Query": "SELECT day, total FROM sales WHERE day &gt;= &#64;range_from" &#125;,
@@ -68,12 +68,12 @@ cli.AddReports(r =&gt; r.AddDefinitionsFromConfiguration(config.GetSection("MyRe
 <div class="code-block">
     <span class="code-label">bash .NET environment variables</span>
     <pre ngNonBindable><code># level by level
-Qcli__Reports__Definitions__0__Id=sales
-Qcli__Reports__Definitions__0__Title=Sales
-Qcli__Reports__Definitions__0__Datasets__0__Source__Provider=data-explorer
+Qd__Reports__Definitions__0__Id=sales
+Qd__Reports__Definitions__0__Title=Sales
+Qd__Reports__Definitions__0__Datasets__0__Source__Provider=data-explorer
 
 # or the whole definition as JSON
-Qcli__Reports__Definitions__sales='&#123;"id":"sales","title":"Sales","datasets":[...],"blocks":[...]&#125;'</code></pre>
+Qd__Reports__Definitions__sales='&#123;"id":"sales","title":"Sales","datasets":[...],"blocks":[...]&#125;'</code></pre>
 </div>
 <h2 id="files">Files and globs</h2>
 <p>Paths or globs (<code ngNonBindable>*</code>, <code ngNonBindable>**</code>). Relative paths are read from the <strong>content root</strong> on .NET and from the <strong>current directory</strong> on Node and Python (<code ngNonBindable>baseDir</code> changes it). A path without a wildcard must exist; a glob that matches nothing is fine. Edits are picked up 500 ms after the last change, and a new file matching the glob appears without a restart.</p>
@@ -182,7 +182,7 @@ builder.add_definition_source(DbSource())
 &#125;
 
 cli.AddReports(r =&gt; r.AddDefinitionSource&lt;MyStoreSource&gt;());   // or services.AddSingleton&lt;IReportDefinitionSource, MyStoreSource&gt;()
-// on a running server: await reports.AddDefinitionSourceAsync(source);   (ICliReports, loaded at once)</code></pre>
+// on a running server: await reports.AddDefinitionSourceAsync(source);   (IQdReports, loaded at once)</code></pre>
 </div>
 <p>Every built-in takes <code ngNonBindable>id</code>, <code ngNonBindable>title</code>, <code ngNonBindable>mode</code> and <code ngNonBindable>failOnError</code> besides its own options, so several sources of one kind need distinct ids.</p>
 <h2 id="modes">Code and seed modes</h2>
@@ -226,9 +226,9 @@ cli.AddReports(r =&gt; r.AddDefinitionSource&lt;MyStoreSource&gt;());   // or se
         <tr><th>Method</th><th>Path</th><th>Permission</th><th>Answers</th></tr>
     </thead>
     <tbody>
-        <tr><td>GET</td><td><code ngNonBindable>/api/v1/qcli/reports/definition-sources</code></td><td><code ngNonBindable>reports:admin</code></td><td><code ngNonBindable>[&#123; id, title, kind, mode, reports, lastLoadedAt, error? &#125;]</code>; <code ngNonBindable>code</code> and <code ngNonBindable>plugins</code> are in the list with kind <code ngNonBindable>code</code> / <code ngNonBindable>plugins</code></td></tr>
-        <tr><td>POST</td><td><code ngNonBindable>/api/v1/qcli/reports/definition-sources/&#123;id&#125;/reload</code></td><td><code ngNonBindable>reports:admin</code></td><td>the source row. 404 unknown id, 409 <code ngNonBindable>not_reloadable</code> for <code ngNonBindable>code</code> and <code ngNonBindable>plugins</code>, 422 <code ngNonBindable>source_error</code> when the load fails (the previous reports stay)</td></tr>
-        <tr><td>GET</td><td><code ngNonBindable>/api/v1/qcli/reports?origin=&lt;code|ui|source id&gt;</code></td><td><code ngNonBindable>reports:read</code></td><td>items carry <code ngNonBindable>originSource</code>, <code ngNonBindable>originTitle</code> (the source's title, readable without <code ngNonBindable>reports:admin</code>) and <code ngNonBindable>originDetail</code></td></tr>
+        <tr><td>GET</td><td><code ngNonBindable>/api/v1/qd/reports/definition-sources</code></td><td><code ngNonBindable>reports:admin</code></td><td><code ngNonBindable>[&#123; id, title, kind, mode, reports, lastLoadedAt, error? &#125;]</code>; <code ngNonBindable>code</code> and <code ngNonBindable>plugins</code> are in the list with kind <code ngNonBindable>code</code> / <code ngNonBindable>plugins</code></td></tr>
+        <tr><td>POST</td><td><code ngNonBindable>/api/v1/qd/reports/definition-sources/&#123;id&#125;/reload</code></td><td><code ngNonBindable>reports:admin</code></td><td>the source row. 404 unknown id, 409 <code ngNonBindable>not_reloadable</code> for <code ngNonBindable>code</code> and <code ngNonBindable>plugins</code>, 422 <code ngNonBindable>source_error</code> when the load fails (the previous reports stay)</td></tr>
+        <tr><td>GET</td><td><code ngNonBindable>/api/v1/qd/reports?origin=&lt;code|ui|source id&gt;</code></td><td><code ngNonBindable>reports:read</code></td><td>items carry <code ngNonBindable>originSource</code>, <code ngNonBindable>originTitle</code> (the source's title, readable without <code ngNonBindable>reports:admin</code>) and <code ngNonBindable>originDetail</code></td></tr>
     </tbody>
 </table>
 <p><code ngNonBindable>definition-sources</code> is a reserved report id. Terminal: <code ngNonBindable>reports origins [--json]</code> and <code ngNonBindable>reports origins reload &lt;id&gt;</code>. MCP: <code ngNonBindable>reports_origins</code> (read-only, <code ngNonBindable>reports:admin</code>), and <code ngNonBindable>reports_list</code> takes an optional <code ngNonBindable>origin</code>.</p>

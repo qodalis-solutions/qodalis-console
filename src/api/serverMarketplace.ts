@@ -19,7 +19,7 @@ import type {
 } from '../types';
 
 /** The admin plugin's server marketplace (server plugins installed at runtime, run after a restart). */
-export const SERVER_MARKETPLACE_API = '/api/v1/qcli/server/marketplace';
+export const SERVER_MARKETPLACE_API = '/api/v1/qd/server/marketplace';
 
 /** The permission installing, updating and removing server plugins needs. */
 export const PLUGINS_INSTALL_PERMISSION = 'plugins:install';

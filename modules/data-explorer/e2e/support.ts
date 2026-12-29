@@ -2,7 +2,7 @@ import { expect, test as base, type APIRequestContext, type Locator, type Page }
 import { BASE_URL, PAGE_PATH, PASSWORD, PREFIX, USER } from './env';
 
 export const MOD = 'ControlOrMeta';
-export const API = `${BASE_URL}/api/qcli/data-explorer`;
+export const API = `${BASE_URL}/api/qd/data-explorer`;
 
 /** What a spec adds to remove again (also when the spec fails). */
 export interface Cleanup { add(task: () => Promise<unknown>): void }
@@ -17,7 +17,7 @@ export interface ServerApi {
 }
 
 async function login(request: APIRequestContext): Promise<string> {
-  const res = await request.post(`${BASE_URL}/api/v1/qcli/auth/login`, { data: { username: USER, password: PASSWORD } });
+  const res = await request.post(`${BASE_URL}/api/v1/qd/auth/login`, { data: { username: USER, password: PASSWORD } });
   expect(res.ok(), 'sign-in through the API').toBeTruthy();
   return ((await res.json()) as { token: string }).token;
 }

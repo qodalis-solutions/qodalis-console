@@ -7,7 +7,7 @@ import FullPageCard from './FullPageCard';
 /** Who a token is, asked with the token held in memory only: the account's name, or null when the server refuses it. */
 async function whoIs(token: string): Promise<string | null> {
   try {
-    const res = await fetch('/api/v1/qcli/auth/me', { headers: { Accept: 'application/json', Authorization: `Bearer ${token}` } });
+    const res = await fetch('/api/v1/qd/auth/me', { headers: { Accept: 'application/json', Authorization: `Bearer ${token}` } });
     if (!res.ok) return null;
     const body = (await res.json()) as { username?: unknown; name?: unknown } | null;
     const name = typeof body?.username === 'string' ? body.username : typeof body?.name === 'string' ? body.name : '';
@@ -17,7 +17,7 @@ async function whoIs(token: string): Promise<string | null> {
   }
 }
 
-const PRIMARY = 'w-full py-2.5 rounded-lg bg-primary hover:bg-primary-hover text-on-primary font-medium transition-colors qcli-auth-submit focus:outline-none focus-visible:ring-2 focus-visible:ring-primary focus-visible:ring-offset-2 focus-visible:ring-offset-[var(--qcli-popover)]';
+const PRIMARY = 'w-full py-2.5 rounded-lg bg-primary hover:bg-primary-hover text-on-primary font-medium transition-colors qd-auth-submit focus:outline-none focus-visible:ring-2 focus-visible:ring-primary focus-visible:ring-offset-2 focus-visible:ring-offset-[var(--qd-popover)]';
 const SECONDARY = 'w-full py-2.5 rounded-lg bg-field border border-field-border text-text hover:bg-control-hover font-medium transition-colors';
 
 /**

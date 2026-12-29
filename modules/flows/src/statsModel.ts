@@ -22,7 +22,7 @@ export function bucketChart(stats: FlowStats, labels: { started: string; complet
   };
 }
 
-export const SERIES_COLOR: Record<string, string> = { started: 'var(--qcli-info)', completed: 'var(--qcli-success)', failed: 'var(--qcli-error)' };
+export const SERIES_COLOR: Record<string, string> = { started: 'var(--qd-info)', completed: 'var(--qd-success)', failed: 'var(--qd-error)' };
 export const seriesColorOf = (key: string): string | undefined => SERIES_COLOR[key];
 
 /** Whether the chart has anything to draw: some bucket with a run. */

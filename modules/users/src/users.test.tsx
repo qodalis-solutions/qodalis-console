@@ -63,23 +63,23 @@ function usersServer(calls: string[], options: ServerOptions = {}): FakeServer {
     const query = new URL(path, 'http://x').searchParams;
     const route = path.split('?')[0];
     calls.push(`${method} ${path}${init?.body ? ` ${init.body}` : ''}`);
-    if (path === '/api/v1/qcli/auth/mode') return json({ mode: options.mode ?? 'password', signInUrl: null });
-    if (path === '/api/v1/qcli/sessions/current') {
+    if (path === '/api/v1/qd/auth/mode') return json({ mode: options.mode ?? 'password', signInUrl: null });
+    if (path === '/api/v1/qd/sessions/current') {
       return json({ user: users[0], permissions: ['*'], usersReadOnly: !!options.usersReadOnly, groupsReadOnly: !!options.usersReadOnly });
     }
-    if (path.startsWith('/api/v1/qcli/permissions')) return json(path.includes('all=true') ? CATALOG : CATALOG.slice(0, 1));
-    if (route === '/api/v1/qcli/users' && method === 'GET') {
+    if (path.startsWith('/api/v1/qd/permissions')) return json(path.includes('all=true') ? CATALOG : CATALOG.slice(0, 1));
+    if (route === '/api/v1/qd/users' && method === 'GET') {
       const disabled = query.get('disabled');
       const found = users.filter(u => text(query.get('q'), u.name, u.email) && (!query.get('group') || u.groups.includes(query.get('group')!)) && (disabled === null || String(!!u.disabled) === disabled));
       return answerPage(found, query, options.legacy);
     }
-    if (route === '/api/v1/qcli/users' && method === 'POST') {
+    if (route === '/api/v1/qd/users' && method === 'POST') {
       const body = JSON.parse(String(init!.body));
       const created = user('9', body.name, { email: body.email, groups: body.groups });
       users.push(created);
       return json(created, 201);
     }
-    const userPath = path.match(/^\/api\/v1\/qcli\/users\/([^/]+)(\/password)?$/);
+    const userPath = path.match(/^\/api\/v1\/qd\/users\/([^/]+)(\/password)?$/);
     if (userPath && method === 'PUT' && userPath[2]) {
       const body = JSON.parse(String(init!.body));
       if (body.currentPassword === 'wrong') return json({ error: 'current password is incorrect' }, 403);
@@ -94,17 +94,17 @@ function usersServer(calls: string[], options: ServerOptions = {}): FakeServer {
       users.splice(users.findIndex(u => u.id === decodeURIComponent(userPath[1])), 1);
       return new Response(null, { status: 204 });
     }
-    if (route === '/api/v1/qcli/groups' && method === 'GET') return answerPage(groups.filter(g => text(query.get('q'), g.name, g.description)), query, options.legacy);
-    const groupPath = path.match(/^\/api\/v1\/qcli\/groups\/([^/]+)$/);
+    if (route === '/api/v1/qd/groups' && method === 'GET') return answerPage(groups.filter(g => text(query.get('q'), g.name, g.description)), query, options.legacy);
+    const groupPath = path.match(/^\/api\/v1\/qd\/groups\/([^/]+)$/);
     if (groupPath && method === 'PUT') {
       const target = groups.find(g => g.name === decodeURIComponent(groupPath[1]))!;
       Object.assign(target, JSON.parse(String(init!.body)));
       return json(target);
     }
-    if (route === '/api/v1/qcli/sessions' && method === 'GET') {
+    if (route === '/api/v1/qd/sessions' && method === 'GET') {
       return answerPage(sessions.filter(x => text(query.get('q'), x.userName, x.metadata.remoteAddress, x.metadata.userAgent)), query, options.legacy);
     }
-    if (path.startsWith('/api/v1/qcli/sessions/') && method === 'DELETE') {
+    if (path.startsWith('/api/v1/qd/sessions/') && method === 'DELETE') {
       sessions.splice(sessions.findIndex(s => path.endsWith(`/${s.id}`)), 1);
       return new Response(null, { status: 204 });
     }
@@ -146,7 +146,7 @@ describe('Users page', () => {
     fireEvent.click(screen.getByRole('button', { name: 'Delete alice' }));
     const dialog = screen.getByRole('dialog', { name: 'Delete user' });
     fireEvent.click(within(dialog).getByRole('button', { name: 'Delete' }));
-    await waitFor(() => expect(calls).toContain('DELETE /api/v1/qcli/users/2'));
+    await waitFor(() => expect(calls).toContain('DELETE /api/v1/qd/users/2'));
   });
 
   it('creates a user with a temporary first password', async () => {
@@ -163,8 +163,8 @@ describe('Users page', () => {
     expect(within(dialog).getByRole('switch', { name: 'Disabled (cannot sign in)' }).getAttribute('aria-checked')).toBe('false');
     fireEvent.click(within(dialog).getByRole('button', { name: 'Create' }));
 
-    await waitFor(() => expect(calls).toContain('PUT /api/v1/qcli/users/9/password {"password":"first-pass-1","temporary":true}'));
-    expect(calls).toContain('POST /api/v1/qcli/users {"name":"carol","email":"carol@example.com","groups":["ops"],"disabled":false}');
+    await waitFor(() => expect(calls).toContain('PUT /api/v1/qd/users/9/password {"password":"first-pass-1","temporary":true}'));
+    expect(calls).toContain('POST /api/v1/qd/users {"name":"carol","email":"carol@example.com","groups":["ops"],"disabled":false}');
     await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull());
   });
 
@@ -183,7 +183,7 @@ describe('Users page', () => {
     fireEvent.click(within(dialog).getByLabelText('Must change it at the next sign-in'));
     fireEvent.click(within(dialog).getByRole('button', { name: 'Set password' }));
 
-    await waitFor(() => expect(calls).toContain('PUT /api/v1/qcli/users/3/password {"password":"reset-pass-1","temporary":false}'));
+    await waitFor(() => expect(calls).toContain('PUT /api/v1/qd/users/3/password {"password":"reset-pass-1","temporary":false}'));
   });
 
   it('only shows users when the host application manages them', async () => {
@@ -223,7 +223,7 @@ describe('Users page', () => {
     await closeSelect('Permissions');
     fireEvent.click(within(dialog).getByRole('button', { name: 'Save' }));
 
-    await waitFor(() => expect(calls).toContain('PUT /api/v1/qcli/groups/ops {"description":"","permissions":["jobs:read","deploy:run","jobs:run","commands:*"]}'));
+    await waitFor(() => expect(calls).toContain('PUT /api/v1/qd/groups/ops {"description":"","permissions":["jobs:read","deploy:run","jobs:run","commands:*"]}'));
   });
 
   it('lists sessions and signs one out, not this one', async () => {
@@ -235,7 +235,7 @@ describe('Users page', () => {
     expect(screen.queryByRole('button', { name: 'Sign out a session of root' })).toBeNull();
     fireEvent.click(screen.getByRole('button', { name: 'Sign out a session of alice' }));
     fireEvent.click(within(screen.getByRole('dialog', { name: 'Sign out session' })).getByRole('button', { name: 'Sign out' }));
-    await waitFor(() => expect(calls).toContain('DELETE /api/v1/qcli/sessions/s2'));
+    await waitFor(() => expect(calls).toContain('DELETE /api/v1/qd/sessions/s2'));
   });
 });
 
@@ -257,7 +257,7 @@ describe('Account page', () => {
     fireEvent.change(screen.getByLabelText('Current password'), { target: { value: 'old-pass-123' } });
     fireEvent.click(screen.getByRole('button', { name: 'Change password' }));
     await waitFor(() => expect(dashboard.state.notices).toContainEqual({ message: 'Password changed. Your other sessions were signed out.', kind: 'success' }));
-    expect(calls).toContain('PUT /api/v1/qcli/users/1/password {"currentPassword":"old-pass-123","password":"new-pass-123"}');
+    expect(calls).toContain('PUT /api/v1/qd/users/1/password {"currentPassword":"old-pass-123","password":"new-pass-123"}');
     expect((screen.getByLabelText('Current password') as HTMLInputElement).value).toBe('');
   });
 
@@ -266,7 +266,7 @@ describe('Account page', () => {
     await renderPage('account', usersServer(calls));
     fireEvent.change(await screen.findByLabelText('Email'), { target: { value: 'me@example.org' } });
     fireEvent.click(screen.getByRole('button', { name: 'Save' }));
-    await waitFor(() => expect(calls).toContain('PUT /api/v1/qcli/users/1 {"email":"me@example.org"}'));
+    await waitFor(() => expect(calls).toContain('PUT /api/v1/qd/users/1 {"email":"me@example.org"}'));
   });
 
   it('has no password form when the host application signs users in', async () => {
@@ -335,7 +335,7 @@ describe('users forms: Save follows validity', () => {
   it('user dialog: a server refusal of a field shows under it', async () => {
     const base = usersServer([]);
     await renderPage('users', async (path, init) => (
-      path === '/api/v1/qcli/users' && init?.method === 'POST' ? json({ error: 'email already used', field: 'email' }, 400) : base(path, init)
+      path === '/api/v1/qd/users' && init?.method === 'POST' ? json({ error: 'email already used', field: 'email' }, 400) : base(path, init)
     ));
     fireEvent.click(await screen.findByRole('button', { name: 'New user' }));
     const dialog = screen.getByRole('dialog', { name: 'New user' });
@@ -461,9 +461,9 @@ describe('users module loading and failures', () => {
   }
 
   for (const [tab, path, fixtures, shown] of [
-    ['users', '/api/v1/qcli/users', USERS, 'alice@example.com'],
-    ['groups', '/api/v1/qcli/groups', GROUPS, 'Everything'],
-    ['sessions', '/api/v1/qcli/sessions', SESSIONS, '10.0.0.5'],
+    ['users', '/api/v1/qd/users', USERS, 'alice@example.com'],
+    ['groups', '/api/v1/qd/groups', GROUPS, 'Everything'],
+    ['sessions', '/api/v1/qd/sessions', SESSIONS, '10.0.0.5'],
   ] as const) {
     it(`${tab}: a table skeleton until the list arrives`, async () => {
       const list = held();
@@ -495,7 +495,7 @@ describe('users module loading and failures', () => {
   it('account: skeletons of the cards until the session arrives, a failure with Retry that recovers', async () => {
     const first = held();
     let calls = 0;
-    await renderPage('account', withAnswer(p => (p === '/api/v1/qcli/sessions/current' && ++calls === 1 ? first.promise : undefined)));
+    await renderPage('account', withAnswer(p => (p === '/api/v1/qd/sessions/current' && ++calls === 1 ? first.promise : undefined)));
 
     const skeleton = (await screen.findByText('Loading…', { selector: '.sr-only' })).closest('[role=status]')!;
     expect(skeleton.querySelectorAll('.rounded-xl')).toHaveLength(3);
@@ -516,7 +516,7 @@ describe('users statistics', () => {
     return async (path, init) => {
       const method = init?.method ?? 'GET';
       if (method === 'GET') gets.push(path);
-      const key = method === 'GET' && ({ '/api/v1/qcli/users': 'users', '/api/v1/qcli/groups': 'groups', '/api/v1/qcli/sessions': 'sessions' } as const)[path.split('?')[0]];
+      const key = method === 'GET' && ({ '/api/v1/qd/users': 'users', '/api/v1/qd/groups': 'groups', '/api/v1/qd/sessions': 'sessions' } as const)[path.split('?')[0]];
       if (key && key in lists) {
         const list = lists[key];
         return list === null ? json({ error: `${key} offline` }, 500) : answerPage(list, new URL(path, 'http://x').searchParams);
@@ -586,9 +586,9 @@ describe('users statistics', () => {
     await renderPage('users', statsServer({}, gets));
     expect(await screen.findByText('alice@example.com')).toBeTruthy();
     await cards();
-    expect(gets.filter(p => p === '/api/v1/qcli/users?page=1&size=100')).toHaveLength(1);
-    expect(gets.filter(p => p === '/api/v1/qcli/groups?page=1&size=100')).toHaveLength(1);
-    expect(gets.filter(p => p === '/api/v1/qcli/users?page=1&size=20')).toHaveLength(1);
+    expect(gets.filter(p => p === '/api/v1/qd/users?page=1&size=100')).toHaveLength(1);
+    expect(gets.filter(p => p === '/api/v1/qd/groups?page=1&size=100')).toHaveLength(1);
+    expect(gets.filter(p => p === '/api/v1/qd/users?page=1&size=20')).toHaveLength(1);
   });
 
   it('without sessions:read, shows new users (30 days) instead of sessions and never asks for them', async () => {
@@ -602,14 +602,14 @@ describe('users statistics', () => {
       ['Groups', '3', '1 custom'],
     ]);
     expect(screen.queryByText('Signed in now')).toBeNull();
-    expect(gets.filter(p => p.startsWith('/api/v1/qcli/sessions?'))).toHaveLength(0);
+    expect(gets.filter(p => p.startsWith('/api/v1/qd/sessions?'))).toHaveLength(0);
   });
 
   it('holds the cards’ place with four skeletons until the users arrive', async () => {
     let resolve!: (r: Response) => void;
     const users = new Promise<Response>(r => { resolve = r; });
     const base = statsServer();
-    await renderPage('users', (p, init) => (p === '/api/v1/qcli/users?page=1&size=100' ? users : base(p, init)));
+    await renderPage('users', (p, init) => (p === '/api/v1/qd/users?page=1&size=100' ? users : base(p, init)));
 
     const skeleton = (await screen.findByText('Loading statistics…')).closest('[role=status]')!;
     expect(skeleton.querySelectorAll('.rounded-xl')).toHaveLength(4);
@@ -694,7 +694,7 @@ describe('users statistics', () => {
     function withStats(stats: unknown, gets: string[] = []): FakeServer {
       const base = statsServer({}, gets);
       return async (path, init) => {
-        if ((init?.method ?? 'GET') === 'GET' && path === '/api/v1/qcli/users/stats') {
+        if ((init?.method ?? 'GET') === 'GET' && path === '/api/v1/qd/users/stats') {
           gets.push(path);
           return stats === 'missing' ? json({ error: 'not found' }, 404) : json(stats);
         }
@@ -711,9 +711,9 @@ describe('users statistics', () => {
         ['Signed in now', '9', '6 users'],
         ['Groups', '5', '3 custom'],
       ]);
-      expect(gets.filter(p => p === '/api/v1/qcli/users/stats')).toHaveLength(1);
-      expect(gets.filter(p => p.startsWith('/api/v1/qcli/users?'))).toEqual(['/api/v1/qcli/users?page=1&size=20']);
-      expect(gets.filter(p => p.startsWith('/api/v1/qcli/sessions?'))).toHaveLength(0);
+      expect(gets.filter(p => p === '/api/v1/qd/users/stats')).toHaveLength(1);
+      expect(gets.filter(p => p.startsWith('/api/v1/qd/users?'))).toEqual(['/api/v1/qd/users?page=1&size=20']);
+      expect(gets.filter(p => p.startsWith('/api/v1/qd/sessions?'))).toHaveLength(0);
     });
 
     it('shows new users instead of sessions without sessions:read, and when the server counted none', async () => {
@@ -735,13 +735,13 @@ describe('users statistics', () => {
         ['Signed in now', '2', '2 users'],
         ['Groups', '3', '1 custom'],
       ]);
-      expect(gets.filter(p => p === '/api/v1/qcli/users?page=1&size=100')).toHaveLength(1);
+      expect(gets.filter(p => p === '/api/v1/qd/users?page=1&size=100')).toHaveLength(1);
     });
 
     it('takes the members of each group from memberCount', async () => {
       const groups = GROUPS.map((g, i) => ({ ...g, memberCount: 10 + i }));
       const base = withStats(STATS);
-      await renderPage('users', async (path, init) => (path.startsWith('/api/v1/qcli/groups?') && (init?.method ?? 'GET') === 'GET' ? answerPage(groups, new URL(path, 'http://x').searchParams) : base(path, init)), { path: '/?tab=groups' });
+      await renderPage('users', async (path, init) => (path.startsWith('/api/v1/qd/groups?') && (init?.method ?? 'GET') === 'GET' ? answerPage(groups, new URL(path, 'http://x').searchParams) : base(path, init)), { path: '/?tab=groups' });
       const rows = await screen.findAllByRole('row');
       expect(rows.map(r => r.textContent).join(' ')).toMatch(/10/);
       expect(screen.getByText('11')).toBeTruthy();
@@ -768,7 +768,7 @@ describe('long lists', () => {
       groups: GROUPS.map(g => (g.name === 'ops' ? { ...g, permissions: MANY_PERMISSIONS } : g)),
     });
     return async (path, init) => {
-      if (path === '/api/v1/qcli/sessions/current') {
+      if (path === '/api/v1/qd/sessions/current') {
         return json({ user: { ...USERS[0], groups: [...MANY_GROUPS, 'extra-1', 'extra-2'] }, permissions: ['*'], usersReadOnly: false, groupsReadOnly: false });
       }
       return base(path, init);
@@ -831,13 +831,13 @@ describe('Pagination on every list', () => {
     await renderPage('users', usersServer(calls, { users: people(45) as never }));
     expect(await screen.findByText('person01')).toBeTruthy();
     expect(screen.queryByText('person21')).toBeNull();
-    expect(listQueries(calls, '/api/v1/qcli/users')[0].get('page')).toBe('1');
-    expect(listQueries(calls, '/api/v1/qcli/users')[0].get('size')).toBe('20');
+    expect(listQueries(calls, '/api/v1/qd/users')[0].get('page')).toBe('1');
+    expect(listQueries(calls, '/api/v1/qd/users')[0].get('size')).toBe('20');
     expect(screen.getByText('45 users')).toBeTruthy();
     nextPage();
     expect(await screen.findByText('person21')).toBeTruthy();
     expect(dashboard.state.path).toBe('/?page=2');
-    expect(listQueries(calls, '/api/v1/qcli/users').pop()!.get('page')).toBe('2');
+    expect(listQueries(calls, '/api/v1/qd/users').pop()!.get('page')).toBe('2');
     fireEvent.click(screen.getByRole('combobox', { name: 'Rows per page' }));
     expect(screen.queryByRole('option', { name: '200' })).toBeNull();
     fireEvent.click(await screen.findByRole('option', { name: '50' }));
@@ -853,7 +853,7 @@ describe('Pagination on every list', () => {
     await waitFor(() => expect(dashboard.state.path).toBe('/?q=person3'));
     expect(await screen.findByText('person30')).toBeTruthy();
     expect(screen.queryByText('person01')).toBeNull();
-    const last = listQueries(calls, '/api/v1/qcli/users').pop()!;
+    const last = listQueries(calls, '/api/v1/qd/users').pop()!;
     expect([last.get('q'), last.get('page')]).toEqual(['person3', '1']);
   });
 
@@ -873,7 +873,7 @@ describe('Pagination on every list', () => {
     await waitFor(() => expect(dashboard.state.path).toBe('/?group=ops&disabled=true'));
     await waitFor(() => expect(screen.queryByText('ops-one')).toBeNull());
     expect(screen.getByText('ops-two')).toBeTruthy();
-    const last = listQueries(calls, '/api/v1/qcli/users').pop()!;
+    const last = listQueries(calls, '/api/v1/qd/users').pop()!;
     expect([last.get('group'), last.get('disabled'), last.get('page')]).toEqual(['ops', 'true', '1']);
   });
 
@@ -909,7 +909,7 @@ describe('Pagination on every list', () => {
     await renderPage('users', usersServer(calls, { groups: groupsOf(25) as never, users: users as never }), { path: '/?tab=groups' });
     expect(await screen.findByText('team01')).toBeTruthy();
     expect(screen.queryByText('team21')).toBeNull();
-    expect(listQueries(calls, '/api/v1/qcli/groups')[0].get('size')).toBe('20');
+    expect(listQueries(calls, '/api/v1/qd/groups')[0].get('size')).toBe('20');
     // Two users hold team01, one team02, nobody team03: counted from the page's every user, no request per group
     expect(within(screen.getByText('team01').closest('tr')!).getAllByRole('cell').map(c => c.textContent)).toContain('2');
     expect(calls.filter(c => c.includes('group='))).toHaveLength(0);
@@ -920,7 +920,7 @@ describe('Pagination on every list', () => {
     await waitFor(() => expect(dashboard.state.path).toBe('/?tab=groups&q=team2'));
     expect(await screen.findByText('team25')).toBeTruthy();
     expect(screen.queryByText('team01')).toBeNull();
-    const last = listQueries(calls, '/api/v1/qcli/groups').pop()!;
+    const last = listQueries(calls, '/api/v1/qd/groups').pop()!;
     expect([last.get('q'), last.get('page')]).toEqual(['team2', '1']);
   });
 
@@ -940,7 +940,7 @@ describe('Pagination on every list', () => {
     await renderPage('users', usersServer(calls, { sessions: sessionsOf(45) as never }), { path: '/?tab=sessions' });
     expect(await screen.findByText('10.0.0.1')).toBeTruthy();
     expect(screen.queryByText('10.0.0.21')).toBeNull();
-    expect(listQueries(calls, '/api/v1/qcli/sessions')[0].get('size')).toBe('20');
+    expect(listQueries(calls, '/api/v1/qd/sessions')[0].get('size')).toBe('20');
     nextPage();
     expect(await screen.findByText('10.0.0.21')).toBeTruthy();
     expect(dashboard.state.path).toBe('/?tab=sessions&page=2');
@@ -948,7 +948,7 @@ describe('Pagination on every list', () => {
     await waitFor(() => expect(dashboard.state.path).toBe('/?tab=sessions&q=person4'));
     expect(await screen.findByText('10.0.0.40')).toBeTruthy();
     expect(screen.queryByText('10.0.0.21')).toBeNull();
-    const last = listQueries(calls, '/api/v1/qcli/sessions').pop()!;
+    const last = listQueries(calls, '/api/v1/qd/sessions').pop()!;
     expect([last.get('q'), last.get('page')]).toEqual(['person4', '1']);
   });
 

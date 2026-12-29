@@ -3,7 +3,7 @@ import { matchesAuditText } from './auditInsights';
 import type { AuditEntryDto } from './types';
 
 /** The audit log's API, the same on the three servers. */
-export const API = '/api/v1/qcli/audit';
+export const API = '/api/v1/qd/audit';
 
 export interface AuditQuery {
   event?: string;

@@ -124,7 +124,7 @@ export const isImageIcon = (icon: string) => icon.startsWith('/') || /^https?:\/
 
 /**
  * The Console's own pages. `permission` is what the servers require for the page's data beyond `admin:access`
- * (cli-server-node `auth/cli-server-auth-gate.ts` and the admin plugin's `routePermissions`, .NET `CliRoutePolicy`):
+ * (server-node `auth/server-auth-gate.ts` and the admin plugin's `routePermissions`, .NET `QdRoutePolicy`):
  * the terminal runs commands (`POST /execute`), the logs page follows `log:entry` events and the logs socket, and the
  * config API (the Configuration tab of System) answers `GET /config` only with `config:read`. Commands, plugins and events need only `admin:access`.
  */

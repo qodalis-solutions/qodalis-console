@@ -38,7 +38,7 @@ function fetcher(p: string, init?: RequestInit): Promise<Response> {
   if (answer) return Promise.resolve(answer);
   const url = new URL(p, 'http://host');
   const folder = url.searchParams.get('path') ?? '/';
-  if (url.pathname === '/api/qcli/fs/ls') {
+  if (url.pathname === '/api/qd/fs/ls') {
     if (!FOLDERS[folder]) return Promise.resolve(json({ error: 'not found' }, 404));
     if (oldServer) return Promise.resolve(json({ entries: FOLDERS[folder] }));
     // Like the Node server: q filters on the name, directories first, then by name, then the page
@@ -50,10 +50,10 @@ function fetcher(p: string, init?: RequestInit): Promise<Response> {
       .sort((a, b) => (a.type === b.type ? a.name.localeCompare(b.name) : a.type === 'directory' ? -1 : 1));
     return Promise.resolve(json({ items: found.slice((page - 1) * size, page * size), total: found.length }));
   }
-  if (url.pathname === '/api/qcli/fs/cat') return Promise.resolve(json({ content: 'line 1\nline 2' }));
-  if (url.pathname === '/api/qcli/fs/upload') return Promise.resolve(json({ path: '/x', size: 1 }));
-  if (url.pathname === '/api/qcli/fs/mkdir') return Promise.resolve(json({}));
-  if (url.pathname === '/api/qcli/fs/rm') return Promise.resolve(json({}));
+  if (url.pathname === '/api/qd/fs/cat') return Promise.resolve(json({ content: 'line 1\nline 2' }));
+  if (url.pathname === '/api/qd/fs/upload') return Promise.resolve(json({ path: '/x', size: 1 }));
+  if (url.pathname === '/api/qd/fs/mkdir') return Promise.resolve(json({}));
+  if (url.pathname === '/api/qd/fs/rm') return Promise.resolve(json({}));
   return Promise.resolve(json({ error: 'not found' }, 404));
 }
 
@@ -143,14 +143,14 @@ describe('filesystem page', () => {
     fireEvent.click(screen.getByText('New Folder'));
     fireEvent.change(screen.getByLabelText('Folder name'), { target: { value: 'archive' } });
     await act(async () => fireEvent.click(screen.getByRole('button', { name: 'Create' })));
-    const mkdir = requests.find((r) => r.path === '/api/qcli/fs/mkdir');
+    const mkdir = requests.find((r) => r.path === '/api/qd/fs/mkdir');
     expect(JSON.parse(String(mkdir?.init?.body))).toEqual({ path: '/archive' });
 
     const row = screen.getByText('notes.txt').closest('tr')!;
     await act(async () => fireEvent.click(within(row).getByRole('button', { name: 'Delete' })));
     await act(async () => fireEvent.click(within(screen.getByRole('dialog')).getByRole('button', { name: 'Delete' })));
-    expect(requests.some((r) => r.path === '/api/qcli/fs/rm?path=%2Fnotes.txt' && r.init?.method === 'DELETE')).toBe(true);
-    expect(requests.filter((r) => r.path.startsWith('/api/qcli/fs/ls')).length).toBeGreaterThanOrEqual(3);
+    expect(requests.some((r) => r.path === '/api/qd/fs/rm?path=%2Fnotes.txt' && r.init?.method === 'DELETE')).toBe(true);
+    expect(requests.filter((r) => r.path.startsWith('/api/qd/fs/ls')).length).toBeGreaterThanOrEqual(3);
   });
 
   it('keeps Create disabled while the folder name is blank, saying why, and enables it once a name is typed', async () => {
@@ -165,7 +165,7 @@ describe('filesystem page', () => {
     expect(create.disabled).toBe(true);
     fireEvent.change(screen.getByLabelText('Folder name'), { target: { value: 'archive' } });
     expect(create.disabled).toBe(false);
-    expect(requests.some((r) => r.path === '/api/qcli/fs/mkdir')).toBe(false);
+    expect(requests.some((r) => r.path === '/api/qd/fs/mkdir')).toBe(false);
   });
 
   it('keeps Upload disabled until a file is chosen, then uploads it and disables it again', async () => {
@@ -176,21 +176,21 @@ describe('filesystem page', () => {
     const input = screen.getByLabelText('Upload') as HTMLInputElement;
     fireEvent.change(input, { target: { files: [new File(['EUR,1'], 'rates.csv')] } });
     expect(upload.disabled).toBe(false);
-    expect(requests.some((r) => r.path === '/api/qcli/fs/upload')).toBe(false);
+    expect(requests.some((r) => r.path === '/api/qd/fs/upload')).toBe(false);
     await act(async () => fireEvent.click(upload));
-    await waitFor(() => expect(requests.some((r) => r.path === '/api/qcli/fs/upload')).toBe(true));
+    await waitFor(() => expect(requests.some((r) => r.path === '/api/qd/fs/upload')).toBe(true));
     await waitFor(() => expect((screen.getByRole('button', { name: 'Upload' }) as HTMLButtonElement).disabled).toBe(true));
   });
 
   it('creates the folder when Enter is pressed in the name field, and shows a refusal in the dialog', async () => {
-    override = (p) => (p === '/api/qcli/fs/mkdir' ? json({ error: 'Path is not allowed' }, 403) : undefined);
+    override = (p) => (p === '/api/qd/fs/mkdir' ? json({ error: 'Path is not allowed' }, 403) : undefined);
     await mount();
     await screen.findByText('notes.txt');
     fireEvent.click(screen.getByText('New Folder'));
     const input = screen.getByLabelText('Folder name');
     fireEvent.change(input, { target: { value: 'secret' } });
     await act(async () => fireEvent.submit(input.closest('form')!));
-    expect(JSON.parse(String(requests.find((r) => r.path === '/api/qcli/fs/mkdir')?.init?.body))).toEqual({ path: '/secret' });
+    expect(JSON.parse(String(requests.find((r) => r.path === '/api/qd/fs/mkdir')?.init?.body))).toEqual({ path: '/secret' });
     expect((await screen.findByRole('alert')).textContent).toContain('Path is not allowed');
     expect(screen.getByRole('dialog')).toBeTruthy();
   });
@@ -199,7 +199,7 @@ describe('filesystem page', () => {
     vi.useFakeTimers({ shouldAdvanceTime: true });
     await mount();
     await screen.findByText('notes.txt');
-    const listed = () => requests.filter((r) => r.path.startsWith('/api/qcli/fs/ls')).length;
+    const listed = () => requests.filter((r) => r.path.startsWith('/api/qd/fs/ls')).length;
     const before = listed();
 
     const emit = (event: Record<string, unknown>) => eventListeners.get('fs:changed')?.forEach((fn) => fn(event));
@@ -233,7 +233,7 @@ describe('filesystem api', () => {
     const fetchMock = vi.fn<(p: string, init?: RequestInit) => Promise<Response>>(async () => json({ path: '/reports/rates.csv', size: 5 }));
     await uploadFile(fetchMock, '/reports', new File(['EUR,1'], 'rates.csv'));
     const [url, init] = fetchMock.mock.calls[0];
-    expect(url).toBe('/api/qcli/fs/upload');
+    expect(url).toBe('/api/qd/fs/upload');
     const form = init?.body as FormData;
     expect(form.get('path')).toBe('/reports/rates.csv');
     expect((form.get('file') as File).name).toBe('rates.csv');
@@ -258,7 +258,7 @@ describe('filesystem messages', () => {
 describe('filesystem loading and failures', () => {
   it('shows a table skeleton of the listing\'s columns until the folder arrives', async () => {
     let answer!: (r: Response) => void;
-    override = p => (p === '/api/qcli/fs/ls' ? new Promise<Response>(r => { answer = r; }) : undefined);
+    override = p => (p === '/api/qd/fs/ls' ? new Promise<Response>(r => { answer = r; }) : undefined);
     await mount();
 
     const skeleton = screen.getByRole('status');
@@ -273,7 +273,7 @@ describe('filesystem loading and failures', () => {
 
   it('shows a failed listing with Retry, and Retry lists the folder again', async () => {
     let fail = true;
-    override = p => (p === '/api/qcli/fs/ls' && fail ? json({ error: 'permission denied' }, 403) : undefined);
+    override = p => (p === '/api/qd/fs/ls' && fail ? json({ error: 'permission denied' }, 403) : undefined);
     await mount();
 
     const alert = await screen.findByRole('alert');
@@ -286,7 +286,7 @@ describe('filesystem loading and failures', () => {
 
   it('shows a skeleton of the file while its content loads', async () => {
     let answer!: (r: Response) => void;
-    override = p => (p === '/api/qcli/fs/cat' ? new Promise<Response>(r => { answer = r; }) : undefined);
+    override = p => (p === '/api/qd/fs/cat' ? new Promise<Response>(r => { answer = r; }) : undefined);
     await mount();
     await act(async () => fireEvent.click(await screen.findByText('notes.txt')));
 
@@ -300,14 +300,14 @@ describe('filesystem loading and failures', () => {
 });
 
 describe('filesystem pagination', () => {
-  const listings = () => requests.filter((r) => r.path.startsWith('/api/qcli/fs/ls')).map((r) => r.path);
+  const listings = () => requests.filter((r) => r.path.startsWith('/api/qd/fs/ls')).map((r) => r.path);
   const last = () => listings().at(-1)!;
 
   it('asks for the first page, pages with Next and keeps the page in the URL', async () => {
     path = '/?path=%2Fbig';
     await mount();
     expect(await screen.findByText('file-00.txt')).toBeTruthy();
-    expect(listings()[0]).toBe('/api/qcli/fs/ls?path=%2Fbig&page=1&size=20');
+    expect(listings()[0]).toBe('/api/qd/fs/ls?path=%2Fbig&page=1&size=20');
     expect(screen.queryByText('file-20.txt')).toBeNull();
 
     await act(async () => fireEvent.click(screen.getByRole('button', { name: 'Next' })));
