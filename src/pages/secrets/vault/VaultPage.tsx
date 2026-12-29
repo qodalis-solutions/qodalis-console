@@ -132,7 +132,8 @@ export default function VaultPage({ embedded = false, initialOverview }: { embed
   useClampSearchPage(paging, list.data?.total);
   const items = list.data?.items ?? [];
 
-  const changed = () => { void list.refresh(); refreshOverview(); void folders.refresh(); void statusInfo.refresh(); };
+  const [revision, setRevision] = useState(0);
+  const changed = () => { setRevision(n => n + 1); void list.refresh(); refreshOverview(); void folders.refresh(); void statusInfo.refresh(); };
 
   const setParam = (updates: Record<string, string | null>, keepPage = false) => setParams(prev => {
     const next = new URLSearchParams(prev);
@@ -445,7 +446,7 @@ export default function VaultPage({ embedded = false, initialOverview }: { embed
       </div>
       {secretName && (
         <SecretPanel
-          key={secretName} name={secretName} folders={folderList} env={{ name: envParam, shown: envs !== null }}
+          key={secretName} name={secretName} folders={folderList} env={{ name: envParam, shown: envs !== null }} revision={revision}
           onOpenFolderRules={features.folders && canAdmin ? path => setDialog({ kind: 'rules', path }) : undefined}
           onClose={closePanel} onChanged={changed}
         />

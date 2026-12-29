@@ -217,7 +217,7 @@ function VersionsTab({ item, env, onChanged, mount }: { item: Detail; env: Panel
     message: t('vault.restoreMessage', { version: v.version }),
     confirmLabel: t('vault.restore'),
     cancelLabel: t('secrets.cancel'),
-    onConfirm: async () => { await restoreSecretVersion(consoleKitApi, item.name, v.version, env.name); void list.refresh(); onChanged(); },
+    onConfirm: async () => { await restoreSecretVersion(consoleKitApi, item.name, v.version, env.name); onChanged(); },
   });
   const remove = (v: SecretVersion) => confirm({
     title: t('vault.deleteVersionTitle', { version: v.version }),
@@ -225,7 +225,7 @@ function VersionsTab({ item, env, onChanged, mount }: { item: Detail; env: Panel
     confirmLabel: t('secrets.delete'),
     cancelLabel: t('secrets.cancel'),
     tone: 'danger',
-    onConfirm: async () => { await deleteSecretVersion(consoleKitApi, item.name, v.version); void list.refresh(); },
+    onConfirm: async () => { await deleteSecretVersion(consoleKitApi, item.name, v.version, env.name); onChanged(); },
   });
 
   if (keepsNone) return <p className="text-xs text-muted">{t('vaultMounts.noVersions')}</p>;
@@ -298,8 +298,10 @@ function VersionsTab({ item, env, onChanged, mount }: { item: Detail; env: Panel
  * after 30 seconds or when the panel closes; a certificate's subject and dates; a file's name, type and size with Download),
  * the Versions tab, and Rotate, Edit and Delete.
  */
-export function SecretPanel({ name, folders, env, onOpenFolderRules, onClose, onChanged }: {
+export function SecretPanel({ name, folders, env, revision = 0, onOpenFolderRules, onClose, onChanged }: {
   name: string; folders: readonly SecretFolder[]; env: PanelEnv;
+  /** Moves on every change the page knows of (a write here, an import, a restore, a folder change, a mount refresh): what the panel shows is read again and what was revealed is hidden. */
+  revision?: number;
   /** Opens the rules of a folder (offered when the person may edit them and the server has them). */
   onOpenFolderRules?: (path: string) => void;
   onClose: () => void; onChanged: () => void;
@@ -310,9 +312,9 @@ export function SecretPanel({ name, folders, env, onOpenFolderRules, onClose, on
   const [params, setParams] = useSearchParams();
   const prefix = useId();
   // `resolved`: an environment without a value of its own answers the base value, marked `fallback`
-  const fetcher = useCallback(async () => await getSecret(consoleKitApi, name, env.name, true) as Detail, [name, env.name]);
+  const fetcher = useCallback(async () => await getSecret(consoleKitApi, name, env.name, true) as Detail, [name, env.name, revision]);
   // The Access tab exists only on a server that answers the rules; a 404 leaves it out
-  const accessFetcher = useCallback(() => getSecretAccess(consoleKitApi, name), [name]);
+  const accessFetcher = useCallback(() => getSecretAccess(consoleKitApi, name), [name, revision]);
   const access = useAsync(accessFetcher, [accessFetcher]);
   const detail = useAsync(fetcher, [fetcher]);
   const [dialogFor, setDialogFor] = useState<{ name: string; kind: 'edit' | 'rotate' } | null>(null);
@@ -326,7 +328,8 @@ export function SecretPanel({ name, folders, env, onOpenFolderRules, onClose, on
   const mountInfo = useAsync(mountFetcher, [mountFetcher]).data ?? undefined;
   const canWrite = hasPermission('secrets:write');
   const canAdmin = hasPermission('secrets:admin');
-  const changed = () => { void detail.refresh(); onChanged(); };
+  // The page bumps `revision`, which reads the secret and the tabs again and hides what was revealed
+  const changed = () => onChanged();
   // What the person does to the secret goes to the value on screen: its own environment's, else the base
   const ops: PanelEnv = { name: item?.environment, shown: env.shown };
 
@@ -384,14 +387,14 @@ export function SecretPanel({ name, folders, env, onOpenFolderRules, onClose, on
         : (
           <div className="space-y-4">
             <Tabs tabs={tabs} active={tab} onChange={setTab} label={t('vault.panelTabs')} idPrefix={prefix} />
-            <div role="tabpanel" aria-labelledby={tabId(prefix, tab)} key={`${name}:${tab}`}>
+            <div role="tabpanel" aria-labelledby={tabId(prefix, tab)} key={`${name}:${tab}:${env.name ?? ''}:${item.environment ?? ''}:${item.version ?? ''}:${revision}`}>
               {tab === 'value' && <ValueTab item={item} env={ops} asked={env.name} mount={mountInfo} />}
               {tab === 'versions' && <VersionsTab item={item} env={ops} onChanged={changed} mount={mountInfo} />}
               {tab === 'access' && (access.data
                 ? (
                   <div className="space-y-3">
                     {item.mount && <p role="note" className="text-xs text-muted">{t('vaultMounts.rulesNote')}</p>}
-                    <AccessTab key={JSON.stringify(access.data)} name={name} access={access.data} canEdit={canAdmin && !item.managed && !item.mount} onChanged={() => void access.refresh()} onOpenFolderRules={onOpenFolderRules} />
+                    <AccessTab key={JSON.stringify(access.data)} name={name} access={access.data} canEdit={canAdmin && !item.managed && !item.mount} onChanged={changed} onOpenFolderRules={onOpenFolderRules} />
                   </div>
                 )
                 : <div className="flex justify-center py-6"><Spinner /></div>)}
