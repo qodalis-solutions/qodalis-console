@@ -7,23 +7,23 @@
         <tr><th>Helper</th><th>Does</th></tr>
     </thead>
     <tbody>
-        <tr><td><code ngNonBindable>cliEtag(body)</code></td><td>A strong ETag: the first 16 bytes of the SHA-256 of the body, in base64url, in quotes</td></tr>
-        <tr><td><code ngNonBindable>cliWeakEtag(version)</code></td><td><code ngNonBindable>W/"&lt;version&gt;"</code></td></tr>
+        <tr><td><code ngNonBindable>qdEtag(body)</code></td><td>A strong ETag: the first 16 bytes of the SHA-256 of the body, in base64url, in quotes</td></tr>
+        <tr><td><code ngNonBindable>qdWeakEtag(version)</code></td><td><code ngNonBindable>W/"&lt;version&gt;"</code></td></tr>
         <tr><td><code ngNonBindable>QdCacheControl</code></td><td>Ready headers: <code ngNonBindable>publicShort</code> (<code ngNonBindable>public, max-age=60, stale-while-revalidate=300</code>), <code ngNonBindable>revalidate</code> (<code ngNonBindable>private, max-age=0, must-revalidate</code>), <code ngNonBindable>noStore</code> (<code ngNonBindable>private, no-store</code>), <code ngNonBindable>immutable</code> (<code ngNonBindable>public, max-age=31536000, immutable</code>)</td></tr>
-        <tr><td><code ngNonBindable>cliNotModified(headers, &#123; etag?, lastModified? &#125;)</code></td><td>True when <code ngNonBindable>If-None-Match</code> matches (weak comparison, a list or <code ngNonBindable>*</code>). <code ngNonBindable>If-Modified-Since</code> is read only when there is no <code ngNonBindable>If-None-Match</code></td></tr>
-        <tr><td><code ngNonBindable>cliSendCached(req, res, &#123; etag?, lastModified?, cacheControl, vary? &#125;, send)</code></td><td>Sets the headers, answers <code ngNonBindable>304</code> with no body when nothing changed (GET and HEAD), else calls <code ngNonBindable>send</code></td></tr>
+        <tr><td><code ngNonBindable>qdNotModified(headers, &#123; etag?, lastModified? &#125;)</code></td><td>True when <code ngNonBindable>If-None-Match</code> matches (weak comparison, a list or <code ngNonBindable>*</code>). <code ngNonBindable>If-Modified-Since</code> is read only when there is no <code ngNonBindable>If-None-Match</code></td></tr>
+        <tr><td><code ngNonBindable>qdSendCached(req, res, &#123; etag?, lastModified?, cacheControl, vary? &#125;, send)</code></td><td>Sets the headers, answers <code ngNonBindable>304</code> with no body when nothing changed (GET and HEAD), else calls <code ngNonBindable>send</code></td></tr>
     </tbody>
 </table>
 <div class="code-block">
     <span class="code-label">ts</span>
-    <pre ngNonBindable><code>cliSendCached(req, res, &#123; etag: cliEtag(body), cacheControl: QdCacheControl.revalidate &#125;, () =&gt; res.json(data));</code></pre>
+    <pre ngNonBindable><code>qdSendCached(req, res, &#123; etag: qdEtag(body), cacheControl: QdCacheControl.revalidate &#125;, () =&gt; res.json(data));</code></pre>
 </div>
 <p>The Console's static files, the flows and jobs schema routes and the public content API use them. Files under <code ngNonBindable>/qd/admin/assets/</code> (hashed names) and a Console module requested with its <code ngNonBindable>?v=</code> hash are <code ngNonBindable>immutable</code>; <code ngNonBindable>index.html</code> is not cached without revalidation.</p>
 <h2 id="response">The response cache</h2>
-<p><code ngNonBindable>cliResponseCache(&#123; cache, ttl, tags &#125;)</code> stores the whole answer of a <strong>GET</strong> or HEAD route and serves it again until it expires or a tag is deleted.</p>
+<p><code ngNonBindable>qdResponseCache(&#123; cache, ttl, tags &#125;)</code> stores the whole answer of a <strong>GET</strong> or HEAD route and serves it again until it expires or a tag is deleted.</p>
 <div class="code-block">
     <span class="code-label">ts</span>
-    <pre ngNonBindable><code>router.get('/articles', cliResponseCache(&#123; cache, ttl: 60, tags: ['content:articles'] &#125;), handler);</code></pre>
+    <pre ngNonBindable><code>router.get('/articles', qdResponseCache(&#123; cache, ttl: 60, tags: ['content:articles'] &#125;), handler);</code></pre>
 </div>
 <p>A hit answers with the stored status, type, body, <code ngNonBindable>ETag</code>, <code ngNonBindable>Cache-Control</code>, <code ngNonBindable>Vary</code>, <code ngNonBindable>Age</code> and <code ngNonBindable>X-Cache: HIT</code>, and <code ngNonBindable>304</code> to a matching conditional request. A miss answers <code ngNonBindable>X-Cache: MISS</code>. The key is <code ngNonBindable>http:GET:&lt;path&gt;?&lt;query sorted by name then value&gt;|&lt;values of the vary headers&gt;</code>. <code ngNonBindable>Accept-Language</code> varies the key; <code ngNonBindable>Accept-Encoding</code> never does (the body is stored uncompressed).</p>
 <h2 id="never">What it never caches</h2>
@@ -53,12 +53,12 @@ cli.app.get('/v1/rates', publicApi.guard('rates:read'), publicApi.cached(&#123; 
 <h2 id="python">Python sample</h2>
 <div class="code-block">
     <span class="code-label">python</span>
-    <pre ngNonBindable><code>from qodalis_server_server_abstractions import QdCacheControl, QdResponseCacheMiddleware, cli_etag, cli_send_cached
+    <pre ngNonBindable><code>from qodalis_server_abstractions import QdCacheControl, QdResponseCacheMiddleware, qd_etag, qd_send_cached
 
 @app.get("/rates")
 async def rates(request: Request, response: Response):
     body = load_rates()
-    if await cli_send_cached(request, response, etag=cli_etag(json.dumps(body)), cache_control=QdCacheControl.REVALIDATE, send=lambda: None):
+    if await qd_send_cached(request, response, etag=qd_etag(json.dumps(body)), cache_control=QdCacheControl.REVALIDATE, send=lambda: None):
         return Response(status_code=304, headers=dict(response.headers))   # nothing changed: no body
     return body
 

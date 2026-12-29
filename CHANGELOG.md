@@ -17,7 +17,7 @@ This project adheres to [Semantic Versioning](https://semver.org/). Each version
 
 ### What the Console does by itself
 
-- **Preferences are carried over once at the first load:** language, theme, the CLI panel state, the restart notice, the jobs filter, the Events live patterns, the selected Tasks project, the recent weather places, the Events refresh interval, the pinned reports and flow breakpoints, and the portal's theme are copied to their new `qd` key names and the old keys removed (`src/upgrade/copyStoredPreferences.ts`). Keys under `qodalis-console.*` do not change.
+- **Preferences are carried over once at the first load:** language, theme, the CLI panel state, the jobs filter, the Events live patterns, the selected Tasks project, the recent weather places, the Events refresh interval, the pinned reports and flow breakpoints, and the portal's theme are copied to their new `qd` key names and the old keys removed (`src/upgrade/copyStoredPreferences.ts`). Keys under `qodalis-console.*` do not change.
 - **Version line:** the Console, the kit, the portal and every module are at 3.1.0, the version every Qodalis package carries from this release on; modules pin `@qodalis/console-kit` at exactly 3.1.0. The `@qodalis/cli*` dependencies are unchanged.
 - **Documentation site** (console.qodalis.com): the new routes, paths, variables, package and repository names (`server-node`, `server-python`, `server-dotnet`), code samples with `createQdServer`, `QdBuilder`, `AddQd` and `UseQd` (the command model keeps `Cli`), and the theme key `qd-docs-theme`.
 - **Check:** `scripts/check-names.mjs` (in CI) fails on `qcli`, `cli-server`, `Qodalis.Cli` and `qodalis_cli`, with a short allow-list.

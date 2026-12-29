@@ -5,7 +5,7 @@ const SEGMENT = /^[A-Za-z0-9._-]+$/;
 const RESERVED_PREFIX = /^(config|connection):/i;
 /**
  * The words of the routes of the API (`GET /secrets/folders`, `POST /secrets/import`): the server refuses a new secret, folder or mount whose
- * path starts with one (any case, because its routes ignore case). From `CLI_SECRET_RESERVED_FIRST_SEGMENTS` of the server.
+ * path starts with one (any case, because its routes ignore case). From `QD_SECRET_RESERVED_FIRST_SEGMENTS` of the server.
  */
 export const ROUTE_WORDS: readonly string[] = ['folders', 'environments', 'overview', 'import', 'export', 'restore', 'generate', '-'];
 /** One-segment secret names that are routes too (`GET /secrets/status`); a folder may have them, a secret in a folder too. */

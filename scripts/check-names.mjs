@@ -7,7 +7,16 @@ import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
 const root = join(dirname(fileURLToPath(import.meta.url)), '..');
-const FORBIDDEN = /qcli|cli-server|Qodalis\.Cli|qodalis_cli/i;
+// `qcli` (case-insensitive) already covers `Qcli` inside names, `X-Qcli`, `qcli_identity` and `vnd.qcli`.
+// Then the server helpers renamed in 3.1 (`cliEtag` -> `qdEtag`, `cli_send_cached` -> `qd_send_cached`, `CliAdminBuilder`).
+const FORBIDDEN = new RegExp(
+  'qcli|cli-server|Qodalis\\.Cli|qodalis_cli|' +
+    '\\bcli(Etag|WeakEtag|NotModified|SendCached|ResponseCache|ResponseCacheKey|ResponseUncacheable|ResponseNotStoredReason|ConfigConditionHolds|ConfigContext|ConfigOriginOf|ConfigValuesEqual|DatabaseName|EventBusFromBroadcast|EventBusWithSource|EventLimitProblem|EventPatternMatches|PermissionMatches|PluginConfigManifest)\\b|' +
+    '\\bcli_(etag|weak_etag|not_modified|send_cached|response_cache_key|response_uncacheable|response_not_stored_reason|config_[a-z_]+|database_name|event_bus[a-z_]*|event_limit_problem|event_pattern_matches|permission_matches|admin_builder|audit_builder|jobs_builder|users_builder|portal_builder|public_api_builder|docs_builder)\\b|' +
+    '\\bCLI_(SECRET_|CONFIG_(AUDIT|CHANGED|CHOICE|ENTRY|KEY|PROVIDER|SECRET|STORE)|SERVER_(PLUGIN|RESTART)|CONNECTION|NOTIFICATION|PLUGIN_(ID|LOAD)|INSTALLED_PLUGIN|UPDATES_)|' +
+    '\\bCli(Admin|Audit|Jobs|Portal|PublicApi|Users|Docs)Builder\\b',
+  'i',
+);
 
 const files = [];
 const tokens = [];

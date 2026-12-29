@@ -18,7 +18,7 @@ admin plugin's options on the server; the same option shape works on all three s
 **Node.js**
 
 ```typescript
-const adminPlugin = new CliAdminBuilder()
+const adminPlugin = new QdAdminBuilder()
     .setTheme({
         mode: 'system',
         light: { primary: '#2a6bba', primaryHover: '#1f5596', accent: '#2a6bba', background: '#f1f6fa',
@@ -45,7 +45,7 @@ cli.AddAdmin(o =>
 
 ```python
 admin_plugin = (
-    CliAdminBuilder()
+    QdAdminBuilder()
     .set_theme({
         "mode": "system",
         "light": {"primary": "#2a6bba", "background": "#f1f6fa", "text": "#142231"},
@@ -111,11 +111,11 @@ cli.AddAdmin(o => { o.Branding.Name = "RateBell"; o.Branding.IconUrl = "/favicon
 ```
 
 ```ts
-new CliAdminBuilder().setBranding({ name: 'RateBell', iconUrl: '/favicon.svg', cliName: 'RateBell CLI' });
+new QdAdminBuilder().setBranding({ name: 'RateBell', iconUrl: '/favicon.svg', cliName: 'RateBell CLI' });
 ```
 
 ```python
-CliAdminBuilder().set_branding({"name": "RateBell", "icon_url": "/favicon.svg", "cli_name": "RateBell CLI"})
+QdAdminBuilder().set_branding({"name": "RateBell", "icon_url": "/favicon.svg", "qd_name": "RateBell CLI"})
 ```
 
 The icon is an absolute http(s) URL, a root-relative path or a base64 `data:image` URL (the Console's
