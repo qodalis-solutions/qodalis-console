@@ -9,7 +9,8 @@
  *   node tools/release-notes.js 3.0.0 --previous=1.0.0-beta.49
  *
  * The diff link starts at --previous (the last release); without it, at the
- * next older CHANGELOG.md section.
+ * next older CHANGELOG.md section. --previous=none leaves the link out (the
+ * first release: no older tag to compare with).
  *
  * Headings are `## 3.0.0`, `## v3.0.0` or `## [3.0.0](...) (date)`.
  * Exits with 1 when CHANGELOG.md has no section for the version.
@@ -70,7 +71,7 @@ function main() {
   const previous = previousArg
     ? previousArg.slice("--previous=".length).replace(/^v/, "")
     : section.previous;
-  if (previous) {
+  if (previous && previous !== "none") {
     links.push(
       `**Full diff:** [v${previous}...v${version}](${REPO}/compare/v${previous}...v${version})`,
     );

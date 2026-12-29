@@ -58,7 +58,8 @@ jobs:
             exit 0
           fi
           PREVIOUS=$(gh release list --exclude-drafts --limit 1 --json tagName --jq '.[0].tagName // ""')
-          node tools/release-notes.js "$VERSION" ${PREVIOUS:+--previous=$PREVIOUS} > release-notes.md
+          # Without an earlier release there is no tag to compare with: no diff link
+          node tools/release-notes.js "$VERSION" --previous="${PREVIOUS:-none}" > release-notes.md
           # A version with a prerelease suffix (1.0.0-beta.N) is a prerelease; any other is the Latest release
           if [[ "$VERSION" == *-* ]]; then FLAG=--prerelease; else FLAG=--latest; fi
           gh release create "$TAG" \
