@@ -1,5 +1,5 @@
 import { useMemo, useRef, useState, type ReactNode } from 'react';
-import { CodeEditor, FormField, Modal, SubmitButton, integer, putSecret, useForm, Checkbox } from '@qodalis/console-kit';
+import { CodeEditor, FormField, Modal, SubmitButton, getSecret, integer, putSecret, useForm, Checkbox } from '@qodalis/console-kit';
 import type { FormRules, Rule, SecretFolder, SecretSummary, SecretType, SecretWrite } from '@qodalis/console-kit';
 import { SECRET_TYPES } from '@qodalis/console-kit';
 import { consoleKitApi } from '../../../api/kitApi';
@@ -216,15 +216,36 @@ export function SecretWizard({ existing, folders, environment, defaultFolder = '
     if (values.onExpiry !== (existing?.onExpiry ?? 'warn')) body.onExpiry = values.onExpiry;
     if (editing) {
       if (values.comment.trim()) body.comment = values.comment.trim();
-      if (existing!.version !== undefined) body.expectedVersion = existing!.version;
     }
     return body;
+  };
+
+  /**
+   * The version of the record this save writes, which the server compares with the stored one (0: it must not exist yet): the environment's
+   * own record is the one on screen only when the secret has a value of its own there; the base on screen is the base's, also as the fallback.
+   */
+  const versionToWrite = async (target: string | undefined): Promise<number | undefined> => {
+    if (existing!.version === undefined) return undefined;
+    const onScreen = existing!.environment;
+    if (target !== undefined) return onScreen === target ? existing!.version : 0;
+    if (onScreen === undefined) return existing!.version;
+    try {
+      return (await getSecret(consoleKitApi, fullPath)).version;
+    } catch {
+      return undefined;
+    }
   };
 
   const save = async () => {
     setProblem(null);
     try {
-      const saved = await putSecret(consoleKitApi, fullPath, buildBody(), environment && values.override ? environment : undefined);
+      const target = environment && values.override ? environment : undefined;
+      const body = buildBody();
+      if (editing) {
+        const version = await versionToWrite(target);
+        if (version !== undefined) body.expectedVersion = version;
+      }
+      const saved = await putSecret(consoleKitApi, fullPath, body, target);
       onSaved(saved);
       onClose();
     } catch (e) {
