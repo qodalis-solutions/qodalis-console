@@ -1,10 +1,10 @@
 import { fetchAllPages, type ExtensionApi } from '@qodalis/console-kit';
 
 /**
- * The content plugin's admin API (`/api/v1/qcli/content`, contract: web-cli docs/superpowers/specs/2026-12-14-content-plugin-design.md,
+ * The content plugin's admin API (`/api/v1/qd/content`, contract: web-cli docs/superpowers/specs/2026-12-14-content-plugin-design.md,
  * section "Admin API"). Times are ISO 8601 UTC or null; JSON is camelCase on the three servers.
  */
-export const API = '/api/v1/qcli/content';
+export const API = '/api/v1/qd/content';
 
 export const enc = encodeURIComponent;
 

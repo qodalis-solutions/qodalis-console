@@ -5,10 +5,10 @@ import { BASE_URL, PASSWORD, PREFIX, USER } from './env';
 export default async function globalTeardown(): Promise<void> {
   const ctx = await request.newContext();
   try {
-    const login = await ctx.post(`${BASE_URL}/api/v1/qcli/auth/login`, { data: { username: USER, password: PASSWORD } });
+    const login = await ctx.post(`${BASE_URL}/api/v1/qd/auth/login`, { data: { username: USER, password: PASSWORD } });
     if (!login.ok()) return;
     const headers = { Authorization: `Bearer ${((await login.json()) as { token: string }).token}` };
-    const api = `${BASE_URL}/api/qcli/data-explorer`;
+    const api = `${BASE_URL}/api/qd/data-explorer`;
     const exec = async (source: string, query: string) => {
       type Answer = { success?: boolean; confirmation?: { token?: string } };
       const first = (await (await ctx.post(`${api}/execute`, { headers, data: { source, query } })).json().catch(() => ({}))) as Answer;

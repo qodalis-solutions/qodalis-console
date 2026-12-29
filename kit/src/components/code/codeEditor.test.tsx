@@ -46,7 +46,7 @@ describe('CodeEditor', () => {
     expect(content.textContent).toBe('name: demosteps: []');
     expect(screen.getByRole('textbox', { name: 'Query code' })).toBe(content);
     expect(container.querySelector('.cm-lineNumbers')).toBeTruthy();
-    expect(container.querySelector('.qcli-code-editor')?.getAttribute('data-language')).toBe('text');
+    expect(container.querySelector('.qd-code-editor')?.getAttribute('data-language')).toBe('text');
   });
 
   it('reports edits through onChange', () => {
@@ -137,7 +137,7 @@ describe('every language', () => {
   it.each(samples)('mounts %s and shows its text', (language, value) => {
     const { content, container } = mount({ language, value });
     expect(content.textContent).toBe(value.replace(/\n/g, ''));
-    expect(container.querySelector('.qcli-code-editor')?.getAttribute('data-language')).toBe(language);
+    expect(container.querySelector('.qd-code-editor')?.getAttribute('data-language')).toBe(language);
   });
 
   it.each(samples.filter(([language]) => language !== 'text'))('highlights %s with theme-token classes', (language, value) => {
@@ -154,7 +154,7 @@ describe('every language', () => {
   it('switches the language of a mounted editor without losing the text', () => {
     const { container, again, view } = mount({ language: 'text', value: 'db.users.find({})' });
     again({ language: 'mongo' });
-    expect(container.querySelector('.qcli-code-editor')?.getAttribute('data-language')).toBe('mongo');
+    expect(container.querySelector('.qd-code-editor')?.getAttribute('data-language')).toBe('mongo');
     expect(container.querySelectorAll('.cm-line span[class]').length).toBeGreaterThan(0);
     expect(view.state.doc.toString()).toBe('db.users.find({})');
   });
@@ -209,17 +209,17 @@ describe('outside value and undo history', () => {
 });
 
 describe('root classes, theme variables', () => {
-  it('SqlEditor carries qcli-code-editor and qcli-sql-editor', () => {
+  it('SqlEditor carries qd-code-editor and qd-sql-editor', () => {
     const { container } = render(<SqlEditor value="SELECT 1" onChange={() => {}} onRun={() => {}} dialect="standard" ariaLabel="SQL" />);
-    const root = container.querySelector('.qcli-code-editor');
-    expect(root?.classList.contains('qcli-sql-editor')).toBe(true);
+    const root = container.querySelector('.qd-code-editor');
+    expect(root?.classList.contains('qd-sql-editor')).toBe(true);
   });
 
-  it('only uses theme variables that exist as kebab-case tokens (--qcli-control-hover)', () => {
+  it('only uses theme variables that exist as kebab-case tokens (--qd-control-hover)', () => {
     const { container } = mount();
     const css = Array.from(document.querySelectorAll('style')).map(s => s.textContent).join('');
-    expect(css).not.toMatch(/--qcli-[a-z]+[A-Z]/);
-    expect(css).toContain('--qcli-control-hover');
+    expect(css).not.toMatch(/--qd-[a-z]+[A-Z]/);
+    expect(css).toContain('--qd-control-hover');
     expect(container).toBeTruthy();
   });
 });
@@ -464,14 +464,14 @@ describe('a filling editor', () => {
 
   it('marks its root and zeroes the scroller\'s minimum height for it', () => {
     const { container } = mount({ fill: true });
-    expect(container.querySelector('.qcli-code-editor')!.hasAttribute('data-fill')).toBe(true);
+    expect(container.querySelector('.qd-code-editor')!.hasAttribute('data-fill')).toBe(true);
     const css = rules();
-    expect(css).toMatch(/\.qcli-code-editor\[data-fill\][^{]*\.cm-scroller\s*\{[^}]*min-height:\s*0/);
+    expect(css).toMatch(/\.qd-code-editor\[data-fill\][^{]*\.cm-scroller\s*\{[^}]*min-height:\s*0/);
   });
 
   it('leaves the minimum height of an editor that does not fill', () => {
     const { container } = mount();
-    expect(container.querySelector('.qcli-code-editor')!.hasAttribute('data-fill')).toBe(false);
+    expect(container.querySelector('.qd-code-editor')!.hasAttribute('data-fill')).toBe(false);
     expect(rules()).toMatch(/\.cm-scroller\s*\{[^}]*min-height:\s*var\(--code-editor-min-height, 14rem\)/);
   });
 });
@@ -515,7 +515,7 @@ describe('CodeEditor handle: focus and select', () => {
 describe('CodeEditor json language', () => {
   it('colors keys, strings, numbers, atoms and comments', async () => {
     const { container } = mount({ language: 'json', value: '{ "a": 1, "b": "x", "c": null /* missing */ }' });
-    expect(container.querySelector('.qcli-code-editor')?.getAttribute('data-language')).toBe('json');
+    expect(container.querySelector('.qd-code-editor')?.getAttribute('data-language')).toBe('json');
     await act(async () => {});
     // Each token class gets its own highlight span
     const spans = [...container.querySelectorAll('.cm-line span')].map(s => s.textContent);
@@ -582,7 +582,7 @@ describe('CodeEditor with YAML, errors and a schema', () => {
     expect(content.textContent).toBe('name: demosteps: []');
     expect(screen.getByRole('textbox', { name: 'Flow code' })).toBe(content);
     expect(container.querySelector('.cm-lineNumbers')).toBeTruthy();
-    expect(container.querySelector('.qcli-code-editor')?.getAttribute('data-language')).toBe('yaml');
+    expect(container.querySelector('.qd-code-editor')?.getAttribute('data-language')).toBe('yaml');
   });
 
   it('reports edits through onChange', () => {
@@ -680,7 +680,7 @@ describe('CodeEditor with YAML, errors and a schema', () => {
   it('switches the language without losing the text', () => {
     const { view, again, container } = mountYaml({ value: '{"a": 1}' });
     again({ language: 'json' });
-    expect(container.querySelector('.qcli-code-editor')?.getAttribute('data-language')).toBe('json');
+    expect(container.querySelector('.qd-code-editor')?.getAttribute('data-language')).toBe('json');
     expect(view.state.doc.toString()).toBe('{"a": 1}');
   });
 
@@ -787,7 +787,7 @@ describe('LazyCodeEditor with YAML', () => {
   it('shows the YAML text, its errors and its name once loaded', async () => {
     const { container } = render(<LazyCodeEditor {...yamlBase} minHeight="10rem" errors={[{ line: 1, column: 1, message: 'm' }]} />);
     expect((await screen.findByRole('textbox', { name: 'Flow code' })).textContent).toContain('name: demo');
-    expect(container.querySelector('.qcli-code-editor')?.getAttribute('data-language')).toBe('yaml');
+    expect(container.querySelector('.qd-code-editor')?.getAttribute('data-language')).toBe('yaml');
     expect(container.querySelector('.cm-lintRange-error')).toBeTruthy();
   });
 });

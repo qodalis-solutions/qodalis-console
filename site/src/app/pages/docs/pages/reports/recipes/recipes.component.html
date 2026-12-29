@@ -46,7 +46,7 @@
 <p><strong>From code</strong>, when the data is not in a SQL source the data explorer knows (a handler that returns the rows):</p>
 <div class="code-block">
     <span class="code-label">ts Node</span>
-<pre ngNonBindable><code>new CliReportsBuilder()
+<pre ngNonBindable><code>new QdReportsBuilder()
     .addDataSource('app.signups', async (params, ctx) =&gt; &#123;
         const rows = await db.query(
             "SELECT date_trunc('day', created_at) AS day, COUNT(*) AS signups FROM users WHERE created_at &gt;= $1 AND created_at &lt; $2 GROUP BY 1 ORDER BY 1",
@@ -71,7 +71,7 @@
         params["range_from"], params["range_to"])
     return &#123;"columns": ["day", "signups"], "rows": [[r["day"], r["signups"]] for r in rows]&#125;
 
-(CliReportsBuilder()
+(QdReportsBuilder()
     .add_data_source("app.signups", signups, &#123;"title": "Sign-ups per day",
         "params": [&#123;"key": "range", "label": "Period", "type": "dateRange", "default": "last-90-days"&#125;]&#125;)
     .add_report(&#123;
@@ -266,7 +266,7 @@ reports schedules run &lt;schedule-id&gt;      # try it now</code></pre>
 <div class="code-block">
     <span class="code-label">bash</span>
     <pre ngNonBindable><code>curl -X POST -H "Authorization: Bearer $TOKEN" -H "Content-Type: application/json" \
-  https://server/api/v1/qcli/reports/sales/schedules -d '&#123;
+  https://server/api/v1/qd/reports/sales/schedules -d '&#123;
     "name": "Weekly sales",
     "cron": "0 8 * * 1",
     "timeZone": "Europe/Chisinau",

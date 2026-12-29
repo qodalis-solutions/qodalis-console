@@ -20,7 +20,7 @@ describe('uploadFile', () => {
     await uploadFile('/reports', new File(['EUR,1'], 'rates.csv'));
 
     const [url, init] = fetchMock.mock.calls[0] as unknown as [string, RequestInit];
-    expect(url).toBe('/api/qcli/fs/upload');
+    expect(url).toBe('/api/qd/fs/upload');
     const form = init.body as FormData;
     expect(form.get('path')).toBe('/reports/rates.csv');
     expect((form.get('file') as File).name).toBe('rates.csv');

@@ -23,7 +23,7 @@ export default function SqlEditor({ value, onChange, onRun, dialect, schema, pla
   return (
     <CodeEditor
       language="sql" value={value} onChange={onChange} onRun={onRun} dialect={dialect} sqlSchema={schema}
-      parameters={parameters} undoableValue placeholder={placeholder} label={ariaLabel} minHeight="9rem" className="qcli-sql-editor"
+      parameters={parameters} undoableValue placeholder={placeholder} label={ariaLabel} minHeight="9rem" className="qd-sql-editor"
     />
   );
 }

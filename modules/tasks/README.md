@@ -1,10 +1,10 @@
 # @qodalis/console-module-tasks
 
 The Tasks page of Qodalis Console (the web interface of a Qodalis server), a [Console extension](../../docs/extensions.md)
-built with the kit. The servers' tasks plugins (Node `@qodalis/cli-server-plugin-tasks`, Python
-`qodalis-cli-server-plugin-tasks`, .NET `Qodalis.Cli.Plugin.Tasks`) embed its build and register it (id `tasks`, group
+built with the kit. The servers' tasks plugins (Node `@qodalis/server-plugin-tasks`, Python
+`qodalis-server-plugin-tasks`, .NET `Qodalis.Server.Plugin.Tasks`) embed its build and register it (id `tasks`, group
 `operations`, order 25, permission `tasks:use`). The contract between the page and the plugins is
-`web-cli/docs/superpowers/specs/2026-12-26-tasks-plugin-design.md` (the API under `/api/v1/qcli/tasks`, section 6).
+`web-cli/docs/superpowers/specs/2026-12-26-tasks-plugin-design.md` (the API under `/api/v1/qd/tasks`, section 6).
 
 Routes below the page (`/x/tasks`):
 

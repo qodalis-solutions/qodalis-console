@@ -7,11 +7,11 @@ interface JobRow { id: string; name?: string; title?: string; description?: stri
 
 const choiceOf = (job: JobRow): SchemaChoice => ({ value: job.id, label: job.title || job.name || job.id, description: job.id });
 
-/** The server's jobs (`GET /api/v1/qcli/jobs?page=1&size=50&q=`, the jobs plugin: absent, the loader throws and the field is plain text). */
+/** The server's jobs (`GET /api/v1/qd/jobs?page=1&size=50&q=`, the jobs plugin: absent, the loader throws and the field is plain text). */
 export const loadJobChoices: SchemaChoiceLoader = async ({ q, api }) => {
   const params = new URLSearchParams({ page: '1', size: '50' });
   if (q.trim()) params.set('q', q.trim());
-  const answer = await api.get<unknown>(`/api/v1/qcli/jobs?${params}`, { quiet: true });
+  const answer = await api.get<unknown>(`/api/v1/qd/jobs?${params}`, { quiet: true });
   let rows: JobRow[];
   if (Array.isArray(answer)) {
     // A server that does not page answers every job: searched here

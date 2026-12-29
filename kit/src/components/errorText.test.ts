@@ -36,11 +36,11 @@ describe('errorText', () => {
 });
 
 describe('errorText: HTML error pages are never shown raw', () => {
-  const EXPRESS = '<!DOCTYPE html>\n<html lang="en">\n<head>\n<meta charset="utf-8">\n<title>Error</title>\n</head>\n<body>\n<pre>Cannot GET /api/qcli/data-explorer/sources</pre>\n</body>\n</html>\n';
+  const EXPRESS = '<!DOCTYPE html>\n<html lang="en">\n<head>\n<meta charset="utf-8">\n<title>Error</title>\n</head>\n<body>\n<pre>Cannot GET /api/qd/data-explorer/sources</pre>\n</body>\n</html>\n';
   const NGINX = '<html>\r\n<head><title>502 Bad Gateway</title></head>\r\n<body>\r\n<center><h1>502 Bad Gateway</h1></center>\r\n<hr><center>nginx</center>\r\n</body>\r\n</html>';
 
   it("reads Express's <pre>, a proxy's <h1> or <title>", () => {
-    expect(errorText(new Error(EXPRESS))).toBe('Cannot GET /api/qcli/data-explorer/sources');
+    expect(errorText(new Error(EXPRESS))).toBe('Cannot GET /api/qd/data-explorer/sources');
     expect(errorText(NGINX)).toBe('502 Bad Gateway');
     expect(errorText('<html><head><title>Service &amp; more</title></head><body></body></html>')).toBe('Service & more');
     expect(htmlErrorText('<pre>Cannot  POST\n /x &lt;y&gt;</pre>')).toBe('Cannot POST /x <y>');
@@ -57,7 +57,7 @@ describe('errorText: HTML error pages are never shown raw', () => {
 
   it('reads a failed response for an Error: JSON error, HTML text, plain text, else the status', () => {
     expect(responseErrorText(404, 'Not Found', '{"error":"unknown data source: x"}')).toBe('unknown data source: x');
-    expect(responseErrorText(404, 'Not Found', EXPRESS)).toBe('Cannot GET /api/qcli/data-explorer/sources');
+    expect(responseErrorText(404, 'Not Found', EXPRESS)).toBe('Cannot GET /api/qd/data-explorer/sources');
     expect(responseErrorText(404, '', '')).toBe('HTTP 404 Not Found');
     expect(responseErrorText(404, '', '{"code":"x"}')).toBe('HTTP 404 Not Found');
     expect(responseErrorText(503, '', 'down for maintenance')).toBe('down for maintenance');

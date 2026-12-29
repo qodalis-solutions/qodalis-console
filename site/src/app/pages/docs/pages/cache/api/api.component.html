@@ -1,5 +1,5 @@
 <h1>The cache API</h1>
-<p>In a plugin the cache is <code ngNonBindable>context.cache</code>: it is already the namespace of the plugin's id. The host gets it from the server (<code ngNonBindable>createCliServer().cache</code>) and it is the plugin service <code ngNonBindable>cache</code>.</p>
+<p>In a plugin the cache is <code ngNonBindable>context.cache</code>: it is already the namespace of the plugin's id. The host gets it from the server (<code ngNonBindable>createQdServer().cache</code>) and it is the plugin service <code ngNonBindable>cache</code>.</p>
 <h2 id="methods">Methods</h2>
 <table>
     <thead>
@@ -33,7 +33,7 @@ cache.invalidateOn('rates:*', (event) =&gt; ['rates']);</code></pre>
         <tr><th>Option</th><th>Meaning</th></tr>
     </thead>
     <tbody>
-        <tr><td><code ngNonBindable>ttl</code></td><td>Seconds to live. Default: <code ngNonBindable>QCLI_CACHE_DEFAULT_TTL</code> (300). <code ngNonBindable>0</code> or less: not stored</td></tr>
+        <tr><td><code ngNonBindable>ttl</code></td><td>Seconds to live. Default: <code ngNonBindable>QD_CACHE_DEFAULT_TTL</code> (300). <code ngNonBindable>0</code> or less: not stored</td></tr>
         <tr><td><code ngNonBindable>slidingTtl</code></td><td>Seconds. Each read moves the expiry, but never beyond <code ngNonBindable>ttl</code> from the write</td></tr>
         <tr><td><code ngNonBindable>tags</code></td><td>Up to 16 tags (each follows the key rule). More than 16 makes <code ngNonBindable>set</code> throw: nothing is cut</td></tr>
         <tr><td><code ngNonBindable>staleWhileRevalidate</code></td><td>Seconds after expiry in which <code ngNonBindable>getOrCreate</code> still answers the old value and refreshes once</td></tr>
@@ -60,34 +60,34 @@ cache.invalidateOn('rates:*', (event) =&gt; ['rates']);</code></pre>
 <h2 id="counters">Counters</h2>
 <p>Per namespace: <code ngNonBindable>hits</code>, <code ngNonBindable>misses</code>, <code ngNonBindable>sets</code>, <code ngNonBindable>evictions</code>, <code ngNonBindable>rejected</code>, and the factory's count and time. They are per process and reset at start.</p>
 <h2 id="contract">In Python and .NET</h2>
-<p>The contract is the same: JSON values, the same options, the same key and namespace rules. The names follow each language. In Python, <code ngNonBindable>get</code> returns the sentinel <code ngNonBindable>CACHE_MISS</code> when the key is not there, because <code ngNonBindable>None</code> is a value. In .NET, <code ngNonBindable>GetAsync&lt;T&gt;</code> returns <code ngNonBindable>CliCacheResult&lt;T&gt;</code> with <code ngNonBindable>Found</code> and <code ngNonBindable>Value</code>.</p>
+<p>The contract is the same: JSON values, the same options, the same key and namespace rules. The names follow each language. In Python, <code ngNonBindable>get</code> returns the sentinel <code ngNonBindable>CACHE_MISS</code> when the key is not there, because <code ngNonBindable>None</code> is a value. In .NET, <code ngNonBindable>GetAsync&lt;T&gt;</code> returns <code ngNonBindable>QdCacheResult&lt;T&gt;</code> with <code ngNonBindable>Found</code> and <code ngNonBindable>Value</code>.</p>
 <h2 id="python">Python sample</h2>
 <div class="code-block">
     <span class="code-label">python</span>
-    <pre ngNonBindable><code>from qodalis_cli_server_abstractions.cache import CACHE_MISS, CliCacheOptions
+    <pre ngNonBindable><code>from qodalis_server_server_abstractions.cache import CACHE_MISS, QdCacheOptions
 
 cache = context.cache
 
-await cache.set("rates:EUR", rates, CliCacheOptions(ttl=600, tags=["rates"]))
+await cache.set("rates:EUR", rates, QdCacheOptions(ttl=600, tags=["rates"]))
 hit = await cache.get("rates:EUR")                 # CACHE_MISS: not there (None is a value)
-value = await cache.get_or_create("rates:EUR", fetch_rates, CliCacheOptions(ttl=600, stale_while_revalidate=60))
+value = await cache.get_or_create("rates:EUR", fetch_rates, QdCacheOptions(ttl=600, stale_while_revalidate=60))
 await cache.delete_by_tag("rates")                 # also delete_by_prefix("rates:"), delete(key)
 
 # Delete the "rates" tag whenever a rates event arrives
 cache.invalidate_on("rates:*", lambda event: ["rates"])</code></pre>
 </div>
-<p>The options are <code ngNonBindable>ttl</code>, <code ngNonBindable>sliding_ttl</code>, <code ngNonBindable>tags</code>, <code ngNonBindable>stale_while_revalidate</code> and <code ngNonBindable>factory_timeout</code>. The host gets the cache from <code ngNonBindable>create_cli_server().cache</code>.</p>
+<p>The options are <code ngNonBindable>ttl</code>, <code ngNonBindable>sliding_ttl</code>, <code ngNonBindable>tags</code>, <code ngNonBindable>stale_while_revalidate</code> and <code ngNonBindable>factory_timeout</code>. The host gets the cache from <code ngNonBindable>create_qd_server().cache</code>.</p>
 <h2 id="dotnet">.NET sample</h2>
 <div class="code-block">
     <span class="code-label">csharp</span>
-    <pre ngNonBindable><code>using Qodalis.Cli.Abstractions.Cache;
+    <pre ngNonBindable><code>using Qodalis.Server.Abstractions.Cache;
 
-// ICliCache is registered by AddCli; a plugin takes its own namespace
-var cache = services.GetRequiredService&lt;ICliCache&gt;().Namespace("shop");
+// IQdCache is registered by AddQd; a plugin takes its own namespace
+var cache = services.GetRequiredService&lt;IQdCache&gt;().Namespace("shop");
 
-await cache.SetAsync("rates:EUR", rates, new CliCacheOptions &#123; Ttl = 600, Tags = ["rates"] &#125;);
+await cache.SetAsync("rates:EUR", rates, new QdCacheOptions &#123; Ttl = 600, Tags = ["rates"] &#125;);
 var hit = await cache.GetAsync&lt;Rates&gt;("rates:EUR");          // hit.Found, hit.Value
-var value = await cache.GetOrCreateAsync("rates:EUR", () =&gt; FetchRatesAsync(), new CliCacheOptions &#123; Ttl = 600 &#125;);
+var value = await cache.GetOrCreateAsync("rates:EUR", () =&gt; FetchRatesAsync(), new QdCacheOptions &#123; Ttl = 600 &#125;);
 await cache.DeleteByTagAsync("rates");                       // also DeleteByPrefixAsync, DeleteAsync
 
 // Delete the "rates" tag whenever a rates event arrives

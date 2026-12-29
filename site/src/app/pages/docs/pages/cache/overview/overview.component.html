@@ -4,7 +4,7 @@
 <ul>
     <li>Values are <strong>JSON</strong>. They are serialized when written and parsed on every read, so two readers never share an object.</li>
     <li>A key is 1 to 512 characters without control characters. Its <strong>namespace</strong> is the text before the first <code ngNonBindable>:</code> (<code ngNonBindable>default</code> when there is none).</li>
-    <li>Every entry has a time to live. The default is 300 seconds (<code ngNonBindable>QCLI_CACHE_DEFAULT_TTL</code>).</li>
+    <li>Every entry has a time to live. The default is 300 seconds (<code ngNonBindable>QD_CACHE_DEFAULT_TTL</code>).</li>
     <li>An entry over 1 MB is not stored (and counted as <code ngNonBindable>rejected</code>).</li>
     <li><code ngNonBindable>undefined</code> means "not there". <code ngNonBindable>null</code> is a value.</li>
     <li>A failing store makes the cache answer "not there" and reports the service <code ngNonBindable>cache</code> failing. The cache never throws because the backend failed.</li>

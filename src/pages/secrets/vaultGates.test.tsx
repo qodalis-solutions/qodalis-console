@@ -1,5 +1,5 @@
 // @vitest-environment jsdom
-// Each action is offered to those the route behind it lets through (cli-server-node 5f04c637, secrets-controller.ts):
+// Each action is offered to those the route behind it lets through (server-node 5f04c637, secrets-controller.ts):
 //   read: lists, the secret, versions, activity, access, mounts (GET)        write: PUT/DELETE a secret, rotate, restore a version, a new folder, import
 //   admin: folder rename, delete a version, export, restore a file, mounts (POST/PUT/DELETE, test, refresh), migrate, rekey
 //   write AND admin: delete a folder, set the rules of a folder or a secret (a write that needs the admin right on it)
@@ -16,7 +16,7 @@ vi.mock('../../context/ExtensionsContext', async importOriginal => {
   const has = (p: string) => permissions.includes('*') || permissions.includes(p);
   return { ...original, useExtensions: () => ({ extensions: NO_EXTENSIONS, loading: false, user: { id: '1', name: 'a' }, permissions, hasPermission: has, reload: () => {} }) };
 });
-beforeEach(() => { permissions = ['*']; localStorage.clear(); localStorage.setItem('qcli_admin_locale', 'en'); setToken('good-token'); });
+beforeEach(() => { permissions = ['*']; localStorage.clear(); localStorage.setItem('qd_admin_locale', 'en'); setToken('good-token'); });
 afterEach(() => { cleanup(); vi.unstubAllGlobals(); });
 
 const READ = 'secrets:read';

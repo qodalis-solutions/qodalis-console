@@ -4,7 +4,7 @@ import react from '@vitejs/plugin-react';
 import { resolve } from 'node:path';
 
 /**
- * The developer portal (`@qodalis/cli-server-portal`). Built with relative asset URLs (`base: './'`): the servers
+ * The developer portal (`@qodalis/server-portal`). Built with relative asset URLs (`base: './'`): the servers
  * serve it at any mount and rewrite the `<base href="/" />` of index.html to that mount, so the router, the assets
  * and portal.json all resolve below it.
  */

@@ -69,10 +69,10 @@ export default function PinnedCard() {
   const [pins, setPins] = useState<Pin[]>(() => readPins(user.id));
   useEffect(() => {
     const reload = () => setPins(readPins(user.id));
-    window.addEventListener('qcli-reports-pins', reload);
+    window.addEventListener('qd-reports-pins', reload);
     window.addEventListener('storage', reload);
     return () => {
-      window.removeEventListener('qcli-reports-pins', reload);
+      window.removeEventListener('qd-reports-pins', reload);
       window.removeEventListener('storage', reload);
     };
   }, [user.id]);

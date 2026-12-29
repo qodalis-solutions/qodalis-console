@@ -18,7 +18,7 @@ let urls: string[];
 beforeEach(() => {
   Element.prototype.scrollIntoView = vi.fn();
   localStorage.clear();
-  localStorage.setItem('qcli_admin_locale', 'en');
+  localStorage.setItem('qd_admin_locale', 'en');
   setToken('tok');
   mode = 'paged';
   urls = [];
@@ -83,7 +83,7 @@ describe('command palette: commands are searched on the server as the text is ty
 
     type('deploy14');
     await waitFor(() => expect(options().some(o => o.includes('deploy140'))).toBe(true));
-    expect(urls).toEqual(['/api/v1/qcli/commands?page=1&size=10&q=deploy14']);
+    expect(urls).toEqual(['/api/v1/qd/commands?page=1&size=10&q=deploy14']);
     // deploy140..deploy149: ten results, the whole list is never loaded
     expect(options().filter(o => o.startsWith('⌘'))).toHaveLength(10);
 

@@ -207,9 +207,9 @@ describe('pins', () => {
   });
 
   it('ignores a damaged value', () => {
-    localStorage.setItem('qcli.reports.pins.u1', '{not json');
+    localStorage.setItem('qd.reports.pins.u1', '{not json');
     expect(readPins('u1')).toEqual([]);
-    localStorage.setItem('qcli.reports.pins.u1', JSON.stringify([{ nope: 1 }, { reportId: 'r', blockId: 'b', params: {} }]));
+    localStorage.setItem('qd.reports.pins.u1', JSON.stringify([{ nope: 1 }, { reportId: 'r', blockId: 'b', params: {} }]));
     expect(readPins('u1')).toHaveLength(1);
   });
 });

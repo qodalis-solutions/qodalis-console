@@ -41,7 +41,7 @@ describe('useUserOptions', () => {
     fireEvent.change(screen.getByLabelText('q'), { target: { value: 'ana' } });
     await act(async () => fireEvent.click(screen.getByText('search')));
     expect(out()).toBe('ana<ana@x.io>');
-    expect(requests.some(r => r.includes('/api/v1/qcli/users?page=1&size=50&q=ana'))).toBe(true);
+    expect(requests.some(r => r.includes('/api/v1/qd/users?page=1&size=50&q=ana'))).toBe(true);
   });
 
   it('narrows the whole list itself for a server that does not search', async () => {

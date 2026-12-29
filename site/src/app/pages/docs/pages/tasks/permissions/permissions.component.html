@@ -11,7 +11,7 @@
         <tr><td><code ngNonBindable>tasks:admin</code></td><td>Admin in every project, private ones included; delete a project; the plugin's settings. It implies <code ngNonBindable>tasks:use</code></td></tr>
     </tbody>
 </table>
-<p>An account with neither permission gets <strong>403</strong> from every route, and <code ngNonBindable>requires tasks:use</code> from every <code ngNonBindable>todo</code> command. The built-in group <code ngNonBindable>admin</code> holds every permission. A scoped API token (<code ngNonBindable>qcli_pat_…</code>) that lacks <code ngNonBindable>tasks:use</code> is refused by every MCP tool, even though its owner holds the permission.</p>
+<p>An account with neither permission gets <strong>403</strong> from every route, and <code ngNonBindable>requires tasks:use</code> from every <code ngNonBindable>todo</code> command. The built-in group <code ngNonBindable>admin</code> holds every permission. A scoped API token (<code ngNonBindable>qd_pat_…</code>) that lacks <code ngNonBindable>tasks:use</code> is refused by every MCP tool, even though its owner holds the permission.</p>
 <h2 id="roles">Roles in a project</h2>
 <p>Inside a project a person is a <strong>viewer</strong>, a <strong>member</strong> or an <strong>admin</strong>. The role comes from the person or from a group of theirs, and the best one counts.</p>
 <table>

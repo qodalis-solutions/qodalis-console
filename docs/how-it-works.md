@@ -5,21 +5,21 @@ How the Console fits with the servers, what shows up when, live updates, server 
 ## How it fits
 
 You do not run the Console on its own. It ships as the npm package `@qodalis/console` (static files in
-`dist/`), and the admin plugin of each Qodalis CLI server copies those files and serves them next to its API, at
-`/qcli/admin` (see [How the servers pick up the Console](development.md#how-the-servers-pick-up-the-console)).
+`dist/`), and the admin plugin of each Qodalis server copies those files and serves them next to its API, at
+`/qd/admin` (see [How the servers pick up the Console](development.md#how-the-servers-pick-up-the-console)).
 
 | Repository | Role |
 | --- | --- |
 | [web-cli](https://github.com/qodalis-solutions/web-cli) | The browser terminal engine with Angular, React and Vue wrappers and plugins. The Console's Terminal page uses `@qodalis/react-cli`. |
-| [cli-server-node](https://github.com/qodalis-solutions/cli-server-node), [cli-server-dotnet](https://github.com/qodalis-solutions/cli-server-dotnet), [cli-server-python](https://github.com/qodalis-solutions/cli-server-python) | The servers. Their admin plugins serve this Console and its API. |
-| **qodalis-console** (formerly cli-server-dashboard) | This repository. |
-| [mcp-cli](https://github.com/qodalis-solutions/mcp-cli) | Local MCP server that connects Claude Code to a CLI server. |
+| [server-node](https://github.com/qodalis-solutions/server-node), [server-dotnet](https://github.com/qodalis-solutions/server-dotnet), [server-python](https://github.com/qodalis-solutions/server-python) | The servers. Their admin plugins serve this Console and its API. |
+| **qodalis-console** | This repository. |
+| [mcp-cli](https://github.com/qodalis-solutions/mcp-cli) | Local MCP server that connects Claude Code to a Qodalis server. |
 | [pwa-cli](https://github.com/qodalis-solutions/pwa-cli) | The CLI as an installable PWA and Android app. |
 
 ## What appears when
 
 Terminal, Jobs, Filesystem and Audit appear only when the server provides them: the shell from
-`GET /api/v1/qcli/capabilities` (`shell: true`), jobs, filesystem and audit from the admin status (`enabledFeatures`), or,
+`GET /api/v1/qd/capabilities` (`shell: true`), jobs, filesystem and audit from the admin status (`enabledFeatures`), or,
 on servers whose status has no `enabledFeatures`, from the plugin list (`/plugins`). They are left out of the
 sidebar, and a direct link to one of them shows "Not enabled on this server" instead of a page that would fail.
 
@@ -34,7 +34,7 @@ status itself, or leaves the chart out.
 
 ## Live updates
 
-Pages follow the server events (`/ws/v1/qcli/events`, flat JSON `{type, timestamp, ...fields}`) and reload what they
+Pages follow the server events (`/ws/v1/qd/events`, flat JSON `{type, timestamp, ...fields}`) and reload what they
 show about 1.5 s after a burst of events, keeping the current rows until the new ones arrive:
 
 | Page | Reloads on |
@@ -66,7 +66,7 @@ The Console works with older servers and leaves out what they do not send:
 
 ## Admin API
 
-The admin plugins expose these endpoints under `/api/v1/qcli`. Everything except `/auth/mode` and login requires a
+The admin plugins expose these endpoints under `/api/v1/qd`. Everything except `/auth/mode` and login requires a
 token.
 
 | Endpoint | Method | Purpose |
@@ -81,5 +81,5 @@ token.
 | `/logs` | GET | Query logs (`level`, `search`, `limit`, `offset`) |
 | `/ws/clients` | GET | Connected WebSocket clients |
 
-The other pages use the standard server API (`/api/v1/qcli/commands`, `/api/v1/qcli/jobs`, `/api/qcli/fs/*`,
-`/api/v1/qcli/capabilities`, `/ws/v1/qcli/events`).
+The other pages use the standard server API (`/api/v1/qd/commands`, `/api/v1/qd/jobs`, `/api/qd/fs/*`,
+`/api/v1/qd/capabilities`, `/ws/v1/qd/events`).

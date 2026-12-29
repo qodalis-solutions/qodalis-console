@@ -1,11 +1,11 @@
-# @qodalis/cli-server-portal
+# @qodalis/server-portal
 
 The developer portal of a Qodalis server: a prebuilt static site that shows a host application's **guides**
 (markdown pages from the docs plugin) and its **API reference** (from the public-api plugin's OpenAPI document), in one
 navigation, light and dark, on desktops and phones.
 
 The .NET, Node.js and Python servers embed it through their **portal** plugin and serve it at one mount
-(`/qcli/portal` by default, `/` allowed). The host's name, logo, colours and footer links come from `portal.json` at
+(`/qd/portal` by default, `/` allowed). The host's name, logo, colours and footer links come from `portal.json` at
 run time, so one build serves every host.
 
 - **Guides:** the docs plugin's pages, grouped and ordered as the server lists them; the `index` page is the home
@@ -34,8 +34,8 @@ The site fetches `portal.json` next to its `index.html`:
   "logo": null,
   "theme": { "mode": "system", "dark": {}, "light": {} },
   "footerLinks": [ { "label": "Terms", "url": "https://example.com/terms" } ],
-  "docs": { "title": "Guides", "pages": "/qcli/docs/pages" },
-  "api": { "title": "API reference", "openapi": "/qcli/api/openapi.json", "swagger": "/qcli/api/swagger" }
+  "docs": { "title": "Guides", "pages": "/qd/docs/pages" },
+  "api": { "title": "API reference", "openapi": "/qd/api/openapi.json", "swagger": "/qd/api/swagger" }
 }
 ```
 
@@ -43,7 +43,7 @@ The site fetches `portal.json` next to its `index.html`:
   `data:image/…;base64` URL, else the default icon) beside it.
 - `theme` has the shape of the Console's `theme.json` without `branding`: `mode` `dark`, `light` or `system` (the
   default), and `dark`/`light` maps of the Console's 23 colour tokens holding only the values set. Readers can switch
-  the scheme with the header's toggle (remembered in this browser under `qcli_portal_theme`).
+  the scheme with the header's toggle (remembered in this browser under `qd_portal_theme`).
 - `docs` and `api` are null when that plugin was not given to the portal: with only the guides there is no API
   entry; with only the API the home page opens the reference; with neither the site shows "Nothing published yet".
 - The guides come from `GET <docs.pages>` (`[{ slug, title, group, order }]`, in page order) and
@@ -53,8 +53,8 @@ The site fetches `portal.json` next to its `index.html`:
 
 ## How a server embeds it
 
-The servers serve `dist/` from a sibling checkout of this repository (`../qodalis-console/portal/dist`, or `../cli-server-dashboard/portal/dist` before the folder is renamed; so run
-`npm run build -w portal` first) and otherwise from this npm package (`node_modules/@qodalis/cli-server-portal/dist`).
+The servers serve `dist/` from a sibling checkout of this repository (`../qodalis-console/portal/dist`; so run
+`npm run build -w portal` first) and otherwise from this npm package (`node_modules/@qodalis/server-portal/dist`).
 They answer only the site's own paths below the mount, GET and HEAD:
 
 | Path below the mount | Answer |

@@ -22,7 +22,7 @@ jobs:
       - run: npm run build
       - run: npm run build -w portal
       - run: npm run build -w kit && npm run build -w modules
-      # @qodalis/console (the root), @qodalis/cli-server-portal (portal/), @qodalis/console-kit (kit/),
+      # @qodalis/console (the root), @qodalis/server-portal (portal/), @qodalis/console-kit (kit/),
       # the Console modules the servers' plugins embed (modules/*: @qodalis/console-module-<name>)
       - name: Publish (skip versions already published)
         run: |

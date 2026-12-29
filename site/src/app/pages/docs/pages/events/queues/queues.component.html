@@ -135,7 +135,7 @@ events publish invoice:reminder --data '&#123;"invoiceId":"inv-42"&#125;' --dela
 # over HTTP: delaySeconds, or notBefore (an ISO time with a zone), not both
 curl -X POST -H "Authorization: Bearer $TOKEN" -H "Content-Type: application/json" \
   -d '&#123;"type":"invoice:reminder","data":&#123;"invoiceId":"inv-42"&#125;,"notBefore":"2026-12-27T09:00:00+02:00"&#125;' \
-  https://server.example/api/v1/qcli/events/publish</code></pre>
+  https://server.example/api/v1/qd/events/publish</code></pre>
 </div>
 <div class="code-block">
     <span class="code-label">ts</span>
@@ -148,7 +148,7 @@ curl -X POST -H "Authorization: Bearer $TOKEN" -H "Content-Type: application/jso
 <ul>
     <li><code ngNonBindable>notBefore</code> must be a real calendar time with a zone, at most <strong>7 days</strong> ahead. A time that is not after now is published at once. Without a zone, or something like <code ngNonBindable>2026-02-30</code>, it is 400 <code ngNonBindable>invalid_event</code>. <code ngNonBindable>delaySeconds</code> may be a fraction; 0 means at once.</li>
     <li>Data at most <strong>16 KB</strong>, counted in UTF-8 bytes (400 <code ngNonBindable>invalid_event</code>). One signed-in person or token holds at most <strong>500</strong> scheduled events (429 <code ngNonBindable>too_many_scheduled</code>); code that schedules (a plugin, a flow step) is limited only by the store's own cap. The memory store also keeps at most 16 MB of data. Every cap is checked by the insert itself, never by counting first, so two copies cannot both slip past it (on PostgreSQL a cap can be passed by the number of copies inserting at that very moment; a cap is a safety bound, not an exact quota).</li>
-    <li>The release keeps the <strong>same id</strong>. Its <code ngNonBindable>timestamp</code> is the release time and <code ngNonBindable>requestedAt</code> is when it was asked for (<code ngNonBindable>qclirequestedat</code> in CloudEvents). The audience is the one an immediate publish of the type would have <em>at release</em>, even when the type was changed or deleted after you scheduled the event (a type that no longer exists is released like an undeclared type: for code on the server only).</li>
+    <li>The release keeps the <strong>same id</strong>. Its <code ngNonBindable>timestamp</code> is the release time and <code ngNonBindable>requestedAt</code> is when it was asked for (<code ngNonBindable>qdrequestedat</code> in CloudEvents). The audience is the one an immediate publish of the type would have <em>at release</em>, even when the type was changed or deleted after you scheduled the event (a type that no longer exists is released like an undeclared type: for code on the server only).</li>
     <li><strong>With the outbox,</strong> a delay the transport cannot hold (data over 16 KB, or RabbitMQ without <code ngNonBindable>scheduleDatabase</code>) is refused when the event is enqueued, not later; a row the transport refuses for good is removed and the rows behind it go on; a store that is full (429) defers only that row, for a while, while the rows behind it go on.</li>
     <li>A sweep runs every 5 seconds. One copy claims due rows for 60 seconds, in pages of 20, and a row is deleted as soon as the transport has the event. A publish that failed stays and is tried again at the next sweep. A database store judges "due" by the database's clock, so copies whose clocks differ agree.</li>
 </ul>
@@ -158,7 +158,7 @@ curl -X POST -H "Authorization: Bearer $TOKEN" -H "Content-Type: application/jso
     </thead>
     <tbody>
         <tr><td>Memory</td><td>in the process</td><td>10,000 events and 16 MB of data</td><td><strong>no</strong></td></tr>
-        <tr><td>Database</td><td>table <code ngNonBindable>QcliScheduledEvents</code> of the events database</td><td>100,000 events</td><td>yes</td></tr>
+        <tr><td>Database</td><td>table <code ngNonBindable>QdScheduledEvents</code> of the events database</td><td>100,000 events</td><td>yes</td></tr>
         <tr><td>RabbitMQ</td><td>a table in a database of the databases plugin, setting <code ngNonBindable>scheduleDatabase</code> (the same table as the database transport's)</td><td>100,000 events (429 <code ngNonBindable>too_many_scheduled</code> past it)</td><td>yes; without the setting a delayed publish is 409 <code ngNonBindable>delay_needs_database</code></td></tr>
     </tbody>
 </table>
@@ -176,12 +176,12 @@ curl -X POST -H "Authorization: Bearer $TOKEN" -H "Content-Type: application/jso
 </div>
 <div class="code-block">
     <span class="code-label">python</span>
-    <pre ngNonBindable><code>options = CliEventSubscribeOptions(group="billing.ledger", parallel=4, rate_per_second=5)
+    <pre ngNonBindable><code>options = QdEventSubscribeOptions(group="billing.ledger", parallel=4, rate_per_second=5)
 event_bus.subscribe("invoice:paid", record, options)</code></pre>
 </div>
 <div class="code-block">
     <span class="code-label">csharp</span>
-    <pre ngNonBindable><code>bus.Subscribe("invoice:paid", Record, new CliEventSubscribeOptions
+    <pre ngNonBindable><code>bus.Subscribe("invoice:paid", Record, new QdEventSubscribeOptions
 &#123; Group = "billing.ledger", Parallel = 4, RatePerSecond = 5 &#125;);</code></pre>
 </div>
 <p class="note"><strong>Per copy:</strong> three copies with <code ngNonBindable>ratePerSecond: 5</code> start up to 15 deliveries a second. Divide by the number of copies if you need a total.</p>
@@ -203,7 +203,7 @@ event_bus.subscribe("invoice:paid", record, options)</code></pre>
             <text x="390" y="28" text-anchor="middle"><tspan x="390" dy="0" class="dg-b">Database</tspan><tspan x="390" dy="20" class="dg-s">a column of the group</tspan><tspan x="390" dy="18" class="dg-s">every copy reads it with its poll</tspan><tspan x="390" dy="18" class="dg-s">within 1 s, always within 5 s</tspan><tspan x="390" dy="18" class="dg-s">survives a restart</tspan></text>
             <rect x="540" y="0" width="240" height="150" rx="6" class="dg-box dg-ok"/>
             <text x="660" y="28" text-anchor="middle"><tspan x="660" dy="0" class="dg-b">RabbitMQ</tspan><tspan x="660" dy="20" class="dg-s">a marker queue in the broker</tspan><tspan x="660" dy="18" class="dg-s">exists: paused, deleted: running</tspan><tspan x="660" dy="18" class="dg-s">every copy on every host reads it</tspan><tspan x="660" dy="18" class="dg-s">survives a restart, durable: true</tspan></text>
-            <text x="14" y="176" text-anchor="start" class="dg-muted"><tspan x="14" dy="0" class="dg-s">Marker queue: qcli.events.&lt;deployment&gt;.paused.&lt;group&gt;. Read at start, when a group is added,</tspan><tspan x="14" dy="17" class="dg-s">on the events:group-changed announcement and every 60 s. A copy that cannot read it consumes nothing.</tspan><tspan x="14" dy="17" class="dg-s">No config store and no settings file is involved, so two pauses cannot overwrite each other.</tspan></text>
+            <text x="14" y="176" text-anchor="start" class="dg-muted"><tspan x="14" dy="0" class="dg-s">Marker queue: qd.events.&lt;deployment&gt;.paused.&lt;group&gt;. Read at start, when a group is added,</tspan><tspan x="14" dy="17" class="dg-s">on the events:group-changed announcement and every 60 s. A copy that cannot read it consumes nothing.</tspan><tspan x="14" dy="17" class="dg-s">No config store and no settings file is involved, so two pauses cannot overwrite each other.</tspan></text>
         </svg>
     </div>
     <figcaption>Where the pause lives. Only the memory transport forgets it at a restart.</figcaption>
@@ -215,7 +215,7 @@ event_bus.subscribe("invoice:paid", record, options)</code></pre>
     <tbody>
         <tr><td>Memory</td><td>this copy only</td><td><strong>no</strong> (<code ngNonBindable>durable: false</code>)</td></tr>
         <tr><td>Database</td><td>a column of the group; every copy sees it within a second by default, always within 5, and reads it before its first delivery after a start</td><td>yes</td></tr>
-        <tr><td>RabbitMQ</td><td>a durable marker queue <code ngNonBindable>qcli.events.&lt;deployment&gt;.paused.&lt;group&gt;</code> in the broker: it exists while the group is paused and is deleted when it is resumed. Every copy, on any host, reads it at start, when a group is added, on the event <code ngNonBindable>events:group-changed</code> and every 60 seconds</td><td>yes, always (<code ngNonBindable>durable: true</code>)</td></tr>
+        <tr><td>RabbitMQ</td><td>a durable marker queue <code ngNonBindable>qd.events.&lt;deployment&gt;.paused.&lt;group&gt;</code> in the broker: it exists while the group is paused and is deleted when it is resumed. Every copy, on any host, reads it at start, when a group is added, on the event <code ngNonBindable>events:group-changed</code> and every 60 seconds</td><td>yes, always (<code ngNonBindable>durable: true</code>)</td></tr>
     </tbody>
 </table>
 <p class="note"><strong>Warning:</strong> a pause on the memory transport is forgotten at a restart; the answer of the pause says so in <code ngNonBindable>durable</code>, and the Console shows "not saved on restart". On RabbitMQ nothing is stored outside the broker: no config store, no settings file, so a pause is the same for every copy on every host and no setting has to be shared for it. Two pauses of different groups cannot overwrite each other. A copy that cannot read a group's state (the broker is unreachable) consumes nothing for that group until it can. <code ngNonBindable>durable: false</code> exists for the memory transport only.</p>
@@ -303,7 +303,7 @@ event_bus.subscribe("invoice:paid", record, options)</code></pre>
 </ul>
 <p class="note"><strong>Warning:</strong> a purge and a discard cannot be undone. Purge drops events the group has not handled yet; no other group and no history is changed, but if the dropped work cannot be recomputed it is gone.</p>
 <h2 id="api">Routes, commands and permissions</h2>
-<p>Under <code ngNonBindable>/api/v1/qcli/events</code>. Reading needs <code ngNonBindable>events:admin</code>; <strong>acting needs <code ngNonBindable>events:operate</code></strong>, which only administrators hold (403 with <code ngNonBindable>events:admin</code> alone). A server without sign-in refuses an anonymous caller (unless <code ngNonBindable>allowAnonymousAdmin</code> is on).</p>
+<p>Under <code ngNonBindable>/api/v1/qd/events</code>. Reading needs <code ngNonBindable>events:admin</code>; <strong>acting needs <code ngNonBindable>events:operate</code></strong>, which only administrators hold (403 with <code ngNonBindable>events:admin</code> alone). A server without sign-in refuses an anonymous caller (unless <code ngNonBindable>allowAnonymousAdmin</code> is on).</p>
 <table>
     <thead>
         <tr><th>Route</th><th>Permission</th><th>Answer</th></tr>

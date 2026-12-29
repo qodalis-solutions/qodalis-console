@@ -44,25 +44,25 @@ function release(path: string, response: () => Response) {
 
 beforeEach(() => {
   localStorage.clear();
-  localStorage.setItem('qcli_admin_locale', 'en');
+  localStorage.setItem('qd_admin_locale', 'en');
   setToken('tok');
   FakeWebSocket.install();
   held = new Map();
   answers = {
-    '/api/v1/qcli/auth/mode': () => json({ mode: 'password' }),
-    '/api/v1/qcli/auth/me': () => json({ username: 'root', authenticatedAt: '' }),
-    '/api/v1/qcli/console/extensions': () => json({ extensions: [] }),
-    '/api/v1/qcli/sessions/current': () => json({ user: { id: 'u1', name: 'root' }, permissions: ['*'] }),
-    '/api/v1/qcli/sessions/ws-ticket': () => json({ error: 'not found' }, 404),
-    '/api/v1/qcli/status': () => json(STATUS),
-    '/api/v1/qcli/capabilities': () => json(CAPS),
-    '/api/v1/qcli/status/history': () => json(HISTORY),
-    '/api/v1/qcli/logs': () => json({ entries: [], total: 0 }),
+    '/api/v1/qd/auth/mode': () => json({ mode: 'password' }),
+    '/api/v1/qd/auth/me': () => json({ username: 'root', authenticatedAt: '' }),
+    '/api/v1/qd/console/extensions': () => json({ extensions: [] }),
+    '/api/v1/qd/sessions/current': () => json({ user: { id: 'u1', name: 'root' }, permissions: ['*'] }),
+    '/api/v1/qd/sessions/ws-ticket': () => json({ error: 'not found' }, 404),
+    '/api/v1/qd/status': () => json(STATUS),
+    '/api/v1/qd/capabilities': () => json(CAPS),
+    '/api/v1/qd/status/history': () => json(HISTORY),
+    '/api/v1/qd/logs': () => json({ entries: [], total: 0 }),
   };
   vi.stubGlobal('fetch', vi.fn((input: RequestInfo | URL) => {
     const path = String(input).split('?')[0];
     const answer = () => (answers[path] ?? (() => json({ error: 'not found' }, 404)))();
-    if (path in answers || !['/api/v1/qcli/status', '/api/v1/qcli/capabilities', '/api/v1/qcli/status/history', '/api/v1/qcli/logs'].includes(path)) {
+    if (path in answers || !['/api/v1/qd/status', '/api/v1/qd/capabilities', '/api/v1/qd/status/history', '/api/v1/qd/logs'].includes(path)) {
       return Promise.resolve(answer());
     }
     return new Promise<Response>(resolve => held.set(path, [...(held.get(path) ?? []), () => resolve(answer())]));
@@ -101,7 +101,7 @@ const ALL_CLEAR = 'All clear: no failing jobs and no recent errors.';
 
 describe('Overview loading', () => {
   it('holds the places of the stat cards, server info, resource charts and attention list until the server answers', async () => {
-    for (const path of ['/api/v1/qcli/status', '/api/v1/qcli/capabilities', '/api/v1/qcli/status/history', '/api/v1/qcli/logs']) hold(path);
+    for (const path of ['/api/v1/qd/status', '/api/v1/qd/capabilities', '/api/v1/qd/status/history', '/api/v1/qd/logs']) hold(path);
     renderOverview();
 
     await waitFor(() => expect(held.size).toBe(4));
@@ -115,10 +115,10 @@ describe('Overview loading', () => {
     expect(document.querySelectorAll('.h-\\[100px\\]')).toHaveLength(3);
 
     await act(async () => {
-      release('/api/v1/qcli/status', () => json(STATUS));
-      release('/api/v1/qcli/capabilities', () => json(CAPS));
-      release('/api/v1/qcli/status/history', () => json(HISTORY));
-      release('/api/v1/qcli/logs', () => json({ entries: [], total: 0 }));
+      release('/api/v1/qd/status', () => json(STATUS));
+      release('/api/v1/qd/capabilities', () => json(CAPS));
+      release('/api/v1/qd/status/history', () => json(HISTORY));
+      release('/api/v1/qd/logs', () => json({ entries: [], total: 0 }));
     });
 
     expect(await screen.findByText('Uptime')).toBeTruthy();
@@ -129,13 +129,13 @@ describe('Overview loading', () => {
   });
 
   it('shows "All clear" only once the error log has answered', async () => {
-    hold('/api/v1/qcli/logs');
+    hold('/api/v1/qd/logs');
     renderOverview();
     expect(await screen.findByText('Uptime')).toBeTruthy();
     expect(screen.queryByText(ALL_CLEAR)).toBeNull();
     expect(within(attention()).getByRole('status')).toBeTruthy();
 
-    await act(async () => release('/api/v1/qcli/logs', () => json({ entries: [{ timestamp: '2026-11-25T10:00:00.000Z', level: 'ERROR', message: 'disk failed' }] })));
+    await act(async () => release('/api/v1/qd/logs', () => json({ entries: [{ timestamp: '2026-11-25T10:00:00.000Z', level: 'ERROR', message: 'disk failed' }] })));
     expect(await screen.findByText('disk failed')).toBeTruthy();
     expect(screen.queryByText(ALL_CLEAR)).toBeNull();
     // The error opens Logs on that entry, not on every error
@@ -147,10 +147,10 @@ describe('Overview loading', () => {
   });
 
   it('leaves the error log out for a user without logs:read (the logs page is not theirs)', async () => {
-    answers['/api/v1/qcli/sessions/current'] = () => json({ user: { id: 'u2', name: 'bob' }, permissions: ['admin:access'] });
+    answers['/api/v1/qd/sessions/current'] = () => json({ user: { id: 'u2', name: 'bob' }, permissions: ['admin:access'] });
     renderOverview();
     expect(await screen.findByText(ALL_CLEAR)).toBeTruthy();
-    expect(vi.mocked(fetch).mock.calls.some(([u]) => String(u).startsWith('/api/v1/qcli/logs'))).toBe(false);
+    expect(vi.mocked(fetch).mock.calls.some(([u]) => String(u).startsWith('/api/v1/qd/logs'))).toBe(false);
   });
 
   it('shows "All clear" only once every module has answered its attention check', async () => {
@@ -159,7 +159,7 @@ describe('Overview loading', () => {
       mount: () => {},
       overview: { attention: () => new Promise(resolve => { answerAttention = resolve; }) },
     };
-    answers['/api/v1/qcli/console/extensions'] = () => json({ extensions: [JOBS] });
+    answers['/api/v1/qd/console/extensions'] = () => json({ extensions: [JOBS] });
     vi.mocked(loadExtension).mockResolvedValue(module);
     renderOverview();
 
@@ -182,7 +182,7 @@ describe('Overview loading', () => {
         }],
       },
     };
-    answers['/api/v1/qcli/console/extensions'] = () => json({ extensions: [JOBS] });
+    answers['/api/v1/qd/console/extensions'] = () => json({ extensions: [JOBS] });
     vi.mocked(loadExtension).mockResolvedValue(module);
     renderOverview();
 
@@ -201,7 +201,7 @@ describe('Overview loading', () => {
 describe('Overview server info failure', () => {
   it('says so with Retry, and Retry loads it', async () => {
     let fail = true;
-    answers['/api/v1/qcli/capabilities'] = () => (fail ? json({ error: 'down' }, 500) : json(CAPS));
+    answers['/api/v1/qd/capabilities'] = () => (fail ? json({ error: 'down' }, 500) : json(CAPS));
     renderOverview();
 
     const alert = await screen.findByRole('alert');
@@ -217,19 +217,19 @@ describe('Overview memory', () => {
   const memoryRow = async () => (await screen.findByText('12.5 MB')).closest('div')!;
 
   it('the process memory with the machine total and how much of it is used', async () => {
-    answers['/api/v1/qcli/status'] = () => json({ ...STATUS, systemMemoryTotalMb: 16384, systemMemoryUsedMb: 10035, memoryLimited: false });
+    answers['/api/v1/qd/status'] = () => json({ ...STATUS, systemMemoryTotalMb: 16384, systemMemoryUsedMb: 10035, memoryLimited: false });
     renderOverview();
     expect((await memoryRow()).textContent).toContain('of 16 GB · machine 61% used');
   });
 
   it('the container limit and its usage when limited', async () => {
-    answers['/api/v1/qcli/status'] = () => json({ ...STATUS, systemMemoryTotalMb: 512, systemMemoryUsedMb: 300, memoryLimited: true });
+    answers['/api/v1/qd/status'] = () => json({ ...STATUS, systemMemoryTotalMb: 512, systemMemoryUsedMb: 300, memoryLimited: true });
     renderOverview();
     expect((await memoryRow()).textContent).toContain('container limit 512 MB · 59% used');
   });
 
   it('the process memory alone when the server does not report the machine memory', async () => {
-    answers['/api/v1/qcli/status'] = () => json({ ...STATUS, systemMemoryTotalMb: null, systemMemoryUsedMb: null, memoryLimited: null });
+    answers['/api/v1/qd/status'] = () => json({ ...STATUS, systemMemoryTotalMb: null, systemMemoryUsedMb: null, memoryLimited: null });
     renderOverview();
     await memoryRow();
     expect(screen.queryByTestId('system-memory')).toBeNull();
@@ -256,13 +256,13 @@ describe('Overview server information: Restart server', () => {
   /** The restart status and the session (permissions) have answered. */
   const restartLoaded = () => waitFor(() => {
     const paths = vi.mocked(fetch).mock.calls.map(([input]) => String(input));
-    expect(paths.filter(p => p === '/api/v1/qcli/server/restart').length).toBeGreaterThan(0);
-    expect(paths.filter(p => p === '/api/v1/qcli/sessions/current').length).toBeGreaterThan(0);
+    expect(paths.filter(p => p === '/api/v1/qd/server/restart').length).toBeGreaterThan(0);
+    expect(paths.filter(p => p === '/api/v1/qd/sessions/current').length).toBeGreaterThan(0);
   }).then(() => act(async () => {}));
   const restartStatus = (supported: boolean) => () => json({ supported, mode: 'exit', supervisor: 'docker', startedAt: STATUS.startedAt, pending: [] });
 
   it('opens the restart confirmation from the server information card', async () => {
-    answers['/api/v1/qcli/server/restart'] = restartStatus(true);
+    answers['/api/v1/qd/server/restart'] = restartStatus(true);
     renderWithRestart();
     const button = await within(await serverInfo()).findByRole('button', { name: /Restart server/ });
     fireEvent.click(button);
@@ -271,15 +271,15 @@ describe('Overview server information: Restart server', () => {
   });
 
   it('is not offered when the server cannot restart itself or the user lacks server:restart', async () => {
-    answers['/api/v1/qcli/server/restart'] = restartStatus(false);
+    answers['/api/v1/qd/server/restart'] = restartStatus(false);
     renderWithRestart();
     await screen.findByText('linux');
     await restartLoaded();
     expect(within(await serverInfo()).queryByRole('button', { name: /Restart server/ })).toBeNull();
     cleanup();
 
-    answers['/api/v1/qcli/server/restart'] = restartStatus(true);
-    answers['/api/v1/qcli/sessions/current'] = () => json({ user: { id: 'u1', name: 'root' }, permissions: ['admin:access'] });
+    answers['/api/v1/qd/server/restart'] = restartStatus(true);
+    answers['/api/v1/qd/sessions/current'] = () => json({ user: { id: 'u1', name: 'root' }, permissions: ['admin:access'] });
     renderWithRestart();
     await screen.findByText('linux');
     await restartLoaded();
@@ -299,7 +299,7 @@ describe('Overview versions', () => {
 
 describe('Overview cards', () => {
   it('lays the stat cards, and their skeletons, out in a grid of at most four columns', async () => {
-    hold('/api/v1/qcli/status');
+    hold('/api/v1/qd/status');
     renderOverview();
     const grid = () => document.querySelector('.grid-cols-2')!;
     await waitFor(() => expect(grid()).toBeTruthy());
@@ -310,7 +310,7 @@ describe('Overview cards', () => {
     }
     // The skeletons are items of the same grid
     expect(grid().querySelectorAll('[role="status"]').length).toBeGreaterThan(0);
-    await act(async () => release('/api/v1/qcli/status', () => json(STATUS)));
+    await act(async () => release('/api/v1/qd/status', () => json(STATUS)));
     expect(await screen.findByText('Uptime')).toBeTruthy();
     expect(grid().children).toHaveLength(3);
   });
@@ -327,7 +327,7 @@ describe('Overview cards', () => {
   });
 
   it('does not open a page the user may not open', async () => {
-    answers['/api/v1/qcli/sessions/current'] = () => json({ user: { id: 'u1', name: 'bob' }, permissions: ['admin:access'] });
+    answers['/api/v1/qd/sessions/current'] = () => json({ user: { id: 'u1', name: 'bob' }, permissions: ['admin:access'] });
     renderOverview();
     await screen.findByText('Uptime');
     await waitFor(() => expect(screen.queryByRole('link', { name: 'Uptime' })).toBeNull());
@@ -351,8 +351,8 @@ describe('Overview server health', () => {
   ];
 
   it('shows the App card and the Outside services card', async () => {
-    answers['/api/v1/qcli/status'] = () => json({ ...STATUS, app: APP });
-    answers['/api/v1/qcli/status/services'] = () => json({ items: SERVICES });
+    answers['/api/v1/qd/status'] = () => json({ ...STATUS, app: APP });
+    answers['/api/v1/qd/status/services'] = () => json({ items: SERVICES });
     renderOverview();
 
     const app = await screen.findByTestId('app-card');
@@ -374,14 +374,14 @@ describe('Overview server health', () => {
     expect(screen.queryByTestId('services-card')).toBeNull();
     cleanup();
 
-    answers['/api/v1/qcli/status/services'] = () => json({ items: [] });
+    answers['/api/v1/qd/status/services'] = () => json({ items: [] });
     renderOverview();
     expect(await screen.findByText(ALL_CLEAR)).toBeTruthy();
     expect(screen.queryByTestId('services-card')).toBeNull();
   });
 
   it("lists the server's attention items; absolute URLs open in a new tab", async () => {
-    answers['/api/v1/qcli/attention'] = () => json({ generatedAt: '', items: [
+    answers['/api/v1/qd/attention'] = () => json({ generatedAt: '', items: [
       { id: 'mail', level: 'error', title: 'Mail failing', detail: 'SMTP refused', source: 'services', path: 'https://status.example.com/mail' },
       { id: 'job-1', level: 'warning', title: 'Sync rates', count: 3, source: 'jobs', path: '/x/jobs/job-1' },
     ] });
@@ -401,8 +401,8 @@ describe('Overview server health', () => {
       mount: () => {},
       overview: { attention: async () => [{ id: 'job-1', level: 'error', title: 'Module job item' }] },
     };
-    answers['/api/v1/qcli/console/extensions'] = () => json({ extensions: [JOBS] });
-    answers['/api/v1/qcli/attention'] = () => json({ generatedAt: '', items: [{ id: 'job-1', level: 'warning', title: 'Server job item', source: 'jobs' }] });
+    answers['/api/v1/qd/console/extensions'] = () => json({ extensions: [JOBS] });
+    answers['/api/v1/qd/attention'] = () => json({ generatedAt: '', items: [{ id: 'job-1', level: 'warning', title: 'Server job item', source: 'jobs' }] });
     vi.mocked(loadExtension).mockResolvedValue(module);
     renderOverview();
 
@@ -417,8 +417,8 @@ describe('Overview server health refresh', () => {
   it('asks /attention and /status/services again every minute and shows the new state', async () => {
     let attentionTitle = 'First problem';
     let state = 'ok';
-    answers['/api/v1/qcli/attention'] = () => json({ generatedAt: '', items: [{ id: 'a', level: 'error', title: attentionTitle, source: 'x' }] });
-    answers['/api/v1/qcli/status/services'] = () => json({ items: [{ id: 'mail', name: 'Mail', state }] });
+    answers['/api/v1/qd/attention'] = () => json({ generatedAt: '', items: [{ id: 'a', level: 'error', title: attentionTitle, source: 'x' }] });
+    answers['/api/v1/qd/status/services'] = () => json({ items: [{ id: 'mail', name: 'Mail', state }] });
     vi.useFakeTimers({ shouldAdvanceTime: true });
     try {
       renderOverview();

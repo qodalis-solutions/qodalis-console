@@ -61,7 +61,7 @@ export function visibleExtensions(extensions: readonly ConsoleExtensionInfo[], p
 
 /**
  * Loads the server's Console extensions and the user's session once per sign-in, and the extensions again on
- * `dashboard:extensions-changed` (a marketplace plugin installed, updated or removed): its page appears in or leaves
+ * `console:extensions-changed` (a marketplace plugin installed, updated or removed): its page appears in or leaves
  * the navigation without a page reload. Failing extensions leave none; a server without sessions is the admin
  * account of a server without the users plugin, which holds every permission; a session that could not be read
  * holds none. The server checks permissions again on every request: this only hides pages.

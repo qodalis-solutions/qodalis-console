@@ -37,7 +37,7 @@
         <tr><th>Setting</th><th>Default</th><th>Range</th><th>What it does</th></tr>
     </thead>
     <tbody>
-        <tr><td><code ngNonBindable>database</code></td><td>empty</td><td></td><td>A database of the databases plugin that keeps flows and runs (tables <code ngNonBindable>QcliFlow*</code>). Empty: in memory, lost on a restart (the Console shows a notice)</td></tr>
+        <tr><td><code ngNonBindable>database</code></td><td>empty</td><td></td><td>A database of the databases plugin that keeps flows and runs (tables <code ngNonBindable>QdFlow*</code>). Empty: in memory, lost on a restart (the Console shows a notice)</td></tr>
         <tr><td><code ngNonBindable>maxRunSeconds</code></td><td>86400 (one day)</td><td>1 to 31,536,000</td><td>A run that was <strong>active</strong> (since it started, or since it was last resumed after a wait, a task or an event wait) for longer than this ends <code ngNonBindable>timed_out</code>. Waiting does not use it up</td></tr>
         <tr><td><code ngNonBindable>maxRunDays</code></td><td>30</td><td>1 to 365</td><td>A run older than this, waits and tasks included, ends <code ngNonBindable>timed_out</code>. A task <code ngNonBindable>due</code>, a wait or an event wait longer than this is an issue when the flow is published</td></tr>
         <tr><td><code ngNonBindable>maxRunSteps</code></td><td>10000</td><td>10 to 100,000</td><td>The steps one run may enter (each pass of a loop counts). A run over it fails with <code ngNonBindable>step_limit</code></td></tr>

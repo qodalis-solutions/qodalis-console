@@ -17,7 +17,7 @@ function recorder() {
 }
 
 const DEF: FlowDefinition = { schema: 1, nodes: [{ id: 'trigger', type: 'trigger.manual', config: {} }], edges: [] };
-const P = '/api/v1/qcli/flows';
+const P = '/api/v1/qd/flows';
 
 describe('flows api: one function per route of the spec (section 11)', () => {
   const cases: [string, (api: ExtensionApi) => Promise<unknown>, Call][] = [

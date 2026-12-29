@@ -38,8 +38,8 @@ export default function HistoryCharts({ history, range, view, go }: { history: A
   );
 
   const colorOf = (metric: Metric) => (key: string): string | undefined => {
-    if (key === OTHER_KEY) return 'var(--qcli-subtle)';
-    if (key === 'total') return metric === 'cpu' ? 'var(--qcli-info)' : 'var(--qcli-success)';
+    if (key === OTHER_KEY) return 'var(--qd-subtle)';
+    if (key === 'total') return metric === 'cpu' ? 'var(--qd-info)' : 'var(--qd-success)';
     const name = names.get(key);
     return name ? containerColor(name) : undefined;
   };

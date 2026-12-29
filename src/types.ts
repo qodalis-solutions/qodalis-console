@@ -1,6 +1,6 @@
 import type { ConsolePluginConfigEntry } from '@qodalis/console-kit';
 
-// POST /api/v1/qcli/auth/login
+// POST /api/v1/qd/auth/login
 export interface AuthLoginRequest {
   username: string;
   password: string;
@@ -11,13 +11,13 @@ export interface AuthLoginResponse {
   username: string;
 }
 
-// GET /api/v1/qcli/auth/me
+// GET /api/v1/qd/auth/me
 export interface AuthMeResponse {
   username: string;
   authenticatedAt: string; // ISO 8601
 }
 
-// GET /api/v1/qcli/status
+// GET /api/v1/qd/status
 export interface ServerStatusResponse {
   uptimeSeconds: number;
   startedAt: string;              // ISO 8601
@@ -47,7 +47,7 @@ export interface ServerStatusResponse {
   deploymentId?: string | null;
 }
 
-/** `app` of GET /api/v1/qcli/status. */
+/** `app` of GET /api/v1/qd/status. */
 export interface AppInfo {
   name: string | null;
   version: string | null;
@@ -57,7 +57,7 @@ export interface AppInfo {
   startedAt: string | null;
 }
 
-/** One outside service of GET /api/v1/qcli/status/services. */
+/** One outside service of GET /api/v1/qd/status/services. */
 export interface ServiceHealth {
   id: string;
   name: string;
@@ -73,7 +73,7 @@ export interface ServiceHealth {
   since?: string | null;
 }
 
-/** One item of GET /api/v1/qcli/attention. */
+/** One item of GET /api/v1/qd/attention. */
 export interface ServerAttentionItem {
   id: string;
   level: 'error' | 'warning';
@@ -88,9 +88,9 @@ export interface ServerAttentionItem {
   source: string;
 }
 
-// GET /api/v1/qcli/plugins
+// GET /api/v1/qd/plugins
 export interface PluginInfo {
-  id: string;              // Module name, e.g. "@qodalis/cli-server-jobs"
+  id: string;              // Module name, e.g. "@qodalis/server-jobs"
   name: string;            // Display name
   version: string;
   description: string;
@@ -103,10 +103,10 @@ export interface PluginInfo {
 }
 export type PluginsListResponse = PluginInfo[];
 
-// GET /api/v1/qcli/plugins/installed
+// GET /api/v1/qd/plugins/installed
 /** A server plugin package the host installed (users, admin, jobs, a storage provider, ...). */
 export interface InstalledPluginDto {
-  id: string;              // Package id, e.g. "Qodalis.Cli.Plugin.Users" or "@qodalis/cli-server-plugin-users"
+  id: string;              // Package id, e.g. "Qodalis.Server.Plugin.Users" or "@qodalis/server-plugin-users"
   name: string;            // Short name, e.g. "Users"
   version?: string | null;
   description?: string | null;
@@ -240,7 +240,7 @@ export interface ServerPluginPlan {
   dependents: ServerPluginPlanDependent[];
 }
 
-// GET /api/v1/qcli/plugins/dependencies
+// GET /api/v1/qd/plugins/dependencies
 export interface PluginGraphNode {
   id: string;
   package?: string;
@@ -276,7 +276,7 @@ export interface PluginDependencyGraph {
 /** A host's own values on an audit entry or a job execution (`properties`). */
 export type PropertyBag = Record<string, unknown>;
 
-// GET /api/v1/qcli/audit
+// GET /api/v1/qd/audit
 export interface AuditEntryDto {
   id: string;
   timestamp: number;       // Unix time in milliseconds
@@ -291,13 +291,13 @@ export interface AuditEntryDto {
   metadata?: { remoteAddress?: string; sessionId?: string; mode?: string; tokenName?: string } & Record<string, unknown>;
 }
 
-// POST /api/v1/qcli/plugins/:id/toggle
+// POST /api/v1/qd/plugins/:id/toggle
 export interface PluginToggleResponse {
   id: string;
   enabled: boolean;
 }
 
-// GET /api/v1/qcli/config: the server's config providers (issue #61). Names, labels and descriptions come from the
+// GET /api/v1/qd/config: the server's config providers (issue #61). Names, labels and descriptions come from the
 // server and are not translated.
 export type ConfigEntryType = 'string' | 'number' | 'boolean' | 'string[]' | 'enum' | 'secret' | 'json' | 'duration' | 'url' | 'connection';
 export type ConfigSource = 'default' | 'file' | 'environment' | 'database' | 'runtime' | 'code';
@@ -436,14 +436,14 @@ export interface ConfigProvider {
 export type ConfigStoreKind = 'memory' | 'file' | 'database' | 'redis' | 'custom';
 
 /**
- * Where changes are saved (`defaultStore` of `GET /api/v1/qcli/config` and each writable provider's `store`); never
+ * Where changes are saved (`defaultStore` of `GET /api/v1/qd/config` and each writable provider's `store`); never
  * credentials or a connection string.
  */
 export interface ConfigStoreDescription {
   kind: ConfigStoreKind;
   /** `In memory`, `JSON file`, `Database`, ... */
   title: string;
-  /** `qcli-demo-config.json`, `PostgreSQL database qcli, table QcliConfig`; `''` when nothing to add. */
+  /** `qd-demo-config.json`, `PostgreSQL database qd, table QdConfig`; `''` when nothing to add. */
   detail: string;
   /** Changes are kept across restarts. */
   persistent: boolean;
@@ -470,7 +470,7 @@ export interface ServerConfigResponse {
   store?: ConfigStoreDescription;
 }
 
-// PATCH /api/v1/qcli/config/{provider}/{section}: a null change resets a key to its default, clears a secret or
+// PATCH /api/v1/qd/config/{provider}/{section}: a null change resets a key to its default, clears a secret or
 // removes a free key.
 export interface UpdateConfigRequest {
   changes: Record<string, ConfigValue>;
@@ -497,7 +497,7 @@ export interface ConfigChangedEvent {
   store?: ConfigStoreKind;
 }
 
-// GET /api/v1/qcli/logs?level=INFO&search=error&limit=100&offset=0
+// GET /api/v1/qd/logs?level=INFO&search=error&limit=100&offset=0
 export interface LogEntry {
   timestamp: string;      // ISO 8601
   level: 'DEBUG' | 'INFO' | 'WARN' | 'ERROR';
@@ -527,7 +527,7 @@ export interface LogsResponse {
   services?: string[];
 }
 
-// GET /api/v1/qcli/ws/clients
+// GET /api/v1/qd/ws/clients
 export interface WsClientInfo {
   id: string;
   type: 'events' | 'shell';
@@ -536,7 +536,7 @@ export interface WsClientInfo {
 }
 export type WsClientsResponse = WsClientInfo[];
 
-// GET /api/v1/qcli/capabilities
+// GET /api/v1/qd/capabilities
 export interface CapabilitiesResponse {
   os: string;
   /** true when the remote shell is enabled */
@@ -552,7 +552,7 @@ export interface CapabilitiesResponse {
   [key: string]: unknown;
 }
 
-// Command processor from GET /api/v1/qcli/commands
+// Command processor from GET /api/v1/qd/commands
 // Servers with command metadata also send aliases, examples, documentation, module, icon and allowed values;
 // older servers omit them (and some keep `module` in `metadata`).
 export interface CommandDescriptor {
@@ -597,7 +597,7 @@ export interface ParameterDescriptor {
   examples?: string[];
 }
 
-// Job types from GET /api/v1/qcli/jobs
+// Job types from GET /api/v1/qd/jobs
 export interface JobDto {
   id: string;
   name: string;
@@ -734,7 +734,7 @@ export interface RunTotals extends RunCounts {
   lastFailureAt: string | null;
 }
 
-// GET /api/v1/qcli/jobs/stats
+// GET /api/v1/qd/jobs/stats
 /** One of a job's last runs in the statistics; `id` only on servers that send it (the Console looks it up otherwise). */
 export interface RecentRunDto {
   id?: string | null;
@@ -757,7 +757,7 @@ export interface JobStatsResponse {
   })[];
 }
 
-// GET /api/v1/qcli/logs/histogram
+// GET /api/v1/qd/logs/histogram
 export interface LogHistogramResponse {
   from: string;
   to: string;
@@ -767,7 +767,7 @@ export interface LogHistogramResponse {
   store?: string;
 }
 
-// GET /api/v1/qcli/status/history
+// GET /api/v1/qd/status/history
 export interface StatusSample {
   timestamp: string;
   memoryMb: number;
@@ -785,7 +785,7 @@ export interface StatusHistoryResponse {
   samples: StatusSample[];
 }
 
-// GET /api/v1/qcli/commands/stats
+// GET /api/v1/qd/commands/stats
 export interface CommandUsage {
   command: string;
   known: boolean;
@@ -801,11 +801,11 @@ export interface CommandStatsResponse {
   commands: CommandUsage[];
 }
 
-// Console plugins from the marketplace (`/api/v1/qcli/dashboard/marketplace`, admin plugin)
+// Console plugins from the marketplace (`/api/v1/qd/console/marketplace`, admin plugin)
 /** Who may install: listed versions of verified publishers, any listed version, or nobody (browse only). */
 export type MarketplaceInstallPolicy = 'verified' | 'listed' | 'off';
 
-// GET /dashboard/marketplace
+// GET /console/marketplace
 export interface MarketplaceInfo {
   marketplaceUrl: string;
   install: MarketplaceInstallPolicy;
@@ -840,7 +840,7 @@ export interface MarketplaceFile {
 
 /**
  * A setting a Console plugin declares (`qodalis.config.entries` of its package.json, the config providers' entry
- * model without `secret`); installed, it is an entry of the `dashboard-plugins` provider's section for the plugin.
+ * model without `secret`); installed, it is an entry of the `console-plugins` provider's section for the plugin.
  */
 export type MarketplaceConfigEntry = ConsolePluginConfigEntry;
 
@@ -884,7 +884,7 @@ export interface MarketplacePluginItem {
   requires: MarketplaceRequirement | null;
 }
 
-// GET /dashboard/marketplace/plugins/{name}
+// GET /console/marketplace/plugins/{name}
 export interface MarketplacePluginDetails extends MarketplacePluginItem {
   readme: string;
   /** The latest version's settings (also on that version). */
@@ -897,7 +897,7 @@ export interface MarketplacePluginDetails extends MarketplacePluginItem {
   license?: string;
 }
 
-// GET /dashboard/marketplace/plugins
+// GET /console/marketplace/plugins
 export interface MarketplacePage {
   items: MarketplacePluginItem[];
   total: number;
@@ -906,7 +906,7 @@ export interface MarketplacePage {
   pageSize: number;
 }
 
-// GET /dashboard/marketplace/installed
+// GET /console/marketplace/installed
 export interface MarketplaceInstalledPlugin {
   name: string;
   version: string;
@@ -917,11 +917,11 @@ export interface MarketplaceInstalledPlugin {
   installedAt?: string;
   installedBy?: string;
   updateAvailable?: boolean;
-  /** The installed version declares settings (a section of the `dashboard-plugins` config provider); absent on older servers. */
+  /** The installed version declares settings (a section of the `console-plugins` config provider); absent on older servers. */
   hasConfig?: boolean;
 }
 
-// GET /api/v1/qcli/server/restart: the changes waiting for a restart and whether the server can restart itself.
+// GET /api/v1/qd/server/restart: the changes waiting for a restart and whether the server can restart itself.
 /** Who restarts the process after it exits, as the server detected it; null when none was found. */
 export type RestartSupervisor = 'docker' | 'systemd' | 'pm2' | 'kubernetes';
 /** `exit`: exit for the supervisor to start it again; `self`: start a new process, then exit; `handler`: the host's own. */
@@ -948,7 +948,7 @@ export interface RestartStatus {
   pending: PendingRestartItem[];
 }
 
-// POST /api/v1/qcli/server/restart: 202, then the server restarts
+// POST /api/v1/qd/server/restart: 202, then the server restarts
 export interface RestartRequest {
   reason?: string;
 }
@@ -959,7 +959,7 @@ export interface RestartRequiredEvent {
   pending?: PendingRestartItem[];
 }
 
-// POST /dashboard/marketplace/installed, PUT /dashboard/marketplace/installed/{name}
+// POST /console/marketplace/installed, PUT /console/marketplace/installed/{name}
 /** What install and update send: the version (latest fitting when absent) and settings applied with it. */
 export interface MarketplaceInstallOptions {
   version?: string;
@@ -972,14 +972,14 @@ export interface MarketplaceInstallResult extends Partial<MarketplaceInstalledPl
   configDropped?: string[];
 }
 
-// GET /dashboard/marketplace/installed/{name}/config
+// GET /console/marketplace/installed/{name}/config
 /** An installed plugin's settings: the stored values over the defaults, and the section's version. */
 export interface MarketplacePluginConfigValues {
   values: Record<string, ConfigValue>;
   version: string | null;
 }
 
-// Server plugins from the marketplace (`/api/v1/qcli/server/marketplace`, admin plugin): one marketplace entry with a
+// Server plugins from the marketplace (`/api/v1/qd/server/marketplace`, admin plugin): one marketplace entry with a
 // package per server platform; a server installs only its own platform's package, which runs after a restart.
 /** The server platforms a server plugin may have a package for. */
 export type ServerPlatform = 'node' | 'python' | 'dotnet';
@@ -1131,7 +1131,7 @@ export interface ServerPluginChangeResult extends Partial<InstalledServerPlugin>
   installedPlugins?: Array<{ name: string; version: string }>;
 }
 
-// GET /api/v1/qcli/notifications (docs/notifications-spec.md of the servers)
+// GET /api/v1/qd/notifications (docs/notifications-spec.md of the servers)
 export type NotificationSeverity = 'info' | 'warning' | 'error';
 
 export interface NotificationItem {
@@ -1159,7 +1159,7 @@ export interface NotificationList {
   total?: number;
 }
 
-// GET /api/v1/qcli/updates
+// GET /api/v1/qd/updates
 export interface UpdateItem {
   /** `console`: a Console plugin (servers send `dashboard`, read as `console`). */
   kind: 'console' | 'server' | 'core';

@@ -11,7 +11,7 @@ import type { Catalog } from './definition';
 import { isTrigger, portsOf } from './definition';
 
 const DEBUG_REFRESH_MS = 300;
-const storageKey = (flowId: string) => `qcli.flows.breakpoints.${flowId}`;
+const storageKey = (flowId: string) => `qd.flows.breakpoints.${flowId}`;
 
 /** The breakpoints of a flow (step ids), kept in the browser per flow. */
 export function useBreakpoints(flowId: string): [ReadonlySet<string>, (id: string) => void] {

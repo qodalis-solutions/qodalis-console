@@ -140,8 +140,8 @@ function toEdges(def: FlowDefinition, readOnly: boolean, catalog: CanvasProps['c
     data: { points: routes.get(e.id) },
     markerEnd: { type: MarkerType.ArrowClosed },
     style: {
-      ...(e.port === 'error' ? { stroke: 'var(--qcli-error)' } : {}),
-      ...(taken ? (taken.has(e.id) ? { strokeWidth: 3, ...(e.port === 'error' ? {} : { stroke: 'var(--qcli-primary)' }) } : { opacity: 0.35 }) : {}),
+      ...(e.port === 'error' ? { stroke: 'var(--qd-error)' } : {}),
+      ...(taken ? (taken.has(e.id) ? { strokeWidth: 3, ...(e.port === 'error' ? {} : { stroke: 'var(--qd-primary)' }) } : { opacity: 0.35 }) : {}),
     },
     className: taken?.has(e.id) ? 'taken' : undefined,
     deletable: !readOnly,
@@ -250,7 +250,7 @@ function Inner(props: CanvasProps) {
 /** The canvas (React Flow): cards, edges, drag to move, handle to node to connect, Delete to remove. */
 export default function Canvas(props: CanvasProps) {
   return (
-    <div className={`qcli-flow ${props.className ?? 'h-[28rem] lg:h-[calc(100vh-18rem)] min-h-[24rem]'} rounded-xl border border-border overflow-hidden`}>
+    <div className={`qd-flow ${props.className ?? 'h-[28rem] lg:h-[calc(100vh-18rem)] min-h-[24rem]'} rounded-xl border border-border overflow-hidden`}>
       <ReactFlowProvider>
         <Inner {...props} />
       </ReactFlowProvider>

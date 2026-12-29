@@ -17,7 +17,7 @@ vi.mock('../../context/ExtensionsContext', async importOriginal => {
 beforeEach(() => {
   permissions = ['*'];
   localStorage.clear();
-  localStorage.setItem('qcli_admin_locale', 'en');
+  localStorage.setItem('qd_admin_locale', 'en');
   setToken('good-token');
 });
 afterEach(() => { cleanup(); vi.useRealTimers(); vi.unstubAllGlobals(); });
@@ -29,8 +29,8 @@ const open = async (query = '') => {
 const tabOf = (panel: HTMLElement, name: string) => within(panel).findByRole('tab', { name });
 
 const CHOICES = {
-  [`GET /api/v1/qcli/choices/users`]: () => json([{ value: 'alice', label: 'Alice' }]),
-  [`GET /api/v1/qcli/choices/groups`]: () => json([{ value: 'ops', label: 'Operations' }]),
+  [`GET /api/v1/qd/choices/users`]: () => json([{ value: 'alice', label: 'Alice' }]),
+  [`GET /api/v1/qd/choices/groups`]: () => json([{ value: 'ops', label: 'Operations' }]),
 };
 const RULES_PATH = `${PASSWORD_PATH}/-/rules`;
 const CHECK = `${BASE}/-/access/check`;

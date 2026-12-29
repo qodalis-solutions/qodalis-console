@@ -45,14 +45,14 @@ const CACHE = { backend: 'redis', shared: true, lists: true, entries: 0, bytes: 
 let routes: Record<string, () => Response> = {};
 function serve(over: Record<string, () => Response> = {}) {
   routes = {
-    '/api/v1/qcli/status': () => json(STATUS),
-    '/api/v1/qcli/version': () => json({ version: '1.0.0-beta.56' }),
-    '/api/v1/qcli/capabilities': () => json({ version: '1.0.0' }),
-    '/api/v1/qcli/events/transport': () => json({ name: 'redis', durable: true, instanceId: 'inst-1', instances: 2, groups: [] }),
-    '/api/v1/qcli/config': () => json(CONFIG),
-    '/api/v1/qcli/cache/stats': () => json(CACHE),
-    '/api/v1/qcli/cache/keys': () => json({ items: [], total: 0 }),
-    '/api/v1/qcli/status/services': () => json({ items: SERVICES }),
+    '/api/v1/qd/status': () => json(STATUS),
+    '/api/v1/qd/version': () => json({ version: '1.0.0-beta.56' }),
+    '/api/v1/qd/capabilities': () => json({ version: '1.0.0' }),
+    '/api/v1/qd/events/transport': () => json({ name: 'redis', durable: true, instanceId: 'inst-1', instances: 2, groups: [] }),
+    '/api/v1/qd/config': () => json(CONFIG),
+    '/api/v1/qd/cache/stats': () => json(CACHE),
+    '/api/v1/qd/cache/keys': () => json({ items: [], total: 0 }),
+    '/api/v1/qd/status/services': () => json({ items: SERVICES }),
     ...over,
   };
   vi.stubGlobal('fetch', vi.fn(async (input: RequestInfo | URL) => {
@@ -86,7 +86,7 @@ const tabNames = () => screen.getAllByRole('tab').map(t => t.textContent);
 beforeEach(() => {
   permissions = ['*'];
   localStorage.clear();
-  localStorage.setItem('qcli_admin_locale', 'en');
+  localStorage.setItem('qd_admin_locale', 'en');
   setToken('good-token');
   resetCacheSupport();
 });
@@ -126,7 +126,7 @@ describe('System page', () => {
   });
 
   it('shows the CPU as a share of the machine when the server sends the cores', async () => {
-    serve({ '/api/v1/qcli/status': () => json({ ...STATUS, cpuUsagePercent: 116, cpuCores: 8 }) });
+    serve({ '/api/v1/qd/status': () => json({ ...STATUS, cpuUsagePercent: 116, cpuCores: 8 }) });
     await mount('/system/server');
     expect(await screen.findByText('14.5 % of 8 cores')).toBeTruthy();
     expect(screen.queryByText(/116/)).toBeNull();
@@ -134,9 +134,9 @@ describe('System page', () => {
 
   it('leaves out a row the server does not send, and a service it does not have', async () => {
     serve({
-      '/api/v1/qcli/status': () => json({ ...STATUS, instanceId: undefined, deploymentId: undefined, app: undefined, cpuUsagePercent: null }),
-      '/api/v1/qcli/events/transport': () => json({ error: 'not found' }, 404),
-      '/api/v1/qcli/cache/stats': () => json({ error: 'forbidden' }, 403),
+      '/api/v1/qd/status': () => json({ ...STATUS, instanceId: undefined, deploymentId: undefined, app: undefined, cpuUsagePercent: null }),
+      '/api/v1/qd/events/transport': () => json({ error: 'not found' }, 404),
+      '/api/v1/qd/cache/stats': () => json({ error: 'forbidden' }, 403),
     });
     await mount('/system/server');
     await screen.findByText('Node.js');
@@ -155,15 +155,15 @@ describe('System page', () => {
 
   it('the Health tab sums up the entries: failing, not checked yet, or all healthy', async () => {
     const mk = (id: string, state: ServiceHealth['state']): ServiceHealth => ({ id, name: id, state });
-    serve({ '/api/v1/qcli/status/services': () => json({ items: [mk('a', 'ok'), mk('b', 'failing'), mk('c', 'unknown')] }) });
+    serve({ '/api/v1/qd/status/services': () => json({ items: [mk('a', 'ok'), mk('b', 'failing'), mk('c', 'unknown')] }) });
     await mount('/system/health');
     expect((await screen.findByTestId('health-summary')).textContent).toBe('1 of 3 failing');
     cleanup();
-    serve({ '/api/v1/qcli/status/services': () => json({ items: [mk('a', 'ok'), mk('c', 'unknown')] }) });
+    serve({ '/api/v1/qd/status/services': () => json({ items: [mk('a', 'ok'), mk('c', 'unknown')] }) });
     await mount('/system/health');
     expect((await screen.findByTestId('health-summary')).textContent).toBe('1 of 2 healthy, 1 not checked yet');
     cleanup();
-    serve({ '/api/v1/qcli/status/services': () => json({ items: [mk('a', 'ok'), mk('b', 'ok')] }) });
+    serve({ '/api/v1/qd/status/services': () => json({ items: [mk('a', 'ok'), mk('b', 'ok')] }) });
     await mount('/system/health');
     expect((await screen.findByTestId('health-summary')).textContent).toBe('All services are healthy (2)');
   });
@@ -176,15 +176,15 @@ describe('System page', () => {
     });
     const copies = (health: Array<{ id: string; name: string }>) => () => json({ instanceId: 'inst-1', transport: 'redis', heartbeatSeconds: 5, items: [copy(true, []), copy(false, health)], problems: [] });
     serve({
-      '/api/v1/qcli/status/services': () => json({ items: [mk('a', 'ok'), mk('b', 'ok')] }),
-      '/api/v1/qcli/status/copies': copies([{ id: 'docker:x', name: 'Docker x' }]),
+      '/api/v1/qd/status/services': () => json({ items: [mk('a', 'ok'), mk('b', 'ok')] }),
+      '/api/v1/qd/status/copies': copies([{ id: 'docker:x', name: 'Docker x' }]),
     });
     await mount('/system/health');
     expect((await screen.findByTestId('health-summary')).textContent).toBe('1 of 3 failing');
     cleanup();
     serve({
-      '/api/v1/qcli/status/services': () => json({ items: [] }),
-      '/api/v1/qcli/status/copies': copies([{ id: 'docker:x', name: 'Docker x' }, { id: 'cache', name: 'Cache' }]),
+      '/api/v1/qd/status/services': () => json({ items: [] }),
+      '/api/v1/qd/status/copies': copies([{ id: 'docker:x', name: 'Docker x' }, { id: 'cache', name: 'Cache' }]),
     });
     await mount('/system/health');
     expect((await screen.findByTestId('health-summary')).textContent).toBe('2 of 2 failing');
@@ -192,13 +192,13 @@ describe('System page', () => {
 
   it('the Health summary words its numbers from 1,000 entries up (raw numbers, so the plural and the format both work)', async () => {
     const entries = Array.from({ length: 1234 }, (_, i): ServiceHealth => ({ id: `s${i}`, name: `s${i}`, state: 'ok' }));
-    serve({ '/api/v1/qcli/status/services': () => json({ items: entries }) });
+    serve({ '/api/v1/qd/status/services': () => json({ items: entries }) });
     await mount('/system/health');
     expect((await screen.findByTestId('health-summary')).textContent).toBe('All services are healthy (1,234)');
   });
 
   it('the Health summary counts an entry with an unknown state as not checked, not as healthy', async () => {
-    serve({ '/api/v1/qcli/status/services': () => json({ items: [{ id: 'a', name: 'a', state: 'ok' }, { id: 'b', name: 'b', state: 'degraded' }] }) });
+    serve({ '/api/v1/qd/status/services': () => json({ items: [{ id: 'a', name: 'a', state: 'ok' }, { id: 'b', name: 'b', state: 'degraded' }] }) });
     await mount('/system/health');
     expect((await screen.findByTestId('health-summary')).textContent).toBe('1 of 2 healthy, 1 not checked yet');
   });
@@ -209,7 +209,7 @@ describe('System page', () => {
   });
 
   it('the Health tab says so on a server without health entries', async () => {
-    serve({ '/api/v1/qcli/status/services': () => json({ error: 'not found' }, 404) });
+    serve({ '/api/v1/qd/status/services': () => json({ error: 'not found' }, 404) });
     await mount('/system/health');
     expect(await screen.findByText('This server does not report health entries.')).toBeTruthy();
   });
@@ -224,7 +224,7 @@ describe('System page', () => {
   });
 
   it('shows no Cache tab on a server without the cache API', async () => {
-    serve({ '/api/v1/qcli/cache/stats': () => json({ error: 'not found' }, 404) });
+    serve({ '/api/v1/qd/cache/stats': () => json({ error: 'not found' }, 404) });
     await mount('/system/server');
     await screen.findByText('inst-1');
     await waitFor(() => expect(tabNames()).toEqual(['Server', 'Configuration', 'Health']));
@@ -251,7 +251,7 @@ describe('System page', () => {
   });
 
   it('a tab that fails stays in its own boundary: the others still open', async () => {
-    serve({ '/api/v1/qcli/status': () => json({ error: 'boom' }, 500) });
+    serve({ '/api/v1/qd/status': () => json({ error: 'boom' }, 500) });
     await mount('/system/server');
     expect(await screen.findByText('The server details could not be loaded')).toBeTruthy();
     fireEvent.click(screen.getByRole('tab', { name: 'Health' }));
@@ -330,7 +330,7 @@ describe('Configuration tab', () => {
   });
 
   it('shows an error of the configuration in its own tab only', async () => {
-    serve({ '/api/v1/qcli/config': () => json({ error: 'boom' }, 500) });
+    serve({ '/api/v1/qd/config': () => json({ error: 'boom' }, 500) });
     await mount('/system/config');
     expect(await screen.findByText(/Could not load the configuration/)).toBeTruthy();
     fireEvent.click(screen.getByRole('tab', { name: 'Health' }));

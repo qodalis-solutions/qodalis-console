@@ -197,8 +197,8 @@ export default function CommandsPage() {
             title={t('commands.usage')}
             note={t('commands.usageSince', { time: formatDate(stats.since) })}
             legend={<ChartLegend items={[
-              { label: t('commands.succeeded'), color: 'var(--qcli-primary)', value: formatNumber(totalRuns - totalFailures) },
-              { label: t('commands.failed'), color: 'var(--qcli-error)', value: formatNumber(totalFailures) },
+              { label: t('commands.succeeded'), color: 'var(--qd-primary)', value: formatNumber(totalRuns - totalFailures) },
+              { label: t('commands.failed'), color: 'var(--qd-error)', value: formatNumber(totalFailures) },
             ]} />}
           >
             {top.length === 0 ? (

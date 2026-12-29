@@ -1,5 +1,5 @@
 <h1>Connections: API and commands</h1>
-<p>The Console, the <code ngNonBindable>connections</code> command and scripts share one REST API under <code ngNonBindable>/api/v1/qcli/connections</code>.</p>
+<p>The Console, the <code ngNonBindable>connections</code> command and scripts share one REST API under <code ngNonBindable>/api/v1/qd/connections</code>.</p>
 <h2 id="routes">Routes</h2>
 <table>
     <thead>
@@ -21,7 +21,7 @@
 <p>Errors are <code ngNonBindable>&#123; error, code &#125;</code>: <code ngNonBindable>invalid</code> (400, with <code ngNonBindable>fields</code>), <code ngNonBindable>forbidden</code> (403, a missing permission), <code ngNonBindable>not_found</code> (404), <code ngNonBindable>exists</code>, <code ngNonBindable>in_use</code>, <code ngNonBindable>read_only_origin</code>, <code ngNonBindable>default_in_code</code>, <code ngNonBindable>version_conflict</code> (409), <code ngNonBindable>rate_limited</code> (429) and <code ngNonBindable>not_ready</code> (503, before the service started). A body with a key the route does not take is a 400, and so is a key given twice in the JSON (<code ngNonBindable>invalid</code>, <code ngNonBindable>fields.&lt;key&gt;: 'given twice'</code>, nested as <code ngNonBindable>settings.host</code>; the same on the secrets routes and the data explorer's <code ngNonBindable>/admin/sources</code>). A body is read up to 1 MB. Create, change, delete, default and test are audited.</p>
 <div class="code-block">
     <span class="code-label">bash</span>
-    <pre ngNonBindable><code>curl -s -X POST http://localhost:8047/api/v1/qcli/connections \
+    <pre ngNonBindable><code>curl -s -X POST http://localhost:8047/api/v1/qd/connections \
   -H "Authorization: Bearer $TOKEN" -H 'Content-Type: application/json' \
   -d '&#123;"name":"main","type":"postgres","settings":&#123;"host":"db.example.com","database":"app","username":"app","password":"pw-demo-1"&#125;,"default":true&#125;'</code></pre>
 </div>

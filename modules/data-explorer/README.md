@@ -2,7 +2,7 @@
 
 The data explorer page of Qodalis Console (the web interface of a Qodalis server), a [Console extension](../../docs/extensions.md) built
 with the kit. The servers' data explorer plugins embed its build and register it (id `data-explorer`, group Data,
-permission `data:query`, served at `/qcli/modules/data-explorer`); hosts install nothing else.
+permission `data:query`, served at `/qd/modules/data-explorer`); hosts install nothing else.
 
 The page is a database workbench for every kind of source the server has (SQL, MongoDB, Redis, Elasticsearch, anything
 a plugin adds), driven by what each source says it can do.
@@ -72,11 +72,11 @@ a server that sends none is an older server and the page falls back to what it h
 
 The store is the server's when ANY source reports `savedQueries`; a shared query is written only with `data:manage`.
 Routes used: `/sources`, `/schema`, `/objects`, `/objects/describe`, `/objects/browse`, `/objects/count`, `/execute`,
-`/explain`, `/cancel`, `/export`, `/relations`, `/access`, `/saved-queries` (all under `/api/qcli/data-explorer`).
+`/explain`, `/cancel`, `/export`, `/relations`, `/access`, `/saved-queries` (all under `/api/qd/data-explorer`).
 
 ## Diagram
 
-A **Diagram** tab (source capability `relations`, `GET /api/qcli/data-explorer/relations`) draws the objects of a source as
+A **Diagram** tab (source capability `relations`, `GET /api/qd/data-explorer/relations`) draws the objects of a source as
 boxes and its foreign keys as lines. Open it from the tree header, from "Show in diagram" in an object's "..." menu (the
 box is selected and centred) or with Alt+G; there is one tab per source and schema filter.
 
@@ -172,7 +172,7 @@ npx vitest run modules/data-explorer     # the module's tests
 
 The build is exactly these two files (the code editor, imported lazily, is bundled into `extension.js`): the servers
 copy and serve `dist/` from the npm package, from the plugin store (which records only these two files) or, in a
-workspace checkout, a sibling `../qodalis-console/modules/data-explorer/dist` (`../cli-server-dashboard/modules/data-explorer/dist` before the folder is renamed).
+workspace checkout, a sibling `../qodalis-console/modules/data-explorer/dist`.
 The editor needs the CodeMirror packages listed in `devDependencies` (the kit's editor imports them, including `@codemirror/search`).
 
 ## Browser end-to-end tests

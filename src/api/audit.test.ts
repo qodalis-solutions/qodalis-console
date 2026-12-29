@@ -11,7 +11,7 @@ describe('getAudit', () => {
 
     await getAudit({ event: 'login', actor: ' alice ', username: '', limit: 51, offset: 50 });
 
-    expect(fetchMock.mock.calls[0][0]).toBe('/api/v1/qcli/audit?event=login&actor=alice&limit=51&offset=50');
+    expect(fetchMock.mock.calls[0][0]).toBe('/api/v1/qd/audit?event=login&actor=alice&limit=51&offset=50');
   });
 
   it('asks for everything without filters', async () => {
@@ -20,7 +20,7 @@ describe('getAudit', () => {
 
     await getAudit();
 
-    expect(fetchMock.mock.calls[0][0]).toBe('/api/v1/qcli/audit');
+    expect(fetchMock.mock.calls[0][0]).toBe('/api/v1/qd/audit');
   });
 });
 

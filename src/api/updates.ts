@@ -2,7 +2,7 @@ import { apiFetch, ApiError } from './client';
 import { isConsoleKind } from './consoleCompat';
 import type { UpdateItem, UpdatesResult } from '../types';
 
-const BASE = '/api/v1/qcli/updates';
+const BASE = '/api/v1/qd/updates';
 
 /** Seeing the available updates and checking for them (`plugins:install` may too). */
 export const UPDATES_PERMISSION = 'updates:read';
@@ -60,7 +60,7 @@ export function readUpdates(value: unknown): UpdatesResult | null {
 }
 
 /**
- * The last check's result (`GET /api/v1/qcli/updates`); null on a server without it (404/405) or for a user who may
+ * The last check's result (`GET /api/v1/qd/updates`); null on a server without it (404/405) or for a user who may
  * not see it (403).
  */
 export async function getUpdates(): Promise<UpdatesResult | null> {
@@ -72,7 +72,7 @@ export async function getUpdates(): Promise<UpdatesResult | null> {
   }
 }
 
-/** Checks now (`POST /api/v1/qcli/updates/check`) and resolves with the new result. */
+/** Checks now (`POST /api/v1/qd/updates/check`) and resolves with the new result. */
 export async function checkUpdates(): Promise<UpdatesResult | null> {
   return readUpdates(await apiFetch<unknown>(`${BASE}/check`, { method: 'POST' }));
 }

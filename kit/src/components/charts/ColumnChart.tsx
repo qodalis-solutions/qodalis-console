@@ -73,7 +73,7 @@ export default function ColumnChart({
             <g key={tick}>
               <line
                 x1={AXIS_WIDTH} x2={width} y1={y(tick)} y2={y(tick)}
-                stroke="var(--qcli-border)" strokeWidth={1} shapeRendering="crispEdges"
+                stroke="var(--qd-border)" strokeWidth={1} shapeRendering="crispEdges"
               />
               <text
                 x={AXIS_WIDTH - 8} y={y(tick)} dy="0.32em" textAnchor="end"
@@ -97,7 +97,7 @@ export default function ColumnChart({
                 role="button"
                 aria-label={column.ariaLabel}
                 aria-pressed={onSelect ? selected : undefined}
-                className="outline-none focus-visible:[&>rect.hit]:stroke-[var(--qcli-primary)]"
+                className="outline-none focus-visible:[&>rect.hit]:stroke-[var(--qd-primary)]"
                 style={{ cursor: onSelect ? 'pointer' : 'default' }}
                 onPointerEnter={() => setActive(i)}
                 onFocus={() => setActive(i)}
@@ -114,7 +114,7 @@ export default function ColumnChart({
                 <rect
                   className="hit"
                   x={AXIS_WIDTH + i * slot} y={0} width={slot} height={plotHeight}
-                  fill={active === i || selected ? 'var(--qcli-control)' : 'transparent'}
+                  fill={active === i || selected ? 'var(--qd-control)' : 'transparent'}
                   stroke="transparent" strokeWidth={1} rx={4}
                 />
                 {drawn.map((segment, s) => {
@@ -139,7 +139,7 @@ export default function ColumnChart({
           {/* Baseline and time labels */}
           <line
             x1={AXIS_WIDTH} x2={width} y1={plotHeight} y2={plotHeight}
-            stroke="var(--qcli-border)" strokeWidth={1} shapeRendering="crispEdges"
+            stroke="var(--qd-border)" strokeWidth={1} shapeRendering="crispEdges"
           />
           {xTicks.map(tick => (
             <text

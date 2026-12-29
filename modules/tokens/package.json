@@ -1,6 +1,6 @@
 {
   "name": "@qodalis/console-module-tokens",
-  "version": "3.0.0",
+  "version": "3.1.0",
   "description": "API tokens page of Qodalis Console, the web interface of a Qodalis server: the user's tokens (or everyone's), linked terminals, request counts; create with chosen permissions and revoke. A Console extension the servers' users plugins embed",
   "license": "MIT",
   "private": false,
@@ -30,13 +30,13 @@
     "build": "vite build"
   },
   "devDependencies": {
-    "@qodalis/console-kit": "3.0.0"
+    "@qodalis/console-kit": "3.1.0"
   },
   "qodalis": {
     "serverPackages": {
-      "node": "@qodalis/cli-server-plugin-users",
-      "python": "qodalis-cli-server-plugin-users",
-      "dotnet": "Qodalis.Cli.Plugin.Users"
+      "node": "@qodalis/server-plugin-users",
+      "python": "qodalis-server-plugin-users",
+      "dotnet": "Qodalis.Server.Plugin.Users"
     }
   }
 }

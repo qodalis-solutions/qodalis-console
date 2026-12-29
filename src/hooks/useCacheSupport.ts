@@ -50,8 +50,8 @@ async function answers(path: string): Promise<boolean> {
     throw error;
   }
 }
-const connectionsAvailable = () => answers('/api/v1/qcli/connections/types');
-const secretsAvailable = () => answers('/api/v1/qcli/secrets/status');
+const connectionsAvailable = () => answers('/api/v1/qd/connections/types');
+const secretsAvailable = () => answers('/api/v1/qd/secrets/status');
 
 /** Whether this server has the connections API (the System page's Connections tab; an older server answers 404). */
 export function useConnectionsAvailability(wanted: boolean): boolean | undefined {

@@ -7,6 +7,6 @@ import type { ServerPluginRequirement } from '@qodalis/console-kit';
 export const SERVER_PLUGIN: ServerPluginRequirement = {
   id: 'docker',
   title: 'Docker',
-  packages: { node: '@qodalis/cli-server-plugin-docker', python: 'qodalis-cli-server-plugin-docker', dotnet: 'Qodalis.Cli.Plugin.Docker' },
-  api: '/api/v1/qcli/docker/hosts',
+  packages: { node: '@qodalis/server-plugin-docker', python: 'qodalis-server-plugin-docker', dotnet: 'Qodalis.Server.Plugin.Docker' },
+  api: '/api/v1/qd/docker/hosts',
 };

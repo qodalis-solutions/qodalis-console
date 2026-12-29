@@ -70,7 +70,7 @@ let gets: number;
 
 beforeEach(() => {
   localStorage.clear();
-  localStorage.setItem('qcli_admin_locale', 'en');
+  localStorage.setItem('qd_admin_locale', 'en');
   setToken('good-token');
   FakeWebSocket.install();
   patches = [];
@@ -79,11 +79,11 @@ beforeEach(() => {
   patch = p => json({ provider: 'demo', applied: Object.keys(p.body.changes), requiresRestart: false, version: '2' });
   vi.stubGlobal('fetch', vi.fn(async (input: RequestInfo | URL, init?: RequestInit) => {
     const url = String(input);
-    if (url === '/api/v1/qcli/config' && (!init?.method || init.method === 'GET')) {
+    if (url === '/api/v1/qd/config' && (!init?.method || init.method === 'GET')) {
       gets++;
       return config();
     }
-    if (url.startsWith('/api/v1/qcli/config/') && init?.method === 'PATCH') {
+    if (url.startsWith('/api/v1/qd/config/') && init?.method === 'PATCH') {
       const p = { url, body: JSON.parse(String(init.body)) };
       patches.push(p);
       return patch(p);
@@ -345,7 +345,7 @@ describe('ConfigTab saving', () => {
     expect(patches).toEqual([]);
 
     await act(async () => { fireEvent.click(within(dialog).getByRole('button', { name: 'Save' })); });
-    expect(patches).toEqual([{ url: '/api/v1/qcli/config/demo/greeting', body: { changes: { text: 'Hi', port: 9000, enabled: true }, version: '1' } }]);
+    expect(patches).toEqual([{ url: '/api/v1/qd/config/demo/greeting', body: { changes: { text: 'Hi', port: 9000, enabled: true }, version: '1' } }]);
     await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull());
     expect(screen.getByText('Saved')).toBeTruthy();
     expect((saveButton() as HTMLButtonElement).disabled).toBe(true);
@@ -509,7 +509,7 @@ describe('ConfigTab free keys', () => {
     const dialog = await openDiff();
     expect(dialog.querySelector('[data-diff-key="theme"]')!.textContent).toContain('removed');
     await act(async () => { fireEvent.click(within(dialog).getByRole('button', { name: 'Save' })); });
-    expect(patches[0]).toEqual({ url: '/api/v1/qcli/config/custom/custom', body: { changes: { 'max.items': 25, theme: null }, version: '4' } });
+    expect(patches[0]).toEqual({ url: '/api/v1/qd/config/custom/custom', body: { changes: { 'max.items': 25, theme: null }, version: '4' } });
   });
 
   it('keeps Add disabled, and says why, until the key is valid and not taken', async () => {
@@ -658,9 +658,9 @@ describe('ConfigTab custom editors', () => {
 });
 
 describe('ConfigTab storage', () => {
-  const file: ConfigStoreDescription = { kind: 'file', title: 'JSON file', detail: 'qcli-demo-config.json', persistent: true };
-  const database: ConfigStoreDescription = { kind: 'database', title: 'Database', detail: 'SQLite database qcli-demo.sqlite, table QcliConfig', persistent: true };
-  const redis: ConfigStoreDescription = { kind: 'redis', title: 'Redis', detail: 'localhost:6379, key qcli:config', persistent: true };
+  const file: ConfigStoreDescription = { kind: 'file', title: 'JSON file', detail: 'qd-demo-config.json', persistent: true };
+  const database: ConfigStoreDescription = { kind: 'database', title: 'Database', detail: 'SQLite database qd-demo.sqlite, table QdConfig', persistent: true };
+  const redis: ConfigStoreDescription = { kind: 'redis', title: 'Redis', detail: 'localhost:6379, key qd:config', persistent: true };
   const memory: ConfigStoreDescription = { kind: 'memory', title: 'In memory', detail: '', persistent: false };
   const appsettings: ConfigStoreDescription = { kind: 'file', title: 'JSON file', detail: 'appsettings.json', persistent: true };
   const custom: ConfigStoreDescription = { kind: 'custom', title: 'Vault', detail: 'VaultConfigStore', persistent: true };
@@ -693,7 +693,7 @@ describe('ConfigTab storage', () => {
   it('names the default store under the header, without a warning', async () => {
     withStore(file);
     await mount();
-    expect(defaultLine()!.textContent).toBe('Default store:JSON fileqcli-demo-config.json');
+    expect(defaultLine()!.textContent).toBe('Default store:JSON fileqd-demo-config.json');
     expect(banner()!.getAttribute('role')).toBe('note');
     expect(banner()!.dataset.storeKind).toBe('file');
     expect(screen.queryByText(/changes are lost/)).toBeNull();
@@ -753,7 +753,7 @@ describe('ConfigTab storage', () => {
   it('reads "Saved to: Database (SQLite …)" for a provider with a database store', async () => {
     withStore(file, p => { p[1].store = database; });
     await mount();
-    expect(providerStore()!.textContent).toBe('Saved to:Database(SQLite database qcli-demo.sqlite, table QcliConfig)');
+    expect(providerStore()!.textContent).toBe('Saved to:Database(SQLite database qd-demo.sqlite, table QdConfig)');
     expect(providerStore()!.getAttribute('role')).toBeNull();
   });
 
@@ -788,7 +788,7 @@ describe('ConfigTab storage', () => {
     withStore(database, p => { p[1].storage = { kind: 'store', description: 'Changes are saved to the config store', sources: [] }; }, true);
     await mount();
     expect(within(defaultLine()!).getByText('Database')).toBeTruthy();
-    expect(providerStore()!.textContent).toBe('Saved to:Database(SQLite database qcli-demo.sqlite, table QcliConfig)');
+    expect(providerStore()!.textContent).toBe('Saved to:Database(SQLite database qd-demo.sqlite, table QdConfig)');
     expect(badge(/^Demo app/)!.dataset.storeBadge).toBe('database');
     expect(badge(/^Custom/)!.dataset.storeBadge).toBe('database');
     expect(badge(/^Server/)).toBeNull();
@@ -801,13 +801,13 @@ describe('ConfigTab storage', () => {
       p[2].store = redis;
     });
     await mount();
-    expect(badge(/^Demo app/)!.title).toBe('Database: SQLite database qcli-demo.sqlite, table QcliConfig');
-    expect(badge(/^Custom/)!.title).toBe('Redis: localhost:6379, key qcli:config');
+    expect(badge(/^Demo app/)!.title).toBe('Database: SQLite database qd-demo.sqlite, table QdConfig');
+    expect(badge(/^Custom/)!.title).toBe('Redis: localhost:6379, key qd:config');
     const item = (variant: string) => summary()!.querySelector(`[data-store-summary-item="${variant}"]`) as HTMLElement;
-    expect(item('database').title).toBe('Database: SQLite database qcli-demo.sqlite, table QcliConfig');
-    expect(item('redis').title).toBe('Redis: localhost:6379, key qcli:config');
+    expect(item('database').title).toBe('Database: SQLite database qd-demo.sqlite, table QdConfig');
+    expect(item('redis').title).toBe('Redis: localhost:6379, key qd:config');
     expect(summary()!.title).toBe('Each provider saves to its own store');
-    expect((providerStore()!.querySelector('[title]') as HTMLElement).title).toBe('Database: SQLite database qcli-demo.sqlite, table QcliConfig');
+    expect((providerStore()!.querySelector('[title]') as HTMLElement).title).toBe('Database: SQLite database qd-demo.sqlite, table QdConfig');
   });
 
   it('shows no store line for an older server that does not send one', async () => {
@@ -865,7 +865,7 @@ describe('ConfigTab storage', () => {
   });
 
   it('translates the store line and the badges', async () => {
-    localStorage.setItem('qcli_admin_locale', 'ro');
+    localStorage.setItem('qd_admin_locale', 'ro');
     withStore({ kind: 'memory', title: 'In memory', detail: '', persistent: false });
     render(
       <I18nProvider>
@@ -892,7 +892,7 @@ describe('ConfigTab: a link to one section (?section=)', () => {
       entries: [entry({ key: 'refreshSeconds', label: 'Refresh every', type: 'number' as const, value: 30, default: 30 })],
     });
     return [...providers(), {
-      id: 'dashboard-plugins', title: 'Dashboard plugins', description: '', order: 3, writable: true,
+      id: 'console-plugins', title: 'Dashboard plugins', description: '', order: 3, writable: true,
       sections: [section('jobs', 'Jobs board'), section('kanban', 'Kanban')],
     }];
   }
@@ -901,35 +901,32 @@ describe('ConfigTab: a link to one section (?section=)', () => {
     config = () => json({ providers: withPlugins() });
     const scrolled: Element[] = [];
     Element.prototype.scrollIntoView = vi.fn(function (this: Element) { scrolled.push(this); });
-    await mount('/system/config?provider=dashboard-plugins&section=kanban', 'Kanban');
+    await mount('/system/config?provider=console-plugins&section=kanban', 'Kanban');
     const kanban = screen.getByRole('region', { name: 'Kanban' });
     const jobs = screen.getByRole('region', { name: 'Jobs board' });
     expect(kanban.getAttribute('data-highlighted')).toBe('true');
     expect(kanban.getAttribute('aria-current')).toBe('location');
-    expect(kanban.id).toBe('cfg-section-dashboard-plugins-kanban');
+    expect(kanban.id).toBe('cfg-section-console-plugins-kanban');
     expect(jobs.getAttribute('data-highlighted')).toBeNull();
     expect(jobs.getAttribute('aria-current')).toBeNull();
     expect(scrolled).toEqual([kanban]);
     expect(screen.getByRole('button', { name: /Dashboard plugins/ }).getAttribute('aria-current')).toBe('page');
   });
 
-  it.each([
-    ['an old server (dashboard-plugins) opened as console-plugins', 'dashboard-plugins', 'console-plugins'],
-    ['a new server (console-plugins) opened as dashboard-plugins', 'console-plugins', 'dashboard-plugins'],
-  ])('opens the Console plugins provider under either id: %s', async (_, serverId, linked) => {
-    config = () => json({ providers: withPlugins().map(p => (p.id === 'dashboard-plugins' ? { ...p, id: serverId, title: 'Console plugins' } : p)) });
+  it('opens the Console plugins provider by its id', async () => {
+    config = () => json({ providers: withPlugins().map(p => (p.id === 'console-plugins' ? { ...p, title: 'Console plugins' } : p)) });
     Element.prototype.scrollIntoView = vi.fn();
-    await mount(`/system/config?provider=${linked}&section=kanban`, 'Kanban');
+    await mount('/system/config?provider=console-plugins&section=kanban', 'Kanban');
     const kanban = screen.getByRole('region', { name: 'Kanban' });
     expect(kanban.getAttribute('data-highlighted')).toBe('true');
-    expect(kanban.id).toBe(`cfg-section-${serverId}-kanban`);
+    expect(kanban.id).toBe('cfg-section-console-plugins-kanban');
     expect(screen.getByRole('button', { name: /Console plugins/ }).getAttribute('aria-current')).toBe('page');
   });
 
   it('says so when the provider has no such section', async () => {
     config = () => json({ providers: withPlugins() });
     Element.prototype.scrollIntoView = vi.fn();
-    await mount('/system/config?provider=dashboard-plugins&section=gone', 'Kanban');
+    await mount('/system/config?provider=console-plugins&section=gone', 'Kanban');
     expect(screen.getByRole('note').textContent).toBe('There is no section gone among these settings: it may have been removed.');
     expect(document.querySelector('[data-highlighted]')).toBeNull();
     expect(Element.prototype.scrollIntoView).not.toHaveBeenCalled();
@@ -938,7 +935,7 @@ describe('ConfigTab: a link to one section (?section=)', () => {
   it('drops the section when another provider is chosen', async () => {
     config = () => json({ providers: withPlugins() });
     Element.prototype.scrollIntoView = vi.fn();
-    await mount('/system/config?provider=dashboard-plugins&section=kanban', 'Kanban');
+    await mount('/system/config?provider=console-plugins&section=kanban', 'Kanban');
     fireEvent.click(screen.getByRole('button', { name: /Demo app/ }));
     await screen.findByRole('heading', { name: 'Greeting' });
     fireEvent.click(screen.getByRole('button', { name: /Dashboard plugins/ }));
@@ -949,7 +946,7 @@ describe('ConfigTab: a link to one section (?section=)', () => {
   it('outlines nothing while searching', async () => {
     config = () => json({ providers: withPlugins() });
     Element.prototype.scrollIntoView = vi.fn();
-    await mount('/system/config?provider=dashboard-plugins&section=kanban', 'Kanban');
+    await mount('/system/config?provider=console-plugins&section=kanban', 'Kanban');
     fireEvent.change(screen.getByRole('searchbox', { name: 'Search settings' }), { target: { value: 'refresh' } });
     await waitFor(() => expect(document.querySelector('[data-highlighted]')).toBeNull());
     expect(screen.queryByRole('note')).toBeNull();
@@ -964,7 +961,7 @@ describe('ConfigTab: where a value comes from (origin) and required settings', (
         id: 'settings', title: 'Settings', description: '', mutable: true, version: '1', allowCustomKeys: false,
         entries: [
           entry({ key: 'schema', label: 'Schema', value: 'auth', default: 'auth', source: 'code', origin: 'code' }),
-          entry({ key: 'prefix', label: 'Table prefix', value: 'qcli_', default: 'app_', source: 'file', origin: 'setting' }),
+          entry({ key: 'prefix', label: 'Table prefix', value: 'qd_', default: 'app_', source: 'file', origin: 'setting' }),
           entry({ key: 'timeout', label: 'Timeout', type: 'number', value: 30, default: 30, source: 'default', origin: 'default' }),
           entry({ key: 'connectionString', label: 'Connection string', type: 'secret', sensitive: true, isSet: false, required: true, origin: 'default' }),
           entry({ key: 'host', label: 'Host', value: 'db', default: null, source: 'file', origin: 'setting', required: true }),

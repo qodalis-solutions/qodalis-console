@@ -14,7 +14,7 @@ describe('the menu badge of the Tasks module', () => {
   it('counts what waits for the person: the total of My work, approvals and mentions included', async () => {
     const { context: c, fetch } = context(() => json({ total: 3, totals: { approval: 2, mentioned: 1 }, unavailable: [] }));
     expect(await module.menuBadge!(c)).toBe(3);
-    expect(fetch.mock.calls[0][0]).toBe('/api/v1/qcli/tasks/my-work/count');
+    expect(fetch.mock.calls[0][0]).toBe('/api/v1/qd/tasks/my-work/count');
   });
 
   it('is refreshed on the task events and on the events that open or close a flow task', () => {

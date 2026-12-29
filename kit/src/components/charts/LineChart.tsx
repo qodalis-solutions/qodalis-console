@@ -76,7 +76,7 @@ export default function LineChart({ times, series, formatValue, formatTime, form
         <svg width={width} height={height} role="img" aria-label={ariaLabel} className="block overflow-visible">
           {ticks.map(tick => (
             <g key={tick}>
-              <line x1={AXIS_WIDTH} x2={width} y1={y(tick)} y2={y(tick)} stroke="var(--qcli-border)" strokeWidth={1} shapeRendering="crispEdges" />
+              <line x1={AXIS_WIDTH} x2={width} y1={y(tick)} y2={y(tick)} stroke="var(--qd-border)" strokeWidth={1} shapeRendering="crispEdges" />
               <text x={AXIS_WIDTH - 8} y={y(tick)} dy="0.32em" textAnchor="end" className="fill-subtle text-[10px] tabular-nums">{formatValue(tick)}</text>
             </g>
           ))}
@@ -103,14 +103,14 @@ export default function LineChart({ times, series, formatValue, formatTime, form
             const i = s.values.length - 1;
             const value = s.values[i];
             return value === null || value === undefined ? null : (
-              <circle key={s.key} cx={x(times[i])} cy={y(value)} r={4} fill={s.color} stroke="var(--qcli-background)" strokeWidth={2} />
+              <circle key={s.key} cx={x(times[i])} cy={y(value)} r={4} fill={s.color} stroke="var(--qd-background)" strokeWidth={2} />
             );
           })}
           {active !== null && (
             <g>
-              <line x1={x(times[active])} x2={x(times[active])} y1={0} y2={plotHeight} stroke="var(--qcli-muted)" strokeWidth={1} shapeRendering="crispEdges" />
+              <line x1={x(times[active])} x2={x(times[active])} y1={0} y2={plotHeight} stroke="var(--qd-muted)" strokeWidth={1} shapeRendering="crispEdges" />
               {series.map(s => s.values[active] === null ? null : (
-                <circle key={s.key} cx={x(times[active])} cy={y(s.values[active]!)} r={4} fill={s.color} stroke="var(--qcli-background)" strokeWidth={2} />
+                <circle key={s.key} cx={x(times[active])} cy={y(s.values[active]!)} r={4} fill={s.color} stroke="var(--qd-background)" strokeWidth={2} />
               ))}
             </g>
           )}

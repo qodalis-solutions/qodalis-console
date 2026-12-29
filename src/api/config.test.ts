@@ -17,7 +17,7 @@ describe('config API', () => {
   it('lists the providers, none when the answer has no list', async () => {
     fetchMock.mockResolvedValueOnce(json({ providers: [{ id: 'server' }] }));
     expect(await getConfig()).toEqual([{ id: 'server' }]);
-    expect(fetchMock.mock.calls[0][0]).toBe('/api/v1/qcli/config');
+    expect(fetchMock.mock.calls[0][0]).toBe('/api/v1/qd/config');
     fetchMock.mockResolvedValueOnce(json({}));
     expect(await getConfig()).toEqual([]);
   });
@@ -44,7 +44,7 @@ describe('config API', () => {
   });
 
   it("reads each provider's own store, dropping a malformed one", async () => {
-    const redis = { kind: 'redis', title: 'Redis', detail: 'localhost:6379, key qcli:config', persistent: true };
+    const redis = { kind: 'redis', title: 'Redis', detail: 'localhost:6379, key qd:config', persistent: true };
     fetchMock.mockResolvedValueOnce(json({ providers: [{ id: 'a', store: redis }, { id: 'b', store: 'db' }, { id: 'c' }] }));
     expect((await getConfigOverview()).providers).toEqual([{ id: 'a', store: redis }, { id: 'b' }, { id: 'c' }]);
   });
@@ -52,7 +52,7 @@ describe('config API', () => {
   it('reads one provider', async () => {
     fetchMock.mockResolvedValueOnce(json({ id: 'a b' }));
     await getConfigProvider('a b');
-    expect(fetchMock.mock.calls[0][0]).toBe('/api/v1/qcli/config/a%20b');
+    expect(fetchMock.mock.calls[0][0]).toBe('/api/v1/qd/config/a%20b');
   });
 
   it('patches a section with the changes and the version', async () => {
@@ -60,7 +60,7 @@ describe('config API', () => {
     const res = await updateConfigSection('demo', 'greeting', { text: 'Hi', apiKey: null }, '1');
     expect(res.version).toBe('2');
     const [url, init] = fetchMock.mock.calls[0];
-    expect(url).toBe('/api/v1/qcli/config/demo/greeting');
+    expect(url).toBe('/api/v1/qd/config/demo/greeting');
     expect(init.method).toBe('PATCH');
     expect(JSON.parse(init.body)).toEqual({ changes: { text: 'Hi', apiKey: null }, version: '1' });
   });

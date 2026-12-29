@@ -28,10 +28,10 @@ export function outcomeOf(status: string): Outcome {
 
 /** The theme color of each outcome (status colors: they carry state, and every chart has a legend). */
 export const OUTCOME_COLORS: Record<Outcome, string> = {
-  succeeded: 'var(--qcli-success)',
-  failed: 'var(--qcli-error)',
-  cancelled: 'var(--qcli-subtle)',
-  running: 'var(--qcli-info)',
+  succeeded: 'var(--qd-success)',
+  failed: 'var(--qd-error)',
+  cancelled: 'var(--qd-subtle)',
+  running: 'var(--qd-info)',
 };
 
 /** Status filter of the jobs list: what the job is doing now, or how its last run ended. */

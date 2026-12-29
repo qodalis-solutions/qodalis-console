@@ -594,18 +594,18 @@ describe('the new blocks', () => {
   it('the webhook trigger shows its address on request, copies it, and a new token replaces it after a confirmation', async () => {
     const written: string[] = [];
     Object.defineProperty(navigator, 'clipboard', { configurable: true, value: { writeText: async (t: string) => void written.push(t) } });
-    const options = { ...nodesOf(), webhook: { url: 'https://x.test/api/v1/qcli/flows/hooks/abc' }, webhookRotated: { url: 'https://x.test/api/v1/qcli/flows/hooks/def' } };
+    const options = { ...nodesOf(), webhook: { url: 'https://x.test/api/v1/qd/flows/hooks/abc' }, webhookRotated: { url: 'https://x.test/api/v1/qd/flows/hooks/def' } };
     options.details = { 'id-big-orders': detailOf(BIG, { definition: { schema: 1, nodes: [{ id: 'trigger', type: 'trigger.webhook', config: {}, position: { x: 0, y: 0 } }], edges: [] } }) };
     const s = await open('/id-big-orders/edit', options);
     await loaded();
     select('trigger');
     fireEvent.click(await screen.findByRole('button', { name: 'Show the address and token' }));
-    expect((await screen.findByLabelText('Address') as HTMLInputElement).value).toBe('https://x.test/api/v1/qcli/flows/hooks/abc');
+    expect((await screen.findByLabelText('Address') as HTMLInputElement).value).toBe('https://x.test/api/v1/qd/flows/hooks/abc');
     fireEvent.click(screen.getByRole('button', { name: 'Copy the address' }));
-    await waitFor(() => expect(written).toEqual(['https://x.test/api/v1/qcli/flows/hooks/abc']));
+    await waitFor(() => expect(written).toEqual(['https://x.test/api/v1/qd/flows/hooks/abc']));
     fireEvent.click(screen.getByRole('button', { name: 'Make a new token' }));
     fireEvent.click(within(await screen.findByRole('dialog')).getByRole('button', { name: 'Make a new token' }));
-    await waitFor(() => expect((screen.getByLabelText('Address') as HTMLInputElement).value).toBe('https://x.test/api/v1/qcli/flows/hooks/def'));
+    await waitFor(() => expect((screen.getByLabelText('Address') as HTMLInputElement).value).toBe('https://x.test/api/v1/qd/flows/hooks/def'));
     expect(calls(s, 'POST', '/webhook/rotate')).toHaveLength(1);
   });
 
@@ -808,7 +808,7 @@ describe('save', () => {
     fireEvent.click(button('Save'));
     await waitFor(() => expect(calls(s, 'PUT')).toHaveLength(1));
     const put = calls(s, 'PUT')[0];
-    expect(put.path).toBe('/api/v1/qcli/flows/id-big-orders');
+    expect(put.path).toBe('/api/v1/qd/flows/id-big-orders');
     expect(put.body).toMatchObject({ expectedRevision: 3, title: 'Tell sales about big orders' });
     expect(put.body!.definition.nodes.find((n: { id: string }) => n.id === 'tell').config).toEqual({ command: 'echo changed' });
     expect(put.body!.definition.edges).toHaveLength(2);
@@ -993,7 +993,7 @@ describe('publish', () => {
     type(within(dialog).getByLabelText('Note (optional)'), 'first version');
     fireEvent.click(within(dialog).getByRole('button', { name: 'Publish' }));
     await waitFor(() => expect(calls(s, 'POST', '/publish')).toHaveLength(1));
-    expect(calls(s, 'POST', '/publish')[0]).toMatchObject({ path: '/api/v1/qcli/flows/id-big-orders/publish', body: { note: 'first version' } });
+    expect(calls(s, 'POST', '/publish')[0]).toMatchObject({ path: '/api/v1/qd/flows/id-big-orders/publish', body: { note: 'first version' } });
     await waitFor(() => expect(fake.state.notices.some(n => n.message === 'Published version 2')).toBe(true));
     await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull());
   });
@@ -1171,7 +1171,7 @@ describe('a new flow', () => {
     expect(create.disabled).toBe(false);
     fireEvent.click(create);
     await waitFor(() => expect(calls(s, 'POST')).toHaveLength(1));
-    expect(calls(s, 'POST')[0]).toMatchObject({ path: '/api/v1/qcli/flows', body: { name: 'order-alerts', title: 'Order alerts' } });
+    expect(calls(s, 'POST')[0]).toMatchObject({ path: '/api/v1/qd/flows', body: { name: 'order-alerts', title: 'Order alerts' } });
     await waitFor(() => expect(fake.state.path).toBe('/id-order-alerts/edit'));
     await loaded();
   });
@@ -1287,7 +1287,7 @@ describe('the tasks plugin\u2019s steps and trigger', () => {
     await settle();
     await chooseOption(/^Project/, 'DEMO · Demo project');
     expect(config('create').project).toBe('DEMO');
-    expect(s.calls.some(c => c.path.startsWith('/api/v1/qcli/tasks/projects?') && c.path.includes('size=50'))).toBe(true);
+    expect(s.calls.some(c => c.path.startsWith('/api/v1/qd/tasks/projects?') && c.path.includes('size=50'))).toBe(true);
     // a template is still allowed in it (typed text)
     expect(p.getByLabelText(/^Project/).textContent).toContain('DEMO');
   });
@@ -1308,8 +1308,8 @@ describe('the tasks plugin\u2019s steps and trigger', () => {
     await settle();
     await chooseOption(/^Priority/, 'high');
     expect(config('create').priority).toBe('high');
-    expect(s.calls.some(c => c.path === '/api/v1/qcli/tasks/projects/DEMO/statuses')).toBe(true);
-    expect(s.calls.some(c => c.path.startsWith('/api/v1/qcli/tasks/people?project=DEMO'))).toBe(true);
+    expect(s.calls.some(c => c.path === '/api/v1/qd/tasks/projects/DEMO/statuses')).toBe(true);
+    expect(s.calls.some(c => c.path.startsWith('/api/v1/qd/tasks/people?project=DEMO'))).toBe(true);
   });
 
   it('a template ref takes the project from the flow\u2019s task trigger', async () => {
@@ -1320,7 +1320,7 @@ describe('the tasks plugin\u2019s steps and trigger', () => {
     expect(screen.queryByRole('combobox', { name: 'Statuses of project …' })).toBeNull();
     await chooseOption(/^Status/, 'In review');
     expect(config('move').status).toBe('In review');
-    expect(s.calls.some(c => c.path === '/api/v1/qcli/tasks/projects/DEMO/statuses')).toBe(true);
+    expect(s.calls.some(c => c.path === '/api/v1/qd/tasks/projects/DEMO/statuses')).toBe(true);
   });
 
   it('without any project in sight a chooser above the field picks the list, and is not saved in the step', async () => {
@@ -1352,7 +1352,7 @@ describe('the tasks plugin\u2019s steps and trigger', () => {
     await settle();
     await chooseOption(/^Status/, 'Done');
     expect(config('move')).toEqual({ ref: 'DEMO-5', status: 'Done' });
-    expect(s.calls.some(c => c.path === '/api/v1/qcli/tasks/projects/DEMO/statuses')).toBe(true);
+    expect(s.calls.some(c => c.path === '/api/v1/qd/tasks/projects/DEMO/statuses')).toBe(true);
   });
 
   it('keeps the template field for the task and the due day, with the hint of the words', async () => {
@@ -1437,7 +1437,7 @@ describe('choices from the server inside a step', () => {
     await loaded();
     select('db');
     await screen.findByRole('combobox', { name: /^Connection/ });
-    expect(s.calls.some(c => c.path === '/api/v1/qcli/choices/connections?kind=sql')).toBe(true);
+    expect(s.calls.some(c => c.path === '/api/v1/qd/choices/connections?kind=sql')).toBe(true);
     await chooseOption(/^Connection/, /Main/);
     expect(config('db').connection).toBe('main');
   });

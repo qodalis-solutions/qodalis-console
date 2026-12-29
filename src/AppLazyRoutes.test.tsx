@@ -29,8 +29,8 @@ vi.mock('./pages/terminal/TerminalPage', async () => {
 
 beforeEach(() => {
   localStorage.clear();
-  localStorage.setItem('qcli_admin_locale', 'en');
-  window.history.replaceState(null, '', '/qcli/admin/');
+  localStorage.setItem('qd_admin_locale', 'en');
+  window.history.replaceState(null, '', '/qd/admin/');
   FakeWebSocket.install();
   installFakeServer();
   setToken('good-token');

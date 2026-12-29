@@ -44,7 +44,7 @@ const PERMISSION_CATALOG = [
 async function renderBuilder(path: string, options: Options = {}, permissions = ['*'], catalog: Response | null = null) {
   const reports = reportsServer(options);
   // The permission catalog (users plugin) is answered here; without one the route is not found, as on a server without it
-  const server: typeof reports.server = (p, init) => (p.startsWith('/api/v1/qcli/permissions') ? (catalog?.clone() ?? json({ error: 'Not Found' }, 404)) : reports.server(p, init));
+  const server: typeof reports.server = (p, init) => (p.startsWith('/api/v1/qd/permissions') ? (catalog?.clone() ?? json({ error: 'Not Found' }, 404)) : reports.server(p, init));
   fake = fakeConsole('reports', { server, permissions, path });
   unmount = await mountExtension(module, fake.context);
   return reports;
@@ -116,7 +116,7 @@ describe('builder: validation and saving', () => {
   it('picks the required permission from the server’s catalog, and can clear it', async () => {
     await renderBuilder('/new', {}, ['*'], json(PERMISSION_CATALOG));
     await screen.findByRole('heading', { name: 'New report' });
-    expect(fake.state.requests.some(r => r.path === '/api/v1/qcli/permissions?all=true')).toBe(true);
+    expect(fake.state.requests.some(r => r.path === '/api/v1/qd/permissions?all=true')).toBe(true);
     await pick('Required permission', /See jobs and their runs/);
     expect(screen.getByRole('combobox', { name: 'Required permission' }).textContent).toContain('See jobs and their runs');
     fireEvent.click(screen.getByRole('button', { name: 'Clear' }));
@@ -505,7 +505,7 @@ describe('builder: data providers', () => {
     await screen.findByRole('heading', { name: 'New report' });
     fireEvent.click(screen.getByRole('button', { name: 'Add visual dataset' }));
     await within(dataset()).findByRole('combobox', { name: 'Table' });
-    expect(r.calls.some(c => c.method === 'GET' && c.path === '/api/v1/qcli/reports/sources/data-explorer/main/schema')).toBe(true);
+    expect(r.calls.some(c => c.method === 'GET' && c.path === '/api/v1/qd/reports/sources/data-explorer/main/schema')).toBe(true);
   });
 
   it('adds the parameters a code source declares to the report, the ones it has not yet', async () => {

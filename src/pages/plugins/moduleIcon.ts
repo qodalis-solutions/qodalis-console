@@ -12,13 +12,11 @@ export const DEFAULT_PLUGIN_ICON = '🧩';
  */
 const KNOWN_ICONS: Record<string, string> = {
   core: '🖥️',
-  qodaliscli: '🖥️',
-  cliservernode: '🖥️',
-  qodaliscliserver: '🖥️',
+  qodalisserver: '🖥️',
+  servernode: '🖥️',
   abstractions: '🧱',
-  qodaliscliabstractions: '🧱',
-  cliserverabstractions: '🧱',
-  qodaliscliserverabstractions: '🧱',
+  serverabstractions: '🧱',
+  qodalisserverabstractions: '🧱',
   admin: '🎛️',
   audit: '🛡️',
   auditefcore: '🗄️',
@@ -47,17 +45,16 @@ const KNOWN_ICONS: Record<string, string> = {
 /** The package prefixes of the three servers, dropped before the lookup. */
 const PREFIXES = [
   /^@[^/]+\//,
-  /^qodalis\.cli\.plugin\./,
-  /^qodalis-cli-server-plugin-/,
-  /^cli-server-plugin-/,
-  // The official Console modules, new and old names
+  /^qodalis\.server\.plugin\./,
+  /^qodalis-server-plugin-/,
+  /^server-plugin-/,
+  // The official Console modules
   /^console-module-/,
-  /^cli-dashboard-module-/,
 ];
 
 /**
  * A package or module name reduced to its lookup key: lower case, without the package prefix and separators
- * (`Qodalis.Cli.Plugin.DataExplorer.Sql`, `@qodalis/cli-server-plugin-data-explorer-sql` and `Data Explorer Sql`
+ * (`Qodalis.Server.Plugin.DataExplorer.Sql`, `@qodalis/server-plugin-data-explorer-sql` and `Data Explorer Sql`
  * are all `dataexplorersql`).
  */
 export function pluginKey(value: string): string {

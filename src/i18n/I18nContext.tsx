@@ -14,7 +14,7 @@ export type MessageKey = {
 
 export type MessageParams = Record<string, string | number>;
 
-const STORAGE_KEY = 'qcli_admin_locale';
+const STORAGE_KEY = 'qd_admin_locale';
 
 function initialLocale(): Locale {
   try {

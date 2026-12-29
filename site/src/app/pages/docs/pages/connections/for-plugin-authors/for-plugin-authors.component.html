@@ -3,9 +3,9 @@
 <h2 id="setting">The setting</h2>
 <div class="code-block">
     <span class="code-label">ts</span>
-    <pre ngNonBindable><code>import type &#123; CliConfigSettingDefinition, CliPluginContext, CliPluginEntryResult &#125; from '@qodalis/cli-server-abstractions';
+    <pre ngNonBindable><code>import type &#123; QdConfigSettingDefinition, QdPluginContext, QdPluginEntryResult &#125; from '@qodalis/server-abstractions';
 
-export const settings: CliConfigSettingDefinition[] = [
+export const settings: QdConfigSettingDefinition[] = [
     &#123;
         key: 'connection',
         label: 'Redis',
@@ -16,7 +16,7 @@ export const settings: CliConfigSettingDefinition[] = [
     &#125;,
 ];
 
-export async function createPlugin(context: CliPluginContext): Promise&lt;CliPluginEntryResult&gt; &#123;
+export async function createPlugin(context: QdPluginContext): Promise&lt;QdPluginEntryResult&gt; &#123;
     await context.settings(&#123; title: 'My cache', description: 'A cache on Redis', settings &#125;);
     // context.connections is undefined on a server older than connections and for a plugin of load order 20 or less
     const resolved = context.connections?.forSetting('connection');
@@ -38,9 +38,9 @@ export async function createPlugin(context: CliPluginContext): Promise&lt;CliPlu
 <h2 id="types">Types and testers</h2>
 <div class="code-block">
     <span class="code-label">ts</span>
-    <pre ngNonBindable><code>import type &#123; CliPluginContext &#125; from '@qodalis/cli-server-abstractions';
+    <pre ngNonBindable><code>import type &#123; QdPluginContext &#125; from '@qodalis/server-abstractions';
 
-export function register(context: CliPluginContext): void &#123;
+export function register(context: QdPluginContext): void &#123;
     const builder = context.builder;
     builder.addConnectionType?.(&#123;
     id: 'nats',
@@ -74,7 +74,7 @@ builder.addConnection?.('reporting', &#123;
 <h2 id="source-type">A data explorer source type</h2>
 <div class="code-block">
     <span class="code-label">ts</span>
-    <pre ngNonBindable><code>import &#123; DataExplorerLanguage, DataExplorerOutputFormat, dataExplorerConnectionTester, type CliPluginContext, type CliPluginEntryResult, type DataExplorerSourceType &#125; from '@qodalis/cli-server-abstractions';
+    <pre ngNonBindable><code>import &#123; DataExplorerLanguage, DataExplorerOutputFormat, dataExplorerConnectionTester, type QdPluginContext, type QdPluginEntryResult, type DataExplorerSourceType &#125; from '@qodalis/server-abstractions';
 
 export const sourceType: DataExplorerSourceType = &#123;
     type: 'postgres',
@@ -88,7 +88,7 @@ export const sourceType: DataExplorerSourceType = &#123;
     check: async (provider) =&gt; (&#123; serverVersion: '16' &#125;),
 &#125;;
 
-export async function createPlugin(context: CliPluginContext): Promise&lt;CliPluginEntryResult&gt; &#123;
+export async function createPlugin(context: QdPluginContext): Promise&lt;QdPluginEntryResult&gt; &#123;
     context.builder.addDataExplorerSourceType?.(sourceType);
     context.builder.addConnectionTester?.('postgres', dataExplorerConnectionTester(sourceType));
     await context.settings(&#123; title: 'Data explorer: PostgreSQL', description: 'A PostgreSQL source type', settings: [] &#125;);

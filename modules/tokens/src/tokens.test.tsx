@@ -13,7 +13,7 @@ const TOKENS = [
   { id: 't2', name: 'link Qodalis CLI on Pixel 7', userId: 'u1', userName: 'root', createdAt: NOW - DAY, expiresAt: null, lastUsedAt: NOW - 60_000 },
 ];
 
-const PERMISSIONS = '/api/v1/qcli/permissions';
+const PERMISSIONS = '/api/v1/qd/permissions';
 
 let unmount: (() => void) | undefined;
 let dashboard: ReturnType<typeof fakeConsole>;
@@ -58,7 +58,7 @@ describe('TokensPage', () => {
     fireEvent.click(within(dialog).getByRole('button', { name: 'Revoke' }));
 
     await waitFor(() => expect(screen.queryByText('Qodalis CLI on Pixel 7')).toBeNull());
-    expect(calls).toContain('DELETE /api/v1/qcli/tokens/t2');
+    expect(calls).toContain('DELETE /api/v1/qd/tokens/t2');
   });
 
   it('shows everyone’s tokens with their owner, and the server’s refusal', async () => {
@@ -81,7 +81,7 @@ describe('TokensPage', () => {
         posted = JSON.parse(String(init.body));
         const apiToken = { id: 't3', name: 'deploy', userId: 'u1', userName: 'root', createdAt: NOW, expiresAt: NOW + 30 * DAY, lastUsedAt: null, permissions: ['commands:execute'] };
         tokens = [...tokens, apiToken];
-        return json({ token: 'qcli_pat_secret', apiToken }, 201);
+        return json({ token: 'qd_pat_secret', apiToken }, 201);
       }
       return json(tokens);
     };
@@ -112,10 +112,10 @@ describe('TokensPage', () => {
 
     const shown = await screen.findByRole('dialog', { name: 'Token created' });
     expect(posted).toEqual({ name: 'deploy', expiresInDays: 30, permissions: ['commands:execute'] });
-    expect((within(shown).getByLabelText('API token') as HTMLInputElement).value).toBe('qcli_pat_secret');
+    expect((within(shown).getByLabelText('API token') as HTMLInputElement).value).toBe('qd_pat_secret');
     expect(within(shown).getByText(/won’t be shown again/)).toBeTruthy();
     fireEvent.click(within(shown).getByRole('button', { name: 'Copy' }));
-    expect(writeText).toHaveBeenCalledWith('qcli_pat_secret');
+    expect(writeText).toHaveBeenCalledWith('qd_pat_secret');
     expect(await within(shown).findByRole('button', { name: 'Copied' })).toBeTruthy();
     expect(await screen.findByText('deploy')).toBeTruthy();
 
@@ -124,7 +124,7 @@ describe('TokensPage', () => {
     expect(screen.getByRole('dialog', { name: 'Token created' })).toBeTruthy();
     fireEvent.click(within(shown).getByRole('button', { name: 'Done' }));
     expect(screen.queryByRole('dialog')).toBeNull();
-    expect(document.body.textContent).not.toContain('qcli_pat_secret');
+    expect(document.body.textContent).not.toContain('qd_pat_secret');
   });
 
   it.each([

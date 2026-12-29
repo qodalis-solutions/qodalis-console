@@ -1,5 +1,5 @@
 /** How the viewer left the panel (shown or hidden, collapsed, size, side), kept in this browser. */
-export const CLI_PANEL_STATE_KEY = 'qcli_admin_cli_panel_state';
+export const CLI_PANEL_STATE_KEY = 'qd_admin_cli_panel_state';
 
 export type CliPanelSide = 'bottom' | 'top' | 'left' | 'right';
 

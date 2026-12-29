@@ -81,7 +81,7 @@ export interface ConfigEditorProps {
 }
 
 /**
- * The server's settings from its config providers (`GET /api/v1/qcli/config`): one provider at a time, or every match of
+ * The server's settings from its config providers (`GET /api/v1/qd/config`): one provider at a time, or every match of
  * the search. Changes are checked while typing, shown as a diff to confirm, and sent per section with its version;
  * the server's per-key errors and version conflicts are shown on their section. Other people's changes
  * (`config:changed`) refresh the page, unless they hit a section with unsaved edits: then it offers to reload.
@@ -115,7 +115,7 @@ export default function ConfigEditor({ providers: only, layout, onDirtyChange, o
     [data, onlyKey],
   );
   const selectedId = embedded ? null : params.get('provider');
-  // `console-plugins` and `dashboard-plugins` (its id on servers before the rename) open the same provider
+  // `console-plugins` and `console-plugins` (its id on servers before the rename) open the same provider
   const selected = providers.find(p => p.id === selectedId)
     ?? (isConsolePluginsProvider(selectedId) ? providers.find(p => isConsolePluginsProvider(p.id)) : undefined)
     ?? providers[0];

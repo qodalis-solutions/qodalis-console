@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react';
 import { ApiError, createApi, useConsole, type ExtensionApi } from '../extension/defineExtension';
 
-/** A permission the server, its plugins or the host application declare (`GET /api/v1/qcli/permissions`). */
+/** A permission the server, its plugins or the host application declare (`GET /api/v1/qd/permissions`). */
 export interface CliPermission {
   /** A concrete permission (`files:read`): lower case, no wildcard. */
   name: string;
@@ -14,7 +14,7 @@ export interface CliPermission {
 }
 
 /** The catalog's route: the permissions the signed-in user holds, or every entry with `all` (needs `users:read`). */
-export const permissionCatalogPath = (all = false) => (all ? '/api/v1/qcli/permissions?all=true' : '/api/v1/qcli/permissions');
+export const permissionCatalogPath = (all = false) => (all ? '/api/v1/qd/permissions?all=true' : '/api/v1/qd/permissions');
 
 export interface PermissionCatalogResult {
   /** The server's permissions in its order (empty while loading or when the server has no catalog). */
@@ -61,7 +61,7 @@ function load(key: string, api: ExtensionApi, all: boolean): Promise<Settled> {
 }
 
 /**
- * The server's permission catalog (`GET /api/v1/qcli/permissions`, users plugin), fetched once per page load and API
+ * The server's permission catalog (`GET /api/v1/qd/permissions`, users plugin), fetched once per page load and API
  * base. `all`: every entry instead of the ones the user holds (needs `users:read`; when it is refused, the held ones).
  * Inside an extension only.
  */

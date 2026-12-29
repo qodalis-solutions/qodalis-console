@@ -158,8 +158,8 @@ describe('examples', () => {
 
 describe('servers and loading', () => {
   it('servers missing → the document\'s own origin', () => {
-    expect(serverUrlOf({ openapi: '3.1.0' }, 'https://docs.example.com/qcli/api/openapi.json')).toBe('https://docs.example.com');
-    expect(serverUrlOf({ openapi: '3.1.0', servers: [] }, 'https://docs.example.com/qcli/api/openapi.json')).toBe('https://docs.example.com');
+    expect(serverUrlOf({ openapi: '3.1.0' }, 'https://docs.example.com/qd/api/openapi.json')).toBe('https://docs.example.com');
+    expect(serverUrlOf({ openapi: '3.1.0', servers: [] }, 'https://docs.example.com/qd/api/openapi.json')).toBe('https://docs.example.com');
   });
 
   it('a server URL that is not http(s) is not used', () => {
@@ -169,7 +169,7 @@ describe('servers and loading', () => {
 
   it('servers: the first one, relative ones against the document, variables filled with their defaults', () => {
     expect(serverUrlOf(doc, 'https://x.example.com/openapi.json')).toBe('https://api.example.com');
-    expect(serverUrlOf({ openapi: '3.1.0', servers: [{ url: '/api/' }] }, 'https://x.example.com/qcli/api/openapi.json')).toBe('https://x.example.com/api');
+    expect(serverUrlOf({ openapi: '3.1.0', servers: [{ url: '/api/' }] }, 'https://x.example.com/qd/api/openapi.json')).toBe('https://x.example.com/api');
     expect(serverUrlOf(
       { openapi: '3.1.0', servers: [{ url: 'https://{region}.example.com/v{v}', variables: { region: { default: 'eu' }, v: { default: '2' } } }] },
       'https://x.example.com/openapi.json',
@@ -179,10 +179,10 @@ describe('servers and loading', () => {
   it('loadDocument fetches the document; a non-document answer is an error', async () => {
     const fetchMock = vi.fn(async () => json(OPENAPI));
     vi.stubGlobal('fetch', fetchMock);
-    expect((await loadDocument('/qcli/api/openapi.json')).info?.title).toBe('RateBell public API');
-    expect(fetchMock.mock.calls[0][0]).toBe('/qcli/api/openapi.json');
+    expect((await loadDocument('/qd/api/openapi.json')).info?.title).toBe('RateBell public API');
+    expect(fetchMock.mock.calls[0][0]).toBe('/qd/api/openapi.json');
 
     vi.stubGlobal('fetch', vi.fn(async () => json(['not', 'a', 'document'])));
-    await expect(loadDocument('/qcli/api/openapi.json')).rejects.toThrow('not an OpenAPI document');
+    await expect(loadDocument('/qd/api/openapi.json')).rejects.toThrow('not an OpenAPI document');
   });
 });

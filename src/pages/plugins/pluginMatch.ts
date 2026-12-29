@@ -2,7 +2,7 @@ import type { CommandDescriptor, InstalledPluginDto, PluginInfo } from '../../ty
 import { commandModule } from '../commands/commandInfo';
 import { officialModuleId } from '../../api/consoleCompat';
 
-/** The lower-case words of a name: `Qodalis.Cli.Plugin.PublicApi` → qodalis, cli, plugin, public, api. */
+/** The lower-case words of a name: `Qodalis.Server.Plugin.PublicApi` → qodalis, cli, plugin, public, api. */
 function words(name: string): string[] {
   return name
     .replace(/([a-z0-9])([A-Z])/g, '$1-$2')
@@ -17,8 +17,8 @@ export function pluginKey(name: string): string {
 }
 
 /**
- * The plugin a package is named after: the words after its last `plugin` word (`@qodalis/cli-server-plugin-weather`,
- * `Qodalis.Cli.Plugin.Weather`, `qodalis-cli-server-plugin-weather` → `weather`); null for a package not named so
+ * The plugin a package is named after: the words after its last `plugin` word (`@qodalis/server-plugin-weather`,
+ * `Qodalis.Server.Plugin.Weather`, `qodalis-server-plugin-weather` → `weather`); null for a package not named so
  * (the core package, a host's own).
  */
 export function packagePluginKey(packageId: string): string | null {

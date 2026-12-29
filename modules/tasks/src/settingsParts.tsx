@@ -41,7 +41,7 @@ function useGroupNames(): { available: boolean; names: string[] } {
 }
 
 /** Where the flows plugin lists its flows (the people who may read them see them; the Flow kind needs it). */
-const FLOWS_API = '/api/v1/qcli/flows';
+const FLOWS_API = '/api/v1/qd/flows';
 
 interface FlowRow { id: string; name: string; title?: string }
 

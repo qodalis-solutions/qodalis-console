@@ -5,6 +5,10 @@ import App from './App';
 import { basePath } from './config';
 import { DEFAULT_PORTAL_THEME, applyPortalTheme } from './theme';
 import './index.css';
+import { copyStoredPreferences } from '@console/upgrade/copyStoredPreferences';
+
+// The saved colour scheme of Console 3.0 moves to its new key once
+copyStoredPreferences();
 
 // The default colours (in the reader's saved scheme) until portal.json brings the host's
 applyPortalTheme(DEFAULT_PORTAL_THEME);

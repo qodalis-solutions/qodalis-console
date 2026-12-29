@@ -32,7 +32,7 @@ function Harness({ api, ...rest }: { api: ReturnType<typeof fakeApi>['api'] } & 
 
 describe('ConnectionSelect', () => {
   it('leaves out "Default" when the field must name a connection', async () => {
-    const { api, calls } = fakeApi({ 'GET /api/v1/qcli/connections/choices': choices, 'GET /api/v1/qcli/connections/types': TYPES });
+    const { api, calls } = fakeApi({ 'GET /api/v1/qd/connections/choices': choices, 'GET /api/v1/qd/connections/types': TYPES });
     render(<Harness api={api} allowCreate={false} allowDefault={false} />);
     await waitFor(() => expect(calls.some(c => c.path.includes('/choices'))).toBe(true));
     await act(async () => {});
@@ -40,23 +40,23 @@ describe('ConnectionSelect', () => {
   });
 
   it('lists "Default (name)" first, then the connections; no None and no New without permission', async () => {
-    const { api, calls } = fakeApi({ 'GET /api/v1/qcli/connections/choices': choices, 'GET /api/v1/qcli/connections/types': TYPES });
+    const { api, calls } = fakeApi({ 'GET /api/v1/qd/connections/choices': choices, 'GET /api/v1/qd/connections/types': TYPES });
     render(<Harness api={api} allowCreate={false} />);
     await waitFor(() => expect(calls.some(c => c.path.includes('/choices'))).toBe(true));
     await act(async () => {});
-    expect(calls.find(c => c.path.includes('/choices'))?.path).toBe('/api/v1/qcli/connections/choices?kind=sql');
+    expect(calls.find(c => c.path.includes('/choices'))?.path).toBe('/api/v1/qd/connections/choices?kind=sql');
     expect(options('Database')).toEqual(['Default (main)', 'main', 'reporting']);
   });
 
   it('says "Default: none yet" when the kind has no default, offers None when optional and New connection with permission', async () => {
-    const { api } = fakeApi({ 'GET /api/v1/qcli/connections/choices': [], 'GET /api/v1/qcli/connections/types': TYPES });
+    const { api } = fakeApi({ 'GET /api/v1/qd/connections/choices': [], 'GET /api/v1/qd/connections/types': TYPES });
     render(<Harness api={api} optional allowCreate />);
     await act(async () => {});
     expect(options('Database')).toEqual(['Default: none yet', 'None', 'New connection…']);
   });
 
   it('words "None" as the plugin says when given a noneLabel', async () => {
-    const { api } = fakeApi({ 'GET /api/v1/qcli/connections/choices': choices, 'GET /api/v1/qcli/connections/types': TYPES });
+    const { api } = fakeApi({ 'GET /api/v1/qd/connections/choices': choices, 'GET /api/v1/qd/connections/types': TYPES });
     render(<Harness api={api} optional noneLabel="None (in memory)" allowCreate={false} />);
     await act(async () => {});
     expect(options('Database')).toEqual(['Default (main)', 'None (in memory)', 'main', 'reporting']);
@@ -65,7 +65,7 @@ describe('ConnectionSelect', () => {
   });
 
   it('shows the type name and the last test of each connection', async () => {
-    const { api } = fakeApi({ 'GET /api/v1/qcli/connections/choices': choices, 'GET /api/v1/qcli/connections/types': TYPES });
+    const { api } = fakeApi({ 'GET /api/v1/qd/connections/choices': choices, 'GET /api/v1/qd/connections/types': TYPES });
     render(<Harness api={api} allowCreate={false} />);
     await act(async () => {});
     fireEvent.click(screen.getByRole('combobox', { name: 'Database' }));
@@ -75,7 +75,7 @@ describe('ConnectionSelect', () => {
   });
 
   it('picks "None" and the default as their values', async () => {
-    const { api } = fakeApi({ 'GET /api/v1/qcli/connections/choices': choices, 'GET /api/v1/qcli/connections/types': TYPES });
+    const { api } = fakeApi({ 'GET /api/v1/qd/connections/choices': choices, 'GET /api/v1/qd/connections/types': TYPES });
     render(<Harness api={api} optional allowCreate={false} />);
     await act(async () => {});
     await chooseOption('Database', 'None');
@@ -90,9 +90,9 @@ describe('ConnectionSelect', () => {
     let stored = [...choices];
     const created = connection({ name: 'analytics', isDefault: false, version: 1 });
     const { api, calls } = fakeApi({
-      'GET /api/v1/qcli/connections/choices': () => stored,
-      'GET /api/v1/qcli/connections/types': TYPES,
-      'POST /api/v1/qcli/connections': () => { stored = [...stored, { name: 'analytics', type: 'sqlite', kind: 'sql', isDefault: false }]; return created; },
+      'GET /api/v1/qd/connections/choices': () => stored,
+      'GET /api/v1/qd/connections/types': TYPES,
+      'POST /api/v1/qd/connections': () => { stored = [...stored, { name: 'analytics', type: 'sqlite', kind: 'sql', isDefault: false }]; return created; },
     });
     render(<Harness api={api} allowCreate />);
     await act(async () => {});

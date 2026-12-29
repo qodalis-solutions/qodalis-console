@@ -43,7 +43,7 @@ export default function TryIt({ operation, serverUrl }: Props) {
               data-lpignore="true"
               value={token}
               onChange={e => setToken(e.target.value)}
-              placeholder="qcli_pat_…"
+              placeholder="qd_pat_…"
               className="min-w-0 flex-1 rounded-md border border-field-border bg-background px-3 py-2 font-mono text-sm text-text placeholder:text-subtle focus:outline-none focus:ring-2 focus:ring-primary"
             />
             <button

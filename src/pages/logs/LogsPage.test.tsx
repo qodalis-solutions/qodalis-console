@@ -15,7 +15,7 @@ function serveLogs(entries: unknown[]) {
   installFakeServer();
   const inner = globalThis.fetch;
   vi.stubGlobal('fetch', vi.fn(async (input: RequestInfo | URL, init?: RequestInit) => {
-    if (String(input).split('?')[0] === '/api/v1/qcli/logs') {
+    if (String(input).split('?')[0] === '/api/v1/qd/logs') {
       return json({ entries, total: entries.length, limit: 100, offset: 0, hasMore: false, store: 'memory', persistent: false, services: [] });
     }
     return inner(input, init);
@@ -28,7 +28,7 @@ const entry = (message: string, level = 'INFO') =>
 
 beforeEach(() => {
   localStorage.clear();
-  localStorage.setItem('qcli_admin_locale', 'en');
+  localStorage.setItem('qd_admin_locale', 'en');
   setToken('good-token');
   FakeWebSocket.install();
   serveLogs([{ timestamp: '2026-11-10T10:00:00.000Z', level: 'INFO', message: 'server started', source: 'console' }]);
@@ -125,7 +125,7 @@ describe('LogsPage errors and the volume chart', () => {
     installFakeServer();
     const inner = globalThis.fetch;
     vi.stubGlobal('fetch', vi.fn(async (input: RequestInfo | URL, init?: RequestInit) => {
-      if (String(input).split('?')[0] === '/api/v1/qcli/logs') {
+      if (String(input).split('?')[0] === '/api/v1/qd/logs') {
         return fail ? json({ error: 'log store offline' }, 500)
           : json({ entries: [{ timestamp: '2026-11-10T10:00:00.000Z', level: 'INFO', message: 'back again' }], total: 1, hasMore: false });
       }
@@ -145,7 +145,7 @@ describe('LogsPage errors and the volume chart', () => {
     let answerHistogram!: (r: Response) => void;
     const inner = globalThis.fetch;
     vi.stubGlobal('fetch', vi.fn((input: RequestInfo | URL, init?: RequestInit) =>
-      String(input).split('?')[0] === '/api/v1/qcli/logs/histogram'
+      String(input).split('?')[0] === '/api/v1/qd/logs/histogram'
         ? new Promise<Response>(r => { answerHistogram = r; })
         : inner(input, init)));
     renderLogs();
@@ -197,7 +197,7 @@ describe('LogsPage loading', () => {
     const answer = (entries: unknown[]) =>
       json({ entries, total: entries.length, limit: 100, offset: 0, hasMore: false, store: 'memory', persistent: false, services: [] });
     vi.stubGlobal('fetch', vi.fn(async (input: RequestInfo | URL, init?: RequestInit) => {
-      if (String(input).split('?')[0] !== '/api/v1/qcli/logs') return inner(input, init);
+      if (String(input).split('?')[0] !== '/api/v1/qd/logs') return inner(input, init);
       calls++;
       if (calls === 1) return answer([{ timestamp: '2026-11-10T10:00:00.000Z', level: 'INFO', message: 'all levels', source: 'console' }]);
       await new Promise<void>(resolve => waiting.push(resolve));

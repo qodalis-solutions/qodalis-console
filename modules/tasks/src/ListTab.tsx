@@ -114,7 +114,7 @@ export default function ListTab() {
                       checked={everyRow}
                       onChange={() => setSelected(everyRow ? new Set() : new Set(rows.map(r => r.ref)))}
                       disabled={rows.length === 0}
-                      className="h-4 w-4 accent-[var(--qcli-primary)]"
+                      className="h-4 w-4 accent-[var(--qd-primary)]"
                     />
                   </th>
                   <th className={head} aria-sort={aria('number')}>{sortable('number', t('tasks.list.col.ref'))}</th>
@@ -150,7 +150,7 @@ function Row({ task, checked, onToggle, onOpen, formatDate }: { task: Task; chec
   return (
     <tr className="cursor-pointer border-b border-border last:border-b-0 hover:bg-control" onClick={onOpen}>
       <td className={cell} onClick={e => e.stopPropagation()}>
-        <input type="checkbox" aria-label={t('tasks.list.select', { ref: task.ref })} checked={checked} onChange={onToggle} className="h-4 w-4 accent-[var(--qcli-primary)]" />
+        <input type="checkbox" aria-label={t('tasks.list.select', { ref: task.ref })} checked={checked} onChange={onToggle} className="h-4 w-4 accent-[var(--qd-primary)]" />
       </td>
       <td className={`${cell} whitespace-nowrap font-mono text-xs text-muted`}>{task.ref}</td>
       <td className={`${cell} max-w-[22rem]`}>

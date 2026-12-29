@@ -7,7 +7,7 @@ export interface IdentityProvider {
   icon?: string;
 }
 
-/** `GET /api/v1/qcli/identity/providers` (public). */
+/** `GET /api/v1/qd/identity/providers` (public). */
 export interface IdentityProviders {
   providers: IdentityProvider[];
   /** A new person gets an account on first sign-in. */
@@ -27,17 +27,17 @@ export interface IdentityLink {
   lastUsedAt?: number;
 }
 
-/** `GET /api/v1/qcli/identity/links` (signed in). */
+/** `GET /api/v1/qd/identity/links` (signed in). */
 export interface IdentityLinks {
   links: IdentityLink[];
   providers: IdentityProvider[];
   hasPassword: boolean;
 }
 
-export const IDENTITY_API = '/api/v1/qcli/identity';
+export const IDENTITY_API = '/api/v1/qd/identity';
 
 /**
- * A root-relative path of this origin (`/qcli/admin/x/users?tab=groups`): never `//host`, `/\host`, an absolute URL
+ * A root-relative path of this origin (`/qd/admin/x/users?tab=groups`): never `//host`, `/\host`, an absolute URL
  * or anything with control characters or spaces. The server checks it again; this keeps the Console from sending
  * anything else.
  */

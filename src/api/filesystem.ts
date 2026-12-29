@@ -4,7 +4,7 @@ import type { FsEntry } from '../types';
 export async function listDir(path: string): Promise<FsEntry[]> {
   // Servers answer { entries: [...] } (entries carry no path); older builds returned a bare array
   const res = await apiFetch<FsEntry[] | { entries?: Array<Omit<FsEntry, 'path'> & { path?: string }> }>(
-    `/api/qcli/fs/ls?path=${encodeURIComponent(path)}`,
+    `/api/qd/fs/ls?path=${encodeURIComponent(path)}`,
   );
   const entries = Array.isArray(res) ? res : res?.entries ?? [];
   const dir = path.endsWith('/') ? path : `${path}/`;
@@ -13,12 +13,12 @@ export async function listDir(path: string): Promise<FsEntry[]> {
 
 export async function readFile(path: string): Promise<string> {
   // Servers answer { content }; older builds returned the text itself
-  const res = await apiFetch<string | { content?: string }>(`/api/qcli/fs/cat?path=${encodeURIComponent(path)}`);
+  const res = await apiFetch<string | { content?: string }>(`/api/qd/fs/cat?path=${encodeURIComponent(path)}`);
   return typeof res === 'string' ? res : res?.content ?? '';
 }
 
 export function statFile(path: string): Promise<FsEntry> {
-  return apiFetch<FsEntry>(`/api/qcli/fs/stat?path=${encodeURIComponent(path)}`);
+  return apiFetch<FsEntry>(`/api/qd/fs/stat?path=${encodeURIComponent(path)}`);
 }
 
 /** A file's path in a folder: `/` + name at the root, `<folder>/<name>` elsewhere. */
@@ -35,21 +35,21 @@ export function uploadFile(folder: string, file: File): Promise<void> {
   const formData = new FormData();
   formData.append('file', file);
   formData.append('path', pathIn(folder, file.name));
-  return apiFetch<void>('/api/qcli/fs/upload', {
+  return apiFetch<void>('/api/qd/fs/upload', {
     method: 'POST',
     body: formData,
   });
 }
 
 export function createDir(path: string): Promise<void> {
-  return apiFetch<void>('/api/qcli/fs/mkdir', {
+  return apiFetch<void>('/api/qd/fs/mkdir', {
     method: 'POST',
     body: JSON.stringify({ path }),
   });
 }
 
 export function deleteEntry(path: string): Promise<void> {
-  return apiFetch<void>(`/api/qcli/fs/rm?path=${encodeURIComponent(path)}`, {
+  return apiFetch<void>(`/api/qd/fs/rm?path=${encodeURIComponent(path)}`, {
     method: 'DELETE',
   });
 }

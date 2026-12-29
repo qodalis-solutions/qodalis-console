@@ -7,7 +7,7 @@ import type { ConnectionType } from './types';
 
 afterEach(cleanup);
 
-const BASE = '/api/v1/qcli/connections';
+const BASE = '/api/v1/qd/connections';
 const f = (key: string, label: string, type: 'string' | 'number' | 'boolean' | 'secret' | 'enum' = 'string', extra: Record<string, unknown> = {}) => ({ key, label, type, ...extra });
 const MYSQL: ConnectionType = { id: 'mysql', title: 'MySQL', kind: 'sql', testable: true, fields: [f('host', 'Host', 'string', { validation: { required: true } }), f('port', 'Port', 'number', { default: 3306 }), f('database', 'Database', 'string', { validation: { required: true } })] };
 const SQLSERVER: ConnectionType = { id: 'sqlserver', title: 'SQL Server', kind: 'sql', testable: true, fields: [

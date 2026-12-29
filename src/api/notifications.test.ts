@@ -58,10 +58,10 @@ describe('notifications API', () => {
   it('sends the filters; null on a server without notifications', async () => {
     fetchMock.mockResolvedValueOnce(json({ items: [item()], unreadCount: 1 }));
     expect((await getNotifications({ unread: true, severity: 'error', limit: 8 }))?.items).toHaveLength(1);
-    expect(fetchMock.mock.calls[0][0]).toBe('/api/v1/qcli/notifications?unread=true&severity=error&limit=8');
+    expect(fetchMock.mock.calls[0][0]).toBe('/api/v1/qd/notifications?unread=true&severity=error&limit=8');
     fetchMock.mockResolvedValueOnce(json({ error: 'not found' }, 404));
     expect(await getNotifications()).toBeNull();
-    expect(fetchMock.mock.calls[1][0]).toBe('/api/v1/qcli/notifications');
+    expect(fetchMock.mock.calls[1][0]).toBe('/api/v1/qd/notifications');
     fetchMock.mockResolvedValueOnce(json({ error: 'boom' }, 500));
     await expect(getNotifications()).rejects.toBeInstanceOf(ApiError);
   });
@@ -73,10 +73,10 @@ describe('notifications API', () => {
     expect(await dismissNotification('n_1')).toBe(2);
     expect(await dismissNotification('n_1', true)).toBe(2);
     expect(fetchMock.mock.calls.map(([url, init]) => [init.method, url])).toEqual([
-      ['POST', '/api/v1/qcli/notifications/n%201/read'],
-      ['POST', '/api/v1/qcli/notifications/read-all'],
-      ['DELETE', '/api/v1/qcli/notifications/n_1'],
-      ['DELETE', '/api/v1/qcli/notifications/n_1?scope=all'],
+      ['POST', '/api/v1/qd/notifications/n%201/read'],
+      ['POST', '/api/v1/qd/notifications/read-all'],
+      ['DELETE', '/api/v1/qd/notifications/n_1'],
+      ['DELETE', '/api/v1/qd/notifications/n_1?scope=all'],
     ]);
   });
 
@@ -89,7 +89,7 @@ describe('notifications API', () => {
 
 describe('updates API', () => {
   const update = (over: Record<string, unknown> = {}) => ({
-    kind: 'server', name: 'weather', package: '@qodalis/cli-server-plugin-weather', title: 'Weather', icon: '🌤️',
+    kind: 'server', name: 'weather', package: '@qodalis/server-plugin-weather', title: 'Weather', icon: '🌤️',
     current: '1.0.0', latest: '1.2.0', source: 'marketplace', updateAvailable: true, canUpdate: true, ...over,
   });
 
@@ -98,7 +98,7 @@ describe('updates API', () => {
       checkedAt: '2026-11-26T10:00:00Z',
       checking: false,
       error: 'server package: npm registry unreachable',
-      server: { kind: 'core', name: '@qodalis/cli-server-node', current: '1.0.0', latest: '1.1.0', source: 'npm', updateAvailable: true, install: { node: 'npm install x', bad: 1 } },
+      server: { kind: 'core', name: '@qodalis/server-node', current: '1.0.0', latest: '1.1.0', source: 'npm', updateAvailable: true, install: { node: 'npm install x', bad: 1 } },
       dashboardPlugins: [update({ kind: 'dashboard', name: '@acme/tickets' }), { name: 'x', kind: 'weird' }],
       serverPlugins: [update()],
       codePlugins: [update({ source: 'code', canUpdate: false, reason: 'update in code', install: { node: 'npm install y', python: 'pip install y' } })],
@@ -123,7 +123,7 @@ describe('updates API', () => {
     }
     fetchMock.mockResolvedValueOnce(json({ checkedAt: 'now', dashboardPlugins: [], serverPlugins: [], codePlugins: [], server: null, count: 0 }));
     expect(await checkUpdates()).toMatchObject({ checkedAt: 'now' });
-    expect(fetchMock.mock.calls.at(-1)).toEqual(['/api/v1/qcli/updates/check', expect.objectContaining({ method: 'POST' })]);
+    expect(fetchMock.mock.calls.at(-1)).toEqual(['/api/v1/qd/updates/check', expect.objectContaining({ method: 'POST' })]);
   });
 });
 

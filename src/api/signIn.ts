@@ -11,7 +11,7 @@ export interface AuthMode {
   signInUrl: string | null;
 }
 
-export const AUTH_MODE_URL = '/api/v1/qcli/auth/mode';
+export const AUTH_MODE_URL = '/api/v1/qd/auth/mode';
 
 /** Servers without `/auth/mode` (older versions) only have the password form. */
 export const PASSWORD_MODE: AuthMode = { mode: 'password', signInUrl: null };
@@ -44,7 +44,7 @@ export function toAuthMode(body: unknown): AuthMode {
 }
 
 /**
- * `GET /api/v1/qcli/auth/mode` (public). A 404, any other error status, a network error or
+ * `GET /api/v1/qd/auth/mode` (public). A 404, any other error status, a network error or
  * an unreadable body means an older server: password sign-in.
  */
 export async function fetchAuthMode(): Promise<AuthMode> {
@@ -58,7 +58,7 @@ export async function fetchAuthMode(): Promise<AuthMode> {
 }
 
 /** sessionStorage key of the "this Console is sending the person to sign in" nonce (`{ nonce, at }`, single use). */
-export const SIGNING_IN_MARKER = 'qcli-console-signing-in';
+export const SIGNING_IN_MARKER = 'qd-console-signing-in';
 /** The query parameter that brings the nonce back on the Console URL the sign-in returns to. */
 export const HANDOFF_PARAM = 'handoff';
 /** How long the nonce stays valid. */
@@ -190,7 +190,7 @@ export function acceptPendingHandoffFrom(signInUrl: string | null): boolean {
 }
 
 /**
- * Host handoff: a link `/qcli/admin/#token=<bearer token>` (the host application opens it, or this Console's own
+ * Host handoff: a link `/qd/admin/#token=<bearer token>` (the host application opens it, or this Console's own
  * sign-in comes back with it). A fragment never reaches servers or their logs, and it is always removed from the
  * address bar (and history) so it can't be copied or bookmarked; other fragment parameters are kept. `?handoff=` is
  * always removed too.

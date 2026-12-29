@@ -11,7 +11,7 @@ import { shortSource } from './sourceNames';
 import { eventText, eventVariant } from './eventSummary';
 import { EventDetail } from './eventParts';
 
-const STORAGE_KEY = 'qcli_events_live_patterns';
+const STORAGE_KEY = 'qd_events_live_patterns';
 const MAX_EVENTS = 200;
 const PATTERN = /^[A-Za-z0-9_.:-]*\*?$/;
 

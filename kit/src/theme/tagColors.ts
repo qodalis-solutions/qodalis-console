@@ -50,7 +50,7 @@ export function tagColorIndex(tag: string): number {
   return (hash >>> 0) % TAG_PALETTE.length;
 }
 
-const varName = (index: number, part: keyof TagShades) => `--qcli-tag-${index}-${part.replace(/[A-Z]/g, c => `-${c.toLowerCase()}`)}`;
+const varName = (index: number, part: keyof TagShades) => `--qd-tag-${index}-${part.replace(/[A-Z]/g, c => `-${c.toLowerCase()}`)}`;
 
 /** CSS variables of the palette for one scheme, written next to the theme tokens (see buildThemeCss). */
 export function tagColorDeclarations(scheme: 'dark' | 'light'): string {
@@ -67,7 +67,7 @@ export function tagStyle(tag: string, selected = false): CSSProperties {
       color: `var(${varName(i, 'onSolid')})`,
       backgroundColor: `var(${varName(i, 'solid')})`,
       borderColor: `var(${varName(i, 'solid')})`,
-      boxShadow: `0 0 0 2px var(--qcli-background), 0 0 0 4px var(${varName(i, 'solid')})`,
+      boxShadow: `0 0 0 2px var(--qd-background), 0 0 0 4px var(${varName(i, 'solid')})`,
     }
     : {
       color: `var(${varName(i, 'fg')})`,

@@ -25,7 +25,7 @@ export const RESTART_TIMEOUT_MS = 120_000;
 /** How long the "Server restarted" toast stays. */
 export const RESTART_TOAST_MS = 5000;
 /** This tab's dismissed banner: the pending list it was dismissed for (sessionStorage). */
-export const RESTART_DISMISSED_KEY = 'qcli_admin_restart_dismissed';
+export const RESTART_DISMISSED_KEY = 'qd_admin_restart_dismissed';
 
 type Phase = 'idle' | 'restarting' | 'timeout';
 
@@ -95,7 +95,7 @@ interface Watch {
 }
 
 /**
- * Restarts of the server (`/api/v1/qcli/server/restart`): the pending list (loaded once, then live from
+ * Restarts of the server (`/api/v1/qd/server/restart`): the pending list (loaded once, then live from
  * `server:restart-required`), the confirmation, and the full-screen overlay while the server is down. The overlay
  * opens after this page's restart, on `server:restarting` and when the events socket closes with 1012 (another admin
  * restarted it); it polls every second until the server answers with a new `startedAt`, then reconnects the socket,

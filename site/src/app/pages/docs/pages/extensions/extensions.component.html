@@ -6,7 +6,7 @@
         <tr><th>Piece</th><th>Where</th><th>What</th></tr>
     </thead>
     <tbody>
-        <tr><td>Registry + endpoint</td><td>each server (Node, .NET, Python)</td><td><code>addConsoleExtension(...)</code> on the core builder; the admin plugin serves <code>GET /api/v1/qcli/console/extensions</code></td></tr>
+        <tr><td>Registry + endpoint</td><td>each server (Node, .NET, Python)</td><td><code>addConsoleExtension(...)</code> on the core builder; the admin plugin serves <code>GET /api/v1/qd/console/extensions</code></td></tr>
         <tr><td>Extension host</td><td>the Console repository, <code>src/</code></td><td>reads the list, adds nav items and routes, loads and mounts bundles</td></tr>
         <tr><td>Kit</td><td>the Console repository, <code>kit/</code> workspace, npm <code>&#64;qodalis/console-kit</code></td><td>shared components, theme tokens, Tailwind preset, <code>defineExtension</code>, types</td></tr>
         <tr><td>An extension</td><td>the plugin's own repo</td><td>an ESM bundle built with the kit, served by the plugin</td></tr>
@@ -14,10 +14,10 @@
 </table>
 <h2 id="1-server-contract-all-three-servers">1. Server contract (all three servers)</h2>
 <p>
-    A plugin (or the host) registers extensions on the server builder; registration order is the order in the list. Names: Node <code>builder.addConsoleExtension(ext)</code>, .NET <code>builder.AddConsoleExtension(ext)</code> (<code>CliConsoleExtension</code>), Python <code>builder.add_console_extension(ext)</code> (<code>CliConsoleExtension</code>); the names from before the rename to Qodalis Console (<code>addDashboardExtension</code>, <code>AddDashboardExtension</code>, <code>add_dashboard_extension</code>, <code>CliDashboardExtension</code>) stay as deprecated aliases. An id registered twice throws; an invalid one throws with the reason.
+    A plugin (or the host) registers extensions on the server builder; registration order is the order in the list. Names: Node <code>builder.addConsoleExtension(ext)</code>, .NET <code>builder.AddConsoleExtension(ext)</code> (<code>QdConsoleExtension</code>), Python <code>builder.add_console_extension(ext)</code> (<code>QdConsoleExtension</code>). An id registered twice throws; an invalid one throws with the reason.
 </p>
 <p>
-    <code>GET /api/v1/qcli/console/extensions</code> (also served at <code>/api/v1/qcli/dashboard/extensions</code>, its path before the rename; admin plugin, behind the Console's sign-in and <code>admin:access</code>, like <code>/api/v1/qcli/plugins</code>), JSON, <code>Cache-Control: no-cache</code>:
+    <code>GET /api/v1/qd/console/extensions</code> (admin plugin, behind the Console's sign-in and <code>admin:access</code>, like <code>/api/v1/qd/plugins</code>), JSON, <code>Cache-Control: no-cache</code>:
 </p>
 <div class="code-block">
     <span class="code-label">JSON</span>
@@ -31,8 +31,8 @@
       "group": "data",
       "order": 100,
       "permission": "marketplace:moderate",
-      "entry": "/qcli/marketplace/admin/extension.js",
-      "styles": ["/qcli/marketplace/admin/extension.css"],
+      "entry": "/qd/marketplace/admin/extension.js",
+      "styles": ["/qd/marketplace/admin/extension.css"],
       "version": "0.1.0"
     &#125;
   ]
@@ -56,7 +56,7 @@
         <tr><td><code>widgets</code></td><td>optional slots the module fills besides its page: <code>overview</code> (cards and "Needs attention" items on the Overview), <code>palette</code> (command palette entries), <code>menu</code> (a count next to the module's menu entry), <code>config</code> (inputs of the Configuration tab of System by <code>editor</code> hint); unknown slots are ignored</td></tr>
         <tr><td><code>search</code></td><td>optional path below the page ending where search text goes (<code>/?q=</code>): the command palette offers "Search &lt;title&gt; for …" and opens <code>/x/&lt;id&gt;&lt;search&gt;&lt;text&gt;</code></td></tr>
         <tr><td><code>source</code></td><td><code>marketplace</code> for a Console plugin installed from the plugin store (admin plugin); absent for built-in extensions</td></tr>
-        <tr><td><code>package</code></td><td>optional, the npm package of an extension from the plugin store; the Console otherwise finds it by <code>id</code> in <code>GET /api/v1/qcli/console/marketplace/installed</code></td></tr>
+        <tr><td><code>package</code></td><td>optional, the npm package of an extension from the plugin store; the Console otherwise finds it by <code>id</code> in <code>GET /api/v1/qd/console/marketplace/installed</code></td></tr>
         <tr><td><code>menu</code></td><td><code>false</code> when an administrator hid the page from the left menu (the "Show in the left menu" switch on the plugin's page, the <code>console</code> config provider's <code>navigation.hiddenPages</code>); absent otherwise. A hidden page leaves the sidebar and the drawer, and stays in the command palette, on the Plugins page, on the Overview and at its address. The Console reads the list again on <code>config:changed</code> for the <code>console</code> provider</td></tr>
     </tbody>
 </table>
@@ -88,7 +88,7 @@
     /** The server's API base, e.g. `https://host` or `https://host/prefix` (no trailing slash). */
     apiBase: string;
     /**
-     * fetch against the server: a path (`/api/v1/qcli/...`) is resolved against `apiBase`, with the
+     * fetch against the server: a path (`/api/v1/qd/...`) is resolved against `apiBase`, with the
      * Console's credentials (bearer token or cookie) and JSON headers; a 401 signs the user out as
      * the Console's own requests do.
      */
@@ -107,7 +107,7 @@
     navigate(path: string, options?: &#123; replace?: boolean &#125;): void;
     onPathChange(listener: (path: string) =&gt; void): () =&gt; void;
     /**
-     * Server events on the Console's own socket (`/ws/v1/qcli/events`): `pattern` is a type (`databases:migration-run`),
+     * Server events on the Console's own socket (`/ws/v1/qd/events`): `pattern` is a type (`databases:migration-run`),
      * a prefix (`job:*`) or `*`; the event is the server's message (`&#123; type, ... &#125;`). Returns an unsubscribe.
      */
     onServerEvent(pattern: string, listener: (event: Record&lt;string, unknown&gt;) =&gt; void): () =&gt; void;
@@ -131,17 +131,17 @@
 </div>
 <h3 id="settings-of-plugins-from-the-plugin-store">Settings of plugins from the plugin store</h3>
 <p>
-    A Console plugin from the plugin store declares its settings in its package.json (<code>qodalis.config.entries</code>, the config providers' entry model without <code>secret</code>; example and rules in <a href="https://github.com/qodalis-solutions/qodalis-console/blob/main/kit/README.md#settings-of-a-plugin-from-the-plugin-store" target="_blank" rel="noopener">kit/README.md</a>). The admin plugin makes them the config provider <code>console-plugins</code> (<code>dashboard-plugins</code> on servers before the rename), one section per installed plugin (section id = the extension id, entries with the version's defaults), validated as every config provider is (400 <code>&#123; error: 'validation failed', errors: &#123; key: message &#125; &#125;</code>, 409 versions, audit, <code>config:changed</code>).
+    A Console plugin from the plugin store declares its settings in its package.json (<code>qodalis.config.entries</code>, the config providers' entry model without <code>secret</code>; example and rules in <a href="https://github.com/qodalis-solutions/qodalis-console/blob/main/kit/README.md#settings-of-a-plugin-from-the-plugin-store" target="_blank" rel="noopener">kit/README.md</a>). The admin plugin makes them the config provider <code>console-plugins</code>, one section per installed plugin (section id = the extension id, entries with the version's defaults), validated as every config provider is (400 <code>&#123; error: 'validation failed', errors: &#123; key: message &#125; &#125;</code>, 409 versions, audit, <code>config:changed</code>).
 </p>
 <ul>
     <li><strong>Install and update</strong> (Plugins page, Store tab): the confirmation lists the version's settings, editable with the Configuration tab's inputs and checked with its validators while typing; Install (Update) stays disabled while any is invalid. Install starts from the defaults, Update from the current values (<code>GET .../installed/&#123;name&#125;/config</code>; a value the new version no longer accepts shows its new default). Only changed settings are sent, as <code>config</code> of <code>POST /installed</code> or <code>PUT /installed/&#123;name&#125;</code>: untouched keys keep following the plugin's defaults (a new version's default applies) or keep their stored values. The server's per-key errors show under their fields and the dialog stays open; after an update the notice names the settings the server reset (<code>configDropped</code>). When the settings cannot be read the dialog says so and installs with the defaults (an update then shows no fields).</li>
     <li><strong>Details</strong>: a Settings table of the latest version (key, type, default, rule).</li>
     <li><strong>Installed</strong>: each plugin from the plugin store with a section links to it, <code>/system/config?provider=console-plugins&amp;section=&lt;id&gt;</code> (the Configuration tab of the System page opens the provider under either id); the Configuration tab of System scrolls to the section given by <code>section=</code> and outlines it, or notes that there is none.</li>
-    <li><strong>Runtime</strong>: before mounting a page or Overview card with <code>source: "marketplace"</code>, the Console reads <code>GET /api/v1/qcli/console/marketplace/installed/&#123;name&#125;/config</code> (<code>&#123; values, version &#125;</code>; <code>&#123;name&#125;</code> is the <code>package</code> the extension list sends with it, no other lookup) and passes <code>values</code> as <code>context.config</code>; on <code>config:changed</code> with provider <code>console-plugins</code> or <code>dashboard-plugins</code> and the extension's id as section it reads them again and calls the <code>onConfigChange</code> listeners when they changed. A failed first read mounts the plugin with <code>config: &#123;&#125;</code> and an error notice (the plugin applies its own defaults); a failed later read keeps the last values, also with a notice. Built-in extensions get <code>config: undefined</code> and no request.</li>
+    <li><strong>Runtime</strong>: before mounting a page or Overview card with <code>source: "marketplace"</code>, the Console reads <code>GET /api/v1/qd/console/marketplace/installed/&#123;name&#125;/config</code> (<code>&#123; values, version &#125;</code>; <code>&#123;name&#125;</code> is the <code>package</code> the extension list sends with it, no other lookup) and passes <code>values</code> as <code>context.config</code>; on <code>config:changed</code> with provider <code>console-plugins</code> and the extension's id as section it reads them again and calls the <code>onConfigChange</code> listeners when they changed. A failed first read mounts the plugin with <code>config: &#123;&#125;</code> and an error notice (the plugin applies its own defaults); a failed later read keeps the last values, also with a notice. Built-in extensions get <code>config: undefined</code> and no request.</li>
 </ul>
 <h3 id="server-plugins-from-the-plugin-store">Server plugins from the plugin store</h3>
 <p>
-    The Plugins page's Store tab switches between <strong>Console plugins</strong> and <strong>Server plugins</strong>, kept in the URL (<code>/plugins?tab=marketplace&amp;kind=server</code>). Server plugins come from the admin plugin's <code>/api/v1/qcli/server/marketplace</code> (<code>GET /</code> with this server's <code>platform</code>, <code>GET /plugins</code>, <code>GET /plugins/&#123;name&#125;</code>, <code>GET /installed</code>, <code>POST /installed</code>, <code>PUT</code>/<code>DELETE /installed/&#123;name&#125;</code>, 202 with <code>restartRequired</code>):
+    The Plugins page's Store tab switches between <strong>Console plugins</strong> and <strong>Server plugins</strong>, kept in the URL (<code>/plugins?tab=marketplace&amp;kind=server</code>). Server plugins come from the admin plugin's <code>/api/v1/qd/server/marketplace</code> (<code>GET /</code> with this server's <code>platform</code>, <code>GET /plugins</code>, <code>GET /plugins/&#123;name&#125;</code>, <code>GET /installed</code>, <code>POST /installed</code>, <code>PUT</code>/<code>DELETE /installed/&#123;name&#125;</code>, 202 with <code>restartRequired</code>):
 </p>
 <ul>
     <li><strong>Cards</strong>: Node, Python and .NET badges with this server's platform highlighted (from <code>GET /</code>, else the platform whose package is the plugin's own), the installed version and an available update, "Not available for &lt;platform&gt;" without a package for this server, "Incompatible" with the plugin store's reason, "Needs setup in code" (<code>autoInstall: false</code>) with its reason and a link to the homepage, repository or plugin store page.</li>
@@ -168,7 +168,7 @@
     cards: [&#123; id: 'active', size: 'stat', component: ActiveJobsCard &#125;, &#123; id: 'runs', size: 'full', component: RunsChart &#125;],
     attention: async (context) =&gt; failingJobs(createApi(context.fetch)),
   &#125;,
-  palette: async (context) =&gt; (await createApi(context.fetch).get&lt;Job[]&gt;('/api/v1/qcli/jobs')).map(toEntry),
+  palette: async (context) =&gt; (await createApi(context.fetch).get&lt;Job[]&gt;('/api/v1/qd/jobs')).map(toEntry),
 &#125;);</code></pre>
 </div>
 <h3 id="a-count-next-to-the-menu-entry">A count next to the menu entry</h3>
@@ -178,7 +178,7 @@
 <div class="code-block">
     <span class="code-label">tsx</span>
     <pre><code>export default defineExtension(TasksPage, &#123;
-  menuBadge: async (context) =&gt; (await (await context.fetch('/api/v1/qcli/tasks/my-work/count')).json()).total,
+  menuBadge: async (context) =&gt; (await (await context.fetch('/api/v1/qd/tasks/my-work/count')).json()).total,
   menuBadgeEvents: ['task:*', 'flow:task-*'],
 &#125;);</code></pre>
 </div>
@@ -193,7 +193,7 @@
 &#125;);</code></pre>
 </div>
 <p>
-    Styling: the Console keeps its theme as CSS custom properties on <code>:root</code> (the same tokens <code>src/theme/tokens.ts</code> defines). Extensions style with those variables only (through the kit's Tailwind preset and components), so they follow light/dark and the host's colours with no code. Their utility classes are scoped: the extension's Tailwind config sets <code>important: extensionScope('&lt;id&gt;')</code> (the kit's <code>EXTENSION_SCOPE</code> and <code>EXTENSION_ID_ATTRIBUTE</code>: <code>:is(.qcli-extension[data-qcli-ext="&lt;id&gt;"], .qcli-extension:not([data-qcli-ext], [data-qcli-overlays]))</code>), the Console puts the class and <code>data-qcli-ext="&lt;extension id&gt;"</code> on every element it mounts an extension, an Overview card or a Config editor into, and the kit's overlays render into a body-level element with the same class and id (<code>defineExtension</code> turns this on and takes the id from the mount's context). Unscoped classes in an extension's stylesheet would override the Console's own layout (its responsive grids) on every page once the stylesheet is loaded, and the class alone would let one extension's utilities override another's (each stylesheet has the same <code>.hidden</code> and <code>sm:table-cell</code>; the later one wins), so each extension applies only inside its own mounts. Official modules share <code>modules/tailwind.module.js</code>, which takes the id from the package name (<code>&#64;qodalis/console-module-&lt;id&gt;</code>) or <code>qodalis.extensionIds</code> in package.json. The <code>:not([data-qcli-ext])</code> part keeps an extension built with the attribute working on a Console without it, and an extension built before it (scoped by the class alone) works as before on this Console, but its own utilities still apply in every extension's mount.
+    Styling: the Console keeps its theme as CSS custom properties on <code>:root</code> (the same tokens <code>src/theme/tokens.ts</code> defines). Extensions style with those variables only (through the kit's Tailwind preset and components), so they follow light/dark and the host's colours with no code. Their utility classes are scoped: the extension's Tailwind config sets <code>important: extensionScope('&lt;id&gt;')</code> (the kit's <code>EXTENSION_SCOPE</code> and <code>EXTENSION_ID_ATTRIBUTE</code>: <code>:is(.qd-extension[data-qd-ext="&lt;id&gt;"], .qd-extension:not([data-qd-ext], [data-qd-overlays]))</code>), the Console puts the class and <code>data-qd-ext="&lt;extension id&gt;"</code> on every element it mounts an extension, an Overview card or a Config editor into, and the kit's overlays render into a body-level element with the same class and id (<code>defineExtension</code> turns this on and takes the id from the mount's context). Unscoped classes in an extension's stylesheet would override the Console's own layout (its responsive grids) on every page once the stylesheet is loaded, and the class alone would let one extension's utilities override another's (each stylesheet has the same <code>.hidden</code> and <code>sm:table-cell</code>; the later one wins), so each extension applies only inside its own mounts. Official modules share <code>modules/tailwind.module.js</code>, which takes the id from the package name (<code>&#64;qodalis/console-module-&lt;id&gt;</code>) or <code>qodalis.extensionIds</code> in package.json. The <code>:not([data-qd-ext])</code> part keeps an extension built with the attribute working on a Console without it, and an extension built before it (scoped by the class alone) works as before on this Console, but its own utilities still apply in every extension's mount.
 </p>
 <h2 id="3-the-kit-qodalisconsole-kit">3. The kit (<code>&#64;qodalis/console-kit</code>)</h2>
 <p>
@@ -215,25 +215,7 @@
 </p>
 <h2 id="names-before-the-rename-to-qodalis-console">Names before the rename to Qodalis Console</h2>
 <p>
-    The admin UI was called the dashboard before the rename. The Console uses the new names and accepts the old ones from servers and plugin stores before the rename; newer servers serve both:
-</p>
-<table>
-    <thead>
-        <tr><th>Now</th><th>Before</th><th>The Console</th></tr>
-    </thead>
-    <tbody>
-        <tr><td><code>/api/v1/qcli/console/extensions</code>, <code>/api/v1/qcli/console/marketplace/...</code></td><td><code>/api/v1/qcli/dashboard/...</code></td><td>asks the new path, and on a 404 the old one; the path that answered is used for the rest of the session</td></tr>
-        <tr><td>permission <code>console:install</code></td><td><code>dashboard:install</code></td><td>either one (or <code>console:*</code>, <code>dashboard:*</code>) allows Install, Update and Remove</td></tr>
-        <tr><td>event <code>console:extensions-changed</code></td><td><code>dashboard:extensions-changed</code></td><td>listens to both; a server sending both for one change reloads once</td></tr>
-        <tr><td>config provider <code>console-plugins</code></td><td><code>dashboard-plugins</code></td><td>matches both (<code>config:changed</code>, the Configuration tab's <code>?provider=</code>)</td></tr>
-        <tr><td>kind <code>console</code></td><td><code>dashboard</code> (still the plugin store's wire value)</td><td>both mean Console plugins (updates, <code>?kind=</code> of the Store tab)</td></tr>
-        <tr><td><code>consoleApi</code>, <code>consolePlugins</code></td><td><code>dashboardApi</code>, <code>dashboardPlugins</code></td><td>reads the new field, else the old one</td></tr>
-        <tr><td><code>&#64;qodalis/console-module-&lt;id&gt;</code></td><td><code>&#64;qodalis/cli-dashboard-module-&lt;id&gt;</code></td><td>the same module (<code>&lt;id&gt;</code>) under either name</td></tr>
-        <tr><td>context <code>consoleVersion</code></td><td><code>dashboardVersion</code></td><td>sets both to the same value</td></tr>
-    </tbody>
-</table>
-<p>
-    Extensions built with <code>&#64;qodalis/cli-server-dashboard-kit</code> keep working: the kit's old names (<code>useDashboard</code>, <code>fakeDashboard</code>, <code>DashboardExtension</code>, <code>DashboardExtensionContext</code>, <code>DashboardExtensionInfo</code>, <code>DashboardExtensionConfig</code>, <code>DashboardMount</code>, <code>DashboardOverview</code>, <code>DashboardPluginConfig*</code>, <code>DashboardTheme</code>) are deprecated aliases of the new ones in <code>&#64;qodalis/console-kit</code>.
+    The admin UI was called the dashboard before the rename. The kit's old names (<code>useDashboard</code>, <code>fakeDashboard</code>, <code>DashboardExtension</code>, <code>DashboardExtensionContext</code>, <code>DashboardExtensionInfo</code>, <code>DashboardExtensionConfig</code>, <code>DashboardMount</code>, <code>DashboardOverview</code>, <code>DashboardPluginConfig*</code>, <code>DashboardTheme</code>) are deprecated aliases of the new ones in <code>&#64;qodalis/console-kit</code>, and the context sets <code>dashboardVersion</code> to the value of <code>consoleVersion</code>. The servers answer at the Console names only: <code>/api/v1/qd/console/...</code>, the permission <code>console:install</code>, the event <code>console:extensions-changed</code> and the config provider <code>console-plugins</code>. The plugin store's wire value for Console plugins stays <code>dashboard</code> (<code>kind=dashboard</code>; the Console reads it as <code>console</code>).
 </p>
 <h2 id="security">Security</h2>
 <p>
@@ -241,7 +223,7 @@
 </p>
 <h2 id="plugin-shipped-modules">Plugin-shipped modules</h2>
 <p>
-    The pages of server plugins are not part of the Console: each is a module (<code>modules/&lt;name&gt;</code>, npm <code>&#64;qodalis/console-module-&lt;name&gt;</code>, versioned with the Console) built with the kit, embedded by the plugin that serves its API in each server (Node, .NET, Python) and registered when the plugin is mounted, so a server shows a page only when it has the plugin. The pages are served at <code>/qcli/modules/&lt;id&gt;</code> (databases at <code>/qcli/databases</code>).
+    The pages of server plugins are not part of the Console: each is a module (<code>modules/&lt;name&gt;</code>, npm <code>&#64;qodalis/console-module-&lt;name&gt;</code>, versioned with the Console) built with the kit, embedded by the plugin that serves its API in each server (Node, .NET, Python) and registered when the plugin is mounted, so a server shows a page only when it has the plugin. The pages are served at <code>/qd/modules/&lt;id&gt;</code> (databases at <code>/qd/databases</code>).
 </p>
 <table>
     <thead>

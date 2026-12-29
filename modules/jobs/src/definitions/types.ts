@@ -1,7 +1,7 @@
 import type { ParameterDef } from '@qodalis/console-kit';
 
 /**
- * Jobs defined at runtime (flows spec `2026-12-24-flows-and-events-design.md`, section 17): `/api/v1/qcli/jobs/definitions`.
+ * Jobs defined at runtime (flows spec `2026-12-24-flows-and-events-design.md`, section 17): `/api/v1/qd/jobs/definitions`.
  * JSON is camelCase (YAML writes the same keys in snake_case). Where the spec leaves the shape of an answer open, the
  * assumption is stated on the type.
  */

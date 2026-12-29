@@ -70,7 +70,7 @@ export type PermissionSelectProps = Omit<SelectProps<string>, Shared | 'value' |
 };
 
 /**
- * Picks one permission from the server's catalog (`GET /api/v1/qcli/permissions`), grouped as the server groups them:
+ * Picks one permission from the server's catalog (`GET /api/v1/qd/permissions`), grouped as the server groups them:
  * the description as the label, the name in monospace under it, searchable by both. A value the catalog lacks shows as
  * an "unknown permission"; a well-formed name typed in the search field can be added. Inside an extension only.
  */

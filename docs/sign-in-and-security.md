@@ -12,14 +12,14 @@ How people sign in to the Console, the host-app handoff, and the security model.
 
 | Variable | Default | Purpose |
 | --- | --- | --- |
-| `QCLI_ADMIN_USERNAME` | `admin` | Admin user name |
-| `QCLI_ADMIN_PASSWORD` | `admin` | Admin password |
-| `QCLI_ADMIN_JWT_SECRET` | random per start | Secret that signs Console tokens |
+| `QD_ADMIN_USERNAME` | `admin` | Admin user name |
+| `QD_ADMIN_PASSWORD` | `admin` | Admin password |
+| `QD_ADMIN_JWT_SECRET` | random per start | Secret that signs Console tokens |
 
 The servers log a warning at startup while the default credentials are in use. Change them for anything that is not a
 local test.
 
-On startup the Console asks `GET /api/v1/qcli/auth/mode` which sign-in to show. Servers without that endpoint
+On startup the Console asks `GET /api/v1/qd/auth/mode` which sign-in to show. Servers without that endpoint
 (404) or that can't be reached are treated as `password`.
 
 ## Sign in with the host app's session
@@ -30,18 +30,18 @@ When the server's users plugin delegates authentication to your application, `/a
 - shows **Sign in at `<signInUrl>`** with a **Retry** button instead of the username/password form (or, without a
   `signInUrl`, tells users to sign in through the host application);
 - goes to that screen on any 401 (an expired host token, for example);
-- never sends or advertises the static `QCLI_ADMIN_USERNAME`/`QCLI_ADMIN_PASSWORD`: the server answers its login
+- never sends or advertises the static `QD_ADMIN_USERNAME`/`QD_ADMIN_PASSWORD`: the server answers its login
   endpoint with 501 in this mode.
 
 **Handoff.** The host opens the Console with its bearer token in the URL fragment:
 
 ```ts
 // In the host app, for a signed-in admin
-window.location.href = `/qcli/admin/#token=${encodeURIComponent(accessToken)}`;
+window.location.href = `/qd/admin/#token=${encodeURIComponent(accessToken)}`;
 ```
 
 A fragment is never sent to servers or written to their logs. On startup the Console reads `#token=`, stores it as
-its admin token (`localStorage['qcli_admin_token']`), removes it from the address bar with `history.replaceState`
+its admin token (`localStorage['qd_admin_token']`), removes it from the address bar with `history.replaceState`
 (other fragment parameters are kept) and sends it as `Authorization: Bearer …` on every API call. The server's
 external auth adapter validates it like any other request from the host. If the host's adapter authenticates with
 its own cookie instead, the Console needs no handoff: **Retry** checks the session again.
@@ -51,11 +51,11 @@ expected:
 
 - **The sign-in it started.** When the person clicks a provider button or the link to your `SignInUrl`, the Console
   stores a random single-use nonce (10 minutes) and puts it in the URL it asks to come back to
-  (`…/qcli/admin/?handoff=<nonce>`; your sign-in page returns to that `returnTo` as it is, with `#token=`). The token is
+  (`…/qd/admin/?handoff=<nonce>`; your sign-in page returns to that `returnTo` as it is, with `#token=`). The token is
   accepted only when the returning URL carries the same `handoff`. Any Console load without a token, a failed sign-in
   and a page restored from the back/forward cache forget the nonce.
 - **A full page load opened from your own pages.** `document.referrer` on the Console's own origin or on the origin of
-  the `SignInUrl` is trusted too, so a host application can open `/qcli/admin/#token=…` itself. This trusts **every
+  the `SignInUrl` is trusted too, so a host application can open `/qd/admin/#token=…` itself. This trusts **every
   page of those origins**: do not show outsiders' links to the Console there without `rel="noreferrer"`. A change of
   the fragment of an open page never trusts the referrer.
 
@@ -70,10 +70,10 @@ Server side, set the sign-in page with the admin plugin's `SignInUrl` option (.N
 ## Security
 
 - On protected servers the Console token is a server session: **Sign out** ends it
-  (`DELETE /api/v1/qcli/sessions/current`), and revoking the session elsewhere (`session-kick`, disabling the user)
+  (`DELETE /api/v1/qd/sessions/current`), and revoking the session elsewhere (`session-kick`, disabling the user)
   signs the Console out on its next request.
 - WebSocket connections (events, terminal) on protected servers never put the token in the URL. Each connection
-  first gets a single-use ticket from `POST /api/v1/qcli/sessions/ws-ticket`. Servers without the users plugin still
+  first gets a single-use ticket from `POST /api/v1/qd/sessions/ws-ticket`. Servers without the users plugin still
   accept `?token=`.
 - The Console is served from the server's own origin, so no CORS configuration is needed.
 - `ssh` from the embedded terminal follows the server's remote shell policy; see the server READMEs.
@@ -94,6 +94,6 @@ Server side, set the sign-in page with the admin plugin's `SignInUrl` option (.N
   `'unsafe-eval'` is not allowed. Consequence: images (branding icon) must be served by the server itself, be
   `data:` URLs or come from jsDelivr (others fall back to the default icon). `frame-ancestors` has no effect in a meta tag: a server that wants to forbid framing
   sends it as a response header.
-- **Installing a Console plugin (`console:install`, or `dashboard:install` as servers before the rename call it) amounts to full admin**: its code runs in the Console page
+- **Installing a Console plugin (`console:install`) amounts to full admin**: its code runs in the Console page
   with the signed-in admin's session, and can call every API that admin may. The policy above stops it from sending
   data elsewhere, not from using the session. Install only from publishers you trust.

@@ -1,6 +1,6 @@
 import type { ExtensionApi } from '@qodalis/console-kit';
 
-/** Current conditions (`GET /api/v1/qcli/weather/current`): metric units; null when wttr.in sent no usable value. */
+/** Current conditions (`GET /api/v1/qd/weather/current`): metric units; null when wttr.in sent no usable value. */
 export interface CurrentWeather {
   /** The place asked for, after the plugin's default location was applied. */
   query: string;
@@ -31,14 +31,14 @@ export interface ForecastDay {
   rain: number | null;
 }
 
-/** `GET /api/v1/qcli/weather/forecast`. */
+/** `GET /api/v1/qd/weather/forecast`. */
 export interface WeatherForecast {
   query: string;
   location: string;
   days: ForecastDay[];
 }
 
-export const API = '/api/v1/qcli/weather';
+export const API = '/api/v1/qd/weather';
 
 /** The longest place the server accepts (400 above it). */
 export const MAX_LOCATION_LENGTH = 100;

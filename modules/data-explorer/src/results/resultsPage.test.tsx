@@ -86,7 +86,7 @@ describe('results of a run (page)', () => {
       ],
       messages: ['NOTICE: two statements'],
     });
-    routes.exportRows = () => new Response('id,id\n1,2\n', { headers: { 'X-Qcli-Export-Max-Rows': '100000' } });
+    routes.exportRows = () => new Response('id,id\n1,2\n', { headers: { 'X-Qd-Export-Max-Rows': '100000' } });
     await mount();
     fireEvent.change(editor(), { target: { value: 'SELECT a.id, b.id FROM a, b WHERE x = @x' } });
     fireEvent.change(await screen.findByLabelText('x'), { target: { value: 'abc' } });
@@ -167,7 +167,7 @@ describe('an object tab (page)', () => {
   }
 
   it('opens a row in the record view, copies it as INSERT for the object, and exports the object', async () => {
-    routes.exportRows = () => new Response('[{"id":1}]', { headers: { 'X-Qcli-Export-Max-Rows': '100000' } });
+    routes.exportRows = () => new Response('[{"id":1}]', { headers: { 'X-Qd-Export-Max-Rows': '100000' } });
     await open();
     fireEvent.click(within(screen.getByRole('grid')).getAllByRole('gridcell')[1]);
     const panel = await screen.findByRole('complementary', { name: 'Row 1' });

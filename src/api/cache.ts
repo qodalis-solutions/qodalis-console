@@ -2,7 +2,7 @@ import { ApiError, apiFetch } from './client';
 import type { PagedAnswer } from '@qodalis/console-kit';
 
 /** The cache API (events transport and cache contract, sections 11 and 14). */
-const CACHE = '/api/v1/qcli/cache';
+const CACHE = '/api/v1/qd/cache';
 
 export interface CacheNamespaceStats {
   name: string;

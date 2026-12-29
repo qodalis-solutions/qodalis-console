@@ -8,7 +8,7 @@ interface AuthState {
   /** True until the sign-in mode is known and a stored session (if any) was checked. */
   loading: boolean;
   error: string | null;
-  /** Password form or the host application's sign-in (`GET /api/v1/qcli/auth/mode`). */
+  /** Password form or the host application's sign-in (`GET /api/v1/qd/auth/mode`). */
   authMode: AuthMode;
   /**
    * Signs in. When the server requires a new password first (`passwordChangeRequired`), the user is not signed in

@@ -1,7 +1,7 @@
 # @qodalis/console-module-weather
 
 The weather page of Qodalis Console (the web interface of a Qodalis server), a [Console extension](../../docs/extensions.md)
-built with the kit. The servers' weather plugins (Node `@qodalis/cli-server-plugin-weather`, .NET and Python alike)
+built with the kit. The servers' weather plugins (Node `@qodalis/server-plugin-weather`, .NET and Python alike)
 embed its build and register it (id `weather`, group Data, order 30, widget `overview`); hosts install nothing else.
 
 - **A place** (`?place=` in the URL; empty: the plugin's `defaultLocation` setting, linked to the Config page when you
@@ -12,7 +12,7 @@ embed its build and register it (id `weather`, group Data, order 30, widget `ove
 - **Overview card**: the default location's condition and temperature, opening the page.
 - Texts in the Console's 11 languages.
 
-It reads `GET /api/v1/qcli/weather/current?location=` and `GET /api/v1/qcli/weather/forecast?location=&days=` of the
+It reads `GET /api/v1/qd/weather/current?location=` and `GET /api/v1/qd/weather/forecast?location=&days=` of the
 weather plugin (data from wttr.in, cached by the server for 10 minutes); a failure upstream (502) shows the server's
 message.
 

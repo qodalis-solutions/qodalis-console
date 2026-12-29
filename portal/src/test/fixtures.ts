@@ -13,8 +13,8 @@ export const PORTAL_CONFIG = {
     { label: 'Terms', url: 'https://example.com/terms' },
     { label: 'Status', url: '/status' },
   ],
-  docs: { title: 'Guides', pages: '/qcli/docs/pages' },
-  api: { title: 'API reference', openapi: '/qcli/api/openapi.json', swagger: '/qcli/api/swagger' },
+  docs: { title: 'Guides', pages: '/qd/docs/pages' },
+  api: { title: 'API reference', openapi: '/qd/api/openapi.json', swagger: '/qd/api/swagger' },
 };
 
 export const PAGES = [
@@ -36,9 +36,9 @@ export const OPENAPI = {
   servers: [{ url: 'https://api.example.com' }],
   components: {
     securitySchemes: {
-      qcliToken: {
-        type: 'http', scheme: 'bearer', bearerFormat: 'qcli_pat',
-        description: 'API token (qcli_pat_…), sent as Authorization: Bearer <token>',
+      qdToken: {
+        type: 'http', scheme: 'bearer', bearerFormat: 'qd_pat',
+        description: 'API token (qd_pat_…), sent as Authorization: Bearer <token>',
       },
     },
     schemas: {
@@ -57,7 +57,7 @@ export const OPENAPI = {
       },
     },
   },
-  security: [{ qcliToken: [] }],
+  security: [{ qdToken: [] }],
   tags: [{ name: 'Rates', description: 'Exchange rates' }, { name: 'Alerts' }],
   paths: {
     '/v1/rates/{country}': {
@@ -120,13 +120,13 @@ export function installPortalFetch(options: PortalFakeOptions = {}) {
     if (path.endsWith('/portal.json')) {
       return config === 'error' ? new Response('boom', { status: 500 }) : json(config);
     }
-    if (path === '/qcli/docs/pages') return json(pages);
-    const page = /^\/qcli\/docs\/pages\/([^/]+)$/.exec(path);
+    if (path === '/qd/docs/pages') return json(pages);
+    const page = /^\/qd\/docs\/pages\/([^/]+)$/.exec(path);
     if (page) {
       const summary = pages.find(p => p.slug === decodeURIComponent(page[1]));
       return summary ? json({ ...summary, markdown: bodies[summary.slug] ?? '' }) : json({ error: 'page not found' }, 404);
     }
-    if (path === '/qcli/api/openapi.json') return json(options.openapi ?? OPENAPI);
+    if (path === '/qd/api/openapi.json') return json(options.openapi ?? OPENAPI);
     return json({ error: 'not found' }, 404);
   });
   vi.stubGlobal('fetch', fetchMock);

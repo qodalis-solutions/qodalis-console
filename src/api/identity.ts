@@ -6,7 +6,7 @@ export const PROVIDERS_URL = `${IDENTITY_API}/providers`;
 export const NO_PROVIDERS: IdentityProviders = { providers: [], signUp: false, password: true };
 
 /**
- * `GET /api/v1/qcli/identity/providers` (public). A 404 (older server, no Identity plugin), any other status, a
+ * `GET /api/v1/qd/identity/providers` (public). A 404 (older server, no Identity plugin), any other status, a
  * network error or an unreadable body is "no providers": the sign-in page stays as it was.
  */
 export async function fetchIdentityProviders(): Promise<IdentityProviders> {
@@ -24,7 +24,7 @@ export async function fetchIdentityProviders(): Promise<IdentityProviders> {
 }
 
 /**
- * The Console page the person wanted, as the root-relative path the server takes (`/qcli/admin/x/users?tab=groups`):
+ * The Console page the person wanted, as the root-relative path the server takes (`/qd/admin/x/users?tab=groups`):
  * the router's path behind the Console's base. Anything that is not a root-relative path of this origin is left out
  * (the server then returns to the Console's root).
  */

@@ -57,7 +57,7 @@ describe('My tasks', () => {
     await screen.findByRole('link', { name: 'Approve refund t1' });
     await chooseOption('Flow', 'Refunds');
     await waitFor(() => expect(fake.state.path).toContain('flow=refunds'));
-    expect(s.calls.some(c => c.path.startsWith('/api/v1/qcli/choices/flows'))).toBe(true);
+    expect(s.calls.some(c => c.path.startsWith('/api/v1/qd/choices/flows'))).toBe(true);
     await waitFor(() => expect(s.calls.some(c => c.path.includes('/tasks?') && c.path.includes('flow=refunds'))).toBe(true));
     fireEvent.click(screen.getAllByRole('button', { name: 'Clear' }).at(-1)!);
     await waitFor(() => expect(fake.state.path).not.toContain('flow='));

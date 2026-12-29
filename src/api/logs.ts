@@ -29,7 +29,7 @@ function logQuery(params: LogsParams): URLSearchParams {
 
 export function getLogs(params: LogsParams = {}): Promise<LogsResponse> {
   const qs = logQuery(params).toString();
-  return apiFetch<LogsResponse>(`/api/v1/qcli/logs${qs ? `?${qs}` : ''}`);
+  return apiFetch<LogsResponse>(`/api/v1/qd/logs${qs ? `?${qs}` : ''}`);
 }
 
 /** Entries per level and column of a time range, with the logs' filters (servers since 1.0.0-beta.19). */
@@ -37,5 +37,5 @@ export function getLogHistogram(params: Omit<LogsParams, 'limit' | 'offset'> & {
   const query = logQuery(params);
   if (params.buckets !== undefined) query.set('buckets', String(params.buckets));
   const qs = query.toString();
-  return apiFetch<LogHistogramResponse>(`/api/v1/qcli/logs/histogram${qs ? `?${qs}` : ''}`);
+  return apiFetch<LogHistogramResponse>(`/api/v1/qd/logs/histogram${qs ? `?${qs}` : ''}`);
 }

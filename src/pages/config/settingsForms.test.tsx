@@ -29,18 +29,18 @@ let patches: Array<{ changes: Record<string, unknown> }>;
 let calls: string[];
 
 const routes: Record<string, (url: string) => unknown> = {
-  '/api/v1/qcli/connections/choices': () => [
+  '/api/v1/qd/connections/choices': () => [
     { name: 'main', type: 'postgres', kind: 'sql', isDefault: true },
     { name: 'reporting', type: 'postgres', kind: 'sql', isDefault: false },
   ],
-  '/api/v1/qcli/connections/types': () => [{ id: 'postgres', title: 'PostgreSQL', kind: 'sql', fields: [] }],
-  '/api/v1/qcli/config/choices/docker.hosts': () => [{ value: 'local', label: 'Local engine' }, { value: 'prod', label: 'Production', description: 'tcp://prod:2376' }],
-  '/api/v1/qcli/secrets': () => ({ items: [{ name: 'db-password' }, { name: 'smtp' }], total: 2 }),
+  '/api/v1/qd/connections/types': () => [{ id: 'postgres', title: 'PostgreSQL', kind: 'sql', fields: [] }],
+  '/api/v1/qd/config/choices/docker.hosts': () => [{ value: 'local', label: 'Local engine' }, { value: 'prod', label: 'Production', description: 'tcp://prod:2376' }],
+  '/api/v1/qd/secrets': () => ({ items: [{ name: 'db-password' }, { name: 'smtp' }], total: 2 }),
 };
 
 beforeEach(() => {
   localStorage.clear();
-  localStorage.setItem('qcli_admin_locale', 'en');
+  localStorage.setItem('qd_admin_locale', 'en');
   setToken('good-token');
   permissions = new Set();
   patches = [];
@@ -49,7 +49,7 @@ beforeEach(() => {
   vi.stubGlobal('fetch', vi.fn(async (input: RequestInfo | URL, init?: RequestInit) => {
     const url = String(input);
     calls.push(url);
-    if (url === '/api/v1/qcli/config') {
+    if (url === '/api/v1/qd/config') {
       const provider: ConfigProvider = {
         id: 'demo', title: 'Demo', description: '', order: 0, writable: true,
         sections: [{ id: 'main', title: 'Main', description: '', mutable: true, version: '1', allowCustomKeys: false, entries }],
@@ -95,7 +95,7 @@ describe('connection entries', () => {
   it('shows the connection picker with the default first, and saves the chosen name', async () => {
     entries = [entry({ key: 'database', label: 'Database', type: 'connection', value: '', connection: { kind: 'sql', optional: true } })];
     await mount();
-    expect(calls).toContain('/api/v1/qcli/connections/choices?kind=sql');
+    expect(calls).toContain('/api/v1/qd/connections/choices?kind=sql');
     const select = within(row('database')).getByRole('combobox', { name: 'Database' });
     expect(select.textContent).toContain('Default (main)');
     await chooseOption('Database', 'reporting');
@@ -124,7 +124,7 @@ describe('choice entries', () => {
   it('picks one value from what the server offers', async () => {
     entries = [entry({ key: 'host', label: 'Docker host', value: '', choices: { provider: 'docker.hosts' } })];
     await mount();
-    expect(calls).toContain('/api/v1/qcli/config/choices/docker.hosts');
+    expect(calls).toContain('/api/v1/qd/config/choices/docker.hosts');
     await chooseOption('Docker host', 'Production');
     await saveAndConfirm();
     expect(patches[0].changes).toEqual({ host: 'prod' });

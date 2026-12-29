@@ -15,7 +15,7 @@ vi.mock('../../context/ExtensionsContext', async importOriginal => {
   const permissions = ['secrets:read'];
   return { ...original, useExtensions: () => ({ extensions: NO_EXTENSIONS, loading: false, user: { id: '1', name: 'g6-reader' }, permissions, hasPermission: (p: string) => permissions.includes(p), reload: () => {} }) };
 });
-beforeEach(() => { localStorage.clear(); localStorage.setItem('qcli_admin_locale', 'en'); setToken('good-token'); });
+beforeEach(() => { localStorage.clear(); localStorage.setItem('qd_admin_locale', 'en'); setToken('good-token'); });
 afterEach(() => { cleanup(); vi.unstubAllGlobals(); });
 
 const EMPTY = { items: [], total: 0 };
@@ -25,8 +25,8 @@ const reader = (extra: Record<string, () => Response> = {}) => serveVault(fullSe
   [`GET ${BASE}`]: () => json({ items: ITEMS.filter(i => i.readable !== false), total: 4 }),
   [`GET ${BASE}/-/mounts`]: () => json(EMPTY),
   [`GET ${BASE}/-/backends`]: () => json([]),
-  [`GET /api/v1/qcli/choices/users`]: () => json(EMPTY),
-  [`GET /api/v1/qcli/choices/groups`]: () => json(EMPTY),
+  [`GET /api/v1/qd/choices/users`]: () => json(EMPTY),
+  [`GET /api/v1/qd/choices/groups`]: () => json(EMPTY),
   [`GET ${PASSWORD_PATH}/-/access`]: () => json(ACCESS),
   ...extra,
 }));
@@ -49,7 +49,7 @@ describe('A reader (secrets:read only)', () => {
   });
 
   it('can type the subject of an access check when the server offers no choices (the lists are empty for a reader)', async () => {
-    reader({ [`GET /api/v1/qcli/config/choices/users`]: () => json(EMPTY) });
+    reader({ [`GET /api/v1/qd/config/choices/users`]: () => json(EMPTY) });
     await mountVault(`/secrets?secret=${encodeURIComponent('prod/db/password')}&tab=access`);
     const check = await screen.findByRole('group', { name: 'Check access' });
     const subject = await within(check).findByLabelText('Subject to check');

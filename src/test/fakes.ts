@@ -99,7 +99,7 @@ export interface FakeServer {
   /** `GET /plugins/installed`; undefined answers like an older server ("Plugin not found"). */
   installedPlugins: unknown[] | undefined;
   audit: unknown[];
-  /** Extra answers by path (without the query), e.g. `/api/v1/qcli/jobs`: a body, or a Response (an error status). */
+  /** Extra answers by path (without the query), e.g. `/api/v1/qd/jobs`: a body, or a Response (an error status). */
   routes: Record<string, unknown>;
   /** Paths that answer 401 regardless of the token. */
   unauthorized: Set<string>;
@@ -131,15 +131,15 @@ export function installFakeServer(overrides: Partial<FakeServer> = {}): FakeServ
     const auth = (init.headers as Record<string, string> | undefined)?.Authorization;
     const signedIn = server.hostSession || (!!server.validToken && auth === `Bearer ${server.validToken}`);
 
-    if (path === '/api/v1/qcli/auth/mode') {
+    if (path === '/api/v1/qd/auth/mode') {
       if (server.mode === 'network-error') throw new TypeError('Failed to fetch');
       return typeof server.mode === 'function' ? server.mode() : server.mode.clone();
     }
-    if (path === '/api/v1/qcli/auth/login') return server.login();
-    if (path === '/api/v1/qcli/capabilities') {
+    if (path === '/api/v1/qd/auth/login') return server.login();
+    if (path === '/api/v1/qd/capabilities') {
       return json({ os: 'linux', shell: server.shell, platform: 'dotnet', version: '1.0.0', features: [], sockets: { events: [1, 2] } });
     }
-    if (path === '/api/v1/qcli/sessions/ws-ticket') return new Response('', { status: 404 });
+    if (path === '/api/v1/qd/sessions/ws-ticket') return new Response('', { status: 404 });
     if (!signedIn || server.unauthorized.has(path)) return json({ error: 'Unauthorized', code: 'UNAUTHORIZED' }, 401);
     if (path in server.routes) {
       const answer = server.routes[path];
@@ -147,29 +147,29 @@ export function installFakeServer(overrides: Partial<FakeServer> = {}): FakeServ
     }
 
     switch (path) {
-      case '/api/v1/qcli/auth/me':
+      case '/api/v1/qd/auth/me':
         return json({ username: 'alice', authenticatedAt: new Date(0).toISOString() });
-      case '/api/v1/qcli/status':
+      case '/api/v1/qd/status':
         return json({
           uptimeSeconds: 10, startedAt: new Date(0).toISOString(), memoryUsageMb: 1, cpuUsagePercent: null,
           platform: 'dotnet', platformVersion: '10', activeWsConnections: 1, activeShellSessions: 0,
           registeredCommands: 2, registeredJobs: 0, os: 'linux',
           ...(server.enabledFeatures ? { enabledFeatures: server.enabledFeatures } : {}),
         });
-      case '/api/v1/qcli/plugins':
+      case '/api/v1/qd/plugins':
         return json(server.plugins);
-      case '/api/v1/qcli/plugins/installed':
+      case '/api/v1/qd/plugins/installed':
         return server.installedPlugins
           ? json(server.installedPlugins)
           : json({ error: 'Plugin not found', code: 'PLUGIN_NOT_FOUND' }, 404);
-      case '/api/v1/qcli/audit':
+      case '/api/v1/qd/audit':
         return json(server.audit);
-      case '/api/v1/qcli/config':
+      case '/api/v1/qd/config':
         return json({ sections: [] });
       // A server without the cache API unless a test gives it one
-      case '/api/v1/qcli/cache/stats':
+      case '/api/v1/qd/cache/stats':
         return json({ error: 'not found' }, 404);
-      case '/api/v1/qcli/logs':
+      case '/api/v1/qd/logs':
         return json({ entries: [], total: 0, limit: 100, offset: 0 });
       default:
         return json([]);

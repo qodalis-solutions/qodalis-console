@@ -7,6 +7,6 @@ import type { ServerPluginRequirement } from '@qodalis/console-kit';
 export const SERVER_PLUGIN: ServerPluginRequirement = {
   id: 'weather',
   title: 'Weather',
-  packages: { node: '@qodalis/cli-server-plugin-weather', python: 'qodalis-cli-server-plugin-weather', dotnet: 'Qodalis.Cli.Plugin.Weather' },
-  api: '/api/v1/qcli/weather/current',
+  packages: { node: '@qodalis/server-plugin-weather', python: 'qodalis-server-plugin-weather', dotnet: 'Qodalis.Server.Plugin.Weather' },
+  api: '/api/v1/qd/weather/current',
 };

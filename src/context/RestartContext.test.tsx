@@ -24,7 +24,7 @@ interface Server {
   restart: Record<string, unknown> | number;
   /** POST answer status. */
   post: number;
-  /** `/api/qcli/versions` answers (false: the server is down). */
+  /** `/api/qd/versions` answers (false: the server is down). */
   up: boolean;
   permissions: string[];
   requests: Array<{ method: string; path: string; body?: string }>;
@@ -40,7 +40,7 @@ beforeEach(() => {
   vi.setSystemTime(new Date('2026-11-25T09:50:00.000Z'));
   localStorage.clear();
   sessionStorage.clear();
-  localStorage.setItem('qcli_admin_locale', 'en');
+  localStorage.setItem('qd_admin_locale', 'en');
   setToken('tok');
   FakeWebSocket.install();
   server = { restart: status(), post: 202, up: true, permissions: ['*'], requests: [] };
@@ -48,17 +48,17 @@ beforeEach(() => {
     const path = String(input).split('?')[0];
     const method = init?.method ?? 'GET';
     server.requests.push({ method, path, body: typeof init?.body === 'string' ? init.body : undefined });
-    if (path === '/api/qcli/versions') {
+    if (path === '/api/qd/versions') {
       if (!server.up) throw new TypeError('Failed to fetch');
       return json({ supportedVersions: [1], preferredVersion: 1 });
     }
     if (!server.up) throw new TypeError('Failed to fetch');
     switch (path) {
-      case '/api/v1/qcli/auth/mode': return json({ mode: 'password' });
-      case '/api/v1/qcli/auth/me': return json({ username: 'root', authenticatedAt: '' });
-      case '/api/v1/qcli/console/extensions': return json({ extensions: [] });
-      case '/api/v1/qcli/sessions/current': return json({ user: { id: 'u1', name: 'root' }, permissions: server.permissions });
-      case '/api/v1/qcli/server/restart':
+      case '/api/v1/qd/auth/mode': return json({ mode: 'password' });
+      case '/api/v1/qd/auth/me': return json({ username: 'root', authenticatedAt: '' });
+      case '/api/v1/qd/console/extensions': return json({ extensions: [] });
+      case '/api/v1/qd/sessions/current': return json({ user: { id: 'u1', name: 'root' }, permissions: server.permissions });
+      case '/api/v1/qd/server/restart':
         if (method === 'POST') return server.post === 202 ? json({ restarting: true }, 202) : json({ error: 'restart not supported: no supervisor detected; set restart.mode' }, server.post);
         return typeof server.restart === 'number' ? json({ error: 'nope' }, server.restart) : json(server.restart);
       default: return json({ error: 'not found' }, 404);
@@ -256,7 +256,7 @@ describe('Restarting the server', () => {
     fireEvent.click(within(dialog).getByRole('button', { name: 'Restart' }));
     await settle();
 
-    const post = server.requests.find(r => r.method === 'POST' && r.path === '/api/v1/qcli/server/restart');
+    const post = server.requests.find(r => r.method === 'POST' && r.path === '/api/v1/qd/server/restart');
     expect(post?.body).toBe(JSON.stringify({ reason: 'apply CORS' }));
     expect(screen.queryByRole('dialog')).toBeNull();
     expect(within(overlay()!).getByText('Restarting the server…')).toBeTruthy();
@@ -267,7 +267,7 @@ describe('Restarting the server', () => {
     const dialog = openConfirm();
     fireEvent.click(within(dialog).getByRole('button', { name: 'Cancel' }));
     await settle();
-    expect(count('POST', '/api/v1/qcli/server/restart')).toBe(0);
+    expect(count('POST', '/api/v1/qd/server/restart')).toBe(0);
     expect(overlay()).toBeNull();
   });
 
@@ -284,7 +284,7 @@ describe('Restarting the server', () => {
   it('polls every second until the server is back as a new process, then reconnects, reloads and says so', async () => {
     await renderHarness();
     expect(mounts).toBe(1);
-    const extensionLoads = count('GET', '/api/v1/qcli/console/extensions');
+    const extensionLoads = count('GET', '/api/v1/qd/console/extensions');
     fireEvent.click(within(openConfirm()).getByRole('button', { name: 'Restart' }));
     await settle();
     expect(overlay()).toBeTruthy();
@@ -297,9 +297,9 @@ describe('Restarting the server', () => {
     // Down: the socket drops, nothing answers for a few seconds
     server.up = false;
     act(() => socket().drop(1012));
-    const versionsBefore = count('GET', '/api/qcli/versions');
+    const versionsBefore = count('GET', '/api/qd/versions');
     await advance(3 * RESTART_POLL_MS);
-    expect(count('GET', '/api/qcli/versions') - versionsBefore).toBe(3);
+    expect(count('GET', '/api/qd/versions') - versionsBefore).toBe(3);
     expect(within(overlay()!).getByText('Restarting the server…')).toBeTruthy();
 
     // Back with a new start time
@@ -314,13 +314,13 @@ describe('Restarting the server', () => {
     expect(banner()).toBeNull();
     // The page mounted again, the extensions were reloaded and the socket reconnected at once
     expect(mounts).toBe(2);
-    expect(count('GET', '/api/v1/qcli/console/extensions')).toBeGreaterThan(extensionLoads);
+    expect(count('GET', '/api/v1/qd/console/extensions')).toBeGreaterThan(extensionLoads);
     expect(FakeWebSocket.instances.length).toBeGreaterThan(sockets);
 
     // Polling stopped, the toast goes away
-    const versions = count('GET', '/api/qcli/versions');
+    const versions = count('GET', '/api/qd/versions');
     await advance(RESTART_TOAST_MS);
-    expect(count('GET', '/api/qcli/versions')).toBe(versions);
+    expect(count('GET', '/api/qd/versions')).toBe(versions);
     expect(screen.queryByText('Server restarted')).toBeNull();
   });
 
@@ -336,9 +336,9 @@ describe('Restarting the server', () => {
     expect(within(overlay()!).getByText('The server has not come back')).toBeTruthy();
 
     // Polling stopped
-    const versions = count('GET', '/api/qcli/versions');
+    const versions = count('GET', '/api/qd/versions');
     await advance(10 * RESTART_POLL_MS);
-    expect(count('GET', '/api/qcli/versions')).toBe(versions);
+    expect(count('GET', '/api/qd/versions')).toBe(versions);
 
     const reload = vi.fn();
     vi.stubGlobal('location', { ...window.location, reload });

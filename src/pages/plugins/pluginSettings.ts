@@ -99,7 +99,7 @@ export function ruleParts(entry: MarketplaceConfigEntry, t: (key: MessageKey, pa
 
 /**
  * Whether an installed marketplace plugin has settings: the server's `hasConfig`, or a section of the
- * `dashboard-plugins` provider (a server without `hasConfig`); when the settings cannot be read (null), what the server
+ * `console-plugins` provider (a server without `hasConfig`); when the settings cannot be read (null), what the server
  * said, else yes (the Config page says what it finds).
  */
 export function hasPluginSettings(plugin: Pick<MarketplaceInstalledPlugin, 'id' | 'hasConfig'>, sections: ReadonlySet<string> | null | undefined): boolean {

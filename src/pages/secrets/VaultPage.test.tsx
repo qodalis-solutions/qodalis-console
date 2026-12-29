@@ -19,7 +19,7 @@ vi.mock('../../context/ExtensionsContext', async importOriginal => {
 beforeEach(() => {
   permissions = ['*'];
   localStorage.clear();
-  localStorage.setItem('qcli_admin_locale', 'en');
+  localStorage.setItem('qd_admin_locale', 'en');
   setToken('good-token');
 });
 afterEach(() => {
@@ -106,7 +106,7 @@ describe('Secrets page: the header cards', () => {
   it('shows the key state with the existing Rekey flow', async () => {
     serveVault({ [`GET ${BASE}/status`]: () => json({ ...STATUS, needsRekey: 2 }), [`POST ${BASE}/rekey`]: () => json({ rewrapped: 2, unreadable: 0 }) });
     await mountVault();
-    expect(screen.getByText(/QCLI_SECRETS_KEY/)).toBeTruthy();
+    expect(screen.getByText(/QD_SECRETS_KEY/)).toBeTruthy();
     fireEvent.click(await screen.findByRole('button', { name: 'Re-wrap' }));
     expect(await screen.findByText(/Re-wrapped 2 secrets/i)).toBeTruthy();
   });

@@ -1,12 +1,12 @@
 import { ApiError, fetchAllPages, pageOrSlice, type ExtensionApi, type PagedAnswer } from '@qodalis/console-kit';
 
 /**
- * The Docker plugin's REST API (`/api/v1/qcli/docker`, contract: web-cli docs/superpowers/specs/2026-12-04-docker-plugin-design.md,
+ * The Docker plugin's REST API (`/api/v1/qd/docker`, contract: web-cli docs/superpowers/specs/2026-12-04-docker-plugin-design.md,
  * section 4). Every route takes `?host=<name>`; none means the default host (`local`). Times are ISO 8601 UTC or null,
  * sizes are bytes.
  */
-export const API = '/api/v1/qcli/docker';
-export const WS_EXEC = '/ws/v1/qcli/docker/exec';
+export const API = '/api/v1/qd/docker';
+export const WS_EXEC = '/ws/v1/qd/docker/exec';
 
 export interface Host {
   name: string;

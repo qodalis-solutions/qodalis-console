@@ -95,7 +95,7 @@ export function useConflictText(): (conflict: ServerPluginPlanConflict) => strin
 
 /**
  * The installed package a plugin id names: its `pluginId`, its id, or the words after `plugin` in its package name
- * (`@qodalis/cli-server-plugin-users` is `users`).
+ * (`@qodalis/server-plugin-users` is `users`).
  */
 export function findPluginPackage(packages: readonly InstalledPluginDto[] | null | undefined, id: string): InstalledPluginDto | undefined {
   const key = pluginKey(id);

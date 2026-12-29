@@ -35,7 +35,7 @@ describe('secret paths (spec 1b.1)', () => {
   });
 });
 
-/** The names the server refuses to create: a copy of the fixture of cli-server-node (2026-12-28), `reservedFirstSegments` and `secretPaths.reservedNames`. */
+/** The names the server refuses to create: a copy of the fixture of server-node (2026-12-28), `reservedFirstSegments` and `secretPaths.reservedNames`. */
 describe('the words of the routes of the API (the server refuses them as names)', () => {
   it.each(fixture.reservedFirstSegments.cases)('$name is refused: $refused, as a secret and as a folder', ({ name, refused }) => {
     expect(validateSecretPath(name) !== null).toBe(refused);

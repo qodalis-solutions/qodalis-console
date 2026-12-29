@@ -51,8 +51,8 @@ describe('chart model', () => {
   });
 
   it('colors the server "Other" neutral and wraps the palette', () => {
-    expect(seriesColor(0)).toBe('var(--qcli-primary)');
+    expect(seriesColor(0)).toBe('var(--qd-primary)');
     expect(seriesColor(8)).toBe(seriesColor(0));
-    expect(seriesColor(3, 'Other')).toBe('var(--qcli-subtle)');
+    expect(seriesColor(3, 'Other')).toBe('var(--qd-subtle)');
   });
 });

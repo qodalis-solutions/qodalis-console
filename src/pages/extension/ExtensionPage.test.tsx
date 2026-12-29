@@ -23,8 +23,8 @@ const MARKETPLACE = {
   title: 'Marketplace',
   titles: { de: 'Marktplatz' },
   permission: 'marketplace:moderate',
-  entry: '/qcli/marketplace/admin/extension.js',
-  styles: ['/qcli/marketplace/admin/extension.css'],
+  entry: '/qd/marketplace/admin/extension.js',
+  styles: ['/qd/marketplace/admin/extension.css'],
   version: '0.1.0',
 };
 const OPEN = { id: 'hello', title: 'Hello', entry: '/hello.js' };
@@ -37,10 +37,10 @@ const requests: { url: string; init?: RequestInit }[] = [];
 
 beforeEach(() => {
   localStorage.clear();
-  localStorage.setItem('qcli_admin_locale', 'en');
+  localStorage.setItem('qd_admin_locale', 'en');
   setToken('tok');
   requests.length = 0;
-  document.head.querySelectorAll('link[data-qcli-extension-style]').forEach(l => l.remove());
+  document.head.querySelectorAll('link[data-qd-extension-style]').forEach(l => l.remove());
   extensions = { extensions: [MARKETPLACE, OPEN] };
   session = () => json({ user: { id: 'u1', name: 'root', email: 'root@example.com' }, permissions: ['marketplace:*'] });
   vi.stubGlobal('fetch', vi.fn(async (input: RequestInfo | URL, init?: RequestInit) => {
@@ -50,7 +50,7 @@ beforeEach(() => {
     if (url.endsWith('/auth/me')) return json({ username: 'root', authenticatedAt: '' });
     if (url.endsWith('/console/extensions')) return json(extensions);
     if (url.endsWith('/sessions/current')) return typeof session === 'function' ? session() : session;
-    if (url.endsWith('/api/v1/qcli/marketplace/stats')) return json({ plugins: 42 });
+    if (url.endsWith('/api/v1/qd/marketplace/stats')) return json({ plugins: 42 });
     if (url.endsWith('/expired')) return json({ error: 'Unauthorized' }, 401);
     return json({ error: 'not found' }, 404);
   }));
@@ -117,13 +117,13 @@ describe('ExtensionPage', () => {
 
     expect(await screen.findByText('mounted marketplace for root')).toBeTruthy();
     expect(loadExtension).toHaveBeenCalledWith(MARKETPLACE.entry, 0);
-    const links = document.head.querySelectorAll('link[data-qcli-extension-style]');
+    const links = document.head.querySelectorAll('link[data-qd-extension-style]');
     expect([...links].map(l => l.getAttribute('href'))).toEqual([MARKETPLACE.styles[0]]);
 
     // The module's styles apply only inside its own mount: the class and the extension's id
     const mounted = screen.getByText('mounted marketplace for root').parentElement!;
-    expect(mounted.className).toBe('qcli-extension');
-    expect(mounted.getAttribute('data-qcli-ext')).toBe('marketplace');
+    expect(mounted.className).toBe('qd-extension');
+    expect(mounted.getAttribute('data-qd-ext')).toBe('marketplace');
 
     const context = calls.contexts[0];
     expect(context.extension).toEqual(MARKETPLACE);
@@ -146,7 +146,7 @@ describe('ExtensionPage', () => {
     expect(context.path).toBe('/log');
 
     // The theme follows the page
-    act(() => { document.documentElement.dataset.qcliTheme = 'light'; });
+    act(() => { document.documentElement.dataset.qdTheme = 'light'; });
     await waitFor(() => expect(calls.themes).toEqual(['light']));
     expect(context.theme).toBe('light');
 
@@ -162,10 +162,10 @@ describe('ExtensionPage', () => {
     await screen.findByText('mounted marketplace for root');
     const context = calls.contexts[0];
 
-    const res = await context.fetch('/api/v1/qcli/marketplace/stats', { method: 'POST', body: '{}' });
+    const res = await context.fetch('/api/v1/qd/marketplace/stats', { method: 'POST', body: '{}' });
     expect(await res.json()).toEqual({ plugins: 42 });
     const sent = requests.find(r => r.url.endsWith('/marketplace/stats'))!;
-    expect(sent.url).toBe(`${window.location.origin}/api/v1/qcli/marketplace/stats`);
+    expect(sent.url).toBe(`${window.location.origin}/api/v1/qd/marketplace/stats`);
     const headers = new Headers(sent.init?.headers);
     expect(headers.get('Authorization')).toBe('Bearer tok');
     expect(headers.get('Content-Type')).toBe('application/json');
@@ -176,7 +176,7 @@ describe('ExtensionPage', () => {
 
     expect((await context.fetch('/expired')).status).toBe(401);
     expect(toSignIn).toHaveBeenCalledTimes(1);
-    expect(localStorage.getItem('qcli_admin_token')).toBeNull();
+    expect(localStorage.getItem('qd_admin_token')).toBeNull();
   });
 
   it('shows the error panel with the version when loading fails, and Retry loads a fresh copy', async () => {

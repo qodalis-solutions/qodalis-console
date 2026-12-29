@@ -5,7 +5,7 @@
 <p>
     Qodalis Console is a React single-page app. You do not run it on its own: the <strong>admin plugin</strong> of a
     Qodalis server (Node.js, .NET or Python, with the same API on all three) serves its static files at
-    <code>/qcli/admin</code> and the API it talks to under <code>/api/v1/qcli</code>. The Console is served from the
+    <code>/qd/admin</code> and the API it talks to under <code>/api/v1/qd</code>. The Console is served from the
     server's own origin, so it needs no CORS configuration. It follows the server's events and logs over WebSockets (the
     events socket, the logs socket and, for the Terminal page, the shell socket).
 </p>
@@ -13,7 +13,7 @@
     The Console has a few pages of its own (Overview, Commands, Plugins, Terminal, Events, Logs and System). Every other
     page belongs to a <strong>server plugin</strong>: the plugin provides the API routes, and a <em>module</em> built with
     the Console kit provides the page. The module's files are embedded in the plugin's package and served at
-    <code>/qcli/modules/&lt;id&gt;</code>. A plugin can also add <strong>commands</strong>, so what a page does can be done
+    <code>/qd/modules/&lt;id&gt;</code>. A plugin can also add <strong>commands</strong>, so what a page does can be done
     from the terminal too: the Console contains Qodalis CLI, see <a href="#terminal">The terminal</a>.
 </p>
 <figure class="diagram" id="arch-parts">
@@ -33,13 +33,13 @@
             <rect x="16" y="150" width="268" height="106" rx="6" class="dg-box dg-key"/>
             <text x="150.0" y="182.5" text-anchor="middle"><tspan x="150.0" dy="0" class="dg-b">Terminal and CLI panel</tspan><tspan x="150.0" dy="16.5" class="dg-s">Qodalis CLI engine</tspan><tspan x="150.0" dy="16.5" class="dg-s">&#64;qodalis/cli, react-cli, cli-core</tspan><tspan x="150.0" dy="16.5" class="dg-s">signed in as the person</tspan></text>
             <rect x="456" y="34" width="268" height="42" rx="6" class="dg-box "/>
-            <text x="590.0" y="51.0" text-anchor="middle"><tspan x="590.0" dy="0" class="dg-b">Admin plugin</tspan><tspan x="590.0" dy="16.5" class="dg-s">serves the Console at /qcli/admin</tspan></text>
+            <text x="590.0" y="51.0" text-anchor="middle"><tspan x="590.0" dy="0" class="dg-b">Admin plugin</tspan><tspan x="590.0" dy="16.5" class="dg-s">serves the Console at /qd/admin</tspan></text>
             <rect x="456" y="86" width="268" height="44" rx="6" class="dg-box "/>
-            <text x="590.0" y="104.0" text-anchor="middle"><tspan x="590.0" dy="0" class="dg-b">API and events</tspan><tspan x="590.0" dy="16.5" class="dg-s">/api/v1/qcli, /ws/v1/qcli/events</tspan></text>
+            <text x="590.0" y="104.0" text-anchor="middle"><tspan x="590.0" dy="0" class="dg-b">API and events</tspan><tspan x="590.0" dy="16.5" class="dg-s">/api/v1/qd, /ws/v1/qd/events</tspan></text>
             <rect x="456" y="150" width="268" height="54" rx="6" class="dg-box "/>
-            <text x="590.0" y="164.75" text-anchor="middle"><tspan x="590.0" dy="0" class="dg-b">Command API</tspan><tspan x="590.0" dy="16.5" class="dg-s">/api/v1/qcli/commands</tspan><tspan x="590.0" dy="16.5" class="dg-s">/execute and /execute/stream</tspan></text>
+            <text x="590.0" y="164.75" text-anchor="middle"><tspan x="590.0" dy="0" class="dg-b">Command API</tspan><tspan x="590.0" dy="16.5" class="dg-s">/api/v1/qd/commands</tspan><tspan x="590.0" dy="16.5" class="dg-s">/execute and /execute/stream</tspan></text>
             <rect x="456" y="212" width="268" height="44" rx="6" class="dg-box "/>
-            <text x="590.0" y="230.0" text-anchor="middle"><tspan x="590.0" dy="0" class="dg-b">Shell (when the server enables it)</tspan><tspan x="590.0" dy="16.5" class="dg-s">/ws/v1/qcli/shell</tspan></text>
+            <text x="590.0" y="230.0" text-anchor="middle"><tspan x="590.0" dy="0" class="dg-b">Shell (when the server enables it)</tspan><tspan x="590.0" dy="16.5" class="dg-s">/ws/v1/qd/shell</tspan></text>
             <path d="M456,55 L286,55" class="dg-line dg-dash" marker-end="url(#arch-parts-a)"/>
             <text x="371" y="47" text-anchor="middle" class="dg-muted"><tspan x="371" dy="0" class="dg-s">Console files</tspan></text>
             <path d="M286,106 L454,106" class="dg-line " marker-end="url(#arch-parts-a)"/>
@@ -55,7 +55,7 @@
             <text x="370.0" y="377.5" text-anchor="middle"></text>
             <text x="16" y="466" text-anchor="start" class="dg-muted"><tspan x="16" dy="0" class="dg-b">A server plugin: users, jobs, flows, tasks, reports, events, databases, ...</tspan></text>
             <rect x="16" y="326" width="226" height="100" rx="6" class="dg-box "/>
-            <text x="129.0" y="363.75" text-anchor="middle"><tspan x="129.0" dy="0" class="dg-b">Console page</tspan><tspan x="129.0" dy="16.5" class="dg-s">a module built with the kit,</tspan><tspan x="129.0" dy="16.5" class="dg-s">served at /qcli/modules/&lt;id&gt;</tspan></text>
+            <text x="129.0" y="363.75" text-anchor="middle"><tspan x="129.0" dy="0" class="dg-b">Console page</tspan><tspan x="129.0" dy="16.5" class="dg-s">a module built with the kit,</tspan><tspan x="129.0" dy="16.5" class="dg-s">served at /qd/modules/&lt;id&gt;</tspan></text>
             <rect x="257" y="326" width="226" height="100" rx="6" class="dg-box "/>
             <text x="370.0" y="363.75" text-anchor="middle"><tspan x="370.0" dy="0" class="dg-b">API routes</tspan><tspan x="370.0" dy="16.5" class="dg-s">REST and WebSocket,</tspan><tspan x="370.0" dy="16.5" class="dg-s">with the plugin's permissions</tspan></text>
             <rect x="498" y="326" width="226" height="100" rx="6" class="dg-box "/>
@@ -73,7 +73,7 @@
 <ul>
     <li>
         <strong>The server provides it.</strong> Terminal, Jobs, Filesystem and Audit appear only when the server has them:
-        the shell from <code>GET /api/v1/qcli/capabilities</code> (<code>shell: true</code>), jobs, filesystem and audit from
+        the shell from <code>GET /api/v1/qd/capabilities</code> (<code>shell: true</code>), jobs, filesystem and audit from
         the admin status (<code>enabledFeatures</code>), or, on servers whose status has no <code>enabledFeatures</code>, from
         the plugin list. A direct link to a page that is not enabled shows "Not enabled on this server". The pages of other
         plugins come from the list of extensions (below).
@@ -94,7 +94,7 @@
 <p>
     A plugin registers its page on the server builder as a <em>Console extension</em> (<code>addConsoleExtension</code> on
     Node.js, <code>AddConsoleExtension</code> on .NET, <code>add_console_extension</code> on Python). The admin plugin
-    lists every extension at <code>GET /api/v1/qcli/console/extensions</code>. The Console reads the list, filters it by the
+    lists every extension at <code>GET /api/v1/qd/console/extensions</code>. The Console reads the list, filters it by the
     person's permissions, adds the menu entries and, the first time a page is opened at <code>/x/&lt;id&gt;</code>, loads the
     extension's stylesheet and imports its ES module. The module's <code>mount</code> function draws the page into an
     element the Console provides and receives a context: the API base and a <code>fetch</code> that carries the Console's
@@ -109,7 +109,7 @@
             <rect x="0" y="20" width="132" height="110" rx="6" class="dg-box "/>
             <text x="66.0" y="54.5" text-anchor="middle"><tspan x="66.0" dy="0" class="dg-b">Plugin registers</tspan><tspan x="66.0" dy="16.5" class="dg-s">an extension</tspan><tspan x="66.0" dy="16.5" class="dg-s">(id, title,</tspan><tspan x="66.0" dy="16.5" class="dg-s">permission, entry)</tspan></text>
             <rect x="152" y="20" width="132" height="110" rx="6" class="dg-box "/>
-            <text x="218.0" y="54.5" text-anchor="middle"><tspan x="218.0" dy="0" class="dg-b">Server lists</tspan><tspan x="218.0" dy="16.5" class="dg-s">them at</tspan><tspan x="218.0" dy="16.5" class="dg-s">/api/v1/qcli/</tspan><tspan x="218.0" dy="16.5" class="dg-s">console/extensions</tspan></text>
+            <text x="218.0" y="54.5" text-anchor="middle"><tspan x="218.0" dy="0" class="dg-b">Server lists</tspan><tspan x="218.0" dy="16.5" class="dg-s">them at</tspan><tspan x="218.0" dy="16.5" class="dg-s">/api/v1/qd/</tspan><tspan x="218.0" dy="16.5" class="dg-s">console/extensions</tspan></text>
             <rect x="304" y="20" width="132" height="110" rx="6" class="dg-box dg-key"/>
             <text x="370.0" y="34.5" text-anchor="middle"><tspan x="370.0" dy="0" class="dg-b">Console keeps</tspan><tspan x="370.0" dy="16.5" class="dg-s">those the person</tspan><tspan x="370.0" dy="16.5" class="dg-s">may open and</tspan><tspan x="370.0" dy="16.5" class="dg-s">adds menu entries</tspan></text>
             <rect x="456" y="20" width="132" height="110" rx="6" class="dg-box "/>
@@ -131,22 +131,22 @@
 </p>
 
 <h2 id="sign-in">Sign-in and security</h2>
-<p>On startup the Console asks <code>GET /api/v1/qcli/auth/mode</code> which sign-in to show:</p>
+<p>On startup the Console asks <code>GET /api/v1/qd/auth/mode</code> which sign-in to show:</p>
 <table>
     <thead>
         <tr><th>Server setup</th><th>How you sign in</th></tr>
     </thead>
     <tbody>
         <tr><td>With the users plugin</td><td>A server account with the <code>admin:access</code> permission. The Console token is a server session.</td></tr>
-        <tr><td>Without the users plugin</td><td>The admin plugin's own credentials, set in code or with <code>QCLI_ADMIN_USERNAME</code>, <code>QCLI_ADMIN_PASSWORD</code> and <code>QCLI_ADMIN_JWT_SECRET</code>.</td></tr>
+        <tr><td>Without the users plugin</td><td>The admin plugin's own credentials, set in code or with <code>QD_ADMIN_USERNAME</code>, <code>QD_ADMIN_PASSWORD</code> and <code>QD_ADMIN_JWT_SECRET</code>.</td></tr>
         <tr><td>Users plugin with an external auth adapter</td><td>The host application's own sign-in: the Console sends people to its <code>signInUrl</code> and takes the token it hands back in the URL fragment (<code>#token=</code>).</td></tr>
     </tbody>
 </table>
 <p>
-    When the server lists identity providers (<code>GET /api/v1/qcli/identity/providers</code>), the sign-in page also shows
+    When the server lists identity providers (<code>GET /api/v1/qd/identity/providers</code>), the sign-in page also shows
     a "Continue with" button for each one. On a protected server the WebSocket connections never put the token in the URL:
-    each connection first gets a single-use ticket from <code>POST /api/v1/qcli/sessions/ws-ticket</code>. Signing out ends
-    the session (<code>DELETE /api/v1/qcli/sessions/current</code>). The built <code>index.html</code> carries a strict
+    each connection first gets a single-use ticket from <code>POST /api/v1/qd/sessions/ws-ticket</code>. Signing out ends
+    the session (<code>DELETE /api/v1/qd/sessions/current</code>). The built <code>index.html</code> carries a strict
     Content-Security-Policy, so a page of a plugin can use the session but cannot send data to another origin.
 </p>
 <p>
@@ -177,9 +177,9 @@
     </li>
     <li>
         <strong>What runs on the server:</strong> the server's own commands and those of its plugins. The terminal is linked to
-        the server the Console came from. It lists the commands with <code>GET /api/v1/qcli/commands</code> and runs them with
-        <code>POST /api/v1/qcli/execute</code> (<code>/execute/stream</code> streams the output). When the server enables a
-        shell, <code>/ws/v1/qcli/shell</code> carries the interactive session.
+        the server the Console came from. It lists the commands with <code>GET /api/v1/qd/commands</code> and runs them with
+        <code>POST /api/v1/qd/execute</code> (<code>/execute/stream</code> streams the output). When the server enables a
+        shell, <code>/ws/v1/qd/shell</code> carries the interactive session.
     </li>
     <li>
         <strong>Signed in as you:</strong> the terminal sends the Console's token with each request and gets a single-use ticket
@@ -221,7 +221,7 @@
 <p>
     Each admin plugin copies the Console at build time: it prefers a sibling checkout of the Console repository and
     otherwise uses the published npm package, and module builds are found the same way. On Node.js the files end up in the
-    plugin's <code>console/</code> folder, in the Python package in <code>qodalis_cli_admin/console/</code>, and on .NET they
+    plugin's <code>console/</code> folder, in the Python package in <code>qodalis_server_admin/console/</code>, and on .NET they
     are embedded in the plugin's assembly. The servers' Docker images install the npm package, so they ship the published
     version. The packages are published to npm when <code>main</code> of the Console repository is pushed.
 </p>

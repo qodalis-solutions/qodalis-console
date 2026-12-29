@@ -252,7 +252,7 @@ export default function OverviewPage() {
                       </div>
                       <LineChart
                         times={sampleTimes}
-                        series={[{ key: chart.key, label: chart.label, color: 'var(--qcli-primary)', values: chart.values.map(v => v ?? null) }]}
+                        series={[{ key: chart.key, label: chart.label, color: 'var(--qd-primary)', values: chart.values.map(v => v ?? null) }]}
                         formatValue={chart.format}
                         formatTime={time => formatDate(time, { hour: '2-digit', minute: '2-digit', second: '2-digit' })}
                         formatTick={time => formatDate(time, { hour: '2-digit', minute: '2-digit' })}

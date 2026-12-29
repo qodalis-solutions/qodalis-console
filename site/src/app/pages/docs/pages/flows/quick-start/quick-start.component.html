@@ -7,22 +7,22 @@
         <tr><th>Package</th><th>Node</th><th>Python</th><th>.NET</th></tr>
     </thead>
     <tbody>
-        <tr><td>Flows (required)</td><td><code ngNonBindable>&#64;qodalis/cli-server-plugin-flows</code></td><td><code ngNonBindable>qodalis-cli-server-plugin-flows</code></td><td><code ngNonBindable>Qodalis.Cli.Plugin.Flows</code></td></tr>
-        <tr><td>Database storage</td><td>the <code ngNonBindable>database</code> setting (a database of the databases plugin)</td><td>the <code ngNonBindable>database</code> setting</td><td><code ngNonBindable>Qodalis.Cli.Plugin.Flows.EfCore</code> (SQLite, PostgreSQL, SQL Server)</td></tr>
+        <tr><td>Flows (required)</td><td><code ngNonBindable>&#64;qodalis/server-plugin-flows</code></td><td><code ngNonBindable>qodalis-server-plugin-flows</code></td><td><code ngNonBindable>Qodalis.Server.Plugin.Flows</code></td></tr>
+        <tr><td>Database storage</td><td>the <code ngNonBindable>database</code> setting (a database of the databases plugin)</td><td>the <code ngNonBindable>database</code> setting</td><td><code ngNonBindable>Qodalis.Server.Plugin.Flows.EfCore</code> (SQLite, PostgreSQL, SQL Server)</td></tr>
     </tbody>
 </table>
 <div class="code-block">
     <span class="code-label">bash Node</span>
-    <pre ngNonBindable><code>npm install &#64;qodalis/cli-server-plugin-flows</code></pre>
+    <pre ngNonBindable><code>npm install &#64;qodalis/server-plugin-flows</code></pre>
 </div>
 <div class="code-block">
     <span class="code-label">ts Node</span>
-    <pre ngNonBindable><code>import &#123; createCliServer &#125; from '&#64;qodalis/cli-server-node';
-import &#123; CliFlowsBuilder &#125; from '&#64;qodalis/cli-server-plugin-flows';
+    <pre ngNonBindable><code>import &#123; createQdServer &#125; from '&#64;qodalis/server-node';
+import &#123; QdFlowsBuilder &#125; from '&#64;qodalis/server-plugin-flows';
 
-const &#123; app, builder, mountPlugin &#125; = createCliServer(&#123; /* ... */ &#125;);
+const &#123; app, builder, mountPlugin &#125; = createQdServer(&#123; /* ... */ &#125;);
 mountPlugin(
-    new CliFlowsBuilder()
+    new QdFlowsBuilder()
         .useMemory() // or .useDatabase(databasesPlugin, 'main')
         .setExecutor(() =&gt; builder.pluginServices.get('commands.executor'))
         .setNotifications(() =&gt; builder.notifications)
@@ -34,24 +34,24 @@ mountPlugin(
 <p class="docs-pending"><em>Python and .NET: being ported from the Node reference; the snippets are written from the spec and not yet verified.</em></p>
 <div class="code-block">
     <span class="code-label">bash Python</span>
-    <pre ngNonBindable><code>pip install qodalis-cli-server-plugin-flows</code></pre>
+    <pre ngNonBindable><code>pip install qodalis-server-plugin-flows</code></pre>
 </div>
 <p class="docs-pending"><em>Python and .NET: being ported from the Node reference; the snippets are written from the spec and not yet verified.</em></p>
 <div class="code-block">
     <span class="code-label">bash .NET</span>
-    <pre ngNonBindable><code>dotnet add package Qodalis.Cli.Plugin.Flows
-dotnet add package Qodalis.Cli.Plugin.Flows.EfCore   # flows and runs kept in a database</code></pre>
+    <pre ngNonBindable><code>dotnet add package Qodalis.Server.Plugin.Flows
+dotnet add package Qodalis.Server.Plugin.Flows.EfCore   # flows and runs kept in a database</code></pre>
 </div>
 <div class="code-block">
     <span class="code-label">csharp .NET</span>
-    <pre ngNonBindable><code>builder.Services.AddControllers().AddCli(cli =&gt;
+    <pre ngNonBindable><code>builder.Services.AddControllers().AddQd(cli =&gt;
 &#123;
     cli.AddFlows();   // in memory; add the EfCore package to keep flows and runs in a database
 &#125;);</code></pre>
 </div>
 <p>Two things to know about storage and neighbours:</p>
 <ul>
-    <li><strong>Memory or database.</strong> With the <code ngNonBindable>database</code> setting empty (and <code ngNonBindable>useMemory()</code> in code) flows and runs live in memory and are lost on a restart; the Console says so. Set <code ngNonBindable>database</code> to the name of a database of the databases plugin to keep them (tables <code ngNonBindable>QcliFlow*</code>). Waits, retries and history survive a restart only with a database.</li>
+    <li><strong>Memory or database.</strong> With the <code ngNonBindable>database</code> setting empty (and <code ngNonBindable>useMemory()</code> in code) flows and runs live in memory and are lost on a restart; the Console says so. Set <code ngNonBindable>database</code> to the name of a database of the databases plugin to keep them (tables <code ngNonBindable>QdFlow*</code>). Waits, retries and history survive a restart only with a database.</li>
     <li><strong>Other plugins.</strong> Flows picks up what it finds and works without the rest. The <strong>jobs</strong> plugin (add it before flows) runs schedule triggers and the daily prune of old runs. The <strong>messaging</strong> plugin adds the <code ngNonBindable>messaging.send</code> step.</li>
 </ul>
 <p>Your account needs <code ngNonBindable>flows:read</code> to see the page, <code ngNonBindable>flows:edit</code> to build, <code ngNonBindable>flows:publish</code> to publish and <code ngNonBindable>flows:run</code> to run. See <a routerLink="/docs/flows/permissions">permissions</a>.</p>
@@ -81,10 +81,10 @@ dotnet add package Qodalis.Cli.Plugin.Flows.EfCore   # flows and runs kept in a 
 flows runs --flow hello
 flows runs show &lt;run-id&gt;</code></pre>
 </div>
-<p><strong>From the API.</strong> The base is <code ngNonBindable>/api/v1/qcli/flows</code>. On a protected server add <code ngNonBindable>-H "Authorization: Bearer $TOKEN"</code> with an API token that holds the permissions you need. This creates the flow from the YAML file (no YAML is typed in the command: <code ngNonBindable>jq</code> wraps the file in the JSON body), publishes it and runs it:</p>
+<p><strong>From the API.</strong> The base is <code ngNonBindable>/api/v1/qd/flows</code>. On a protected server add <code ngNonBindable>-H "Authorization: Bearer $TOKEN"</code> with an API token that holds the permissions you need. This creates the flow from the YAML file (no YAML is typed in the command: <code ngNonBindable>jq</code> wraps the file in the JSON body), publishes it and runs it:</p>
 <div class="code-block">
     <span class="code-label">bash</span>
-    <pre ngNonBindable><code>BASE=http://localhost:8047/api/v1/qcli/flows
+    <pre ngNonBindable><code>BASE=http://localhost:8047/api/v1/qd/flows
 
 # check the file first: nothing is written, problems come back with line and column
 jq -Rs '&#123;yaml: .&#125;' hello.flow.yaml | curl -s -X POST $BASE/yaml/check \

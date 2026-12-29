@@ -12,7 +12,7 @@ function recorder() {
   const api = { get: call('GET'), post: call('POST'), put: call('PUT'), patch: call('PATCH'), del: call('DELETE') } as unknown as ExtensionApi;
   return { api, calls };
 }
-const P = '/api/v1/qcli/docker';
+const P = '/api/v1/qd/docker';
 
 describe('REST client: one function per route of the contract', () => {
   it('reads (docker:read)', async () => {

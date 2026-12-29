@@ -1,4 +1,4 @@
-const OPEN_EVENT = 'qcli:open-command-palette';
+const OPEN_EVENT = 'qd:open-command-palette';
 
 /** Opens the command palette from anywhere (the sidebar button; the palette also listens for Ctrl+K / ⌘K). */
 export function openCommandPalette(): void {

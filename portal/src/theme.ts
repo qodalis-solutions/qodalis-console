@@ -2,7 +2,7 @@ import { applyTheme, resolveTheme } from '@console/theme/theme';
 import type { PortalConfig } from './config';
 
 /** The reader's own choice of scheme, kept in this browser only. */
-export const THEME_STORAGE_KEY = 'qcli_portal_theme';
+export const THEME_STORAGE_KEY = 'qd_portal_theme';
 
 export type Scheme = 'dark' | 'light';
 
@@ -41,5 +41,5 @@ export function applyPortalTheme(theme: PortalConfig['theme'], scheme: Scheme | 
 
 /** The scheme on screen now. */
 export function currentScheme(): Scheme {
-  return document.documentElement.dataset.qcliTheme === 'light' ? 'light' : 'dark';
+  return document.documentElement.dataset.qdTheme === 'light' ? 'light' : 'dark';
 }

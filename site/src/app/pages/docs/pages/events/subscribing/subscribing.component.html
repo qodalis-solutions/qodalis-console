@@ -51,7 +51,7 @@ await eventBus.publish('invoice:paid', &#123; invoiceId: 'inv-42' &#125;, &#123;
 <h2 id="python">Python sample</h2>
 <div class="code-block">
     <span class="code-label">python</span>
-    <pre ngNonBindable><code>from qodalis_cli_server_abstractions import CliEventSubscribeOptions
+    <pre ngNonBindable><code>from qodalis_server_server_abstractions import QdEventSubscribeOptions
 
 # Broadcast: "*", "job:*" or an exact type
 event_bus.subscribe("job:failed", lambda event: alerts.send(f"Job &#123;event.data['jobId']&#125; failed"))
@@ -60,12 +60,12 @@ event_bus.subscribe("job:failed", lambda event: alerts.send(f"Job &#123;event.da
 async def record(event):
     await ledger.record(event.id, event.data)
 
-event_bus.subscribe("invoice:paid", record, CliEventSubscribeOptions(group="billing.ledger", max_attempts=5))
+event_bus.subscribe("invoice:paid", record, QdEventSubscribeOptions(group="billing.ledger", max_attempts=5))
 
 # Batch group: a list, 1 to 200 events (default 50)
-event_bus.subscribe_batch("order:*", store.insert_many, CliEventSubscribeOptions(group="billing.orders", max_batch=100))
+event_bus.subscribe_batch("order:*", store.insert_many, QdEventSubscribeOptions(group="billing.orders", max_batch=100))
 
 # Publishing; name the user for a &#123;"user": True&#125; audience
-await event_bus.publish("invoice:paid", &#123;"invoiceId": "inv-42"&#125;, CliEventAudience(user_id="ann"))</code></pre>
+await event_bus.publish("invoice:paid", &#123;"invoiceId": "inv-42"&#125;, QdEventAudience(user_id="ann"))</code></pre>
 </div>
 <p class="note">.NET samples: to be added when that port is done. The delivery rules, the retry delays and the group names are the same; the shared test file <code ngNonBindable>events-cache-vectors.json</code> checks them.</p>

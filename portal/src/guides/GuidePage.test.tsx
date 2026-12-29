@@ -14,7 +14,7 @@ function renderGuide(slug: string, bodies: Record<string, string>) {
   return render(
     <MemoryRouter initialEntries={[`/guides/${slug}`]}>
       <Routes>
-        <Route path="/guides/:slug" element={<GuidePage pagesUrl="/qcli/docs/pages" />} />
+        <Route path="/guides/:slug" element={<GuidePage pagesUrl="/qd/docs/pages" />} />
       </Routes>
       <Location />
     </MemoryRouter>,

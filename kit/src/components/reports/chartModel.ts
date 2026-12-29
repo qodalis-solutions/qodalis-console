@@ -5,19 +5,19 @@ import type { ReportChartOptions } from './types';
 
 /** Series colors from the Console's theme tokens, so the chart follows the light/dark scheme (and the server's theme). */
 export const SERIES_COLORS = [
-  'var(--qcli-primary)',
-  'var(--qcli-info)',
-  'var(--qcli-success)',
-  'var(--qcli-warning)',
-  'var(--qcli-accent)',
-  'var(--qcli-error)',
-  'color-mix(in srgb, var(--qcli-info) 55%, var(--qcli-heading))',
-  'color-mix(in srgb, var(--qcli-success) 55%, var(--qcli-heading))',
+  'var(--qd-primary)',
+  'var(--qd-info)',
+  'var(--qd-success)',
+  'var(--qd-warning)',
+  'var(--qd-accent)',
+  'var(--qd-error)',
+  'color-mix(in srgb, var(--qd-info) 55%, var(--qd-heading))',
+  'color-mix(in srgb, var(--qd-success) 55%, var(--qd-heading))',
 ];
 
 /** The color of the `index`-th series or slice; the server's "Other" is always the neutral one. */
 export function seriesColor(index: number, label?: string): string {
-  return label === 'Other' ? 'var(--qcli-subtle)' : SERIES_COLORS[index % SERIES_COLORS.length];
+  return label === 'Other' ? 'var(--qd-subtle)' : SERIES_COLORS[index % SERIES_COLORS.length];
 }
 
 export interface Domain {

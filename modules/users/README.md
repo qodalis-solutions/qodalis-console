@@ -1,7 +1,7 @@
 # @qodalis/console-module-users
 
 The users pages of Qodalis Console (the web interface of a Qodalis server), a [Console extension](../../docs/extensions.md) built with
-the kit. The servers' users plugins (Node `@qodalis/cli-server-plugin-users`, .NET and Python alike) embed its build
+the kit. The servers' users plugins (Node `@qodalis/server-plugin-users`, .NET and Python alike) embed its build
 and register it twice; hosts install nothing else:
 
 - **`users`** (group Access, permission `users:read`, `search: "/?q="`), `/x/users`:
@@ -23,4 +23,4 @@ npm run build -w modules/users   # dist/extension.js, dist/extension.css
 ```
 
 The servers' packages copy `dist/` at build time from the npm package or, in a workspace checkout, from a sibling
-`../qodalis-console/modules/users/dist` (`../cli-server-dashboard/modules/users/dist` before the folder is renamed).
+`../qodalis-console/modules/users/dist`.

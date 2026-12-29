@@ -81,7 +81,7 @@ function RunForm({ flow, defs, canEdit, draftOnly, debug, onClose, onStarted }: 
   const catalog = useAsync(async () => {
     if (!event) return null;
     try {
-      const res = await fetch(`/api/v1/qcli/events/catalog?q=${encodeURIComponent(event)}&size=100`, { quiet: true });
+      const res = await fetch(`/api/v1/qd/events/catalog?q=${encodeURIComponent(event)}&size=100`, { quiet: true });
       if (!res.ok) return null;
       const body = (await res.json()) as { items?: { type: string; sample?: unknown }[] };
       return body.items?.find(i => i.type === event) ?? null;

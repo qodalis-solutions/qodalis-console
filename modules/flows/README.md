@@ -1,10 +1,10 @@
 # @qodalis/console-module-flows
 
 The Flows page of Qodalis Console (the web interface of a Qodalis server), a [Console extension](../../docs/extensions.md)
-built with the kit. The servers' flows plugins (Node `@qodalis/cli-server-plugin-flows`, Python
-`qodalis-cli-server-plugin-flows`, .NET `Qodalis.Cli.Plugin.Flows`) embed its build and register it (id `flows`, group
+built with the kit. The servers' flows plugins (Node `@qodalis/server-plugin-flows`, Python
+`qodalis-server-plugin-flows`, .NET `Qodalis.Server.Plugin.Flows`) embed its build and register it (id `flows`, group
 `operations`, order 20, permission `flows:read`, icon `workflow`). The contract between the page and the plugins is
-`web-cli/docs/superpowers/specs/2026-12-24-flows-and-events-design.md` (the admin API under `/api/v1/qcli/flows`, section 11).
+`web-cli/docs/superpowers/specs/2026-12-24-flows-and-events-design.md` (the admin API under `/api/v1/qd/flows`, section 11).
 
 The module is built up in steps; this release has the skeleton, the API client and the list:
 

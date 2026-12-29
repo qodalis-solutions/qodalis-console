@@ -7,7 +7,7 @@ import type { ConnectionType } from './types';
 
 afterEach(cleanup);
 
-const BASE = '/api/v1/qcli/connections';
+const BASE = '/api/v1/qd/connections';
 const HINT = 'The address changed, so enter this again.';
 // The server marks what decides where the connection goes with `endpoint: true`
 const TYPE: ConnectionType = {

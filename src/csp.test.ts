@@ -41,7 +41,7 @@ describe('Content-Security-Policy', () => {
   });
 
   it('is added to index.html by a production build, before any script', async () => {
-    const root = realpathSync(mkdtempSync(join(tmpdir(), 'qcli-csp-'))); // /var is /private/var on macOS
+    const root = realpathSync(mkdtempSync(join(tmpdir(), 'qd-csp-'))); // /var is /private/var on macOS
     try {
       writeFileSync(join(root, 'index.html'), '<!DOCTYPE html><html><head><meta charset="UTF-8" /><title>t</title></head><body><script type="module" src="./main.js"></script></body></html>');
       writeFileSync(join(root, 'main.js'), 'document.title = "x";');

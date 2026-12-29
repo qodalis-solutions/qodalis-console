@@ -14,7 +14,7 @@
 </table>
 <p>Try a <a routerLink="/docs/flows/custom-actions">custom action</a> first: if the step only runs a command, calls an HTTP API or starts a flow, it needs no code.</p>
 <h2 id="the-step-contract">The step contract</h2>
-<p>A step type has these members. The types <code ngNonBindable>FlowStepType</code>, <code ngNonBindable>FlowStepContext</code>, <code ngNonBindable>FlowStepResult</code> and <code ngNonBindable>FlowStepError</code> come from <code ngNonBindable>&#64;qodalis/cli-server-abstractions</code>.</p>
+<p>A step type has these members. The types <code ngNonBindable>FlowStepType</code>, <code ngNonBindable>FlowStepContext</code>, <code ngNonBindable>FlowStepResult</code> and <code ngNonBindable>FlowStepError</code> come from <code ngNonBindable>&#64;qodalis/server-abstractions</code>.</p>
 <table>
     <thead>
         <tr><th>Member</th><th>Meaning</th></tr>
@@ -64,7 +64,7 @@
 <p>The host adds a step in code with <code ngNonBindable>addStep</code> on the Flows builder. Use any prefix except the reserved ones. The demo server uses <code ngNonBindable>demo.</code>.</p>
 <div class="code-block">
     <span class="code-label">ts Node</span>
-    <pre ngNonBindable><code>import &#123; FlowStepError, type FlowStepType &#125; from '&#64;qodalis/cli-server-abstractions';
+    <pre ngNonBindable><code>import &#123; FlowStepError, type FlowStepType &#125; from '&#64;qodalis/server-abstractions';
 
 export const rollDice: FlowStepType = &#123;
     type: 'demo.roll_dice',
@@ -85,7 +85,7 @@ export const rollDice: FlowStepType = &#123;
 &#125;;
 
 mountPlugin(
-    new CliFlowsBuilder()
+    new QdFlowsBuilder()
         .useMemory()
         .addStep(rollDice)
         .build(),
@@ -168,7 +168,7 @@ services.AddSingleton&lt;IFlowStepProvider, AcmeFlowSteps&gt;();</code></pre>
 &#125;;</code></pre>
 </div>
 <ul>
-    <li><code ngNonBindable>ctx.events.wait(specs, &#123; until, data &#125;)</code> registers one wait per spec, each an <strong>exact event type</strong> with an optional <code ngNonBindable>match</code> (equality on <code ngNonBindable>data.*</code>) and <code ngNonBindable>filter</code> (an expression), as in <code ngNonBindable>control.waitForEvent</code>. <code ngNonBindable>ctx.events.clear()</code> drops them. The waits are rows in the flows store (<code ngNonBindable>QcliFlowEventWaits</code>), so they survive a restart and any copy of the server delivers.</li>
+    <li><code ngNonBindable>ctx.events.wait(specs, &#123; until, data &#125;)</code> registers one wait per spec, each an <strong>exact event type</strong> with an optional <code ngNonBindable>match</code> (equality on <code ngNonBindable>data.*</code>) and <code ngNonBindable>filter</code> (an expression), as in <code ngNonBindable>control.waitForEvent</code>. <code ngNonBindable>ctx.events.clear()</code> drops them. The waits are rows in the flows store (<code ngNonBindable>QdFlowEventWaits</code>), so they survive a restart and any copy of the server delivers.</li>
     <li><code ngNonBindable>resolveWait(event, wait)</code> gets the parked wait: <code ngNonBindable>runId</code>, <code ngNonBindable>nodeId</code>, <code ngNonBindable>visit</code>, <code ngNonBindable>flow</code> (<code ngNonBindable>id</code>, <code ngNonBindable>name</code>), the flow's <code ngNonBindable>permissions</code> and the <code ngNonBindable>data</code> you saved. Return <code ngNonBindable>&#123; port, output &#125;</code> (any port of the step) to resume, or nothing to keep waiting. When one result resumes the run, <strong>all rows of that visit</strong> are deleted. A <code ngNonBindable>resolveWait</code> that throws keeps its row and fails the delivery, so the event comes again.</li>
     <li>If <code ngNonBindable>until</code> passes before a result, the engine leaves the step by the port <code ngNonBindable>timeout</code> and drops the visit's rows. A step that wants that port lists it in <code ngNonBindable>ports</code>.</li>
     <li>In YAML the ports other than <code ngNonBindable>out</code> are written <code ngNonBindable>on_&lt;port&gt;</code> (<code ngNonBindable>on_timeout</code>, <code ngNonBindable>on_deleted</code>).</li>
@@ -238,7 +238,7 @@ services.AddSingleton&lt;IFlowStepProvider, AcmeFlowSteps&gt;();</code></pre>
         <tr><td><code ngNonBindable>eventTrigger: &#123; events, maxHops, matches, accept &#125;</code></td><td><code ngNonBindable>event_trigger=FlowEventTriggerSpec(events=..., max_hops=..., matches=..., accept=...)</code></td><td><code ngNonBindable>EventTrigger = new FlowEventTriggerSpec &#123; Events, MaxHops, Matches?, Accept &#125;</code>; <code ngNonBindable>Accept</code> answers <code ngNonBindable>FlowTriggerStart(input)</code> or <code ngNonBindable>null</code></td></tr>
         <tr><td><code ngNonBindable>checkConfig</code></td><td><code ngNonBindable>check_config</code></td><td><code ngNonBindable>CheckConfig</code></td></tr>
         <tr><td>service <code ngNonBindable>flows.guards:&lt;pluginId&gt;</code>: <code ngNonBindable>canSeeRunData</code>, <code ngNonBindable>restrictsRunData</code>, <code ngNonBindable>canPublish</code>, <code ngNonBindable>validate</code></td><td>service <code ngNonBindable>flows.guards:&lt;pluginId&gt;</code> with <code ngNonBindable>FlowGuards</code>: <code ngNonBindable>can_see_run_data</code>, <code ngNonBindable>restricts_run_data</code>, <code ngNonBindable>can_publish</code>, <code ngNonBindable>validate</code></td><td><code ngNonBindable>IFlowGuards</code> registered in DI: <code ngNonBindable>CanSeeRunDataAsync</code>, <code ngNonBindable>RestrictsRunDataAsync</code>, <code ngNonBindable>CanPublishAsync</code>, <code ngNonBindable>ValidateAsync</code></td></tr>
-        <tr><td><code ngNonBindable>CliCaller.flow</code>, <code ngNonBindable>markFlowCaller</code>, <code ngNonBindable>isFlowCaller</code></td><td><code ngNonBindable>flow</code> of the caller, <code ngNonBindable>mark_flow_caller</code>, <code ngNonBindable>is_flow_caller</code></td><td><code ngNonBindable>CliPrincipal.Flow</code></td></tr>
+        <tr><td><code ngNonBindable>QdCaller.flow</code>, <code ngNonBindable>markFlowCaller</code>, <code ngNonBindable>isFlowCaller</code></td><td><code ngNonBindable>flow</code> of the caller, <code ngNonBindable>mark_flow_caller</code>, <code ngNonBindable>is_flow_caller</code></td><td><code ngNonBindable>QdPrincipal.Flow</code></td></tr>
         <tr><td><code ngNonBindable>flowNames</code>, <code ngNonBindable>ready</code>, <code ngNonBindable>failEventWaits</code></td><td><code ngNonBindable>flow_names</code></td><td><code ngNonBindable>IFlowsNames</code> (<code ngNonBindable>NamesAsync</code>, the end of a flow's waits)</td></tr>
     </tbody>
 </table>
@@ -250,7 +250,7 @@ services.AddSingleton&lt;IFlowStepProvider, AcmeFlowSteps&gt;();</code></pre>
     <li>Inside <code ngNonBindable>execute</code>, <code ngNonBindable>ctx.caller</code> carries the same permissions. If your step calls a command or another service, pass the caller on so that service applies its own checks.</li>
 </ul>
 <h2 id="secrets">Secrets</h2>
-<p>Settings may read named secrets with <code ngNonBindable>&#123;&#123; secrets.NAME &#125;&#125;</code> (from the host's <code ngNonBindable>secrets</code> option, from environment variables <code ngNonBindable>QCLI_FLOW_SECRET_&lt;NAME&gt;</code>, or from a secrets plugin). A step receives the rendered value in <code ngNonBindable>ctx.config</code>. Every secret value of four characters or more that a run read is replaced by <code ngNonBindable>***</code> in the step rows, errors, logs, state and output the run stores. The masking covers what the engine stores, not what your code writes elsewhere, so do not log a secret yourself. A step that renders templates of its own reads <code ngNonBindable>ctx.secrets.&lt;NAME&gt;</code>, which is masked the same way.</p>
+<p>Settings may read named secrets with <code ngNonBindable>&#123;&#123; secrets.NAME &#125;&#125;</code> (from the host's <code ngNonBindable>secrets</code> option, from environment variables <code ngNonBindable>QD_FLOW_SECRET_&lt;NAME&gt;</code>, or from a secrets plugin). A step receives the rendered value in <code ngNonBindable>ctx.config</code>. Every secret value of four characters or more that a run read is replaced by <code ngNonBindable>***</code> in the step rows, errors, logs, state and output the run stores. The masking covers what the engine stores, not what your code writes elsewhere, so do not log a secret yourself. A step that renders templates of its own reads <code ngNonBindable>ctx.secrets.&lt;NAME&gt;</code>, which is masked the same way.</p>
 <h2 id="timeouts-retries-and-idempotency">Timeouts, retries and idempotency</h2>
 <ul>
     <li><strong>Timeout.</strong> Each step has a timeout: 5 minutes by default (30 seconds for <code ngNonBindable>action.http</code>), settable from 1 second to 1 hour with the step's <code ngNonBindable>timeout</code>. If <code ngNonBindable>execute</code> does not finish in time, the step fails with <code ngNonBindable>step_timeout</code> and <code ngNonBindable>ctx.signal</code> aborts. A timeout is retried like any other failure.</li>
@@ -259,4 +259,4 @@ services.AddSingleton&lt;IFlowStepProvider, AcmeFlowSteps&gt;();</code></pre>
     <li><strong>Cancellation.</strong> <code ngNonBindable>ctx.signal</code> is aborted when the step times out, when the server shuts down, when this server lost the run and when the run is cancelled (the worker looks every 2 seconds). Pass it to your <code ngNonBindable>fetch</code> calls. After a cancel the step row and the run end <code ngNonBindable>cancelled</code> within a few seconds; a step that ignores its signal is left to finish, but its result is discarded.</li>
 </ul>
 <h2 id="see-your-step">See it in the catalog</h2>
-<p><code ngNonBindable>GET /api/v1/qcli/flows/steps</code> (and <code ngNonBindable>flows steps</code> in the terminal) lists every step type with its title, group, ports, <code ngNonBindable>configSchema</code>, <code ngNonBindable>requiredPermissions</code>, <code ngNonBindable>available</code> and the plugin that provides it. Check that yours is there, add it to a draft in the builder and run it; the run's step rows show the rendered settings and the output.</p>
+<p><code ngNonBindable>GET /api/v1/qd/flows/steps</code> (and <code ngNonBindable>flows steps</code> in the terminal) lists every step type with its title, group, ports, <code ngNonBindable>configSchema</code>, <code ngNonBindable>requiredPermissions</code>, <code ngNonBindable>available</code> and the plugin that provides it. Check that yours is there, add it to a draft in the builder and run it; the run's step rows show the rendered settings and the output.</p>

@@ -5,7 +5,7 @@ import type {
 } from './types';
 
 /** The flows plugin's API (spec `2026-12-24-flows-and-events-design.md`, section 11). One function per route. */
-export const API = '/api/v1/qcli/flows';
+export const API = '/api/v1/qd/flows';
 
 export const enc = encodeURIComponent;
 

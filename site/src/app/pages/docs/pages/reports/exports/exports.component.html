@@ -1,5 +1,5 @@
 <h1>Exports and downloads</h1>
-<p>Every report can be downloaded in several formats from the Console, the terminal and the API. The formats a server offers are listed by <code ngNonBindable>GET /api/v1/qcli/capabilities</code> (<code ngNonBindable>reports.formats</code>), so the Console shows only what is installed.</p>
+<p>Every report can be downloaded in several formats from the Console, the terminal and the API. The formats a server offers are listed by <code ngNonBindable>GET /api/v1/qd/capabilities</code> (<code ngNonBindable>reports.formats</code>), so the Console shows only what is installed.</p>
 <table>
     <thead>
         <tr><th>Format</th><th>Package</th><th>Content</th></tr>
@@ -19,9 +19,9 @@
     <span class="code-label">bash curl</span>
     <pre ngNonBindable><code># run the report and download in one call
 curl -H "Authorization: Bearer $TOKEN" -OJ \
-  "https://server/api/v1/qcli/reports/sales/export?format=csv&amp;dataset=daily&amp;params=%7B%22range%22%3A%22last-30-days%22%7D&amp;timeZone=Europe/Chisinau"</code></pre>
+  "https://server/api/v1/qd/reports/sales/export?format=csv&amp;dataset=daily&amp;params=%7B%22range%22%3A%22last-30-days%22%7D&amp;timeZone=Europe/Chisinau"</code></pre>
 </div>
-<p><code ngNonBindable>GET /api/v1/qcli/reports/&#123;id&#125;/export</code> takes:</p>
+<p><code ngNonBindable>GET /api/v1/qd/reports/&#123;id&#125;/export</code> takes:</p>
 <table>
     <thead>
         <tr><th>Query</th><th>Meaning</th></tr>
@@ -42,8 +42,8 @@ curl -H "Authorization: Bearer $TOKEN" -OJ \
 <h2 id="signed-links">Signed links</h2>
 <p>A link serves a stored file <strong>without signing in</strong>, which is how emails and share links work:</p>
 <div class="code-block">
-    <pre ngNonBindable><code>POST /api/v1/qcli/reports/&#123;id&#125;/runs/&#123;runId&#125;/link      &#123; "format": "pdf", "expiresInHours": 48 &#125;
--&gt; &#123; "url": "https://server/api/qcli/reports/files/&lt;token&gt;", "token": "&lt;token&gt;", "expiresAt": "2026-12-21T10:30:00.000Z", "name": "sales-2026-12-19-1030.pdf" &#125;</code></pre>
+    <pre ngNonBindable><code>POST /api/v1/qd/reports/&#123;id&#125;/runs/&#123;runId&#125;/link      &#123; "format": "pdf", "expiresInHours": 48 &#125;
+-&gt; &#123; "url": "https://server/api/qd/reports/files/&lt;token&gt;", "token": "&lt;token&gt;", "expiresAt": "2026-12-21T10:30:00.000Z", "name": "sales-2026-12-19-1030.pdf" &#125;</code></pre>
 </div>
 <ul>
     <li>The token is <code ngNonBindable>base64url("&lt;runId&gt;.&lt;format&gt;.&lt;expirySeconds&gt;").base64url(HMAC-SHA256)</code>, signed with the <code ngNonBindable>linkSecret</code> setting. Empty <code ngNonBindable>linkSecret</code>: a key is generated once and kept in the plugin's state, so links survive restarts (set it explicitly when several servers share links).</li>
@@ -90,7 +90,7 @@ apt-get install -y chromium</code></pre>
 </div>
 <div class="code-block">
     <span class="code-label">bash Python</span>
-    <pre ngNonBindable><code>pip install qodalis-cli-server-plugin-reports-pdf
+    <pre ngNonBindable><code>pip install qodalis-server-plugin-reports-pdf
 playwright install chromium             # add --with-deps in a slim Docker image</code></pre>
 </div>
 <div class="code-block">
@@ -146,15 +146,15 @@ builder.addPlugin(reportsPdfEntry);</code></pre>
 <ul>
     <li><strong>The shared files folder is required.</strong> <code ngNonBindable>filesDir</code> must be one shared volume: the worker writes the file and the API serves its link. A worker whose file is not in the API's <code ngNonBindable>filesDir</code> ends the run as <code ngNonBindable>failed</code> with <code ngNonBindable>file_unavailable</code>. Set the same <code ngNonBindable>linkSecret</code> in both.</li>
     <li><strong>The hand-off</strong> is a queue in the reports store, not the jobs scheduler: a run in status <code ngNonBindable>queued</code> that carries its request. Every process with <code ngNonBindable>background: true</code> and the jobs plugin looks at the queue every 5 seconds and takes the runs it can do (the claim is one atomic update, so two workers never run one).</li>
-    <li><strong>Which formats a worker has.</strong> Each worker writes a heartbeat (its formats and the time) at start and every minute; a heartbeat younger than 3 minutes is alive. <code ngNonBindable>GET /api/v1/qcli/capabilities</code> shows <code ngNonBindable>reports.formats</code> (this process) and **<code ngNonBindable>reports.queuedFormats</code>** (formats only a live worker has).</li>
-    <li><strong>Queued exports.</strong> <code ngNonBindable>GET</code> or <code ngNonBindable>POST /reports/&#123;id&#125;/export</code> (and <code ngNonBindable>GET /reports/&#123;id&#125;/runs/&#123;runId&#125;/export</code>) in a format this process lacks and a live worker has answers <strong>202</strong> <code ngNonBindable>&#123; runId, reportId, status: "queued", format &#125;</code> instead of a file. Follow it with <code ngNonBindable>GET /api/v1/qcli/reports/runs/&#123;runId&#125;</code>. With no live worker that has the format the answer stays 400 <code ngNonBindable>format_unavailable</code> ("... and no worker that can make it is running").</li>
+    <li><strong>Which formats a worker has.</strong> Each worker writes a heartbeat (its formats and the time) at start and every minute; a heartbeat younger than 3 minutes is alive. <code ngNonBindable>GET /api/v1/qd/capabilities</code> shows <code ngNonBindable>reports.formats</code> (this process) and **<code ngNonBindable>reports.queuedFormats</code>** (formats only a live worker has).</li>
+    <li><strong>Queued exports.</strong> <code ngNonBindable>GET</code> or <code ngNonBindable>POST /reports/&#123;id&#125;/export</code> (and <code ngNonBindable>GET /reports/&#123;id&#125;/runs/&#123;runId&#125;/export</code>) in a format this process lacks and a live worker has answers <strong>202</strong> <code ngNonBindable>&#123; runId, reportId, status: "queued", format &#125;</code> instead of a file. Follow it with <code ngNonBindable>GET /api/v1/qd/reports/runs/&#123;runId&#125;</code>. With no live worker that has the format the answer stays 400 <code ngNonBindable>format_unavailable</code> ("... and no worker that can make it is running").</li>
     <li><strong>Events.</strong> The worker publishes <code ngNonBindable>reports:export-ready</code> (<code ngNonBindable>runId</code>, <code ngNonBindable>reportId</code>, <code ngNonBindable>format</code>, <code ngNonBindable>user</code>, <code ngNonBindable>name</code>) or <code ngNonBindable>reports:export-failed</code> (<code ngNonBindable>error</code>) to the user who asked.</li>
 </ul>
 <div class="code-block">
     <span class="code-label">json</span>
-    <pre ngNonBindable><code>GET /api/v1/qcli/reports/runs/r_01H...
+    <pre ngNonBindable><code>GET /api/v1/qd/reports/runs/r_01H...
 &#123; "runId": "r_01H...", "reportId": "sales", "kind": "export", "status": "done", "format": "pdf", "queuedAt": "2026-12-21T10:00:00.000Z",
-  "file": &#123; "format": "pdf", "name": "sales-2026-12-21-1000.pdf", "size": 48211, "url": "https://server/api/qcli/reports/files/eyJ...", "expiresAt": "2026-12-22T10:00:00.000Z" &#125; &#125;</code></pre>
+  "file": &#123; "format": "pdf", "name": "sales-2026-12-21-1000.pdf", "size": 48211, "url": "https://server/api/qd/reports/files/eyJ...", "expiresAt": "2026-12-22T10:00:00.000Z" &#125; &#125;</code></pre>
 </div>
 <p><code ngNonBindable>status</code> is <code ngNonBindable>queued</code>, <code ngNonBindable>running</code>, <code ngNonBindable>done</code> or <code ngNonBindable>failed</code>. <code ngNonBindable>done</code> carries <code ngNonBindable>file</code> with a signed link that works without signing in; <code ngNonBindable>failed</code> carries <code ngNonBindable>error: &#123; code, message &#125;</code>.</p>
 <table>

@@ -23,11 +23,11 @@ let count: number;
 
 beforeEach(() => {
   localStorage.clear();
-  localStorage.setItem('qcli_admin_locale', 'en');
+  localStorage.setItem('qd_admin_locale', 'en');
   setToken('good-token');
   count = 45;
   vi.stubGlobal('fetch', vi.fn(async (input: RequestInfo | URL) =>
-    String(input) === '/api/v1/qcli/config' ? json({ providers: [provider(count)] }) : json({ error: 'not found' }, 404)));
+    String(input) === '/api/v1/qd/config' ? json({ providers: [provider(count)] }) : json({ error: 'not found' }, 404)));
 });
 
 afterEach(() => {

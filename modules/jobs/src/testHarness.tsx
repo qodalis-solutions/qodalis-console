@@ -7,7 +7,7 @@ export const json = (body: unknown, status = 200) =>
   new Response(JSON.stringify(body), { status, headers: { 'Content-Type': 'application/json' } });
 
 /** Where the Console shows the module: links inside it start here. */
-export const PAGE_URL = '/qcli/admin/x/jobs';
+export const PAGE_URL = '/qd/admin/x/jobs';
 
 /**
  * The module mounted as the Console mounts it, on a fake server: `routes` answer by path (query left out), anything

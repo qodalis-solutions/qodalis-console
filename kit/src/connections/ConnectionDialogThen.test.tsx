@@ -8,7 +8,7 @@ import type { ConnectionChoice, ConnectionType } from './types';
 
 afterEach(cleanup);
 
-const BASE = '/api/v1/qcli/connections';
+const BASE = '/api/v1/qd/connections';
 const MAIN: ConnectionChoice = { name: 'main', type: 'postgres', kind: 'sql', description: 'The main database', isDefault: true, lastTest: { ok: true } };
 const CACHE: ConnectionChoice = { name: 'cache-db', type: 'redis', kind: 'redis', isDefault: false, lastTest: { ok: false } };
 const TYPES: ConnectionType[] = [POSTGRES, SQLITE, REDIS];

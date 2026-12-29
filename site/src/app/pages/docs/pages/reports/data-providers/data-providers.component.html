@@ -31,7 +31,7 @@
 <p>A handler registered in code. The report then says <code ngNonBindable>source: &#123; provider: "code", source: "&lt;id&gt;" &#125;</code> with no query.</p>
 <div class="code-block">
     <span class="code-label">ts Node</span>
-<pre ngNonBindable><code>const builder = new CliReportsBuilder()
+<pre ngNonBindable><code>const builder = new QdReportsBuilder()
     .addDataSource(
         'app.signups',
         async (params, ctx) =&gt; &#123;
@@ -138,7 +138,7 @@ builder.add_data_source(
     type ReportSourceInfo,
     type ReportsCaller,
     type SourceSchema,
-&#125; from '&#64;qodalis/cli-server-plugin-reports';
+&#125; from '&#64;qodalis/server-plugin-reports';
 
 interface RestSource &#123;
     title: string;
@@ -228,13 +228,13 @@ builder.addDataProvider(
         &#125;,
     &#125;),
 );
-// ... or on the shared service from another plugin: context.services.get&lt;ICliReports&gt;('reports')?.addDataProvider(provider)</code></pre>
+// ... or on the shared service from another plugin: context.services.get&lt;IQdReports&gt;('reports')?.addDataProvider(provider)</code></pre>
 </div>
 <div class="code-block">
     <span class="code-label">python Python</span>
     <pre ngNonBindable><code>import httpx
 
-from qodalis_cli_reports import IReportDataProvider, ReportError
+from qodalis_server_reports import IReportDataProvider, ReportError
 
 
 class RestJsonProvider(IReportDataProvider):
@@ -312,7 +312,7 @@ builder.add_data_provider(RestJsonProvider(&#123;
     <pre ngNonBindable><code>using System.Net.Http.Json;
 using System.Text.Json;
 using System.Text.Json.Nodes;
-using Qodalis.Cli.Plugin.Reports;
+using Qodalis.Server.Plugin.Reports;
 
 public sealed record RestSource(
     string Title, string Url, string Rows, (string Name, string Type)[] Fields,

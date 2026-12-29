@@ -20,7 +20,7 @@ export interface ServerPluginRequirement {
     /** Its package on each platform. */
     packages: ServerPluginPackages;
     /**
-     * The route the page loads first (`/api/qcli/data-explorer/sources`, no query): when the server answers it 404
+     * The route the page loads first (`/api/qd/data-explorer/sources`, no query): when the server answers it 404
      * without a JSON `{ error }` (Express's "Cannot GET", an empty .NET 404, FastAPI's `detail`), the plugin is missing.
      */
     api: string;

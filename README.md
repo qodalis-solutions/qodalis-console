@@ -18,7 +18,7 @@
 
 **Qodalis** is a platform for building and running the back office of an application or a site: a server you extend with plugins, a web Console to operate it, and a command line for everything the Console does. The server (Node.js, .NET or Python, the same API on all three) runs inside your application or on its own. **Qodalis Console** is the web interface of a server. **Qodalis CLI** is the terminal, which you can embed in Angular, React, Vue or plain TypeScript and where every server feature is also a command. It all runs on your own machines: on premise, in your cloud account, or in a container next to your app.
 
-**This repository is the Console**: the React app that each server's admin plugin serves at `/qcli/admin`. It has a page for every plugin, with permissions per person and group.
+**This repository is the Console**: the React app that each server's admin plugin serves at `/qd/admin`. It has a page for every plugin, with permissions per person and group.
 
 <picture>
   <source media="(prefers-color-scheme: light)" srcset="docs/screenshots/overview-light.webp">
@@ -45,15 +45,15 @@ The Console leaves out the pages a server does not provide, and a failing page s
 
 ## Quick start
 
-You do not run the Console on its own. It ships as the npm package `@qodalis/console` (static files in `dist/`), and the admin plugin of each Qodalis CLI server serves those files next to its API, at `/qcli/admin`. The admin plugin mounts the API under `/api/v1/qcli`.
+You do not run the Console on its own. It ships as the npm package `@qodalis/console` (static files in `dist/`), and the admin plugin of each Qodalis server serves those files next to its API, at `/qd/admin`. The admin plugin mounts the API under `/api/v1/qd`.
 
 ### Node.js
 
-Package `@qodalis/cli-server-plugin-admin`:
+Package `@qodalis/server-plugin-admin`:
 
 ```typescript
-import { createCliServer } from '@qodalis/cli-server-node';
-import { CliAdminBuilder } from '@qodalis/cli-server-plugin-admin';
+import { createCliServer } from '@qodalis/server-node';
+import { CliAdminBuilder } from '@qodalis/server-plugin-admin';
 
 const { registry, builder, executor, eventSocketManager, mountPlugin } = createCliServer({ /* ... */ });
 
@@ -66,7 +66,7 @@ mountPlugin(adminPlugin);
 
 ### .NET
 
-Package `Qodalis.Cli.Plugin.Admin`:
+Package `Qodalis.Server.Plugin.Admin`:
 
 ```csharp
 builder.Services.AddCli(cli =>
@@ -80,10 +80,10 @@ app.UseQodalisAdmin();
 
 ### Python
 
-Package `qodalis-cli-server-plugin-admin`:
+Package `qodalis-server-plugin-admin`:
 
 ```python
-from qodalis_cli_admin import AdminBuildDeps, CliAdminBuilder
+from qodalis_server_admin import AdminBuildDeps, CliAdminBuilder
 
 admin_plugin = (
     CliAdminBuilder()
@@ -97,14 +97,14 @@ admin_plugin = (
 result.mount_plugin(admin_plugin)
 ```
 
-Then open `http://<server>/qcli/admin`. Each admin plugin's README lists every option.
+Then open `http://<server>/qd/admin`. Each admin plugin's README lists every option.
 
 ### Signing in
 
 | Server setup | How you sign in |
 | --- | --- |
 | With the users plugin (protected server) | A server account with the `admin:access` permission. Members of `admin` have it; grant it to another group with `groupmod ops --grant=admin:access`. |
-| Without the users plugin | The admin plugin's own credentials, set in code or with `QCLI_ADMIN_USERNAME`, `QCLI_ADMIN_PASSWORD` and `QCLI_ADMIN_JWT_SECRET`. |
+| Without the users plugin | The admin plugin's own credentials, set in code or with `QD_ADMIN_USERNAME`, `QD_ADMIN_PASSWORD` and `QD_ADMIN_JWT_SECRET`. |
 | Users plugin with an external auth adapter (`UseExternalAuth`) | The host application's own sign-in. The password form is not shown. |
 
 The servers log a warning at startup while the default credentials (`admin`/`admin`) are in use. Change them for anything that is not a local test. The host-app handoff (`#token=`), the Content-Security-Policy and the other security rules are in [docs/sign-in-and-security.md](docs/sign-in-and-security.md).
@@ -121,30 +121,28 @@ All packages of this repository share one version and are published together.
 | --- | --- |
 | [`@qodalis/console`](https://www.npmjs.com/package/@qodalis/console) | The Console: the built static files the servers' admin plugins embed (this repository's root). |
 | [`@qodalis/console-kit`](https://www.npmjs.com/package/@qodalis/console-kit) | The components, theme and extension API for pages that plugins add to the Console ([`kit/`](kit/README.md)). |
-| [`@qodalis/cli-server-portal`](https://www.npmjs.com/package/@qodalis/cli-server-portal) | The developer portal (guides and an API reference) that the servers' portal plugin serves ([`portal/`](portal/README.md)). |
+| [`@qodalis/server-portal`](https://www.npmjs.com/package/@qodalis/server-portal) | The developer portal (guides and an API reference) that the servers' portal plugin serves ([`portal/`](portal/README.md)). |
 | `@qodalis/console-module-<name>` | The Console pages the servers' plugins embed, one package per page in [`modules/`](modules): `audit`, `content`, `data-explorer`, `databases`, `docker`, `filesystem`, `flows`, `jobs`, `messaging`, `reports`, `tasks`, `tokens`, `users` and `weather`. |
-
-Until the rename to Qodalis Console the packages were `@qodalis/cli-server-dashboard`, `@qodalis/cli-server-dashboard-kit` and `@qodalis/cli-dashboard-module-<name>`. Their last version is 1.0.0-beta.33 (the same contents as the new names at that version); they are deprecated on npm and no longer published. Install `@qodalis/console`, `@qodalis/console-kit` and `@qodalis/console-module-<name>`.
 
 The Console is one part of the Qodalis repositories:
 
 | Repository | Role |
 | --- | --- |
 | [web-cli](https://github.com/qodalis-solutions/web-cli) | Qodalis CLI: the terminal engine with Angular, React and Vue wrappers and plugins. The Console's Terminal page uses `@qodalis/react-cli`. |
-| [cli-server-node](https://github.com/qodalis-solutions/cli-server-node), [cli-server-dotnet](https://github.com/qodalis-solutions/cli-server-dotnet), [cli-server-python](https://github.com/qodalis-solutions/cli-server-python) | The servers. Their admin plugins serve this Console and its API. |
-| **qodalis-console** (formerly cli-server-dashboard) | This repository. |
-| [mcp-cli](https://github.com/qodalis-solutions/mcp-cli) | Local MCP server that connects Claude Code to a CLI server. |
+| [server-node](https://github.com/qodalis-solutions/server-node), [server-dotnet](https://github.com/qodalis-solutions/server-dotnet), [server-python](https://github.com/qodalis-solutions/server-python) | The servers. Their admin plugins serve this Console and its API. |
+| **qodalis-console** | This repository. |
+| [mcp-cli](https://github.com/qodalis-solutions/mcp-cli) | Local MCP server that connects Claude Code to a Qodalis server. |
 | [pwa-cli](https://github.com/qodalis-solutions/pwa-cli) | The CLI as an installable PWA and Android app. |
 
 ## Write a Console page
 
-Plugins add their own pages: the server lists them (`GET /api/v1/qcli/console/extensions`), the Console puts them in its navigation and mounts each one's ES module at `/x/<id>`. Pages are built with `@qodalis/console-kit`, so they share the Console's look, theme and languages.
+Plugins add their own pages: the server lists them (`GET /api/v1/qd/console/extensions`), the Console puts them in its navigation and mounts each one's ES module at `/x/<id>`. Pages are built with `@qodalis/console-kit`, so they share the Console's look, theme and languages.
 
 ```bash
 npx -y qodalis@latest init my-page --kind console
 ```
 
-`qd init --kind console` scaffolds a page with the kit. The contract between server, Console and page is in [docs/extensions.md](docs/extensions.md); how to write one is in [kit/README.md](kit/README.md); a complete example is in `kit/example/` (`npm run build:example -w kit`). Install a page into a running server with `console:install` (`dashboard:install` on servers from before the rename).
+`qd init --kind console` scaffolds a page with the kit. The contract between server, Console and page is in [docs/extensions.md](docs/extensions.md); how to write one is in [kit/README.md](kit/README.md); a complete example is in `kit/example/` (`npm run build:example -w kit`). Install a page into a running server with `console:install`.
 
 ## Development
 
@@ -153,7 +151,7 @@ CI builds with Node.js 22.
 | Command | What it does |
 | --- | --- |
 | `npm install` | Install dependencies |
-| `npm run dev` | Vite dev server; proxies `/api`, `/ws` and `/qcli/admin/theme.json` to `http://localhost:8047` (Node server) |
+| `npm run dev` | Vite dev server; proxies `/api`, `/ws` and `/qd/admin/theme.json` to `http://localhost:8047` (Node server) |
 | `npm run dev:node` / `dev:dotnet` / `dev:python` | Dev server proxied to port 8047 / 8046 / 8048 |
 | `npm run build` | Type-check and build into `dist/` |
 | `npm test` | Tests (Vitest, Testing Library, jsdom), including the check that components use only theme tokens and the tests of `tools/release-notes.js` |
@@ -162,7 +160,7 @@ CI builds with Node.js 22.
 | `npm run preview` | Serve the production build |
 | `npm run release` | Fast-forward `main` to `develop` (see Releases) |
 
-The portal and the kit are workspaces: `npm test -w portal`, `npm run build -w portal`, `npm run build -w kit`. The app is built for the base path `/qcli/admin/`. More, including how the servers pick up the Console and how the screenshots are made: [docs/development.md](docs/development.md). Adding a language: [docs/languages.md](docs/languages.md).
+The portal and the kit are workspaces: `npm test -w portal`, `npm run build -w portal`, `npm run build -w kit`. The app is built for the base path `/qd/admin/`. More, including how the servers pick up the Console and how the screenshots are made: [docs/development.md](docs/development.md). Adding a language: [docs/languages.md](docs/languages.md).
 
 ## Releases
 

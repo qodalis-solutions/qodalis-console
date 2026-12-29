@@ -13,7 +13,7 @@ const html = (body: string, status: number) => new Response(body, { status, head
 const ACME: ServerPluginRequirement = {
   id: 'acme',
   title: 'Acme',
-  packages: { node: '@acme/cli-server-plugin-acme', python: 'acme-cli-server-plugin', dotnet: 'Acme.Cli.Plugin' },
+  packages: { node: '@acme/server-plugin-acme', python: 'acme-server-plugin', dotnet: 'Acme.Cli.Plugin' },
   api: '/api/acme/items',
 };
 
@@ -60,7 +60,7 @@ describe('isMissingApi', () => {
   });
 
   it('links the server plugins tab of the marketplace, below the dashboard', () => {
-    expect(serverPluginMarketplaceHref('data-explorer', '/qcli/admin/x/data-explorer/sql')).toBe('/qcli/admin/plugins?tab=marketplace&kind=server&q=data-explorer');
+    expect(serverPluginMarketplaceHref('data-explorer', '/qd/admin/x/data-explorer/sql')).toBe('/qd/admin/plugins?tab=marketplace&kind=server&q=data-explorer');
     expect(serverPluginMarketplaceHref('jobs', '/elsewhere')).toBe('/plugins?tab=marketplace&kind=server&q=jobs');
   });
 });
@@ -74,8 +74,8 @@ describe('defineExtension({ serverPlugin })', () => {
     expect(notice.textContent).not.toContain('<html');
     const open = screen.getByRole('link', { name: 'Open it in the plugin store' });
     expect(open.getAttribute('href')).toContain('/plugins?tab=marketplace&kind=server&q=acme');
-    expect(notice.textContent).toContain('npm install @acme/cli-server-plugin-acme');
-    expect(notice.textContent).toContain('pip install acme-cli-server-plugin');
+    expect(notice.textContent).toContain('npm install @acme/server-plugin-acme');
+    expect(notice.textContent).toContain('pip install acme-server-plugin');
     expect(notice.textContent).toContain('dotnet add package Acme.Cli.Plugin');
     expect(screen.queryByTestId('page')).toBeNull();
   });

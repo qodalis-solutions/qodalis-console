@@ -6,17 +6,17 @@
         <tr><th>Path</th><th>Protocol</th></tr>
     </thead>
     <tbody>
-        <tr><td><code ngNonBindable>/ws/v2/qcli/events</code></td><td><strong>v2</strong>: JSON frames. You subscribe to what you want</td></tr>
-        <tr><td><code ngNonBindable>/ws/v1/qcli/events</code>, <code ngNonBindable>/ws/qcli/events</code></td><td><strong>v1</strong>, deprecated, kept for the web CLI's packages: you get every event you may see, as a flat message</td></tr>
+        <tr><td><code ngNonBindable>/ws/v2/qd/events</code></td><td><strong>v2</strong>: JSON frames. You subscribe to what you want</td></tr>
+        <tr><td><code ngNonBindable>/ws/v1/qd/events</code>, <code ngNonBindable>/ws/qd/events</code></td><td><strong>v1</strong>, deprecated, kept for the web CLI's packages: you get every event you may see, as a flat message</td></tr>
     </tbody>
 </table>
 <p>Use v2 for anything new. The Console speaks v2: its pages call <code ngNonBindable>subscribe(patterns, handler)</code>, and the Console keeps one socket for all of them, joins their subscriptions and subscribes again after a reconnect.</p>
 <h2 id="connect">Connecting</h2>
-<p>1. <strong>A ticket.</strong> When the server has sign-in (the users plugin), a socket needs a single-use ticket. Ask for one with <code ngNonBindable>POST /api/v1/qcli/sessions/ws-ticket</code> (signed in, as a session) and open the socket with <code ngNonBindable>?ticket=&lt;ticket&gt;</code>. A ticket lives 30 seconds and works once. Without it the answer is <code ngNonBindable>401</code>. This holds even with <code ngNonBindable>protectServer: false</code>. 2. <strong>An origin.</strong> An upgrade whose <code ngNonBindable>Origin</code> is neither the server's own nor in <code ngNonBindable>allowedOrigins</code> gets <code ngNonBindable>403</code>, with or without sign-in. A page on another site cannot open a socket for your signed-in user. 3. <strong>A host.</strong> On a server <strong>without</strong> sign-in, a name other than <code ngNonBindable>localhost</code>, an IP address or a host in <code ngNonBindable>allowedHosts</code> gets <code ngNonBindable>403 host_not_allowed</code>. See <a href="https://cli.qodalis.com/docs/security-and-deployment#hosts">security and deployment</a>.</p>
+<p>1. <strong>A ticket.</strong> When the server has sign-in (the users plugin), a socket needs a single-use ticket. Ask for one with <code ngNonBindable>POST /api/v1/qd/sessions/ws-ticket</code> (signed in, as a session) and open the socket with <code ngNonBindable>?ticket=&lt;ticket&gt;</code>. A ticket lives 30 seconds and works once. Without it the answer is <code ngNonBindable>401</code>. This holds even with <code ngNonBindable>protectServer: false</code>. 2. <strong>An origin.</strong> An upgrade whose <code ngNonBindable>Origin</code> is neither the server's own nor in <code ngNonBindable>allowedOrigins</code> gets <code ngNonBindable>403</code>, with or without sign-in. A page on another site cannot open a socket for your signed-in user. 3. <strong>A host.</strong> On a server <strong>without</strong> sign-in, a name other than <code ngNonBindable>localhost</code>, an IP address or a host in <code ngNonBindable>allowedHosts</code> gets <code ngNonBindable>403 host_not_allowed</code>. See <a href="https://cli.qodalis.com/docs/security-and-deployment#hosts">security and deployment</a>.</p>
 <div class="code-block">
     <span class="code-label">ts</span>
-    <pre ngNonBindable><code>const ticket = (await fetch('/api/v1/qcli/sessions/ws-ticket', &#123; method: 'POST', headers: &#123; Authorization: `Bearer $&#123;token&#125;` &#125; &#125;).then((r) =&gt; r.json())).ticket;
-const ws = new WebSocket(`wss://server.example.com/ws/v2/qcli/events?ticket=$&#123;ticket&#125;`);</code></pre>
+    <pre ngNonBindable><code>const ticket = (await fetch('/api/v1/qd/sessions/ws-ticket', &#123; method: 'POST', headers: &#123; Authorization: `Bearer $&#123;token&#125;` &#125; &#125;).then((r) =&gt; r.json())).ticket;
+const ws = new WebSocket(`wss://server.example.com/ws/v2/qd/events?ticket=$&#123;ticket&#125;`);</code></pre>
 </div>
 <h2 id="v2">Protocol v2, frame by frame</h2>
 <p>All frames are JSON objects with an <code ngNonBindable>op</code>.</p>
@@ -40,7 +40,7 @@ const ws = new WebSocket(`wss://server.example.com/ws/v2/qcli/events?ticket=$&#1
     <span class="code-label">json</span>
     <pre ngNonBindable><code>&#123; "op": "subscribe", "id": "s1", "patterns": ["job:*", "flow:run-failed"] &#125;
 &#123; "op": "subscribed", "id": "s1" &#125;
-&#123; "op": "event", "subs": ["s1"], "event": &#123; "id": "…", "type": "job:failed", "time": "2026-12-25T12:00:00Z", "source": "@qodalis/cli-server-plugin-jobs", "data": &#123; "jobId": "nightly" &#125; &#125; &#125;</code></pre>
+&#123; "op": "event", "subs": ["s1"], "event": &#123; "id": "…", "type": "job:failed", "time": "2026-12-25T12:00:00Z", "source": "@qodalis/server-plugin-jobs", "data": &#123; "jobId": "nightly" &#125; &#125; &#125;</code></pre>
 </div>
 <h2 id="v1">Protocol v1</h2>
 <p>v1 has no frames to send. The socket is subscribed to <code ngNonBindable>*</code> the moment it opens. Each message is flat: the event's data with <code ngNonBindable>type</code> and <code ngNonBindable>timestamp</code> added. The same audiences, schemas and limits apply. The control messages <code ngNonBindable>connected</code>, <code ngNonBindable>disconnect</code> and <code ngNonBindable>session-kicked</code> are as before.</p>
@@ -61,14 +61,14 @@ const ws = new WebSocket(`wss://server.example.com/ws/v2/qcli/events?ticket=$&#1
 </table>
 <p>Sends never block the publisher or other sockets. A socket whose session ended is closed with <code ngNonBindable>4401</code> and the reason <code ngNonBindable>session ended</code>.</p>
 <h2 id="console">Console and <code ngNonBindable>/ws/clients</code></h2>
-<p>The list of connected sockets (user, address, protocol, subscriptions, sent, dropped) is <code ngNonBindable>GET /api/v1/qcli/events/connections</code> and the <strong>Connections</strong> tab of the Events page. It needs <code ngNonBindable>events:admin</code>, as does the admin plugin's <code ngNonBindable>/ws/clients</code>.</p>
+<p>The list of connected sockets (user, address, protocol, subscriptions, sent, dropped) is <code ngNonBindable>GET /api/v1/qd/events/connections</code> and the <strong>Connections</strong> tab of the Events page. It needs <code ngNonBindable>events:admin</code>, as does the admin plugin's <code ngNonBindable>/ws/clients</code>.</p>
 <h2 id="python">Python sample</h2>
 <div class="code-block">
     <span class="code-label">python</span>
     <pre ngNonBindable><code>import httpx, websockets
 
-ticket = httpx.post("https://server.example.com/api/v1/qcli/sessions/ws-ticket", headers=&#123;"Authorization": f"Bearer &#123;token&#125;"&#125;).json()["ticket"]
-async with websockets.connect(f"wss://server.example.com/ws/v2/qcli/events?ticket=&#123;ticket&#125;") as ws:
+ticket = httpx.post("https://server.example.com/api/v1/qd/sessions/ws-ticket", headers=&#123;"Authorization": f"Bearer &#123;token&#125;"&#125;).json()["ticket"]
+async with websockets.connect(f"wss://server.example.com/ws/v2/qd/events?ticket=&#123;ticket&#125;") as ws:
     await ws.send('&#123;"op": "subscribe", "id": "s1", "patterns": ["job:*"]&#125;')
     print(await ws.recv())</code></pre>
 </div>

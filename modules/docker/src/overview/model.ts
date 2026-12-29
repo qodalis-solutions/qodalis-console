@@ -194,16 +194,16 @@ export type StateKey = (typeof STATE_ORDER)[number];
 
 /** Theme tokens only. */
 export const STATE_COLOR: Record<StateKey, string> = {
-  healthy: 'var(--qcli-success)',
-  running: 'var(--qcli-info)',
-  starting: 'var(--qcli-accent)',
-  unhealthy: 'var(--qcli-error)',
-  restarting: 'var(--qcli-warning)',
-  paused: 'var(--qcli-muted)',
-  exited: 'var(--qcli-subtle)',
-  created: 'var(--qcli-border)',
-  dead: 'var(--qcli-error)',
-  removing: 'var(--qcli-border)',
+  healthy: 'var(--qd-success)',
+  running: 'var(--qd-info)',
+  starting: 'var(--qd-accent)',
+  unhealthy: 'var(--qd-error)',
+  restarting: 'var(--qd-warning)',
+  paused: 'var(--qd-muted)',
+  exited: 'var(--qd-subtle)',
+  created: 'var(--qd-border)',
+  dead: 'var(--qd-error)',
+  removing: 'var(--qd-border)',
 };
 
 /** A container's slice: a running one by its health (no health check: plain running), any other by its state. */
@@ -279,19 +279,19 @@ export function stackBars(containers: readonly Container[], labels: StackLabels,
   };
 }
 
-export const STACK_COLOR: Record<string, string> = { running: 'var(--qcli-success)', unhealthy: 'var(--qcli-error)', stopped: 'var(--qcli-subtle)' };
+export const STACK_COLOR: Record<string, string> = { running: 'var(--qd-success)', unhealthy: 'var(--qd-error)', stopped: 'var(--qd-subtle)' };
 
 // --- events
 
 export const EVENT_ACTIONS: readonly EventAction[] = ['start', 'stop', 'die', 'oom', 'restart', 'health_status'];
 
 export const EVENT_COLOR: Record<EventAction, string> = {
-  start: 'var(--qcli-success)',
-  stop: 'var(--qcli-info)',
-  die: 'var(--qcli-error)',
-  oom: 'var(--qcli-accent)',
-  restart: 'var(--qcli-warning)',
-  health_status: 'var(--qcli-primary)',
+  start: 'var(--qd-success)',
+  stop: 'var(--qd-info)',
+  die: 'var(--qd-error)',
+  oom: 'var(--qd-accent)',
+  restart: 'var(--qd-warning)',
+  health_status: 'var(--qd-primary)',
 };
 
 /** Events per hour, stacked by action; an hour or an action without events is a gap (no sliver of a bar). */

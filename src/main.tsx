@@ -8,9 +8,13 @@ import './index.css';
 import { DEFAULT_THEME, applyConsoleTheme, fetchThemeDocument, resolveTheme } from './theme';
 import { applyBranding, resolveBranding } from './branding';
 import { consumeFragmentToken, guardRestoredPages } from './api/signIn';
+import { copyStoredPreferences } from './upgrade/copyStoredPreferences';
 
 // Derived from vite's `base` so the router can't drift from the deploy path.
 const basename = import.meta.env.BASE_URL.replace(/\/+$/, '');
+
+// Preferences stored under the names of Console 3.0 move to the new names once, before anything reads them
+copyStoredPreferences();
 
 // Host handoff (`#token=…`): store the host's token and drop it from the URL before anything
 // else reads the location or renders.

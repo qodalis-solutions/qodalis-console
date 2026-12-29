@@ -3,8 +3,8 @@ import { useApi } from '../extension/defineExtension';
 import { pageOrSlice } from '../extension/localPage';
 import type { SelectOption } from '../components/select/types';
 
-/** The users plugin's list (`GET /api/v1/qcli/users?page=&size=&q=`). */
-export const USERS_PATH = '/api/v1/qcli/users';
+/** The users plugin's list (`GET /api/v1/qd/users?page=&size=&q=`). */
+export const USERS_PATH = '/api/v1/qd/users';
 const SIZE = 50;
 
 interface UserRow {

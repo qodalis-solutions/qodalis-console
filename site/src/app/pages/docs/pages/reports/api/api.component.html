@@ -1,5 +1,5 @@
 <h1>API reference</h1>
-<p>The admin API is at **<code ngNonBindable>/api/v1/qcli/reports</code>** on every server, with the same routes, bodies and errors. It uses the server's sign-in (a session, or an API token <code ngNonBindable>qcli_pat_...</code> for scripts and CI) and the permissions below. Bodies are JSON (up to 4 MB). Lists are paged with <code ngNonBindable>page</code> (1-based) and <code ngNonBindable>size</code> (default 25, max 100) and answer <code ngNonBindable>&#123; "items": [...], "total": n &#125;</code>.</p>
+<p>The admin API is at **<code ngNonBindable>/api/v1/qd/reports</code>** on every server, with the same routes, bodies and errors. It uses the server's sign-in (a session, or an API token <code ngNonBindable>qd_pat_...</code> for scripts and CI) and the permissions below. Bodies are JSON (up to 4 MB). Lists are paged with <code ngNonBindable>page</code> (1-based) and <code ngNonBindable>size</code> (default 25, max 100) and answer <code ngNonBindable>&#123; "items": [...], "total": n &#125;</code>.</p>
 <table>
     <thead>
         <tr><th>Method</th><th>Path</th><th>Permission</th><th>Answers</th></tr>
@@ -33,14 +33,14 @@
         <tr><td>PUT, DELETE</td><td><code ngNonBindable>/&#123;id&#125;/schedules/&#123;sid&#125;</code></td><td><code ngNonBindable>reports:schedule</code></td><td>the schedule, 204</td></tr>
         <tr><td>POST</td><td><code ngNonBindable>/&#123;id&#125;/schedules/&#123;sid&#125;/run-now</code></td><td><code ngNonBindable>reports:schedule</code></td><td>the run, or 202 when a worker runs it</td></tr>
         <tr><td>PUT, DELETE</td><td><code ngNonBindable>/&#123;id&#125;/favorite</code></td><td><code ngNonBindable>reports:read</code></td><td>204</td></tr>
-        <tr><td>GET</td><td><code ngNonBindable>/api/qcli/reports/files/&#123;token&#125;</code></td><td>none</td><td>a stored file (signed link)</td></tr>
+        <tr><td>GET</td><td><code ngNonBindable>/api/qd/reports/files/&#123;token&#125;</code></td><td>none</td><td>a stored file (signed link)</td></tr>
     </tbody>
 </table>
 <p>Every route also needs the report's <code ngNonBindable>requiredPermission</code> when it has one. Each audit event is listed on the <a routerLink="/docs/reports/permissions" fragment="audit">permissions page</a>.</p>
 <h2 id="listing">Listing</h2>
 <div class="code-block">
     <span class="code-label">bash</span>
-    <pre ngNonBindable><code>curl -H "Authorization: Bearer $TOKEN" "https://server/api/v1/qcli/reports?q=sales&amp;category=Sales&amp;origin=ui&amp;favorite=true&amp;page=1&amp;size=25"</code></pre>
+    <pre ngNonBindable><code>curl -H "Authorization: Bearer $TOKEN" "https://server/api/v1/qd/reports?q=sales&amp;category=Sales&amp;origin=ui&amp;favorite=true&amp;page=1&amp;size=25"</code></pre>
 </div>
 <div class="code-block">
     <span class="code-label">json</span>
@@ -57,7 +57,7 @@
 <div class="code-block">
     <span class="code-label">bash</span>
     <pre ngNonBindable><code>curl -X POST -H "Authorization: Bearer $TOKEN" -H "Content-Type: application/json" \
-  https://server/api/v1/qcli/reports -d '&#123;
+  https://server/api/v1/qd/reports -d '&#123;
     "id": "plans", "title": "Plans",
     "parameters": [],
     "datasets": [&#123; "id": "plans", "source": &#123; "provider": "data-explorer", "source": "main",
@@ -76,7 +76,7 @@
 <div class="code-block">
     <span class="code-label">bash</span>
     <pre ngNonBindable><code>curl -X POST -H "Authorization: Bearer $TOKEN" -H "Content-Type: application/json" \
-  https://server/api/v1/qcli/reports/sales/run \
+  https://server/api/v1/qd/reports/sales/run \
   -d '&#123; "params": &#123; "range": "last-30-days" &#125;, "timeZone": "Europe/Chisinau" &#125;'</code></pre>
 </div>
 <div class="code-block">
@@ -103,15 +103,15 @@
 <p><code ngNonBindable>GET /&#123;id&#125;/export?format=csv&amp;params=&lt;json&gt;&amp;timeZone=&amp;dataset=&amp;block=&amp;separator=</code> answers the file; see <a routerLink="/docs/reports/exports">exports</a> for every option. <code ngNonBindable>POST /&#123;id&#125;/runs/&#123;runId&#125;/link</code> takes <code ngNonBindable>&#123; "format": "pdf", "expiresInHours": 24 &#125;</code> and answers 201:</p>
 <div class="code-block">
     <span class="code-label">json</span>
-    <pre ngNonBindable><code>&#123; "url": "https://server/api/qcli/reports/files/eyJ...", "token": "eyJ...", "expiresAt": "2026-12-20T09:00:00.000Z", "name": "sales-2026-12-19-1100.pdf" &#125;</code></pre>
+    <pre ngNonBindable><code>&#123; "url": "https://server/api/qd/reports/files/eyJ...", "token": "eyJ...", "expiresAt": "2026-12-20T09:00:00.000Z", "name": "sales-2026-12-19-1100.pdf" &#125;</code></pre>
 </div>
 <h2 id="providers-sources-schema-and-compile">Providers, sources, schema and compile</h2>
 <div class="code-block">
     <span class="code-label">bash</span>
-    <pre ngNonBindable><code>curl -H "Authorization: Bearer $TOKEN" https://server/api/v1/qcli/reports/providers
+    <pre ngNonBindable><code>curl -H "Authorization: Bearer $TOKEN" https://server/api/v1/qd/reports/providers
 # [&#123; "id": "data-explorer", "title": "Data explorer" &#125;, &#123; "id": "code", "title": "Code" &#125;]
 
-curl -H "Authorization: Bearer $TOKEN" "https://server/api/v1/qcli/reports/sources?provider=data-explorer"</code></pre>
+curl -H "Authorization: Bearer $TOKEN" "https://server/api/v1/qd/reports/sources?provider=data-explorer"</code></pre>
 </div>
 <div class="code-block">
     <span class="code-label">json</span>
@@ -123,7 +123,7 @@ curl -H "Authorization: Bearer $TOKEN" "https://server/api/v1/qcli/reports/sourc
 <div class="code-block">
     <span class="code-label">bash</span>
     <pre ngNonBindable><code>curl -X POST -H "Authorization: Bearer $TOKEN" -H "Content-Type: application/json" \
-  https://server/api/v1/qcli/reports/compile -d '&#123;
+  https://server/api/v1/qd/reports/compile -d '&#123;
     "provider": "data-explorer", "source": "main",
     "model": &#123; "from": &#123; "table": "orders" &#125;,
                "columns": [&#123; "column": "created_at", "bucket": "day", "as": "day" &#125;, &#123; "column": "*", "aggregate": "count" &#125;],
@@ -139,14 +139,14 @@ curl -H "Authorization: Bearer $TOKEN" "https://server/api/v1/qcli/reports/sourc
 <div class="code-block">
     <span class="code-label">bash</span>
     <pre ngNonBindable><code>curl -X POST -H "Authorization: Bearer $TOKEN" -H "Content-Type: application/json" \
-  https://server/api/v1/qcli/reports/sales/schedules -d '&#123;
+  https://server/api/v1/qd/reports/sales/schedules -d '&#123;
     "name": "Weekly sales", "cron": "0 8 * * 1", "timeZone": "Europe/Chisinau",
     "params": &#123; "range": "last-7-days" &#125;, "formats": ["pdf"],
     "delivery": &#123; "kind": "messaging", "channel": "email", "to": ["ceo&#64;example.com"], "attach": true &#125; &#125;'</code></pre>
 </div>
 <p>The schedule comes back with <code ngNonBindable>id</code>, <code ngNonBindable>enabled</code>, <code ngNonBindable>lastRunAt</code>, <code ngNonBindable>lastRunId</code>, <code ngNonBindable>lastStatus</code>, <code ngNonBindable>createdAt</code>, <code ngNonBindable>updatedAt</code>. <code ngNonBindable>PUT</code> replaces the fields you send; <code ngNonBindable>POST .../run-now</code> answers the run. See <a routerLink="/docs/reports/schedules">schedules</a>.</p>
 <h2 id="capabilities">Capabilities</h2>
-<p><code ngNonBindable>GET /api/v1/qcli/capabilities</code> has a <code ngNonBindable>reports</code> block that the Console and clients use to decide what to show:</p>
+<p><code ngNonBindable>GET /api/v1/qd/capabilities</code> has a <code ngNonBindable>reports</code> block that the Console and clients use to decide what to show:</p>
 <div class="code-block">
     <span class="code-label">json</span>
     <pre ngNonBindable><code>&#123; "reports": &#123; "formats": [&#123; "format": "csv", "title": "CSV", "contentType": "text/csv" &#125;], "schedules": true, "delivery": ["hook", "messaging"], "builder": true, "attachments": true, "queuedFormats": [] &#125; &#125;</code></pre>

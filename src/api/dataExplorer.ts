@@ -1,10 +1,10 @@
 import { ApiError, apiFetch } from './client';
 
 /**
- * The data explorer of the server (`/api/qcli/data-explorer`, the data explorer plugin): its sources, their schema
+ * The data explorer of the server (`/api/qd/data-explorer`, the data explorer plugin): its sources, their schema
  * and queries. Servers with data explorer hardening refuse queries a source does not allow (`errorCode`).
  */
-const BASE = '/api/qcli/data-explorer';
+const BASE = '/api/qd/data-explorer';
 
 export interface DataExplorerTemplate {
   name: string;

@@ -1,6 +1,6 @@
 {
   "name": "@qodalis/console-module-flows",
-  "version": "3.0.0",
+  "version": "3.1.0",
   "description": "Flows page of Qodalis Console, the web interface of a Qodalis server: build, publish, run and watch automations (triggers, steps, runs) as a graph or as YAML. A Console extension the servers' flows plugins embed",
   "license": "MIT",
   "private": false,
@@ -30,14 +30,14 @@
     "build": "vite build"
   },
   "devDependencies": {
-    "@qodalis/console-kit": "3.0.0",
+    "@qodalis/console-kit": "3.1.0",
     "@xyflow/react": "12.12.1"
   },
   "qodalis": {
     "serverPackages": {
-      "node": "@qodalis/cli-server-plugin-flows",
-      "python": "qodalis-cli-server-plugin-flows",
-      "dotnet": "Qodalis.Cli.Plugin.Flows"
+      "node": "@qodalis/server-plugin-flows",
+      "python": "qodalis-server-plugin-flows",
+      "dotnet": "Qodalis.Server.Plugin.Flows"
     }
   }
 }

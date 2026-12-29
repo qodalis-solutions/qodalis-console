@@ -7,6 +7,6 @@ import type { ServerPluginRequirement } from '@qodalis/console-kit';
 export const SERVER_PLUGIN: ServerPluginRequirement = {
   id: 'content',
   title: 'Content',
-  packages: { node: '@qodalis/cli-server-plugin-content', python: 'qodalis-cli-server-plugin-content', dotnet: 'Qodalis.Cli.Plugin.Content' },
-  api: '/api/v1/qcli/content/stats',
+  packages: { node: '@qodalis/server-plugin-content', python: 'qodalis-server-plugin-content', dotnet: 'Qodalis.Server.Plugin.Content' },
+  api: '/api/v1/qd/content/stats',
 };

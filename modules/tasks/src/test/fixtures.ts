@@ -39,7 +39,7 @@ export interface Options {
   bulkFail?: Record<string, { error: string; message: string }>;
   /** PUT /tasks/:ref answers 409 (with the task as someone else changed it). */
   conflict?: Partial<Task>;
-  /** The flows plugin's list (`GET /api/v1/qcli/flows?q=`, which the members editor's Flow picker reads); absent: 404 as without the plugin. */
+  /** The flows plugin's list (`GET /api/v1/qd/flows?q=`, which the members editor's Flow picker reads); absent: 404 as without the plugin. */
   flows?: { id: string; name: string; title?: string }[];
   /** A route this server does not have answers 404 as Express would. */
   without?: string[];
@@ -53,7 +53,7 @@ export interface Call {
 
 const notFound = () => json({ error: 'not_found', message: 'not found' }, 404);
 
-/** A stateful fake of the tasks plugin's routes (`/api/v1/qcli/tasks`): enough to drive the page. */
+/** A stateful fake of the tasks plugin's routes (`/api/v1/qd/tasks`): enough to drive the page. */
 export function tasksServer(options: Options = {}) {
   const role = options.role ?? 'admin';
   const state = {
@@ -77,14 +77,14 @@ export function tasksServer(options: Options = {}) {
   };
 
   const server: FakeServer = (full, init) => {
-    if (full.startsWith('/api/v1/qcli/flows')) {
+    if (full.startsWith('/api/v1/qd/flows')) {
       calls.push({ method: init?.method ?? 'GET', path: full });
       if (!options.flows) return notFound();
       const q = (new URLSearchParams(full.split('?')[1] ?? '').get('q') ?? '').toLowerCase();
       const items = options.flows.filter(f => !q || `${f.name} ${f.title ?? ''}`.toLowerCase().includes(q));
       return json({ items, total: items.length });
     }
-    const [path, query = ''] = full.replace('/api/v1/qcli/tasks', '').split('?');
+    const [path, query = ''] = full.replace('/api/v1/qd/tasks', '').split('?');
     const params = new URLSearchParams(query);
     const method = init?.method ?? 'GET';
     const body = init?.body ? JSON.parse(String(init.body)) : undefined;

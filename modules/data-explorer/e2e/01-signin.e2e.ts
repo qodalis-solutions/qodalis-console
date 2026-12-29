@@ -23,7 +23,7 @@ test.describe('sign-in and loading', () => {
   });
 
   test('the page lists the six sources and opens one tab with an empty editor', async ({ page }) => {
-    await page.goto(`${BASE_URL}/qcli/admin/login`);
+    await page.goto(`${BASE_URL}/qd/admin/login`);
     await page.locator('input[name=username]').fill(USER);
     await page.locator('input[name=password]').fill(PASSWORD);
     await page.locator('button[type=submit]').click();
@@ -46,7 +46,7 @@ test.describe('sign-in and loading', () => {
   });
 
   test('a source the link names that does not exist gives one notice', async ({ page }) => {
-    await page.goto(`${BASE_URL}/qcli/admin/login`);
+    await page.goto(`${BASE_URL}/qd/admin/login`);
     await page.locator('input[name=username]').fill(USER);
     await page.locator('input[name=password]').fill(PASSWORD);
     await page.locator('button[type=submit]').click();

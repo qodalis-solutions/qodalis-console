@@ -3,6 +3,24 @@
 This document records all notable changes to `@qodalis/console` (before the rename `@qodalis/cli-server-dashboard`), Qodalis Console, the admin UI of the Qodalis CLI servers.
 This project adheres to [Semantic Versioning](https://semver.org/). Each version has a `## <version>` section; when the version reaches `main`, its section becomes the GitHub release notes (`tools/release-notes.js`).
 
+## 3.1.0
+
+### Changes that need action
+
+- **The Console is served at `/qd/admin`.** The base path moved from `/qcli/admin`; bookmarks, links and a reverse proxy rule for the old path need the new one. The Console calls the servers at `/api/v1/qd/...`, `/api/qd/...` and `/ws/v1/qd/...` (it needs servers of version 3.1, the ones that renamed their routes from `qcli` to `qd`). The portal, the modules and the OpenAPI document move the same way (`/qd/portal`, `/qd/modules`, `/qd/api`).
+- **Sign in again.** The session token is kept under a new name and the old one is not copied; the server invalidates its old tokens anyway (`qd_pat_` replaces `qcli_pat_`).
+- **Third-party Console plugins rebuild against `@qodalis/console-kit` 3.1.0.** The styling contract moved from `qcli` to `qd`: the class `.qd-extension`, the attributes `data-qd-ext` and `data-qd-overlays`, the CSS variables `--qd-*`, the build constant `__QD_EXTENSION_IDS__` (`extensionScope()` in the Tailwind config writes the new scope) and the drag type `application/x-qd-step`. A plugin built with a 3.0 kit is not styled by a 3.1 Console until it is rebuilt.
+- **The portal package is `@qodalis/server-portal`** (it was `@qodalis/cli-server-portal`). The server plugins that embed the Console are named `@qodalis/server-plugin-<name>`, `qodalis-server-plugin-<name>` and `Qodalis.Server.Plugin.<Name>`; the modules' `qodalis.serverPackages` and `serverPlugin.ts` say so.
+- **The old dashboard names are gone.** The Console no longer asks `/api/v1/qd/dashboard/...`, no longer reads the permission `dashboard:install`, the event `dashboard:extensions-changed`, the config provider `dashboard-plugins` or the packages `@qodalis/cli-dashboard-module-<name>`. The Plugin store's wire value `kind: "dashboard"` stays, and so do the kit's deprecated `Dashboard*` names and `dashboardVersion`.
+- **Token texts:** the Tokens page and the sign-in help call the variable `QD_TOKEN` and the tokens `qd_pat_…`, and the export header is `X-Qd-Export-Max-Rows`. The secrets export file is `.qd` (`application/vnd.qd.secrets`).
+
+### What the Console does by itself
+
+- **Preferences are carried over once at the first load:** language, theme, the CLI panel state, the restart notice, the jobs filter, the Events live patterns, the selected Tasks project, the recent weather places, the Events refresh interval, the pinned reports and flow breakpoints, and the portal's theme are copied to their new `qd` key names and the old keys removed (`src/upgrade/copyStoredPreferences.ts`). Keys under `qodalis-console.*` do not change.
+- **Version line:** the Console, the kit, the portal and every module are at 3.1.0, the version every Qodalis package carries from this release on; modules pin `@qodalis/console-kit` at exactly 3.1.0. The `@qodalis/cli*` dependencies are unchanged.
+- **Documentation site** (console.qodalis.com): the new routes, paths, variables, package and repository names (`server-node`, `server-python`, `server-dotnet`), code samples with `createQdServer`, `QdBuilder`, `AddQd` and `UseQd` (the command model keeps `Cli`), and the theme key `qd-docs-theme`.
+- **Check:** `scripts/check-names.mjs` (in CI) fails on `qcli`, `cli-server`, `Qodalis.Cli` and `qodalis_cli`, with a short allow-list.
+
 ## 3.0.0
 
 - **Version line:** the version moves from 1.0.0-beta.49 to 3.0.0 to match Qodalis CLI 3. The Console, the kit, the portal and every module (`@qodalis/console-module-<name>`) share it, and modules pin `@qodalis/console-kit` at exactly 3.0.0. This is the first stable release; it is published as `latest`.

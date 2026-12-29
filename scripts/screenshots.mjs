@@ -4,9 +4,9 @@
 //   npm run screenshots
 //
 // Environment:
-//   QCLI_URL        the server (default http://localhost:8046, the .NET demo)
-//   QCLI_ADMIN_URL  the Console (default <QCLI_URL>/qcli/admin/; e.g. http://localhost:5173/qcli/admin/ for `npm run dev`)
-//   QCLI_USER / QCLI_PASSWORD   sign-in (default root / root)
+//   QD_URL        the server (default http://localhost:8046, the .NET demo)
+//   QD_ADMIN_URL  the Console (default <QD_URL>/qd/admin/; e.g. http://localhost:5173/qd/admin/ for `npm run dev`)
+//   QD_USER / QD_PASSWORD   sign-in (default root / root)
 //   ONLY            comma-separated shot names to take (default: all)
 //
 // Desktop shots are 1440x900 at 2x, phone shots 390x844 at 2x. The light and dark heroes replace the server's color
@@ -16,8 +16,8 @@ import { chromium } from 'playwright';
 import { mkdir, writeFile } from 'node:fs/promises';
 import { fileURLToPath } from 'node:url';
 
-const server = (process.env.QCLI_URL ?? 'http://localhost:8046').replace(/\/$/, '');
-const admin = process.env.QCLI_ADMIN_URL ?? `${server}/qcli/admin/`;
+const server = (process.env.QD_URL ?? 'http://localhost:8046').replace(/\/$/, '');
+const admin = process.env.QD_ADMIN_URL ?? `${server}/qd/admin/`;
 const only = process.env.ONLY ? new Set(process.env.ONLY.split(',')) : null;
 const out = fileURLToPath(new URL('../docs/screenshots/', import.meta.url));
 const DESKTOP = { width: 1440, height: 900 };
@@ -33,15 +33,15 @@ const api = async (path, init = {}) => {
   return res.headers.get('content-type')?.includes('json') ? res.json() : null;
 };
 
-const login = await fetch(`${server}/api/v1/qcli/auth/login`, {
+const login = await fetch(`${server}/api/v1/qd/auth/login`, {
   method: 'POST',
   headers: { 'Content-Type': 'application/json' },
-  body: JSON.stringify({ username: process.env.QCLI_USER ?? 'root', password: process.env.QCLI_PASSWORD ?? 'root' }),
+  body: JSON.stringify({ username: process.env.QD_USER ?? 'root', password: process.env.QD_PASSWORD ?? 'root' }),
 });
 if (!login.ok) throw new Error(`Sign-in failed: ${login.status} ${await login.text()}`);
 const { token } = await login.json();
 
-const jobs = await api('/api/v1/qcli/jobs').catch(() => []);
+const jobs = await api('/api/v1/qd/jobs').catch(() => []);
 // A job with retention and some failed runs makes the richest job page
 const detailJob = jobs.find(j => j.historyRetention && j.name.startsWith('fetch-')) ?? jobs.find(j => j.historyRetention) ?? jobs[0];
 await seedFilesystem();
@@ -143,7 +143,7 @@ try {
   const tokens = [];
   const tokenShot = !only || only.has('tokens');
   for (const [name, permissions] of tokenShot ? [['ci-deploy', ['commands:execute']], ['grafana-export', ['jobs:read', 'logs:read']]] : []) {
-    const created = await api('/api/v1/qcli/tokens', {
+    const created = await api('/api/v1/qd/tokens', {
       method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ name, expiresInDays: 30, permissions }),
     }).catch(() => null);
     if (created) tokens.push(created.apiToken.id);
@@ -153,7 +153,7 @@ try {
       await p.goto(`${admin}tokens`);
     });
   } finally {
-    for (const id of tokens) await api(`/api/v1/qcli/tokens/${encodeURIComponent(id)}`, { method: 'DELETE' }).catch(() => {});
+    for (const id of tokens) await api(`/api/v1/qd/tokens/${encodeURIComponent(id)}`, { method: 'DELETE' }).catch(() => {});
   }
   await shoot('command-palette', DESKTOP, 'dark', async p => {
     await p.goto(`${admin}`);
@@ -183,11 +183,11 @@ async function shoot(name, viewport, mode, act) {
   const phone = viewport === PHONE;
   const context = await browser.newContext({ viewport, deviceScaleFactor: 2, hasTouch: phone, isMobile: phone, reducedMotion: 'reduce' });
   await context.addInitScript(t => {
-    localStorage.setItem('qcli_admin_token', t);
-    localStorage.setItem('qcli_admin_locale', 'en');
+    localStorage.setItem('qd_admin_token', t);
+    localStorage.setItem('qd_admin_locale', 'en');
   }, token);
   // The server's scheme with its mode replaced, so both heroes come from one server
-  await context.route('**/qcli/admin/theme.json', async route => {
+  await context.route('**/qd/admin/theme.json', async route => {
     const response = await route.fetch().catch(() => null);
     const theme = response?.ok() ? await response.json().catch(() => ({})) : {};
     await route.fulfill({ json: { ...theme, mode } });
@@ -230,10 +230,10 @@ async function toWebp(png) {
 
 /** A few sample files when the filesystem has hardly any (the demo's in-memory store), so the page shows something. */
 async function seedFilesystem() {
-  const root = await api('/api/qcli/fs/ls?path=/').catch(() => null);
+  const root = await api('/api/qd/fs/ls?path=/').catch(() => null);
   if (!root || (root.entries ?? []).filter(e => e.type === 'file').length > 1) return;
   for (const dir of ['/reports', '/exports', '/config']) {
-    await api('/api/qcli/fs/mkdir', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ path: dir }) })
+    await api('/api/qd/fs/mkdir', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ path: dir }) })
       .catch(() => {}); // already there
   }
   const files = {
@@ -247,6 +247,6 @@ async function seedFilesystem() {
     form.append('file', new Blob([content]), path.split('/').pop());
     // The servers take the file's full path
     form.append('path', path);
-    await api('/api/qcli/fs/upload', { method: 'POST', body: form });
+    await api('/api/qd/fs/upload', { method: 'POST', body: form });
   }
 }

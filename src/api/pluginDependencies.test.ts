@@ -106,7 +106,7 @@ describe('getPluginDependencyGraph', () => {
 describe('getServerPluginPlan', () => {
   it('asks with the action, name and version, and is null on servers without plans', async () => {
     expect(await getServerPluginPlan('install', 'store', '1.2.0')).toBeNull();
-    expect(calls[0].url).toBe('/api/v1/qcli/server/marketplace/plan?action=install&name=store&version=1.2.0');
+    expect(calls[0].url).toBe('/api/v1/qd/server/marketplace/plan?action=install&name=store&version=1.2.0');
   });
 
   it('reads every list (empty when left out) and is not ok with conflicts', async () => {
@@ -144,9 +144,9 @@ describe('server plugin writes', () => {
     await updateServerPlugin('store', undefined, { force: true });
     expect(calls[0]).toMatchObject({ method: 'PUT', body: JSON.stringify({ force: true }) });
     await removeServerPlugin('store', { force: true });
-    expect(calls[1]).toMatchObject({ method: 'DELETE', url: '/api/v1/qcli/server/marketplace/installed/store?force=true' });
+    expect(calls[1]).toMatchObject({ method: 'DELETE', url: '/api/v1/qd/server/marketplace/installed/store?force=true' });
     await removeServerPlugin('store');
-    expect(calls[2].url).toBe('/api/v1/qcli/server/marketplace/installed/store');
+    expect(calls[2].url).toBe('/api/v1/qd/server/marketplace/installed/store');
   });
 });
 

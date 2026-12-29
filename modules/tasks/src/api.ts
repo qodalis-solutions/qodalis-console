@@ -4,7 +4,7 @@ import type {
 } from './types';
 
 /** The tasks plugin's API (spec `2026-12-26-tasks-plugin-design.md`, section 6). One function per route. */
-export const API = '/api/v1/qcli/tasks';
+export const API = '/api/v1/qd/tasks';
 
 export const enc = encodeURIComponent;
 

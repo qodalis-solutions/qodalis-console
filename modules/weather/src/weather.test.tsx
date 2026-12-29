@@ -32,8 +32,8 @@ function weatherServer(options: { fail?: string } = {}): FakeServer {
     if (options.fail) return json({ error: options.fail }, 502);
     const query = (url.searchParams.get('location') ?? '').toLowerCase();
     const location = PLACES[query] ?? `${query}, Somewhere`;
-    if (url.pathname === '/api/v1/qcli/weather/current') return json(current(query || 'london', location));
-    if (url.pathname === '/api/v1/qcli/weather/forecast') return json(forecast(query || 'london', location));
+    if (url.pathname === '/api/v1/qd/weather/current') return json(current(query || 'london', location));
+    if (url.pathname === '/api/v1/qd/weather/forecast') return json(forecast(query || 'london', location));
     return json({ error: 'not found' }, 404);
   };
 }
@@ -46,7 +46,7 @@ async function renderPage(server: FakeServer, options: { path?: string; permissi
   unmount = await mountExtension(module, console_.context);
 }
 
-const weatherRequests = () => console_.state.requests.map(r => r.path).filter(p => p.startsWith('/api/v1/qcli/weather/'));
+const weatherRequests = () => console_.state.requests.map(r => r.path).filter(p => p.startsWith('/api/v1/qd/weather/'));
 
 beforeEach(() => localStorage.clear());
 afterEach(() => {
@@ -79,7 +79,7 @@ describe('WeatherPage', () => {
     expect(within(days[2]).getByText('—')).toBeTruthy();
 
     // The default location: asked for without ?location=
-    expect(weatherRequests().sort()).toEqual(['/api/v1/qcli/weather/current', '/api/v1/qcli/weather/forecast']);
+    expect(weatherRequests().sort()).toEqual(['/api/v1/qd/weather/current', '/api/v1/qd/weather/forecast']);
     // Nothing typed: nothing remembered
     expect(screen.queryByText('Recent places')).toBeNull();
   });
@@ -104,8 +104,8 @@ describe('WeatherPage', () => {
 
     expect(await screen.findByRole('region', { name: 'Now: Paris, France' })).toBeTruthy();
     expect(console_.state.path).toBe('/?place=Paris');
-    expect(weatherRequests()).toContain('/api/v1/qcli/weather/current?location=Paris');
-    expect(weatherRequests()).toContain('/api/v1/qcli/weather/forecast?location=Paris');
+    expect(weatherRequests()).toContain('/api/v1/qd/weather/current?location=Paris');
+    expect(weatherRequests()).toContain('/api/v1/qd/weather/forecast?location=Paris');
     expect(JSON.parse(localStorage.getItem(RECENT_KEY)!)).toEqual(['Paris']);
     expect(screen.getByRole('button', { name: 'Show the weather in Paris' }).getAttribute('aria-current')).toBe('true');
   });
@@ -195,7 +195,7 @@ describe('overview card', () => {
     expect(await within(host).findByText('12°C')).toBeTruthy();
     expect(within(host).getByText('Partly cloudy')).toBeTruthy();
     expect(within(host).getByText(/London, United Kingdom/)).toBeTruthy();
-    expect(weatherRequests()).toEqual(['/api/v1/qcli/weather/current']);
+    expect(weatherRequests()).toEqual(['/api/v1/qd/weather/current']);
 
     console_.context.navigate('/elsewhere');
     fireEvent.click(within(host).getByRole('button', { name: /^Open the weather page/ }));
@@ -272,7 +272,7 @@ describe('helpers', () => {
   });
 
   it('links to the Console’s Config page from the module’s page', () => {
-    expect(configHref('/qcli/admin/x/weather')).toBe('/qcli/admin/system/config?provider=weather');
+    expect(configHref('/qd/admin/x/weather')).toBe('/qd/admin/system/config?provider=weather');
   });
 });
 

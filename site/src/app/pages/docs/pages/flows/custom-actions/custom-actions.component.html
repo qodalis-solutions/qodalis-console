@@ -86,7 +86,7 @@
     <li>Other instances of the server see a change within 30 seconds.</li>
 </ul>
 <h2 id="the-api">API, terminal and MCP</h2>
-<p>Under <code ngNonBindable>/api/v1/qcli/flows/actions</code>. Bodies hold the definition as <code ngNonBindable>&#123; "definition": &#123; ... &#125; &#125;</code>.</p>
+<p>Under <code ngNonBindable>/api/v1/qd/flows/actions</code>. Bodies hold the definition as <code ngNonBindable>&#123; "definition": &#123; ... &#125; &#125;</code>.</p>
 <table>
     <thead>
         <tr><th>Route</th><th>Does</th><th>Needs</th></tr>
@@ -116,7 +116,7 @@ flows actions delete create_ticket --yes [--force]</code></pre>
 <p>A host adds an action from its own code with <code ngNonBindable>addAction</code>. It is listed and usable like a stored one, but it is <strong>read-only</strong> in the Console (origin <code ngNonBindable>code</code>): updating or deleting it answers 409 <code ngNonBindable>code_action</code>, and a stored action cannot take its name. Duplicate it in the Console to get an editable copy.</p>
 <div class="code-block">
     <span class="code-label">ts Node</span>
-    <pre ngNonBindable><code>new CliFlowsBuilder().addAction(&#123;
+    <pre ngNonBindable><code>new QdFlowsBuilder().addAction(&#123;
     name: 'greet',
     title: 'Greet someone',
     group: 'Demo',

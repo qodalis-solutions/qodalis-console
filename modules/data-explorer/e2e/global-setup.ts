@@ -7,7 +7,7 @@ export default async function globalSetup(): Promise<void> {
   try {
     const context = await browser.newContext();
     const page = await context.newPage();
-    await page.goto(`${BASE_URL}/qcli/admin/login`);
+    await page.goto(`${BASE_URL}/qd/admin/login`);
     await page.locator('input[name=username]').fill(USER);
     await page.locator('input[name=password]').fill(PASSWORD);
     await page.locator('button[type=submit]').click();

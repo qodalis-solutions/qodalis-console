@@ -14,7 +14,7 @@ describe('colours of an exported diagram', () => {
   });
   it('reads the theme custom properties of an element, with a fallback for the ones it lacks', () => {
     const el = document.createElement('div');
-    el.style.setProperty('--qcli-popover', '#123456');
+    el.style.setProperty('--qd-popover', '#123456');
     document.body.appendChild(el);
     const palette = readPalette(el);
     el.remove();

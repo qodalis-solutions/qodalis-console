@@ -148,13 +148,13 @@ export interface Options {
   onRetry?: (id: string) => Response;
   /** `POST /{id}/run` (default: `run`, else `{ runId: 'run-77' }`). */
   onRun?: (id: string, body: Record<string, any>) => Response;
-  /** `GET /api/v1/qcli/events/catalog` items (default: none). */
+  /** `GET /api/v1/qd/events/catalog` items (default: none). */
   events?: { type: string; description?: string; sample?: unknown }[];
   /** Plugin lists the block pickers load (spec 7d); a plugin not given answers 404: `GET /reports`, `/databases`, `/docker/containers`. */
   reports?: { id: string; title: string }[];
   /** `GET /databases` answers `{ databases }`, as the Node server does. */
   databases?: { name: string; dialect: string }[];
-  /** The server's choice providers: `GET /api/v1/qcli/choices/{provider}?q=` answers these items (`q` filters on value and label); a provider not given answers 404 `unknown_choice_provider`. */
+  /** The server's choice providers: `GET /api/v1/qd/choices/{provider}?q=` answers these items (`q` filters on value and label); a provider not given answers 404 `unknown_choice_provider`. */
   choices?: Record<string, { value: string; label?: string; description?: string }[]>;
   containers?: { name: string; image: string }[];
   /** The tasks plugin's lists the step pickers load: `GET /tasks/projects` (`q`), `/tasks/projects/{key}/statuses` and `/labels`, `/tasks/people?project=`; absent: 404. */
@@ -167,7 +167,7 @@ export interface Options {
   /** `GET /flows/{id}/webhook` answer, and the one `POST .../webhook/rotate` gives. */
   webhook?: { url: string };
   webhookRotated?: { url: string };
-  /** `GET /api/v1/qcli/jobs` items (default: the jobs plugin is absent, 404); `q` searches id and name. */
+  /** `GET /api/v1/qd/jobs` items (default: the jobs plugin is absent, 404); `q` searches id and name. */
   jobs?: { id: string; name: string; title?: string; params?: { name: string; type: string; title?: string; required?: boolean; default?: unknown; options?: string[] }[] }[];
   /** Custom actions (spec 7a): `GET/POST /actions`, `GET/PUT/DELETE /actions/{idOrName}`, `POST /actions/{id}/test`, `POST /actions/validate`. */
   actions?: ActionDetail[];
@@ -203,7 +203,7 @@ export function flowsServer(options: Options = {}) {
     const [pathname, query = ''] = path.split('?');
     const q = new URLSearchParams(query);
     calls.push({ method, path, body });
-    const route = pathname.replace('/api/v1/qcli/flows', '');
+    const route = pathname.replace('/api/v1/qd/flows', '');
     const taskRoute = /^\/tasks(?:\/([^/]+))?(?:\/(claim|release|complete|reassign|cancel))?$/.exec(route);
     if (taskRoute) {
       const id = taskRoute[1] ? decodeURIComponent(taskRoute[1]) : undefined;
@@ -264,7 +264,7 @@ export function flowsServer(options: Options = {}) {
         return new Response(null, { status: 204 });
       }
     }
-    if (pathname === '/api/v1/qcli/permissions') return json([{ name: 'commands:execute', description: 'Run commands', group: 'Commands', surface: 'cli' }]);
+    if (pathname === '/api/v1/qd/permissions') return json([{ name: 'commands:execute', description: 'Run commands', group: 'Commands', surface: 'cli' }]);
     if (route === '/steps') return options.steps ?? json(options.catalog ?? CATALOG);
     if (route === '' && method === 'GET') {
       if (options.list) return options.list;
@@ -292,25 +292,25 @@ export function flowsServer(options: Options = {}) {
       if (body?.definition) return json({ yaml: yamlOf(body.name, body.title, body.definition) });
       return json({ yaml: `name: ${flows.find(f => f.id === body?.ids?.[0])?.name}\nsteps: []\n` });
     }
-    if (pathname.startsWith('/api/v1/qcli/tasks/')) {
+    if (pathname.startsWith('/api/v1/qd/tasks/')) {
       if (options.taskDenied) return json({ error: 'forbidden', message: 'tasks:use is required' }, 403);
       if (!options.taskProjects) return json({ error: 'not_found' }, 404);
       const needle = (q.get('q') ?? '').toLowerCase();
-      if (pathname === '/api/v1/qcli/tasks/projects') {
+      if (pathname === '/api/v1/qd/tasks/projects') {
         const items = options.taskProjects.filter(p => !needle || `${p.key} ${p.name}`.toLowerCase().includes(needle));
         return json({ items, total: items.length });
       }
-      const sub = /^\/api\/v1\/qcli\/tasks\/projects\/([^/]+)\/(statuses|labels)$/.exec(pathname);
+      const sub = /^\/api\/v1\/qd\/tasks\/projects\/([^/]+)\/(statuses|labels)$/.exec(pathname);
       if (sub) {
         const rows = (sub[2] === 'statuses' ? options.taskStatuses?.[sub[1]] : options.taskLabels?.[sub[1]]);
         return rows ? json({ items: rows, total: rows.length }) : json({ error: 'not_found' }, 404);
       }
-      if (pathname === '/api/v1/qcli/tasks/people') {
+      if (pathname === '/api/v1/qd/tasks/people') {
         const items = (options.taskPeople ?? []).filter(p => !needle || p.name.toLowerCase().includes(needle));
         return json({ items, total: items.length });
       }
     }
-    const choice = /^\/api\/v1\/qcli\/choices\/([^/]+)$/.exec(pathname);
+    const choice = /^\/api\/v1\/qd\/choices\/([^/]+)$/.exec(pathname);
     if (choice) {
       const rows = options.choices?.[decodeURIComponent(choice[1])];
       if (!rows) return json({ error: 'unknown provider', code: 'unknown_choice_provider' }, 404);
@@ -318,23 +318,23 @@ export function flowsServer(options: Options = {}) {
       const items = rows.filter(r => !needle || `${r.value} ${r.label ?? ''}`.toLowerCase().includes(needle));
       return json({ items, total: items.length });
     }
-    if (pathname === '/api/v1/qcli/reports') return options.reports ? json({ items: options.reports, total: options.reports.length }) : json({ error: 'not_found' }, 404);
-    if (pathname === '/api/v1/qcli/databases') return options.databases ? json({ databases: options.databases }) : json({ error: 'not_found' }, 404);
-    if (pathname === '/api/v1/qcli/docker/containers') return options.containers ? json({ containers: options.containers }) : json({ error: 'not_found' }, 404);
+    if (pathname === '/api/v1/qd/reports') return options.reports ? json({ items: options.reports, total: options.reports.length }) : json({ error: 'not_found' }, 404);
+    if (pathname === '/api/v1/qd/databases') return options.databases ? json({ databases: options.databases }) : json({ error: 'not_found' }, 404);
+    if (pathname === '/api/v1/qd/docker/containers') return options.containers ? json({ containers: options.containers }) : json({ error: 'not_found' }, 404);
     const hook = /^\/webhook(\/rotate)?$/.exec(route.replace(/^\/[^/]+/, ''));
     if (hook) return hook[1] ? json(options.webhookRotated ?? { url: 'https://x.test/hooks/new' }) : options.webhook ? json(options.webhook) : json({ error: 'not_found' }, 404);
-    const jobOne = /^\/api\/v1\/qcli\/jobs\/([^/]+)$/.exec(pathname);
+    const jobOne = /^\/api\/v1\/qd\/jobs\/([^/]+)$/.exec(pathname);
     if (jobOne) {
       const found = options.jobs?.find(j => j.id === decodeURIComponent(jobOne[1]));
       return found ? json(found) : json({ error: 'not_found', message: 'No such job' }, 404);
     }
-    if (pathname === '/api/v1/qcli/jobs') {
+    if (pathname === '/api/v1/qd/jobs') {
       if (!options.jobs) return json({ error: 'not_found' }, 404);
       const text = (q.get('q') ?? '').toLowerCase();
       const items = options.jobs.filter(j => j.id.toLowerCase().includes(text) || j.name.toLowerCase().includes(text));
       return json(pageOf(items, q));
     }
-    if (pathname === '/api/v1/qcli/events/catalog') {
+    if (pathname === '/api/v1/qd/events/catalog') {
       const text = q.get('q') ?? '';
       const items = (options.events ?? []).filter(e => e.type.includes(text));
       return json({ items, total: items.length });

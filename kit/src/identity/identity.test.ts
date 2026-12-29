@@ -4,7 +4,7 @@ import messages from './messages';
 
 
 describe('isSafeReturnTo', () => {
-  it.each(['/', '/qcli/admin/', '/qcli/admin/x/users?tab=groups&q=a%20b'])('accepts %s', value => expect(isSafeReturnTo(value)).toBe(true));
+  it.each(['/', '/qd/admin/', '/qd/admin/x/users?tab=groups&q=a%20b'])('accepts %s', value => expect(isSafeReturnTo(value)).toBe(true));
   it.each(['//evil.example', '/\\evil.example', '/\\\\evil', 'https://evil.example/', 'http://x', 'javascript:alert(1)', 'x/y', '', '/a b', '/a\nb', '/a\tb', '/a\u0000b', '/a\\b', null, undefined, 3, {}])(
     'refuses %j',
     value => expect(isSafeReturnTo(value)).toBe(false),
@@ -13,18 +13,18 @@ describe('isSafeReturnTo', () => {
 
 describe('identityStartHref', () => {
   it('starts a sign-in, with the page to return to', () => {
-    expect(identityStartHref('github')).toBe('/api/v1/qcli/identity/github/start');
-    expect(identityStartHref('github', { returnTo: '/qcli/admin/x/users?tab=groups' }))
-      .toBe('/api/v1/qcli/identity/github/start?returnTo=%2Fqcli%2Fadmin%2Fx%2Fusers%3Ftab%3Dgroups');
+    expect(identityStartHref('github')).toBe('/api/v1/qd/identity/github/start');
+    expect(identityStartHref('github', { returnTo: '/qd/admin/x/users?tab=groups' }))
+      .toBe('/api/v1/qd/identity/github/start?returnTo=%2Fqd%2Fadmin%2Fx%2Fusers%3Ftab%3Dgroups');
   });
 
   it('starts a link with the intent', () => {
-    expect(identityStartHref('google', { intent: 'a b', returnTo: '/p' })).toBe('/api/v1/qcli/identity/google/start?mode=link&intent=a+b&returnTo=%2Fp');
+    expect(identityStartHref('google', { intent: 'a b', returnTo: '/p' })).toBe('/api/v1/qd/identity/google/start?mode=link&intent=a+b&returnTo=%2Fp');
   });
 
   it('leaves an unsafe returnTo out and encodes the provider', () => {
-    expect(identityStartHref('git hub', { returnTo: '//evil.example' })).toBe('/api/v1/qcli/identity/git%20hub/start');
-    expect(identityStartHref('github', { returnTo: 'https://evil.example/' })).toBe('/api/v1/qcli/identity/github/start');
+    expect(identityStartHref('git hub', { returnTo: '//evil.example' })).toBe('/api/v1/qd/identity/git%20hub/start');
+    expect(identityStartHref('github', { returnTo: 'https://evil.example/' })).toBe('/api/v1/qd/identity/github/start');
   });
 });
 

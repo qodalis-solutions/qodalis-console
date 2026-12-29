@@ -1,7 +1,7 @@
 import { pageOrSlice } from '@qodalis/console-kit';
 
-/** The databases plugin's API (`/api/v1/qcli/databases`), the same on the three servers. */
-export const API = '/api/v1/qcli/databases';
+/** The databases plugin's API (`/api/v1/qd/databases`), the same on the three servers. */
+export const API = '/api/v1/qd/databases';
 
 export type MigrationStatus = 'applied' | 'pending' | 'changed' | 'missing' | 'failed';
 

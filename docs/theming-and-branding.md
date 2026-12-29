@@ -63,7 +63,7 @@ arguments (`rgb()`, `rgba()`, `hsl()`, `hsla()`, `hwb()`, `lab()`, `lch()`, `okl
 `;` and the like), so a theme cannot inject CSS. Translucent values work: the default dark surfaces are white at a few
 percent opacity over the background.
 
-How it reaches the Console: the server publishes the validated scheme at `GET /qcli/admin/theme.json` (public, like
+How it reaches the Console: the server publishes the validated scheme at `GET /qd/admin/theme.json` (public, like
 the Console files, because the sign-in page uses it too), for example
 `{"mode":"light","dark":{},"light":{"primary":"#2a6bba"}}`. The Console loads it before its first render and
 writes the tokens as CSS custom properties on `:root`. Tokens you leave out, a missing file or an invalid value keep the
@@ -74,29 +74,29 @@ The dark defaults are a deep navy page, darker than the CLI panel's gray, so car
 
 | Token | CSS variable | Used for | Dark default | Light default |
 | --- | --- | --- | --- | --- |
-| `primary` | `--qcli-primary` | Primary buttons, active navigation, toggles, focus rings | `#8a95f8` | `#4a41e0` |
-| `primaryHover` | `--qcli-primary-hover` | Primary buttons on hover | `#a5b4fc` | `#4338ca` |
-| `onPrimary` | `--qcli-on-primary` | Text and icons on `primary` | `#0f1524` | `#ffffff` |
-| `accent` | `--qcli-accent` | Highlighted text: links, command names, active items | `#a78bfa` | `#6d28d9` |
-| `background` | `--qcli-background` | Page background | `#0f1524` | `#e6e9f0` |
-| `backgroundAccent` | `--qcli-background-accent` | Start of the page background gradient (set it to `background` for a flat page) | `#141b2b` | `#eceef4` |
-| `sidebar` | `--qcli-sidebar` | Sidebar background | `#171f30` | `#f1f3f8` |
-| `surface` | `--qcli-surface` | Cards, panels and tables | `rgba(255, 255, 255, 0.05)` | `#f9fafc` |
-| `popover` | `--qcli-popover` | Dialogs and dropdown menus (opaque) | `#1a2233` | `#ffffff` |
-| `control` | `--qcli-control` | Inputs, secondary buttons, chips | `rgba(255, 255, 255, 0.09)` | `rgba(15, 23, 42, 0.08)` |
-| `controlHover` | `--qcli-control-hover` | Inputs and secondary buttons on hover | `rgba(255, 255, 255, 0.14)` | `rgba(15, 23, 42, 0.14)` |
-| `field` | `--qcli-field` | Background of text fields, selects and editors | `rgba(255, 255, 255, 0.05)` | `#ffffff` |
-| `fieldBorder` | `--qcli-field-border` | Border of text fields, selects and editors (keep it at 3:1 against the field and the page) | `#7a8393` | `#767f8d` |
-| `border` | `--qcli-border` | Borders and dividers | `#2c3648` | `#ced4de` |
-| `overlay` | `--qcli-overlay` | Backdrop behind dialogs | `rgba(0, 0, 0, 0.6)` | `rgba(17, 24, 39, 0.5)` |
-| `heading` | `--qcli-heading` | Headings and values | `#ffffff` | `#0b1220` |
-| `text` | `--qcli-text` | Body text | `rgba(255, 255, 255, 0.87)` | `#172033` |
-| `muted` | `--qcli-muted` | Secondary text and labels | `rgba(255, 255, 255, 0.66)` | `#3b4658` |
-| `subtle` | `--qcli-subtle` | Hints, placeholders, timestamps | `rgba(255, 255, 255, 0.54)` | `#515b6b` |
-| `success` | `--qcli-success` | Success states | `#42ba53` | `#15682d` |
-| `warning` | `--qcli-warning` | Warning states | `#f08a42` | `#993d00` |
-| `error` | `--qcli-error` | Errors and destructive actions | `#fa7d77` | `#ab1c26` |
-| `info` | `--qcli-info` | Informational states | `#5ea9ff` | `#0856b4` |
+| `primary` | `--qd-primary` | Primary buttons, active navigation, toggles, focus rings | `#8a95f8` | `#4a41e0` |
+| `primaryHover` | `--qd-primary-hover` | Primary buttons on hover | `#a5b4fc` | `#4338ca` |
+| `onPrimary` | `--qd-on-primary` | Text and icons on `primary` | `#0f1524` | `#ffffff` |
+| `accent` | `--qd-accent` | Highlighted text: links, command names, active items | `#a78bfa` | `#6d28d9` |
+| `background` | `--qd-background` | Page background | `#0f1524` | `#e6e9f0` |
+| `backgroundAccent` | `--qd-background-accent` | Start of the page background gradient (set it to `background` for a flat page) | `#141b2b` | `#eceef4` |
+| `sidebar` | `--qd-sidebar` | Sidebar background | `#171f30` | `#f1f3f8` |
+| `surface` | `--qd-surface` | Cards, panels and tables | `rgba(255, 255, 255, 0.05)` | `#f9fafc` |
+| `popover` | `--qd-popover` | Dialogs and dropdown menus (opaque) | `#1a2233` | `#ffffff` |
+| `control` | `--qd-control` | Inputs, secondary buttons, chips | `rgba(255, 255, 255, 0.09)` | `rgba(15, 23, 42, 0.08)` |
+| `controlHover` | `--qd-control-hover` | Inputs and secondary buttons on hover | `rgba(255, 255, 255, 0.14)` | `rgba(15, 23, 42, 0.14)` |
+| `field` | `--qd-field` | Background of text fields, selects and editors | `rgba(255, 255, 255, 0.05)` | `#ffffff` |
+| `fieldBorder` | `--qd-field-border` | Border of text fields, selects and editors (keep it at 3:1 against the field and the page) | `#7a8393` | `#767f8d` |
+| `border` | `--qd-border` | Borders and dividers | `#2c3648` | `#ced4de` |
+| `overlay` | `--qd-overlay` | Backdrop behind dialogs | `rgba(0, 0, 0, 0.6)` | `rgba(17, 24, 39, 0.5)` |
+| `heading` | `--qd-heading` | Headings and values | `#ffffff` | `#0b1220` |
+| `text` | `--qd-text` | Body text | `rgba(255, 255, 255, 0.87)` | `#172033` |
+| `muted` | `--qd-muted` | Secondary text and labels | `rgba(255, 255, 255, 0.66)` | `#3b4658` |
+| `subtle` | `--qd-subtle` | Hints, placeholders, timestamps | `rgba(255, 255, 255, 0.54)` | `#515b6b` |
+| `success` | `--qd-success` | Success states | `#42ba53` | `#15682d` |
+| `warning` | `--qd-warning` | Warning states | `#f08a42` | `#993d00` |
+| `error` | `--qd-error` | Errors and destructive actions | `#fa7d77` | `#ab1c26` |
+| `info` | `--qd-info` | Informational states | `#5ea9ff` | `#0856b4` |
 
 The embedded terminal keeps the CLI's own terminal theme (change it there with the `theme` command).
 

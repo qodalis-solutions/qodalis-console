@@ -3,7 +3,7 @@ import type { Plugin } from 'vite';
 /**
  * The Console's Content-Security-Policy, as directive -> sources.
  *
- * Plugins' pages (extensions, `/qcli/modules/...`) run inside the Console with the signed-in admin's token, so the
+ * Plugins' pages (extensions, `/qd/modules/...`) run inside the Console with the signed-in admin's token, so the
  * policy keeps every request on the Console's own origin or a few read-only package hosts: a plugin cannot send the
  * token or any data anywhere it could be read back (fetch, WebSocket, images, forms, frames). WebSockets to the same host are covered by `'self'` (CSP Level 3).
  *
@@ -53,7 +53,7 @@ export function contentSecurityPolicy(directives: Readonly<Record<string, readon
  */
 export function cspPlugin(policy: string = contentSecurityPolicy()): Plugin {
   return {
-    name: 'qcli-dashboard-csp',
+    name: 'qd-dashboard-csp',
     apply: 'build',
     transformIndexHtml: {
       order: 'post',

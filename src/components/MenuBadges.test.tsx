@@ -32,7 +32,7 @@ vi.mock('./AccountMenu', () => ({ default: () => null }));
 vi.mock('../pages/extension/useExtensionHost', () => ({ useExtensionHost: () => ({ context: hostContext }) }));
 
 beforeEach(() => {
-  localStorage.setItem('qcli_admin_locale', 'en');
+  localStorage.setItem('qd_admin_locale', 'en');
   setToken('tok');
   count = 3; fail = false; menuBadge.mockClear(); listeners.clear(); permissions = ['*'];
   extensions = [{ id: 'tasks', title: 'Tasks', entry: '/x.js', widgets: ['menu'], permission: 'tasks:use' }];

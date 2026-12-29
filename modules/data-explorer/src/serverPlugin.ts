@@ -7,6 +7,6 @@ import type { ServerPluginRequirement } from '@qodalis/console-kit';
 export const SERVER_PLUGIN: ServerPluginRequirement = {
   id: 'data-explorer',
   title: 'Data explorer',
-  packages: { node: '@qodalis/cli-server-plugin-data-explorer', python: 'qodalis-cli-server-plugin-data-explorer', dotnet: 'Qodalis.Cli' },
-  api: '/api/qcli/data-explorer/sources',
+  packages: { node: '@qodalis/server-plugin-data-explorer', python: 'qodalis-server-plugin-data-explorer', dotnet: 'Qodalis.Server' },
+  api: '/api/qd/data-explorer/sources',
 };

@@ -24,8 +24,8 @@ function rulesFor(root: postcss.Root, utility: string): postcss.Rule[] {
 
 function mount(id: string | null, inner: string): HTMLElement {
   const target = document.createElement('div');
-  target.className = 'qcli-extension';
-  if (id) target.setAttribute('data-qcli-ext', id);
+  target.className = 'qd-extension';
+  if (id) target.setAttribute('data-qd-ext', id);
   target.innerHTML = inner;
   document.body.appendChild(target);
   return target;
@@ -34,7 +34,6 @@ function mount(id: string | null, inner: string): HTMLElement {
 describe('module ids', () => {
   it('come from the package name, or from qodalis.extensionIds', () => {
     expect(moduleExtensionIds({ name: '@qodalis/console-module-flows' })).toEqual(['flows']);
-    expect(moduleExtensionIds({ name: '@qodalis/cli-dashboard-module-data-explorer' })).toEqual(['data-explorer']);
     expect(moduleExtensionIds({ name: '@qodalis/console-module-users', qodalis: { extensionIds: ['users', 'account'] } })).toEqual(['users', 'account']);
     expect(() => moduleExtensionIds({ name: 'my-module' })).toThrow(/extensionIds/);
   });
@@ -64,12 +63,12 @@ describe('module ids', () => {
 
   it.each(Object.keys(REGISTERED))('%s: the stylesheet is scoped to exactly the ids the servers register the module under', dir => {
     const important = CONFIGS[`./${dir}/tailwind.config.js`].default.important;
-    expect([...important.matchAll(/data-qcli-ext="([^"]+)"/g)].map(m => m[1])).toEqual(REGISTERED[dir]);
-    expect(important).toContain(':not([data-qcli-ext], [data-qcli-overlays])');
+    expect([...important.matchAll(/data-qd-ext="([^"]+)"/g)].map(m => m[1])).toEqual(REGISTERED[dir]);
+    expect(important).toContain(':not([data-qd-ext], [data-qd-overlays])');
   });
 
   it('moduleTailwind reads the package.json beside the config', () => {
-    expect(moduleTailwind(pathToFileURL(resolve(process.cwd(), 'modules/flows/tailwind.config.js')).href).important).toContain('data-qcli-ext="flows"');
+    expect(moduleTailwind(pathToFileURL(resolve(process.cwd(), 'modules/flows/tailwind.config.js')).href).important).toContain('data-qd-ext="flows"');
   });
 });
 
@@ -96,11 +95,11 @@ describe('two modules\' stylesheets loaded together', () => {
     expect(column.matches(hidden.selector)).toBe(true);
   });
 
-  it('a module built before the attribute (`.qcli-extension .x`) is not reached by the new module\'s rules in its own mount, and still matches anywhere', async () => {
+  it('a module built before the attribute (`.qd-extension .x`) is not reached by the new module\'s rules in its own mount, and still matches anywhere', async () => {
     const html = '<div class="hidden">Status</div>';
     const oldMount = mount('jobs', html).firstElementChild!;
     const [flowsHidden] = rulesFor(await moduleCss('flows', html), ' .hidden');
     expect(oldMount.matches(flowsHidden.selector)).toBe(false);
-    expect(oldMount.matches('.qcli-extension .hidden')).toBe(true);
+    expect(oldMount.matches('.qd-extension .hidden')).toBe(true);
   });
 });

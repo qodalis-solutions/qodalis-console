@@ -5,7 +5,7 @@ import { useTasks } from './context';
 /** The project a tab shows: `?project=KEY` in the URL, else the last one used by this viewer, else the first one. */
 export function useSelectedProject() {
   const { projects, params, setQuery } = useTasks();
-  const [stored, setStored] = useStoredState<string>('qcli-tasks-project', value => value, () => '');
+  const [stored, setStored] = useStoredState<string>('qd-tasks-project', value => value, () => '');
   const fromUrl = params.get('project') ?? '';
   const list = projects ?? [];
   const known = (key: string) => list.some(p => p.key === key);

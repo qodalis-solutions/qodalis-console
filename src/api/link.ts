@@ -22,7 +22,7 @@ export type LinkLookup =
   | { kind: 'notFound' }
   | { kind: 'error'; message: string };
 
-const BASE = '/api/v1/qcli/link/code';
+const BASE = '/api/v1/qd/link/code';
 
 function auth(token: string | null): Record<string, string> {
   return token ? { Authorization: `Bearer ${token}` } : {};
@@ -63,7 +63,7 @@ export async function decideLink(code: string, decision: 'approve' | 'deny', tok
 
 /** Signs in with the users plugin (any user, not only Console admins); the session token, or null. */
 export async function signInForLink(username: string, password: string): Promise<string | null> {
-  const res = await fetch('/api/v1/qcli/sessions', {
+  const res = await fetch('/api/v1/qd/sessions', {
     method: 'POST',
     headers: { 'Content-Type': 'application/json' },
     body: JSON.stringify({ username, password }),

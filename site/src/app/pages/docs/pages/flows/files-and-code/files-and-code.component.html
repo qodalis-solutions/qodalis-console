@@ -71,7 +71,7 @@
 <p>A host app adds flows, files and sources on the builder. A flow is YAML text or an object in the same shape as the document (<code ngNonBindable>name</code>, <code ngNonBindable>title</code>, <code ngNonBindable>trigger</code>, <code ngNonBindable>steps</code>, ...):</p>
 <div class="code-block">
     <span class="code-label">ts Node</span>
-    <pre ngNonBindable><code>import &#123; CliFlowsBuilder &#125; from '&#64;qodalis/cli-server-plugin-flows';
+    <pre ngNonBindable><code>import &#123; QdFlowsBuilder &#125; from '&#64;qodalis/server-plugin-flows';
 
 const helloFromCode = &#123;
     name: 'hello-from-code',
@@ -81,7 +81,7 @@ const helloFromCode = &#123;
     steps: [&#123; id: 'say', type: 'notify', title: 'Hello from code', message: 'This flow lives in the host.' &#125;],
 &#125;;
 
-new CliFlowsBuilder()
+new QdFlowsBuilder()
     .addFlow(helloFromCode)                                  // or the YAML text of a flow; source "code"
     .addFlowFiles(['flows/*.flow.yaml'], &#123; baseDir, mode: 'code' &#125;)
     .addFlowDirectory('flows', &#123; recursive: true &#125;)

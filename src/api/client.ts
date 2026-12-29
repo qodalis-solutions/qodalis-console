@@ -1,6 +1,6 @@
 import { isHtml, responseErrorText } from '@qodalis/console-kit';
 
-const TOKEN_KEY = 'qcli_admin_token';
+const TOKEN_KEY = 'qd_admin_token';
 
 export function getToken(): string | null {
   return localStorage.getItem(TOKEN_KEY);
@@ -111,7 +111,7 @@ export class WebSocketTicketUnavailableError extends Error {
 }
 
 /**
- * WebSocket URL for a server socket path (e.g. `/ws/v1/qcli/events`), or null when signed out or the session ended.
+ * WebSocket URL for a server socket path (e.g. `/ws/v1/qd/events`), or null when signed out or the session ended.
  *
  * Protected servers (users plugin) accept a single-use ticket and reject bearer tokens in URLs. Only a server without
  * a ticket endpoint (404/405: no users plugin) gets the legacy `token` query parameter: a server that is down or
@@ -126,7 +126,7 @@ export async function buildWebSocketUrl(path: string): Promise<string | null> {
   const sep = path.includes('?') ? '&' : '?';
   let res: Response;
   try {
-    res = await fetch('/api/v1/qcli/sessions/ws-ticket', {
+    res = await fetch('/api/v1/qd/sessions/ws-ticket', {
       method: 'POST',
       headers: { Authorization: `Bearer ${token}`, 'Content-Type': 'application/json' },
       body: '{}',

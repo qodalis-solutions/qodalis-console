@@ -135,7 +135,7 @@ reports schedules rm &lt;schedule-id&gt; --yes</code></pre>
 </div>
 <p><code ngNonBindable>reports schedules add &lt;id&gt;</code> as a wizard asks for the cron (presets for daily, weekly, monthly), the time zone (a select), the parameters, the formats (multiselect), the delivery channel and the recipients, and whether to attach the files. Flags: <code ngNonBindable>--name --cron --tz --param k=v --formats --channel email|sms|push|chat|none --to --attach --disabled</code>. All schedule commands need <code ngNonBindable>reports:schedule</code>; see <a routerLink="/docs/reports/schedules">schedules</a>.</p>
 <h2 id="mcp">MCP</h2>
-<p>The plugin adds tools to the server's MCP endpoint (<code ngNonBindable>/api/qcli/mcp</code>, opt-in: <code ngNonBindable>createCliServer(&#123; mcp: true &#125;)</code> on Node, <code ngNonBindable>CliServerOptions(mcp=True)</code> on Python, <code ngNonBindable>cli.AddMcp()</code> on .NET), so Claude Code (through <code ngNonBindable>&#64;qodalis/mcp-cli</code>) or any MCP client can read, run and <strong>build</strong> reports with the same validation as the Console. Permissions are the same as the API.</p>
+<p>The plugin adds tools to the server's MCP endpoint (<code ngNonBindable>/api/qd/mcp</code>, opt-in: <code ngNonBindable>createQdServer(&#123; mcp: true &#125;)</code> on Node, <code ngNonBindable>QdServerOptions(mcp=True)</code> on Python, <code ngNonBindable>cli.AddMcp()</code> on .NET), so Claude Code (through <code ngNonBindable>&#64;qodalis/mcp-cli</code>) or any MCP client can read, run and <strong>build</strong> reports with the same validation as the Console. Permissions are the same as the API.</p>
 <table>
     <thead>
         <tr><th>Tool</th><th>Does</th><th>Permission</th></tr>
@@ -182,6 +182,6 @@ reports_run &#123; id: "failed-jobs", params: &#123; range: "last-7-days" &#125;
 <p>The definition it sends is the one from <a routerLink="/docs/reports/recipes" fragment="failed-jobs-by-job">recipes</a>. If <code ngNonBindable>reports_create</code> fails with a definition error (for example code <code ngNonBindable>unknown_column</code> and the <code ngNonBindable>path</code> of the offending field), the client reads the path, fixes it against <code ngNonBindable>reports_schema</code> and calls it again. Setting up the connection:</p>
 <div class="code-block">
     <span class="code-label">bash</span>
-    <pre ngNonBindable><code>claude mcp add qcli -e QCLI_URL=https://server -e QCLI_TOKEN=&lt;token&gt; -- npx -y &#64;qodalis/mcp-cli</code></pre>
+    <pre ngNonBindable><code>claude mcp add qd -e QD_URL=https://server -e QD_TOKEN=&lt;token&gt; -- npx -y &#64;qodalis/mcp-cli</code></pre>
 </div>
 <p>Create the token with <code ngNonBindable>token create &lt;name&gt;</code> in the web CLI. Give a token that builds reports <code ngNonBindable>reports:write</code> (and query rights on the sources); a token that only reads gets <code ngNonBindable>reports:read</code> and <code ngNonBindable>reports:run</code>.</p>

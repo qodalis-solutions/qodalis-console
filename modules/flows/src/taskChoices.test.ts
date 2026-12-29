@@ -65,13 +65,13 @@ describe('the project of a step from the flow around it', () => {
 
 describe('the choice loaders of the tasks formats', () => {
   it('projects: key and name, searched on the server, one page', async () => {
-    const { api, asked } = fakeApi({ '/api/v1/qcli/tasks/projects': { items: [{ key: 'DEMO', name: 'Demo project' }], total: 1 } });
+    const { api, asked } = fakeApi({ '/api/v1/qd/tasks/projects': { items: [{ key: 'DEMO', name: 'Demo project' }], total: 1 } });
     expect(await loadProjectChoices({ q: ' dem ', api, values: {} })).toEqual([{ value: 'DEMO', label: 'DEMO · Demo project' }]);
-    expect(asked).toEqual(['/api/v1/qcli/tasks/projects?page=1&size=50&q=dem']);
+    expect(asked).toEqual(['/api/v1/qd/tasks/projects?page=1&size=50&q=dem']);
   });
 
   it('statuses: the names of the project, filtered by the typed text; none while the project is unknown', async () => {
-    const { api, asked } = fakeApi({ '/api/v1/qcli/tasks/projects/DEMO/statuses': { items: [{ name: 'Todo', category: 'todo' }, { name: 'In review', category: 'active' }, { name: 'Done', category: 'done' }], total: 3 } });
+    const { api, asked } = fakeApi({ '/api/v1/qd/tasks/projects/DEMO/statuses': { items: [{ name: 'Todo', category: 'todo' }, { name: 'In review', category: 'active' }, { name: 'Done', category: 'done' }], total: 3 } });
     expect(await loadStatusChoices({ q: 'rev', api, values: { project: 'DEMO' } })).toEqual([{ value: 'In review', label: 'In review', description: 'active' }]);
     expect((await loadStatusChoices({ q: '', api, values: { ref: 'demo-5' } })).map(c => c.value)).toEqual(['Todo', 'In review', 'Done']);
     expect(await loadStatusChoices({ q: '', api, values: {} })).toEqual([]);
@@ -79,22 +79,22 @@ describe('the choice loaders of the tasks formats', () => {
   });
 
   it('labels: the names of the project', async () => {
-    const { api } = fakeApi({ '/api/v1/qcli/tasks/projects/DEMO/labels': { items: [{ name: 'bug' }, { name: 'ui' }], total: 2 } });
+    const { api } = fakeApi({ '/api/v1/qd/tasks/projects/DEMO/labels': { items: [{ name: 'bug' }, { name: 'ui' }], total: 2 } });
     expect(await loadLabelChoices({ q: 'ui', api, values: { project: 'DEMO' } })).toEqual([{ value: 'ui', label: 'ui' }]);
   });
 
   it('people: the account id with the name, searched on the server, of the project', async () => {
-    const { api, asked } = fakeApi({ '/api/v1/qcli/tasks/people': { items: [{ id: 'u1', name: 'Ann' }], total: 1 } });
+    const { api, asked } = fakeApi({ '/api/v1/qd/tasks/people': { items: [{ id: 'u1', name: 'Ann' }], total: 1 } });
     expect(await loadPeopleChoices({ q: 'an', api, values: { project: 'DEMO' } })).toEqual([{ value: 'u1', label: 'Ann', description: 'u1' }]);
-    expect(asked).toEqual(['/api/v1/qcli/tasks/people?project=DEMO&page=1&size=30&q=an']);
+    expect(asked).toEqual(['/api/v1/qd/tasks/people?project=DEMO&page=1&size=30&q=an']);
     expect(await loadPeopleChoices({ q: '', api, values: {} })).toEqual([]);
   });
 
   it('the statuses of a template ref come from the flow\u2019s trigger project', async () => {
-    const { api, asked } = fakeApi({ '/api/v1/qcli/tasks/projects/TRG/statuses': { items: [{ name: 'Open', category: 'todo' }], total: 1 } });
+    const { api, asked } = fakeApi({ '/api/v1/qd/tasks/projects/TRG/statuses': { items: [{ name: 'Open', category: 'todo' }], total: 1 } });
     const flow = { nodeId: 'm', trigger: { type: 'trigger.task', config: { project: 'trg' } }, nodes: [] };
     expect((await loadStatusChoices({ q: '', api, values: { ref: '{{ trigger.input.task.ref }}' }, flow })).map(c => c.value)).toEqual(['Open']);
-    expect(asked).toEqual(['/api/v1/qcli/tasks/projects/TRG/statuses']);
+    expect(asked).toEqual(['/api/v1/qd/tasks/projects/TRG/statuses']);
     expect((await loadStatusChoices({ q: '', api, values: { ref: '{{ x }}' }, chosen: 'trg' })).length).toBe(1);
   });
 

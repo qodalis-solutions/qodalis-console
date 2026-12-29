@@ -47,7 +47,7 @@ const authOf = (init?: RequestInit) => (init?.headers as Record<string, string> 
 
 beforeEach(() => {
   localStorage.clear();
-  localStorage.setItem('qcli_admin_locale', 'en');
+  localStorage.setItem('qd_admin_locale', 'en');
 });
 
 afterEach(() => {
@@ -67,7 +67,7 @@ describe('LinkPage', () => {
   it('signs in, shows the request and approves it', async () => {
     const decisions: string[] = [];
     server((url, init) => {
-      if (url === '/api/v1/qcli/sessions') return json({ token: 'session-1' }, 201);
+      if (url === '/api/v1/qd/sessions') return json({ token: 'session-1' }, 201);
       if (url.endsWith('/approve')) {
         decisions.push(`approve ${authOf(init)}`);
         return json({ tokenId: 't1', tokenName: 'link Qodalis CLI on Pixel 7' });
@@ -90,11 +90,11 @@ describe('LinkPage', () => {
     expect(screen.getByText('You can go back to your terminal.')).toBeTruthy();
     expect(decisions).toEqual(['approve Bearer session-1']);
     // The session made on this page is not kept as the Console's token
-    expect(localStorage.getItem('qcli_admin_token')).toBeNull();
+    expect(localStorage.getItem('qd_admin_token')).toBeNull();
   });
 
   it('uses the dashboard session when there is one, and denies', async () => {
-    localStorage.setItem('qcli_admin_token', 'admin-1');
+    localStorage.setItem('qd_admin_token', 'admin-1');
     const calls: string[] = [];
     server((url, init) => {
       calls.push(`${init?.method ?? 'GET'} ${url} ${authOf(init)}`);
@@ -106,11 +106,11 @@ describe('LinkPage', () => {
     expect(await screen.findByText('commands:execute')).toBeTruthy();
     fireEvent.click(screen.getByRole('button', { name: 'Deny' }));
     expect(await screen.findByText('Request denied')).toBeTruthy();
-    expect(calls).toContain('POST /api/v1/qcli/link/code/ABCD-2345/deny Bearer admin-1');
+    expect(calls).toContain('POST /api/v1/qd/link/code/ABCD-2345/deny Bearer admin-1');
   });
 
   it('asks for the code when the URL has none, and says when it expired', async () => {
-    localStorage.setItem('qcli_admin_token', 'admin-1');
+    localStorage.setItem('qd_admin_token', 'admin-1');
     server(() => json({ error: 'link request not found or expired' }, 404));
     renderPage('/link');
 
@@ -130,7 +130,7 @@ describe('LinkPage', () => {
   });
 
   it('a wrong password keeps the form with an error', async () => {
-    server((url) => (url === '/api/v1/qcli/sessions' ? json({ error: 'invalid credentials' }, 401) : json({ error: 'unauthorized' }, 401)));
+    server((url) => (url === '/api/v1/qd/sessions' ? json({ error: 'invalid credentials' }, 401) : json({ error: 'unauthorized' }, 401)));
     renderPage('/link?code=ABCD-2345');
     fireEvent.change(await screen.findByLabelText('Username'), { target: { value: 'ann' } });
     fireEvent.change(screen.getByLabelText('Password'), { target: { value: 'nope' } });
@@ -146,7 +146,7 @@ describe('LinkPage', () => {
   });
 
   it('offers a retry when a decision fails, and signs in again when the session ended', async () => {
-    localStorage.setItem('qcli_admin_token', 'admin-1');
+    localStorage.setItem('qd_admin_token', 'admin-1');
     let approve = 0;
     server((url) => {
       if (url.endsWith('/approve')) {
@@ -170,7 +170,7 @@ describe('link sign-in form', () => {
   it('keeps Sign in off until both fields are filled, and sends the typed values', async () => {
     const bodies: unknown[] = [];
     server((url, init) => {
-      if (url === '/api/v1/qcli/sessions') {
+      if (url === '/api/v1/qd/sessions') {
         bodies.push(JSON.parse(String(init?.body)));
         return json({ token: 'session-1' }, 201);
       }
@@ -207,19 +207,19 @@ describe('external sign-in for a link request', () => {
 
   it('links to the host sign-in with this page as returnTo', async () => {
     externalServer('session');
-    window.history.replaceState(null, '', '/qcli/admin/link?code=ABCD-2345');
+    window.history.replaceState(null, '', '/qd/admin/link?code=ABCD-2345');
     renderPage('/link?code=ABCD-2345');
 
     const link = await screen.findByRole('link', { name: 'Sign in at https://app.example.com/login' });
     const next = new URL(new URL(link.getAttribute('href')!).searchParams.get('next')!);
-    expect(`${next.origin}${next.pathname}${next.searchParams.get('code')}`).toBe(`${window.location.origin}/qcli/admin/linkABCD-2345`);
+    expect(`${next.origin}${next.pathname}${next.searchParams.get('code')}`).toBe(`${window.location.origin}/qd/admin/linkABCD-2345`);
     expect(next.searchParams.get('handoff')).toMatch(/^[0-9a-f]{32}$/);
   });
 
   it('picks up the #token= handoff on return (page load)', async () => {
     externalServer('session');
     const nonce = newHandoffNonce();
-    window.history.replaceState(null, '', `/qcli/admin/link?code=ABCD-2345&handoff=${nonce}#token=session`);
+    window.history.replaceState(null, '', `/qd/admin/link?code=ABCD-2345&handoff=${nonce}#token=session`);
     markSigningIn(nonce); // the page sent the person to the host's sign-in
     consumeFragmentToken(); // main.tsx, before the first render
     expect(window.location.hash).toBe('');
@@ -231,18 +231,18 @@ describe('external sign-in for a link request', () => {
 
   it('picks up a #token= handoff into the open page', async () => {
     externalServer('session');
-    window.history.replaceState(null, '', '/qcli/admin/link?code=ABCD-2345');
+    window.history.replaceState(null, '', '/qd/admin/link?code=ABCD-2345');
     renderPage('/link?code=ABCD-2345');
     await screen.findByRole('link', { name: /Sign in at/ });
 
     const nonce = newHandoffNonce();
     markSigningIn(nonce);
     act(() => {
-      window.history.replaceState(null, '', `/qcli/admin/link?code=ABCD-2345&handoff=${nonce}#token=session`);
+      window.history.replaceState(null, '', `/qd/admin/link?code=ABCD-2345&handoff=${nonce}#token=session`);
       window.dispatchEvent(new HashChangeEvent('hashchange'));
     });
     expect(await screen.findByText('Qodalis CLI on Pixel 7')).toBeTruthy();
-    expect(localStorage.getItem('qcli_admin_token')).toBe('session');
+    expect(localStorage.getItem('qd_admin_token')).toBe('session');
     expect(window.location.hash).toBe('');
   });
 });

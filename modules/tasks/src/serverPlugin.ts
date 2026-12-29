@@ -7,6 +7,6 @@ import type { ServerPluginRequirement } from '@qodalis/console-kit';
 export const SERVER_PLUGIN: ServerPluginRequirement = {
   id: 'tasks',
   title: 'Tasks',
-  packages: { node: '@qodalis/cli-server-plugin-tasks', python: 'qodalis-cli-server-plugin-tasks', dotnet: 'Qodalis.Cli.Plugin.Tasks' },
-  api: '/api/v1/qcli/tasks/projects',
+  packages: { node: '@qodalis/server-plugin-tasks', python: 'qodalis-server-plugin-tasks', dotnet: 'Qodalis.Server.Plugin.Tasks' },
+  api: '/api/v1/qd/tasks/projects',
 };

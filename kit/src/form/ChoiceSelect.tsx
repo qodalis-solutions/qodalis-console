@@ -17,9 +17,9 @@ export interface Choice {
   disabled?: boolean;
 }
 
-export const CHOICES_API = '/api/v1/qcli/choices';
+export const CHOICES_API = '/api/v1/qd/choices';
 /** What an older server answers instead (needs `config:read`). */
-export const LEGACY_CHOICES_API = '/api/v1/qcli/config/choices';
+export const LEGACY_CHOICES_API = '/api/v1/qd/config/choices';
 
 /** Beyond this many options the list is searched on the server (`?q=`) instead of in the browser. */
 export const LOCAL_SEARCH_LIMIT = 20;

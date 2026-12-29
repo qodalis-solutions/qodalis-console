@@ -39,7 +39,7 @@ async function renderPage(path = '/', options: Options = {}, permissions = ['*']
 }
 
 const rowOf = (name: string) => screen.getByRole('link', { name }).closest('tr') as HTMLElement;
-const lists = (s: Awaited<ReturnType<typeof renderPage>>) => s.calls.filter(c => c.method === 'GET' && c.path.split('?')[0] === '/api/v1/qcli/flows');
+const lists = (s: Awaited<ReturnType<typeof renderPage>>) => s.calls.filter(c => c.method === 'GET' && c.path.split('?')[0] === '/api/v1/qd/flows');
 const posts = (s: Awaited<ReturnType<typeof renderPage>>, suffix: string) => s.calls.filter(c => c.method === 'POST' && c.path.split('?')[0].endsWith(suffix));
 const openMenu = (scope: HTMLElement) => fireEvent.click(within(scope).getByRole('button', { name: 'More actions' }));
 const many = (n: number) => Array.from({ length: n }, (_, i) => flow(`f${String(i + 1).padStart(2, '0')}`));
@@ -88,7 +88,7 @@ describe('list', () => {
 
   it('a 404 from /flows/steps shows the "needs the server plugin" page', async () => {
     // What a server without the plugin answers: its own HTML 404 page
-    const html = new Response('<!DOCTYPE html><html><head><title>Error</title></head><body><pre>Cannot GET /api/v1/qcli/flows/steps</pre></body></html>', { status: 404, headers: { 'Content-Type': 'text/html' } });
+    const html = new Response('<!DOCTYPE html><html><head><title>Error</title></head><body><pre>Cannot GET /api/v1/qd/flows/steps</pre></body></html>', { status: 404, headers: { 'Content-Type': 'text/html' } });
     await renderPage('/', { steps: html });
     const notice = await screen.findByTestId('missing-server-plugin');
     expect(notice.textContent).toContain('This page needs the server plugin Flows');
@@ -237,7 +237,7 @@ describe('actions', () => {
     expect(posts(s, '/run')).toHaveLength(0);
     fireEvent.click(await screen.findByRole('button', { name: 'Run' }));
     await waitFor(() => expect(posts(s, '/run')).toHaveLength(1));
-    expect(posts(s, '/run')[0]).toMatchObject({ path: '/api/v1/qcli/flows/id-big-orders/run', body: { input: {} } });
+    expect(posts(s, '/run')[0]).toMatchObject({ path: '/api/v1/qd/flows/id-big-orders/run', body: { input: {} } });
     await waitFor(() => expect(fake.state.notices.some(n => n.message === 'big-orders: run run-77 started' && n.kind === 'success')).toBe(true));
     await waitFor(() => expect(fake.state.path).toBe('/id-big-orders?run=run-77'));
   });
@@ -276,11 +276,11 @@ describe('actions', () => {
     await screen.findByRole('link', { name: 'big-orders' });
     fireEvent.click(screen.getByRole('button', { name: 'Disable: big-orders' }));
     await waitFor(() => expect(posts(s, '/disable')).toHaveLength(1));
-    expect(posts(s, '/disable')[0].path).toBe('/api/v1/qcli/flows/id-big-orders/disable');
+    expect(posts(s, '/disable')[0].path).toBe('/api/v1/qd/flows/id-big-orders/disable');
     expect(fake.state.notices.some(n => n.message === 'Disabled big-orders')).toBe(true);
     fireEvent.click(screen.getByRole('button', { name: 'Enable: nightly-report' }));
     await waitFor(() => expect(posts(s, '/enable')).toHaveLength(1));
-    expect(posts(s, '/enable')[0].path).toBe('/api/v1/qcli/flows/id-nightly-report/enable');
+    expect(posts(s, '/enable')[0].path).toBe('/api/v1/qd/flows/id-nightly-report/enable');
     const draft = screen.getByRole('button', { name: 'Enable: draft-only' }) as HTMLButtonElement;
     expect(draft.disabled).toBe(true);
     expect(draft.closest('[title]')?.getAttribute('title') ?? draft.getAttribute('title')).toBe('Publish the flow first');
@@ -324,7 +324,7 @@ describe('actions', () => {
       const before = lists(s).length;
       fireEvent.click(within(dialog).getByRole('button', { name: 'Duplicate' }));
       await waitFor(() => expect(posts(s, '/duplicate')).toHaveLength(1));
-      expect(posts(s, '/duplicate')[0]).toMatchObject({ path: '/api/v1/qcli/flows/id-big-orders/duplicate', body: { name: 'big-orders-eu', title: 'Tell sales about big orders (copy)' } });
+      expect(posts(s, '/duplicate')[0]).toMatchObject({ path: '/api/v1/qd/flows/id-big-orders/duplicate', body: { name: 'big-orders-eu', title: 'Tell sales about big orders (copy)' } });
       await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull());
       expect(fake.state.notices.some(n => n.message === 'Created big-orders-eu')).toBe(true);
       await waitFor(() => expect(lists(s).length).toBeGreaterThan(before));
@@ -359,7 +359,7 @@ describe('actions', () => {
     openMenu(rowOf('big-orders'));
     fireEvent.click(screen.getByRole('menuitem', { name: 'Export' }));
     await waitFor(() => expect(download).toBe('big-orders.flow.yaml'));
-    expect(posts(s, '/yaml')[0]).toMatchObject({ path: '/api/v1/qcli/flows/yaml', body: { ids: ['id-big-orders'] } });
+    expect(posts(s, '/yaml')[0]).toMatchObject({ path: '/api/v1/qd/flows/yaml', body: { ids: ['id-big-orders'] } });
     expect(await created[0].text()).toBe('name: big-orders\nsteps: []\n');
     expect(URL.revokeObjectURL).toHaveBeenCalledWith('blob:flow');
   });
@@ -380,7 +380,7 @@ describe('actions', () => {
       expect(deletes(s)).toHaveLength(0);
       fireEvent.click(within(dialog).getByRole('button', { name: 'Delete' }));
       await waitFor(() => expect(deletes(s)).toHaveLength(1));
-      expect(deletes(s)[0].path).toBe('/api/v1/qcli/flows/id-big-orders');
+      expect(deletes(s)[0].path).toBe('/api/v1/qd/flows/id-big-orders');
       await waitFor(() => expect(fake.state.notices.some(n => n.message === 'Deleted big-orders')).toBe(true));
     });
 
@@ -402,10 +402,10 @@ describe('actions', () => {
         return d;
       });
       expect(second.textContent).toContain('2 runs are active: run-1, run-2');
-      expect(deletes(s).map(c => c.path)).toEqual(['/api/v1/qcli/flows/id-big-orders']);
+      expect(deletes(s).map(c => c.path)).toEqual(['/api/v1/qd/flows/id-big-orders']);
       fireEvent.click(within(second).getByRole('button', { name: 'Delete and cancel runs' }));
       await waitFor(() => expect(deletes(s)).toHaveLength(2));
-      expect(deletes(s)[1].path).toBe('/api/v1/qcli/flows/id-big-orders?force=true');
+      expect(deletes(s)[1].path).toBe('/api/v1/qd/flows/id-big-orders?force=true');
       await waitFor(() => expect(fake.state.notices.some(n => n.message === 'Deleted big-orders')).toBe(true));
     });
 

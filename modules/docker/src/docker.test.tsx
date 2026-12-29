@@ -779,9 +779,9 @@ describe('Overview card and the page declaration', () => {
     expect(screen.getByRole('button', { name: /Open the Docker page: 2 of 3 containers running, 1 unhealthy, 0 restarting/ })).toBeTruthy();
     // The total and the restarting ones are counts (size 1); the running ones are read for the unhealthy count
     expect(docker.calls.to('GET', '/containers').map(c => c.path).sort()).toEqual([
-      '/api/v1/qcli/docker/containers?all=true&page=1&size=1',
-      '/api/v1/qcli/docker/containers?all=true&state=restarting&page=1&size=1',
-      '/api/v1/qcli/docker/containers?all=true&state=running&page=1&size=100',
+      '/api/v1/qd/docker/containers?all=true&page=1&size=1',
+      '/api/v1/qd/docker/containers?all=true&state=restarting&page=1&size=1',
+      '/api/v1/qd/docker/containers?all=true&state=running&page=1&size=100',
     ].sort());
     fireEvent.click(screen.getByRole('button'));
     expect(card.state.path).toBe('/');

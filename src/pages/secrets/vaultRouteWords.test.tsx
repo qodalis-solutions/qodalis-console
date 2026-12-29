@@ -1,5 +1,5 @@
 // @vitest-environment jsdom
-// The words of the routes of the API are no name: the server refuses them (cli-server-node 5f04c637, reservedFirstSegments), so the page says so before asking.
+// The words of the routes of the API are no name: the server refuses them (server-node 5f04c637, reservedFirstSegments), so the page says so before asking.
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { cleanup, fireEvent, screen, within } from '@testing-library/react';
 import { setToken } from '../../api/client';
@@ -15,7 +15,7 @@ vi.mock('@qodalis/console-kit', async importOriginal => {
   const original = await importOriginal<typeof import('@qodalis/console-kit')>();
   return { ...original, CodeEditor: ({ value, onChange, label }: { value: string; onChange: (v: string) => void; label: string }) => <textarea aria-label={label} value={value} onChange={e => onChange(e.target.value)} /> };
 });
-beforeEach(() => { localStorage.clear(); localStorage.setItem('qcli_admin_locale', 'en'); setToken('good-token'); });
+beforeEach(() => { localStorage.clear(); localStorage.setItem('qd_admin_locale', 'en'); setToken('good-token'); });
 afterEach(() => { cleanup(); vi.unstubAllGlobals(); });
 
 const REFUSAL = (word: string) => `${word} is the name of a part of the address: choose another name`;

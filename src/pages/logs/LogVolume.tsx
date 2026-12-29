@@ -8,10 +8,10 @@ import { ColumnChart, ChartCard, ChartLegend, SkeletonChartCard, spreadTicks } f
 
 /** Level colors: errors and warnings in the status colors, info and debug recessive. */
 const LEVEL_FILL: Record<Level, string> = {
-  DEBUG: 'var(--qcli-subtle)',
-  INFO: 'var(--qcli-info)',
-  WARN: 'var(--qcli-warning)',
-  ERROR: 'var(--qcli-error)',
+  DEBUG: 'var(--qd-subtle)',
+  INFO: 'var(--qd-info)',
+  WARN: 'var(--qd-warning)',
+  ERROR: 'var(--qd-error)',
 };
 /** Bottom to top: the levels that matter most sit on the baseline, easiest to compare. */
 const STACK: Level[] = ['ERROR', 'WARN', 'INFO', 'DEBUG'];

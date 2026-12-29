@@ -5,12 +5,12 @@ import ThemePicker from './ThemePicker';
 import { I18nProvider } from '../i18n';
 import { DEFAULT_THEME, THEME_CHOICE_KEY, applyConsoleTheme, resetThemeChoiceForTests, setThemeChoice } from '../theme';
 
-const root = () => document.documentElement.dataset.qcliTheme;
+const root = () => document.documentElement.dataset.qdTheme;
 const radio = (name: string) => screen.getByRole('radio', { name });
 const checked = () => screen.getAllByRole('radio').filter(r => r.getAttribute('aria-checked') === 'true').map(r => r.getAttribute('aria-label'));
 
 function renderPicker(locale = 'en', touch = false) {
-  localStorage.setItem('qcli_admin_locale', locale);
+  localStorage.setItem('qd_admin_locale', locale);
   return render(<I18nProvider><ThemePicker touch={touch} /></I18nProvider>);
 }
 

@@ -56,10 +56,10 @@ describe('buildThemeCss', () => {
       expect(css).toContain(`${cssVarName(token)}: ${DARK_COLORS[token]};`);
       expect(css).toContain(`${cssVarName(token)}: ${LIGHT_COLORS[token]};`);
     }
-    expect(css).toContain(':root[data-qcli-theme="light"]');
-    expect(cssVarName('primaryHover')).toBe('--qcli-primary-hover');
+    expect(css).toContain(':root[data-qd-theme="light"]');
+    expect(cssVarName('primaryHover')).toBe('--qd-primary-hover');
     // The tag palette sits next to the tokens, so tags follow the scheme
-    expect(css).toContain('--qcli-tag-0-fg:');
+    expect(css).toContain('--qd-tag-0-fg:');
   });
 
   it('has a valid default for every token', () => {
@@ -73,7 +73,7 @@ describe('buildThemeCss', () => {
 describe('loadTheme', () => {
   it('reads the server theme', async () => {
     vi.stubGlobal('fetch', vi.fn(async () => new Response(JSON.stringify({ mode: 'light', light: { primary: '#2a6bba' } }))));
-    const theme = await loadTheme('/qcli/admin/theme.json');
+    const theme = await loadTheme('/qd/admin/theme.json');
     expect(theme.mode).toBe('light');
     expect(theme.light.primary).toBe('#2a6bba');
     vi.unstubAllGlobals();

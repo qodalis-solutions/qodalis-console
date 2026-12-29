@@ -9,7 +9,7 @@ describe('resolveModuleIcon', () => {
 
   it('shows a URL as an image', () => {
     expect(resolveModuleIcon('https://cdn.example.com/jobs.svg', 'jobs')).toEqual({ kind: 'image', src: 'https://cdn.example.com/jobs.svg' });
-    expect(resolveModuleIcon('/qcli/admin/icons/jobs.png', 'jobs')).toEqual({ kind: 'image', src: '/qcli/admin/icons/jobs.png' });
+    expect(resolveModuleIcon('/qd/admin/icons/jobs.png', 'jobs')).toEqual({ kind: 'image', src: '/qd/admin/icons/jobs.png' });
   });
 
   it('never uses other schemes or long text as an icon', () => {
@@ -19,9 +19,9 @@ describe('resolveModuleIcon', () => {
   });
 
   it('falls back to the icon of a known package, then to the default', () => {
-    expect(resolveModuleIcon(null, 'Qodalis.Cli.Plugin.Users', 'Users')).toEqual({ kind: 'text', text: '👥' });
+    expect(resolveModuleIcon(null, 'Qodalis.Server.Plugin.Users', 'Users')).toEqual({ kind: 'text', text: '👥' });
     expect(resolveModuleIcon('', 'jobs')).toEqual({ kind: 'text', text: '⏱️' });
-    expect(resolveModuleIcon(undefined, '@acme/cli-server-plugin-billing', 'Billing')).toEqual({ kind: 'text', text: DEFAULT_PLUGIN_ICON });
+    expect(resolveModuleIcon(undefined, '@acme/server-plugin-billing', 'Billing')).toEqual({ kind: 'text', text: DEFAULT_PLUGIN_ICON });
     expect(resolveModuleIcon(undefined)).toEqual({ kind: 'text', text: DEFAULT_PLUGIN_ICON });
   });
 
@@ -33,9 +33,9 @@ describe('resolveModuleIcon', () => {
 describe('knownPluginIcon', () => {
   it('knows a package by its .NET, Node or Python id or name', () => {
     for (const name of [
-      'Qodalis.Cli.Plugin.DataExplorer.Sql',
-      '@qodalis/cli-server-plugin-data-explorer-sql',
-      'qodalis-cli-server-plugin-data-explorer-sql',
+      'Qodalis.Server.Plugin.DataExplorer.Sql',
+      '@qodalis/server-plugin-data-explorer-sql',
+      'qodalis-server-plugin-data-explorer-sql',
       'DataExplorer.Sql',
       'Data Explorer Sql',
     ]) {
@@ -44,7 +44,7 @@ describe('knownPluginIcon', () => {
   });
 
   it('knows the core server of every platform', () => {
-    for (const name of ['Qodalis.Cli', '@qodalis/cli-server-node', 'qodalis-cli-server', 'Core']) {
+    for (const name of ['Qodalis.Server', '@qodalis/server-node', 'qodalis-server', 'Core']) {
       expect(knownPluginIcon(name)).toBe('🖥️');
     }
   });
@@ -63,8 +63,8 @@ describe('knownPluginIcon', () => {
 
 describe('helpers', () => {
   it('reduces a name to its key', () => {
-    expect(pluginKey('Qodalis.Cli.Plugin.FileSystem.S3')).toBe('filesystems3');
-    expect(pluginKey('@qodalis/cli-server-plugin-filesystem-s3')).toBe('filesystems3');
+    expect(pluginKey('Qodalis.Server.Plugin.FileSystem.S3')).toBe('filesystems3');
+    expect(pluginKey('@qodalis/server-plugin-filesystem-s3')).toBe('filesystems3');
     expect(pluginKey('  Logs.Seq ')).toBe('logsseq');
   });
 

@@ -1,10 +1,10 @@
 import { apiFetch, ApiError } from './client';
 import type { ConfigProvider, ConfigStoreDescription, ConfigValue, ServerConfigResponse, UpdateConfigRequest, UpdateConfigResponse } from '../types';
 
-const BASE = '/api/v1/qcli/config';
+const BASE = '/api/v1/qd/config';
 
 /**
- * The providers and the default store of `GET /api/v1/qcli/config`. `defaultStore` is the server's `defaultStore`, or
+ * The providers and the default store of `GET /api/v1/qd/config`. `defaultStore` is the server's `defaultStore`, or
  * the single `store` of older servers, or null when neither is sent; each writable provider may bring its own `store`.
  */
 export interface ConfigOverview {
@@ -31,7 +31,7 @@ function withStore(provider: ConfigProvider): ConfigProvider {
   return checked ? { ...rest, store: checked } : rest;
 }
 
-/** Every config provider the user may read, with their sections and stores, and the default store (`GET /api/v1/qcli/config`). */
+/** Every config provider the user may read, with their sections and stores, and the default store (`GET /api/v1/qd/config`). */
 export async function getConfigOverview(): Promise<ConfigOverview> {
   const res = await apiFetch<ServerConfigResponse>(BASE);
   return {
@@ -40,12 +40,12 @@ export async function getConfigOverview(): Promise<ConfigOverview> {
   };
 }
 
-/** Every config provider the user may read, with their sections (`GET /api/v1/qcli/config`). */
+/** Every config provider the user may read, with their sections (`GET /api/v1/qd/config`). */
 export async function getConfig(): Promise<ConfigProvider[]> {
   return (await getConfigOverview()).providers;
 }
 
-/** One provider (`GET /api/v1/qcli/config/{provider}`). */
+/** One provider (`GET /api/v1/qd/config/{provider}`). */
 export function getConfigProvider(provider: string): Promise<ConfigProvider> {
   return apiFetch<ConfigProvider>(`${BASE}/${encodeURIComponent(provider)}`);
 }
@@ -91,7 +91,7 @@ export function configValidationError(err: unknown): ConfigValidationError | nul
 }
 
 /**
- * Changes keys of one section (`PATCH /api/v1/qcli/config/{provider}/{section}`); a null change resets the key to its
+ * Changes keys of one section (`PATCH /api/v1/qd/config/{provider}/{section}`); a null change resets the key to its
  * default, clears a secret or removes a free key. Rejects with {@link ConfigValidationError} (400 with per-key
  * errors), {@link ConfigConflictError} (409) or the {@link ApiError} of any other failure (403, 404, a plain 400).
  */

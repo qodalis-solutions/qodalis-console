@@ -7,6 +7,6 @@ import type { ServerPluginRequirement } from '@qodalis/console-kit';
 export const SERVER_PLUGIN: ServerPluginRequirement = {
   id: 'users',
   title: 'Users',
-  packages: { node: '@qodalis/cli-server-plugin-users', python: 'qodalis-cli-server-plugin-users', dotnet: 'Qodalis.Cli.Plugin.Users' },
-  api: '/api/v1/qcli/tokens',
+  packages: { node: '@qodalis/server-plugin-users', python: 'qodalis-server-plugin-users', dotnet: 'Qodalis.Server.Plugin.Users' },
+  api: '/api/v1/qd/tokens',
 };

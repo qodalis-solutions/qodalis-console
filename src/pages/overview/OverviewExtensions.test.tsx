@@ -17,8 +17,8 @@ vi.mock('../extension/loadExtension', async original => ({
   loadExtension: vi.fn(),
 }));
 
-const JOBS = { id: 'jobs', title: 'Jobs', entry: '/qcli/modules/jobs/extension.js', widgets: ['overview', 'palette'], search: '/?q=' };
-const AUDIT = { id: 'audit', title: 'Audit', entry: '/qcli/modules/audit/extension.js', search: '/?q=', permission: 'audit:read' };
+const JOBS = { id: 'jobs', title: 'Jobs', entry: '/qd/modules/jobs/extension.js', widgets: ['overview', 'palette'], search: '/?q=' };
+const AUDIT = { id: 'audit', title: 'Audit', entry: '/qd/modules/audit/extension.js', search: '/?q=', permission: 'audit:read' };
 const PLAIN = { id: 'plain', title: 'Plain', entry: '/plain.js' };
 
 const json = (body: unknown, status = 200) => new Response(JSON.stringify(body), { status, headers: { 'Content-Type': 'application/json' } });
@@ -55,7 +55,7 @@ beforeEach(() => {
   // jsdom has no layout: the palette scrolls its selection into view
   Element.prototype.scrollIntoView = vi.fn();
   localStorage.clear();
-  localStorage.setItem('qcli_admin_locale', 'en');
+  localStorage.setItem('qd_admin_locale', 'en');
   setToken('tok');
   permissions = ['*'];
   vi.stubGlobal('fetch', vi.fn(async (input: RequestInfo | URL) => {
@@ -131,9 +131,9 @@ describe('modules on the Overview', () => {
 
   it("marks each card's element with the scope class and the module's id (its styles apply only there)", async () => {
     renderWith(<Overview />);
-    const stat = (await screen.findByText('Active jobs 3')).closest('.qcli-extension');
-    expect(stat?.getAttribute('data-qcli-ext')).toBe('jobs');
-    expect(screen.getByRole('button', { name: 'Runs chart' }).closest('.qcli-extension')?.getAttribute('data-qcli-ext')).toBe('jobs');
+    const stat = (await screen.findByText('Active jobs 3')).closest('.qd-extension');
+    expect(stat?.getAttribute('data-qd-ext')).toBe('jobs');
+    expect(screen.getByRole('button', { name: 'Runs chart' }).closest('.qd-extension')?.getAttribute('data-qd-ext')).toBe('jobs');
   });
 
   it("opens the module's page from a card", async () => {
@@ -180,7 +180,7 @@ describe('modules on the Overview', () => {
     fireEvent.mouseUp(card, { button: 1 });
     fireEvent(card, new MouseEvent('auxclick', { bubbles: true, button: 1 }));
     expect(open).toHaveBeenCalledTimes(3);
-    expect(open).toHaveBeenCalledWith(`${window.location.origin}/qcli/admin/x/jobs`, '_blank', 'noopener');
+    expect(open).toHaveBeenCalledWith(`${window.location.origin}/qd/admin/x/jobs`, '_blank', 'noopener');
     expect(where.path).toBe('');
     open.mockRestore();
   });

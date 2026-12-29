@@ -464,8 +464,8 @@ function DatabaseOverview({ name }: { name: string }) {
   const c = latest.connections;
   const scope = latest.countersScope === 'server' ? ` (${t('databases.serverWide')})` : '';
   const series = [
-    ...(latest.counters?.transactions !== undefined ? [{ key: 'tx', label: t('databases.transactionsPerSec') + scope, color: 'var(--qcli-primary)', values: transactions }] : []),
-    ...(latest.counters?.queries !== undefined ? [{ key: 'q', label: t('databases.queriesPerSec') + scope, color: 'var(--qcli-info)', values: queries }] : []),
+    ...(latest.counters?.transactions !== undefined ? [{ key: 'tx', label: t('databases.transactionsPerSec') + scope, color: 'var(--qd-primary)', values: transactions }] : []),
+    ...(latest.counters?.queries !== undefined ? [{ key: 'q', label: t('databases.queriesPerSec') + scope, color: 'var(--qd-info)', values: queries }] : []),
   ];
 
   const server = [

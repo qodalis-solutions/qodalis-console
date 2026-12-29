@@ -54,7 +54,7 @@ describe('SecretInput', () => {
   });
 
   it('offers "Use a saved secret" only with allowReference, and sends { secretRef } for the pick', async () => {
-    const { api, calls } = fakeApi({ 'GET /api/v1/qcli/secrets': { items: [{ name: 'db-password', description: 'Main database' }, { name: 'smtp' }], total: 2 } });
+    const { api, calls } = fakeApi({ 'GET /api/v1/qd/secrets': { items: [{ name: 'db-password', description: 'Main database' }, { name: 'smtp' }], total: 2 } });
     const onEdit = vi.fn();
     render(<Harness api={api} onEdit={onEdit} />);
     expect(screen.queryByRole('button', { name: 'Use a saved secret' })).toBeNull();
@@ -62,7 +62,7 @@ describe('SecretInput', () => {
 
     render(<Harness api={api} allowReference onEdit={onEdit} />);
     fireEvent.click(screen.getByRole('button', { name: 'Use a saved secret' }));
-    await waitFor(() => expect(calls.some(c => c.path.startsWith('/api/v1/qcli/secrets'))).toBe(true));
+    await waitFor(() => expect(calls.some(c => c.path.startsWith('/api/v1/qd/secrets'))).toBe(true));
     await chooseOption('Password', 'db-password');
     expect(onEdit).toHaveBeenLastCalledWith({ kind: 'ref', name: 'db-password' });
     expect(screen.getByText('Uses the saved secret db-password')).toBeTruthy();

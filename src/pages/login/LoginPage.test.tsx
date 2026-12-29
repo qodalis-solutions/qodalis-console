@@ -22,7 +22,7 @@ vi.mock('../../api/auth', async importOriginal => ({
 /** What `/identity/providers` answers (`null`: a server without the Identity plugin, 404; `'fail'`: the request fails). */
 function serveProviders(answer: IdentityProviders | null | 'fail') {
   const fetchMock = vi.fn(async (input: RequestInfo | URL) => {
-    if (String(input) !== '/api/v1/qcli/identity/providers') return new Response('{}', { status: 404 });
+    if (String(input) !== '/api/v1/qd/identity/providers') return new Response('{}', { status: 404 });
     if (answer === 'fail') throw new TypeError('network');
     if (answer === null) return new Response('{"error":"not found"}', { status: 404 });
     return new Response(JSON.stringify(answer), { status: 200, headers: { 'Content-Type': 'application/json' } });
@@ -34,7 +34,7 @@ function serveProviders(answer: IdentityProviders | null | 'fail') {
 beforeEach(() => {
   serveProviders(null);
   window.history.replaceState(null, '', '/');
-  localStorage.setItem('qcli_admin_locale', 'en');
+  localStorage.setItem('qd_admin_locale', 'en');
   login.mockReset();
   retry.mockReset();
   changeOwnPassword.mockReset();
@@ -148,7 +148,7 @@ const linkOf = (name: string) => screen.getByRole('link', { name }) as HTMLAncho
 /** The `returnTo` of a provider's start link, with the nonce it carries split off (`handoff=<32 hex>`). */
 function returnToOf(name: string): { path: string; nonce: string } {
   const href = linkOf(name).getAttribute('href')!;
-  expect(href.startsWith('/api/v1/qcli/identity/')).toBe(true);
+  expect(href.startsWith('/api/v1/qd/identity/')).toBe(true);
   const returnTo = new URL(href, 'http://x').searchParams.get('returnTo')!;
   const url = new URL(returnTo, 'http://x');
   const nonce = url.searchParams.get('handoff')!;
@@ -161,9 +161,9 @@ describe('sign-in with a provider', () => {
   it('shows one full-width link per provider with its icon, then the divider and the password form', async () => {
     serveProviders({ providers: [GITHUB, GOOGLE], signUp: false, password: true });
     await renderPage();
-    expect(linkOf('Continue with GitHub').getAttribute('href')).toMatch(/^\/api\/v1\/qcli\/identity\/github\/start\?returnTo=/);
-    expect(linkOf('Continue with Google').getAttribute('href')).toMatch(/^\/api\/v1\/qcli\/identity\/google\/start\?returnTo=/);
-    expect(returnToOf('Continue with GitHub').path).toBe('/qcli/admin/');
+    expect(linkOf('Continue with GitHub').getAttribute('href')).toMatch(/^\/api\/v1\/qd\/identity\/github\/start\?returnTo=/);
+    expect(linkOf('Continue with Google').getAttribute('href')).toMatch(/^\/api\/v1\/qd\/identity\/google\/start\?returnTo=/);
+    expect(returnToOf('Continue with GitHub').path).toBe('/qd/admin/');
     expect(linkOf('Continue with GitHub').querySelector('svg')?.getAttribute('data-icon')).toBe('github');
     expect(linkOf('Continue with Google').querySelector('svg')?.getAttribute('aria-hidden')).toBe('true');
     expect(screen.getByRole('separator').textContent).toBe('or sign in with a password');
@@ -230,7 +230,7 @@ describe('sign-in with a provider', () => {
   it('returns to the Console page that was asked for, behind the Console base', async () => {
     serveProviders({ providers: [GITHUB], signUp: false, password: true });
     await renderPage({ from: '/x/users?tab=groups' });
-    expect(returnToOf('Continue with GitHub').path).toBe('/qcli/admin/x/users?tab=groups');
+    expect(returnToOf('Continue with GitHub').path).toBe('/qd/admin/x/users?tab=groups');
   });
 
   it('puts a fresh random nonce in the return URL and stores it when the link is clicked', async () => {
@@ -239,12 +239,12 @@ describe('sign-in with a provider', () => {
     await renderPage();
     const { nonce } = returnToOf('Continue with GitHub');
     expect(returnToOf('Continue with Google').nonce).toBe(nonce);
-    expect(sessionStorage.getItem('qcli-console-signing-in')).toBeNull();
+    expect(sessionStorage.getItem('qd-console-signing-in')).toBeNull();
     // Only the click starts a sign-in (the browser would follow the link: here it is stopped)
     const link = linkOf('Continue with GitHub');
     link.addEventListener('click', e => e.preventDefault());
     fireEvent.click(link);
-    expect(JSON.parse(sessionStorage.getItem('qcli-console-signing-in')!).nonce).toBe(nonce);
+    expect(JSON.parse(sessionStorage.getItem('qd-console-signing-in')!).nonce).toBe(nonce);
   });
 
   it.each([['//evil.example/x'], ['/\\evil.example'], ['https://evil.example/x'], ['javascript:alert(1)'], [42], ['/login']])(
@@ -252,7 +252,7 @@ describe('sign-in with a provider', () => {
     async from => {
       serveProviders({ providers: [GITHUB], signUp: false, password: true });
       await renderPage({ from });
-      expect(returnToOf('Continue with GitHub').path).toBe('/qcli/admin/');
+      expect(returnToOf('Continue with GitHub').path).toBe('/qd/admin/');
     },
   );
 });
@@ -294,7 +294,7 @@ describe('identity errors', () => {
   });
 
   it('is translated', async () => {
-    localStorage.setItem('qcli_admin_locale', 'ro');
+    localStorage.setItem('qd_admin_locale', 'ro');
     serveProviders({ providers: [GITHUB], signUp: false, password: true });
     window.history.replaceState(null, '', '/login?identityError=account_disabled');
     await renderPage();

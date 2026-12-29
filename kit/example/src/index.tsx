@@ -45,7 +45,7 @@ function Hello() {
   const [commands, setCommands] = useState<Command[]>([]);
 
   useEffect(() => {
-    api.get<Command[]>('/api/v1/qcli/commands').then(setCommands, () => setCommands([]));
+    api.get<Command[]>('/api/v1/qd/commands').then(setCommands, () => setCommands([]));
   }, [api]);
 
   return (

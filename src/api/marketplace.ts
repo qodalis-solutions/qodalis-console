@@ -23,7 +23,7 @@ import type {
 
 /**
  * The admin plugin's marketplace endpoints (Console plugins installed at runtime), below the Console's API base
- * (`/api/v1/qcli/console`, `/api/v1/qcli/dashboard` on older servers: see {@link consoleFetch}).
+ * (`/api/v1/qd/console`: see {@link consoleFetch}).
  */
 export const MARKETPLACE_PATH = '/marketplace';
 

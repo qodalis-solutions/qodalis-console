@@ -2,34 +2,34 @@
 @tailwind utilities;
 
 /* Rendered markdown of descriptions and comments (raw HTML is never rendered) */
-.qcli-extension .tasks-md { font-size: 0.875rem; line-height: 1.55; color: var(--qcli-text); overflow-wrap: anywhere; }
-.qcli-extension .tasks-md > * + * { margin-top: 0.6rem; }
-.qcli-extension .tasks-md h1, .qcli-extension .tasks-md h2, .qcli-extension .tasks-md h3, .qcli-extension .tasks-md h4 { color: var(--qcli-heading); font-weight: 600; line-height: 1.3; }
-.qcli-extension .tasks-md h1 { font-size: 1.25rem; }
-.qcli-extension .tasks-md h2 { font-size: 1.1rem; }
-.qcli-extension .tasks-md h3 { font-size: 1rem; }
-.qcli-extension .tasks-md a { color: var(--qcli-accent); text-decoration: underline; }
-.qcli-extension .tasks-md ul { list-style: disc; padding-left: 1.4rem; }
-.qcli-extension .tasks-md ol { list-style: decimal; padding-left: 1.4rem; }
-.qcli-extension .tasks-md blockquote { border-left: 3px solid var(--qcli-border); padding-left: 0.75rem; color: var(--qcli-muted); }
-.qcli-extension .tasks-md code { font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; font-size: 0.8em; background: var(--qcli-control); padding: 0.1rem 0.3rem; border-radius: 0.25rem; }
-.qcli-extension .tasks-md pre { background: var(--qcli-control); padding: 0.75rem; border-radius: 0.5rem; overflow-x: auto; }
-.qcli-extension .tasks-md pre code { background: none; padding: 0; }
-.qcli-extension .tasks-md hr { border-color: var(--qcli-border); }
-.qcli-extension .tasks-md .tasks-md-table { overflow-x: auto; }
-.qcli-extension .tasks-md table { border-collapse: collapse; }
-.qcli-extension .tasks-md th, .qcli-extension .tasks-md td { border: 1px solid var(--qcli-border); padding: 0.25rem 0.5rem; }
-.qcli-extension .tasks-md .tasks-mention { color: var(--qcli-accent); font-weight: 500; }
+.qd-extension .tasks-md { font-size: 0.875rem; line-height: 1.55; color: var(--qd-text); overflow-wrap: anywhere; }
+.qd-extension .tasks-md > * + * { margin-top: 0.6rem; }
+.qd-extension .tasks-md h1, .qd-extension .tasks-md h2, .qd-extension .tasks-md h3, .qd-extension .tasks-md h4 { color: var(--qd-heading); font-weight: 600; line-height: 1.3; }
+.qd-extension .tasks-md h1 { font-size: 1.25rem; }
+.qd-extension .tasks-md h2 { font-size: 1.1rem; }
+.qd-extension .tasks-md h3 { font-size: 1rem; }
+.qd-extension .tasks-md a { color: var(--qd-accent); text-decoration: underline; }
+.qd-extension .tasks-md ul { list-style: disc; padding-left: 1.4rem; }
+.qd-extension .tasks-md ol { list-style: decimal; padding-left: 1.4rem; }
+.qd-extension .tasks-md blockquote { border-left: 3px solid var(--qd-border); padding-left: 0.75rem; color: var(--qd-muted); }
+.qd-extension .tasks-md code { font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; font-size: 0.8em; background: var(--qd-control); padding: 0.1rem 0.3rem; border-radius: 0.25rem; }
+.qd-extension .tasks-md pre { background: var(--qd-control); padding: 0.75rem; border-radius: 0.5rem; overflow-x: auto; }
+.qd-extension .tasks-md pre code { background: none; padding: 0; }
+.qd-extension .tasks-md hr { border-color: var(--qd-border); }
+.qd-extension .tasks-md .tasks-md-table { overflow-x: auto; }
+.qd-extension .tasks-md table { border-collapse: collapse; }
+.qd-extension .tasks-md th, .qd-extension .tasks-md td { border: 1px solid var(--qd-border); padding: 0.25rem 0.5rem; }
+.qd-extension .tasks-md .tasks-mention { color: var(--qd-accent); font-weight: 500; }
 
 /* The board scrolls sideways by column on a phone */
-.qcli-extension .tasks-board { scroll-snap-type: x mandatory; scroll-padding-inline: 1rem; -webkit-overflow-scrolling: touch; }
-.qcli-extension .tasks-column { scroll-snap-align: start; }
+.qd-extension .tasks-board { scroll-snap-type: x mandatory; scroll-padding-inline: 1rem; -webkit-overflow-scrolling: touch; }
+.qd-extension .tasks-column { scroll-snap-align: start; }
 @media (min-width: 640px) {
-  .qcli-extension .tasks-board { scroll-snap-type: x proximity; }
+  .qd-extension .tasks-board { scroll-snap-type: x proximity; }
 }
-.qcli-extension .tasks-card { touch-action: manipulation; }
+.qd-extension .tasks-card { touch-action: manipulation; }
 @media (prefers-reduced-motion: reduce) {
-  .qcli-extension .tasks-drawer-panel { animation: none !important; }
+  .qd-extension .tasks-drawer-panel { animation: none !important; }
 }
 @keyframes tasks-drawer-in { from { transform: translateX(2rem); opacity: 0; } to { transform: none; opacity: 1; } }
-.qcli-extension .tasks-drawer-panel { animation: tasks-drawer-in 160ms ease-out; }
+.qd-extension .tasks-drawer-panel { animation: tasks-drawer-in 160ms ease-out; }

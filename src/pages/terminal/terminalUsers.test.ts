@@ -9,7 +9,7 @@ describe('hasUsersSession', () => {
     vi.stubGlobal('fetch', fetchMock);
 
     expect(await hasUsersSession('tok')).toBe(true);
-    expect(fetchMock).toHaveBeenCalledWith('/api/v1/qcli/sessions/current', expect.objectContaining({
+    expect(fetchMock).toHaveBeenCalledWith('/api/v1/qd/sessions/current', expect.objectContaining({
       headers: expect.objectContaining({ Authorization: 'Bearer tok' }),
     }));
   });

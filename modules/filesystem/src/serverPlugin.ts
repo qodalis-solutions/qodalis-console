@@ -7,6 +7,6 @@ import type { ServerPluginRequirement } from '@qodalis/console-kit';
 export const SERVER_PLUGIN: ServerPluginRequirement = {
   id: 'filesystem',
   title: 'Filesystem',
-  packages: { node: '@qodalis/cli-server-plugin-filesystem', python: 'qodalis-cli-server-plugin-filesystem', dotnet: 'Qodalis.Cli.Plugin.FileSystem' },
-  api: '/api/qcli/fs/ls',
+  packages: { node: '@qodalis/server-plugin-filesystem', python: 'qodalis-server-plugin-filesystem', dotnet: 'Qodalis.Server.Plugin.FileSystem' },
+  api: '/api/qd/fs/ls',
 };

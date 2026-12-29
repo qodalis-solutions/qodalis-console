@@ -26,13 +26,13 @@ describe('content api', () => {
   it('lists articles with the filters in the query', async () => {
     const { api, calls } = recorder({ items: [], total: 0 });
     await getArticles(api, { status: 'draft', kind: 'link', sort: '-publishedAt', page: 1, size: 20 });
-    expect(calls[0].path).toBe('/api/v1/qcli/content/articles?status=draft&kind=link&sort=-publishedAt&page=1&size=20');
+    expect(calls[0].path).toBe('/api/v1/qd/content/articles?status=draft&kind=link&sort=-publishedAt&page=1&size=20');
   });
 
   it('saves with the revision in the body', async () => {
     const { api, calls } = recorder({});
     await updateArticle(api, 'a/1', { kind: 'article', title: 'T', revision: 4 });
-    expect(calls[0].path).toBe('/api/v1/qcli/content/articles/a%2F1');
+    expect(calls[0].path).toBe('/api/v1/qd/content/articles/a%2F1');
     expect(calls[0].init?.method).toBe('PUT');
     expect(JSON.parse(String(calls[0].init?.body))).toEqual({ kind: 'article', title: 'T', revision: 4 });
   });
@@ -41,7 +41,7 @@ describe('content api', () => {
     const { api, calls } = recorder({ updated: 2 });
     await bulkArticles(api, ['a', 'b'], 'hide');
     await bulkComments(api, ['c'], 'spam');
-    expect(calls.map(c => c.path)).toEqual(['/api/v1/qcli/content/articles/bulk', '/api/v1/qcli/content/comments/bulk']);
+    expect(calls.map(c => c.path)).toEqual(['/api/v1/qd/content/articles/bulk', '/api/v1/qd/content/comments/bulk']);
     expect(JSON.parse(String(calls[0].init?.body))).toEqual({ ids: ['a', 'b'], action: 'hide' });
     expect(JSON.parse(String(calls[1].init?.body))).toEqual({ ids: ['c'], action: 'spam' });
   });
@@ -52,9 +52,9 @@ describe('content api', () => {
     await fetchSource(api, 'ecb');
     await getComments(api, { status: 'pending', articleId: 'a1', page: 1, size: 10 });
     expect(calls.map(c => [c.init?.method, c.path])).toEqual([
-      ['POST', '/api/v1/qcli/content/articles/a1/revisions/2/restore'],
-      ['POST', '/api/v1/qcli/content/sources/ecb/fetch'],
-      ['GET', '/api/v1/qcli/content/comments?status=pending&articleId=a1&page=1&size=10'],
+      ['POST', '/api/v1/qd/content/articles/a1/revisions/2/restore'],
+      ['POST', '/api/v1/qd/content/sources/ecb/fetch'],
+      ['GET', '/api/v1/qd/content/comments?status=pending&articleId=a1&page=1&size=10'],
     ]);
   });
 });

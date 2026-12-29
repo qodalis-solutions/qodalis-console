@@ -1,7 +1,7 @@
 import { permissionCatalogPath, type CliPermission } from '@qodalis/console-kit';
 import { apiFetch, type ApiFetchOptions } from './client';
 
-/** The catalog's entries (`GET /api/v1/qcli/permissions`); the type and the route come from the kit, which also owns the extensions' fetch (`usePermissionCatalog`). */
+/** The catalog's entries (`GET /api/v1/qd/permissions`); the type and the route come from the kit, which also owns the extensions' fetch (`usePermissionCatalog`). */
 export type { CliPermission };
 
 /**

@@ -27,7 +27,7 @@ const newId = (): string => (typeof crypto !== 'undefined' && typeof crypto.rand
 /**
  * "Export" for a source that can (`capabilities.export`): the server streams the query or object as CSV, JSON or
  * NDJSON, saved as `<source>-<yyyyMMdd-HHmmss>.<ext>`. It shows "Exporting…" with a way to cancel while it runs; when the
- * records it got equal the server's row limit (`X-Qcli-Export-Max-Rows`) it says there may be more. Refusals and
+ * records it got equal the server's row limit (`X-Qd-Export-Max-Rows`) it says there may be more. Refusals and
  * failures are a toast with the server's message.
  */
 export default function ExportMenu({ source, query, parameters, parameterTypes, object }: ExportMenuProps) {

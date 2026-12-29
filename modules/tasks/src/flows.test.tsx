@@ -53,7 +53,7 @@ describe('flows as members of a project', () => {
     expect(s.calls.find(c => c.method === 'PUT' && c.path.endsWith('/members'))!.body).toEqual({
       members: expect.arrayContaining([{ kind: 'flow', subjectId: 'f1', role: 'member' }]),
     });
-    expect(s.calls.some(c => c.path.startsWith('/api/v1/qcli/flows?') && c.path.includes('size='))).toBe(true);
+    expect(s.calls.some(c => c.path.startsWith('/api/v1/qd/flows?') && c.path.includes('size='))).toBe(true);
   });
 
   it('searches the flows on the server as you type', async () => {
@@ -76,7 +76,7 @@ describe('flows as members of a project', () => {
     const s = await open({ flows: FLOWS }, ['tasks:use', 'tasks:admin']);
     await settle();
     expect(await kindOptions()).toEqual(['Person', 'Group']);
-    expect(s.calls.some(c => c.path.startsWith('/api/v1/qcli/flows'))).toBe(false);
+    expect(s.calls.some(c => c.path.startsWith('/api/v1/qd/flows'))).toBe(false);
   });
 
   it('lists a flow member with its icon and name and a role select; a removal asks first', async () => {

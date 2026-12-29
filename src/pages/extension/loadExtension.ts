@@ -17,14 +17,14 @@ export async function loadExtension(entry: string, attempt = 0): Promise<Console
 /** Adds the extension's stylesheets to the page, once each (they stay for later visits). */
 export function injectStyles(styles: readonly string[] | undefined, doc: Document = document): void {
   for (const href of styles ?? []) {
-    const present = [...doc.querySelectorAll<HTMLLinkElement>('link[data-qcli-extension-style]')].some(
-      link => link.dataset.qcliExtensionStyle === href,
+    const present = [...doc.querySelectorAll<HTMLLinkElement>('link[data-qd-extension-style]')].some(
+      link => link.dataset.qdExtensionStyle === href,
     );
     if (present) continue;
     const link = doc.createElement('link');
     link.rel = 'stylesheet';
     link.href = href;
-    link.dataset.qcliExtensionStyle = href;
+    link.dataset.qdExtensionStyle = href;
     doc.head.appendChild(link);
   }
 }

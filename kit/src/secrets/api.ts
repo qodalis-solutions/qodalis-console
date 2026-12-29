@@ -2,7 +2,7 @@ import type { KitApi } from '../connections/api';
 import { pick } from '../requestKeys';
 import type { ConnectionField, Paged, SecretFieldValue } from '../connections/types';
 
-export const SECRETS_API = '/api/v1/qcli/secrets';
+export const SECRETS_API = '/api/v1/qd/secrets';
 
 const enc = encodeURIComponent;
 
@@ -141,7 +141,7 @@ export interface SecretUsage {
 /** `GET /status`. */
 export interface SecretsStatus {
   backend: string;
-  /** `none` with `writable`: no key yet, one is generated at the first write; without it the server needs `QCLI_SECRETS_KEY`. */
+  /** `none` with `writable`: no key yet, one is generated at the first write; without it the server needs `QD_SECRETS_KEY`. */
   keySource: 'env' | 'file' | 'code' | 'generated' | 'none';
   kid?: string;
   previousKids?: string[];
@@ -501,7 +501,7 @@ export function runImport(api: KitApi, body: ImportRequest & { names: string[]; 
   return api.post<TransferResult>(`${SECRETS_API}/import`, pick(body, [...IMPORT_KEYS, 'names', 'comment']));
 }
 /**
- * `POST /export` (`secrets:admin`, a passphrase of 12 characters, 3 an hour): the answer is the encrypted FILE itself (`application/vnd.qcli.secrets`),
+ * `POST /export` (`secrets:admin`, a passphrase of 12 characters, 3 an hour): the answer is the encrypted FILE itself (`application/vnd.qd.secrets`),
  * not a JSON document. A `KitApi` hands over what it parsed; a host that wants the file's own name reads `Content-Disposition` itself.
  */
 export function exportSecrets(api: KitApi, body: { paths?: string[]; passphrase: string; history?: boolean }): Promise<unknown> {

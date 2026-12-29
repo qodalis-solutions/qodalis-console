@@ -17,17 +17,17 @@ vi.mock('../../context/ExtensionsContext', async importOriginal => {
 beforeEach(() => {
   permissions = ['*'];
   localStorage.clear();
-  localStorage.setItem('qcli_admin_locale', 'en');
+  localStorage.setItem('qd_admin_locale', 'en');
   setToken('good-token');
 });
 afterEach(() => { cleanup(); vi.useRealTimers(); vi.unstubAllGlobals(); });
 
 const CHOICES = {
-  [`GET /api/v1/qcli/choices/users`]: () => json([{ value: 'alice', label: 'Alice' }, { value: 'bob', label: 'Bob' }]),
-  [`GET /api/v1/qcli/choices/groups`]: () => json([{ value: 'ops', label: 'Operations' }]),
-  [`GET /api/v1/qcli/choices/plugins`]: () => json([{ value: 'mail', label: 'Mail' }]),
-  [`GET /api/v1/qcli/choices/flows`]: () => json([{ value: 'nightly', label: 'Nightly' }]),
-  [`GET /api/v1/qcli/choices/tokens`]: () => json([{ value: 'ci', label: 'CI token' }]),
+  [`GET /api/v1/qd/choices/users`]: () => json([{ value: 'alice', label: 'Alice' }, { value: 'bob', label: 'Bob' }]),
+  [`GET /api/v1/qd/choices/groups`]: () => json([{ value: 'ops', label: 'Operations' }]),
+  [`GET /api/v1/qd/choices/plugins`]: () => json([{ value: 'mail', label: 'Mail' }]),
+  [`GET /api/v1/qd/choices/flows`]: () => json([{ value: 'nightly', label: 'Nightly' }]),
+  [`GET /api/v1/qd/choices/tokens`]: () => json([{ value: 'ci', label: 'CI token' }]),
 };
 const FOLDER = `${FOLDER_ROUTE}/prod/db`;
 const CHECK = `${BASE}/-/access/check`;
@@ -249,7 +249,7 @@ describe('Folders: the access rules editor', () => {
       fireEvent.click(within(dialog).getByRole('button', { name: 'Add rule' }));
       await chooseOption('Kind of rule 2', kind);
       await chooseOption('Subject of rule 2', label);
-      await waitFor(() => expect(callsTo('GET', `/api/v1/qcli/choices/${provider}`).length).toBeGreaterThan(0));
+      await waitFor(() => expect(callsTo('GET', `/api/v1/qd/choices/${provider}`).length).toBeGreaterThan(0));
     },
   );
 
@@ -257,8 +257,8 @@ describe('Folders: the access rules editor', () => {
     serveVault(fullServer({
       ...CHOICES,
       [`GET ${FOLDER}`]: () => json({ ...FOLDER_RECORD, rules: [{ subject: { kind: 'user', id: 'alice', label: 'Alice' }, actions: ['use'] }] }),
-      [`GET /api/v1/qcli/choices/plugins`]: () => json({ error: 'no choice provider plugins', code: 'unknown_choice_provider' }, 404),
-      [`GET /api/v1/qcli/choices/tokens`]: () => json({ items: [] }),
+      [`GET /api/v1/qd/choices/plugins`]: () => json({ error: 'no choice provider plugins', code: 'unknown_choice_provider' }, 404),
+      [`GET /api/v1/qd/choices/tokens`]: () => json({ items: [] }),
     }));
     await choose();
     await folderAction('Folder access rules');
@@ -276,14 +276,14 @@ describe('Folders: the access rules editor', () => {
   });
 
   it('an empty list of a known provider (tokens) is no reason for a text field', async () => {
-    serveVault(fullServer({ ...CHOICES, [`GET /api/v1/qcli/choices/tokens`]: () => json({ items: [] }) }));
+    serveVault(fullServer({ ...CHOICES, [`GET /api/v1/qd/choices/tokens`]: () => json({ items: [] }) }));
     await choose();
     await folderAction('Folder access rules');
     await screen.findByRole('group', { name: 'Rule 1' });
     const dialog = screen.getByRole('dialog', { name: 'Access rules: prod/db' });
     fireEvent.click(within(dialog).getByRole('button', { name: 'Add rule' }));
     await chooseOption('Kind of rule 2', 'Token');
-    await waitFor(() => expect(callsTo('GET', '/api/v1/qcli/choices/tokens').length).toBeGreaterThan(0));
+    await waitFor(() => expect(callsTo('GET', '/api/v1/qd/choices/tokens').length).toBeGreaterThan(0));
     expect(within(dialog).queryByRole('textbox', { name: 'Subject of rule 2' })).toBeNull();
   });
 

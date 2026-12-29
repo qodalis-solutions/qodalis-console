@@ -22,7 +22,7 @@ vi.mock('../../../context/ExtensionsContext', async importOriginal => {
 const group = (over: Partial<EventGroup>): EventGroup => ({ group: 'g', pattern: 'x:*', source: 'core', purge: true, state: 'running', durable: false, parallel: 10, maxAttempts: 3, pending: 0, inFlight: 0, dead: 0, consumers: 1, ...over });
 const GROUPS: EventGroup[] = [
   group({ group: 'demo.always-fails', pattern: 'demo:fail', pending: 4, dead: 3 }),
-  group({ group: 'flows.triggers', pattern: '*', source: '@qodalis/cli-server-plugin-flows', system: true, pauseEffect: 'No flow is started by an event while this is paused', parallel: 1, pending: 2, dead: 5, ratePerSecond: 20 }),
+  group({ group: 'flows.triggers', pattern: '*', source: '@qodalis/server-plugin-flows', system: true, pauseEffect: 'No flow is started by an event while this is paused', parallel: 1, pending: 2, dead: 5, ratePerSecond: 20 }),
   group({ group: 'identity.links', pattern: 'identity:*', system: true, purge: false, pending: 1 }),
   group({ group: 'idle', pattern: 'idle:*', pending: 0, dead: 0, state: 'paused', durable: false }),
 ];
@@ -58,13 +58,13 @@ function serve(o: Options = {}) {
     const page = Number(q.get('page') ?? 1);
     const size = Number(q.get('size') ?? 20);
     const paged = <T,>(items: T[]) => json({ items: items.slice((page - 1) * size, page * size), total: items.length });
-    if (path === '/api/v1/qcli/capabilities') return json({ os: 'linux', shell: false, platform: 'node', version: '1', features: [], sockets: { events: [1, 2] } });
-    if (path === '/api/v1/qcli/events/groups') {
+    if (path === '/api/v1/qd/capabilities') return json({ os: 'linux', shell: false, platform: 'node', version: '1', features: [], sockets: { events: [1, 2] } });
+    if (path === '/api/v1/qd/events/groups') {
       if (o.queues === false) return json({ error: 'not found' }, 404);
       const text = (q.get('q') ?? '').toLowerCase();
       return paged(state.filter(g => !text || g.group.includes(text)));
     }
-    const action = /^\/api\/v1\/qcli\/events\/groups\/([^/]+)\/(.+)$/.exec(path);
+    const action = /^\/api\/v1\/qd\/events\/groups\/([^/]+)\/(.+)$/.exec(path);
     if (action && method === 'POST') {
       const g = state.find(x => x.group === action[1]);
       if (o.refuse) return json({ error: o.refuse.error, code: o.refuse.code }, o.refuse.status);
@@ -80,32 +80,32 @@ function serve(o: Options = {}) {
       const batch = batches.shift() ?? { count: 0, more: false };
       return json({ group: g.group, count: batch.count, more: batch.more, ...(batch.before ? { before: batch.before } : {}) });
     }
-    if (path === '/api/v1/qcli/events/scheduled' && method === 'GET') {
+    if (path === '/api/v1/qd/events/scheduled' && method === 'GET') {
       if (o.scheduled === 'missing') return json({ error: 'nf' }, 404);
       if (o.scheduled === 'unsupported') return json({ error: 'The transport cannot delay events', code: 'not_supported' }, 409);
       const type = q.get('type');
       return paged(scheduled.filter(s => !type || s.type === type));
     }
-    if (path.startsWith('/api/v1/qcli/events/scheduled/') && method === 'DELETE') {
+    if (path.startsWith('/api/v1/qd/events/scheduled/') && method === 'DELETE') {
       const id = path.split('/').pop();
       const at = scheduled.findIndex(s => s.id === id);
       if (at < 0) return json({ error: 'gone', code: 'unknown_scheduled' }, 404);
       scheduled.splice(at, 1);
       return new Response(null, { status: 204 });
     }
-    if (path === '/api/v1/qcli/events/stats') return json({ enabled: true, instanceId: 'i1', instances: 1, since: '2026-12-26T10:00:00Z', totals: { published: 1, delivered: 1, failed: 0, pending: 0, inFlight: 0, dead: 0, socketsSent: 0, socketsDropped: 0, connections: 0, rates: { published: 0, delivered: 0, failed: 0 }, scheduled: scheduled.length }, types: [], subscribers: [{ key: 'flows.triggers', kind: 'handler', source: 'flows', group: 'flows.triggers', delivered: 5, failed: 0, retried: 0, deadLettered: 0, pending: 2, inFlight: 0, dead: 5, rate: 1.5 }] });
-    if (path === '/api/v1/qcli/events/stats/history') return json({ enabled: true, step: 10, points: [] });
-    if (/^\/api\/v1\/qcli\/events\/(types|subscribers)\/.+\/stats$/.test(path)) return json({ enabled: true, key: 'k', kind: 'handler', source: 'core', type: 'x', published: 0, delivered: 0, failed: 0, retried: 0, deadLettered: 0, pending: 0, inFlight: 0, dead: 0, rate: 0, step: 10, points: [] });
-    if (path === '/api/v1/qcli/events/subscribers') return json({ items: [{ kind: 'handler', pattern: '*', source: 'flows', group: 'flows.triggers', key: 'flows.triggers', system: true }, { kind: 'handler', pattern: 'demo:fail', source: 'core', group: 'demo.always-fails', key: 'demo.always-fails' }], total: 2 });
-    if (path === '/api/v1/qcli/events/catalog') {
+    if (path === '/api/v1/qd/events/stats') return json({ enabled: true, instanceId: 'i1', instances: 1, since: '2026-12-26T10:00:00Z', totals: { published: 1, delivered: 1, failed: 0, pending: 0, inFlight: 0, dead: 0, socketsSent: 0, socketsDropped: 0, connections: 0, rates: { published: 0, delivered: 0, failed: 0 }, scheduled: scheduled.length }, types: [], subscribers: [{ key: 'flows.triggers', kind: 'handler', source: 'flows', group: 'flows.triggers', delivered: 5, failed: 0, retried: 0, deadLettered: 0, pending: 2, inFlight: 0, dead: 5, rate: 1.5 }] });
+    if (path === '/api/v1/qd/events/stats/history') return json({ enabled: true, step: 10, points: [] });
+    if (/^\/api\/v1\/qd\/events\/(types|subscribers)\/.+\/stats$/.test(path)) return json({ enabled: true, key: 'k', kind: 'handler', source: 'core', type: 'x', published: 0, delivered: 0, failed: 0, retried: 0, deadLettered: 0, pending: 0, inFlight: 0, dead: 0, rate: 0, step: 10, points: [] });
+    if (path === '/api/v1/qd/events/subscribers') return json({ items: [{ kind: 'handler', pattern: '*', source: 'flows', group: 'flows.triggers', key: 'flows.triggers', system: true }, { kind: 'handler', pattern: 'demo:fail', source: 'core', group: 'demo.always-fails', key: 'demo.always-fails' }], total: 2 });
+    if (path === '/api/v1/qd/events/catalog') {
       const text = q.get('q') ?? '';
       return paged(CATALOG.filter(c => !text || c.type.includes(text)));
     }
-    if (path === '/api/v1/qcli/events/history') return json({ items: [], total: 0, recorded: false });
-    if (path === '/api/v1/qcli/events/transport') return json({ name: 'memory', durable: false, instanceId: 'inst-1', instances: 1, groups: [{ group: 'legacy.group', pattern: 'a:*', source: 'core', pending: 0, inFlight: 0, dead: 1 }] });
-    if (path === '/api/v1/qcli/events/dead-letters') return json({ items: [], total: 0 });
-    if (path === '/api/v1/qcli/events/connections') return json({ items: [], total: 0 });
-    if (path === '/api/v1/qcli/events/publish') {
+    if (path === '/api/v1/qd/events/history') return json({ items: [], total: 0, recorded: false });
+    if (path === '/api/v1/qd/events/transport') return json({ name: 'memory', durable: false, instanceId: 'inst-1', instances: 1, groups: [{ group: 'legacy.group', pattern: 'a:*', source: 'core', pending: 0, inFlight: 0, dead: 1 }] });
+    if (path === '/api/v1/qd/events/dead-letters') return json({ items: [], total: 0 });
+    if (path === '/api/v1/qd/events/connections') return json({ items: [], total: 0 });
+    if (path === '/api/v1/qd/events/publish') {
       if (o.publishRefusal) return json({ error: o.publishRefusal.error, code: o.publishRefusal.code }, o.publishRefusal.status);
       return json({ id: 'e1', type: 'demo:ping', notBefore: '2027-01-01T10:00:00.000Z' }, 201);
     }
@@ -118,7 +118,7 @@ const where = () => screen.getByTestId('where').textContent;
 beforeEach(() => {
   granted = ['*'];
   localStorage.clear();
-  localStorage.setItem('qcli_admin_locale', 'en');
+  localStorage.setItem('qd_admin_locale', 'en');
   setToken('good-token');
   FakeWebSocket.install();
 });

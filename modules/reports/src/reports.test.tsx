@@ -434,7 +434,7 @@ describe('pinning', () => {
     expect(screen.getAllByRole('button', { name: 'Pin to Overview' })).toHaveLength(3);
     fireEvent.click(within(document.querySelector('[data-block="revenue"]') as HTMLElement).getByRole('button', { name: 'Pin to Overview' }));
     expect(within(document.querySelector('[data-block="revenue"]') as HTMLElement).getByRole('button', { name: 'Unpin' }).getAttribute('aria-pressed')).toBe('true');
-    expect(JSON.parse(localStorage.getItem('qcli.reports.pins.1')!)).toEqual([{ reportId: 'sales', blockId: 'revenue', params: { range: 'last-30-days', plan: null, countries: null, limit: null, vat: false } }]);
+    expect(JSON.parse(localStorage.getItem('qd.reports.pins.1')!)).toEqual([{ reportId: 'sales', blockId: 'revenue', params: { range: 'last-30-days', plan: null, countries: null, limit: null, vat: false } }]);
     expect(r.calls.length).toBeGreaterThan(0);
 
     unmount?.();
@@ -452,7 +452,7 @@ describe('pinning', () => {
     expect(document.querySelector('[data-series="signups"]')).toBeNull();
     // Unpinning from the card removes it
     fireEvent.click(screen.getByRole('button', { name: 'Unpin' }));
-    expect(JSON.parse(localStorage.getItem('qcli.reports.pins.1')!)).toEqual([]);
+    expect(JSON.parse(localStorage.getItem('qd.reports.pins.1')!)).toEqual([]);
     expect(await screen.findByText(/Pin a stat or a chart/)).toBeTruthy();
     if (typeof cleanupCard === 'function') cleanupCard();
     host.remove();
@@ -570,7 +570,7 @@ describe('schedules tab', () => {
     const dialog = await screen.findByRole('dialog');
     fireEvent.click(within(dialog).getByRole('combobox', { name: 'Delivery' }));
     fireEvent.click(await screen.findByRole('option', { name: 'Send with messaging' }));
-    await waitFor(() => expect(r.calls.some(c => c.path.startsWith('/api/v1/qcli/choices/messaging.channels'))).toBe(true));
+    await waitFor(() => expect(r.calls.some(c => c.path.startsWith('/api/v1/qd/choices/messaging.channels'))).toBe(true));
     await act(async () => {});
     await chooseOption(/^Channel/, 'telegram');
     expect(within(dialog).getByRole('combobox', { name: /^Channel/ }).textContent).toContain('telegram');

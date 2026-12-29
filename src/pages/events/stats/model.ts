@@ -105,12 +105,12 @@ export function backlogChart(points: readonly StatsPoint[], step: number, labels
 
 /** Theme tokens only. */
 export const SERIES_COLOR: Record<string, string> = {
-  published: 'var(--qcli-info)',
-  delivered: 'var(--qcli-success)',
-  failed: 'var(--qcli-error)',
-  pending: 'var(--qcli-warning)',
-  inFlight: 'var(--qcli-info)',
-  dead: 'var(--qcli-error)',
+  published: 'var(--qd-info)',
+  delivered: 'var(--qd-success)',
+  failed: 'var(--qd-error)',
+  pending: 'var(--qd-warning)',
+  inFlight: 'var(--qd-info)',
+  dead: 'var(--qd-error)',
 };
 export const seriesColorOf = (key: string): string | undefined => SERIES_COLOR[key];
 

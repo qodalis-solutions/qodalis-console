@@ -67,12 +67,12 @@ describe('data providers (api)', () => {
 
   it('lists the providers and the sources of every one', async () => {
     const sources = [{ provider: 'code', id: 'x', title: 'X', capabilities: { query: false, builder: false, schema: false, parameters: false } }];
-    const { api } = fakeApi({ '/api/v1/qcli/reports/providers': [{ id: 'code', title: 'Code' }], '/api/v1/qcli/reports/sources': sources });
+    const { api } = fakeApi({ '/api/v1/qd/reports/providers': [{ id: 'code', title: 'Code' }], '/api/v1/qd/reports/sources': sources });
     expect(await getSources(api)).toEqual({ providers: [{ id: 'code', title: 'Code' }], sources });
   });
 
   it('treats the sources of an older server (providers answers 404) as the Data explorer\'s', async () => {
-    const { api } = fakeApi({ '/api/v1/qcli/reports/sources': [{ name: 'main', language: 'sql', dialect: 'postgres', builder: true }, { name: 'legacy', language: 'sql', builder: false }] });
+    const { api } = fakeApi({ '/api/v1/qd/reports/sources': [{ name: 'main', language: 'sql', dialect: 'postgres', builder: true }, { name: 'legacy', language: 'sql', builder: false }] });
     expect(await getSources(api)).toEqual({
       providers: [{ id: 'data-explorer', title: 'Data explorer' }],
       sources: [
@@ -83,22 +83,22 @@ describe('data providers (api)', () => {
   });
 
   it('does not hide another failure of the providers route', async () => {
-    const { api } = fakeApi({ '/api/v1/qcli/reports/providers': new ApiError(500, 'boom'), '/api/v1/qcli/reports/sources': [] });
+    const { api } = fakeApi({ '/api/v1/qd/reports/providers': new ApiError(500, 'boom'), '/api/v1/qd/reports/sources': [] });
     await expect(getSources(api)).rejects.toMatchObject({ status: 500 });
   });
 
   it('reads the schema of a source of a provider (both encoded)', async () => {
-    const { api, calls } = fakeApi({ '/api/v1/qcli/reports/sources/data-explorer/my%20db%2Fx/schema': { tables: [{ name: 'users', columns: [] }] } });
+    const { api, calls } = fakeApi({ '/api/v1/qd/reports/sources/data-explorer/my%20db%2Fx/schema': { tables: [{ name: 'users', columns: [] }] } });
     expect(await getSchema(api, 'data-explorer', 'my db/x')).toEqual([{ name: 'users', columns: [] }]);
     expect(calls).toHaveLength(1);
   });
 
   it('compiles with provider and source, and reads `query` and `language` (the older `sql` too)', async () => {
     const model = { from: { table: 'users' }, columns: [{ column: 'id' }] };
-    const { api, calls } = fakeApi({ '/api/v1/qcli/reports/compile': { query: 'SELECT id FROM users', language: 'sql', parameters: { p0: 1 } } });
+    const { api, calls } = fakeApi({ '/api/v1/qd/reports/compile': { query: 'SELECT id FROM users', language: 'sql', parameters: { p0: 1 } } });
     expect(await compileModel(api, 'data-explorer', 'main', model)).toEqual({ query: 'SELECT id FROM users', language: 'sql', parameters: { p0: 1 } });
     expect(calls[0].body).toEqual({ provider: 'data-explorer', source: 'main', model });
-    const old = fakeApi({ '/api/v1/qcli/reports/compile': { sql: 'SELECT 1', parameters: {} } });
+    const old = fakeApi({ '/api/v1/qd/reports/compile': { sql: 'SELECT 1', parameters: {} } });
     expect(await compileModel(old.api, 'data-explorer', 'main', model)).toEqual({ query: 'SELECT 1', language: 'sql', parameters: {} });
   });
 });

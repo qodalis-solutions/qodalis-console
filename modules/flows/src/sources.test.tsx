@@ -36,7 +36,7 @@ describe('sources', () => {
   it('lists each source with kind, mode, flows, last loaded and its state', async () => {
     const s = await open();
     await screen.findByText('Seed flows');
-    expect(s.calls.some(c => c.path === '/api/v1/qcli/flows/sources')).toBe(true);
+    expect(s.calls.some(c => c.path === '/api/v1/qd/flows/sources')).toBe(true);
     const files = rowOf('files');
     expect(within(files).getByText('Files')).toBeTruthy();
     expect(within(files).getByText('Code (read-only)')).toBeTruthy();
@@ -85,7 +85,7 @@ describe('sources', () => {
     await screen.findByText('Seed flows');
     const before = s.calls.filter(c => c.method === 'GET' && c.path.endsWith('/sources')).length;
     fireEvent.click(screen.getByRole('button', { name: 'Reload: broken' }));
-    await waitFor(() => expect(s.calls.some(c => c.method === 'POST' && c.path === '/api/v1/qcli/flows/sources/broken/reload')).toBe(true));
+    await waitFor(() => expect(s.calls.some(c => c.method === 'POST' && c.path === '/api/v1/qd/flows/sources/broken/reload')).toBe(true));
     await waitFor(() => expect(fake.state.notices).toContainEqual({ message: 'Reloaded broken', kind: 'success' }));
     await waitFor(() => expect(s.calls.filter(c => c.method === 'GET' && c.path.endsWith('/sources')).length).toBe(before + 1));
   });

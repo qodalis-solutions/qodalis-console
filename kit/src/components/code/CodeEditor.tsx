@@ -113,18 +113,18 @@ export interface CodeEditorProps {
   documentKey?: string;
   /** A `value` set from outside goes into the undo history (default: it does not). `SqlEditor` sets it, as it always did. */
   undoableValue?: boolean;
-  /** Extra classes on the root element, next to `qcli-code-editor` (`SqlEditor` adds `qcli-sql-editor`). */
+  /** Extra classes on the root element, next to `qd-code-editor` (`SqlEditor` adds `qd-sql-editor`). */
   className?: string;
 }
 
-const v = (token: string) => `var(--qcli-${token})`;
+const v = (token: string) => `var(--qd-${token})`;
 const MONO = 'ui-monospace, SFMono-Regular, Menlo, Consolas, monospace';
 
 const theme = EditorView.theme({
   '&': { color: v('text'), backgroundColor: v('field'), borderRadius: '0.5rem', border: `1px solid ${v('field-border')}`, fontSize: '0.75rem' },
-  '.qcli-code-editor[data-fill] &': { height: '100%' },
+  '.qd-code-editor[data-fill] &': { height: '100%' },
   // A filling editor takes its container's height exactly: the scroller's own minimum would let it spill over what follows
-  '.qcli-code-editor[data-fill] & .cm-scroller': { minHeight: '0', maxHeight: 'none', overflow: 'auto' },
+  '.qd-code-editor[data-fill] & .cm-scroller': { minHeight: '0', maxHeight: 'none', overflow: 'auto' },
   // The focus is clearly visible: a full-strength primary border and a ring (3:1 against both schemes' field)
   '&.cm-focused': { outline: 'none', borderColor: v('primary'), boxShadow: `0 0 0 1px ${v('primary')}` },
   '.cm-scroller': { fontFamily: MONO, lineHeight: '1.6', minHeight: 'var(--code-editor-min-height, 14rem)', maxHeight: '70vh' },
@@ -508,5 +508,5 @@ export default function CodeEditor({
   }, [revealKey]);
 
   const style = useMemo(() => (minHeight ? ({ '--code-editor-min-height': minHeight } as React.CSSProperties) : undefined), [minHeight]);
-  return <div ref={host} className={`qcli-code-editor${className ? ` ${className}` : ''} min-w-0${fill ? ' h-full' : ''}`} data-fill={fill || undefined} data-language={language} data-dialect={language === 'sql' ? dialect : undefined} data-readonly={readOnly || undefined} style={style} />;
+  return <div ref={host} className={`qd-code-editor${className ? ` ${className}` : ''} min-w-0${fill ? ' h-full' : ''}`} data-fill={fill || undefined} data-language={language} data-dialect={language === 'sql' ? dialect : undefined} data-readonly={readOnly || undefined} style={style} />;
 }

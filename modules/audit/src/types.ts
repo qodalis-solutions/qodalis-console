@@ -1,7 +1,7 @@
 /** Free-form values an entry carries (the server's property bag). */
 export type PropertyBag = Record<string, unknown>;
 
-/** An audit entry as `GET /api/v1/qcli/audit` returns it. */
+/** An audit entry as `GET /api/v1/qd/audit` returns it. */
 export interface AuditEntryDto {
   id: string;
   timestamp: number;       // Unix time in milliseconds

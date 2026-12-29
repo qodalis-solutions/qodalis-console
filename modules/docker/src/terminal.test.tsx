@@ -72,9 +72,9 @@ describe('Terminal tab', () => {
   it('opens the exec socket for the container, sends input and resizes, shows the output', async () => {
     const fake = await openTerminal();
     const socket = await socketOf(fake);
-    expect(socket.path).toBe('/ws/v1/qcli/docker/exec');
+    expect(socket.path).toBe('/ws/v1/qd/docker/exec');
     expect(socket.params).toEqual({ container: WEB.id, cols: 100, rows: 30, host: undefined });
-    expect(socket.url).toBe(`/ws/v1/qcli/docker/exec?container=${WEB.id}&cols=100&rows=30`);
+    expect(socket.url).toBe(`/ws/v1/qd/docker/exec?container=${WEB.id}&cols=100&rows=30`);
     expect(screen.getByRole('status').textContent).toBe('Connecting…');
     socket.open();
     await waitFor(() => expect(screen.getByRole('status').textContent).toBe('Connected'));

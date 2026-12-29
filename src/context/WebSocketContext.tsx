@@ -35,8 +35,8 @@ export interface WsState {
   lagged: number;
 }
 
-export const EVENTS_V2_PATH = '/ws/v2/qcli/events';
-export const EVENTS_V1_PATH = '/ws/v1/qcli/events';
+export const EVENTS_V2_PATH = '/ws/v2/qd/events';
+export const EVENTS_V1_PATH = '/ws/v1/qd/events';
 /** How often the client pings the server (protocol v2). */
 export const PING_MS = 30000;
 
@@ -119,7 +119,7 @@ const WsContext = createContext<WsState | null>(null);
  * The app's single events WebSocket. Mount it once, above the routes: it connects while
  * `enabled` (signed in) and is never re-created by route changes or re-renders; subscribers
  * come and go through {@link WsState.subscribe} without touching the socket. It speaks protocol v2
- * (`/ws/v2/qcli/events`: the client subscribes, the server filters by subscription and audience) and falls back to v1
+ * (`/ws/v2/qd/events`: the client subscribes, the server filters by subscription and audience) and falls back to v1
  * (every event, matched here) on a server that refuses the v2 upgrade.
  */
 export function WebSocketProvider({ enabled = true, children }: { enabled?: boolean; children: ReactNode }) {

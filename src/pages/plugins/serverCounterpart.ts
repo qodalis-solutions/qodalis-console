@@ -9,12 +9,12 @@ export type ServerCounterpart =
   | { kind: 'installable'; plugin: ServerPluginItem }
   | { kind: 'code'; packages: MarketplaceServerPackage[] };
 
-/** `@qodalis/cli-server-plugin-data-explorer` → `data-explorer`: the words the server marketplace is searched with. */
+/** `@qodalis/server-plugin-data-explorer` → `data-explorer`: the words the server marketplace is searched with. */
 export function serverPluginQuery(serverPackage: string): string {
   const bare = serverPackage.includes('/') ? serverPackage.slice(serverPackage.indexOf('/') + 1) : serverPackage;
   return bare
-    .replace(/^(qodalis-)?cli-server-plugin-/i, '')
-    .replace(/^Qodalis\.Cli\.Plugin\./, '')
+    .replace(/^(qodalis-)?server-plugin-/i, '')
+    .replace(/^Qodalis\.Server\.Plugin\./, '')
     .toLowerCase();
 }
 

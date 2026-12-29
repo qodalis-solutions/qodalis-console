@@ -72,7 +72,7 @@ describe('Log and statistics', () => {
     const m = await renderPage('/', { choices: { 'messaging.templates': [{ value: 'content.comment.pending', label: 'Comment pending' }, { value: 'auth.reset' }] } });
     await screen.findByText('user-m1@example.com');
     await chooseOption('Template', 'Comment pending');
-    expect(m.calls.some(c => c.path.startsWith('/api/v1/qcli/choices/messaging.templates'))).toBe(true);
+    expect(m.calls.some(c => c.path.startsWith('/api/v1/qd/choices/messaging.templates'))).toBe(true);
     await waitFor(() => expect(fake.state.path).toContain('template=content.comment.pending'));
     await waitFor(() => expect(m.calls.some(c => c.path.includes('/messages?') && c.path.includes('template=content.comment.pending'))).toBe(true));
     fireEvent.click(screen.getAllByRole('button', { name: 'Clear' }).at(-1)!);

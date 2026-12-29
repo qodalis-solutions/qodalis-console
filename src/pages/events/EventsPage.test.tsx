@@ -48,35 +48,35 @@ function serve(options: Options = {}) {
     const q = new URLSearchParams(url.split('?')[1] ?? '');
     calls.push({ method: init?.method ?? 'GET', url, body: init?.body ? JSON.parse(String(init.body)) : undefined });
     const paged = <T,>(items: T[]) => { const page = Number(q.get('page') ?? 1); const size = Number(q.get('size') ?? 20); return json({ items: items.slice((page - 1) * size, page * size), total: items.length }); };
-    if (path === '/api/v1/qcli/capabilities') return json({ os: 'linux', shell: false, platform: 'node', version: '1', features: [], sockets: { events: [1, 2] } });
-    if (path === '/api/v1/qcli/ws/clients') return json([{ id: 'c1', type: 'events', connectedAt: '2026-12-25T10:00:00Z', remoteAddress: '10.0.0.1' }]);
-    if (path === '/api/v1/qcli/events/catalog') {
+    if (path === '/api/v1/qd/capabilities') return json({ os: 'linux', shell: false, platform: 'node', version: '1', features: [], sockets: { events: [1, 2] } });
+    if (path === '/api/v1/qd/ws/clients') return json([{ id: 'c1', type: 'events', connectedAt: '2026-12-25T10:00:00Z', remoteAddress: '10.0.0.1' }]);
+    if (path === '/api/v1/qd/events/catalog') {
       const text = (q.get('q') ?? '').toLowerCase();
       return paged(CATALOG.filter(e => (!text || e.type.includes(text)) && (!q.get('source') || e.source === q.get('source'))));
     }
-    if (path.startsWith('/api/v1/qcli/choices/') && options.choices !== 'missing') {
+    if (path.startsWith('/api/v1/qd/choices/') && options.choices !== 'missing') {
       const text = (q.get('q') ?? '').toLowerCase();
       const rows = path.endsWith('/event-types') ? CATALOG.map(e => ({ value: e.type, description: e.description })) : path.endsWith('/permissions') ? [{ value: 'orders:read', description: 'Read orders' }, { value: 'jobs:read' }] : null;
       if (!rows) return json({ error: 'unknown', code: 'unknown_choice_provider' }, 404);
       const items = rows.filter(r => !text || r.value.includes(text));
       return json({ items, total: items.length });
     }
-    if (path === '/api/v1/qcli/events/history') {
+    if (path === '/api/v1/qd/events/history') {
       if (options.history === false) return json({ error: 'not found' }, 404);
       return paged(HISTORY.filter(e => (!q.get('correlationId') || e.correlationId === q.get('correlationId')) && (!q.get('type') || e.type.startsWith(q.get('type')!.replace('*', '')))));
     }
-    if (path === '/api/v1/qcli/events/transport') return options.transport === 'missing' ? json({ error: 'not found' }, 404) : json({ name: options.transport === 'memory' ? 'memory' : 'database', durable: options.transport !== 'memory', instanceId: 'inst-1', instances: 2, groups: options.system ? GROUPS.map(g => ({ ...g, system: true })) : GROUPS });
-    if (path === '/api/v1/qcli/events/connections') return options.connections === 'missing' ? json({ error: 'not found' }, 404) : json({ items: [{ id: 'k1', connectedAt: '2026-12-25T10:00:00Z', protocol: 2, userName: 'alice', address: '10.0.0.5', subscriptions: 3, sent: 40, dropped: 2 }], total: 1 });
-    if (path === '/api/v1/qcli/events/publish') return init?.method === 'POST' ? json({ ok: true }) : json({}, 405);
-    if (path === '/api/v1/qcli/events/types' && !init?.method) return json({ items: options.types ?? [{ type: 'app:order-shipped', description: 'Shipped', audience: 'authenticated', schema: { type: 'object', properties: { orderId: { type: 'string', description: 'Order' } } } }] });
-    if (path === '/api/v1/qcli/events/types' && init?.method === 'POST') return json({}, 201);
-    if (path.startsWith('/api/v1/qcli/events/types/')) return json({});
-    if (path === '/api/v1/qcli/events/dead-letters') return json({ items: DEAD, total: 3 });
+    if (path === '/api/v1/qd/events/transport') return options.transport === 'missing' ? json({ error: 'not found' }, 404) : json({ name: options.transport === 'memory' ? 'memory' : 'database', durable: options.transport !== 'memory', instanceId: 'inst-1', instances: 2, groups: options.system ? GROUPS.map(g => ({ ...g, system: true })) : GROUPS });
+    if (path === '/api/v1/qd/events/connections') return options.connections === 'missing' ? json({ error: 'not found' }, 404) : json({ items: [{ id: 'k1', connectedAt: '2026-12-25T10:00:00Z', protocol: 2, userName: 'alice', address: '10.0.0.5', subscriptions: 3, sent: 40, dropped: 2 }], total: 1 });
+    if (path === '/api/v1/qd/events/publish') return init?.method === 'POST' ? json({ ok: true }) : json({}, 405);
+    if (path === '/api/v1/qd/events/types' && !init?.method) return json({ items: options.types ?? [{ type: 'app:order-shipped', description: 'Shipped', audience: 'authenticated', schema: { type: 'object', properties: { orderId: { type: 'string', description: 'Order' } } } }] });
+    if (path === '/api/v1/qd/events/types' && init?.method === 'POST') return json({}, 201);
+    if (path.startsWith('/api/v1/qd/events/types/')) return json({});
+    if (path === '/api/v1/qd/events/dead-letters') return json({ items: DEAD, total: 3 });
     if (/\/events\/groups\/[^/]+\/dead-letters\/(replay|discard)-all$/.test(path)) return json({ group: 'flows.triggers', ...(batches.shift() ?? { count: 0, more: false }) });
-    if (path.startsWith('/api/v1/qcli/events/dead-letters/') && options.dead === 'forbidden') return json({ error: 'events:operate is required to replay or discard dead letters.' }, 403);
-    if (path.startsWith('/api/v1/qcli/events/dead-letters/') && options.dead === 'needs-confirm' && !q.get('confirm')) return json({ error: 'This is a system group: confirm it by its name.', code: 'confirm_required' }, 409);
-    if (path === '/api/v1/qcli/events/dead-letters/replay') return json({ replayed: 2 });
-    if (path === '/api/v1/qcli/events/dead-letters/discard') return json({ discarded: 3 });
+    if (path.startsWith('/api/v1/qd/events/dead-letters/') && options.dead === 'forbidden') return json({ error: 'events:operate is required to replay or discard dead letters.' }, 403);
+    if (path.startsWith('/api/v1/qd/events/dead-letters/') && options.dead === 'needs-confirm' && !q.get('confirm')) return json({ error: 'This is a system group: confirm it by its name.', code: 'confirm_required' }, 409);
+    if (path === '/api/v1/qd/events/dead-letters/replay') return json({ replayed: 2 });
+    if (path === '/api/v1/qd/events/dead-letters/discard') return json({ discarded: 3 });
     return json({ error: 'not found' }, 404);
   }));
 }
@@ -89,7 +89,7 @@ function Where() {
 beforeEach(() => {
   granted = ['*'];
   localStorage.clear();
-  localStorage.setItem('qcli_admin_locale', 'en');
+  localStorage.setItem('qd_admin_locale', 'en');
   setToken('good-token');
   FakeWebSocket.install();
 });
@@ -164,7 +164,7 @@ describe('Live', () => {
     fireEvent.change(screen.getByRole('textbox', { name: 'Patterns' }), { target: { value: 'job:*' } });
     fireEvent.click(screen.getByRole('button', { name: 'Add' }));
     await waitFor(() => expect([...sockets()[0].subscriptions.values()]).toEqual([['job:*']]));
-    expect(JSON.parse(localStorage.getItem('qcli_events_live_patterns')!)).toEqual(['job:*']);
+    expect(JSON.parse(localStorage.getItem('qd_events_live_patterns')!)).toEqual(['job:*']);
     await sendEvent('job:started', { jobId: 'nightly' });
     expect(await screen.findByText('job:started')).toBeTruthy();
     fireEvent.click(screen.getByRole('button', { name: 'Stop watching job:*' }));
@@ -172,7 +172,7 @@ describe('Live', () => {
   });
 
   it('remembers the last choice, opens an event with its envelope, Copy as JSON and the related events', async () => {
-    localStorage.setItem('qcli_events_live_patterns', JSON.stringify(['flow:*']));
+    localStorage.setItem('qd_events_live_patterns', JSON.stringify(['flow:*']));
     const copied: string[] = [];
     Object.defineProperty(navigator, 'clipboard', { configurable: true, value: { writeText: async (v: string) => { copied.push(v); } } });
     serve();
@@ -193,7 +193,7 @@ describe('Live', () => {
   });
 
   it('counts the events the server dropped (lagged) and pauses and clears', async () => {
-    localStorage.setItem('qcli_events_live_patterns', JSON.stringify(['job:*']));
+    localStorage.setItem('qd_events_live_patterns', JSON.stringify(['job:*']));
     serve();
     await mount('/events?tab=live');
     await act(async () => { sockets()[0].open(); });
@@ -220,7 +220,7 @@ describe('History', () => {
     // the type filter is a select fed by the event-types provider (server search), typed patterns accepted
     await chooseOption('Type pattern', 'job:completed');
     await waitFor(() => expect(where()).toContain('htype=job%3Acompleted'));
-    expect(calls.some(c => c.url.startsWith('/api/v1/qcli/choices/event-types'))).toBe(true);
+    expect(calls.some(c => c.url.startsWith('/api/v1/qd/choices/event-types'))).toBe(true);
     fireEvent.click(screen.getByRole('combobox', { name: 'Type pattern' }));
     fireEvent.change(await screen.findByRole('combobox', { name: /Search/ }), { target: { value: 'job:' } });
     fireEvent.click(screen.getByRole('option', { name: /Add/ }));
@@ -245,7 +245,7 @@ describe('History without the choices route', () => {
 describe('Live across tabs', () => {
   it('keeps what arrived while another tab was open, so a test event published from the Catalog is in Live', async () => {
     serve();
-    localStorage.setItem('qcli_events_live_patterns', JSON.stringify(['store:*']));
+    localStorage.setItem('qd_events_live_patterns', JSON.stringify(['store:*']));
     await mount('/events?tab=live');
     await act(async () => { sockets()[0].open(); });
     fireEvent.click(tab('Catalog'));
@@ -362,11 +362,11 @@ describe('Catalog', () => {
     fireEvent.change(within(dialog).getByRole('combobox', { name: 'Who may see it' }), { target: { value: 'permission' } });
     expect(save.disabled).toBe(true); // a permission is needed
     // the permission is a select of the caller's permissions (provider `permissions`); typed names are accepted
-    await waitFor(() => expect(calls.some(c => c.url.startsWith('/api/v1/qcli/choices/permissions'))).toBe(true));
+    await waitFor(() => expect(calls.some(c => c.url.startsWith('/api/v1/qd/choices/permissions'))).toBe(true));
     await act(async () => {});
     await chooseOption('Permission', 'orders:read');
     expect(save.disabled).toBe(false);
-    expect(calls.some(c => c.url.startsWith('/api/v1/qcli/choices/permissions'))).toBe(true);
+    expect(calls.some(c => c.url.startsWith('/api/v1/qd/choices/permissions'))).toBe(true);
     fireEvent.click(save);
     await waitFor(() => expect(calls.some(c => c.method === 'POST' && c.url.endsWith('/events/types'))).toBe(true));
     expect(calls.find(c => c.method === 'POST' && c.url.endsWith('/events/types'))!.body).toEqual({

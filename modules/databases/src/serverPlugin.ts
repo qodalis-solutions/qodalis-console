@@ -7,6 +7,6 @@ import type { ServerPluginRequirement } from '@qodalis/console-kit';
 export const SERVER_PLUGIN: ServerPluginRequirement = {
   id: 'databases',
   title: 'Databases',
-  packages: { node: '@qodalis/cli-server-plugin-databases', python: 'qodalis-cli-server-plugin-databases', dotnet: 'Qodalis.Cli.Plugin.Databases' },
-  api: '/api/v1/qcli/databases',
+  packages: { node: '@qodalis/server-plugin-databases', python: 'qodalis-server-plugin-databases', dotnet: 'Qodalis.Server.Plugin.Databases' },
+  api: '/api/v1/qd/databases',
 };

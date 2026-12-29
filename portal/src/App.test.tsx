@@ -23,8 +23,8 @@ const nav = () => screen.findByRole('navigation', { name: 'Documentation' });
 beforeEach(() => {
   setBase('/');
   localStorage.clear();
-  document.getElementById('qcli-theme')?.remove();
-  delete document.documentElement.dataset.qcliTheme;
+  document.getElementById('qd-theme')?.remove();
+  delete document.documentElement.dataset.qdTheme;
 });
 
 afterEach(() => {
@@ -118,37 +118,37 @@ describe('branding', () => {
     await waitFor(() => expect(document.title).toBe('Welcome to RateBell API · RateBell API'));
   });
 
-  it('theme from portal.json is applied (style#qcli-theme contains --qcli-primary)', async () => {
+  it('theme from portal.json is applied (style#qd-theme contains --qd-primary)', async () => {
     installPortalFetch();
     renderApp('/');
 
     await screen.findByRole('banner');
-    const css = document.getElementById('qcli-theme')?.textContent ?? '';
-    expect(css).toContain('--qcli-primary: #ff5500');
-    expect(css).toContain('--qcli-primary: #cc4400');
+    const css = document.getElementById('qd-theme')?.textContent ?? '';
+    expect(css).toContain('--qd-primary: #ff5500');
+    expect(css).toContain('--qd-primary: #cc4400');
   });
 
-  it('theme toggle switches data-qcli-theme and survives a throwing localStorage', async () => {
+  it('theme toggle switches data-qd-theme and survives a throwing localStorage', async () => {
     installPortalFetch({ config: { ...PORTAL_CONFIG, theme: { mode: 'dark', dark: {}, light: {} } } });
     renderApp('/');
 
     fireEvent.click(await screen.findByRole('button', { name: 'Switch to light theme' }));
-    expect(document.documentElement.dataset.qcliTheme).toBe('light');
-    expect(localStorage.getItem('qcli_portal_theme')).toBe('light');
+    expect(document.documentElement.dataset.qdTheme).toBe('light');
+    expect(localStorage.getItem('qd_portal_theme')).toBe('light');
 
     vi.spyOn(Storage.prototype, 'getItem').mockImplementation(() => { throw new Error('denied'); });
     vi.spyOn(Storage.prototype, 'setItem').mockImplementation(() => { throw new Error('denied'); });
     fireEvent.click(await screen.findByRole('button', { name: 'Switch to dark theme' }));
-    expect(document.documentElement.dataset.qcliTheme).toBe('dark');
+    expect(document.documentElement.dataset.qdTheme).toBe('dark');
   });
 
   it('the reader\'s saved choice wins over the portal\'s mode', async () => {
-    localStorage.setItem('qcli_portal_theme', 'light');
+    localStorage.setItem('qd_portal_theme', 'light');
     installPortalFetch({ config: { ...PORTAL_CONFIG, theme: { mode: 'dark', dark: {}, light: {} } } });
     renderApp('/');
 
     await screen.findByRole('banner');
-    expect(document.documentElement.dataset.qcliTheme).toBe('light');
+    expect(document.documentElement.dataset.qdTheme).toBe('light');
   });
 });
 

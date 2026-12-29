@@ -22,7 +22,7 @@
         <tr><td>Schedules</td><td>Cron with a time zone, delivered by your own hook or by the messaging plugin, as attachments or signed links. See <a routerLink="/docs/reports/schedules">schedules</a>.</td></tr>
         <tr><td>Terminal</td><td><code ngNonBindable>reports list</code>, <code ngNonBindable>run</code>, <code ngNonBindable>export</code>, and <code ngNonBindable>reports create</code> to author a report from a wizard or from flags. See <a routerLink="/docs/reports/terminal-and-mcp">terminal and MCP</a>.</td></tr>
         <tr><td>MCP</td><td>Tools an AI client uses to read, run and build reports.</td></tr>
-        <tr><td>API</td><td><code ngNonBindable>/api/v1/qcli/reports</code>. See <a routerLink="/docs/reports/api">the API reference</a>.</td></tr>
+        <tr><td>API</td><td><code ngNonBindable>/api/v1/qd/reports</code>. See <a routerLink="/docs/reports/api">the API reference</a>.</td></tr>
     </tbody>
 </table>
 <h2 id="install">Install</h2>
@@ -32,28 +32,28 @@
         <tr><th>Package</th><th>Node</th><th>Python</th><th>.NET</th></tr>
     </thead>
     <tbody>
-        <tr><td>Reports (required)</td><td><code ngNonBindable>&#64;qodalis/cli-server-plugin-reports</code></td><td><code ngNonBindable>qodalis-cli-server-plugin-reports</code></td><td><code ngNonBindable>Qodalis.Cli.Plugin.Reports</code></td></tr>
-        <tr><td>Excel export</td><td><code ngNonBindable>&#64;qodalis/cli-server-plugin-reports-xlsx</code></td><td><code ngNonBindable>qodalis-cli-server-plugin-reports-xlsx</code></td><td><code ngNonBindable>Qodalis.Cli.Plugin.Reports.Xlsx</code></td></tr>
-        <tr><td>PDF and PNG export</td><td><code ngNonBindable>&#64;qodalis/cli-server-plugin-reports-pdf</code></td><td><code ngNonBindable>qodalis-cli-server-plugin-reports-pdf</code></td><td><code ngNonBindable>Qodalis.Cli.Plugin.Reports.Pdf</code></td></tr>
-        <tr><td>Database storage</td><td>the <code ngNonBindable>database</code> setting</td><td><code ngNonBindable>qodalis-cli-server-plugin-reports[database]</code></td><td><code ngNonBindable>Qodalis.Cli.Plugin.Reports.EfCore</code></td></tr>
+        <tr><td>Reports (required)</td><td><code ngNonBindable>&#64;qodalis/server-plugin-reports</code></td><td><code ngNonBindable>qodalis-server-plugin-reports</code></td><td><code ngNonBindable>Qodalis.Server.Plugin.Reports</code></td></tr>
+        <tr><td>Excel export</td><td><code ngNonBindable>&#64;qodalis/server-plugin-reports-xlsx</code></td><td><code ngNonBindable>qodalis-server-plugin-reports-xlsx</code></td><td><code ngNonBindable>Qodalis.Server.Plugin.Reports.Xlsx</code></td></tr>
+        <tr><td>PDF and PNG export</td><td><code ngNonBindable>&#64;qodalis/server-plugin-reports-pdf</code></td><td><code ngNonBindable>qodalis-server-plugin-reports-pdf</code></td><td><code ngNonBindable>Qodalis.Server.Plugin.Reports.Pdf</code></td></tr>
+        <tr><td>Database storage</td><td>the <code ngNonBindable>database</code> setting</td><td><code ngNonBindable>qodalis-server-plugin-reports[database]</code></td><td><code ngNonBindable>Qodalis.Server.Plugin.Reports.EfCore</code></td></tr>
     </tbody>
 </table>
 <p>From the Plugin store (the Console's Plugins page, tab <em>Store</em>), pick <code ngNonBindable>reports</code>, then <code ngNonBindable>reports-xlsx</code> and <code ngNonBindable>reports-pdf</code> if you want those formats. In code:</p>
 <div class="code-block">
     <span class="code-label">bash Node</span>
-    <pre ngNonBindable><code>npm install &#64;qodalis/cli-server-plugin-reports &#64;qodalis/cli-server-plugin-reports-xlsx &#64;qodalis/cli-server-plugin-reports-pdf</code></pre>
+    <pre ngNonBindable><code>npm install &#64;qodalis/server-plugin-reports &#64;qodalis/server-plugin-reports-xlsx &#64;qodalis/server-plugin-reports-pdf</code></pre>
 </div>
 <div class="code-block">
     <span class="code-label">bash Python</span>
-    <pre ngNonBindable><code>pip install qodalis-cli-server-plugin-reports qodalis-cli-server-plugin-reports-xlsx qodalis-cli-server-plugin-reports-pdf
-pip install "qodalis-cli-server-plugin-reports[database]"   # keep reports in a database of the databases plugin</code></pre>
+    <pre ngNonBindable><code>pip install qodalis-server-plugin-reports qodalis-server-plugin-reports-xlsx qodalis-server-plugin-reports-pdf
+pip install "qodalis-server-plugin-reports[database]"   # keep reports in a database of the databases plugin</code></pre>
 </div>
 <div class="code-block">
     <span class="code-label">bash .NET</span>
-    <pre ngNonBindable><code>dotnet add package Qodalis.Cli.Plugin.Reports
-dotnet add package Qodalis.Cli.Plugin.Reports.Xlsx
-dotnet add package Qodalis.Cli.Plugin.Reports.Pdf
-dotnet add package Qodalis.Cli.Plugin.Reports.EfCore   # reports kept in a database</code></pre>
+    <pre ngNonBindable><code>dotnet add package Qodalis.Server.Plugin.Reports
+dotnet add package Qodalis.Server.Plugin.Reports.Xlsx
+dotnet add package Qodalis.Server.Plugin.Reports.Pdf
+dotnet add package Qodalis.Server.Plugin.Reports.EfCore   # reports kept in a database</code></pre>
 </div>
 <p>The plugin picks the other services it can use from the server, and works without them: the <strong>jobs</strong> plugin runs schedules, the <strong>messaging</strong> plugin delivers them, the <strong>data explorer</strong> (always present, with or without sources) is the data for SQL datasets, and the <strong>databases</strong> plugin can store reports. Without a database, reports made in the Console, runs and schedules live in memory and are lost on a restart.</p>
 <h2 id="your-first-report-in-five-minutes">Your first report in five minutes</h2>
@@ -99,27 +99,27 @@ reports run orders-per-day --param range=last-7-days</code></pre>
 <p><strong>3. From code</strong>, so it ships with your app and shows the badge <em>From code</em>:</p>
 <div class="code-block">
     <span class="code-label">ts Node</span>
-    <pre ngNonBindable><code>import &#123; CliReportsBuilder &#125; from '&#64;qodalis/cli-server-plugin-reports';
+    <pre ngNonBindable><code>import &#123; QdReportsBuilder &#125; from '&#64;qodalis/server-plugin-reports';
 
 const ordersPerDay = &#123; /* the definition above */ &#125;;
 
 builder.addPlugin(reportsEntry, &#123; reports: [ordersPerDay] &#125;);
 // or, with the builder:
-mountPlugin(new CliReportsBuilder().useDatabase(databases, 'main').useJobs(jobsPlugin.scheduler).addReport(ordersPerDay).build());</code></pre>
+mountPlugin(new QdReportsBuilder().useDatabase(databases, 'main').useJobs(jobsPlugin.scheduler).addReport(ordersPerDay).build());</code></pre>
 </div>
 <div class="code-block">
     <span class="code-label">python Python</span>
-    <pre ngNonBindable><code>from qodalis_cli_reports import CliReportsBuilder
+    <pre ngNonBindable><code>from qodalis_server_reports import QdReportsBuilder
 
 orders_per_day = &#123;...&#125;   # the definition above, as a dict with the same camelCase keys
 
-plugin = CliReportsBuilder().use_database(databases, "main").add_report(orders_per_day).build()
+plugin = QdReportsBuilder().use_database(databases, "main").add_report(orders_per_day).build()
 result.mount_plugin(jobs)      # first: schedules are jobs
 result.mount_plugin(plugin)</code></pre>
 </div>
 <div class="code-block">
     <span class="code-label">csharp .NET</span>
-    <pre ngNonBindable><code>builder.Services.AddControllers().AddCli(cli =&gt;
+    <pre ngNonBindable><code>builder.Services.AddControllers().AddQd(cli =&gt;
 &#123;
     cli.AddReports(r =&gt; r.AddReport(ordersPerDay));   // a ReportDefinition
 &#125;);</code></pre>

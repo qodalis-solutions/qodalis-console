@@ -83,7 +83,7 @@ function Overview({ reference }: { reference: Reference }) {
 
 function SchemeView({ name, scheme }: { name: string; scheme: SecurityScheme }) {
   const bearer = scheme.type === 'http' && scheme.scheme?.toLowerCase() === 'bearer';
-  const tokenHint = scheme.bearerFormat === 'qcli_pat' ? 'qcli_pat_…' : 'YOUR_TOKEN';
+  const tokenHint = scheme.bearerFormat === 'qd_pat' ? 'qd_pat_…' : 'YOUR_TOKEN';
   return (
     <div className="rounded-xl border border-border bg-surface p-4">
       <p className="text-sm font-semibold text-heading">

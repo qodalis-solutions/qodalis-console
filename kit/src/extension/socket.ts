@@ -2,7 +2,7 @@ import { responseErrorText } from '../components/errorText';
 import type { ConsoleExtensionContext, SocketParams } from './types';
 
 /** Where the Console asks for a single-use WebSocket ticket (servers with the users plugin). */
-export const WS_TICKET_PATH = '/api/v1/qcli/sessions/ws-ticket';
+export const WS_TICKET_PATH = '/api/v1/qd/sessions/ws-ticket';
 
 /** The ticket request failed: the server is down, or refused it (`status`, 0 when it could not be reached). */
 export class SocketTicketError extends Error {
@@ -31,7 +31,7 @@ export function socketUrl(apiBase: string, path: string, params: SocketParams = 
 
 /**
  * Opens a WebSocket to a server path the way the Console opens its own: a single-use ticket first
- * (`POST /api/v1/qcli/sessions/ws-ticket` over the context's `fetch`, so with the Console's session), sent as
+ * (`POST /api/v1/qd/sessions/ws-ticket` over the context's `fetch`, so with the Console's session), sent as
  * `?ticket=`. A server without tickets (404/405: no users plugin, nothing protected) gets the socket without one; the
  * Console's token never goes into the URL. Resolves with the socket as soon as it is created: attach the handlers
  * then (the `open` event comes later). Rejects with {@link SocketTicketError} when the ticket cannot be had (401: the

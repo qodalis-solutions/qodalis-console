@@ -7,6 +7,6 @@ import type { ServerPluginRequirement } from '@qodalis/console-kit';
 export const SERVER_PLUGIN: ServerPluginRequirement = {
   id: 'flows',
   title: 'Flows',
-  packages: { node: '@qodalis/cli-server-plugin-flows', python: 'qodalis-cli-server-plugin-flows', dotnet: 'Qodalis.Cli.Plugin.Flows' },
-  api: '/api/v1/qcli/flows/steps',
+  packages: { node: '@qodalis/server-plugin-flows', python: 'qodalis-server-plugin-flows', dotnet: 'Qodalis.Server.Plugin.Flows' },
+  api: '/api/v1/qd/flows/steps',
 };

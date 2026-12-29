@@ -480,7 +480,7 @@ export interface Pin {
   params: Record<string, unknown>;
 }
 
-const PIN_KEY = (user: string) => `qcli.reports.pins.${user}`;
+const PIN_KEY = (user: string) => `qd.reports.pins.${user}`;
 
 export function readPins(user: string): Pin[] {
   try {
@@ -494,7 +494,7 @@ export function readPins(user: string): Pin[] {
 export function writePins(user: string, pins: Pin[]): void {
   try {
     localStorage.setItem(PIN_KEY(user), JSON.stringify(pins));
-    window.dispatchEvent(new Event('qcli-reports-pins'));
+    window.dispatchEvent(new Event('qd-reports-pins'));
   } catch {
     // storage blocked: the pins stay unsaved
   }

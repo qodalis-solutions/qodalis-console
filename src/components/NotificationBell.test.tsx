@@ -40,7 +40,7 @@ let pages: boolean;
 
 beforeEach(() => {
   localStorage.clear();
-  localStorage.setItem('qcli_admin_locale', 'en');
+  localStorage.setItem('qd_admin_locale', 'en');
   setToken('tok');
   FakeWebSocket.install();
   available = true;
@@ -59,11 +59,11 @@ beforeEach(() => {
     requests.push({ method, url });
     const unread = () => notes.filter(n => !n.read).length;
     switch (path) {
-      case '/api/v1/qcli/auth/mode': return json({ mode: 'password' });
-      case '/api/v1/qcli/auth/me': return json({ username: 'root', authenticatedAt: '' });
-      case '/api/v1/qcli/console/extensions': return json({ extensions: [] });
-      case '/api/v1/qcli/sessions/current': return json({ user: { id: 'u1', name: 'root' }, permissions });
-      case '/api/v1/qcli/notifications': {
+      case '/api/v1/qd/auth/mode': return json({ mode: 'password' });
+      case '/api/v1/qd/auth/me': return json({ username: 'root', authenticatedAt: '' });
+      case '/api/v1/qd/console/extensions': return json({ extensions: [] });
+      case '/api/v1/qd/sessions/current': return json({ user: { id: 'u1', name: 'root' }, permissions });
+      case '/api/v1/qd/notifications': {
         if (!available) return json({ error: 'not found' }, 404);
         const params = new URLSearchParams(query);
         let items = [...notes];
@@ -77,17 +77,17 @@ beforeEach(() => {
         }
         return json({ items, unreadCount: unread() });
       }
-      case '/api/v1/qcli/notifications/read-all':
+      case '/api/v1/qd/notifications/read-all':
         notes.forEach(n => (n.read = true));
         return json({ marked: 2, unreadCount: 0 });
       default: {
-        const read = /^\/api\/v1\/qcli\/notifications\/([^/]+)\/read$/.exec(path);
+        const read = /^\/api\/v1\/qd\/notifications\/([^/]+)\/read$/.exec(path);
         if (read) {
           const n = notes.find(x => x.id === decodeURIComponent(read[1]))!;
           n.read = true;
           return json({ item: n, unreadCount: unread() });
         }
-        const one = /^\/api\/v1\/qcli\/notifications\/([^/]+)$/.exec(path);
+        const one = /^\/api\/v1\/qd\/notifications\/([^/]+)$/.exec(path);
         if (one && method === 'DELETE') {
           notes = notes.filter(x => x.id !== decodeURIComponent(one[1]));
           return json({ [query.includes('scope=all') ? 'cleared' : 'dismissed']: true, unreadCount: unread() });
@@ -141,7 +141,7 @@ describe('NotificationBell', () => {
     renderApp();
     await waitFor(() => expect(screen.getByTestId('notification-badge').textContent).toBe('2'));
     expect(bell().getAttribute('aria-label')).toBe('Notifications, 2 unread');
-    expect(requests.find(r => r.url.startsWith('/api/v1/qcli/notifications'))?.url).toBe('/api/v1/qcli/notifications?limit=8');
+    expect(requests.find(r => r.url.startsWith('/api/v1/qd/notifications'))?.url).toBe('/api/v1/qd/notifications?limit=8');
 
     fireEvent.click(bell());
     const panel = screen.getByRole('dialog', { name: 'Notifications' });
@@ -157,7 +157,7 @@ describe('NotificationBell', () => {
     fireEvent.click(items[2]);
     expect(location()).toBe('/plugins?tab=updates');
     expect(screen.queryByRole('dialog')).toBeNull();
-    await waitFor(() => expect(requests.some(r => r.method === 'POST' && r.url === '/api/v1/qcli/notifications/n3/read')).toBe(true));
+    await waitFor(() => expect(requests.some(r => r.method === 'POST' && r.url === '/api/v1/qd/notifications/n3/read')).toBe(true));
     await waitFor(() => expect(screen.getByTestId('notification-badge').textContent).toBe('1'));
   });
 
@@ -175,7 +175,7 @@ describe('NotificationBell', () => {
   it("says you're all caught up when there are none", async () => {
     notes = [];
     renderApp();
-    await waitFor(() => expect(requests.some(r => r.url.startsWith('/api/v1/qcli/notifications'))).toBe(true));
+    await waitFor(() => expect(requests.some(r => r.url.startsWith('/api/v1/qd/notifications'))).toBe(true));
     fireEvent.click(bell());
     expect(await screen.findByText("You're all caught up")).toBeTruthy();
   });
@@ -183,7 +183,7 @@ describe('NotificationBell', () => {
   it('is hidden on a server without notifications', async () => {
     available = false;
     renderApp();
-    await waitFor(() => expect(requests.some(r => r.url.startsWith('/api/v1/qcli/notifications'))).toBe(true));
+    await waitFor(() => expect(requests.some(r => r.url.startsWith('/api/v1/qd/notifications'))).toBe(true));
     await waitFor(() => expect(screen.queryByTestId('notification-bell')).toBeNull());
   });
 
@@ -238,13 +238,13 @@ describe('NotificationsPage', () => {
     cards = screen.getAllByTestId('notification-card');
     fireEvent.click(within(cards[1]).getByRole('button', { name: 'Dismiss' }));
     await waitFor(() => expect(screen.getAllByTestId('notification-card')).toHaveLength(2));
-    expect(requests.some(r => r.method === 'DELETE' && r.url === '/api/v1/qcli/notifications/n2')).toBe(true);
+    expect(requests.some(r => r.method === 'DELETE' && r.url === '/api/v1/qd/notifications/n2')).toBe(true);
 
     cards = screen.getAllByTestId('notification-card');
     fireEvent.click(within(cards[0]).getByRole('button', { name: 'Clear for everyone' }));
     const confirm = await screen.findByRole('dialog', { name: 'Clear this notification for everyone?' });
     fireEvent.click(within(confirm).getByRole('button', { name: 'Clear for everyone' }));
-    await waitFor(() => expect(requests.some(r => r.method === 'DELETE' && r.url === '/api/v1/qcli/notifications/n1?scope=all')).toBe(true));
+    await waitFor(() => expect(requests.some(r => r.method === 'DELETE' && r.url === '/api/v1/qd/notifications/n1?scope=all')).toBe(true));
     await waitFor(() => expect(screen.getAllByTestId('notification-card')).toHaveLength(1));
   });
 
@@ -252,7 +252,7 @@ describe('NotificationsPage', () => {
     permissions = ['admin:access'];
     renderApp('/notifications');
     const cards = await screen.findAllByTestId('notification-card');
-    await waitFor(() => expect(requests.some(r => r.url === '/api/v1/qcli/sessions/current')).toBe(true));
+    await waitFor(() => expect(requests.some(r => r.url === '/api/v1/qd/sessions/current')).toBe(true));
     expect(within(cards[0]).queryByRole('button', { name: 'Clear for everyone' })).toBeNull();
   });
 
@@ -263,9 +263,9 @@ describe('NotificationsPage', () => {
     cleanup();
     vi.stubGlobal('fetch', vi.fn(async (input: RequestInfo | URL) => {
       const path = String(input).split('?')[0];
-      if (path === '/api/v1/qcli/notifications') return json({ error: 'database down' }, 500);
-      if (path === '/api/v1/qcli/auth/mode') return json({ mode: 'password' });
-      if (path === '/api/v1/qcli/auth/me') return json({ username: 'root', authenticatedAt: '' });
+      if (path === '/api/v1/qd/notifications') return json({ error: 'database down' }, 500);
+      if (path === '/api/v1/qd/auth/mode') return json({ mode: 'password' });
+      if (path === '/api/v1/qd/auth/me') return json({ username: 'root', authenticatedAt: '' });
       return json({ error: 'not found' }, 404);
     }));
     renderApp('/notifications');
@@ -275,7 +275,7 @@ describe('NotificationsPage', () => {
 
   describe('pagination', () => {
     const many = (count: number) => Array.from({ length: count }, (_, i) => note(`m${String(i).padStart(2, '0')}`, { severity: i % 2 ? 'warning' : 'error' }));
-    const lastPage = () => new URLSearchParams(requests.filter(r => r.url.startsWith('/api/v1/qcli/notifications?')).at(-1)!.url.split('?')[1]);
+    const lastPage = () => new URLSearchParams(requests.filter(r => r.url.startsWith('/api/v1/qd/notifications?')).at(-1)!.url.split('?')[1]);
 
     it('asks for page 1 of 20, moves to page 2 (kept in the URL) and starts again when the size changes', async () => {
       notes = many(45);

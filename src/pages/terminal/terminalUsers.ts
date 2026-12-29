@@ -4,14 +4,14 @@ import { getToken } from '../../api/client';
 
 /**
  * Whether the server has the users plugin and accepts the Console's token there
- * (`GET /api/v1/qcli/sessions/current`): with the plugin, the Console signs in through
+ * (`GET /api/v1/qd/sessions/current`): with the plugin, the Console signs in through
  * it (or the host application's sign-in), so its token is the user's session. Servers
  * signed in with the static admin password have no session endpoint.
  */
 export async function hasUsersSession(token: string | null = getToken()): Promise<boolean> {
   if (!token) return false;
   try {
-    const res = await fetch('/api/v1/qcli/sessions/current', {
+    const res = await fetch('/api/v1/qd/sessions/current', {
       headers: { Authorization: `Bearer ${token}`, Accept: 'application/json' },
     });
     return res.ok;

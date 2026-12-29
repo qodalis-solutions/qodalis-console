@@ -8,7 +8,7 @@ import { applyTheme } from './theme';
  */
 export type ThemeChoice = ThemeMode;
 
-export const THEME_CHOICE_KEY = 'qcli_admin_theme';
+export const THEME_CHOICE_KEY = 'qd_admin_theme';
 export const THEME_CHOICES: readonly ThemeChoice[] = ['system', 'light', 'dark'];
 
 const isChoice = (value: unknown): value is ThemeChoice => THEME_CHOICES.includes(value as ThemeChoice);

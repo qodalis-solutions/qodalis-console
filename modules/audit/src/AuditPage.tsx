@@ -498,7 +498,7 @@ export default function AuditPage() {
                 {entryData?.full && <> · {t('audit.latestOnly', { shown: formatNumber(MAX_ENTRIES) })}</>}
               </>}
               legend={!splitByKind
-                ? <ChartLegend items={[{ label: t('audit.statsEvents'), color: 'var(--qcli-primary)', value: formatNumber(statsData.total) }]} />
+                ? <ChartLegend items={[{ label: t('audit.statsEvents'), color: 'var(--qd-primary)', value: formatNumber(statsData.total) }]} />
                 : <ChartLegend items={AUDIT_KINDS.map(k => ({ label: t(KIND_LABELS[k]), color: AUDIT_KIND_COLORS[k], value: formatNumber(kindCounts[k]) }))} />}
             >
               <ColumnChart
@@ -508,9 +508,9 @@ export default function AuditPage() {
                   if (!counts) {
                     return {
                       key: String(b.start),
-                      segments: [{ key: 'events', value: b.total, color: 'var(--qcli-primary)' }],
+                      segments: [{ key: 'events', value: b.total, color: 'var(--qd-primary)' }],
                       title: span(b.start, b.end),
-                      rows: b.total > 0 ? [{ label: t('audit.statsEvents'), value: formatNumber(b.total), color: 'var(--qcli-primary)' }] : [],
+                      rows: b.total > 0 ? [{ label: t('audit.statsEvents'), value: formatNumber(b.total), color: 'var(--qd-primary)' }] : [],
                       ariaLabel: `${span(b.start, b.end)}: ${b.total}`,
                     };
                   }

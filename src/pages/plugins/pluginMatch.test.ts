@@ -9,35 +9,35 @@ const module = (id: string, processors: string[] = []): PluginInfo =>
 
 describe('plugin matching', () => {
   it('reads the plugin of npm, NuGet and PyPI package names', () => {
-    expect(packagePluginKey('@qodalis/cli-server-plugin-weather')).toBe('weather');
-    expect(packagePluginKey('Qodalis.Cli.Plugin.Weather')).toBe('weather');
-    expect(packagePluginKey('qodalis-cli-server-plugin-weather')).toBe('weather');
-    expect(packagePluginKey('Qodalis.Cli.Plugin.PublicApi')).toBe('public-api');
-    expect(packagePluginKey('@qodalis/cli-server-plugin-data-explorer-sql')).toBe('data-explorer-sql');
-    expect(packagePluginKey('@qodalis/cli-server-node')).toBeNull();
-    expect(packagePluginKey('Qodalis.Cli')).toBeNull();
+    expect(packagePluginKey('@qodalis/server-plugin-weather')).toBe('weather');
+    expect(packagePluginKey('Qodalis.Server.Plugin.Weather')).toBe('weather');
+    expect(packagePluginKey('qodalis-server-plugin-weather')).toBe('weather');
+    expect(packagePluginKey('Qodalis.Server.Plugin.PublicApi')).toBe('public-api');
+    expect(packagePluginKey('@qodalis/server-plugin-data-explorer-sql')).toBe('data-explorer-sql');
+    expect(packagePluginKey('@qodalis/server-node')).toBeNull();
+    expect(packagePluginKey('Qodalis.Server')).toBeNull();
     expect(pluginKey('public_api')).toBe('public-api');
   });
 
   it('matches a package to a module only by its whole plugin name', () => {
-    expect(packageProvidesModule('@qodalis/cli-server-plugin-weather', 'weather')).toBe(true);
-    expect(packageProvidesModule('Qodalis.Cli.Plugin.Weather', 'weather')).toBe(true);
-    expect(packageProvidesModule('@qodalis/cli-server-plugin-public-api', 'public-api')).toBe(true);
-    expect(packageProvidesModule('Qodalis.Cli.Plugin.PublicApi', 'api')).toBe(false);
-    expect(packageProvidesModule('@qodalis/cli-server-plugin-data-explorer-sql', 'sql')).toBe(false);
-    expect(packageProvidesModule('@qodalis/cli-server-plugin-data-explorer-sql', 'data-explorer')).toBe(false);
-    expect(packageProvidesModule('@qodalis/cli-server-node', 'core')).toBe(false);
+    expect(packageProvidesModule('@qodalis/server-plugin-weather', 'weather')).toBe(true);
+    expect(packageProvidesModule('Qodalis.Server.Plugin.Weather', 'weather')).toBe(true);
+    expect(packageProvidesModule('@qodalis/server-plugin-public-api', 'public-api')).toBe(true);
+    expect(packageProvidesModule('Qodalis.Server.Plugin.PublicApi', 'api')).toBe(false);
+    expect(packageProvidesModule('@qodalis/server-plugin-data-explorer-sql', 'sql')).toBe(false);
+    expect(packageProvidesModule('@qodalis/server-plugin-data-explorer-sql', 'data-explorer')).toBe(false);
+    expect(packageProvidesModule('@qodalis/server-node', 'core')).toBe(false);
   });
 
   it('finds the package of a module and the modules of a package', () => {
     const packages = [
-      { id: '@qodalis/cli-server-node', name: 'Core' },
-      { id: '@qodalis/cli-server-plugin-weather', name: 'Weather' },
+      { id: '@qodalis/server-node', name: 'Core' },
+      { id: '@qodalis/server-plugin-weather', name: 'Weather' },
     ];
     expect(providingPackage(packages, 'weather')?.name).toBe('Weather');
     expect(providingPackage(packages, 'core')).toBeUndefined();
     expect(providingPackage(null, 'weather')).toBeUndefined();
-    expect(providedModules([module('weather'), module('demo')], '@qodalis/cli-server-plugin-weather').map(m => m.id)).toEqual(['weather']);
+    expect(providedModules([module('weather'), module('demo')], '@qodalis/server-plugin-weather').map(m => m.id)).toEqual(['weather']);
   });
 
   it("takes a module's commands by their module, else by the module's processors", () => {
