@@ -31,7 +31,8 @@
     "preview": "vite preview",
     "lint": "eslint .",
     "test": "vitest run",
-    "screenshots": "node scripts/screenshots.mjs"
+    "screenshots": "node scripts/screenshots.mjs",
+    "release": "bash tools/release.sh"
   },
   "dependencies": {
     "@codemirror/autocomplete": "^6.20.4",

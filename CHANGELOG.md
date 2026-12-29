@@ -1,6 +1,7 @@
 # Change Log
 
-Notable changes to `@qodalis/console` (before the rename `@qodalis/cli-server-dashboard`), Qodalis Console, the admin UI of the Qodalis CLI servers.
+This document records all notable changes to `@qodalis/console` (before the rename `@qodalis/cli-server-dashboard`), Qodalis Console, the admin UI of the Qodalis CLI servers.
+This project adheres to [Semantic Versioning](https://semver.org/). Each version has a `## <version>` section; when the version reaches `main`, its section becomes the GitHub release notes (`tools/release-notes.js`).
 
 ## 3.0.0
 
