@@ -31,6 +31,13 @@ const routes: Routes = [
                     ),
             },
             {
+                path: 'architecture',
+                loadChildren: () =>
+                    import('./pages/architecture/architecture.module').then(
+                        (m) => m.ArchitectureModule,
+                    ),
+            },
+            {
                 path: 'console',
                 loadChildren: () =>
                     import('./pages/console/console.module').then(

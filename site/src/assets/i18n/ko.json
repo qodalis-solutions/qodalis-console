@@ -1,4 +1,6 @@
 {
+  "docs.architecture.intro": "Qodalis Console의 구성: 브라우저 앱, 이를 제공하는 서버, 페이지를 추가하는 플러그인, 로그인, 실시간 업데이트, 패키지.",
+  "docs.architecture.title": "아키텍처",
   "docs.back-home": "홈으로 돌아가기",
   "docs.console.intro": "모든 Qodalis 서버가 제공할 수 있는 웹 인터페이스입니다. 페이지, 로그인, 플러그인이 추가하는 페이지, 직접 페이지를 추가하는 방법을 설명합니다.",
   "docs.console.title": "Qodalis Console",
@@ -81,6 +83,7 @@
   "nav.theme.dark": "테마: 다크 (클릭하면 시스템 설정 따름)",
   "nav.theme.light": "테마: 라이트 (클릭하면 다크)",
   "nav.theme.system": "테마: 시스템 (클릭하면 라이트)",
+  "sidebar.architecture": "아키텍처",
   "sidebar.cache": "캐시",
   "sidebar.cache-api": "캐시 API",
   "sidebar.cache-configuration": "설정과 API",

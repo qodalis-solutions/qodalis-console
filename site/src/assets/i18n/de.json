@@ -1,4 +1,6 @@
 {
+  "docs.architecture.intro": "Wie Qodalis Console zusammenpasst: die Browser-App, der Server, der sie ausliefert, die Plugins, die Seiten hinzufügen, die Anmeldung, Live-Aktualisierungen und die Pakete.",
+  "docs.architecture.title": "Architektur",
   "docs.back-home": "Zurück zur Startseite",
   "docs.console.intro": "Die Weboberfläche, die jeder Qodalis-Server ausliefern kann: ihre Seiten, die Anmeldung, die Seiten, die Plugins hinzufügen, und wie du eigene ergänzt.",
   "docs.console.title": "Qodalis Console",
@@ -81,6 +83,7 @@
   "nav.theme.dark": "Design: dunkel (klicken, um dem System zu folgen)",
   "nav.theme.light": "Design: hell (klicken für dunkel)",
   "nav.theme.system": "Design: System (klicken für hell)",
+  "sidebar.architecture": "Architektur",
   "sidebar.cache": "Cache",
   "sidebar.cache-api": "Die Cache-API",
   "sidebar.cache-configuration": "Konfiguration und API",

@@ -1,4 +1,6 @@
 {
+  "docs.architecture.intro": "Comment Qodalis Console s’articule : l’application du navigateur, le serveur qui la sert, les plugins qui ajoutent des pages, la connexion, les mises à jour en direct et les paquets.",
+  "docs.architecture.title": "Architecture",
   "docs.back-home": "Retour à l’accueil",
   "docs.console.intro": "L’interface web que tout serveur Qodalis peut servir : ses pages, la connexion, les pages ajoutées par les plugins et comment ajouter les vôtres.",
   "docs.console.title": "Qodalis Console",
@@ -81,6 +83,7 @@
   "nav.theme.dark": "Thème : sombre (cliquer pour suivre le système)",
   "nav.theme.light": "Thème : clair (cliquer pour sombre)",
   "nav.theme.system": "Thème : système (cliquer pour clair)",
+  "sidebar.architecture": "Architecture",
   "sidebar.cache": "Cache",
   "sidebar.cache-api": "L’API du cache",
   "sidebar.cache-configuration": "Configuration et API",
