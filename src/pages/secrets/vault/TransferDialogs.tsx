@@ -97,7 +97,9 @@ export function TransferDialog({ mode, folders, env, onDone, onClose }: { mode: 
       form.setSubmitError(t('vaultAdmin.fileUnreadable'));
     }
   };
-  const folderOptions = [{ value: TOP, label: t('vaultAdmin.topLevel') }, ...userFolders(folders).map(path => ({ value: path, label: path }))];
+  // Nothing can be imported into the folder of a connected vault (the server answers 409 `mounted`)
+  const hasMounted = folders.some(folder => folder.mount);
+  const folderOptions = [{ value: TOP, label: t('vaultAdmin.topLevel') }, ...userFolders(folders.filter(folder => !folder.mount)).map(path => ({ value: path, label: path }))];
   const label = (action: TransferRow['action']) => t(`vaultAdmin.row_${action}`);
   const submitLabel = rows === null ? t('vaultAdmin.preview') : t(restoring ? 'vaultAdmin.restoreN' : 'vaultAdmin.importN', { count: picks.length });
 
@@ -121,7 +123,7 @@ export function TransferDialog({ mode, folders, env, onDone, onClose }: { mode: 
       {!restoring && (
         <div className="space-y-3">
           <div className="grid gap-3 sm:grid-cols-2">
-            <SelectField form={form} name="folder" label={t('vaultAdmin.folder')} options={folderOptions} onValueChange={forget} />
+            <SelectField form={form} name="folder" label={t('vaultAdmin.folder')} options={folderOptions} onValueChange={forget} hint={hasMounted ? t('vaultMounts.importMountedHint') : undefined} />
             <fieldset className="space-y-1 text-xs">
               <legend className="text-muted">{t('vaultAdmin.conflict')}</legend>
               {(['skip', 'overwrite'] as const).map(choice => (

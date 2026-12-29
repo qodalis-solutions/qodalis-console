@@ -22,7 +22,7 @@ import { StepList } from './StepList';
 import { TestResultPanel, type TestOutcome } from './TestResultPanel';
 import { TypePicker } from './TypePicker';
 import { TypeIcon, differsFromDefault, isAdvancedField, kindName, suggestName } from './typeCatalog';
-import type { Connection, ConnectionChoice, ConnectionField, ConnectionSettings, ConnectionTestResult, ConnectionType } from './types';
+import type { Connection, ConnectionChoice, ConnectionField, ConnectionSecretState, ConnectionSettings, ConnectionTestResult, ConnectionType } from './types';
 import { UseConnection } from './UseConnection';
 import { useCan, useKitApi } from './useKitApi';
 
@@ -33,7 +33,7 @@ const OVERRIDE_KEY = 'connectionString';
 
 type Values = Record<string, unknown>;
 
-const fieldKey = (key: string) => `f_${key}`;
+export const fieldKey = (key: string) => `f_${key}`;
 
 /** The override field of a type: a connection string that, when set, replaces the other fields (never a required one). */
 function overrideField(type: ConnectionType): ConnectionField | undefined {
@@ -363,12 +363,12 @@ function initialFieldValue(field: ConnectionField, connection: Connection | unde
 const optionValue = (option: string | { value: string; label?: string }) => (typeof option === 'string' ? option : option.value);
 
 /** The problem with one field's value, or nothing. Secrets are checked against what is stored. */
-function fieldProblem(field: ConnectionField, values: Values, connection: Connection | undefined): FormError | null {
+export function fieldProblem(field: ConnectionField, values: Values, secrets: Record<string, ConnectionSecretState> | undefined): FormError | null {
   const v = field.validation ?? {};
   const value = values[fieldKey(field.key)];
   if (field.type === 'secret') {
     const edit = value as SecretEdit | undefined;
-    const filled = edit ? (edit.kind === 'set' ? edit.value !== '' : edit.kind === 'ref' ? edit.name !== '' : false) : !!connection?.secrets[field.key]?.isSet;
+    const filled = edit ? (edit.kind === 'set' ? edit.value !== '' : edit.kind === 'ref' ? edit.name !== '' : false) : !!secrets?.[field.key]?.isSet;
     if (edit?.kind === 'set' && edit.value === '') return v.required ? { key: 'formRequired' } : null;
     return v.required && !filled ? { key: 'formRequired' } : null;
   }
@@ -462,8 +462,8 @@ function ConnectionForm({ open, title, type, connection, carry, carryTyped, canC
     rules[fieldKey(field.key)] = ((_value, values) => {
       const stringMode = values.stringMode === true;
       if (field === override ? !stringMode : override && stringMode) return null;
-      if (field === override) return fieldProblem({ ...field, validation: { ...field.validation, required: true } }, values, connection);
-      return fieldProblem(field, values, connection);
+      if (field === override) return fieldProblem({ ...field, validation: { ...field.validation, required: true } }, values, connection?.secrets);
+      return fieldProblem(field, values, connection?.secrets);
     }) as Rule<unknown, Values>;
   }
   const form = useForm<Values>({ initial, rules });
@@ -635,7 +635,7 @@ function ConnectionForm({ open, title, type, connection, carry, carryTyped, canC
     </FormField>
   );
   const input = (field: ConnectionField) => (
-    <ConnectionFieldInput key={field.key} form={form} field={field} connection={connection} api={api} hint={field === override ? t('connections.connectionStringHint') : undefined} />
+    <ConnectionFieldInput key={field.key} form={form} field={field} secrets={connection?.secrets} api={api} hint={field === override ? t('connections.connectionStringHint') : undefined} />
   );
   const hostField = named('host');
   const portField = named('port');
@@ -761,10 +761,11 @@ function ConnectionForm({ open, title, type, connection, carry, carryTyped, canC
 }
 
 /** The input of one field, by the type the server declares. */
-function ConnectionFieldInput({ form, field, connection, api, hint }: {
+export function ConnectionFieldInput({ form, field, secrets, api, hint }: {
   form: FormState<Values>;
   field: ConnectionField;
-  connection: Connection | undefined;
+  /** What is stored of the secret fields (whether each is set, and the shared secret it points at). */
+  secrets: Record<string, ConnectionSecretState> | undefined;
   api: KitApi;
   hint?: string;
 }) {
@@ -791,14 +792,23 @@ function ConnectionFieldInput({ form, field, connection, api, hint }: {
             id={props.id}
             label={field.label}
             value={form.values[name] as SecretEdit | undefined}
-            isSet={connection?.secrets[field.key]?.isSet === true}
-            secretRef={connection?.secrets[field.key]?.secretRef}
+            isSet={secrets?.[field.key]?.isSet === true}
+            secretRef={secrets?.[field.key]?.secretRef}
             onChange={edit => form.setValue(name, edit)}
             invalid={props['aria-invalid']}
             allowReference
             clearable={!required}
             api={api}
           />
+        )}
+      </FormField>
+    );
+  }
+  if (field.editor === 'textarea') {
+    return (
+      <FormField form={form} name={name} label={field.label} hint={description} required={required}>
+        {props => (
+          <textarea {...props} value={String(props.value ?? '')} placeholder={field.placeholder} rows={4} autoComplete="off" spellCheck={false} aria-required={required || undefined} className={`${INPUT_CLASS} font-mono`} />
         )}
       </FormField>
     );

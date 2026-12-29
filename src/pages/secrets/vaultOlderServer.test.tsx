@@ -18,7 +18,7 @@ describe('A server with only the first two parts of the vault (no rules, environ
   it('shows the page without any of the new controls, probing each route once', async () => {
     serveVault({ [`GET ${PASSWORD_PATH}/-/activity`]: () => json(ACTIVITY) });
     await mountVault('/secrets?folder=prod');
-    for (const name of ['New folder', 'Rename folder', 'Delete folder', 'Folder access rules', 'Import', 'Export', 'Restore']) expect(screen.queryByRole('button', { name })).toBeNull();
+    for (const name of ['New folder', 'Folder actions', 'Import', 'Export', 'Restore']) expect(screen.queryByRole('button', { name })).toBeNull();
     expect(screen.queryByRole('combobox', { name: 'Environment' })).toBeNull();
     expect(screen.getByRole('button', { name: 'New secret' })).toBeTruthy();
     expect(callsTo('GET', `${BASE}/environments`)).toHaveLength(1);

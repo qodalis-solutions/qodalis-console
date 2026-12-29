@@ -1,8 +1,8 @@
 import { useCallback, useEffect, useMemo, useState, type ReactNode } from 'react';
 import { useSearchParams } from 'react-router';
-import { API_PAGE_SIZES, EmptyState, ErrorState, Pagination, SearchBox, Select, SkeletonTable, Tree, deleteSecretFolder, getSecretsOverview, getSecretsStatus, listSecretFolders, listSecrets,
+import { API_PAGE_SIZES, Badge, ContextMenu, DropdownMenu, EmptyState, ErrorState, Pagination, SearchBox, Select, SkeletonTable, Tabs, Tree, deleteSecretFolder, getSecretsOverview, getSecretsStatus, listSecretFolders, listSecrets,
   migrateSecrets, SECRET_TYPES, useAsync, useConfirm, Checkbox } from '@qodalis/console-kit';
-import type { ListSecretsParams, SecretFolder, SecretFolderRename, SecretType, SecretsOverview, TreeNode } from '@qodalis/console-kit';
+import type { DropdownMenuItem, ListSecretsParams, SecretFolder, SecretFolderRename, SecretMountSummary, SecretType, SecretsOverview, TreeNode } from '@qodalis/console-kit';
 import { consoleKitApi } from '../../../api/kitApi';
 import { serverMessage } from '../../../api/auth';
 import HeaderOrToolbar from '../../../components/HeaderOrToolbar';
@@ -11,6 +11,9 @@ import { useClampSearchPage, useSearchPaging } from '../../../hooks/useSearchPag
 import { useI18n } from '../../../i18n';
 import { StatusBand } from '../StatusBand';
 import { FolderPathDialog, FolderRulesDialog } from './FolderDialogs';
+import { MountDialog } from './MountDialog';
+import { MountsView } from './MountsView';
+import { stateVariant, useMountBackends, useStateLabel } from './mounts';
 import { ExportDialog, TransferDialog } from './TransferDialogs';
 import { useVaultFeatures } from './useVaultFeatures';
 import { useVaultErrorText } from './useVaultErrorText';
@@ -38,7 +41,7 @@ const FILTER_PARAMS = ['status', 'readable', 'neverUsed'];
 type Sort = NonNullable<ListSecretsParams['sort']>;
 
 /** The folder tree: the root, the user's folders by path, and the two built-in folders last. */
-export function buildFolderNodes(folders: readonly SecretFolder[], total: number, labels: { root: string; settings: string; connections: string }): TreeNode[] {
+export function buildFolderNodes(folders: readonly SecretFolder[], total: number, labels: { root: string; settings: string; connections: string }, mark?: (folder: SecretFolder) => ReactNode): TreeNode[] {
   const children = new Map<string, TreeNode[]>();
   const nodes = new Map<string, TreeNode>();
   const own = folders.filter(folder => !folder.builtin);
@@ -46,7 +49,7 @@ export function buildFolderNodes(folders: readonly SecretFolder[], total: number
     let node = nodes.get(path);
     if (node) return node;
     const found = own.find(folder => folder.path === path);
-    node = { id: path, label: leafOf(path), detail: found ? String(found.count) : undefined, children: [] };
+    node = { id: path, label: leafOf(path), detail: found ? String(found.count) : undefined, badge: found && mark ? mark(found) : undefined, children: [] };
     nodes.set(path, node);
     const parent = folderOf(path);
     if (parent) ensure(parent).children!.push(node);
@@ -96,12 +99,21 @@ export default function VaultPage({ embedded = false, initialOverview }: { embed
   const envParam = params.get('env') || undefined;
   const ownOnly = params.get('own') === '1';
   const [creating, setCreating] = useState(false);
-  const [dialog_, setDialog] = useState<{ kind: 'newFolder' | 'renameFolder' | 'import' | 'export' | 'restore' } | { kind: 'rules'; path: string } | null>(null);
+  const [dialog_, setDialog] = useState<{ kind: 'newFolder' | 'import' | 'export' | 'restore' | 'connect' } | { kind: 'rules' | 'renameFolder'; path: string } | null>(null);
+  const [menu, setMenu] = useState<{ node: TreeNode; point: { x: number; y: number } } | null>(null);
+  const stateLabel = useStateLabel();
+  const view = params.get('view') === 'vaults' ? 'vaults' : 'secrets';
   const [notice, setNotice] = useState<{ tone: 'info' | 'error'; text: string; more?: string } | null>(null);
 
   // The page that probed the server hands over its answer: asked again only after a change
   const [counts, setCounts] = useState<SecretsOverview | undefined>(initialOverview);
   const features = useVaultFeatures({ canRead, canWrite, canAdmin, overview: counts });
+  // The external vaults: the backends the server offers (`null`: it has no mount routes)
+  const backends = useMountBackends(canRead);
+  const hasMounts = backends !== null && backends !== undefined && backends.length > 0;
+  const mounts = counts?.mounts ?? [];
+  const mountOf = (id: string | undefined): SecretMountSummary | undefined => (id ? mounts.find(m => m.id === id) : undefined);
+  const backendTitle = (id: string | undefined): string => (id ? (backends ?? []).find(b => b.id === id)?.title ?? id : '');
   const envs = features.environments;
   const refreshOverview = useCallback(() => { void getSecretsOverview(consoleKitApi).then(setCounts, () => undefined); }, []);
   useEffect(() => { if (!initialOverview) refreshOverview(); }, [initialOverview, refreshOverview]);
@@ -168,7 +180,16 @@ export default function VaultPage({ embedded = false, initialOverview }: { embed
   // The tree: open down to the chosen folder
   const [opened, setOpened] = useState<ReadonlySet<string>>(() => new Set([ROOT, ...ancestorsOf(folder)]));
   const expanded = useMemo(() => new Set([...opened, ...ancestorsOf(folder)]), [opened, folder]);
-  const nodes = useMemo(() => buildFolderNodes(folderList, counts?.total ?? 0, { root: t('vault.allSecrets'), settings: t('vault.folderSettings'), connections: t('vault.folderConnections') }), [folderList, counts?.total, t]);
+  const mark = (entry: SecretFolder): ReactNode => {
+    const mount = mountOf(entry.mount);
+    if (!mount) return undefined;
+    const title = t('vaultMounts.markerTitle', { backend: backendTitle(mount.backend), state: stateLabel(mount.state) });
+    return <span role="img" aria-label={title} title={title} className="inline-flex shrink-0"><Badge variant={stateVariant(mount.state)} dot>{backendTitle(mount.backend)}</Badge></span>;
+  };
+  const nodes = useMemo(() => buildFolderNodes(folderList, counts?.total ?? 0, { root: t('vault.allSecrets'), settings: t('vault.folderSettings'), connections: t('vault.folderConnections') }, mark),
+    // `mark` follows the mounts, the backends and the language
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+    [folderList, counts?.total, t, mounts, backends, stateLabel]);
   const selectedNode = folder === '' ? ROOT : folder;
   const renameNotice = (result: SecretFolderRename) => ({
     tone: 'info' as const,
@@ -179,10 +200,10 @@ export default function VaultPage({ embedded = false, initialOverview }: { embed
   });
   const choose = (node: TreeNode) => setParam({ folder: node.id === ROOT ? null : node.id });
 
-  const deleteFolder = async () => {
-    if (!folder) return;
+  const deleteFolder = async (path: string) => {
+    if (!path) return;
     await confirm({
-      title: t('vaultAdmin.deleteFolderTitle', { path: folder }),
+      title: t('vaultAdmin.deleteFolderTitle', { path }),
       message: t('vaultAdmin.deleteFolderMessage'),
       confirmLabel: t('secrets.delete'),
       cancelLabel: t('secrets.cancel'),
@@ -190,27 +211,35 @@ export default function VaultPage({ embedded = false, initialOverview }: { embed
       onConfirm: async () => {
         let refusal: string | null = null;
         try {
-          await deleteSecretFolder(consoleKitApi, folder);
+          await deleteSecretFolder(consoleKitApi, path);
         } catch (e) {
           const error = vaultError(e);
           refusal = error.code === 'not_empty' || error.status === 409 ? t('vaultAdmin.folderNotEmpty') : errorText(error);
         }
         // The dialog shows the message of what is thrown and stays open
         if (refusal !== null) throw new Error(refusal);
-        setParam({ folder: null });
+        if (folder === path) setParam({ folder: null });
         changed();
       },
     });
   };
   const inUserFolder = folder !== '' && !builtinFolder;
-  // Only a folder with a record can be deleted; one that is just the path of some secrets goes when they do
-  const folderHasRecord = Boolean(folderList.find(entry => entry.path === folder)?.explicit);
-  const folderTools = features.folders && (
-    <div className="flex flex-wrap gap-1 px-1 pb-2" role="toolbar" aria-label={t('vaultAdmin.folderTools')}>
-      {canWrite && <button type="button" className={SMALL} onClick={() => setDialog({ kind: 'newFolder' })}>{t('vaultAdmin.newFolder')}</button>}
-      {canWrite && inUserFolder && <button type="button" className={SMALL} onClick={() => setDialog({ kind: 'renameFolder' })}>{t('vaultAdmin.renameFolder')}</button>}
-      {canAdmin && inUserFolder && folderHasRecord && <button type="button" className={SMALL} onClick={() => void deleteFolder()}>{t('vaultAdmin.deleteFolder')}</button>}
-      {canAdmin && (inUserFolder || folder === '') && <button type="button" className={SMALL} onClick={() => setDialog({ kind: 'rules', path: folder })}>{t('vaultAdmin.folderRules')}</button>}
+  // The actions of a folder row: rename, delete and the access rules, by what the person may do and what the folder is. A folder of a
+  // connected vault cannot be renamed or deleted here (the server answers 409 `mounted`); its rules can be set.
+  const actionsOf = (node: TreeNode): DropdownMenuItem[] => {
+    if (!features.folders) return [];
+    const path = node.id === ROOT ? '' : node.id;
+    const entry = folderList.find(candidate => candidate.path === path);
+    if (entry?.builtin) return [];
+    const items: DropdownMenuItem[] = [];
+    if (path !== '' && canWrite && !entry?.mount) items.push({ key: 'rename', label: t('vaultAdmin.renameFolder'), onSelect: () => setDialog({ kind: 'renameFolder', path }) });
+    if (path !== '' && canAdmin && entry?.explicit && !entry.mount) items.push({ key: 'delete', label: t('vaultAdmin.deleteFolder'), tone: 'danger', onSelect: () => void deleteFolder(path) });
+    if (canAdmin) items.push({ key: 'rules', label: t('vaultAdmin.folderRules'), onSelect: () => setDialog({ kind: 'rules', path }) });
+    return items;
+  };
+  const newFolder = features.folders && canWrite && (
+    <div className="px-1 pb-2">
+      <button type="button" className={SMALL} onClick={() => setDialog({ kind: 'newFolder' })}>{t('vaultAdmin.newFolder')}</button>
     </div>
   );
 
@@ -258,6 +287,7 @@ export default function VaultPage({ embedded = false, initialOverview }: { embed
                 width="auto"
               />
             )}
+            {canAdmin && hasMounts && <button type="button" className={BUTTON} onClick={() => setDialog({ kind: 'connect' })}>{t('vaultMounts.connect')}</button>}
             {canWrite && features.importing && <button type="button" className={BUTTON} onClick={() => setDialog({ kind: 'import' })}>{t('vaultAdmin.import')}</button>}
             {canAdmin && features.backup && <button type="button" className={BUTTON} onClick={() => setDialog({ kind: 'restore' })}>{t('vaultAdmin.restore')}</button>}
             {canAdmin && features.backup && <button type="button" className={BUTTON} onClick={() => setDialog({ kind: 'export' })}>{t('vaultAdmin.export')}</button>}
@@ -266,7 +296,27 @@ export default function VaultPage({ embedded = false, initialOverview }: { embed
         )}
       />
       <div className={embedded ? 'space-y-4' : 'p-4 sm:p-6 space-y-4'}>
-        <div role="group" aria-label={t('vault.overview')} className="grid grid-cols-2 sm:grid-cols-4 xl:grid-cols-7 gap-2">
+        {backends && (backends.length > 0 || mounts.length > 0) && (
+          <Tabs
+            tabs={[{ id: 'secrets', label: t('vaultMounts.viewSecrets') }, { id: 'vaults', label: t('vaultMounts.viewVaults') }]}
+            active={view}
+            onChange={id => setParam(id === 'vaults' ? { view: 'vaults' } : { view: null, mpage: null, msize: null })}
+            label={t('vaultMounts.viewsLabel')}
+          />
+        )}
+        {mounts.length > 0 && (
+          <p className="text-xs text-muted">
+            <button type="button" className="hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary rounded" onClick={() => setParam({ view: 'vaults' })}>
+              {[
+                t('vaultMounts.summary', { count: mounts.length }),
+                mounts.filter(m => m.state === 'stale').length > 0 ? t('vaultMounts.summaryStale', { count: mounts.filter(m => m.state === 'stale').length }) : '',
+                mounts.filter(m => m.state === 'error').length > 0 ? t('vaultMounts.summaryError', { count: mounts.filter(m => m.state === 'error').length }) : '',
+              ].filter(Boolean).join(', ')}
+            </button>
+          </p>
+        )}
+        {canAdmin && backends && backends.length === 0 && <p className="rounded-lg border border-border bg-surface px-3 py-2 text-xs text-muted">{t('vaultMounts.noBackends')}</p>}
+        {view === 'secrets' && <div role="group" aria-label={t('vault.overview')} className="grid grid-cols-2 sm:grid-cols-4 xl:grid-cols-7 gap-2">
           {cards.map(card => {
             const pressed = card.id !== 'plain' && activeCard === card.id;
             const interactive = card.id !== 'plain' || (canAdmin && (card.count ?? 0) > 0);
@@ -284,17 +334,28 @@ export default function VaultPage({ embedded = false, initialOverview }: { embed
               </button>
             );
           })}
-        </div>
+        </div>}
         {notice && <div role={notice.tone === 'error' ? 'alert' : 'status'} className={`rounded-lg border px-3 py-2 text-xs ${notice.tone === 'error' ? 'border-error/40 bg-error/10 text-error' : 'border-info/30 bg-info/[0.06] text-info'}`}>{notice.text}{notice.more && <p className="mt-1">{notice.more}</p>}</div>}
         <div id="secrets-key" tabIndex={-1}>
           {statusInfo.data && <StatusBand status={statusInfo.data} unreadableKids={[...new Set(items.filter(item => item.readable === false && item.kid).map(item => item.kid!))]} canAdmin={canAdmin} onChanged={changed} showPlainText={false} />}
         </div>
 
-        <div className="grid gap-4 lg:grid-cols-[15rem_minmax(0,1fr)]">
+        {view === 'vaults' && backends && <MountsView backends={backends} canAdmin={canAdmin} onChanged={changed} />}
+        {view === 'secrets' && <div className="grid gap-4 lg:grid-cols-[15rem_minmax(0,1fr)]">
           <nav aria-label={t('vault.folders')} className="rounded-xl border border-border bg-surface p-2 self-start">
-            {folderTools}
+            {newFolder}
             <Tree
               label={t('vault.folders')}
+              actionsLabel={t('vaultMounts.folderActionsHint')}
+              renderActions={node => {
+                const items = node.id === selectedNode ? actionsOf(node) : [];
+                return items.length > 0 ? (
+                  <DropdownMenu items={items} label={t('vaultMounts.folderActions')} align="end" buttonClassName={SMALL}>
+                    <span aria-hidden>⋯</span>
+                  </DropdownMenu>
+                ) : null;
+              }}
+              onContextMenu={(node, point) => { if (actionsOf(node).length > 0) { choose(node); setMenu({ node, point }); } }}
               nodes={nodes}
               expanded={expanded}
               selected={selectedNode}
@@ -302,6 +363,7 @@ export default function VaultPage({ embedded = false, initialOverview }: { embed
               onActivate={choose}
               onToggle={(node, openIt) => setOpened(prev => { const next = new Set(prev); if (openIt) next.add(node.id); else next.delete(node.id); return next; })}
             />
+            <ContextMenu open={menu !== null} point={menu?.point ?? null} items={menu ? actionsOf(menu.node) : []} onClose={() => setMenu(null)} label={t('vaultMounts.folderActions')} />
           </nav>
 
           <div className="min-w-0 space-y-3">
@@ -352,6 +414,9 @@ export default function VaultPage({ embedded = false, initialOverview }: { embed
                               <div className="flex flex-wrap items-baseline gap-x-1.5">
                                 {where !== folder && where !== '' && <span className="text-[11px] text-subtle break-all">{where}</span>}
                                 <button type="button" onClick={() => open(row.name)} className="font-mono text-xs text-heading text-left break-all hover:underline focus:outline-none focus-visible:ring-2 focus-visible:ring-primary rounded">{leafOf(row.name)}</button>
+                                {row.mount && <span className="text-[11px] text-subtle">{t('vaultMounts.fromBackend', { backend: backendTitle(mountOf(row.mount)?.backend) || row.mount })}</span>}
+                                {row.stale && <Badge variant="warning">{t('vaultMounts.state_stale')}</Badge>}
+                                {row.missing && <Badge variant="error">{t('vaultMounts.badgeMissing')}</Badge>}
                               </div>
                               {row.description && <p className="text-[11px] text-subtle break-words">{row.description}</p>}
                             </td>
@@ -376,7 +441,7 @@ export default function VaultPage({ embedded = false, initialOverview }: { embed
               </>
             )}
           </div>
-        </div>
+        </div>}
       </div>
       {secretName && (
         <SecretPanel
@@ -386,12 +451,13 @@ export default function VaultPage({ embedded = false, initialOverview }: { embed
         />
       )}
       {dialog_?.kind === 'newFolder' && <FolderPathDialog mode="create" from={inUserFolder ? folder : ''} onDone={path => { setParam({ folder: path }); changed(); }} onClose={() => setDialog(null)} />}
-      {dialog_?.kind === 'renameFolder' && <FolderPathDialog mode="rename" from={folder} onDone={(path, result) => { setParam({ folder: path }); if (result) setNotice(renameNotice(result)); changed(); }} onClose={() => setDialog(null)} />}
+      {dialog_?.kind === 'renameFolder' && <FolderPathDialog mode="rename" from={dialog_.path} onDone={(path, result) => { setParam({ folder: path }); if (result) setNotice(renameNotice(result)); changed(); }} onClose={() => setDialog(null)} />}
       {dialog_?.kind === 'rules' && <FolderRulesDialog key={dialog_.path} path={dialog_.path} onSaved={changed} onOpenFolder={path => setDialog({ kind: 'rules', path })} onClose={() => setDialog(null)} />}
       {(dialog_?.kind === 'import' || dialog_?.kind === 'restore') && (
         <TransferDialog mode={dialog_.kind} folders={folderList} env={envs ? envParam : undefined} onDone={text => { setNotice({ tone: 'info', text }); changed(); }} onClose={() => setDialog(null)} />
       )}
       {dialog_?.kind === 'export' && <ExportDialog folders={folderList} onDone={text => setNotice({ tone: 'info', text })} onClose={() => setDialog(null)} />}
+      {dialog_?.kind === 'connect' && backends && <MountDialog backends={backends} onSaved={() => { changed(); }} onClose={() => setDialog(null)} />}
       {creating && <SecretWizard folders={folderList} defaultFolder={folder && !builtinFolder ? folder : ''} onSaved={saved => { changed(); open(saved.name); }} onClose={() => setCreating(false)} />}
       {dialog}
     </div>

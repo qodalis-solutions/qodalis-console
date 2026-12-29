@@ -21,7 +21,9 @@ export type {
 } from './connections/types';
 export { ConnectionSelect, NO_CONNECTION } from './connections/ConnectionSelect';
 export type { ConnectionSelectProps } from './connections/ConnectionSelect';
-export { ConnectionDialog } from './connections/ConnectionDialog';
+export { ConnectionDialog, ConnectionFieldInput, fieldProblem, fieldKey } from './connections/ConnectionDialog';
+export { TestResultPanel } from './connections/TestResultPanel';
+export { isAdvancedField, differsFromDefault } from './connections/typeCatalog';
 export type { ConnectionDialogProps, ConnectionDialogThen, ConnectionThenControls } from './connections/ConnectionDialog';
 export { useCan, useKitApi } from './connections/useKitApi';
 export { kindName } from './connections/typeCatalog';
@@ -32,11 +34,13 @@ export {
   getSecretsOverview, listSecretFolders, revealSecretField, listSecretVersions, revealSecretVersion, restoreSecretVersion, deleteSecretVersion,
   generateSecret, rotateSecret, ACCESS_SUBJECT_KINDS, ACCESS_ACTIONS, getSecretAccess, setSecretRules, checkSecretAccess, getSecretActivity, getSecretFolder, putSecretFolder,
   renameSecretFolder, deleteSecretFolder, createSecretFolder, ROOT_FOLDER, getSecretEnvironments, environmentsOfOverview, previewImport, runImport, exportSecrets, previewRestore, runRestore,
+  listSecretBackends, listSecretMounts, getSecretMount, createSecretMount, updateSecretMount, deleteSecretMount, testSecretMountDraft, testSecretMount, refreshSecretMount,
 } from './secrets/api';
 export type {
   SecretSummary, SecretUsage, SecretsStatus, SecretWrite, SecretType, SecretStatus, OnExpiry, SecretsOverview, SecretFolder, SecretVersion,
   GenerateOptions, ListSecretsParams, AccessSubjectKind, AccessAction, AccessSubject, AccessRule, EffectiveRule, ActivityKind, SecretActivityItem, SecretFolderRecord,
   SecretEnvironments, TransferRow, TransferResult, TransferCounts, TransferPreview, RestorePreview, ImportRequest, SecretAccess, AccessDecision, AccessReason, SecretFolderRename,
+  SecretBackend, SecretBackendField, SecretBackendCapabilities, SecretMount, SecretMountState, SecretMountOrigin, SecretMountSummary, SecretMountTest, SecretMountBody,
 } from './secrets/api';
 export { SecretInput, secretEditPayload } from './secrets/SecretInput';
 export type { SecretEdit, SecretInputProps } from './secrets/SecretInput';

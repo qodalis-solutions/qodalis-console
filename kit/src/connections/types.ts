@@ -17,6 +17,10 @@ export interface ConnectionField {
   placeholder?: string;
   /** Shown under "Advanced" in the dialog (SSL and the like are advanced without this, by their key). */
   advanced?: boolean;
+  /** Shown only while the field `key` has this value (a backend's form; the connection types do not use it). */
+  visibleWhen?: { key: string; equals: string | number | boolean };
+  /** A long text (a certificate) gets a text area. */
+  editor?: 'textarea';
   validation?: {
     required?: boolean;
     min?: number;

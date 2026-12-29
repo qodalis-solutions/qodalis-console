@@ -13,6 +13,7 @@ export function useVaultErrorText() {
       case 'unreadable': return t('vault.errUnreadable');
       case 'version_conflict': return t('vault.errConflict');
       case 'type_change': return t('vault.errTypeChange');
+      case 'mounted': return t('vaultMounts.errMounted');
       case 'no_base': return t('vaultAdmin.errNoBase');
       case 'not_empty': return t('vaultAdmin.errNotEmpty');
       case 'invalid_export_file': return t('vaultAdmin.restoreFailed');

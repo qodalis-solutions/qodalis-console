@@ -1,5 +1,5 @@
 import type { KitApi } from '../connections/api';
-import type { Paged } from '../connections/types';
+import type { ConnectionField, Paged, SecretFieldValue } from '../connections/types';
 
 export const SECRETS_API = '/api/v1/qcli/secrets';
 
@@ -61,6 +61,14 @@ export interface SecretSummary {
   certificate?: { subject: string; issuer: string; notBefore: string; notAfter: string; fingerprint256: string };
   /** A file's name, type and size in bytes. */
   file?: { fileName: string; contentType: string; size: number };
+  /** The id of the mount (an external vault) the secret comes from: its value lives there. */
+  mount?: string;
+  /** A mounted secret the server may not change (the mount or its backend is read-only). */
+  mountReadOnly?: true;
+  /** A mounted secret whose last refresh failed: the last value read is what exists. */
+  stale?: true;
+  /** A mounted secret the external vault no longer has (its local dates stay until removed). */
+  missing?: true;
 }
 
 /** `GET /overview`: the counts of the page header. */
@@ -71,7 +79,8 @@ export interface SecretsOverview {
   unreadable: number;
   neverUsed: number;
   plainTextSettings: number;
-  mounts: unknown[];
+  /** The connected vaults, as the page header shows them (a server without mounts sends none). */
+  mounts: SecretMountSummary[];
   key: { keySource: SecretsStatus['keySource']; kid?: string; needsRekey: boolean | number };
   /** The server's own environment (`null`: it has none) and the environments it knows. */
   environment?: string | null;
@@ -88,6 +97,8 @@ export interface SecretFolder {
   explicit?: boolean;
   /** The two folders of managed secrets. */
   builtin?: 'settings' | 'connections';
+  /** The id of the mount whose secrets fill this folder. */
+  mount?: string;
 }
 
 /** One entry of `GET /{name}/-/versions`. Never a value. */
@@ -498,4 +509,139 @@ export async function previewRestore(api: KitApi, body: { file: string; passphra
 /** `POST /restore`: writes the chosen entries (by name) under this server's key. */
 export function runRestore(api: KitApi, body: { file: string; passphrase: string; names: string[]; comment?: string }): Promise<TransferResult> {
   return api.post<TransferResult>(`${SECRETS_API}/restore`, body);
+}
+
+// ---- External vaults: backends and mounts (spec 1b.8, 1b.10), routes under `/-/` ----
+
+/** A field of a backend's form, as `GET /-/backends` describes it (the connection field shape). */
+export type SecretBackendField = ConnectionField;
+
+export interface SecretBackendCapabilities { write: boolean; versions: boolean; list: boolean }
+
+/** `GET /-/backends`: a backend a plugin registered, with its form. */
+export interface SecretBackend {
+  id: string;
+  title: string;
+  description?: string;
+  capabilities: SecretBackendCapabilities;
+  fields: SecretBackendField[];
+}
+
+/** `pending`: not read yet; `ok`; `stale`: the last refresh failed and the last values are served; `error`: nothing is served. */
+export type SecretMountState = 'pending' | 'ok' | 'stale' | 'error';
+export type SecretMountOrigin = 'stored' | 'code' | 'plugin';
+
+/** What `GET /overview` lists per mount. */
+export interface SecretMountSummary {
+  id: string;
+  path: string;
+  backend: string;
+  state: SecretMountState;
+  count: number;
+  stale?: true;
+  lastRefreshAt?: string;
+}
+
+/** A mount as the server shows it: never a credential (a secret field is only `isSet`). */
+export interface SecretMount {
+  id: string;
+  path: string;
+  backend: string;
+  /** Left out when the backend's plugin is not installed. */
+  backendTitle?: string;
+  description?: string;
+  origin: SecretMountOrigin;
+  settings: Record<string, string | number | boolean | null>;
+  secrets: Record<string, { isSet: boolean; secretRef?: string }>;
+  refreshSeconds: number;
+  maxStaleSeconds: number;
+  /** The backend can write and the mount is not read-only. */
+  writable: boolean;
+  readOnly: boolean;
+  state: SecretMountState;
+  lastRefreshAt?: string;
+  lastAttemptAt?: string;
+  /** Why the last try failed (no credential in it). */
+  lastError?: string;
+  count: number;
+  /** Secrets of the vault that could not be mapped to a valid name. */
+  skipped: number;
+  capabilities: SecretBackendCapabilities;
+  version: number;
+  createdAt: string;
+  updatedAt: string;
+  lastTest?: { ok: boolean; at: string; message?: string };
+}
+
+/** The answer of both test routes; a failed test is still a 200 with `ok: false`. */
+export interface SecretMountTest {
+  ok: boolean;
+  message?: string;
+  serverVersion?: string;
+  /** How many secrets the backend listed. */
+  secrets?: number;
+  latencyMs: number;
+}
+
+/** The body of a mount: a credential field is a new value or a shared secret; left out it stays as it is. */
+export interface SecretMountBody {
+  path: string;
+  backend: string;
+  description?: string;
+  settings: Record<string, string | number | boolean | SecretFieldValue>;
+  refreshSeconds?: number;
+  maxStaleSeconds?: number;
+  readOnly?: boolean;
+}
+
+const MOUNTS = `${SECRETS_API}/-/mounts`;
+
+/**
+ * `GET /-/backends` (`secrets:read`): the backends the installed plugins register. `null` when the server has no mount routes (404); an empty
+ * list when it has them but no backend plugin is installed.
+ */
+export async function listSecretBackends(api: KitApi): Promise<SecretBackend[] | null> {
+  try {
+    const answer = await api.get<SecretBackend[] | null>(`${SECRETS_API}/-/backends`);
+    return Array.isArray(answer) ? answer : null;
+  } catch (e) {
+    if ((e as { status?: unknown } | null)?.status === 404) return null;
+    throw e;
+  }
+}
+/** `GET /-/mounts` (`secrets:read`): a page of the mounts, by path. */
+export function listSecretMounts(api: KitApi, params: { page?: number; size?: number; q?: string } = {}): Promise<Paged<SecretMount>> {
+  const query = new URLSearchParams();
+  if (params.page) query.set('page', String(params.page));
+  if (params.size) query.set('size', String(params.size));
+  if (params.q) query.set('q', params.q);
+  const text = query.toString();
+  return api.get(`${MOUNTS}${text ? `?${text}` : ''}`);
+}
+export function getSecretMount(api: KitApi, id: string): Promise<SecretMount> {
+  return api.get(`${MOUNTS}/${enc(id)}`);
+}
+/** `POST /-/mounts` (`secrets:admin`): 201 with the mount; 400 `invalid` with `fields`, 409 `overlaps`, `not_empty` or `exists`. */
+export function createSecretMount(api: KitApi, body: SecretMountBody): Promise<SecretMount> {
+  return api.post(MOUNTS, body);
+}
+/** `PUT /-/mounts/{id}` (`secrets:admin`): only what is given changes; 409 `version_conflict` when `expectedVersion` is old, `read_only_origin` for a mount of code. */
+export function updateSecretMount(api: KitApi, id: string, body: Partial<Omit<SecretMountBody, 'path' | 'backend'>> & { expectedVersion: number }): Promise<SecretMount> {
+  return api.put(`${MOUNTS}/${enc(id)}`, body);
+}
+/** `DELETE /-/mounts/{id}`: the mount and its secrets leave this server; the external vault is untouched. */
+export function deleteSecretMount(api: KitApi, id: string): Promise<unknown> {
+  return api.del(`${MOUNTS}/${enc(id)}`);
+}
+/** `POST /-/mounts/test` (`secrets:admin`): tries settings that are not saved; with `id`, the credentials left out are the saved ones'. 429 `rate_limited` with `retryAfterSeconds`. */
+export function testSecretMountDraft(api: KitApi, body: { backend: string; settings: SecretMountBody['settings']; id?: string }): Promise<SecretMountTest> {
+  return api.post(`${MOUNTS}/test`, body);
+}
+/** `POST /-/mounts/{id}/test`. */
+export function testSecretMount(api: KitApi, id: string): Promise<SecretMountTest> {
+  return api.post(`${MOUNTS}/${enc(id)}/test`, {});
+}
+/** `POST /-/mounts/{id}/refresh`: reads the vault now; the answer is the mount with its new state. */
+export function refreshSecretMount(api: KitApi, id: string): Promise<SecretMount> {
+  return api.post(`${MOUNTS}/${enc(id)}/refresh`, {});
 }

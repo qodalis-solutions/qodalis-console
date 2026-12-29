@@ -11,7 +11,7 @@ import { vaultError } from './vaultError';
 
 const BUTTON = 'px-3 py-1.5 text-xs rounded-lg bg-control hover:bg-control-hover text-text transition-colors disabled:opacity-50 focus:outline-none focus-visible:ring-2 focus-visible:ring-primary';
 
-function usePathMessage() {
+export function usePathMessage() {
   const { t } = useI18n();
   return (why: PathProblem): string => {
     switch (why) {
