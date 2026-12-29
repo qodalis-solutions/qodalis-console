@@ -1,0 +1,104 @@
+<h1>{{ 'docs.getting-started.title' | translate }}</h1>
+<p>{{ 'docs.getting-started.intro' | translate }}</p>
+<p>
+    You need a Qodalis server (Node.js, .NET or Python; the Console works the same on all three). If you do not have one
+    yet, the server guides of
+    <a href="https://cli.qodalis.com/docs/server-integration" target="_blank" rel="noopener">Qodalis CLI</a>
+    show how to create it. Then add two plugins and open the Console.
+</p>
+
+<h2 id="add-plugins">1. Add the admin and users plugins</h2>
+<p>
+    The <strong>admin</strong> plugin serves the Console; the <strong>users</strong> plugin gives it accounts, groups and
+    permissions (without it, the admin plugin has one account of its own, set in its options). Mount the users plugin
+    before the admin plugin signs anyone in, and point the admin plugin at it:
+</p>
+<div class="code-block">
+    <span class="code-label">Node</span>
+    <pre><code>npm install &#64;qodalis/cli-server-node &#64;qodalis/cli-server-plugin-users &#64;qodalis/cli-server-plugin-admin
+
+import &#123; createCliServer &#125; from '&#64;qodalis/cli-server-node';
+import &#123; CliUsersBuilder &#125; from '&#64;qodalis/cli-server-plugin-users';
+import &#123; CliAdminBuilder &#125; from '&#64;qodalis/cli-server-plugin-admin';
+
+const cli = createCliServer(&#123; configure: (builder) =&gt; builder &#125;);
+const users = new CliUsersBuilder().build(cli.eventBus);
+const admin = new CliAdminBuilder()
+    .setAuthProvider(users.serverAuth)    // sign in with the users plugin's accounts
+    .build(&#123; registry: cli.registry, eventSocketManager: cli.eventSocketManager, builder: cli.builder, executor: cli.executor &#125;);
+cli.mountPlugin(admin);
+cli.mountPlugin(users);
+
+const server = cli.app.listen(8047);
+cli.eventSocketManager.attach(server);</code></pre>
+</div>
+<div class="code-block">
+    <span class="code-label">.NET</span>
+    <pre><code>dotnet add package Qodalis.Cli.Plugin.Users
+dotnet add package Qodalis.Cli.Plugin.Admin
+
+builder.Services.AddControllers().AddCli(cli =&gt;
+&#123;
+    cli.AddUsers();
+    cli.AddAdmin();
+&#125;);
+
+var app = builder.Build();
+app.UseWebSockets();
+app.UseQodalisUsers();
+app.UseQodalisAdmin();
+app.MapControllers();
+app.UseCli();</code></pre>
+</div>
+<div class="code-block">
+    <span class="code-label">Python</span>
+    <pre><code>pip install qodalis-cli-server qodalis-cli-server-plugin-users qodalis-cli-server-plugin-admin
+
+from qodalis_cli import CliServerOptions, create_cli_server
+from qodalis_cli_users import CliUsersBuilder
+from qodalis_cli_admin import CliAdminBuilder, AdminBuildDeps
+
+result = create_cli_server(CliServerOptions())
+users_plugin = CliUsersBuilder().build()
+result.mount_plugin(users_plugin)
+admin_plugin = CliAdminBuilder().set_users_plugin(users_plugin).build(AdminBuildDeps(
+    registry=result.registry, event_socket_manager=result.event_socket_manager, builder=result.builder,
+))
+result.mount_plugin(admin_plugin)
+# Start the users plugin with the app: await users_plugin.startup() in its lifespan</code></pre>
+</div>
+
+<h2 id="open">2. Open the Console</h2>
+<p>
+    Start the server and open <code>http://your-server/qcli/admin</code> (the Node.js, .NET and Python servers all serve it
+    there). Sign in as <code>root</code>: its first password is the users plugin's default, which you set with
+    <code>setDefaultAdminPassword</code> / <code>DefaultAdminPassword</code> / <code>set_default_admin_password</code>.
+    Change it before the server is reachable from other devices, on the Account page.
+</p>
+<figure class="guide-shot guide-shot--wide">
+    <img src="assets/console/overview.webp" alt="The Console's Overview: uptime, commands, connections, active jobs and databases cards, server information and resource charts" loading="lazy" />
+    <figcaption>The Overview of a Node server with the users, jobs and databases plugins</figcaption>
+</figure>
+
+<h2 id="add-pages">3. Add the pages you need</h2>
+<p>
+    Each page comes with its server plugin: add the plugin and its page appears in the sidebar, for the people allowed to
+    open it. Nothing else to install: the page's build is embedded in the plugin's package. The step-by-step guide on
+    <a routerLink="/docs/console" fragment="step-3">The Console</a> shows the code for each plugin.
+</p>
+
+<h2 id="next">Next</h2>
+<div class="next-steps-grid">
+    <a class="next-step-card" routerLink="/docs/console">
+        <span class="next-step-icon" aria-hidden="true">&#9654;</span>
+        <span class="next-step-title">The Console</span>
+    </a>
+    <a class="next-step-card" routerLink="/docs/console" fragment="step-4">
+        <span class="next-step-icon" aria-hidden="true">&#9638;</span>
+        <span class="next-step-title">Give people access</span>
+    </a>
+    <a class="next-step-card" routerLink="/docs/extensions">
+        <span class="next-step-icon" aria-hidden="true">&#9998;</span>
+        <span class="next-step-title">Writing a Console page</span>
+    </a>
+</div>
