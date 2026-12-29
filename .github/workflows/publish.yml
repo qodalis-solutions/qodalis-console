@@ -2,6 +2,8 @@ name: Publish
 on:
   push:
     branches: [main]
+  # Re-run a release by hand (Actions > Publish > Run workflow on main); publishing and the release skip what exists
+  workflow_dispatch:
 jobs:
   publish:
     runs-on: ubuntu-latest
@@ -13,6 +15,9 @@ jobs:
         with:
           node-version: 22
           registry-url: https://registry.npmjs.org
+      # Fail before publishing when the version has no CHANGELOG.md section (it becomes the GitHub release)
+      - name: Release notes in CHANGELOG.md
+        run: node tools/release-notes.js --check
       - run: npm ci
       - run: npm run build
       - run: npm run build -w portal
@@ -32,3 +37,32 @@ jobs:
           done
         env:
           NODE_AUTH_TOKEN: ${{ secrets.NPM_TOKEN }}
+
+  release:
+    name: GitHub release
+    needs: publish
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@v4
+      - name: Create the release for this version
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          VERSION=$(node -p "require('./package.json').version")
+          TAG="v$VERSION"
+          # Pushes to main that do not change the version keep the existing release
+          if gh release view "$TAG" > /dev/null 2>&1; then
+            echo "Release $TAG already exists, nothing to do."
+            exit 0
+          fi
+          PREVIOUS=$(gh release list --exclude-drafts --limit 1 --json tagName --jq '.[0].tagName // ""')
+          node tools/release-notes.js "$VERSION" ${PREVIOUS:+--previous=$PREVIOUS} > release-notes.md
+          # A version with a prerelease suffix (1.0.0-beta.N) is a prerelease; any other is the Latest release
+          if [[ "$VERSION" == *-* ]]; then FLAG=--prerelease; else FLAG=--latest; fi
+          gh release create "$TAG" \
+            --target "$GITHUB_SHA" \
+            --title "$TAG" \
+            --notes-file release-notes.md \
+            $FLAG
