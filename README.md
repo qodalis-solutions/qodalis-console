@@ -53,11 +53,11 @@ Package `@qodalis/server-plugin-admin`:
 
 ```typescript
 import { createCliServer } from '@qodalis/server-node';
-import { CliAdminBuilder } from '@qodalis/server-plugin-admin';
+import { QdAdminBuilder } from '@qodalis/server-plugin-admin';
 
 const { registry, builder, executor, eventSocketManager, mountPlugin } = createCliServer({ /* ... */ });
 
-const adminPlugin = new CliAdminBuilder()
+const adminPlugin = new QdAdminBuilder()
     .setCredentials('admin', 'a-strong-password') // or .setAuthProvider(usersPlugin.serverAuth)
     .build({ registry, eventSocketManager, builder, executor });
 
@@ -83,10 +83,10 @@ app.UseQodalisAdmin();
 Package `qodalis-server-plugin-admin`:
 
 ```python
-from qodalis_server_admin import AdminBuildDeps, CliAdminBuilder
+from qodalis_server_admin import AdminBuildDeps, QdAdminBuilder
 
 admin_plugin = (
-    CliAdminBuilder()
+    QdAdminBuilder()
     .set_credentials("admin", "a-strong-password")  # or .set_users_plugin(users_plugin)
     .build(AdminBuildDeps(
         registry=result.registry,

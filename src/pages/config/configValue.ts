@@ -344,7 +344,7 @@ export function entryMatches(entry: ConfigEntry, query: string): boolean {
 /** The type a new free key gets from what was typed into the "add" row. */
 export const FREE_KEY_TYPES: readonly ConfigEntryType[] = ['string', 'number', 'boolean', 'string[]', 'json'];
 
-/** Keys the server accepts (`CLI_CONFIG_KEY`). */
+/** Keys the server accepts (`QD_CONFIG_KEY`). */
 export const CONFIG_KEY = /^[A-Za-z0-9_][A-Za-z0-9_.-]{0,127}$/;
 
 /** A free key added in the Console, as an entry of its section until it is saved. */
