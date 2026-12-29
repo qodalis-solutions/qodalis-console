@@ -1,0 +1,171 @@
+<!-- ===== HERO ===== -->
+<header class="hero">
+  <div class="hero-glow"></div>
+  <div class="hero-content">
+    <div class="hero-badge">
+      {{ "home.hero.badge" | translate }}
+    </div>
+    <h1 class="hero-title">
+      {{ "home.hero.title" | translate }}<br />
+      <span class="accent">{{ "home.hero.title-accent" | translate }}</span>
+    </h1>
+    <p class="hero-subtitle">
+      {{ "home.hero.subtitle" | translate }}
+    </p>
+    <div class="hero-actions">
+      <a routerLink="/docs" class="btn btn-primary">{{
+        "home.hero.read-docs" | translate
+      }}</a>
+      <a routerLink="/docs/getting-started" class="btn btn-ghost">{{
+        "home.hero.get-started" | translate
+      }}</a>
+    </div>
+    <div class="install-bar">
+      <code class="install-command">{{ installCommand }}</code>
+      <button class="install-copy" (click)="copyInstall()">
+        {{
+          copied
+            ? ("home.hero.copied" | translate)
+            : ("home.hero.copy" | translate)
+        }}
+      </button>
+    </div>
+  </div>
+</header>
+
+<!-- ===== SCREENSHOTS ===== -->
+<section class="parts-section">
+  <div class="section-inner">
+    <h2 class="section-heading">{{ "home.screens.heading" | translate }}</h2>
+    <p class="section-subheading">{{ "home.screens.subheading" | translate }}</p>
+    <div class="home-screens">
+      @for (s of screenshots; track s.src) {
+        <a class="home-screen" [routerLink]="s.link">
+          <img [src]="s.src" [alt]="s.alt" loading="lazy" />
+          <span class="home-screen-caption">{{ s.caption | translate }}</span>
+        </a>
+      }
+    </div>
+  </div>
+</section>
+
+<!-- ===== FEATURES ===== -->
+<section class="features-section">
+  <div class="section-inner">
+    <h2 class="section-heading">{{ "home.features.heading" | translate }}</h2>
+    <p class="section-subheading">{{ "home.features.subheading" | translate }}</p>
+    <div class="features-grid">
+      @for (f of features; track f.title) {
+        @if (isExternal(f.link)) {
+          <a class="feature-card feature-link" [href]="f.link" target="_blank" rel="noopener">
+            <div class="feature-icon">{{ f.icon }}</div>
+            <h3 class="feature-title">{{ f.title | translate }}</h3>
+            <p class="feature-desc">{{ f.description | translate }}</p>
+          </a>
+        } @else {
+          <a class="feature-card feature-link" [routerLink]="f.link">
+            <div class="feature-icon">{{ f.icon }}</div>
+            <h3 class="feature-title">{{ f.title | translate }}</h3>
+            <p class="feature-desc">{{ f.description | translate }}</p>
+          </a>
+        }
+      }
+    </div>
+  </div>
+</section>
+
+<!-- ===== INSTALL PER SERVER ===== -->
+<section class="frameworks-section">
+  <div class="section-inner">
+    <h2 class="section-heading">{{ "home.install.heading" | translate }}</h2>
+    <p class="section-subheading">
+      {{ "home.install.subheading" | translate }}
+    </p>
+    <div class="framework-tabs">
+      @for (server of ["node", "dotnet", "python"]; track server) {
+        <button
+          class="framework-tab"
+          [class.active]="activeServer === server"
+          (click)="setServer($any(server))"
+        >
+          {{ serverSnippets[$any(server)].label }}
+        </button>
+      }
+    </div>
+    <div class="framework-panels">
+      <div class="code-panel">
+        @switch (activeServer) {
+          @case ("node") {
+            <div class="code-block">
+              <span class="code-label">{{ serverSnippets.node.label }}</span>
+              <pre><code>{{ serverSnippets.node.code }}</code></pre>
+            </div>
+          }
+          @case ("dotnet") {
+            <div class="code-block">
+              <span class="code-label">{{ serverSnippets.dotnet.label }}</span>
+              <pre><code>{{ serverSnippets.dotnet.code }}</code></pre>
+            </div>
+          }
+          @case ("python") {
+            <div class="code-block">
+              <span class="code-label">{{ serverSnippets.python.label }}</span>
+              <pre><code>{{ serverSnippets.python.code }}</code></pre>
+            </div>
+          }
+        }
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- ===== RELATED ===== -->
+<section class="plugins-section">
+  <div class="section-inner">
+    <div class="marketplace-callout">
+      <div class="marketplace-text">
+        <h3 class="marketplace-title">
+          {{ "home.related.title" | translate }}
+        </h3>
+        <p class="marketplace-desc">
+          {{ "home.related.desc" | translate }}
+        </p>
+      </div>
+      <div class="marketplace-actions">
+        <a
+          href="https://cli.qodalis.com"
+          target="_blank"
+          rel="noopener"
+          class="btn btn-primary"
+          >{{ "home.related.cli" | translate }}</a
+        >
+        <a
+          href="https://plugins.qodalis.com"
+          target="_blank"
+          rel="noopener"
+          class="btn btn-ghost"
+          >{{ "home.related.store" | translate }}</a
+        >
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- ===== CTA ===== -->
+<section class="cta-section">
+  <div class="section-inner cta-inner">
+    <h2 class="cta-title">{{ "home.cta.title" | translate }}</h2>
+    <div class="cta-actions">
+      <a routerLink="/docs/getting-started" class="btn btn-primary">{{
+        "home.cta.get-started" | translate
+      }}</a>
+      <a
+        href="https://github.com/qodalis-solutions/qodalis-console"
+        target="_blank"
+        rel="noopener"
+        class="btn btn-ghost"
+        >{{ "home.cta.github" | translate }}</a
+      >
+    </div>
+  </div>
+</section>
