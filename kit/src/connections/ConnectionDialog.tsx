@@ -363,11 +363,16 @@ function initialFieldValue(field: ConnectionField, connection: Connection | unde
 const optionValue = (option: string | { value: string; label?: string }) => (typeof option === 'string' ? option : option.value);
 
 /** The problem with one field's value, or nothing. Secrets are checked against what is stored. */
-export function fieldProblem(field: ConnectionField, values: Values, secrets: Record<string, ConnectionSecretState> | undefined): FormError | null {
+export function fieldProblem(field: ConnectionField, values: Values, secrets: Record<string, ConnectionSecretState> | undefined, reenter = false): FormError | null {
   const v = field.validation ?? {};
   const value = values[fieldKey(field.key)];
   if (field.type === 'secret') {
     const edit = value as SecretEdit | undefined;
+    // After an address change the stored secret is no longer valid: it has to be entered again
+    if (reenter && secrets?.[field.key]?.isSet) {
+      const entered = edit?.kind === 'set' ? edit.value !== '' : edit?.kind === 'ref' ? edit.name !== '' : false;
+      return entered ? null : { key: 'formRequired' };
+    }
     const filled = edit ? (edit.kind === 'set' ? edit.value !== '' : edit.kind === 'ref' ? edit.name !== '' : false) : !!secrets?.[field.key]?.isSet;
     if (edit?.kind === 'set' && edit.value === '') return v.required ? { key: 'formRequired' } : null;
     return v.required && !filled ? { key: 'formRequired' } : null;
@@ -396,6 +401,23 @@ export function fieldProblem(field: ConnectionField, values: Values, secrets: Re
     }
   }
   return null;
+}
+
+/** The server's problems by field name of a failed request (400 `invalid`: `{ error, fields }`), or none. */
+export function refusedFields(error: unknown): Record<string, string> {
+  let body = (error as { body?: unknown } | null)?.body;
+  if (typeof body === 'string') {
+    try { body = JSON.parse(body); } catch { body = undefined; }
+  }
+  const fields = (body as { fields?: unknown } | null | undefined)?.fields;
+  if (!fields || typeof fields !== 'object') return {};
+  return Object.fromEntries(Object.entries(fields as Record<string, unknown>).filter(([, v]) => typeof v === 'string')) as Record<string, string>;
+}
+
+/** Whether a field that decides where the connection goes (`endpoint: true`) holds another value than the stored one. */
+export function addressChanged(fields: readonly ConnectionField[], values: Values, stored: Values): boolean {
+  return fields.some(field => field.endpoint === true && field.type !== 'secret'
+    && String(values[fieldKey(field.key)] ?? '').trim() !== String(stored[fieldKey(field.key)] ?? '').trim());
 }
 
 /** The form's values before anything was typed (what the dialog starts from, without what step 1 carried over). */
@@ -463,13 +485,25 @@ function ConnectionForm({ open, title, type, connection, carry, carryTyped, canC
       const stringMode = values.stringMode === true;
       if (field === override ? !stringMode : override && stringMode) return null;
       if (field === override) return fieldProblem({ ...field, validation: { ...field.validation, required: true } }, values, connection?.secrets);
-      return fieldProblem(field, values, connection?.secrets);
+      return fieldProblem(field, values, connection?.secrets, editing && addressChanged(regular, values, pristine));
     }) as Rule<unknown, Values>;
   }
   const form = useForm<Values>({ initial, rules });
   // With the steps of a dialog with a step of the host's, the way back is a button: to the types, else to what came before
   const back = stepList && !editing ? (canChangeType ? () => onChangeType({ ...form.values, nameEdited: nameEdited.current }, typed) : onBack) : undefined;
   const stringMode = form.values.stringMode === true;
+  // A saved connection whose address changed asks for its stored secrets again (the server refuses them otherwise)
+  const reenter = editing && !stringMode && addressChanged(regular, form.values, pristine);
+  const wasReenter = useRef(false);
+  useEffect(() => {
+    // Back to the stored address: back to "keep what is stored"
+    if (wasReenter.current && !reenter) {
+      for (const field of regular) if (field.type === 'secret') form.setValue(fieldKey(field.key), pristine[fieldKey(field.key)]);
+    }
+    wasReenter.current = reenter;
+    // `form` changes every render; the flag decides
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [reenter]);
   const labels = Object.fromEntries(type.fields.map(field => [fieldKey(field.key), field.label])) as Partial<Record<string, string>>;
   labels.name = t('connections.name');
   // Something typed that would be lost: any value that is not where the form started
@@ -538,6 +572,7 @@ function ConnectionForm({ open, title, type, connection, carry, carryTyped, canC
       const fallback = answer.ok ? (reachable ? t('connections.testReachable') : t('connections.testOk')) : t('connections.testFailed');
       setOutcome({ result: { ok: answer.ok, reachable, message: answer.message || fallback, serverVersion: answer.serverVersion, latencyMs: answer.latencyMs }, values: tested });
     } catch (e) {
+      for (const [name, message] of Object.entries(refusedFields(e))) if (type.fields.some(f => f.key === name)) form.setServerError(fieldKey(name), message);
       setOutcome({ result: { ok: false, message: `${t('connections.testFailed')}: ${errorText(e)}` }, values: tested });
     } finally {
       setTesting(false);
@@ -548,7 +583,16 @@ function ConnectionForm({ open, title, type, connection, carry, carryTyped, canC
     const body = settings();
     const description = typeof v.description === 'string' ? v.description.trim() : '';
     if (connection) {
-      let saved = await updateConnection(api, connection.name, { description, settings: body, expectedVersion: connection.version });
+      let saved: Connection;
+      try {
+        saved = await updateConnection(api, connection.name, { description, settings: body, expectedVersion: connection.version });
+      } catch (e) {
+        // The server names the fields it refused (a secret to enter again after an address change): show them under the fields
+        const refused = Object.entries(refusedFields(e)).filter(([name]) => type.fields.some(f => f.key === name));
+        for (const [name, message] of refused) form.setServerError(fieldKey(name), message);
+        if (refused.length) return;
+        throw e;
+      }
       if (v.makeDefault === true && !isCurrentDefault) {
         await setDefaultConnection(api, connection.name);
         saved = { ...saved, isDefault: true };
@@ -635,7 +679,7 @@ function ConnectionForm({ open, title, type, connection, carry, carryTyped, canC
     </FormField>
   );
   const input = (field: ConnectionField) => (
-    <ConnectionFieldInput key={field.key} form={form} field={field} secrets={connection?.secrets} api={api} hint={field === override ? t('connections.connectionStringHint') : undefined} />
+    <ConnectionFieldInput key={field.key} form={form} field={field} secrets={connection?.secrets} reenter={reenter} api={api} hint={field === override ? t('connections.connectionStringHint') : undefined} />
   );
   const hostField = named('host');
   const portField = named('port');
@@ -761,14 +805,17 @@ function ConnectionForm({ open, title, type, connection, carry, carryTyped, canC
 }
 
 /** The input of one field, by the type the server declares. */
-export function ConnectionFieldInput({ form, field, secrets, api, hint }: {
+export function ConnectionFieldInput({ form, field, secrets, api, hint, reenter = false }: {
   form: FormState<Values>;
   field: ConnectionField;
   /** What is stored of the secret fields (whether each is set, and the shared secret it points at). */
   secrets: Record<string, ConnectionSecretState> | undefined;
   api: KitApi;
   hint?: string;
+  /** The address changed: a stored secret has to be entered again (required, with a hint, nothing kept). */
+  reenter?: boolean;
 }) {
+  const { t } = useTranslations(messages);
   const name = fieldKey(field.key);
   const required = field.validation?.required === true;
   const description = hint ?? field.description;
@@ -785,19 +832,21 @@ export function ConnectionFieldInput({ form, field, secrets, api, hint }: {
     return <SelectField form={form} name={name as never} label={field.label} hint={description} required={required} options={options} />;
   }
   if (field.type === 'secret') {
+    const again = reenter && secrets?.[field.key]?.isSet === true;
+    const current = form.values[name] as SecretEdit | undefined;
     return (
-      <FormField form={form} name={name} label={field.label} hint={description} required={required}>
+      <FormField form={form} name={name} label={field.label} hint={again ? t('connections.reenterHint') : description} required={required || again}>
         {props => (
           <SecretInput
             id={props.id}
             label={field.label}
-            value={form.values[name] as SecretEdit | undefined}
-            isSet={secrets?.[field.key]?.isSet === true}
-            secretRef={secrets?.[field.key]?.secretRef}
+            value={again ? (current?.kind === 'clear' ? undefined : current) ?? { kind: 'set', value: '' } : current}
+            isSet={!again && secrets?.[field.key]?.isSet === true}
+            secretRef={again ? undefined : secrets?.[field.key]?.secretRef}
             onChange={edit => form.setValue(name, edit)}
             invalid={props['aria-invalid']}
             allowReference
-            clearable={!required}
+            clearable={!required && !again}
             api={api}
           />
         )}

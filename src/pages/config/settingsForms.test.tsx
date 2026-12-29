@@ -103,6 +103,14 @@ describe('connection entries', () => {
     expect(patches[0].changes).toEqual({ database: 'reporting' });
   });
 
+  it('words None as the setting declares it', async () => {
+    entries = [entry({ key: 'database', label: 'Database', type: 'connection', value: '', connection: { kind: 'sql', optional: true, noneLabel: 'None (in memory)' } })];
+    await mount();
+    fireEvent.click(within(row('database')).getByRole('combobox', { name: 'Database' }));
+    const options = within(screen.getByRole('listbox')).getAllByRole('option').map(o => o.textContent);
+    expect(options.some(o => o?.startsWith('None (in memory)'))).toBe(true);
+  });
+
   it('offers None only when the setting is optional', async () => {
     entries = [entry({ key: 'database', label: 'Database', type: 'connection', value: '', connection: { kind: 'sql' } })];
     await mount();

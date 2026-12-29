@@ -65,7 +65,7 @@ export function TypeIcon({ type }: { type: ConnectionType }): ReactNode {
 
 /** Keys of the fields that sit under "Advanced" even when the server does not mark them. */
 const ADVANCED_KEYS = new Set(['ssl', 'sslmode', 'tls', 'encrypt', 'trustservercertificate', 'trustcertificate', 'usessl', 'secure']);
-export const isAdvancedField = (field: ConnectionField): boolean => field.advanced === true || ADVANCED_KEYS.has(field.key.toLowerCase());
+export const isAdvancedField = (field: ConnectionField): boolean => field.advanced === true || field.group === 'advanced' || ADVANCED_KEYS.has(field.key.toLowerCase());
 
 /** Whether a field's current value is not what the type defaults to (the Advanced group opens by itself for it). */
 export function differsFromDefault(field: ConnectionField, value: unknown): boolean {

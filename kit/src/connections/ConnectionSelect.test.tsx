@@ -55,6 +55,15 @@ describe('ConnectionSelect', () => {
     expect(options('Database')).toEqual(['Default: none yet', 'None', 'New connection…']);
   });
 
+  it('words "None" as the plugin says when given a noneLabel', async () => {
+    const { api } = fakeApi({ 'GET /api/v1/qcli/connections/choices': choices, 'GET /api/v1/qcli/connections/types': TYPES });
+    render(<Harness api={api} optional noneLabel="None (in memory)" allowCreate={false} />);
+    await act(async () => {});
+    expect(options('Database')).toEqual(['Default (main)', 'None (in memory)', 'main', 'reporting']);
+    await chooseOption('Database', 'None (in memory)');
+    expect(screen.getByTestId('value').textContent).toBe('none');
+  });
+
   it('shows the type name and the last test of each connection', async () => {
     const { api } = fakeApi({ 'GET /api/v1/qcli/connections/choices': choices, 'GET /api/v1/qcli/connections/types': TYPES });
     render(<Harness api={api} allowCreate={false} />);

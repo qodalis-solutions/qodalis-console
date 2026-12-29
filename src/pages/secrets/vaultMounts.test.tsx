@@ -33,12 +33,12 @@ const HASHICORP = {
   id: 'hashicorp', title: 'HashiCorp Vault', description: 'KV version 2 or 1, token or AppRole',
   capabilities: { write: true, versions: true, list: true },
   fields: [
-    { key: 'address', label: 'Address', description: 'The Vault server', type: 'string', default: '', validation: { required: true, max: 500 }, placeholder: 'https://vault.example.com:8200' },
+    { key: 'address', label: 'Address', description: 'The Vault server', type: 'string', default: '', validation: { required: true, max: 500 }, placeholder: 'https://vault.example.com:8200', endpoint: true },
     { key: 'namespace', label: 'Namespace', description: 'A Vault Enterprise namespace', type: 'string', default: '', validation: { max: 200 }, advanced: true },
     { key: 'auth', label: 'Authentication', description: 'A token, or an AppRole', type: 'enum', default: 'token', validation: { options: ['token', 'approle'] } },
     { key: 'token', label: 'Token', description: 'A Vault token', type: 'secret', default: null, validation: {}, visibleWhen: { key: 'auth', equals: 'token' } },
     { key: 'roleId', label: 'Role id', description: 'The role id of the AppRole', type: 'string', default: '', validation: {}, visibleWhen: { key: 'auth', equals: 'approle' } },
-    { key: 'skipTlsVerify', label: 'Skip TLS verification', description: 'For a test Vault only', type: 'boolean', default: false, validation: {}, advanced: true },
+    { key: 'skipTlsVerify', label: 'Skip TLS verification', description: 'For a test Vault only', type: 'boolean', default: false, validation: {}, advanced: true, endpoint: true },
   ],
 };
 const AWS = {
@@ -412,5 +412,63 @@ describe('Mounted folders: what the server refuses is not offered', () => {
     const options = within(document.getElementById(trigger.getAttribute('aria-controls') ?? '') as HTMLElement).getAllByRole('option').map(o => o.textContent);
     expect(options.some(text => /vault\/prod/.test(text ?? ''))).toBe(false);
     expect(options.some(text => /^prod/.test(text ?? ''))).toBe(true);
+  });
+});
+
+describe('Connected vaults: editing asks for the credential again after an address change, and groups collapse', () => {
+  const view = (extra: Record<string, (call: Call) => Response> = {}, backends: unknown = BACKENDS) => { serveVault(vaultServer(extra, backends)); return mountVault('/secrets?view=vaults', () => screen.findByRole('tab', { name: 'Connected vaults' })); };
+  const HINT = 'The address changed, so enter this again.';
+  const editProd = async (extra: Record<string, (call: Call) => Response> = {}) => {
+    await view(extra);
+    fireEvent.click(within(screen.getByText('vault/prod').closest('tr') as HTMLElement).getByRole('button', { name: 'Edit vault/prod' }));
+    return screen.findByRole('dialog', { name: 'Edit vault/prod' });
+  };
+
+  it('keeps the stored token while the address is untouched, requires it again when the address changes, and keeps Save and Test disabled until typed', async () => {
+    const dialog = await editProd({ [`PUT ${MOUNTS_ROUTE}/prod`]: () => json(mount({ version: 4 })) });
+    const save = within(dialog).getByRole('button', { name: 'Save' }) as HTMLButtonElement;
+    const test = within(dialog).getByRole('button', { name: 'Test' }) as HTMLButtonElement;
+    fireEvent.change(within(dialog).getByLabelText('Description'), { target: { value: 'x' } });
+    expect(within(dialog).queryByText(HINT)).toBeNull();
+    expect(save.disabled).toBe(false);
+    fireEvent.change(within(dialog).getByLabelText(/^Address/), { target: { value: 'https://other.example' } });
+    expect(within(dialog).getByText(HINT)).toBeTruthy();
+    expect(save.disabled).toBe(true);
+    expect(test.disabled).toBe(true);
+    fireEvent.change(within(dialog).getByLabelText(/^Token/), { target: { value: TOKEN } });
+    expect(save.disabled).toBe(false);
+    expect(test.disabled).toBe(false);
+    // Back to the stored address: the stored token is kept again
+    fireEvent.change(within(dialog).getByLabelText(/^Address/), { target: { value: 'https://v.example' } });
+    expect(within(dialog).queryByText(HINT)).toBeNull();
+    expect(within(dialog).getByText('••••••••')).toBeTruthy();
+    expect((callsTo('PUT', `${MOUNTS_ROUTE}/prod`))).toHaveLength(0);
+  });
+
+  it('shows the server\'s refusal on the credential field', async () => {
+    const dialog = await editProd({ [`PUT ${MOUNTS_ROUTE}/prod`]: () => json({ error: 'invalid', fields: { token: 'enter it again: the address changed' } }, 400) });
+    fireEvent.change(within(dialog).getByLabelText(/^Address/), { target: { value: 'https://other.example' } });
+    fireEvent.change(within(dialog).getByLabelText(/^Token/), { target: { value: TOKEN } });
+    fireEvent.click(within(dialog).getByRole('button', { name: 'Save' }));
+    expect(await within(dialog).findByText(/enter it again: the address changed/)).toBeTruthy();
+  });
+
+  it('collapses the fields a backend puts in the group "advanced"', async () => {
+    const GROUPED = {
+      id: 'grouped', title: 'Grouped Vault', capabilities: { write: true, versions: false, list: true },
+      fields: [
+        { key: 'url', label: 'Server URL', type: 'string', default: '', validation: { required: true } },
+        { key: 'timeout', label: 'Timeout seconds', type: 'number', default: 30, validation: {}, group: 'advanced' },
+      ],
+    };
+    serveVault(vaultServer({}, [GROUPED, AWS]));
+    await mountVault();
+    fireEvent.click(await screen.findByRole('button', { name: 'Connect a vault' }));
+    const dlg = () => screen.getByRole('dialog', { name: 'Connect a vault' });
+    fireEvent.click(within(dlg()).getByRole('button', { name: /^Grouped Vault/ }));
+    await within(dlg()).findByLabelText(/^Server URL/);
+    expect(within(dlg()).queryByLabelText(/^Timeout seconds/)).toBeNull();
+    fireEvent.click(within(dlg()).getByRole('button', { name: /Advanced/ }));
+    expect(within(dlg()).getByLabelText(/^Timeout seconds/)).toBeTruthy();
   });
 });

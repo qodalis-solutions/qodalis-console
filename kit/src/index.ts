@@ -21,7 +21,7 @@ export type {
 } from './connections/types';
 export { ConnectionSelect, NO_CONNECTION } from './connections/ConnectionSelect';
 export type { ConnectionSelectProps } from './connections/ConnectionSelect';
-export { ConnectionDialog, ConnectionFieldInput, fieldProblem, fieldKey } from './connections/ConnectionDialog';
+export { ConnectionDialog, ConnectionFieldInput, addressChanged, fieldProblem, fieldKey } from './connections/ConnectionDialog';
 export { TestResultPanel } from './connections/TestResultPanel';
 export { isAdvancedField, differsFromDefault } from './connections/typeCatalog';
 export type { ConnectionDialogProps, ConnectionDialogThen, ConnectionThenControls } from './connections/ConnectionDialog';

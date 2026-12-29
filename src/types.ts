@@ -339,6 +339,8 @@ export interface ConfigConnectionSpec {
   kind?: string;
   types?: string[];
   optional?: boolean;
+  /** How the plugin words "None" for this setting, e.g. "None (in memory)". */
+  noneLabel?: string;
 }
 
 /** A field of the rows of an `items` setting: a setting definition without a stored value. */
