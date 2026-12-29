@@ -13,3 +13,6 @@ file site/package-lock.json                   npm lock file
 token qcli-terminal-ready                     DOM event the web CLI terminal dispatches (src/components/ConsoleCliPanel.tsx)
 token qcli-terminal-theme                     DOM events the web CLI terminal listens to and dispatches
 token qodalis_cli_wasm                        file name of the web CLI's WebAssembly module (@qodalis/cli/wasm)
+# The check itself and its allow-list name the forbidden strings
+file scripts/check-names.mjs                  the forbidden patterns
+file scripts/check-names.allow                the reasons above
