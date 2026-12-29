@@ -1,4 +1,6 @@
 {
+  "docs.architecture.intro": "Cum se îmbină Qodalis Console: aplicația din browser, serverul care o servește, pluginurile care adaugă pagini, autentificarea, actualizările live și pachetele.",
+  "docs.architecture.title": "Arhitectură",
   "docs.back-home": "Înapoi acasă",
   "docs.console.intro": "Interfața web pe care o poate servi orice server Qodalis: paginile ei, autentificarea, paginile adăugate de plugin-uri și cum le adaugi pe ale tale.",
   "docs.console.title": "Qodalis Console",
@@ -81,6 +83,7 @@
   "nav.theme.dark": "Temă: întunecată (clic pentru a urma sistemul)",
   "nav.theme.light": "Temă: luminoasă (clic pentru întunecată)",
   "nav.theme.system": "Temă: sistem (clic pentru luminoasă)",
+  "sidebar.architecture": "Arhitectură",
   "sidebar.cache": "Cache",
   "sidebar.cache-api": "API-ul cache-ului",
   "sidebar.cache-configuration": "Configurare și API",

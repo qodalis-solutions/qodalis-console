@@ -1,4 +1,6 @@
 {
+  "docs.architecture.intro": "Qodalis Console 的组成：浏览器应用、提供它的服务器、添加页面的插件、登录、实时更新和软件包。",
+  "docs.architecture.title": "架构",
   "docs.back-home": "返回首页",
   "docs.console.intro": "每个 Qodalis 服务器都能提供的网页界面：它的页面、登录、插件添加的页面，以及如何添加你自己的页面。",
   "docs.console.title": "Qodalis Console",
@@ -81,6 +83,7 @@
   "nav.theme.dark": "主题：深色（点击改为跟随系统）",
   "nav.theme.light": "主题：浅色（点击切换为深色）",
   "nav.theme.system": "主题：跟随系统（点击切换为浅色）",
+  "sidebar.architecture": "架构",
   "sidebar.cache": "缓存",
   "sidebar.cache-api": "缓存 API",
   "sidebar.cache-configuration": "配置与 API",

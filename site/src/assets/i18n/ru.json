@@ -1,4 +1,6 @@
 {
+  "docs.architecture.intro": "Как устроен Qodalis Console: приложение в браузере, сервер, который его отдаёт, плагины, добавляющие страницы, вход, обновления в реальном времени и пакеты.",
+  "docs.architecture.title": "Архитектура",
   "docs.back-home": "На главную",
   "docs.console.intro": "Веб-интерфейс, который может отдавать любой сервер Qodalis: его страницы, вход, страницы, которые добавляют плагины, и как добавить свои.",
   "docs.console.title": "Qodalis Console",
@@ -81,6 +83,7 @@
   "nav.theme.dark": "Тема: тёмная (нажмите, чтобы следовать системе)",
   "nav.theme.light": "Тема: светлая (нажмите для тёмной)",
   "nav.theme.system": "Тема: системная (нажмите для светлой)",
+  "sidebar.architecture": "Архитектура",
   "sidebar.cache": "Кеш",
   "sidebar.cache-api": "API кеша",
   "sidebar.cache-configuration": "Настройка и API",

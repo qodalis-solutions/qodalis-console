@@ -1,4 +1,6 @@
 {
+  "docs.architecture.intro": "Qodalis Console の構成: ブラウザアプリ、それを配信するサーバー、ページを追加するプラグイン、サインイン、ライブ更新、パッケージ。",
+  "docs.architecture.title": "アーキテクチャ",
   "docs.back-home": "ホームに戻る",
   "docs.console.intro": "すべての Qodalis サーバーが配信できる Web インターフェース。ページ、サインイン、プラグインが追加するページ、独自ページの追加方法を説明します。",
   "docs.console.title": "Qodalis Console",
@@ -81,6 +83,7 @@
   "nav.theme.dark": "テーマ: ダーク（クリックでシステムに従う）",
   "nav.theme.light": "テーマ: ライト（クリックでダーク）",
   "nav.theme.system": "テーマ: システム（クリックでライト）",
+  "sidebar.architecture": "アーキテクチャ",
   "sidebar.cache": "キャッシュ",
   "sidebar.cache-api": "キャッシュ API",
   "sidebar.cache-configuration": "設定と API",
