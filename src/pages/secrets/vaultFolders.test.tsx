@@ -142,12 +142,12 @@ describe('Folders: management', () => {
     expect(folderMenu()).toEqual(['Rename folder', 'Folder access rules']);
   });
 
-  it('hides the writing controls without secrets:write, and deleting and rules without secrets:admin', async () => {
+  it('hides the writing controls without secrets:write, and rename, delete and rules without secrets:admin (the server\'s routes)', async () => {
     permissions = ['secrets:read', 'secrets:write'];
     serveVault(fullServer());
-    await choose();
+    await mountVault('/secrets?folder=prod%2Fdb');
     expect(screen.getByRole('button', { name: 'New folder' })).toBeTruthy();
-    expect(folderMenu()).toEqual(['Rename folder']);
+    expect(folderMenu()).toEqual([]);
     cleanup();
     permissions = ['secrets:read'];
     serveVault(fullServer());

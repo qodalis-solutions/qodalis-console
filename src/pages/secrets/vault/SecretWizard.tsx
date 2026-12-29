@@ -6,7 +6,7 @@ import { consoleKitApi } from '../../../api/kitApi';
 import { useI18n, type MessageKey } from '../../../i18n';
 import { Generator } from './Generator';
 import { MAX_PAIRS, keyProblem, mergeParsed, newRow, parseEnvLines, type PairRow } from './pairs';
-import { MAX_SEGMENTS, folderOf, joinPath, leafOf, validateSecretPath, type PathProblem } from './secretName';
+import { MAX_SEGMENTS, folderOf, joinPath, leafOf, routeWordOf, validateSecretPath, type PathProblem } from './secretName';
 import { SecretTypeIcon, TYPE_KEYS } from './typeCatalog';
 import { useVaultErrorText } from './useVaultErrorText';
 import { vaultError, type VaultError } from './vaultError';
@@ -99,9 +99,10 @@ export function SecretWizard({ existing, folders, environment, defaultFolder = '
     []);
 
   const needs = (v: Values, field: string) => !editing || v.replaced[field] === true;
-  const pathMessage = (why: PathProblem): string => {
+  const pathMessage = (why: PathProblem, path = ''): string => {
     switch (why) {
       case 'reserved': return t('vault.pathReserved');
+      case 'routeWord': return t('vault.pathRouteWord', { word: routeWordOf(path) ?? path.split('/')[0] });
       case 'segments': return t('vault.pathSegments', { count: MAX_SEGMENTS });
       case 'length': return t('vault.pathLength');
       case 'segmentLength': return t('vault.pathSegmentLength');
@@ -131,18 +132,20 @@ export function SecretWizard({ existing, folders, environment, defaultFolder = '
     privateKey: ((v, all) => (all.type !== 'certificate' || !needs(all, 'privateKey') || v.trim() === '' || KEY_PEM.test(v) ? null : t('vault.pemKey'))) as Rule<string, Values>,
     chain: ((v, all) => (all.type !== 'certificate' || !needs(all, 'chain') || v.trim() === '' || CERT_PEM.test(v) ? null : t('vault.pemChain'))) as Rule<string, Values>,
     content: ((v, all) => (all.type !== 'file' || !needs(all, 'content') ? null : v === '' ? { key: 'formRequired' } : null)) as Rule<string, Values>,
-    name: ((v) => {
+    name: ((v, all) => {
       if (editing) return null;
       const leaf = v.trim();
       if (leaf === '') return { key: 'formRequired' };
       if (leaf.includes('/')) return t('vault.nameSlash');
-      const why = validateSecretPath(leaf);
-      return why ? pathMessage(why) : null;
+      // The words of the routes count for the whole path: `import` is a name in a folder, and no name at the top level
+      const why = validateSecretPath(leaf, all.folder.trim() === '' ? 'secret' : 'existing');
+      return why ? pathMessage(why, leaf) : null;
     }) as Rule<string, Values>,
     folder: ((v, all) => {
       if (editing || v.trim() === '') return null;
-      const why = validateSecretPath(joinPath(v, all.name.trim().replace(/\//g, '') || 'x'));
-      return why ? pathMessage(why) : null;
+      const path = joinPath(v, all.name.trim().replace(/\//g, '') || 'x');
+      const why = validateSecretPath(path);
+      return why ? pathMessage(why, path) : null;
     }) as Rule<string, Values>,
     rotateEvery: integer<Values>({ min: 1, max: 3650 }) as Rule<string, Values>,
   };

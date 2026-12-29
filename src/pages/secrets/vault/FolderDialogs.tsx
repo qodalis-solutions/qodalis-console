@@ -5,7 +5,7 @@ import { consoleKitApi } from '../../../api/kitApi';
 import { useI18n } from '../../../i18n';
 import { AccessCheck } from './AccessCheck';
 import { InheritedRules, RuleRowsEditor, fromRows, incomplete, toRows, type RuleRow } from './RulesEditor';
-import { MAX_SEGMENTS, validateSecretPath, type PathProblem } from './secretName';
+import { MAX_SEGMENTS, routeWordOf, validateSecretPath, type PathKind, type PathProblem } from './secretName';
 import { useVaultErrorText } from './useVaultErrorText';
 import { vaultError } from './vaultError';
 
@@ -13,9 +13,10 @@ const BUTTON = 'px-3 py-1.5 text-xs rounded-lg bg-control hover:bg-control-hover
 
 export function usePathMessage() {
   const { t } = useI18n();
-  return (why: PathProblem): string => {
+  return (why: PathProblem, path = '', kind: PathKind = 'folder'): string => {
     switch (why) {
       case 'reserved': return t('vault.pathReserved');
+      case 'routeWord': return t('vault.pathRouteWord', { word: routeWordOf(path, kind) ?? path.split('/')[0] });
       case 'segments': return t('vault.pathSegments', { count: MAX_SEGMENTS });
       case 'length': return t('vault.pathLength');
       case 'segmentLength': return t('vault.pathSegmentLength');
@@ -34,7 +35,7 @@ export function FolderPathDialog({ mode, from, onDone, onClose }: { mode: 'creat
   const pathMessage = usePathMessage();
   const initial = useMemo<PathValues>(() => ({ path: mode === 'create' ? (from ? `${from}/` : '') : from, description: '' }), [mode, from]);
   const rules: FormRules<PathValues> = {
-    path: [required<string, PathValues>(), ((v: string) => { const why = validateSecretPath(v.trim()); return why && why !== 'empty' ? pathMessage(why) : null; }) as Rule<string, PathValues>],
+    path: [required<string, PathValues>(), ((v: string) => { const why = validateSecretPath(v.trim(), 'folder'); return why && why !== 'empty' ? pathMessage(why, v.trim(), 'folder') : null; }) as Rule<string, PathValues>],
   };
   const form = useForm<PathValues>({ initial, rules });
   const labels = { path: mode === 'create' ? t('vaultAdmin.folderPath') : t('vaultAdmin.folderNewPath') };

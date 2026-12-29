@@ -96,7 +96,7 @@ function MountForm({ backend, mount, onChangeBackend, onSaved, onClose }: { back
   if (!editing) {
     rules.path = [
       as(required()),
-      as((v: string) => { const why = validateSecretPath(v.trim()); return why && why !== 'empty' ? pathMessage(why) : null; }),
+      as((v: string) => { const why = validateSecretPath(v.trim(), 'folder'); return why && why !== 'empty' ? pathMessage(why, v.trim(), 'folder') : null; }),
     ];
   }
   // A saved vault whose address changed asks for its stored credentials again (the server refuses them otherwise)

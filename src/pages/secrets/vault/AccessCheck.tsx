@@ -58,7 +58,7 @@ export function AccessCheck({ name, folder }: { name?: string; folder?: string }
       <div className="grid gap-2 sm:grid-cols-[9rem_minmax(0,1fr)_9rem]">
         <Select<AccessSubjectKind> label={t('vaultAdmin.kindToCheck')} options={ACCESS_SUBJECT_KINDS.map(k => ({ value: k, label: t(`vaultAdmin.kind_${k}`) }))} value={kind} size="md" width="full"
           onChange={value => { setKind(value); setSubject(''); forget(); }} />
-        <ChoiceSelect key={kind} api={consoleKitApi} provider={SUBJECT_PROVIDER[kind]} label={t('vaultAdmin.subjectToCheck')} value={subject} onChange={value => { setSubject(value); forget(); }} textWhenUnknown clearable={false} />
+        <ChoiceSelect key={kind} api={consoleKitApi} provider={SUBJECT_PROVIDER[kind]} label={t('vaultAdmin.subjectToCheck')} value={subject} onChange={value => { setSubject(value); forget(); }} fallbackToText clearable={false} />
         <Select<AccessAction> label={t('vaultAdmin.actionToCheck')} options={ACCESS_ACTIONS.map(a => ({ value: a, label: t(`vaultAdmin.action_${a}`) }))} value={action} size="md" width="full"
           onChange={value => { setAction(value); forget(); }} />
       </div>
