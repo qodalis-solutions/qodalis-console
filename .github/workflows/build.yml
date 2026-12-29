@@ -11,10 +11,29 @@ jobs:
       contents: read
     steps:
       - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
       - uses: actions/setup-node@v4
         with:
           node-version: 22
           cache: npm
+      # A change that bumps the version must bring its CHANGELOG.md section (it becomes the GitHub release)
+      - name: Release notes in CHANGELOG.md
+        run: |
+          BASE=${{ github.event_name == 'pull_request' && format('origin/{0}', github.base_ref) || 'HEAD~1' }}
+          OLD=$(git show "$BASE:package.json" | node -p "JSON.parse(require('fs').readFileSync(0, 'utf8')).version")
+          NEW=$(node -p "require('./package.json').version")
+          if [ "$OLD" != "$NEW" ]; then node tools/release-notes.js --check; else echo "Version unchanged ($NEW)."; fi
+      # The Console, the portal, the kit and every module are published with one version
+      - name: Workspace packages share the root version
+        run: |
+          ROOT=$(node -p "require('./package.json').version")
+          STATUS=0
+          for dir in portal kit modules/*/; do
+            V=$(node -p "require('./${dir%/}/package.json').version")
+            if [ "$V" != "$ROOT" ]; then echo "::error::${dir%/} is at $V, the root is at $ROOT"; STATUS=1; fi
+          done
+          exit $STATUS
       - run: npm ci
       # Lints the Console and the portal (one ESLint config at the root)
       - run: npm run lint
