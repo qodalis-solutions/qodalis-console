@@ -66,7 +66,7 @@ The context (`useConsole()`):
 | `config`, `onConfigChange(listener)` | the settings of a plugin from the plugin store (below); `undefined` for built-in extensions; `useExtensionConfig()` reads them and renders again on every change |
 | `notify(message, kind)`, `confirm(options)` | the Console's notices and confirm dialog |
 | `openSocket(path, params)` (optional member; call it through `useOpenSocket()`) | opens a WebSocket to a server path with a single-use ticket, see below |
-| `extension`, `apiBase`, `consoleVersion` (also `dashboardVersion`, deprecated), `apiVersion` | the registration, the server's URL, versions |
+| `extension`, `apiBase`, `consoleVersion`, `apiVersion` | the registration, the server's URL, versions |
 
 Hooks and helpers the Console's own pages use: `useAsync`, `usePaging`, `useQueryPaging`, `useClampPage`, `fetchAllPages`, `useStoredState`, `useQueryParams` (the
 page's query string), `useLiveReload`, `ExtensionLink`/`useExtensionHref` (links below `/x/<id>`), `formatBytes`,
@@ -545,7 +545,7 @@ The kit had another package name before the admin UI was renamed Qodalis Console
 1. Depend on `@qodalis/console-kit` instead of the old kit package (`npm install -D @qodalis/console-kit`)
    and change the imports (`@qodalis/console-kit`, `@qodalis/console-kit/testing`, `@qodalis/console-kit/styles.css`,
    `@qodalis/console-kit/tailwind-preset`).
-2. Rename what you use (the old names are deprecated aliases of the new ones):
+2. Rename what you use (the old names were removed in 3.1.0):
 
 | Before | Now |
 |---|---|
@@ -554,9 +554,9 @@ The kit had another package name before the admin UI was renamed Qodalis Console
 | `DashboardExtension`, `DashboardExtensionContext`, `DashboardExtensionInfo`, `DashboardExtensionConfig` | `ConsoleExtension`, `ConsoleExtensionContext`, `ConsoleExtensionInfo`, `ConsoleExtensionConfig` |
 | `DashboardMount`, `DashboardOverview`, `DashboardTheme` | `ConsoleMount`, `ConsoleOverview`, `ConsoleTheme` |
 | `DashboardPluginConfig`, `DashboardPluginConfigEntry`, `DashboardPluginConfigType`, `DashboardPluginConfigValue` | `ConsolePluginConfig`, `ConsolePluginConfigEntry`, `ConsolePluginConfigType`, `ConsolePluginConfigValue` |
-| `context.dashboardVersion` | `context.consoleVersion` (both are set) |
+| `context.dashboardVersion` | `context.consoleVersion` |
 
 3. In the package.json of a plugin for the plugin store, use `"kind": "console"`, the keyword `qodalis-console-plugin` and
    `qodalis.consoleApi`; register pages with `addConsoleExtension` on servers that have it.
 
-A bundle built with the old kit needs no change: the Console still passes `dashboardVersion`, and the old names stay exported.
+A bundle built with the old kit keeps running only if it does not read `dashboardVersion`; rebuild it against kit 3.1.0 anyway (the styling contract changed too).

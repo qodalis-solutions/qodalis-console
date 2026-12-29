@@ -87,7 +87,6 @@ function context(): ConsoleExtensionContext {
     notify: () => {},
     confirm: async () => true,
     consoleVersion: 'test',
-    dashboardVersion: 'test',
     apiVersion: 1,
   };
 }

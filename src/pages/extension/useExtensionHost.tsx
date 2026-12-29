@@ -121,8 +121,6 @@ export function useExtensionHost(extension: ConsoleExtensionInfo, path: string, 
           tone: options.danger ? 'danger' : 'default',
         }),
       consoleVersion: __CONSOLE_VERSION__,
-      // Read by extensions built against the old kit (before the rename to Qodalis Console)
-      dashboardVersion: __CONSOLE_VERSION__,
       apiVersion: 1,
     };
   }, [extension, listeners, config]);

@@ -183,9 +183,6 @@ export function useOptionalConsole(): ConsoleExtensionContext | null {
     return useContext(ExtensionContext);
 }
 
-/** @deprecated Use {@link useConsole} (the same hook, from before the rename to Qodalis Console). */
-export const useDashboard = useConsole;
-
 /**
  * A marketplace plugin's settings (`qodalis.config` of its package.json): the stored values over the defaults, the
  * component rendering again when they change (Config page, `config set`). `undefined` for built-in extensions; `{}`

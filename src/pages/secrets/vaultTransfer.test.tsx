@@ -285,6 +285,15 @@ describe('Restore', () => {
       ...extra,
     }));
 
+  it('offers .qd backups and the .qcli ones that servers before 3.1 exported', async () => {
+    serve();
+    await mountVault();
+    fireEvent.click(await screen.findByRole('button', { name: 'Restore' }));
+    const dialog = await screen.findByRole('dialog', { name: 'Restore secrets' });
+    const input = within(dialog).getByLabelText(/^Backup file/) as HTMLInputElement;
+    expect(input.accept.split(',')).toEqual(expect.arrayContaining(['.qd', '.qcli']));
+  });
+
   it('takes the file and the passphrase, previews what would be overwritten, and restores after a confirmation', async () => {
     serve();
     await mountVault();

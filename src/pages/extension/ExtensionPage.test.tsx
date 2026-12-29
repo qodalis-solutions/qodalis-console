@@ -5,7 +5,7 @@ import { act, cleanup, fireEvent, render, screen, waitFor } from '@testing-libra
 import { MemoryRouter, Route, Routes, useLocation } from 'react-router';
 import type { ConsoleExtension, ConsoleExtensionContext } from '@qodalis/console-kit';
 // An extension written against the kit before the rename to Qodalis Console (the deprecated names)
-import { defineExtension, useQueryParams, useDashboard, type DashboardExtension, type DashboardExtensionContext } from '@qodalis/console-kit';
+import { defineExtension, useQueryParams } from '@qodalis/console-kit';
 import ExtensionPage from './ExtensionPage';
 import { loadExtension } from './loadExtension';
 import { AuthProvider } from '../../context/AuthContext';
@@ -136,8 +136,7 @@ describe('ExtensionPage', () => {
     expect(context.apiBase).toBe(window.location.origin);
     expect(context.apiVersion).toBe(1);
     expect(context.consoleVersion).toMatch(/^\d+\.\d+\.\d+/);
-    // Kept for extensions built against the old kit
-    expect(context.dashboardVersion).toBe(context.consoleVersion);
+    expect('dashboardVersion' in context).toBe(false);
 
     // Its own routing below /x/<id>
     act(() => context.navigate('/log'));
@@ -354,30 +353,5 @@ describe('extension page layout while the module appears', () => {
     expect(skeleton.className).toContain('pointer-events-none');
     fireEvent.click(screen.getByRole('button', { name: 'New article' }));
     expect(clicked).toHaveBeenCalledTimes(1);
-  });
-});
-
-describe('extensions built against the kit before the rename to Qodalis Console', () => {
-  it('mounts a plain module reading context.dashboardVersion', async () => {
-    const seen: DashboardExtensionContext[] = [];
-    const legacy: DashboardExtension = {
-      mount(element, context) {
-        seen.push(context);
-        element.innerHTML = `<p>old page on ${context.dashboardVersion}</p>`;
-      },
-    };
-    vi.mocked(loadExtension).mockResolvedValue(legacy);
-    renderPage('/x/hello');
-    expect(await screen.findByText(/^old page on \d+\.\d+\.\d+/)).toBeTruthy();
-    expect(seen[0].dashboardVersion).toBe(seen[0].consoleVersion);
-  });
-
-  it('mounts a defineExtension page using useDashboard()', async () => {
-    vi.mocked(loadExtension).mockResolvedValue(defineExtension(() => {
-      const { user, dashboardVersion, extension } = useDashboard();
-      return <p>{`${extension.id} for ${user.name} on ${dashboardVersion ? 'a version' : 'nothing'}`}</p>;
-    }));
-    renderPage('/x/hello');
-    expect(await screen.findByText('hello for root on a version')).toBeTruthy();
   });
 });

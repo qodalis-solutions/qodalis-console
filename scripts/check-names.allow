@@ -6,6 +6,9 @@ file portal/CHANGELOG.md                      changelog history of the portal pa
 # The one place the old browser key names remain: it copies the preferences to the new names at first load
 file src/upgrade/copyStoredPreferences.ts     old localStorage key names
 file src/upgrade/copyStoredPreferences.test.ts tests of the copy
+file src/upgrade/legacyFileTypes.ts            the .qcli extension of backups exported by 3.0 (restore only)
+file src/upgrade/legacyFileTypes.test.ts       its test
+file src/pages/secrets/vaultTransfer.test.tsx   its dialog test names the .qcli extension
 # The lock files list the packages the Console depends on from the web CLI (and old names inside integrity data)
 file package-lock.json                        npm lock file
 file site/package-lock.json                   npm lock file

@@ -123,8 +123,6 @@
     confirm(options: &#123; title: string; message?: string; confirmText?: string; danger?: boolean &#125;): Promise&lt;boolean&gt;;
     /** The Console's version, for compatibility checks. */
     consoleVersion: string;
-    /** &#64;deprecated The same value as `consoleVersion`, for extensions built before the rename. */
-    dashboardVersion: string;
     /** The context API version (1); bumped only on breaking changes. */
     apiVersion: 1;
 &#125;</code></pre>
@@ -215,7 +213,7 @@
 </p>
 <h2 id="names-before-the-rename-to-qodalis-console">Names before the rename to Qodalis Console</h2>
 <p>
-    The admin UI was called the dashboard before the rename. The kit's old names (<code>useDashboard</code>, <code>fakeDashboard</code>, <code>DashboardExtension</code>, <code>DashboardExtensionContext</code>, <code>DashboardExtensionInfo</code>, <code>DashboardExtensionConfig</code>, <code>DashboardMount</code>, <code>DashboardOverview</code>, <code>DashboardPluginConfig*</code>, <code>DashboardTheme</code>) are deprecated aliases of the new ones in <code>&#64;qodalis/console-kit</code>, and the context sets <code>dashboardVersion</code> to the value of <code>consoleVersion</code>. The servers answer at the Console names only: <code>/api/v1/qd/console/...</code>, the permission <code>console:install</code>, the event <code>console:extensions-changed</code> and the config provider <code>console-plugins</code>. The plugin store's wire value for Console plugins stays <code>dashboard</code> (<code>kind=dashboard</code>; the Console reads it as <code>console</code>).
+    The admin UI was called the dashboard before the rename. The kit's <code>Dashboard*</code> names (<code>useDashboard</code>, <code>fakeDashboard</code>, <code>DashboardExtension*</code>, <code>DashboardMount</code>, <code>DashboardOverview</code>, <code>DashboardPluginConfig*</code>, <code>DashboardTheme</code>) and the context's <code>dashboardVersion</code> were removed in 3.1.0; use the Console names (<code>useConsole</code>, <code>fakeConsole</code>, <code>ConsoleExtension*</code>, ..., <code>consoleVersion</code>). The servers answer at the Console names only: <code>/api/v1/qd/console/...</code>, the permission <code>console:install</code>, the event <code>console:extensions-changed</code> and the config provider <code>console-plugins</code>. The plugin store's wire value for Console plugins stays <code>dashboard</code> (<code>kind=dashboard</code>; the Console reads it as <code>console</code>).
 </p>
 <h2 id="security">Security</h2>
 <p>

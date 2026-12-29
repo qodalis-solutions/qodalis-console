@@ -41,14 +41,14 @@ export function readUpdateItem(value: unknown): UpdateItem | null {
 
 /** The result of a response; null when it is not one. */
 export function readUpdates(value: unknown): UpdatesResult | null {
-  if (!isObject(value) || !('consolePlugins' in value || 'dashboardPlugins' in value || 'serverPlugins' in value || 'checkedAt' in value)) return null;
+  if (!isObject(value) || !('consolePlugins' in value || 'serverPlugins' in value || 'checkedAt' in value)) return null;
   const list = (v: unknown) => (Array.isArray(v) ? v.map(readUpdateItem).filter((i): i is UpdateItem => i !== null) : []);
   const result: UpdatesResult = {
     checkedAt: str(value.checkedAt),
     checking: value.checking === true,
     ...(str(value.error) ? { error: str(value.error)! } : {}),
     server: readUpdateItem(value.server),
-    consolePlugins: list(value.consolePlugins ?? value.dashboardPlugins),
+    consolePlugins: list(value.consolePlugins),
     serverPlugins: list(value.serverPlugins),
     codePlugins: list(value.codePlugins),
     count: 0,

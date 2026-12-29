@@ -129,8 +129,6 @@ export interface ConsoleExtensionContext {
     confirm(options: { title: string; message?: string; confirmText?: string; danger?: boolean }): Promise<boolean>;
     /** The Console's version, for compatibility checks. */
     consoleVersion: string;
-    /** @deprecated The same value as `consoleVersion`, for extensions built before the rename. */
-    dashboardVersion: string;
     /** The context API version (1); bumped only on breaking changes. */
     apiVersion: 1;
 }
@@ -319,13 +317,12 @@ example: the kit's README, "Forms".
 
 ## Names before the rename to Qodalis Console
 
-The admin UI was called the dashboard before the rename. The kit's old names (`useDashboard`, `fakeDashboard`,
-`DashboardExtension`, `DashboardExtensionContext`, `DashboardExtensionInfo`, `DashboardExtensionConfig`,
-`DashboardMount`, `DashboardOverview`, `DashboardPluginConfig*`, `DashboardTheme`) are deprecated aliases of the new
-ones in `@qodalis/console-kit`, and the context sets `dashboardVersion` to the value of `consoleVersion`. The servers
-answer at the Console names only: `/api/v1/qd/console/...`, the permission `console:install`, the event
-`console:extensions-changed` and the config provider `console-plugins`. The Plugin store's wire value for Console
-plugins stays `dashboard` (`kind=dashboard`; the Console reads it as `console`).
+The admin UI was called the dashboard before the rename. The kit's `Dashboard*` names (`useDashboard`, `fakeDashboard`,
+`DashboardExtension*`, `DashboardMount`, `DashboardOverview`, `DashboardPluginConfig*`, `DashboardTheme`) and the context's
+`dashboardVersion` were removed in 3.1.0; use the Console names (`useConsole`, `fakeConsole`, `ConsoleExtension*`, ...,
+`consoleVersion`). The servers answer at the Console names only: `/api/v1/qd/console/...`, the permission
+`console:install`, the event `console:extensions-changed` and the config provider `console-plugins`. The Plugin store's wire
+value for Console plugins stays `dashboard` (`kind=dashboard`; the Console reads it as `console`).
 
 ## Security
 
