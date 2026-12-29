@@ -135,12 +135,13 @@ export default function VaultPage({ embedded = false, initialOverview }: { embed
   const [revision, setRevision] = useState(0);
   const changed = () => { setRevision(n => n + 1); void list.refresh(); refreshOverview(); void folders.refresh(); void statusInfo.refresh(); };
 
-  const setParam = (updates: Record<string, string | null>, keepPage = false) => setParams(prev => {
+  // Typing a search, sorting, the filters and the pagers replace the entry they are in; moving (a folder, a secret, the view, a tab) is an entry of its own, so Back and Forward follow
+  const setParam = (updates: Record<string, string | null>, keepPage = false, push = false) => setParams(prev => {
     const next = new URLSearchParams(prev);
     for (const [key, value] of Object.entries(updates)) { if (value) next.set(key, value); else next.delete(key); }
     if (!keepPage) next.delete('page');
     return next;
-  }, { replace: true });
+  }, { replace: !push });
 
   const activeCard: CardId = status === 'due_soon' ? 'expiring' : status === 'overdue' ? 'due' : status === 'expired' ? 'expired' : unreadableOnly ? 'unreadable' : neverUsed ? 'never' : 'all';
   const pick = (id: Exclude<CardId, 'plain'>) => {
@@ -199,7 +200,7 @@ export default function VaultPage({ embedded = false, initialOverview }: { embed
       : t('vaultAdmin.folderRenamed', { to: result.to, secrets: result.renamed, references: 0 }),
     ...(result.unrewritten.length ? { more: t('vaultAdmin.unrewritten', { list: result.unrewritten.map(u => `${u.kind} ${u.name}`).join(', ') }) } : {}),
   });
-  const choose = (node: TreeNode) => setParam({ folder: node.id === ROOT ? null : node.id });
+  const choose = (node: TreeNode) => setParam({ folder: node.id === ROOT ? null : node.id }, false, true);
 
   const deleteFolder = async (path: string) => {
     if (!path) return;
@@ -225,7 +226,7 @@ export default function VaultPage({ embedded = false, initialOverview }: { embed
     });
   };
   const inUserFolder = folder !== '' && !builtinFolder;
-  // The actions of a folder row: rename, delete and the access rules, by what the person may do and what the folder is. A folder of a
+  // The actions of a folder row, by what the server's route needs (`secrets:admin` to rename; a write that needs the admin right to delete a folder or set its rules) and what the folder is. A folder of a
   // connected vault cannot be renamed or deleted here (the server answers 409 `mounted`); its rules can be set.
   const actionsOf = (node: TreeNode): DropdownMenuItem[] => {
     if (!features.folders) return [];
@@ -233,9 +234,9 @@ export default function VaultPage({ embedded = false, initialOverview }: { embed
     const entry = folderList.find(candidate => candidate.path === path);
     if (entry?.builtin) return [];
     const items: DropdownMenuItem[] = [];
-    if (path !== '' && canWrite && !entry?.mount) items.push({ key: 'rename', label: t('vaultAdmin.renameFolder'), onSelect: () => setDialog({ kind: 'renameFolder', path }) });
-    if (path !== '' && canAdmin && entry?.explicit && !entry.mount) items.push({ key: 'delete', label: t('vaultAdmin.deleteFolder'), tone: 'danger', onSelect: () => void deleteFolder(path) });
-    if (canAdmin) items.push({ key: 'rules', label: t('vaultAdmin.folderRules'), onSelect: () => setDialog({ kind: 'rules', path }) });
+    if (path !== '' && canAdmin && !entry?.mount) items.push({ key: 'rename', label: t('vaultAdmin.renameFolder'), onSelect: () => setDialog({ kind: 'renameFolder', path }) });
+    if (path !== '' && canWrite && canAdmin && entry?.explicit && !entry.mount) items.push({ key: 'delete', label: t('vaultAdmin.deleteFolder'), tone: 'danger', onSelect: () => void deleteFolder(path) });
+    if (canWrite && canAdmin) items.push({ key: 'rules', label: t('vaultAdmin.folderRules'), onSelect: () => setDialog({ kind: 'rules', path }) });
     return items;
   };
   const newFolder = features.folders && canWrite && (
@@ -254,8 +255,8 @@ export default function VaultPage({ embedded = false, initialOverview }: { embed
     </th>
   );
 
-  const open = (name: string) => setParam({ secret: name, tab: null, vpage: null, vsize: null }, true);
-  const closePanel = () => setParam({ secret: null, tab: null, vpage: null, vsize: null }, true);
+  const open = (name: string) => setParam({ secret: name, tab: null, vpage: null, vsize: null }, true, true);
+  const closePanel = (replace = false) => setParam({ secret: null, tab: null, vpage: null, vsize: null }, true, !replace);
 
   const emptyState = (): ReactNode => {
     const newButton = canWrite ? <button type="button" className={PRIMARY} onClick={() => setCreating(true)}>{t('secrets.newSecret')}</button> : undefined;
@@ -301,13 +302,13 @@ export default function VaultPage({ embedded = false, initialOverview }: { embed
           <Tabs
             tabs={[{ id: 'secrets', label: t('vaultMounts.viewSecrets') }, { id: 'vaults', label: t('vaultMounts.viewVaults') }]}
             active={view}
-            onChange={id => setParam(id === 'vaults' ? { view: 'vaults' } : { view: null, mpage: null, msize: null })}
+            onChange={id => setParam(id === 'vaults' ? { view: 'vaults' } : { view: null, mpage: null, msize: null }, false, true)}
             label={t('vaultMounts.viewsLabel')}
           />
         )}
         {mounts.length > 0 && (
           <p className="text-xs text-muted">
-            <button type="button" className="hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary rounded" onClick={() => setParam({ view: 'vaults' })}>
+            <button type="button" className="hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary rounded" onClick={() => setParam({ view: 'vaults' }, false, true)}>
               {[
                 t('vaultMounts.summary', { count: mounts.length }),
                 mounts.filter(m => m.state === 'stale').length > 0 ? t('vaultMounts.summaryStale', { count: mounts.filter(m => m.state === 'stale').length }) : '',
@@ -447,11 +448,11 @@ export default function VaultPage({ embedded = false, initialOverview }: { embed
       {secretName && (
         <SecretPanel
           key={secretName} name={secretName} folders={folderList} env={{ name: envParam, shown: envs !== null }} revision={revision}
-          onOpenFolderRules={features.folders && canAdmin ? path => setDialog({ kind: 'rules', path }) : undefined}
+          onOpenFolderRules={features.folders && canWrite && canAdmin ? path => setDialog({ kind: 'rules', path }) : undefined}
           onClose={closePanel} onChanged={changed}
         />
       )}
-      {dialog_?.kind === 'newFolder' && <FolderPathDialog mode="create" from={inUserFolder ? folder : ''} onDone={path => { setParam({ folder: path }); changed(); }} onClose={() => setDialog(null)} />}
+      {dialog_?.kind === 'newFolder' && <FolderPathDialog mode="create" from={inUserFolder ? folder : ''} onDone={path => { setParam({ folder: path }, false, true); changed(); }} onClose={() => setDialog(null)} />}
       {dialog_?.kind === 'renameFolder' && <FolderPathDialog mode="rename" from={dialog_.path} onDone={(path, result) => { setParam({ folder: path }); if (result) setNotice(renameNotice(result)); changed(); }} onClose={() => setDialog(null)} />}
       {dialog_?.kind === 'rules' && <FolderRulesDialog key={dialog_.path} path={dialog_.path} onSaved={changed} onOpenFolder={path => setDialog({ kind: 'rules', path })} onClose={() => setDialog(null)} />}
       {(dialog_?.kind === 'import' || dialog_?.kind === 'restore') && (

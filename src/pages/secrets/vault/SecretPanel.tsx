@@ -304,7 +304,8 @@ export function SecretPanel({ name, folders, env, revision = 0, onOpenFolderRule
   revision?: number;
   /** Opens the rules of a folder (offered when the person may edit them and the server has them). */
   onOpenFolderRules?: (path: string) => void;
-  onClose: () => void; onChanged: () => void;
+  /** `replace`: the secret is gone (deleted), so Back must not reopen it. */
+  onClose: (replace?: boolean) => void; onChanged: () => void;
 }) {
   const { t } = useI18n();
   const { hasPermission } = useExtensions();
@@ -312,7 +313,16 @@ export function SecretPanel({ name, folders, env, revision = 0, onOpenFolderRule
   const [params, setParams] = useSearchParams();
   const prefix = useId();
   // `resolved`: an environment without a value of its own answers the base value, marked `fallback`
-  const fetcher = useCallback(async () => await getSecret(consoleKitApi, name, env.name, true) as Detail, [name, env.name, revision]);
+  const fetcher = useCallback(async (): Promise<Detail | 'unavailable'> => {
+    try {
+      return await getSecret(consoleKitApi, name, env.name, true) as Detail;
+    } catch (e) {
+      // A secret that is gone, or that the person may not read, is not a failure to retry
+      const status = vaultError(e).status;
+      if (status === 404 || status === 403) return 'unavailable';
+      throw e;
+    }
+  }, [name, env.name, revision]);
   // The Access tab exists only on a server that answers the rules; a 404 leaves it out
   const accessFetcher = useCallback(() => getSecretAccess(consoleKitApi, name), [name, revision]);
   const access = useAsync(accessFetcher, [accessFetcher]);
@@ -321,7 +331,8 @@ export function SecretPanel({ name, folders, env, revision = 0, onOpenFolderRule
   // A dialog belongs to the secret it was opened for: another secret starts without one
   const dialogs = dialogFor?.name === name ? dialogFor.kind : null;
   const setDialogs = (kind: 'edit' | 'rotate' | null) => setDialogFor(kind ? { name, kind } : null);
-  const item = detail.data;
+  const unavailable = detail.data === 'unavailable';
+  const item = detail.data === 'unavailable' ? null : detail.data;
   // The mount a secret comes from (its backend and what that can do); without it the panel still works
   const mountId = item?.mount;
   const mountFetcher = useCallback(async (): Promise<SecretMount | null> => (mountId ? await getSecretMount(consoleKitApi, mountId).catch(() => null) : null), [mountId]);
@@ -341,7 +352,7 @@ export function SecretPanel({ name, folders, env, revision = 0, onOpenFolderRule
     if (id === 'value') next.delete('tab'); else next.set('tab', id);
     for (const key of ['vpage', 'vsize', 'apage', 'asize', 'akind']) next.delete(key);
     return next;
-  }, { replace: true });
+  });
 
   const remove = async () => {
     if (!item) return;
@@ -360,7 +371,7 @@ export function SecretPanel({ name, folders, env, revision = 0, onOpenFolderRule
       confirmLabel: used ? t('secrets.deleteAnyway') : t('secrets.deleteConfirm'),
       cancelLabel: t('secrets.cancel'),
       tone: 'danger',
-      onConfirm: async () => { await deleteSecret(consoleKitApi, item.name, used, item.environment); onChanged(); onClose(); },
+      onConfirm: async () => { await deleteSecret(consoleKitApi, item.name, used, item.environment); onChanged(); onClose(true); },
     });
   };
 
@@ -381,8 +392,9 @@ export function SecretPanel({ name, folders, env, revision = 0, onOpenFolderRule
   ) : undefined;
 
   return (
-    <SidePanel open title={name} width="lg" onClose={onClose} actions={actions}>
+    <SidePanel open title={name} width="lg" onClose={() => onClose()} actions={actions}>
       {detail.loading && !item ? <div className="flex justify-center py-8"><Spinner /></div>
+        : unavailable ? <p role="note" className="text-xs text-muted">{t('vault.panelUnavailable')}</p>
         : !item ? <ErrorState title={t('vault.panelFailed')} error={detail.error} onRetry={detail.refetch} />
         : (
           <div className="space-y-4">
@@ -394,7 +406,7 @@ export function SecretPanel({ name, folders, env, revision = 0, onOpenFolderRule
                 ? (
                   <div className="space-y-3">
                     {item.mount && <p role="note" className="text-xs text-muted">{t('vaultMounts.rulesNote')}</p>}
-                    <AccessTab key={JSON.stringify(access.data)} name={name} access={access.data} canEdit={canAdmin && !item.managed && !item.mount} onChanged={changed} onOpenFolderRules={onOpenFolderRules} />
+                    <AccessTab key={JSON.stringify(access.data)} name={name} access={access.data} canEdit={canWrite && canAdmin && !item.managed && !item.mount} onChanged={changed} onOpenFolderRules={onOpenFolderRules} />
                   </div>
                 )
                 : <div className="flex justify-center py-6"><Spinner /></div>)}

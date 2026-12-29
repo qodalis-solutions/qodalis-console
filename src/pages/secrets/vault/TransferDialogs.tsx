@@ -5,7 +5,8 @@ import { consoleKitApi } from '../../../api/kitApi';
 import { exportSecretsFile } from '../../../api/secretsExport';
 import { useI18n } from '../../../i18n';
 import { MIN_PASSPHRASE, passphraseStrength } from './passphrase';
-import { validateSecretPath } from './secretName';
+import { joinPath, validateSecretPath } from './secretName';
+import { usePathMessage } from './FolderDialogs';
 import { useVaultErrorText } from './useVaultErrorText';
 import { vaultError } from './vaultError';
 
@@ -42,6 +43,7 @@ function CountsLine({ counts }: { counts: TransferPreview['counts'] }) {
 export function TransferDialog({ mode, folders, env, onDone, onClose }: { mode: 'import' | 'restore'; folders: readonly SecretFolder[]; env?: string; onDone: (message: string) => void; onClose: () => void }) {
   const { t, formatDate } = useI18n();
   const errorText = useVaultErrorText();
+  const pathMessage = usePathMessage();
   const restoring = mode === 'restore';
   const [preview, setPreview] = useState<(TransferPreview & Partial<RestorePreview>) | null>(null);
   const [picked, setPicked] = useState<Record<string, boolean>>({});
@@ -52,7 +54,7 @@ export function TransferDialog({ mode, folders, env, onDone, onClose }: { mode: 
   const rules: FormRules<TransferValues> = {
     content: required<string, TransferValues>(),
     passphrase: ((v: string) => (restoring && v === '' ? { key: 'formRequired' } : null)) as Rule<string, TransferValues>,
-    secretName: ((v: string, all: TransferValues) => (restoring || !all.asOne ? null : v.trim() === '' ? { key: 'formRequired' } : validateSecretPath(v.trim()) ? t('vault.pathChars') : null)) as Rule<string, TransferValues>,
+    secretName: ((v: string, all: TransferValues) => (restoring || !all.asOne ? null : v.trim() === '' ? { key: 'formRequired' } : (() => { const path = joinPath(all.folder === TOP ? '' : all.folder, v.trim()); const why = validateSecretPath(path); return why ? pathMessage(why, path, 'secret') : null; })())) as Rule<string, TransferValues>,
     confirmed: ((v: boolean, all: TransferValues) => (restoring && rows && chosen(all).some(row => row.action === 'update') && !v ? { key: 'formRequired' } : null)) as Rule<boolean, TransferValues>,
   };
   const form = useForm<TransferValues>({ initial, rules });
