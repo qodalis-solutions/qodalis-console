@@ -70,4 +70,14 @@ describe('ConnectionDialog: a changed address asks for the credentials again', (
     fireEvent.click(save());
     await screen.findByText(/enter it again: the address changed/);
   });
+
+  it('shows a refused field that has no input as a message of the dialog, next to the ones under their fields', async () => {
+    const refusal = new Response(JSON.stringify({ error: 'invalid', code: 'invalid', fields: { password: 'enter it again: the address changed', stray: 'is not a field of this request' } }), { status: 400, headers: { 'content-type': 'application/json' } });
+    await edit({ [`PUT ${BASE}/main`]: refusal });
+    fireEvent.change(field(/^Host/), { target: { value: 'db2.local' } });
+    fireEvent.change(field(/^Password/), { target: { value: 'x' } });
+    fireEvent.click(save());
+    await screen.findByText(/enter it again: the address changed/);
+    expect((await screen.findAllByRole('alert')).map(a => a.textContent).join(' ')).toContain('stray: is not a field of this request');
+  });
 });

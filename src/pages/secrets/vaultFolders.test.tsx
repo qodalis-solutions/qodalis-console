@@ -101,6 +101,19 @@ describe('Folders: management', () => {
     expect(screen.getByText('Not rewritten, change them by hand: flow nightly.')).toBeTruthy();
   });
 
+  it('shows every field the server refused as a message of the dialog when the dialog has no input for it', async () => {
+    serveVault(fullServer({ [`POST ${FOLDER}/-/rename`]: () => json({ error: 'invalid request', code: 'invalid', fields: { to: 'is required', stray: 'is not allowed here' } }, 400) }));
+    await choose();
+    await folderAction('Rename folder');
+    const dialog = await screen.findByRole('dialog', { name: 'Rename folder prod/db' });
+    fireEvent.change(within(dialog).getByLabelText(/^New path/), { target: { value: 'prod/x' } });
+    fireEvent.click(within(dialog).getByRole('button', { name: 'Rename' }));
+    const alert = await within(dialog).findByRole('alert');
+    expect(alert.textContent).toContain('invalid request');
+    expect(alert.textContent).toContain('to: is required');
+    expect(alert.textContent).toContain('stray: is not allowed here');
+  });
+
   it('says nothing about references when none were rewritten and none were missed', async () => {
     serveVault(fullServer({ [`POST ${FOLDER}/-/rename`]: () => json({ renamed: 1, from: 'prod/db', to: 'prod/x', references: { updated: 0 }, unrewritten: [] }) }));
     await choose();

@@ -915,6 +915,10 @@ export class SourceAdminError extends DataExplorerError {
 
 const ADMIN = `${BASE}/admin/sources`;
 
+/** What a source takes (`DataExplorerSourceInput`); the routes refuse any other key, so `origin`, `state` and `version` of a listed source never go back. */
+const SOURCE_KEYS = ['name', 'description', 'type', 'connection', 'readOnly', 'timeoutMs', 'maxRows', 'masking', 'maskColumns', 'dropColumns', 'allowedObjects', 'requiredPermissions', 'exportPermissions', 'audit'] as const;
+const pickOf = (body: object, keys: readonly string[]) => Object.fromEntries(keys.filter(key => (body as Record<string, unknown>)[key] !== undefined).map(key => [key, (body as Record<string, unknown>)[key]]));
+
 async function adminCall<T>(fetch: Fetch, path: string, init?: RequestInit): Promise<T> {
   const res = await fetch(path, init);
   const text = await res.text();
@@ -940,12 +944,12 @@ export function listManagedSources(fetch: Fetch, query: { page: number; size: nu
 }
 
 export function createManagedSource(fetch: Fetch, body: SourceSettings): Promise<ManagedSource> {
-  return adminCall(fetch, ADMIN, { method: 'POST', body: JSON.stringify(body) });
+  return adminCall(fetch, ADMIN, { method: 'POST', body: JSON.stringify(pickOf(body, SOURCE_KEYS)) });
 }
 
 /** `PUT`: the name cannot change; `expectedVersion` is the version the edit is based on (409 `version_conflict` otherwise). */
 export function updateManagedSource(fetch: Fetch, name: string, body: SourceSettings & { expectedVersion: number }): Promise<ManagedSource> {
-  return adminCall(fetch, `${ADMIN}/${enc(name)}`, { method: 'PUT', body: JSON.stringify(body) });
+  return adminCall(fetch, `${ADMIN}/${enc(name)}`, { method: 'PUT', body: JSON.stringify(pickOf(body, [...SOURCE_KEYS, 'expectedVersion'])) });
 }
 
 export function deleteManagedSource(fetch: Fetch, name: string): Promise<unknown> {
@@ -962,5 +966,5 @@ export interface SourceTestResult {
 
 /** `POST /admin/sources/test`: opens a provider on the connection and runs its cheapest check, before anything is saved. */
 export function testManagedSource(fetch: Fetch, body: { connection: string; type?: string }): Promise<SourceTestResult> {
-  return adminCall(fetch, `${ADMIN}/test`, { method: 'POST', body: JSON.stringify(body) });
+  return adminCall(fetch, `${ADMIN}/test`, { method: 'POST', body: JSON.stringify(pickOf(body, ['connection', 'type'])) });
 }

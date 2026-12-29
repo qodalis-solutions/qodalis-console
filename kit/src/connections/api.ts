@@ -1,3 +1,4 @@
+import { pick } from '../requestKeys';
 import type { ExtensionApi } from '../extension/defineExtension';
 import type {
   Connection, ConnectionChoice, ConnectionSettings, ConnectionTestResult, ConnectionType, Paged,
@@ -69,7 +70,7 @@ export interface NewConnection {
 
 /** `POST /`. */
 export function createConnection(api: KitApi, body: NewConnection): Promise<Connection> {
-  return api.post<Connection>(CONNECTIONS_API, body);
+  return api.post<Connection>(CONNECTIONS_API, pick(body, ['name', 'type', 'description', 'settings', 'default']));
 }
 
 /** What follows a change that needs a restart: the consumers that read the connection at start. */
@@ -91,7 +92,7 @@ export interface ConnectionChange {
 
 /** `PUT /{name}`. */
 export function updateConnection(api: KitApi, name: string, body: ConnectionChange): Promise<Connection & { restartNeeded?: RestartNeeded[] }> {
-  return api.put<Connection & { restartNeeded?: RestartNeeded[] }>(`${CONNECTIONS_API}/${enc(name)}`, body);
+  return api.put<Connection & { restartNeeded?: RestartNeeded[] }>(`${CONNECTIONS_API}/${enc(name)}`, pick(body, ['description', 'settings', 'expectedVersion']));
 }
 
 /** `DELETE /{name}` (409 `in_use` unless `force`). */
@@ -109,6 +110,6 @@ export function setDefaultConnection(api: KitApi, name: string): Promise<unknown
  * `name` the secret keys left out come from the stored record).
  */
 export function testConnection(api: KitApi, target: { name: string } | { type: string; settings: ConnectionSettings; name?: string }): Promise<ConnectionTestResult> {
-  if ('type' in target) return api.post<ConnectionTestResult>(`${CONNECTIONS_API}/test`, target);
+  if ('type' in target) return api.post<ConnectionTestResult>(`${CONNECTIONS_API}/test`, pick(target, ['type', 'settings', 'name']));
   return api.post<ConnectionTestResult>(`${CONNECTIONS_API}/${enc(target.name)}/test`);
 }

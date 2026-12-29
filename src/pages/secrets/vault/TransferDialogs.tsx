@@ -170,6 +170,7 @@ export function TransferDialog({ mode, folders, env, onDone, onClose }: { mode: 
                         </td>
                         <td className="px-3 py-1.5 font-mono break-all text-heading">
                           {row.name}
+                          {row.originalName && row.originalName !== row.name && <span className="block font-sans text-[11px] text-muted">{t('vaultAdmin.wasName', { name: row.originalName })}</span>}
                           {row.environment && <span className="ml-2 font-sans text-[11px] text-muted">{t('vaultAdmin.forEnv', { env: row.environment })}</span>}
                         </td>
                         <td className="px-3 py-1.5 text-text">{t(`vault.type_${row.type}`)}</td>

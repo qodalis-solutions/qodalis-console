@@ -162,7 +162,7 @@ function MountForm({ backend, mount, onChangeBackend, onSaved, onClose }: { back
     } catch (e) {
       const error = vaultError(e);
       for (const [name, message] of Object.entries(error.fields ?? {})) if (fields.some(field => field.key === name)) form.setServerError(fieldKey(name), message);
-      setOutcome({ values: tested, result: { ok: false, message: errorText(error) } });
+      setOutcome({ values: tested, result: { ok: false, message: errorText(error, fields.filter(field => error.fields?.[field.key] !== undefined).map(field => field.key)) } });
     } finally {
       setTesting(false);
     }
@@ -183,12 +183,14 @@ function MountForm({ backend, mount, onChangeBackend, onSaved, onClose }: { back
       onClose();
     } catch (e) {
       const error = vaultError(e);
-      let placed = false;
+      const placed: string[] = [];
       for (const [name, message] of Object.entries(error.fields ?? {})) {
         const key = fields.some(field => field.key === name) ? fieldKey(name) : name in initial ? name : undefined;
-        if (key) { form.setServerError(key, message); placed = true; }
+        if (key) { form.setServerError(key, message); placed.push(name); }
       }
-      if (!placed) form.setSubmitError(errorText(error));
+      // What no input shows (a key the server does not take, a field of another form) is the dialog's message, together with the server's own
+      const left = Object.keys(error.fields ?? {}).some(name => !placed.includes(name));
+      if (placed.length === 0 || left) form.setSubmitError(errorText(error, placed));
     }
   };
 

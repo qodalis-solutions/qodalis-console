@@ -22,7 +22,7 @@ export async function exportSecretsFile(body: { paths?: string[]; passphrase: st
   let type = 'application/vnd.qcli.secrets';
   const file = await apiFetch<string>(`${SECRETS_API}/export`, {
     method: 'POST',
-    body: JSON.stringify(body),
+    body: JSON.stringify({ ...(body.paths ? { paths: body.paths } : {}), passphrase: body.passphrase, history: body.history }),
     raw: true,
     observe: res => {
       disposition = res.headers.get('Content-Disposition');

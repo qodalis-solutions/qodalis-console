@@ -181,6 +181,26 @@ describe('Secret panel: the Activity tab', () => {
     expect(param(call, 'kind')).toBeNull();
   });
 
+  it('labels the imports, exports and restores of a secret, the rule changes it inherits from a folder, and falls back to the raw action for a newer one', async () => {
+    const at = '2026-12-28T10:00:00Z';
+    const audit = (event: string, extra: Record<string, unknown> = {}) => ({ kind: 'audit', at, event, actor: 'alice', details: 'prod/db/password created', ...extra });
+    serveVault(fullServer({ [`GET ${PASSWORD_PATH}/-/activity`]: () => json({ total: 5, items: [
+      audit('secrets.import.item'),
+      audit('secrets.export.item'),
+      audit('secrets.restore.file.item'),
+      audit('secrets.folder.put', { inherited: true, folder: 'prod/db', details: 'prod/db (rules)' }),
+      audit('secrets.future.thing'),
+    ] }) }));
+    const panel = await open('&tab=activity');
+    expect(await within(panel).findByText('Imported')).toBeTruthy();
+    expect(within(panel).getByText('Included in an export')).toBeTruthy();
+    expect(within(panel).getByText('Restored from a file')).toBeTruthy();
+    expect(within(panel).getByText('Folder saved')).toBeTruthy();
+    expect(within(panel).getByText('from folder prod/db')).toBeTruthy();
+    expect(within(panel).getAllByText(/^from folder /)).toHaveLength(1);
+    expect(within(panel).getByText('secrets.future.thing')).toBeTruthy();
+  });
+
   it('filters by kind through the server and keeps the kind and the page in the URL', async () => {
     serveVault(fullServer({ [`GET ${PASSWORD_PATH}/-/activity`]: call => json(param(call, 'kind') === 'audit' ? { items: [ACTIVITY.items[4]], total: 1 } : ACTIVITY) }));
     const panel = await open('&tab=activity');
