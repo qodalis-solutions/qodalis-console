@@ -55,6 +55,8 @@ export interface SecretSummary {
   environments?: string[];
   /** An answer for `?env=`: the environment whose own value this is (the base value has none). */
   environment?: string;
+  /** An answer for `?env=&resolved=true`: the environment has no value of its own, this is the base value it uses. */
+  fallback?: boolean;
   /** A certificate's parsed public part. */
   certificate?: { subject: string; issuer: string; notBefore: string; notAfter: string; fingerprint256: string };
   /** A file's name, type and size in bytes. */
@@ -168,6 +170,8 @@ export interface ListSecretsParams {
   dir?: 'asc' | 'desc';
   /** The environment whose values are listed (default: the server's own). */
   env?: string;
+  /** With `env`: what the environment resolves to, every secret (an own value is marked `environment`, the base's `fallback`). */
+  resolved?: boolean;
 }
 
 export function listSecrets(api: KitApi, params: ListSecretsParams = {}): Promise<Paged<SecretSummary>> {
@@ -180,8 +184,8 @@ export function getSecretsStatus(api: KitApi): Promise<SecretsStatus> {
 }
 
 /** `GET /secrets/{name}`: the metadata and who uses it (`usedBy` is a list here). */
-export function getSecret(api: KitApi, name: string, env?: string): Promise<Omit<SecretSummary, 'usedBy'> & { usedBy?: SecretUsage[] }> {
-  return api.get(withEnv(secretPath(name), env));
+export function getSecret(api: KitApi, name: string, env?: string, resolved = false): Promise<Omit<SecretSummary, 'usedBy'> & { usedBy?: SecretUsage[] }> {
+  return api.get(withEnv(secretPath(name), env) + (env && resolved ? '&resolved=true' : ''));
 }
 
 export interface SecretWrite {
@@ -281,14 +285,16 @@ export const ACCESS_SUBJECT_KINDS: readonly AccessSubjectKind[] = ['user', 'grou
 export type AccessAction = 'use' | 'read' | 'reveal' | 'write' | 'admin';
 export const ACCESS_ACTIONS: readonly AccessAction[] = ['use', 'read', 'reveal', 'write', 'admin'];
 
+/** Who a rule is about; `label` is read-only (the name of the user, the group, ...), never sent back. */
+export interface AccessSubject { kind: AccessSubjectKind; id: string; label?: string }
 /** A rule as stored on a folder or a secret: who, and what they may do. */
 export interface AccessRule {
-  subject: { kind: AccessSubjectKind; id: string };
+  subject: AccessSubject;
   actions: AccessAction[];
 }
-/** A rule that applies to a secret, with where it is set: on the secret itself or on a folder above. */
+/** A rule that applies to a secret, with where it is set: on the secret itself, on a folder above or on the root (path `''`). */
 export interface EffectiveRule extends AccessRule {
-  source: { kind: 'folder' | 'secret'; path: string };
+  origin: { kind: 'folder' | 'secret'; path: string };
 }
 
 /** `GET /{name}/-/access`: the rules that apply, whether the secret takes the rules above, and the chain they come from (the secret first). */
@@ -305,7 +311,7 @@ export async function getSecretAccess(api: KitApi, name: string): Promise<Secret
 }
 
 /** `PUT /{name}/-/rules` (`secrets:admin` or the admin right): the secret's own rules and whether the rules above count. Takes no environment. */
-export function setSecretRules(api: KitApi, name: string, body: { rules: AccessRule[]; inherit: boolean }): Promise<{ access?: SecretAccess }> {
+export function setSecretRules(api: KitApi, name: string, body: { rules: AccessRule[]; inherit: boolean }): Promise<Partial<SecretSummary> & { access?: SecretAccess }> {
   return api.put(secretPath(name, 'rules'), body);
 }
 
@@ -317,7 +323,7 @@ export interface AccessDecision {
   /** Why; a code a newer server adds is shown as it is. */
   reason: AccessReason | (string & {});
   effective: string[];
-  subject: { kind: AccessSubjectKind; id: string };
+  subject: AccessSubject;
 }
 /** `GET /-/access/check?name=&subject=kind:id&action=`: may the subject do the action with the secret (a name that does not exist yet is judged by its path). */
 export function checkSecretAccess(api: KitApi, params: { name: string; subject: { kind: AccessSubjectKind; id: string }; action: AccessAction }): Promise<AccessDecision> {
@@ -335,29 +341,39 @@ export function getSecretActivity(api: KitApi, name: string, params: { kind?: Ac
   return api.get<Paged<SecretActivityItem>>(`${secretPath(name, 'activity')}${query(params)}`);
 }
 
-/** A folder's record: `GET /-/folders/{path}`. `count` is its secrets, `explicit` that it has a record of its own. */
+/** A folder's record: `GET /folders/{path}`. `count` is its secrets, `explicit` that it has a record of its own. */
 export interface SecretFolderRecord {
   path: string;
   description?: string;
   rules: AccessRule[];
   /** False: the chain of rules from above stops at this folder. */
   inherit: boolean;
+  /** The rules that come from above (the folders up to the root), nearest first, each with its origin. */
+  inherited?: EffectiveRule[];
   count: number;
   explicit?: boolean;
   createdAt?: string;
   updatedAt?: string;
 }
 
-/** A folder's route: its path (there is no root record) behind `/-/folders/`; `rename` goes after it. */
+/** The root folder's record (the rules that apply to everything) is at `/folders/-/root`. */
+export const ROOT_FOLDER = '';
+const ROOT_SEGMENT = '-/root';
+
+/** A folder's route: `/folders/<path>` (the root, `''`, is `/folders/-/root`); an action goes after `/-/` (`rename`). */
 function folderPath(path: string, ...action: string[]): string {
-  const base = `${SECRETS_API}/-/folders/${path.split('/').map(enc).join('/')}`;
-  return action.length ? `${base}/${action.map(enc).join('/')}` : base;
+  const base = `${SECRETS_API}/folders/${path === ROOT_FOLDER ? ROOT_SEGMENT : path.split('/').map(enc).join('/')}`;
+  return action.length ? `${base}/${ACTION_SEGMENT}/${action.map(enc).join('/')}` : base;
 }
 
 export function getSecretFolder(api: KitApi, path: string): Promise<SecretFolderRecord> {
   return api.get<SecretFolderRecord>(folderPath(path));
 }
-/** `PUT /-/folders/{path}`: creates the folder (201) or changes it (200); only what is sent changes. Rules need `secrets:admin` or the admin right on it. */
+/** `POST /folders` `{ path, description? }`: creates a folder (201). */
+export function createSecretFolder(api: KitApi, path: string, description?: string): Promise<SecretFolderRecord> {
+  return api.post<SecretFolderRecord>(`${SECRETS_API}/folders`, { path, ...(description ? { description } : {}) });
+}
+/** `PUT /folders/{path}` (the root: `''`): changes a folder; only what is sent changes. Rules need `secrets:admin` or the admin right on it. */
 export function putSecretFolder(api: KitApi, path: string, body: { description?: string | null; rules?: AccessRule[]; inherit?: boolean }): Promise<SecretFolderRecord> {
   return api.put<SecretFolderRecord>(folderPath(path), body);
 }
@@ -369,17 +385,18 @@ export interface SecretFolderRename {
   references: { updated: number; settings?: number; connections?: number };
   unrewritten: { kind: string; name: string; id?: string }[];
 }
-/** `POST /-/folders/{path}/rename` `{ to }` (`secrets:admin`): the secrets below and the references to them move in one operation. */
+/** `POST /folders/{path}/-/rename` `{ to }` (`secrets:admin`): the secrets below and the references to them move in one operation. */
 export function renameSecretFolder(api: KitApi, path: string, to: string): Promise<SecretFolderRename> {
   return api.post<SecretFolderRename>(folderPath(path, 'rename'), { to });
 }
-/** `DELETE /-/folders/{path}`: only a folder with a record, and only an empty one (409 `not_empty`). */
+/** `DELETE /folders/{path}`: only a folder with a record, and only an empty one (409 `not_empty`). */
 export function deleteSecretFolder(api: KitApi, path: string): Promise<unknown> {
   return api.del(folderPath(path));
 }
 
 /** The environment of the server and the ones it knows. */
 export interface SecretEnvironments {
+  /** The server's own environment; left out when it has none (the answer says `null`). */
   current?: string;
   known: string[];
 }
@@ -427,7 +444,8 @@ export interface ImportRequest {
   keepNames?: boolean;
 }
 export interface TransferPreview {
-  rows: TransferRow[];
+  /** The rows (the server's `items`). */
+  items: TransferRow[];
   counts: TransferCounts;
 }
 export interface TransferResult {
@@ -436,14 +454,16 @@ export interface TransferResult {
   same: number;
   total: number;
   items: { name: string; environment?: string; action: string }[];
+  /** A restore brings back the current value only: `false`. */
+  historyRestored?: boolean;
 }
 
 const emptyCounts = (): TransferCounts => ({ create: 0, update: 0, same: 0, invalid: 0 });
 function previewOf(answer: Partial<TransferPreview> | null): TransferPreview {
-  const rows = answer?.rows ?? [];
+  const items = answer?.items ?? [];
   const counts = emptyCounts();
-  for (const row of rows) counts[row.action] += 1;
-  return { rows, counts: answer?.counts ?? counts };
+  for (const row of items) counts[row.action] += 1;
+  return { items, counts: answer?.counts ?? counts };
 }
 
 /** `POST /import/preview` (`secrets:write`): what each entry would do. Nothing is written; the file is read, judged and dropped. */
@@ -473,7 +493,7 @@ export interface RestorePreview extends TransferPreview {
 export async function previewRestore(api: KitApi, body: { file: string; passphrase: string }): Promise<RestorePreview> {
   const answer = await api.post<Partial<RestorePreview>>(`${SECRETS_API}/restore/preview`, body);
   const preview = previewOf(answer);
-  return { ...preview, overwrites: answer?.overwrites ?? preview.counts.update, total: answer?.total ?? preview.rows.length, ...(answer?.exportedAt ? { exportedAt: answer.exportedAt } : {}), ...(answer?.historyRestored !== undefined ? { historyRestored: answer.historyRestored } : {}) };
+  return { ...preview, overwrites: answer?.overwrites ?? preview.counts.update, total: answer?.total ?? preview.items.length, ...(answer?.exportedAt ? { exportedAt: answer.exportedAt } : {}), ...(answer?.historyRestored !== undefined ? { historyRestored: answer.historyRestored } : {}) };
 }
 /** `POST /restore`: writes the chosen entries (by name) under this server's key. */
 export function runRestore(api: KitApi, body: { file: string; passphrase: string; names: string[]; comment?: string }): Promise<TransferResult> {

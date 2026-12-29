@@ -94,6 +94,7 @@ export default function VaultPage({ embedded = false, initialOverview }: { embed
   const sortInUrl = params.get('sort') !== null;
   const secretName = params.get('secret');
   const envParam = params.get('env') || undefined;
+  const ownOnly = params.get('own') === '1';
   const [creating, setCreating] = useState(false);
   const [dialog_, setDialog] = useState<{ kind: 'newFolder' | 'renameFolder' | 'import' | 'export' | 'restore' } | { kind: 'rules'; path: string } | null>(null);
   const [notice, setNotice] = useState<{ tone: 'info' | 'error'; text: string; more?: string } | null>(null);
@@ -112,9 +113,9 @@ export default function VaultPage({ embedded = false, initialOverview }: { embed
   const fetcher = useCallback(() => listSecrets(consoleKitApi, {
     page: page + 1, size: pageSize, q: q || undefined, folder: folder || undefined, type: typeFilter,
     status: (status as ListSecretsParams['status']) || undefined, readable: unreadableOnly ? false : undefined, neverUsed: neverUsed ? true : undefined,
-    managed: builtinFolder ? true : showManaged ? undefined : false, env: envParam,
+    managed: builtinFolder ? true : showManaged ? undefined : false, env: envParam, resolved: envParam && !ownOnly ? true : undefined,
     sort: sortInUrl ? sort : undefined, dir: sortInUrl || dir === 'desc' ? dir : undefined,
-  }), [page, pageSize, q, folder, typeFilter, status, unreadableOnly, neverUsed, builtinFolder, showManaged, sort, dir, sortInUrl, envParam]);
+  }), [page, pageSize, q, folder, typeFilter, status, unreadableOnly, neverUsed, builtinFolder, showManaged, sort, dir, sortInUrl, envParam, ownOnly]);
   const list = useAsync(fetcher, [fetcher]);
   useClampSearchPage(paging, list.data?.total);
   const items = list.data?.items ?? [];
@@ -209,7 +210,7 @@ export default function VaultPage({ embedded = false, initialOverview }: { embed
       {canWrite && <button type="button" className={SMALL} onClick={() => setDialog({ kind: 'newFolder' })}>{t('vaultAdmin.newFolder')}</button>}
       {canWrite && inUserFolder && <button type="button" className={SMALL} onClick={() => setDialog({ kind: 'renameFolder' })}>{t('vaultAdmin.renameFolder')}</button>}
       {canAdmin && inUserFolder && folderHasRecord && <button type="button" className={SMALL} onClick={() => void deleteFolder()}>{t('vaultAdmin.deleteFolder')}</button>}
-      {canAdmin && inUserFolder && <button type="button" className={SMALL} onClick={() => setDialog({ kind: 'rules', path: folder })}>{t('vaultAdmin.folderRules')}</button>}
+      {canAdmin && (inUserFolder || folder === '') && <button type="button" className={SMALL} onClick={() => setDialog({ kind: 'rules', path: folder })}>{t('vaultAdmin.folderRules')}</button>}
     </div>
   );
 
@@ -236,6 +237,9 @@ export default function VaultPage({ embedded = false, initialOverview }: { embed
     return <EmptyState message={t('secrets.noSecrets')} action={newButton} />;
   };
 
+  // A resolved list marks an own value (`environment`) or the base's (`fallback`); a server without `resolved` marks neither: the older tag
+  const envTag = (row: { environment?: string; fallback?: boolean }, env: string) =>
+    row.fallback ? t('vaultAdmin.fromBase') : row.environment ? t('vaultAdmin.ownValue') : t('vaultAdmin.fromEnv', { env });
   const writable = statusInfo.data ? statusInfo.data.writable : true;
   return (
     <div>
@@ -313,7 +317,12 @@ export default function VaultPage({ embedded = false, initialOverview }: { embed
               <Checkbox className="text-xs items-center" checked={showManaged} onChange={on => setParam({ managed: on ? '1' : null })} label={t('secrets.showManaged')} />
             </div>
 
-            {envs && envParam && <p className="text-xs text-muted">{t('vaultAdmin.onlyOwnValues', { env: envParam })}</p>}
+            {envs && envParam && (
+              <div className="space-y-1">
+                <Checkbox className="text-xs items-center" checked={ownOnly} onChange={on => setParam({ own: on ? '1' : null })} label={t('vaultAdmin.onlyOwnFilter')} />
+                {ownOnly && <p className="text-xs text-muted">{t('vaultAdmin.onlyOwnValues', { env: envParam })}</p>}
+              </div>
+            )}
             {list.loading && !list.data ? (
               <SkeletonTable rows={5} columns={envs ? 6 : 5} />
             ) : !list.data ? (
@@ -351,7 +360,7 @@ export default function VaultPage({ embedded = false, initialOverview }: { embed
                             </td>
                             {envs && (
                               <td className="px-4 py-2.5 hidden md:table-cell text-xs text-text">
-                                {envParam ? t('vaultAdmin.fromEnv', { env: row.environment ?? envParam }) : row.environments?.length ? row.environments.join(', ') : t('vaultAdmin.baseOnly')}
+                                {envParam ? envTag(row, envParam) : row.environments?.length ? row.environments.join(', ') : t('vaultAdmin.baseOnly')}
                               </td>
                             )}
                             <td className="px-4 py-2.5"><StatusBadge item={row} /></td>

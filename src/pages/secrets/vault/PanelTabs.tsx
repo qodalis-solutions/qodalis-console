@@ -7,7 +7,7 @@ import { useSearchPaging } from '../../../hooks/useSearchPaging';
 import { useI18n } from '../../../i18n';
 import { AccessCheck } from './AccessCheck';
 import { ConsumerLink, parseConsumer, type Consumer } from './consumers';
-import { InheritedRules, RuleRowsEditor, fromRows, incomplete, toRows, type RuleRow } from './RulesEditor';
+import { InheritedRules, RuleRowsEditor, SubjectName, fromRows, incomplete, toRows, type RuleRow } from './RulesEditor';
 import { useVaultErrorText } from './useVaultErrorText';
 import { vaultError } from './vaultError';
 
@@ -23,8 +23,8 @@ export function AccessTab({ name, access, canEdit, onChanged, onOpenFolderRules 
 }) {
   const { t } = useI18n();
   const errorText = useVaultErrorText();
-  const own = useMemo(() => access.rules.filter(rule => rule.source.kind === 'secret'), [access]);
-  const above = useMemo(() => access.rules.filter(rule => rule.source.kind === 'folder'), [access]);
+  const own = useMemo(() => access.rules.filter(rule => rule.origin.kind === 'secret'), [access]);
+  const above = useMemo(() => access.rules.filter(rule => rule.origin.kind === 'folder'), [access]);
   const initial = useMemo<AccessValues>(() => ({ inherit: access.inherit, rules: toRows(own) }), [access.inherit, own]);
   const rules: FormRules<AccessValues> = { rules: ((rows: RuleRow[]) => (incomplete(rows) ? t('vaultAdmin.ruleIncomplete') : null)) as Rule<RuleRow[], AccessValues> };
   const form = useForm<AccessValues>({ initial, rules });
@@ -59,7 +59,7 @@ export function AccessTab({ name, access, canEdit, onChanged, onOpenFolderRules 
             <li key={index} className="rounded-lg border border-border px-3 py-1.5 text-xs space-y-1">
               <div className="flex flex-wrap items-center gap-2">
                 <span className="text-muted">{t(`vaultAdmin.kind_${rule.subject.kind}`)}</span>
-                <span className="font-mono text-heading break-all">{rule.subject.id}</span>
+                <SubjectName subject={rule.subject} className="text-heading" />
                 {rule.actions.map(action => <Badge key={action} variant="info">{t(`vaultAdmin.action_${action}`)}</Badge>)}
               </div>
               <p className="text-[11px] text-muted">{t('vaultAdmin.setHere')}</p>

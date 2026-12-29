@@ -44,6 +44,8 @@ describe('Secret panel: the Access tab', () => {
     const inherited = await within(panel).findByRole('list', { name: 'Inherited rules' });
     const rule = within(inherited).getAllByRole('listitem')[0];
     expect(within(rule).getByText('Group')).toBeTruthy();
+    // The label stands for the subject; its id is secondary text
+    expect(within(rule).getByText('Operations')).toBeTruthy();
     expect(within(rule).getByText('ops')).toBeTruthy();
     expect(within(rule).getByText('Use')).toBeTruthy();
     expect(within(rule).getByText('Read')).toBeTruthy();

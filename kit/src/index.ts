@@ -31,11 +31,11 @@ export {
   SECRETS_API, SECRET_TYPES, secretPath, listSecrets, getSecretsStatus, getSecret, putSecret, deleteSecret, revealSecret, migrateSecrets, rekeySecrets,
   getSecretsOverview, listSecretFolders, revealSecretField, listSecretVersions, revealSecretVersion, restoreSecretVersion, deleteSecretVersion,
   generateSecret, rotateSecret, ACCESS_SUBJECT_KINDS, ACCESS_ACTIONS, getSecretAccess, setSecretRules, checkSecretAccess, getSecretActivity, getSecretFolder, putSecretFolder,
-  renameSecretFolder, deleteSecretFolder, getSecretEnvironments, environmentsOfOverview, previewImport, runImport, exportSecrets, previewRestore, runRestore,
+  renameSecretFolder, deleteSecretFolder, createSecretFolder, ROOT_FOLDER, getSecretEnvironments, environmentsOfOverview, previewImport, runImport, exportSecrets, previewRestore, runRestore,
 } from './secrets/api';
 export type {
   SecretSummary, SecretUsage, SecretsStatus, SecretWrite, SecretType, SecretStatus, OnExpiry, SecretsOverview, SecretFolder, SecretVersion,
-  GenerateOptions, ListSecretsParams, AccessSubjectKind, AccessAction, AccessRule, EffectiveRule, ActivityKind, SecretActivityItem, SecretFolderRecord,
+  GenerateOptions, ListSecretsParams, AccessSubjectKind, AccessAction, AccessSubject, AccessRule, EffectiveRule, ActivityKind, SecretActivityItem, SecretFolderRecord,
   SecretEnvironments, TransferRow, TransferResult, TransferCounts, TransferPreview, RestorePreview, ImportRequest, SecretAccess, AccessDecision, AccessReason, SecretFolderRename,
 } from './secrets/api';
 export { SecretInput, secretEditPayload } from './secrets/SecretInput';

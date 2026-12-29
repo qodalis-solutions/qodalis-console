@@ -90,12 +90,12 @@ export const where = () => screen.getByTestId('where').textContent ?? '';
 
 // ---- Part two of the vault, as the Node server answers it (cli-server-node d3c4d851) ----
 export const PASSWORD_PATH = `${BASE}/prod/db/password`;
-export const FOLDER_ROUTE = `${BASE}/-/folders`;
+export const FOLDER_ROUTE = `${BASE}/folders`;
 export const ACCESS = {
   inherit: true,
   rules: [
-    { subject: { kind: 'group', id: 'ops' }, actions: ['use', 'read'], source: { kind: 'folder', path: 'prod' } },
-    { subject: { kind: 'user', id: 'alice' }, actions: ['reveal', 'write'], source: { kind: 'secret', path: 'prod/db/password' } },
+    { subject: { kind: 'group', id: 'ops', label: 'Operations' }, actions: ['use', 'read'], origin: { kind: 'folder', path: 'prod' } },
+    { subject: { kind: 'user', id: 'alice' }, actions: ['reveal', 'write'], origin: { kind: 'secret', path: 'prod/db/password' } },
   ],
   effective: ['prod/db/password', 'prod/db', 'prod'],
 };
@@ -114,8 +114,10 @@ export const FOLDER_RECORD = {
   path: 'prod/db', description: 'Databases', count: 3, explicit: true,
   rules: [{ subject: { kind: 'user', id: 'alice' }, actions: ['use', 'read'] }],
   inherit: true,
+  inherited: [{ subject: { kind: 'group', id: 'ops', label: 'Operations' }, actions: ['read'], origin: { kind: 'folder', path: 'prod' } }],
 };
-export const PROD_RECORD = { path: 'prod', description: 'Production', count: 5, explicit: true, rules: [{ subject: { kind: 'group', id: 'ops' }, actions: ['read'] }], inherit: true };
+export const PROD_RECORD = { path: 'prod', description: 'Production', count: 5, explicit: true, rules: [{ subject: { kind: 'group', id: 'ops' }, actions: ['read'] }], inherit: true, inherited: [] };
+export const ROOT_RECORD = { path: '', description: '', count: 12, rules: [{ subject: { kind: 'group', id: 'all' }, actions: ['use'] }], inherit: true, inherited: [] };
 export const ENVIRONMENTS = { current: 'prod', known: ['dev', 'staging', 'prod'] };
 export const noFolder = (path: string) => json({ error: `no folder ${path}`, code: 'not_found' }, 404);
 /** The routes of a server with the folder records, access rules, activity, environments, import, export and restore. */
@@ -124,10 +126,11 @@ export function fullServer(extra: Record<string, (call: Call) => Response> = {})
     [`GET ${FOLDER_ROUTE}/probe`]: () => noFolder('probe'),
     [`GET ${FOLDER_ROUTE}/prod/db`]: () => json(FOLDER_RECORD),
     [`GET ${FOLDER_ROUTE}/prod`]: () => json(PROD_RECORD),
+    [`GET ${FOLDER_ROUTE}/-/root`]: () => json(ROOT_RECORD),
     [`GET ${BASE}/environments`]: () => json(ENVIRONMENTS),
     [`GET ${PASSWORD_PATH}/-/access`]: () => json(ACCESS),
     [`GET ${PASSWORD_PATH}/-/activity`]: () => json(ACTIVITY),
-    [`POST ${BASE}/import/preview`]: () => json({ rows: [], counts: { create: 0, update: 0, same: 0, invalid: 0 } }),
+    [`POST ${BASE}/import/preview`]: () => json({ items: [], counts: { create: 0, update: 0, same: 0, invalid: 0 } }),
     [`POST ${BASE}/restore/preview`]: () => json({ error: 'the file and the passphrase are required', code: 'invalid', fields: { passphrase: 'is required' } }, 400),
     ...extra,
   };

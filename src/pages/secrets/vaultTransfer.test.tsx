@@ -29,8 +29,8 @@ const ROWS = [
   { name: 'bad name', action: 'invalid', reason: 'Not a valid name', type: 'text', fields: [] },
 ];
 const COUNTS = { create: 1, update: 1, same: 1, invalid: 1 };
-const EMPTY = { rows: [], counts: { create: 0, update: 0, same: 0, invalid: 0 } };
-const PREVIEW = { rows: ROWS, counts: COUNTS };
+const EMPTY = { items: [], counts: { create: 0, update: 0, same: 0, invalid: 0 } };
+const PREVIEW = { items: ROWS, counts: COUNTS };
 const DOTENV = 'DB_PASSWORD=hunter2-very-secret\nAPI_KEY=abc\n';
 const file = (content: string, name: string) => new File([content], name, { type: 'text/plain' });
 const pick = async (dialog: HTMLElement, f: File, label: RegExp = /^File/) => {
@@ -134,7 +134,7 @@ describe('Import', () => {
   });
 
   it('imports into the chosen environment and names it in the rows', async () => {
-    serve({ [`POST ${BASE}/import/preview`]: () => json({ rows: [{ name: 'api-key', environment: 'prod', action: 'create', type: 'text', fields: [] }], counts: { create: 1, update: 0, same: 0, invalid: 0 } }) });
+    serve({ [`POST ${BASE}/import/preview`]: () => json({ items: [{ name: 'api-key', environment: 'prod', action: 'create', type: 'text', fields: [] }], counts: { create: 1, update: 0, same: 0, invalid: 0 } }) });
     await mountVault('/secrets?env=prod');
     fireEvent.click(await screen.findByRole('button', { name: 'Import' }));
     const dialog = await screen.findByRole('dialog', { name: 'Import secrets' });
@@ -264,11 +264,11 @@ describe('Restore', () => {
     { name: 'api-key', environment: 'prod', action: 'update', type: 'text', fields: [] },
     { name: 'same-one', action: 'same', type: 'text', fields: [] },
   ];
-  const PREVIEW_ANSWER = { rows: RESTORE_ROWS, counts: { create: 1, update: 2, same: 1, invalid: 0 }, overwrites: 2, total: 4, exportedAt: '2026-12-28T23:00:30.134Z' };
+  const PREVIEW_ANSWER = { items: RESTORE_ROWS, counts: { create: 1, update: 2, same: 1, invalid: 0 }, overwrites: 2, total: 4, historyRestored: false, exportedAt: '2026-12-28T23:00:30.134Z' };
   const serve = (extra: Record<string, (c: import('./vaultTestSupport').Call) => Response> = {}) =>
     serveVault(fullServer({
       [`POST ${BASE}/restore/preview`]: c => ((c.body as { passphrase: string }).passphrase ? json(PREVIEW_ANSWER) : json({ error: 'required', code: 'invalid', fields: { passphrase: 'is required' } }, 400)),
-      [`POST ${BASE}/restore`]: () => json({ created: 1, updated: 2, same: 1, total: 4, items: [] }),
+      [`POST ${BASE}/restore`]: () => json({ created: 1, updated: 2, same: 1, total: 4, items: [], historyRestored: false }),
       ...extra,
     }));
 

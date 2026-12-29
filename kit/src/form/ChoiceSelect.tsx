@@ -94,6 +94,8 @@ interface Shared {
   allowCustom?: boolean;
   /** When the provider has nothing to offer (no permission, nothing there) the control is a plain text input, without an error. */
   fallbackToText?: boolean;
+  /** Like `fallbackToText`, but only for a server that does not know the provider (404 `unknown_choice_provider`): an empty list stays a select. */
+  textWhenUnknown?: boolean;
   /** What stands in for the select in that case (a text field of the caller's, say); default: a plain input. */
   textInput?: ReactNode;
   api?: KitApi;
@@ -121,11 +123,11 @@ export type ChoiceSelectProps =
  * typing asks the server (`q`). A value the list lacks is shown as it is; typed text is accepted only with `allowCustom`.
  */
 export function ChoiceSelect(props: ChoiceSelectProps) {
-  const { provider, params, allowCustom = false, fallbackToText = false, api, placeholder, clearable = true } = props;
+  const { provider, params, allowCustom = false, fallbackToText = false, textWhenUnknown = false, api, placeholder, clearable = true } = props;
   const { t } = useTranslations(messages);
   const client = useKitApi(api);
   const [query, setQuery] = useState('');
-  const [answer, setAnswer] = useState<{ key: string; choices: Choice[]; error: string | null }>({ key: '', choices: [], error: null });
+  const [answer, setAnswer] = useState<{ key: string; choices: Choice[]; error: string | null; unknown?: boolean }>({ key: '', choices: [], error: null });
   const [serverSearch, setServerSearch] = useState(false);
   const paramsKey = JSON.stringify(params ?? {});
   const requestKey = `${provider}|${paramsKey}|${query}`;
@@ -138,7 +140,7 @@ export function ChoiceSelect(props: ChoiceSelectProps) {
         setAnswer({ key: requestKey, choices: list, error: null });
         if (query === '' && list.length > LOCAL_SEARCH_LIMIT) setServerSearch(true);
       },
-      e => { if (current) setAnswer(previous => ({ key: requestKey, choices: previous.choices, error: errorText(e) })); },
+      e => { if (current) setAnswer(previous => ({ key: requestKey, choices: previous.choices, error: errorText(e), unknown: statusOf(e) === 404 && unknownProvider(e) })); },
     );
     return () => { current = false; };
   }, [client, provider, paramsKey, query, requestKey]);
@@ -146,7 +148,7 @@ export function ChoiceSelect(props: ChoiceSelectProps) {
   const { choices, error } = answer;
   const loading = answer.key !== requestKey;
   // Nothing offered at all (not a search without a match): the person types the value
-  const plain = fallbackToText && !loading && query === '' && choices.length === 0 && !serverSearch;
+  const plain = (fallbackToText && !loading && query === '' && choices.length === 0 && !serverSearch) || (textWhenUnknown && !loading && answer.unknown === true);
   const items = useMemo(() => toItems(choices), [choices]);
   const common = {
     options: items,

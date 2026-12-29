@@ -45,7 +45,7 @@ export function TransferDialog({ mode, folders, env, onDone, onClose }: { mode: 
   const restoring = mode === 'restore';
   const [preview, setPreview] = useState<(TransferPreview & Partial<RestorePreview>) | null>(null);
   const [picked, setPicked] = useState<Record<string, boolean>>({});
-  const rows = preview?.rows ?? null;
+  const rows = preview?.items ?? null;
   const initial = useMemo<TransferValues>(() => ({ fileName: '', content: '', folder: TOP, conflict: 'skip', passphrase: '', confirmed: false, asOne: false, secretName: '', keepNames: false }), []);
   const overwrite = (v: TransferValues) => restoring || v.conflict === 'overwrite';
   const chosen = (v: TransferValues) => (rows ?? []).filter(row => row.action !== 'invalid' && row.action !== 'same' && (picked[row.name] ?? defaultPick(row, overwrite(v))));

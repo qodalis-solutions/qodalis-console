@@ -28,8 +28,13 @@ afterEach(() => { cleanup(); vi.useRealTimers(); vi.unstubAllGlobals(); });
 
 const withEnvs = [{ ...ITEMS[0], environments: ['dev', 'prod'] }, ...ITEMS.slice(1).map(i => ({ ...i, environments: [] as string[] }))];
 const OWN = [{ ...ITEMS[0], environment: 'prod' }];
+/** `resolved=true` with an environment: every secret, an own value marked `environment`, the base's marked `fallback`. */
+const RESOLVED = [{ ...ITEMS[0], environment: 'prod' }, ...ITEMS.slice(1).map(i => ({ ...i, fallback: true }))];
 const envServer = (extra: Record<string, (c: import('./vaultTestSupport').Call) => Response> = {}) =>
-  serveVault(fullServer({ [`GET ${BASE}`]: c => json(param(c, 'env') ? { items: OWN, total: 1 } : { items: withEnvs, total: 5 }), ...extra }));
+  serveVault(fullServer({
+    [`GET ${BASE}`]: c => json(param(c, 'env') ? (param(c, 'resolved') === 'true' ? { items: RESOLVED, total: 5 } : { items: OWN, total: 1 }) : { items: withEnvs, total: 5 }),
+    ...extra,
+  }));
 
 const optionsOf = (name: string) => {
   const trigger = screen.getByRole('combobox', { name });
@@ -76,21 +81,54 @@ describe('Environments: the switcher', () => {
     await waitFor(() => expect(where()).not.toContain('env='));
   });
 
-  it('shows in the base list which environments have a value of their own, and in an environment only its own values, with a note', async () => {
+  it('shows in the base list which environments have a value of their own', async () => {
     envServer();
     await mountVault();
     const rows = (await screen.findAllByRole('row')).slice(1);
     const text = (leaf: string) => rows.find(r => within(r).queryByRole('button', { name: leaf }))!.textContent;
     expect(text('password')).toContain('dev, prod');
     expect(text('api-key')).toContain('Base value only');
-    expect(screen.queryByText(/Only the secrets with a value of their own/)).toBeNull();
-    cleanup();
+    expect(screen.queryByRole('checkbox', { name: 'Only own values' })).toBeNull();
+  });
+
+  it('shows the resolved list for an environment by default: each row tagged "Own value" or "From base"', async () => {
     envServer();
     await mountVault('/secrets?env=prod');
+    const rows = (await screen.findAllByRole('row')).slice(1);
+    expect(rows).toHaveLength(5);
+    expect(param(listCalls().at(-1)!, 'resolved')).toBe('true');
+    expect(param(listCalls().at(-1)!, 'env')).toBe('prod');
+    expect(rows[0].textContent).toContain('Own value');
+    expect(rows[1].textContent).toContain('From base');
+    expect(screen.queryByText(/Only the secrets with a value of their own/)).toBeNull();
+  });
+
+  it('"Only own values" is a filter kept in the URL: the list of the environment without `resolved`, with a note', async () => {
+    envServer();
+    await mountVault('/secrets?env=prod');
+    await screen.findAllByRole('row');
+    fireEvent.click(screen.getByRole('checkbox', { name: 'Only own values' }));
+    await waitFor(() => expect(where()).toContain('own=1'));
+    await waitFor(() => expect(param(listCalls().at(-1)!, 'resolved')).toBeNull());
+    expect(param(listCalls().at(-1)!, 'env')).toBe('prod');
     expect(await screen.findByText('Only the secrets with a value of their own in prod are listed; the others use the base value.')).toBeTruthy();
     const own = (await screen.findAllByRole('row')).slice(1);
     expect(own).toHaveLength(1);
-    expect(own[0].textContent).toContain('From prod');
+    expect(own[0].textContent).toContain('Own value');
+  });
+
+  it('keeps the old tag on a server without `resolved` (an item with neither marker)', async () => {
+    serveVault(fullServer({ [`GET ${BASE}`]: c => json(param(c, 'env') ? { items: [ITEMS[0]], total: 1 } : { items: withEnvs, total: 5 }) }));
+    await mountVault('/secrets?env=prod');
+    const rows = (await screen.findAllByRole('row')).slice(1);
+    expect(rows).toHaveLength(1);
+    expect(rows[0].textContent).toContain('From prod');
+  });
+
+  it('offers the switcher when the server has no environment of its own (current: null)', async () => {
+    serveVault(fullServer({ [`GET ${BASE}/environments`]: () => json({ current: null, known: ['dev', 'prod'] }) }));
+    await mountVault();
+    expect(optionsOf('Environment')).toEqual(['Base values', 'dev', 'prod']);
   });
 });
 
@@ -109,16 +147,16 @@ describe('Environments: the panel and the wizard', () => {
     expect(param(callsTo('POST', `${PASSWORD_PATH}/-/reveal`)[0], 'env')).toBe('prod');
   });
 
-  it('shows the base value when the environment has none (the server answers 404 for it), and works on the base then', async () => {
+  it('shows the base value when the environment has none (`resolved` answers it marked `fallback`, in one request), and works on the base then', async () => {
     envServer({
-      [`GET ${PASSWORD_PATH}`]: c => (param(c, 'env') ? json({ error: 'no secret prod/db/password@staging', code: 'not_found' }, 404) : json({ ...item(), environments: ['prod'], usedBy: [] })),
+      [`GET ${PASSWORD_PATH}`]: c => json(param(c, 'resolved') === 'true' ? { ...item(), fallback: true, usedBy: [] } : { error: 'no secret', code: 'not_found' }, param(c, 'resolved') === 'true' ? 200 : 404),
       [`POST ${PASSWORD_PATH}/-/reveal`]: () => json({ value: 'x-secret' }),
     });
     await mountVault(`/secrets?env=staging&secret=${encodeURIComponent('prod/db/password')}`);
     const panel = await screen.findByRole('complementary', { name: 'prod/db/password' });
     expect(await within(panel).findByText('Base (fallback)')).toBeTruthy();
     expect(within(panel).getByText('Value from')).toBeTruthy();
-    expect(callsTo('GET', PASSWORD_PATH).map(c => param(c, 'env'))).toEqual(['staging', null]);
+    expect(callsTo('GET', PASSWORD_PATH).map(c => [param(c, 'env'), param(c, 'resolved')])).toEqual([['staging', 'true']]);
     fireEvent.click(await within(panel).findByRole('button', { name: 'Reveal password' }));
     await waitFor(() => expect(callsTo('POST', `${PASSWORD_PATH}/-/reveal`)).toHaveLength(1));
     expect(param(callsTo('POST', `${PASSWORD_PATH}/-/reveal`)[0], 'env')).toBeNull();
@@ -154,7 +192,7 @@ describe('Environments: the panel and the wizard', () => {
 
   it('edits a base value seen from an environment: "override" writes the value for that environment only', async () => {
     envServer({
-      [`GET ${PASSWORD_PATH}`]: c => (param(c, 'env') ? json({ error: 'no secret', code: 'not_found' }, 404) : json({ ...item(), environments: [], usedBy: [] })),
+      [`GET ${PASSWORD_PATH}`]: c => json({ ...item(), ...(param(c, 'env') ? { fallback: true } : { environments: [] }), usedBy: [] }),
       [`PUT ${PASSWORD_PATH}`]: () => json(item()),
     });
     await mountVault(`/secrets?env=staging&secret=${encodeURIComponent('prod/db/password')}`);
