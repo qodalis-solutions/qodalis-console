@@ -99,20 +99,18 @@ describe('updates API', () => {
       checking: false,
       error: 'server package: npm registry unreachable',
       server: { kind: 'core', name: '@qodalis/server-node', current: '1.0.0', latest: '1.1.0', source: 'npm', updateAvailable: true, install: { node: 'npm install x', bad: 1 } },
-      dashboardPlugins: [update({ kind: 'dashboard', name: '@acme/tickets' }), { name: 'x', kind: 'weird' }],
+      consolePlugins: [update({ kind: 'dashboard', name: '@acme/tickets' }), { name: 'x', kind: 'weird' }],
       serverPlugins: [update()],
       codePlugins: [update({ source: 'code', canUpdate: false, reason: 'update in code', install: { node: 'npm install y', python: 'pip install y' } })],
     })!;
     expect(result.count).toBe(4);
     expect(result.error).toBe('server package: npm registry unreachable');
     expect(result.server).toMatchObject({ kind: 'core', install: { node: 'npm install x' }, canUpdate: false });
-    // Servers send `dashboardPlugins` and kind `dashboard`: read as Console plugins
+    // The store's kind `dashboard` is read as a Console plugin
     expect(result.consolePlugins.map(i => i.name)).toEqual(['@acme/tickets']);
     expect(result.consolePlugins[0].kind).toBe('console');
-    const newer = readUpdates({ checkedAt: null, consolePlugins: [update({ kind: 'console', name: '@acme/new' })], dashboardPlugins: [update({ kind: 'dashboard', name: '@acme/new' })] })!;
-    expect(newer.consolePlugins.map(i => [i.name, i.kind])).toEqual([['@acme/new', 'console']]);
     expect(result.codePlugins[0]).toMatchObject({ source: 'code', reason: 'update in code', install: { node: 'npm install y', python: 'pip install y' } });
-    expect(readUpdates({ checkedAt: null, dashboardPlugins: [], serverPlugins: [], codePlugins: [], server: null, count: 0 })).toMatchObject({ checkedAt: null, count: 0 });
+    expect(readUpdates({ checkedAt: null, consolePlugins: [], serverPlugins: [], codePlugins: [], server: null, count: 0 })).toMatchObject({ checkedAt: null, count: 0 });
     expect(readUpdates([])).toBeNull();
   });
 
@@ -121,7 +119,7 @@ describe('updates API', () => {
       fetchMock.mockResolvedValueOnce(json({ error: 'x' }, status));
       expect(await getUpdates()).toBeNull();
     }
-    fetchMock.mockResolvedValueOnce(json({ checkedAt: 'now', dashboardPlugins: [], serverPlugins: [], codePlugins: [], server: null, count: 0 }));
+    fetchMock.mockResolvedValueOnce(json({ checkedAt: 'now', consolePlugins: [], serverPlugins: [], codePlugins: [], server: null, count: 0 }));
     expect(await checkUpdates()).toMatchObject({ checkedAt: 'now' });
     expect(fetchMock.mock.calls.at(-1)).toEqual(['/api/v1/qd/updates/check', expect.objectContaining({ method: 'POST' })]);
   });

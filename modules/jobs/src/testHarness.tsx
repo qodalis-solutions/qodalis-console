@@ -77,7 +77,6 @@ export function createHarness(routes: Record<string, HarnessRoute> = {}, options
     notify: () => {},
     confirm: async () => true,
     consoleVersion: 'test',
-    dashboardVersion: 'test',
     apiVersion: 1,
   });
 

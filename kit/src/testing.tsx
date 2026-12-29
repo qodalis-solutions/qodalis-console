@@ -180,7 +180,6 @@ export function fakeConsole(id: string, options: {
       return socket as unknown as WebSocket;
     },
     consoleVersion: 'test',
-    dashboardVersion: 'test',
     apiVersion: 1,
   };
   /** New settings, as when someone saves them on the Config page. */
@@ -212,9 +211,6 @@ export async function mountExtension(extension: ConsoleExtension, context: Conso
     host.remove();
   };
 }
-
-/** @deprecated Use {@link fakeConsole} (the same helper, from before the rename to Qodalis Console). */
-export const fakeDashboard = fakeConsole;
 
 type Matcher = string | RegExp;
 

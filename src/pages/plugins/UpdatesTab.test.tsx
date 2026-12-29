@@ -24,7 +24,7 @@ const full = () => ({
   checkedAt: NOW,
   checking: false,
   server: SERVER,
-  dashboardPlugins: [item({ kind: 'dashboard', name: '@acme/cli-dashboard-tickets', package: '@acme/cli-dashboard-tickets', title: 'Tickets', current: '1.0.0', latest: '1.1.0' })],
+  consolePlugins: [item({ kind: 'dashboard', name: '@acme/cli-dashboard-tickets', package: '@acme/cli-dashboard-tickets', title: 'Tickets', current: '1.0.0', latest: '1.1.0' })],
   serverPlugins: [item({}), item({ name: 'shady', title: 'Shady', canUpdate: false, reason: 'unverified publisher' })],
   codePlugins: [item({
     name: 'jobs', package: '@qodalis/server-plugin-jobs', title: 'Jobs', source: 'code', canUpdate: false, reason: 'update in code', current: '1.0.0-beta.30', latest: '1.0.0-beta.33',
@@ -169,14 +169,12 @@ describe('Plugins → Updates', () => {
   });
 
   it.each([
-    ['the wire value: dashboardPlugins, kind dashboard, console:install', 'old', ['admin:access', 'updates:read', 'console:install']],
-    ['consolePlugins (and dashboardPlugins), kind console, console:install', 'new', ['admin:access', 'updates:read', 'console:install']],
-  ])('updates a Console plugin from %s', async (_, shape, held) => {
-    permissions = held as string[];
-    const tickets = (kind: string) => item({ kind, name: '@acme/cli-dashboard-tickets', package: '@acme/cli-dashboard-tickets', title: 'Tickets', current: '1.0.0', latest: '1.1.0' });
-    updates = shape === 'old'
-      ? { ...full(), serverPlugins: [], codePlugins: [], count: 1 }
-      : { ...full(), consolePlugins: [tickets('console')], dashboardPlugins: [tickets('dashboard')], serverPlugins: [], codePlugins: [], count: 1 };
+    ['the store wire value kind dashboard', 'dashboard'],
+    ['kind console', 'console'],
+  ])('updates a Console plugin with %s, with console:install', async (_, kind) => {
+    permissions = ['admin:access', 'updates:read', 'console:install'];
+    const tickets = item({ kind, name: '@acme/cli-dashboard-tickets', package: '@acme/cli-dashboard-tickets', title: 'Tickets', current: '1.0.0', latest: '1.1.0' });
+    updates = { ...full(), consolePlugins: [tickets], serverPlugins: [], codePlugins: [], count: 1 };
     renderPage();
     await screen.findByTestId('updates-tab');
     const cards = screen.getAllByTestId('update-card');
@@ -200,7 +198,7 @@ describe('Plugins → Updates', () => {
   });
 
   it('Check now asks the server and shows the new result', async () => {
-    checked = { checkedAt: new Date(Date.now() + 1000).toISOString(), checking: false, server: { ...SERVER, latest: SERVER.current, updateAvailable: false }, dashboardPlugins: [], serverPlugins: [], codePlugins: [], count: 0 };
+    checked = { checkedAt: new Date(Date.now() + 1000).toISOString(), checking: false, server: { ...SERVER, latest: SERVER.current, updateAvailable: false }, consolePlugins: [], serverPlugins: [], codePlugins: [], count: 0 };
     renderPage();
     await screen.findByTestId('updates-tab');
     updates = checked;
@@ -212,7 +210,7 @@ describe('Plugins → Updates', () => {
   });
 
   it('never checked: says so; a partial failure is shown', async () => {
-    updates = { checkedAt: null, checking: false, server: null, dashboardPlugins: [], serverPlugins: [], codePlugins: [], count: 0 };
+    updates = { checkedAt: null, checking: false, server: null, consolePlugins: [], serverPlugins: [], codePlugins: [], count: 0 };
     renderPage();
     expect(await screen.findByText('No check has run yet')).toBeTruthy();
     expect(screen.getByTestId('last-checked').textContent).toBe('Not checked yet');

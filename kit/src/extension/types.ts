@@ -154,8 +154,6 @@ export interface ConsoleExtensionContext {
     confirm(options: { title: string; message?: string; confirmText?: string; danger?: boolean }): Promise<boolean>;
     /** The Console's version (e.g. `1.0.0-beta.33`). */
     consoleVersion: string;
-    /** @deprecated Use `consoleVersion` (same value; kept because bundles built against the old kit read it). */
-    dashboardVersion: string;
     apiVersion: 1;
 }
 
@@ -285,28 +283,3 @@ export interface ConsoleExtension {
      */
     configEditors?: Record<string, ConfigEditorMount>;
 }
-
-// Names from before the rename to Qodalis Console (`@qodalis/console-kit`), kept for extensions written
-// against them.
-/** @deprecated Use {@link ConsoleExtensionInfo}. */
-export type DashboardExtensionInfo = ConsoleExtensionInfo;
-/** @deprecated Use {@link ConsolePluginConfigType}. */
-export type DashboardPluginConfigType = ConsolePluginConfigType;
-/** @deprecated Use {@link ConsolePluginConfigValue}. */
-export type DashboardPluginConfigValue = ConsolePluginConfigValue;
-/** @deprecated Use {@link ConsolePluginConfigEntry}. */
-export type DashboardPluginConfigEntry = ConsolePluginConfigEntry;
-/** @deprecated Use {@link ConsolePluginConfig}. */
-export type DashboardPluginConfig = ConsolePluginConfig;
-/** @deprecated Use {@link ConsoleExtensionConfig}. */
-export type DashboardExtensionConfig = ConsoleExtensionConfig;
-/** @deprecated Use {@link ConsoleTheme}. */
-export type DashboardTheme = ConsoleTheme;
-/** @deprecated Use {@link ConsoleExtensionContext}. */
-export type DashboardExtensionContext = ConsoleExtensionContext;
-/** @deprecated Use {@link ConsoleMount}. */
-export type DashboardMount = ConsoleMount;
-/** @deprecated Use {@link ConsoleOverview}. */
-export type DashboardOverview = ConsoleOverview;
-/** @deprecated Use {@link ConsoleExtension}. */
-export type DashboardExtension = ConsoleExtension;
