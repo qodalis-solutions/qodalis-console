@@ -1,0 +1,39 @@
+{
+  "name": "qodalis-console-site",
+  "version": "0.0.0",
+  "private": true,
+  "description": "The documentation site of Qodalis Console, published at https://console.qodalis.com",
+  "scripts": {
+    "prestart": "node tools/build-flows-examples.js",
+    "start": "ng serve --port 4310",
+    "flows-examples": "node tools/build-flows-examples.js",
+    "check-i18n": "node tools/check-i18n.mjs",
+    "prebuild": "node tools/check-i18n.mjs && node tools/build-flows-examples.js",
+    "build": "ng build --configuration production && node scripts/generate-static-routes.mjs dist --site=https://console.qodalis.com"
+  },
+  "dependencies": {
+    "@angular/animations": "^22.3.4",
+    "@angular/common": "^22.3.4",
+    "@angular/compiler": "^22.3.4",
+    "@angular/core": "^22.3.4",
+    "@angular/forms": "^22.3.4",
+    "@angular/platform-browser": "^22.3.4",
+    "@angular/platform-browser-dynamic": "^22.3.4",
+    "@angular/router": "^22.3.4",
+    "@ngx-translate/core": "^18.2.0",
+    "@ngx-translate/http-loader": "^18.2.0",
+    "prismjs": "^1.30.0",
+    "rxjs": "~7.8.0",
+    "tslib": "^2.9.1"
+  },
+  "devDependencies": {
+    "@angular-devkit/build-angular": "^22.3.2",
+    "@angular/cli": "^22.3.2",
+    "@angular/compiler-cli": "^22.3.4",
+    "@types/node": "^22.20.8",
+    "@types/prismjs": "^1.26.6",
+    "esbuild": "^0.25.0",
+    "sass": "^1.108.2",
+    "typescript": "~6.0.3"
+  }
+}

@@ -1,0 +1,77 @@
+:host
+  display: block
+
+.lang-switcher
+  position: relative
+  display: inline-block
+
+.lang-btn
+  appearance: none
+  background: transparent
+  color: var(--text-secondary)
+  border: 1px solid var(--border-light)
+  border-radius: 6px
+  height: 32px
+  padding: 0 8px
+  cursor: pointer
+  font-family: inherit
+  font-size: 13px
+  font-weight: 500
+  display: flex
+  align-items: center
+  gap: 4px
+  transition: color 0.15s, border-color 0.15s, background-color 0.15s
+  &:hover
+    color: var(--text-strong)
+    background: var(--hover)
+    border-color: var(--text-muted)
+
+.lang-chevron
+  transition: transform 0.2s
+  &.open
+    transform: rotate(180deg)
+
+.lang-dropdown
+  position: absolute
+  top: 100%
+  right: 0
+  margin-top: 8px
+  background: var(--bg-card)
+  border: 1px solid var(--border-light)
+  border-radius: 8px
+  min-width: 190px
+  padding: 4px
+  z-index: 100
+  max-height: min(360px, calc(100vh - 80px))
+  overflow-y: auto
+  box-shadow: 0 8px 24px var(--shadow)
+
+.lang-option
+  appearance: none
+  display: flex
+  justify-content: space-between
+  align-items: baseline
+  gap: 12px
+  width: 100%
+  padding: 8px 12px
+  background: none
+  border: none
+  color: var(--text)
+  cursor: pointer
+  border-radius: 4px
+  font-family: inherit
+  font-size: 13px
+  text-align: left
+  &:hover
+    background: var(--hover-strong)
+    color: var(--text-strong)
+  &.active
+    color: var(--accent)
+    background: var(--accent-soft)
+
+.lang-option-native
+  font-weight: 500
+
+.lang-option-name
+  color: var(--text-muted)
+  font-size: 12px
