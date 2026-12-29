@@ -1,4 +1,5 @@
 import type { KitApi } from '../connections/api';
+import { pick } from '../requestKeys';
 import type { ConnectionField, Paged, SecretFieldValue } from '../connections/types';
 
 export const SECRETS_API = '/api/v1/qcli/secrets';
@@ -22,6 +23,9 @@ export type SecretType = 'text' | 'login' | 'keyvalue' | 'json' | 'certificate' 
 export const SECRET_TYPES: readonly SecretType[] = ['text', 'login', 'keyvalue', 'json', 'certificate', 'file'];
 export type SecretStatus = 'ok' | 'due_soon' | 'overdue' | 'expired';
 export type OnExpiry = 'warn' | 'block';
+
+/** The rules as the routes take them: the subject is `kind` and `id` (its `label` is read-only), then the actions. */
+const ruleBodies = (rules: readonly AccessRule[]) => rules.map(rule => ({ subject: { kind: rule.subject.kind, id: rule.subject.id }, actions: rule.actions }));
 
 /** An entry of `GET /secrets`: metadata only, never a value. */
 export interface SecretSummary {
@@ -199,6 +203,9 @@ export function getSecret(api: KitApi, name: string, env?: string, resolved = fa
   return api.get(withEnv(secretPath(name), env) + (env && resolved ? '&resolved=true' : ''));
 }
 
+/** What `PUT /{name}` takes. */
+const SECRET_WRITE_KEYS = ['value', 'fields', 'type', 'description', 'owner', 'expiresAt', 'rotateEveryDays', 'onExpiry', 'comment', 'expectedVersion'] as const;
+
 export interface SecretWrite {
   /** A new value (type `text`); a body without it changes only the metadata. */
   value?: string;
@@ -221,7 +228,7 @@ export interface SecretWrite {
 
 /** `PUT /secrets/{name}` (`secrets:write`): creates or replaces. */
 export function putSecret(api: KitApi, name: string, body: SecretWrite, env?: string): Promise<SecretSummary> {
-  return api.put<SecretSummary>(withEnv(secretPath(name), env), body);
+  return api.put<SecretSummary>(withEnv(secretPath(name), env), pick(body, SECRET_WRITE_KEYS));
 }
 
 /** `DELETE /secrets/{name}` (409 `in_use` unless `force`; 409 `managed` for a managed one). */
@@ -276,7 +283,7 @@ export function generateSecret(api: KitApi, options: GenerateOptions): Promise<{
 
 /** `POST /{name}/-/rotate`: a new version, with a value generated on the server or one given; the answer has no value. */
 export function rotateSecret(api: KitApi, name: string, body: { generate?: GenerateOptions; field?: string; value?: string; comment?: string }, env?: string): Promise<SecretSummary> {
-  return api.post<SecretSummary>(withEnv(secretPath(name, 'rotate'), env), body);
+  return api.post<SecretSummary>(withEnv(secretPath(name, 'rotate'), env), pick(body, ['generate', 'value', 'field', 'comment']));
 }
 
 /** `POST /secrets/migrate` (`secrets:admin`): moves the plain-text secret settings into the vault. */
@@ -323,7 +330,7 @@ export async function getSecretAccess(api: KitApi, name: string): Promise<Secret
 
 /** `PUT /{name}/-/rules` (`secrets:admin` or the admin right): the secret's own rules and whether the rules above count. Takes no environment. */
 export function setSecretRules(api: KitApi, name: string, body: { rules: AccessRule[]; inherit: boolean }): Promise<Partial<SecretSummary> & { access?: SecretAccess }> {
-  return api.put(secretPath(name, 'rules'), body);
+  return api.put(secretPath(name, 'rules'), { rules: ruleBodies(body.rules), inherit: body.inherit });
 }
 
 export type AccessReason = 'admin' | 'no_person_rules' | 'denied' | 'rule' | 'managed' | 'owner' | 'cut' | 'baseline';
@@ -344,8 +351,11 @@ export function checkSecretAccess(api: KitApi, params: { name: string; subject: 
 export type ActivityKind = 'audit' | 'usage';
 export type SecretActivityItem =
   | { kind: 'usage'; at: string; consumer: string; firstUsedAt?: string; lastUsedAt?: string; count: number }
-  /** `event` is the audit event (`secrets.rotate`), `details` the line the server wrote: the name, a version, a reason. Never a value. */
-  | { kind: 'audit'; at: string; event: string; actor?: string; details?: string };
+  /**
+   * `event` is the audit event (`secrets.rotate`, `secrets.import.item`, `secrets.export.item`, `secrets.restore.file.item`), `details` the line the server wrote:
+   * the name, a version, a reason. Never a value. `inherited` with `folder`: a change of the rules of a folder above the secret.
+   */
+  | { kind: 'audit'; at: string; event: string; actor?: string; details?: string; inherited?: boolean; folder?: string };
 
 /** `GET /{name}/-/activity?kind=&page=&size=`: the audit entries of the secret merged with its usage per consumer, newest first. Never a value. */
 export function getSecretActivity(api: KitApi, name: string, params: { kind?: ActivityKind; page?: number; size?: number; env?: string } = {}): Promise<Paged<SecretActivityItem>> {
@@ -386,7 +396,7 @@ export function createSecretFolder(api: KitApi, path: string, description?: stri
 }
 /** `PUT /folders/{path}` (the root: `''`): changes a folder; only what is sent changes. Rules need `secrets:admin` or the admin right on it. */
 export function putSecretFolder(api: KitApi, path: string, body: { description?: string | null; rules?: AccessRule[]; inherit?: boolean }): Promise<SecretFolderRecord> {
-  return api.put<SecretFolderRecord>(folderPath(path), body);
+  return api.put<SecretFolderRecord>(folderPath(path), pick({ ...body, ...(body.rules ? { rules: ruleBodies(body.rules) } : {}) }, ['description', 'rules', 'inherit']));
 }
 /** What a rename did: the secrets moved, the references rewritten, and what still mentions an old name (to change by hand). */
 export interface SecretFolderRename {
@@ -436,6 +446,8 @@ export interface TransferRow {
   reason?: string;
   type: SecretType;
   fields: string[];
+  /** The name as the file wrote it, when the server turned it into `name` (a lower case path). */
+  originalName?: string;
 }
 export interface TransferCounts {
   create: number;
@@ -443,6 +455,9 @@ export interface TransferCounts {
   same: number;
   invalid: number;
 }
+/** What an import takes (the preview takes the same, without `names` and `comment`). */
+const IMPORT_KEYS = ['format', 'content', 'folder', 'env', 'type', 'name', 'keepNames'] as const;
+
 export interface ImportRequest {
   format: 'env' | 'json';
   content: string;
@@ -464,7 +479,7 @@ export interface TransferResult {
   updated: number;
   same: number;
   total: number;
-  items: { name: string; environment?: string; action: string }[];
+  items: { name: string; originalName?: string; environment?: string; action: string }[];
   /** A restore brings back the current value only: `false`. */
   historyRestored?: boolean;
 }
@@ -479,18 +494,18 @@ function previewOf(answer: Partial<TransferPreview> | null): TransferPreview {
 
 /** `POST /import/preview` (`secrets:write`): what each entry would do. Nothing is written; the file is read, judged and dropped. */
 export async function previewImport(api: KitApi, body: ImportRequest): Promise<TransferPreview> {
-  return previewOf(await api.post<Partial<TransferPreview>>(`${SECRETS_API}/import/preview`, body));
+  return previewOf(await api.post<Partial<TransferPreview>>(`${SECRETS_API}/import/preview`, pick(body, IMPORT_KEYS)));
 }
 /** `POST /import`: the same body with the `names` chosen and a `comment`. */
 export function runImport(api: KitApi, body: ImportRequest & { names: string[]; comment?: string }): Promise<TransferResult> {
-  return api.post<TransferResult>(`${SECRETS_API}/import`, body);
+  return api.post<TransferResult>(`${SECRETS_API}/import`, pick(body, [...IMPORT_KEYS, 'names', 'comment']));
 }
 /**
  * `POST /export` (`secrets:admin`, a passphrase of 12 characters, 3 an hour): the answer is the encrypted FILE itself (`application/vnd.qcli.secrets`),
  * not a JSON document. A `KitApi` hands over what it parsed; a host that wants the file's own name reads `Content-Disposition` itself.
  */
 export function exportSecrets(api: KitApi, body: { paths?: string[]; passphrase: string; history?: boolean }): Promise<unknown> {
-  return api.post(`${SECRETS_API}/export`, body);
+  return api.post(`${SECRETS_API}/export`, pick(body, ['paths', 'passphrase', 'history']));
 }
 export interface RestorePreview extends TransferPreview {
   /** The rows that would replace what exists. */
@@ -502,13 +517,13 @@ export interface RestorePreview extends TransferPreview {
 }
 /** `POST /restore/preview` (`secrets:admin`): the file's text and its passphrase (400 `invalid_export_file` when either is wrong; 20 tries an hour). */
 export async function previewRestore(api: KitApi, body: { file: string; passphrase: string }): Promise<RestorePreview> {
-  const answer = await api.post<Partial<RestorePreview>>(`${SECRETS_API}/restore/preview`, body);
+  const answer = await api.post<Partial<RestorePreview>>(`${SECRETS_API}/restore/preview`, pick(body, ['file', 'passphrase']));
   const preview = previewOf(answer);
   return { ...preview, overwrites: answer?.overwrites ?? preview.counts.update, total: answer?.total ?? preview.items.length, ...(answer?.exportedAt ? { exportedAt: answer.exportedAt } : {}), ...(answer?.historyRestored !== undefined ? { historyRestored: answer.historyRestored } : {}) };
 }
 /** `POST /restore`: writes the chosen entries (by name) under this server's key. */
 export function runRestore(api: KitApi, body: { file: string; passphrase: string; names: string[]; comment?: string }): Promise<TransferResult> {
-  return api.post<TransferResult>(`${SECRETS_API}/restore`, body);
+  return api.post<TransferResult>(`${SECRETS_API}/restore`, pick(body, ['file', 'passphrase', 'names', 'comment']));
 }
 
 // ---- External vaults: backends and mounts (spec 1b.8, 1b.10), routes under `/-/` ----
@@ -585,6 +600,8 @@ export interface SecretMountTest {
 
 /** The body of a mount: a credential field is a new value or a shared secret; left out it stays as it is. */
 export interface SecretMountBody {
+  /** The id of the mount; left out it is the path. */
+  id?: string;
   path: string;
   backend: string;
   description?: string;
@@ -623,11 +640,11 @@ export function getSecretMount(api: KitApi, id: string): Promise<SecretMount> {
 }
 /** `POST /-/mounts` (`secrets:admin`): 201 with the mount; 400 `invalid` with `fields`, 409 `overlaps`, `not_empty` or `exists`. */
 export function createSecretMount(api: KitApi, body: SecretMountBody): Promise<SecretMount> {
-  return api.post(MOUNTS, body);
+  return api.post(MOUNTS, pick(body, ['id', 'path', 'backend', 'description', 'settings', 'refreshSeconds', 'maxStaleSeconds', 'readOnly']));
 }
 /** `PUT /-/mounts/{id}` (`secrets:admin`): only what is given changes; 409 `version_conflict` when `expectedVersion` is old, `read_only_origin` for a mount of code. */
 export function updateSecretMount(api: KitApi, id: string, body: Partial<Omit<SecretMountBody, 'path' | 'backend'>> & { expectedVersion: number }): Promise<SecretMount> {
-  return api.put(`${MOUNTS}/${enc(id)}`, body);
+  return api.put(`${MOUNTS}/${enc(id)}`, pick(body, ['description', 'settings', 'refreshSeconds', 'maxStaleSeconds', 'readOnly', 'expectedVersion']));
 }
 /** `DELETE /-/mounts/{id}`: the mount and its secrets leave this server; the external vault is untouched. */
 export function deleteSecretMount(api: KitApi, id: string): Promise<unknown> {
@@ -635,7 +652,7 @@ export function deleteSecretMount(api: KitApi, id: string): Promise<unknown> {
 }
 /** `POST /-/mounts/test` (`secrets:admin`): tries settings that are not saved; with `id`, the credentials left out are the saved ones'. 429 `rate_limited` with `retryAfterSeconds`. */
 export function testSecretMountDraft(api: KitApi, body: { backend: string; settings: SecretMountBody['settings']; id?: string }): Promise<SecretMountTest> {
-  return api.post(`${MOUNTS}/test`, body);
+  return api.post(`${MOUNTS}/test`, pick(body, ['backend', 'settings', 'id']));
 }
 /** `POST /-/mounts/{id}/test`. */
 export function testSecretMount(api: KitApi, id: string): Promise<SecretMountTest> {

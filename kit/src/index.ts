@@ -177,7 +177,7 @@ export {
     SkeletonPage,
 } from './components/Skeleton';
 export { EmptyState, ErrorState, NoAccessState } from './components/States';
-export { accessDenied, errorText, htmlErrorText, httpStatusText, isHtml, responseErrorText, HTTP_REASON_PHRASES } from './components/errorText';
+export { accessDenied, errorText, refusalText, htmlErrorText, httpStatusText, isHtml, responseErrorText, HTTP_REASON_PHRASES } from './components/errorText';
 export { default as Tooltip } from './components/Tooltip';
 export { DetailsIcon, LogsIcon, RunAgainIcon, DeleteIcon, DownloadIcon, RevokeIcon } from './components/actionIcons';
 export { EXTENSION_ID_ATTRIBUTE, extensionScope } from './extensionScope';

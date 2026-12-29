@@ -78,14 +78,15 @@ const KINDS = [KIND_ALL, 'audit', 'usage'] as const;
 function Event({ item }: { item: Extract<SecretActivityItem, { kind: 'audit' }> }) {
   const { t, formatRelative, formatDate } = useI18n();
   // The server names events `secrets.<what>` (`secrets.rotate`, `secrets.version.delete`, `secrets.folder.rename`); the text is looked up by what follows
-  const known = ['create', 'set', 'update', 'reveal', 'restore', 'rotate', 'delete', 'rules', 'import', 'export', 'rekey', 'migrate', 'version_delete', 'folder_put', 'folder_rename', 'folder_delete', 'restore_file'] as const;
-  const event = known.find(name => `secrets.${name.replace('_', '.')}` === item.event);
+  const known = ['create', 'set', 'update', 'reveal', 'restore', 'rotate', 'delete', 'rules', 'import', 'export', 'rekey', 'migrate', 'version_delete', 'folder_put', 'folder_rename', 'folder_delete', 'restore_file', 'import_item', 'export_item', 'restore_file_item'] as const;
+  const event = known.find(name => `secrets.${name.replace(/_/g, '.')}` === item.event);
   const label = event ? t(`vaultAdmin.event_${event}`) : item.event;
   return (
     <li className="rounded-lg border border-border px-3 py-2 space-y-1">
       <div className="flex flex-wrap items-center gap-2 text-xs">
         <Badge variant="neutral">{t('vaultAdmin.kindChange')}</Badge>
         <span className="font-medium text-heading">{label}</span>
+        {item.inherited && item.folder !== undefined && <Badge variant="neutral">{t('vaultAdmin.fromFolder', { folder: item.folder })}</Badge>}
         {item.actor && <span className="text-text">{item.actor}</span>}
         <time dateTime={item.at} title={formatDate(item.at)} className="text-muted">{formatRelative(item.at)}</time>
       </div>

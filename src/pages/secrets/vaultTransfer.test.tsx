@@ -84,6 +84,19 @@ describe('Import', () => {
     expect(await screen.findByText('Imported: 1 created, 1 overwritten, 1 unchanged.')).toBeTruthy();
   });
 
+  it('shows "was <originalName>" under the final name of a row the server renamed', async () => {
+    serve({ [`POST ${BASE}/import/preview`]: () => json({ items: [{ name: 'prod/db_password', originalName: 'DB.PASSWORD', action: 'create', type: 'text', fields: [] }, { name: 'api-key', action: 'create', type: 'text', fields: [] }], counts: { create: 2, update: 0, same: 0, invalid: 0 } }) });
+    await mountVault();
+    fireEvent.click(await screen.findByRole('button', { name: 'Import' }));
+    const dialog = await screen.findByRole('dialog', { name: 'Import secrets' });
+    await pick(dialog, file('DB.PASSWORD=x\n', 'prod.env'));
+    fireEvent.click(within(dialog).getByRole('button', { name: 'Preview' }));
+    const table = await within(dialog).findByRole('table');
+    const renamed = within(table).getByText('prod/db_password').closest('tr') as HTMLElement;
+    expect(within(renamed).getByText('was DB.PASSWORD')).toBeTruthy();
+    expect(within(table).getAllByText(/^was /)).toHaveLength(1);
+  });
+
   it('reads a .json file as JSON, sends the chosen folder, and asks again when the folder or the file changes', async () => {
     serve();
     await mountVault();

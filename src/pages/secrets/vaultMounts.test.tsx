@@ -445,6 +445,15 @@ describe('Connected vaults: editing asks for the credential again after an addre
     expect((callsTo('PUT', `${MOUNTS_ROUTE}/prod`))).toHaveLength(0);
   });
 
+  it('shows a refusal of a field the form has under it and the others as a message of the dialog', async () => {
+    const dialog = await editProd({ [`PUT ${MOUNTS_ROUTE}/prod`]: () => json({ error: 'invalid', code: 'invalid', fields: { token: 'enter it again: the address changed', stray: 'is not a field of this request' } }, 400) });
+    fireEvent.change(within(dialog).getByLabelText(/^Address/), { target: { value: 'https://other.example' } });
+    fireEvent.change(within(dialog).getByLabelText(/^Token/), { target: { value: TOKEN } });
+    fireEvent.click(within(dialog).getByRole('button', { name: 'Save' }));
+    expect(await within(dialog).findByText(/enter it again: the address changed/)).toBeTruthy();
+    expect(await within(dialog).findByText(/stray: is not a field of this request/)).toBeTruthy();
+  });
+
   it('shows the server\'s refusal on the credential field', async () => {
     const dialog = await editProd({ [`PUT ${MOUNTS_ROUTE}/prod`]: () => json({ error: 'invalid', fields: { token: 'enter it again: the address changed' } }, 400) });
     fireEvent.change(within(dialog).getByLabelText(/^Address/), { target: { value: 'https://other.example' } });

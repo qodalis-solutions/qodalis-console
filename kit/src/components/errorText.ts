@@ -99,6 +99,16 @@ export function errorText(error: unknown): string {
 }
 
 /**
+ * A refusal's message with the field problems that have no input of their own: `fields` maps the server's field names to their problem,
+ * `mapped` are the ones the dialog showed under an input. Each of the others is appended as `name: problem`, unless the message already
+ * says it (the server names an unknown key in its message too), so no problem the server named is swallowed.
+ */
+export function refusalText(message: string, fields: Record<string, string> | undefined, mapped: readonly string[] = []): string {
+  const rest = Object.entries(fields ?? {}).filter(([name, problem]) => !mapped.includes(name) && !message.includes(problem));
+  return rest.length ? [message, ...rest.map(([name, problem]) => `${name}: ${problem}`)].join(' · ') : message;
+}
+
+/**
  * The message of a failed response's body, for an `Error`: the JSON body's `error` (or `message`, `detail`, `title`),
  * an HTML page's text, a plain-text body as is; `HTTP 404 Not Found` when the body says nothing.
  */

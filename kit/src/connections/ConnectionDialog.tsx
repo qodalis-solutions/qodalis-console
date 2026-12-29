@@ -9,7 +9,7 @@ import { INPUT_CLASS, BUTTON_CLASS } from '../form/styles';
 import { useForm, type FormRules, type FormState } from '../form/useForm';
 import type { FormError, Rule } from '../form/rules';
 import { isBlank } from '../form/rules';
-import { errorText } from '../components/errorText';
+import { errorText, refusalText } from '../components/errorText';
 import Spinner from '../components/Spinner';
 import { useTranslations } from '../i18n/translations';
 import { SecretInput, secretEditPayload, type SecretEdit } from '../secrets/SecretInput';
@@ -572,11 +572,28 @@ function ConnectionForm({ open, title, type, connection, carry, carryTyped, canC
       const fallback = answer.ok ? (reachable ? t('connections.testReachable') : t('connections.testOk')) : t('connections.testFailed');
       setOutcome({ result: { ok: answer.ok, reachable, message: answer.message || fallback, serverVersion: answer.serverVersion, latencyMs: answer.latencyMs }, values: tested });
     } catch (e) {
-      for (const [name, message] of Object.entries(refusedFields(e))) if (type.fields.some(f => f.key === name)) form.setServerError(fieldKey(name), message);
-      setOutcome({ result: { ok: false, message: `${t('connections.testFailed')}: ${errorText(e)}` }, values: tested });
+      const refused = placeRefusals(e);
+      setOutcome({ result: { ok: false, message: `${t('connections.testFailed')}: ${refusalText(errorText(e), refusedFields(e), refused)}` }, values: tested });
     } finally {
       setTesting(false);
     }
+  };
+
+  /** Shows the refused fields that have an input under it; returns their names. */
+  const placeRefusals = (e: unknown): string[] => {
+    const shown = Object.entries(refusedFields(e)).filter(([name]) => type.fields.some(f => f.key === name));
+    for (const [name, message] of shown) form.setServerError(fieldKey(name), message);
+    return shown.map(([name]) => name);
+  };
+  /**
+   * A refusal of a save: the fields with an input under them are shown there. Returns what the dialog must show as its own message (the error
+   * itself, or one that adds the fields without an input), or undefined when every refused field is shown under its input.
+   */
+  const refuse = (e: unknown): unknown => {
+    const placed = placeRefusals(e);
+    const text = refusalText(errorText(e), refusedFields(e), placed);
+    if (text === errorText(e)) return placed.length ? undefined : e;
+    return new Error(text);
   };
 
   const save = async (v: Values) => {
@@ -588,10 +605,9 @@ function ConnectionForm({ open, title, type, connection, carry, carryTyped, canC
         saved = await updateConnection(api, connection.name, { description, settings: body, expectedVersion: connection.version });
       } catch (e) {
         // The server names the fields it refused (a secret to enter again after an address change): show them under the fields
-        const refused = Object.entries(refusedFields(e)).filter(([name]) => type.fields.some(f => f.key === name));
-        for (const [name, message] of refused) form.setServerError(fieldKey(name), message);
-        if (refused.length) return;
-        throw e;
+        const left = refuse(e);
+        if (left === undefined) return;
+        throw left;
       }
       if (v.makeDefault === true && !isCurrentDefault) {
         await setDefaultConnection(api, connection.name);
@@ -600,9 +616,16 @@ function ConnectionForm({ open, title, type, connection, carry, carryTyped, canC
       onSaved(saved);
       return;
     }
-    const created = await createConnection(api, {
-      name: String(v.name).trim(), type: type.id, ...(description ? { description } : {}), settings: body, ...(v.makeDefault === true && !isFirst ? { default: true } : {}),
-    });
+    let created: Connection;
+    try {
+      created = await createConnection(api, {
+        name: String(v.name).trim(), type: type.id, ...(description ? { description } : {}), settings: body, ...(v.makeDefault === true && !isFirst ? { default: true } : {}),
+      });
+    } catch (e) {
+      const left = refuse(e);
+      if (left === undefined) return;
+      throw left;
+    }
     onSaved(created);
   };
 

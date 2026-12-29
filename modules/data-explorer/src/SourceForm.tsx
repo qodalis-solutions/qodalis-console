@@ -150,10 +150,13 @@ export function useSourceForm({ types, source, taken }: SourceFormOptions) {
       const left: string[] = [];
       let shown = false;
       for (const [key, message] of Object.entries(fields)) {
-        if ((FIELD_KEYS as readonly string[]).includes(key) && !absent.includes(key)) { form.setServerError(key as keyof SourceValues, message); shown = true; } else left.push(message);
+        if ((FIELD_KEYS as readonly string[]).includes(key) && !absent.includes(key)) { form.setServerError(key as keyof SourceValues, message); shown = true; }
+        // A key the form has no input for (one the server does not take) is named, so it is never swallowed
+        else left.push((FIELD_KEYS as readonly string[]).includes(key) ? message : `${key}: ${message}`);
       }
       if (shown && left.length === 0) return false;
-      if (shown) throw new Error(left.join(' '));
+      if (shown) throw new Error(left.join(' · '));
+      if (error.fields && left.length) throw new Error([error.message, ...left.filter(text => !error.message.includes(text.replace(/^[^:]+: /, '')))].join(' · '));
     }
     throw error;
   };

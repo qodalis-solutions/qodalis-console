@@ -327,6 +327,19 @@ describe('the add flow (the shared connection dialog)', () => {
     expect(screen.getByRole('dialog', { name: 'Add data source' })).toBeTruthy();
   });
 
+  it('shows a refused key that has no input as the dialog\'s message, naming it, with or without a field shown', async () => {
+    handlers[`POST ${BASE}/admin/sources`] = () => json({ error: 'invalid', code: 'invalid', fields: { stray: 'is not a field of this request' } }, 400);
+    await start();
+    await pick(/cache-db/);
+    await waitFor(() => expect(nameField().value).toBe('cache-db'));
+    fireEvent.click(await waitFor(() => { const b = finish(); expect(b.disabled).toBe(false); return b; }));
+    expect((await within(dlg()).findByRole('alert')).textContent).toContain('stray: is not a field of this request');
+    handlers[`POST ${BASE}/admin/sources`] = () => json({ error: 'invalid', code: 'invalid', fields: { name: 'That name is not allowed', stray: 'is not a field of this request' } }, 400);
+    fireEvent.click(finish());
+    expect(await within(dlg()).findByText('That name is not allowed')).toBeTruthy();
+    expect(await within(dlg()).findByText(/stray: is not a field of this request/)).toBeTruthy();
+  });
+
   it('shows `exists` under the name', async () => {
     handlers[`POST ${BASE}/admin/sources`] = () => json({ error: 'A source named cache-db exists', code: 'exists' }, 409);
     await start();

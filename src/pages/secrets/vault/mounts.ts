@@ -42,7 +42,7 @@ export const stateVariant = (state: SecretMountState | string): 'success' | 'war
 export function useMountErrorText() {
   const { t } = useI18n();
   const vaultText = useVaultErrorText();
-  return useCallback((error: VaultError): string => {
+  return useCallback((error: VaultError, mapped: readonly string[] = []): string => {
     switch (error.code) {
       case 'overlaps': return t('vaultMounts.errOverlaps');
       case 'not_empty': return t('vaultMounts.errNotEmpty');
@@ -50,7 +50,7 @@ export function useMountErrorText() {
       case 'version_conflict': return t('vaultMounts.errConflict');
       case 'read_only_origin': return t('vaultMounts.errOriginReadOnly');
       case 'rate_limited': return error.retryAfterSeconds !== undefined ? t('vaultMounts.errTestsLimited', { count: error.retryAfterSeconds }) : vaultText(error);
-      default: return vaultText(error);
+      default: return vaultText(error, mapped);
     }
   }, [t, vaultText]);
 }
