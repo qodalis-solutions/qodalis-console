@@ -120,6 +120,12 @@ export function visitUrl(site: Pick<Site, 'pathPrefix' | 'hosts' | 'baseUrl'>, o
   return `${publicBase(site, origin)}/`.replace(/\/\/$/, '/');
 }
 
+/** An address as people read it: no trailing slash, except for the root of a server (`http://host/`). */
+export function tidyAddress(url: string): string {
+  const path = url.replace(/^[a-z]+:\/\/[^/]*/i, '');
+  return path.length > 1 ? url.replace(/\/+$/, '') : url;
+}
+
 /** The address of a page of the site (the home page is the address of the site). */
 export function pageHref(site: Pick<Site, 'pathPrefix' | 'hosts' | 'baseUrl'>, path: string, origin: string): string {
   const base = publicBase(site, origin);

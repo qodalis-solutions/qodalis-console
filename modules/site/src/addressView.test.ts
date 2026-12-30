@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { addressBody, asciiHost, cleanHosts, localProblems, pageHref, placementOf, publicBase, readableHost, sameAddress, siteAddresses, siteState, valueOf, visitUrl } from './addressView';
+import { addressBody, asciiHost, cleanHosts, localProblems, pageHref, placementOf, publicBase, readableHost, sameAddress, siteAddresses, siteState, tidyAddress, valueOf, visitUrl } from './addressView';
 
 const O = 'http://localhost:3000';
 
@@ -61,5 +61,14 @@ describe('the address of a site', () => {
     expect(siteState({ activeVersionId: null }, 3)).toBe('never');
     expect(siteState({ activeVersionId: 'v1' }, 0)).toBe('live');
     expect(siteState({ activeVersionId: 'v1' }, 2)).toBe('changes');
+  });
+});
+
+describe('tidyAddress', () => {
+  it('drops the trailing slash of a path and keeps the root', () => {
+    expect(tidyAddress('http://localhost:18047/site/')).toBe('http://localhost:18047/site');
+    expect(tidyAddress('http://localhost:18047/site')).toBe('http://localhost:18047/site');
+    expect(tidyAddress('http://localhost:18047/')).toBe('http://localhost:18047/');
+    expect(tidyAddress('https://shop.example.com/docs/v2/')).toBe('https://shop.example.com/docs/v2');
   });
 });

@@ -20,13 +20,14 @@ describe('the site header', () => {
 
   it('shows the public address as a link to the live site and Visit site opens it in a new tab', async () => {
     await renderSite('/s1', { sites: [site('s1', { name: 'Docs', pathPrefix: '/docs', activeVersionId: 'v2' })], pages: [home()] });
-    const link = (await screen.findByRole('link', { name: /Open http:\/\/localhost:3000\/docs\/ in a new tab/ })) as HTMLAnchorElement;
-    expect(link.getAttribute('href')).toBe('http://localhost:3000/docs/');
+    const link = (await screen.findByRole('link', { name: /Open http:\/\/localhost:3000\/docs in a new tab/ })) as HTMLAnchorElement;
+    expect(link.getAttribute('href')).toBe('http://localhost:3000/docs');
     expect(link.target).toBe('_blank');
     const visit = screen.getByRole('link', { name: 'Visit site' }) as HTMLAnchorElement;
-    expect(visit.getAttribute('href')).toBe('http://localhost:3000/docs/');
+    expect(visit.getAttribute('href')).toBe('http://localhost:3000/docs');
     expect(visit.rel).toContain('noopener');
     expect(screen.getByRole('button', { name: 'Copy address' })).toBeTruthy();
+    expect(link.textContent).toBe('http://localhost:3000/docs');
   });
 
   it('says Never published, disables Visit, and has no dot on Publish', async () => {

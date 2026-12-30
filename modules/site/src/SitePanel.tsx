@@ -1,13 +1,15 @@
 import { useMemo, useState } from 'react';
-import { Badge, ErrorState, SkeletonText, copyText, useApi, useAsync, useConsole } from '@qodalis/console-kit';
+import { Badge, ErrorState, SkeletonText, useApi, useAsync, useConsole } from '@qodalis/console-kit';
 import { getSite, type Site, type SiteInfo } from './api';
 import { useGo, useSiteInfo, type Go } from './hooks';
 import { useI18n } from './i18n';
 import { abilities, type Abilities } from './siteView';
 import { navFromParams, navPatch, type NavId } from './siteNav';
-import { siteState, visitUrl, type SiteState } from './addressView';
+import { siteState, tidyAddress, visitUrl, type SiteState } from './addressView';
 import { useSiteStatus, type SiteStatus } from './useSiteStatus';
 import { BUTTON, LINK, PRIMARY_BUTTON } from './ui';
+import { CopyButton } from './uiParts';
+import { Icon } from './icons';
 import SiteNav from './SiteNavigation';
 import OverviewTab from './OverviewTab';
 import PagesTab from './PagesTab';
@@ -53,7 +55,7 @@ export function StateBadge({ state }: { state: SiteState }) {
 export default function SitePanel({ siteId }: { siteId: string }) {
   const { t } = useI18n();
   const api = useApi();
-  const { hasPermission, navigate, notify } = useConsole();
+  const { hasPermission, navigate } = useConsole();
   const can = useMemo(() => abilities(hasPermission), [hasPermission]);
   const [params, go] = useGo();
   const site = useAsync(() => getSite(api, siteId), [api, siteId]);
@@ -84,21 +86,17 @@ export default function SitePanel({ siteId }: { siteId: string }) {
   const active = navFromParams(params, can);
   const state = siteState(current, status.changed.length);
   const live = current.activeVersionId !== null;
-  const address = visitUrl(current, origin());
+  const address = tidyAddress(visitUrl(current, origin()));
   const reload = () => {
     void site.refresh();
     status.refresh();
   };
   const open = (id: NavId) => go(navPatch(id));
   const props: TabProps = { site: current, info: info.data, can, params, go, reloadSite: reload, status, open, publish: () => setPublishing(true) };
-  const copy = async () => {
-    const ok = await copyText(address);
-    notify(ok ? t('site.header.copied') : t('site.header.copyFailed'), ok ? 'success' : 'error');
-  };
 
   return (
     <>
-      <header className="px-4 sm:px-6 py-4 border-b border-border space-y-2">
+      <header className="space-y-3 border-b border-border px-4 py-4 sm:px-6">
         <nav aria-label={t('site.header.breadcrumb')} className="text-xs text-muted">
           <ol className="flex items-center gap-1.5">
             <li><button type="button" className={LINK} onClick={() => navigate('/')}>{t('site.header.sites')}</button></li>
@@ -107,22 +105,22 @@ export default function SitePanel({ siteId }: { siteId: string }) {
           </ol>
         </nav>
         <div className="flex flex-wrap items-center justify-between gap-x-4 gap-y-2">
-          <div className="min-w-0 space-y-1">
+          <div className="min-w-0 max-w-full space-y-1">
             <div className="flex flex-wrap items-center gap-2">
               <h2 className="text-lg font-semibold text-heading break-words">{current.name}</h2>
               <StateBadge state={state} />
             </div>
-            <div className="flex flex-wrap items-center gap-x-2 gap-y-1 text-xs text-subtle">
-              <a href={address} target="_blank" rel="noopener noreferrer" className={`${LINK} font-mono break-all`} aria-label={t('site.header.openAddress', { address })}>{address}</a>
-              <button type="button" className={`${LINK} text-muted`} onClick={() => void copy()}>{t('site.header.copy')}</button>
-              {status.changed.length > 0 && <span className="text-warning">{t('site.header.changes', { count: status.changed.length })}</span>}
+            <div className="flex min-w-0 items-center gap-1 text-xs text-subtle">
+              <a href={address} target="_blank" rel="noopener noreferrer" title={address} className={`${LINK} min-w-0 truncate font-mono`} aria-label={t('site.header.openAddress', { address })}>{address}</a>
+              <CopyButton text={address} label={t('site.header.copy')} done={t('site.header.copied')} failed={t('site.header.copyFailed')} />
             </div>
+            {status.changed.length > 0 && <p className="text-xs text-warning">{t('site.header.changes', { count: status.changed.length })}</p>}
           </div>
           <div className="flex flex-wrap items-center gap-2">
             {live ? (
-              <a href={address} target="_blank" rel="noopener noreferrer" className={BUTTON}>{t('site.header.visit')}</a>
+              <a href={address} target="_blank" rel="noopener noreferrer" className={`${BUTTON} inline-flex items-center gap-1.5`}>{t('site.header.visit')}<Icon name="external" className="h-3.5 w-3.5" /></a>
             ) : (
-              <button type="button" className={BUTTON} disabled title={t('site.header.visitNever')}>{t('site.header.visit')}</button>
+              <button type="button" className={`${BUTTON} inline-flex items-center gap-1.5`} disabled title={t('site.header.visitNever')}>{t('site.header.visit')}<Icon name="external" className="h-3.5 w-3.5" /></button>
             )}
             <button
               type="button"
