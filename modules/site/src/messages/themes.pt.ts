@@ -188,9 +188,11 @@ const themes: Record<string, string> = {
   'themes.export.download': "Transferir o ficheiro",
   'themes.export.notices': "O que deve saber sobre este tema",
   // step 7
-  'field.menu.label': "Rótulo",
+  'field.menu.label': "Nome acessível (predefinição: o nome do menu)",
   'media.decorative': "Imagem decorativa",
   'media.decorativeHint': "A imagem serve apenas de decoração: não tem descrição e os leitores de ecrã ignoram-na.",
   'media.upload.decorativeFor': "{name} é uma imagem decorativa",
+  // step 8
+  'themes.details.use': "Usar em {site}",
 };
 export default themes;

@@ -1,15 +1,16 @@
 import { describe, expect, it } from 'vitest';
 import { abilities, editorPath, isLive, pageUrl, parseRoute, sitePath, TABS, visibleTabs, type Abilities } from './siteView';
 
-const NONE: Abilities = { read: false, edit: false, publish: false, design: false, forms: false, admin: false };
+const NONE: Abilities = { read: false, edit: false, publish: false, design: false, forms: false, admin: false, themes: false };
 
 describe('abilities', () => {
   it('maps each permission to its flag', () => {
     expect(abilities(() => false)).toEqual(NONE);
-    expect(abilities(() => true)).toEqual({ read: true, edit: true, publish: true, design: true, forms: true, admin: true });
+    expect(abilities(() => true)).toEqual({ read: true, edit: true, publish: true, design: true, forms: true, admin: true, themes: true });
     expect(abilities(p => p === 'site:publish')).toEqual({ ...NONE, publish: true });
     expect(abilities(p => p === 'site:forms')).toEqual({ ...NONE, forms: true });
     expect(abilities(p => p === 'site:admin')).toEqual({ ...NONE, admin: true });
+    expect(abilities(p => p === 'site:themes')).toEqual({ ...NONE, themes: true });
   });
 });
 

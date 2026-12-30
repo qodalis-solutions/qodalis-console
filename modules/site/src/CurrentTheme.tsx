@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { Badge, useApi, useAsync, useConfirm } from '@qodalis/console-kit';
 import type { Site } from './api';
 import ChangeThemeDialog from './ChangeThemeDialog';
@@ -15,14 +15,20 @@ import { BUTTON, CARD } from './ui';
  * The site's theme (Theme tab): its cover, name and version, **Change theme** (a preview of the site with the candidate, then apply), **Reset to the theme** (the theme's colours and fonts again);
  * after a change a note says it is not published yet, lists what the server warns about and offers **Undo**.
  */
-export default function CurrentTheme({ site, canDesign, canExport = false, reloadSite }: { site: Site; canDesign: boolean; /** `site:design` and `site:themes`. */ canExport?: boolean; reloadSite: () => void }) {
+export default function CurrentTheme({ site, canDesign, canExport = false, reloadSite, preselect = null, onPreselected }: { site: Site; canDesign: boolean; /** `site:design` and `site:themes`. */ canExport?: boolean; reloadSite: () => void; /** A theme to open Change theme with (from the theme's details: "Use on this site"); `onPreselected` drops it from the address. */ preselect?: string | null; onPreselected?: () => void }) {
   const { t } = useI18n();
   const api = useApi();
   const errorText = useErrorText();
   const { confirm, dialog } = useConfirm();
   const id = site.themeId ?? 'base';
   const theme = useAsync(() => (id === 'base' ? Promise.resolve(null) : getTheme(api, id)), [api, id, site.themeVersion]);
-  const [changing, setChanging] = useState(false);
+  const [changing, setChanging] = useState(preselect !== null);
+  const [initial] = useState(preselect);
+  useEffect(() => {
+    if (preselect) onPreselected?.();
+    // once, when the page opens with the theme named in its address
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
   const [exporting, setExporting] = useState(false);
   const [done, setDone] = useState<{ name: string; result: ThemeApplied; undone?: boolean } | null>(null);
   const [problem, setProblem] = useState('');
@@ -91,6 +97,7 @@ export default function CurrentTheme({ site, canDesign, canExport = false, reloa
       {changing && (
         <ChangeThemeDialog
           site={site}
+          initialTheme={initial}
           onClose={() => setChanging(false)}
           onApplied={(result, applied) => {
             setChanging(false);

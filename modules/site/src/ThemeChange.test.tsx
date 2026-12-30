@@ -12,10 +12,10 @@ const ember = theme('ember', { name: 'Ember', version: '2.0.0' });
 const harbor = theme('harbor', { name: 'Harbor' });
 const appliedBody = (extra: Record<string, unknown> = {}) => ({ site: site('s1', { revision: 2, themeId: 'harbor' }), changes: { theme: true, tokens: true, chrome: true }, addedParts: [], warnings: [], unpublished: true, undo: { themeId: 'ember', tokens: {} }, ...extra });
 
-function open(fake: Partial<ThemesFake> = {}, applied: ((body: Record<string, unknown>) => Response) | null = null, siteExtra: Record<string, unknown> = {}) {
+function open(fake: Partial<ThemesFake> = {}, applied: ((body: Record<string, unknown>) => Response) | null = null, siteExtra: Record<string, unknown> = {}, path = '/s1?tab=theme') {
   const posts: Array<Record<string, unknown>> = [];
   const themes = themesOverride({ themes: [ember, harbor], details: { harbor: detail(harbor, { schemes: [{ id: 'dark', name: 'Night', primary: '#f00', background: '#000' }] }), ember: detail(ember) }, ...fake });
-  return renderSite('/s1?tab=theme', {
+  return renderSite(path, {
     sites: [site('s1', { homePageId: 'p1', themeId: 'ember', themeVersion: '2.0.0', themeScheme: null, revision: 1, ...siteExtra })],
     override: (method, route, body, query) => {
       if (method === 'POST' && route === '/sites/s1/theme') {
@@ -120,5 +120,21 @@ describe('Change theme', () => {
     fireEvent.click(within(await screen.findByRole('dialog')).getByRole('button', { name: 'Reset' }));
     await waitFor(() => expect(posts).toHaveLength(1));
     expect(posts[0]).toEqual({ themeId: 'ember', tokens: 'theme', chrome: 'keep', revision: 1 });
+  });
+});
+
+describe('Use on this site', () => {
+  it('opens Change theme with the theme named in the address, and drops it from the address', async () => {
+    const { fake, site: server } = await open({}, null, {}, '/s1?tab=theme&change=harbor');
+    const dialog = await screen.findByRole('dialog');
+    await waitFor(() => expect(server.calls.some(c => c.path.endsWith('/preview') && (c.body as { themeId?: string }).themeId === 'harbor')).toBe(true));
+    expect((within(dialog).getByRole('button', { name: /Harbor/ }) as HTMLButtonElement).getAttribute('aria-pressed')).toBe('true');
+    await waitFor(() => expect(fake.state.path).not.toContain('change='));
+  });
+
+  it('the details dialog offers it for a person who may design', async () => {
+    const { fake } = await renderSite('/?view=themes&theme=harbor', { override: themesOverride({ themes: [harbor] }), sites: [site('s1', { name: 'Docs', homePageId: 'p1' })] }, WITH_THEMES);
+    fireEvent.click(await screen.findByRole('button', { name: 'Use on Docs' }));
+    expect(fake.state.path).toBe('/s1?tab=theme&change=harbor');
   });
 });

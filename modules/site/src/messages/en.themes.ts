@@ -188,8 +188,10 @@ export default {
   'themes.export.download': 'Download the file',
   'themes.export.notices': 'What to know about this theme',
   // step 7: decorative pictures and the menu label
-  'field.menu.label': 'Label',
+  'field.menu.label': 'Accessible name (default: the menu name)',
   'media.decorative': 'Decorative picture',
   'media.decorativeHint': 'The picture only decorates: it has no description and screen readers skip it.',
   'media.upload.decorativeFor': '{name} is a decorative picture',
+  // step 8: use a theme on a site
+  'themes.details.use': 'Use on {site}',
 };

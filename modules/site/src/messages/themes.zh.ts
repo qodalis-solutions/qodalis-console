@@ -187,9 +187,11 @@ const themes: Record<string, string> = {
   'themes.export.download': "下载文件",
   'themes.export.notices': "关于此主题需要了解",
   // step 7
-  'field.menu.label': "标签",
+  'field.menu.label': "无障碍名称（默认：菜单名称）",
   'media.decorative': "装饰性图片",
   'media.decorativeHint': "该图片仅用于装饰：没有描述，屏幕阅读器会跳过它。",
   'media.upload.decorativeFor': "{name} 是装饰性图片",
+  // step 8
+  'themes.details.use': "用于 {site}",
 };
 export default themes;

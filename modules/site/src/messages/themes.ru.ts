@@ -190,9 +190,11 @@ const themes: Record<string, string> = {
   'themes.export.download': "Скачать файл",
   'themes.export.notices': "Что нужно знать об этой теме",
   // step 7
-  'field.menu.label': "Подпись",
+  'field.menu.label': "Доступное имя (по умолчанию: название меню)",
   'media.decorative': "Декоративное изображение",
   'media.decorativeHint': "Изображение служит только украшением: у него нет описания, и программы чтения с экрана его пропускают.",
   'media.upload.decorativeFor': "{name} — декоративное изображение",
+  // step 8
+  'themes.details.use': "Использовать на {site}",
 };
 export default themes;

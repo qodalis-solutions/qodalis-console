@@ -1,11 +1,11 @@
 import { useEffect, useMemo, useState } from 'react';
-import { FormField, Modal, SelectField, SubmitButton, custom, maxLength, required, useApi, useAsync, useForm } from '@qodalis/console-kit';
+import { FormField, Modal, SelectField, SubmitButton, custom, maxLength, required, useApi, useAsync, useConsole, useForm } from '@qodalis/console-kit';
 import type { Site } from './api';
 import AddressControl from './AddressControl';
 import { addressBody, type AddressValue } from './addressView';
 import { createSite } from './api';
 import { ThemePagesStep, ThemeStep } from './NewSiteTheme';
-import { getTheme, getThemes } from './themesApi';
+import { getTheme, getThemes, parseNotice } from './themesApi';
 import { humanPageName } from './themesView';
 import { createFromStarter, StarterError, type StarterStep } from './createFromStarter';
 import { useErrorText } from './errors';
@@ -47,6 +47,7 @@ export default function NewSiteDialog({ onClose, onCreated }: { onClose: () => v
   const { t } = useI18n();
   const errorText = useErrorText();
   const api = useApi();
+  const { notify } = useConsole();
   const [step, setStep] = useState<Step>('name');
   // A server without themes (or with none installed) keeps the four steps of old
   const themes = useAsync(() => getThemes(api, { page: 1, size: 1 }), [api]);
@@ -86,6 +87,8 @@ export default function NewSiteDialog({ onClose, onCreated }: { onClose: () => v
       const site = hasThemes && values.themeId
         ? await createSite(api, { ...base, themeId: values.themeId, ...(values.scheme ? { scheme: values.scheme } : {}), pages: values.pages ?? (await getTheme(api, values.themeId)).manifest.pages ?? [] })
         : await createFromStarter(api, base, values.starter, setProgress);
+      const notices = (site as { warnings?: string[] }).warnings ?? [];
+      if (notices.length > 0) notify(notices.map(n => parseNotice(n).message).join(' '), 'info');
       onCreated(site);
     } catch (err) {
       if (err instanceof StarterError) {

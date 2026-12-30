@@ -19,15 +19,15 @@ type Choice = 'theme' | 'keep';
  * "Change theme": the installed themes to pick from (the built-in look first), the theme's colour schemes, a live preview of the site's own home page with the candidate
  * (Desktop, Tablet, Phone), two choices (colours and fonts, header and footer: the theme's or keep mine) and Apply. Applying never publishes.
  */
-export default function ChangeThemeDialog({ site, onClose, onApplied }: { site: Site; onClose: () => void; onApplied: (result: ThemeApplied, name: string) => void }) {
+export default function ChangeThemeDialog({ site, initialTheme = null, onClose, onApplied }: { site: Site; /** The theme to start on (default: the site's own). */ initialTheme?: string | null; onClose: () => void; onApplied: (result: ThemeApplied, name: string) => void }) {
   const { t } = useI18n();
   const api = useApi();
   const errorText = useErrorText();
   const current = site.themeId ?? 'base';
   const [page, setPage] = useState(0);
   const list = useAsync(() => getThemes(api, { page: page + 1, size: PAGE }), [api, page]);
-  const [picked, setPicked] = useState(current);
-  const [scheme, setScheme] = useState<string | undefined>(current === 'base' ? undefined : (site.themeScheme ?? undefined));
+  const [picked, setPicked] = useState(initialTheme ?? current);
+  const [scheme, setScheme] = useState<string | undefined>(picked === 'base' || picked !== current ? undefined : (site.themeScheme ?? undefined));
   const [tokens, setTokens] = useState<Choice>('theme');
   const [chrome, setChrome] = useState<Choice>('theme');
   const [busy, setBusy] = useState(false);

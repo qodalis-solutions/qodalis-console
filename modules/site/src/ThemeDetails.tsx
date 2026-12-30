@@ -18,7 +18,7 @@ const row = (label: string, value: ReactNode) => (
 export default function ThemeDetails({ id, onClose, onDownload, onDelete }: { id: string; onClose: () => void; onDownload: (theme: ThemeItem) => void; onDelete: (theme: ThemeItem) => void }) {
   const { t, formatDate } = useI18n();
   const api = useApi();
-  const { hasPermission } = useConsole();
+  const { hasPermission, navigate } = useConsole();
   const can = abilities(hasPermission);
   const detail = useAsync(() => getTheme(api, id), [api, id]);
   const theme = detail.data;
@@ -37,7 +37,7 @@ export default function ThemeDetails({ id, onClose, onDownload, onDelete }: { id
         <ErrorState title={t('site.themes.details.loadFailed')} error={detail.error} onRetry={detail.refetch} />
       ) : (
         <div className="grid gap-6 lg:grid-cols-[minmax(0,1.6fr)_minmax(0,1fr)]">
-          <Preview theme={theme} />
+          <Preview theme={theme} onUse={!can.design ? undefined : siteId => { onClose(); navigate(`/${encodeURIComponent(siteId)}?tab=theme&change=${encodeURIComponent(theme.id)}`); }} />
           <Info theme={theme} when={formatDate(theme.installedAt)} />
         </div>
       )}
@@ -45,7 +45,7 @@ export default function ThemeDetails({ id, onClose, onDownload, onDelete }: { id
   );
 }
 
-function Preview({ theme }: { theme: ThemeDetail }) {
+function Preview({ theme, onUse }: { theme: ThemeDetail; onUse?: (siteId: string) => void }) {
   const { t } = useI18n();
   const api = useApi();
   const sites = useAsync(() => getSites(api, { page: 1, size: 100 }), [api]);
@@ -66,6 +66,7 @@ function Preview({ theme }: { theme: ThemeDetail }) {
           </label>
         )}
         <SchemePicker dots={dots} value={scheme} onChange={setScheme} />
+        {site && onUse && <button type="button" className={`${BUTTON} ml-auto`} onClick={() => onUse(site.id)}>{t('site.themes.details.use', { site: site.name })}</button>}
       </div>
       {sites.loading && !sites.data ? (
         <div role="status" aria-label={t('site.themes.preview.loading')} className="h-72 animate-pulse rounded-lg bg-control/40" />

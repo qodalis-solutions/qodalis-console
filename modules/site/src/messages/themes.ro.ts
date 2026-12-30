@@ -189,9 +189,11 @@ const themes: Record<string, string> = {
   'themes.export.download': "Descarcă fișierul",
   'themes.export.notices': "Ce trebuie să știi despre această temă",
   // step 7
-  'field.menu.label': "Etichetă",
+  'field.menu.label': "Nume accesibil (implicit: numele meniului)",
   'media.decorative': "Imagine decorativă",
   'media.decorativeHint': "Imaginea doar decorează: nu are descriere, iar cititoarele de ecran o sar.",
   'media.upload.decorativeFor': "{name} este o imagine decorativă",
+  // step 8
+  'themes.details.use': "Folosește pe {site}",
 };
 export default themes;

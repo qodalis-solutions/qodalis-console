@@ -187,9 +187,11 @@ const themes: Record<string, string> = {
   'themes.export.download': "ファイルをダウンロード",
   'themes.export.notices': "このテーマについて知っておくこと",
   // step 7
-  'field.menu.label': "ラベル",
+  'field.menu.label': "アクセシブルな名前（既定: メニュー名）",
   'media.decorative': "装飾用の画像",
   'media.decorativeHint': "この画像は装飾のみです。説明はなく、スクリーンリーダーは読み飛ばします。",
   'media.upload.decorativeFor': "{name} は装飾用の画像です",
+  // step 8
+  'themes.details.use': "{site} で使用",
 };
 export default themes;

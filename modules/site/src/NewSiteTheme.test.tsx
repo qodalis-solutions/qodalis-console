@@ -1,7 +1,9 @@
 // @vitest-environment jsdom
 import { afterEach, describe, expect, it } from 'vitest';
 import { fireEvent, screen, waitFor, within } from '@testing-library/react';
+import { json } from '@qodalis/console-kit/testing';
 import { renderSite, unmountSite } from './test/mount';
+import { site } from './test/server';
 import { detail, theme, themesOverride } from './test/themesFake';
 
 afterEach(unmountSite);
@@ -61,5 +63,26 @@ describe('new site from a theme', () => {
     fireEvent.click(nextBtn());
     expect(await screen.findByText('Landing page')).toBeTruthy();
     within(screen.getByRole('dialog')).getByRole('radio', { name: /Business/ });
+  });
+
+  it('tells the person what the server noticed while making the site', async () => {
+    const themes = themesOverride({ themes: [harbor], details: { harbor: withPages } });
+    const { fake } = await renderSite('/', {
+      override: (m, r, b, q) => (m === 'POST' && r === '/sites' ? json({ ...site('s9', { name: 'Shop' }), warnings: ['form_created: a Contact form was made for the pages that have a form'] }, 201) : themes(m, r, b, q)),
+    });
+    await screen.findByRole('button', { name: 'Open Site s1' });
+    fireEvent.click(screen.getAllByRole('button', { name: 'New site' })[0]);
+    fireEvent.change(await screen.findByLabelText(/^Name/), { target: { value: 'Shop' } });
+    await waitFor(() => expect(nextBtn().disabled).toBe(false));
+    fireEvent.click(nextBtn());
+    await screen.findByLabelText('Path');
+    await waitFor(() => expect(nextBtn().disabled).toBe(false), { timeout: 2000 });
+    fireEvent.click(nextBtn());
+    fireEvent.click(await screen.findByRole('button', { name: /Harbor/ }));
+    fireEvent.click(nextBtn());
+    await screen.findAllByRole('checkbox');
+    fireEvent.click(nextBtn());
+    fireEvent.click(screen.getByRole('button', { name: 'Create site' }));
+    await waitFor(() => expect(fake.state.notices.some(n => n.kind === 'info' && n.message.includes('Contact form was made'))).toBe(true));
   });
 });

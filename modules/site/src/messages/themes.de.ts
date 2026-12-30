@@ -188,9 +188,11 @@ const themes: Record<string, string> = {
   'themes.export.download': "Datei herunterladen",
   'themes.export.notices': "Was du zu diesem Design wissen solltest",
   // step 7
-  'field.menu.label': "Beschriftung",
+  'field.menu.label': "Barrierefreier Name (Standard: der Menüname)",
   'media.decorative': "Dekoratives Bild",
   'media.decorativeHint': "Das Bild dient nur der Dekoration: Es hat keine Beschreibung und Screenreader überspringen es.",
   'media.upload.decorativeFor': "{name} ist ein dekoratives Bild",
+  // step 8
+  'themes.details.use': "Auf {site} verwenden",
 };
 export default themes;

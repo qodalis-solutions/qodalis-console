@@ -187,9 +187,11 @@ const themes: Record<string, string> = {
   'themes.export.download': "파일 다운로드",
   'themes.export.notices': "이 테마에 대해 알아 둘 사항",
   // step 7
-  'field.menu.label': "레이블",
+  'field.menu.label': "접근 가능한 이름(기본값: 메뉴 이름)",
   'media.decorative': "장식용 이미지",
   'media.decorativeHint': "이 이미지는 장식용입니다. 설명이 없으며 화면 낭독기가 건너뜁니다.",
   'media.upload.decorativeFor': "{name}은(는) 장식용 이미지입니다",
+  // step 8
+  'themes.details.use': "{site}에서 사용",
 };
 export default themes;
