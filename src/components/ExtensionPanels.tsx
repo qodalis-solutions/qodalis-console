@@ -1,5 +1,5 @@
 import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState, type KeyboardEvent, type PointerEvent, type ReactNode } from 'react';
-import { useShortcuts, type ConsoleExtensionInfo, type ConsolePanelMount } from '@qodalis/console-kit';
+import { EXTENSION_ID_ATTRIBUTE, EXTENSION_SCOPE, useShortcuts, type ConsoleExtensionInfo, type ConsolePanelMount } from '@qodalis/console-kit';
 import { useExtensions } from '../context/ExtensionsContext';
 import { useI18n } from '../i18n';
 import { useExtensionHost } from '../pages/extension/useExtensionHost';
@@ -190,33 +190,81 @@ export function PanelButtons({ compact = false }: { compact?: boolean }) {
 }
 
 /**
- * The panel, run by its module (its own React, as for a page): the host gives it an element and the extension's
- * context, and the confirm dialog and notices render beside it.
+ * The panel, run by its module (its own React, as for a page): the host gives it an element in the module's style
+ * scope and the extension's context, and the confirm dialog and notices render beside it. A panel that fails to
+ * start shows the failure with Retry, as a page does. Focus goes to the panel's first control once it has drawn.
  */
 function PanelBody({ entry, onClose }: { entry: PanelEntry; onClose: () => void }) {
+  const { t } = useI18n();
   const { context, overlays, ready } = useExtensionHost(entry.extension, '/', extensionPath(entry.extension.id));
   const element = useRef<HTMLDivElement>(null);
   const close = useRef(onClose);
+  const [failure, setFailure] = useState<string | null>(null);
+  const [attempt, setAttempt] = useState(0);
   useEffect(() => {
     close.current = onClose;
   });
   useEffect(() => {
-    const target = element.current;
-    if (!target) return;
+    const host = element.current;
+    if (!host) return;
     let live = true;
-    let unmount: (() => void) | undefined;
-    // Settings first, as for a page: the panel reads them when it starts
-    const start = () => {
-      if (live) unmount = entry.panel.mount(target, context, () => close.current());
+    let unmount: void | (() => void);
+    let watcher: MutationObserver | undefined;
+    // The styles of the module are scoped to this element: the class and the module's id, as for a page
+    const target = document.createElement('div');
+    target.className = `${EXTENSION_SCOPE} h-full`;
+    target.setAttribute(EXTENSION_ID_ATTRIBUTE, entry.extension.id);
+    host.append(target);
+    setFailure(null);
+    const focusFirst = () => {
+      const control = target.querySelector<HTMLElement>('textarea, input, select, button, [href], [tabindex]:not([tabindex="-1"])');
+      if (!control) return false;
+      control.focus();
+      return true;
     };
-    ready().then(start, start);
+    (async () => {
+      // Settings first, as for a page: the panel reads them when it starts
+      await ready().catch(() => {});
+      if (!live) return;
+      try {
+        if (typeof entry.panel.mount !== 'function') throw new Error('This module was built for an older Console: its panel cannot be mounted.');
+        unmount = entry.panel.mount(target, context, () => close.current());
+        if (!live) return;
+        if (!focusFirst()) {
+          watcher = new MutationObserver(() => {
+            if (focusFirst()) watcher?.disconnect();
+          });
+          watcher.observe(target, { childList: true, subtree: true });
+          setTimeout(() => watcher?.disconnect(), 3000);
+        }
+      } catch (err) {
+        console.error(`The ${entry.label} panel failed`, err);
+        if (live) setFailure(err instanceof Error ? err.message : String(err));
+      }
+    })();
     return () => {
       live = false;
-      unmount?.();
+      watcher?.disconnect();
+      try {
+        unmount?.();
+      } catch {
+        // a failing cleanup must not keep the Console from closing the panel
+      }
+      target.remove();
     };
-  }, [entry.panel, context, ready]);
+  }, [entry.panel, entry.extension.id, entry.label, context, ready, attempt]);
   return (
     <>
+      {failure !== null && (
+        <div role="alert" className="m-4 rounded-xl border border-error/30 bg-error/10 p-4 text-center">
+          <h2 className="font-semibold text-heading">{t('extensions.failed', { title: entry.label })}</h2>
+          <p className="mt-2 text-sm text-muted">{t('extensions.failedHint')}</p>
+          <pre className="mt-3 whitespace-pre-wrap break-words font-mono text-xs text-error">{failure}</pre>
+          <button type="button" onClick={() => setAttempt(n => n + 1)} className="mt-3 px-4 py-2 rounded-lg bg-primary text-on-primary text-sm hover:bg-primary/90">
+            {t('common.retry')}
+          </button>
+        </div>
+      )}
       <div ref={element} className="h-full" />
       {overlays}
     </>
@@ -230,6 +278,15 @@ function PanelBody({ entry, onClose }: { entry: PanelEntry; onClose: () => void 
 export function PanelHost({ desktop, cliReserve }: { desktop: boolean; cliReserve?: PanelReserve }) {
   const { open, width, close, setWidth } = usePanels();
   const { t } = useI18n();
+  const openId = open?.id;
+  // The button (or field) that had focus when the panel opened gets it back when the panel closes
+  useEffect(() => {
+    if (!openId) return;
+    const opener = document.activeElement instanceof HTMLElement ? document.activeElement : null;
+    return () => {
+      if (opener?.isConnected) opener.focus();
+    };
+  }, [openId]);
   if (!open) return null;
   // The CLI panel is fixed to an edge of the window: the side panel stops where it starts (only the edges it can meet: not the left one)
   const clear = desktop && cliReserve && cliReserve.px > 0 && cliReserve.side !== 'left' ? { [cliReserve.side]: cliReserve.px } : {};

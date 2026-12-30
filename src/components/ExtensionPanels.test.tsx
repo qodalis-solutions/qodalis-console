@@ -16,10 +16,13 @@ const json = (body: unknown, status = 200) => new Response(JSON.stringify(body),
 
 let extensions: Array<Record<string, unknown>> = [];
 let panels: Record<string, ConsolePanelMount> = {};
+const mountedElements: HTMLElement[] = [];
+const hostCache = new Map<string, unknown>();
 /** A panel as a module exposes it: mounted into an element (here with the test's React, a module has its own). */
 const mounted = (Body: (props: { context: never; onClose(): void }) => React.ReactNode, panel: Omit<ConsolePanelMount, 'mount'>): ConsolePanelMount => ({
   ...panel,
   mount(element, context, close) {
+    mountedElements.push(element);
     const root = createRoot(element);
     act(() => root.render(<Body context={context as never} onClose={close} />));
     return () => root.unmount();
@@ -31,7 +34,12 @@ const onClose = vi.fn();
 
 const Ask = ({ context, onClose: close }: { context: unknown; onClose(): void }) => {
   onClose.mockImplementation(close);
-  return <div data-testid="body-ask">Ask body {(context as { extension?: { id: string } }).extension?.id}</div>;
+  return (
+    <div data-testid="body-ask">
+      Ask body {(context as { extension?: { id: string } }).extension?.id}
+      <textarea aria-label="Message" />
+    </div>
+  );
 };
 const Notes = () => <div data-testid="body-notes">Notes body</div>;
 
@@ -40,7 +48,12 @@ vi.mock('../pages/extension/useExtensionModules', () => ({
     slot === 'panel' ? extensions.filter(e => (e.widgets as string[]).includes('panel')).map(extension => ({ extension, module: { panel: panels[extension.id as string] } })) : [],
 }));
 vi.mock('../pages/extension/useExtensionHost', () => ({
-  useExtensionHost: (extension: { id: string }) => ({ context: { extension }, overlays: null, ready: async () => {} }),
+  // One context per extension, as the real hook builds it once
+  useExtensionHost: (extension: { id: string }) => {
+    const host = hostCache.get(extension.id) ?? { context: { extension }, overlays: null, ready: async () => {} };
+    hostCache.set(extension.id, host);
+    return host;
+  },
 }));
 vi.mock('./ConnectionStatus', () => ({ default: () => null }));
 vi.mock('./NotificationBell', () => ({ default: () => null }));
@@ -64,6 +77,8 @@ const PANEL = /^(Assistant|Assistent|Notes)$/;
 const badge = vi.fn(async () => 2);
 
 beforeEach(() => {
+  mountedElements.length = 0;
+  hostCache.clear();
   localStorage.clear();
   localStorage.setItem('qd_admin_locale', 'en');
   setToken('tok');
@@ -136,6 +151,51 @@ describe('side panels', () => {
     // The same button again closes it
     fireEvent.click(await button('Notes'));
     expect(screen.queryByTestId('body-notes')).toBeNull();
+  });
+
+
+  it('gives the module an element in its style scope: the class and the id, as a page does', async () => {
+    sidebar();
+    fireEvent.click(await button('Assistant, 2'));
+    await screen.findByTestId('body-ask');
+    const element = mountedElements[0];
+    expect(element.classList.contains('qd-extension')).toBe(true);
+    expect(element.getAttribute('data-qd-ext')).toBe('ask');
+  });
+
+  it('shows the failure, naming the panel, with Retry, when the module\'s mount throws', async () => {
+    const error = vi.spyOn(console, 'error').mockImplementation(() => {});
+    let attempts = 0;
+    panels.ask = { ...panels.ask, mount() { attempts++; if (attempts === 1) throw new Error('boom'); return () => {}; } };
+    sidebar();
+    fireEvent.click(await button('Assistant, 2'));
+    const alert = await screen.findByRole('alert');
+    expect(alert.textContent).toMatch(/Assistant/);
+    expect(alert.textContent).toMatch(/boom/);
+    fireEvent.click(within(alert).getByRole('button', { name: /retry/i }));
+    await waitFor(() => expect(screen.queryByRole('alert')).toBeNull());
+    expect(attempts).toBe(2);
+    error.mockRestore();
+  });
+
+  it('shows the failure for a module whose panel has no mount (an older build)', async () => {
+    const error = vi.spyOn(console, 'error').mockImplementation(() => {});
+    panels.ask = { label: 'Assistant', component: Ask } as never;
+    sidebar();
+    fireEvent.click(await button('Assistant'));
+    expect((await screen.findByRole('alert')).textContent).toMatch(/Assistant/);
+    error.mockRestore();
+  });
+
+  it('moves focus into the panel when it opens and back to its button when it closes', async () => {
+    sidebar();
+    const opener = await button('Assistant, 2');
+    opener.focus();
+    fireEvent.click(opener);
+    const box = await screen.findByRole('textbox', { name: 'Message' });
+    await waitFor(() => expect(document.activeElement).toBe(box));
+    fireEvent.click(screen.getByRole('button', { name: /close/i }));
+    await waitFor(() => expect(document.activeElement).toBe(opener));
   });
 
   it('closes through the panel’s own onClose and its close button', async () => {

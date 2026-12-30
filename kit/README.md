@@ -121,6 +121,16 @@ With `widgets: ["config"]`, `configEditors` gives the Configuration tab of Syste
 
 With `search: "/?q="` in the registration, the palette offers "Search Billing for …" and opens `/x/<id>/?q=<text>`.
 
+### A side panel
+
+Registered with `widgets: ["panel"]`, `panel` adds a button to the Console's menu that opens a column beside every page (full screen on a phone). You write a component; `defineExtension` turns it into `ConsolePanelMount` (`mount(element, context, onClose)`), which the Console runs the way it runs a page: in a React root of the module's own React (a module bundles its own copy, so the Console never renders the module's components in its tree). `useConsole()`, the kit's texts, the theme and the language work inside it; `usePageContext(value)` on your pages tells a panel what the person is looking at (`context.page()`).
+
+```tsx
+export default defineExtension(Page, {
+    panel: { label: 'Assistant', labels: { de: 'Assistent' }, icon: '✨', shortcut: 'Mod+J', component: Chat, badge: async ctx => 2 },
+});
+```
+
 ### A count next to the menu entry
 
 With `widgets: ["menu"]`, `menuBadge(context)` gives a number for what waits for the person (`null` or `0`: nothing is shown) and

@@ -5,15 +5,11 @@ import { defineExtension } from '@qodalis/console-kit';
 function Panel({ onClose }: { onClose(): void }) {
   const [n, setN] = useState(0);
   return (
-    <button
-      data-testid="module-panel"
-      onClick={() => {
-        setN(n + 1);
-        onClose();
-      }}
-    >
+    <div data-testid="module-panel">
       module panel {n}
-    </button>
+      <button onClick={() => setN(n + 1)}>more</button>
+      <button onClick={onClose}>close panel</button>
+    </div>
   );
 }
 

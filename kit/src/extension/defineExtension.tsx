@@ -96,6 +96,8 @@ function mountPanel(Body: ConsolePanel['component']): ConsolePanelMount['mount']
                 theme = next;
                 render();
             }),
+            // Older Consoles have no settings (`config` is read live from the context)
+            context.onConfigChange?.(() => render()) ?? (() => {}),
         ];
         render();
         return () => {
