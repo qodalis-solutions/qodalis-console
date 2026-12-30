@@ -23,6 +23,7 @@ const CHECKBOXES: Record<string, string> = {
   'src/pages/secrets/vault/TransferDialogs.tsx': 'the rows an import or restore takes',
   'src/pages/events/DeliveryTab.tsx': 'selecting table rows',
   'modules/content/src/ui.tsx': 'SelectCheckbox: selecting table rows',
+  'modules/site/src/ui.tsx': 'SelectCheckbox: selecting table rows',
   'modules/messaging/src/ui.tsx': 'SelectCheckbox: selecting table rows',
   'modules/reports/src/ui.tsx': 'SelectCheckbox: selecting table rows',
   'modules/docker/src/ui.tsx': 'SelectCheckbox: selecting table rows',

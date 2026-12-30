@@ -1,8 +1,38 @@
 import type { ExtensionApi } from '@qodalis/console-kit';
-import type { PublishRequest, SiteInfo, SiteVersion } from './api';
+import { buildSite } from '@qodalis/site-engine';
+import { getBundle, isCode, publishOnServer, uploadBuild, type PublishRequest, type SiteInfo, type SiteVersion } from './api';
 
-/** Publishes the site in the mode the server supports (stub: replaced by its implementation; the signature is the contract). */
-export async function publishSite(api: ExtensionApi, info: SiteInfo, siteId: string, request: PublishRequest): Promise<SiteVersion> {
-  void api; void info; void siteId; void request;
-  throw new Error('not implemented');
+export type PublishStep = 'bundle' | 'build' | 'upload';
+export interface PublishOptions {
+  /** Called when a step starts (for a progress display). */
+  onStep?: (step: PublishStep) => void;
+}
+
+/**
+ * Publishes the site in the mode the server supports: `server` renders on the server; `client` asks for the bundle,
+ * builds it here and uploads the files. A 409 `stale` (the pages changed in between) repeats the whole run once;
+ * a second one and every other error are thrown as they are.
+ */
+export async function publishSite(
+  api: ExtensionApi,
+  info: SiteInfo,
+  siteId: string,
+  request: PublishRequest,
+  options: PublishOptions = {},
+): Promise<SiteVersion> {
+  if (info.render === 'server') return publishOnServer(api, siteId, request);
+  const run = async (): Promise<SiteVersion> => {
+    options.onStep?.('bundle');
+    const { bundle, stamp } = await getBundle(api, siteId, { publish: request.publish, unpublish: request.unpublish });
+    options.onStep?.('build');
+    const { files, routes } = buildSite(bundle);
+    options.onStep?.('upload');
+    return uploadBuild(api, siteId, { stamp, publish: request.publish, unpublish: request.unpublish, note: request.note, files, routes });
+  };
+  try {
+    return await run();
+  } catch (err) {
+    if (!isCode(err, 'stale', 409)) throw err;
+    return run();
+  }
 }

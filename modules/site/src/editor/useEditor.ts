@@ -1,0 +1,273 @@
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { normalizeDocument, type BlockNode, type Catalog, type PageDocument, type Refs, type ValidationError } from '@qodalis/site-engine';
+import type { Page, RevisionSnapshot } from '../api';
+import { clearClipboard, copyBlocks, pasteBlocks, readClipboard } from './clipboard';
+import { draftErrors, draftOf, hasDraftErrors, slugFromTitle, toInput, type DraftErrors, type PageDraft } from './draft';
+import { createHistory, isDirty, push, redo as redoHistory, undo as undoHistory, type History } from './history';
+import { blockIdsWithErrors, fieldErrors, groupByBlock } from './issues';
+import {
+  DEVICES, addBlock, duplicateBlock, findBlock, flatten, moveBy as moveByModel, nestBlock, nextSelectionAfterRemove, removeBlock, toggleHide as toggleHideModel, unnestBlock,
+  updateSettings, type Device, type FlatRow,
+} from './model';
+import { addTarget, applyDrop, pasteTarget, type DropPlan } from './outlineModel';
+import { seoProblems } from './pageFormModel';
+
+/** Validation runs this long after the last edit, off the keystroke path. */
+export const VALIDATE_MS = 150;
+
+export interface EditorOptions {
+  page: Page;
+  catalog: Catalog;
+  /** What the pickers list (undefined while it loads: references are not checked then). */
+  refs?: Refs;
+  /** The home page has no slug. */
+  home: boolean;
+  readOnly: boolean;
+}
+
+const storage = (): Storage | null => {
+  try {
+    return window.localStorage;
+  } catch {
+    return null;
+  }
+};
+
+/** The slug that is saved: a draft page that was never published may leave it empty, it is then made from the title. */
+export function effectiveSlug(draft: PageDraft, home: boolean, neverPublished: boolean): string {
+  if (home) return '';
+  if (draft.slug === '' && neverPublished) return slugFromTitle(draft.title);
+  return draft.slug;
+}
+
+/**
+ * The state of one page being edited: the draft with its undo history, the selection, validation (debounced), the block
+ * operations (every one goes through the pure model and the history) and the clipboard.
+ */
+export function useEditor({ page: initialPage, catalog, refs, home, readOnly }: EditorOptions) {
+  const [page, setPage] = useState(initialPage);
+  const [history, setHistory] = useState<History<PageDraft>>(() => createHistory(draftOf(initialPage)));
+  const hRef = useRef(history);
+  const readOnlyRef = useRef(readOnly);
+  useEffect(() => {
+    readOnlyRef.current = readOnly;
+  });
+  const [selectedId, setSelectedId] = useState<string | null>(null);
+  const selRef = useRef<string | null>(null);
+  const [selectedFrom, setSelectedFrom] = useState<'outline' | 'preview'>('outline');
+  const neverPublished = page.state === 'draft' && page.publishedRevision === null;
+
+  const apply = useCallback((fn: (h: History<PageDraft>) => History<PageDraft>) => {
+    const next = fn(hRef.current);
+    if (next === hRef.current) return;
+    hRef.current = next;
+    setHistory(next);
+  }, []);
+
+  const draft = history.present;
+  const doc = draft.document;
+  const dirty = useMemo(() => isDirty(history), [history]);
+
+  const select = useCallback((id: string | null, from: 'outline' | 'preview' = 'outline') => {
+    selRef.current = id;
+    setSelectedId(id);
+    setSelectedFrom(from);
+  }, []);
+  // A block that is gone (undo, delete, load) is no longer selected
+  const current = useMemo(() => (selectedId && findBlock(doc, selectedId) ? selectedId : null), [doc, selectedId]);
+
+  // What the server refused (until the next edit is validated)
+  const [serverDoc, setServerDoc] = useState<ValidationError[]>([]);
+  const [serverFields, setServerFields] = useState<Record<string, string>>({});
+
+  // --- Validation, debounced
+  const compute = useCallback(
+    (d: PageDraft): DraftErrors => draftErrors({ ...d, slug: effectiveSlug(d, home, neverPublished) }, catalog, refs, { home }),
+    [catalog, refs, home, neverPublished],
+  );
+  const [errors, setErrors] = useState<DraftErrors>(() => compute(draft));
+  const checked = useRef({ draft, refs, catalog });
+  useEffect(() => {
+    if (checked.current.draft === draft && checked.current.refs === refs && checked.current.catalog === catalog) return;
+    const timer = setTimeout(() => {
+      checked.current = { draft, refs, catalog };
+      setErrors(compute(draft));
+      setServerDoc(list => (list.length ? [] : list));
+    }, VALIDATE_MS);
+    return () => clearTimeout(timer);
+  }, [draft, refs, catalog, compute]);
+
+  const docErrors = useMemo(() => {
+    if (serverDoc.length === 0) return errors.document;
+    const seen = new Set(errors.document.map(e => `${e.path}|${e.code}`));
+    return [...errors.document, ...serverDoc.filter(e => !seen.has(`${e.path}|${e.code}`))];
+  }, [errors.document, serverDoc]);
+  const grouped = useMemo(() => groupByBlock(docErrors), [docErrors]);
+  const errored = useMemo(() => blockIdsWithErrors(docErrors), [docErrors]);
+  const selectedErrors = useMemo(() => (current ? fieldErrors(grouped.get(current) ?? [], current) : new Map<string, string>()), [grouped, current]);
+  const seo = seoProblems(draft.seo);
+  const invalid = hasDraftErrors({ ...errors, document: docErrors }) || seoProblems.any(seo) || Object.keys(serverFields).length > 0;
+
+  /** Validates the draft now (a save must not trust a result that is up to 150 ms old). */
+  const validateNow = useCallback((d: PageDraft = hRef.current.present) => {
+    const result = compute(d);
+    const problems = seoProblems(d.seo);
+    checked.current = { draft: d, refs, catalog };
+    setErrors(result);
+    return { errors: result, seo: problems, invalid: hasDraftErrors(result) || seoProblems.any(problems), count: result.document.length + (result.title ? 1 : 0) + (result.slug ? 1 : 0) + seoProblems.count(problems) };
+  }, [compute, refs, catalog]);
+
+  // --- Editing
+  const edit = useCallback(
+    (fn: (d: PageDraft) => PageDraft, key?: string) => {
+      if (readOnlyRef.current) return;
+      apply(h => push(h, fn(h.present), key));
+    },
+    [apply],
+  );
+  const editDoc = useCallback((fn: (d: PageDocument) => PageDocument, key?: string) => edit(d => {
+    const next = fn(d.document);
+    return next === d.document ? d : { ...d, document: next };
+  }, key), [edit]);
+
+  const docNow = () => hRef.current.present.document;
+  const editSettings = useCallback((id: string, patch: Record<string, unknown>) => {
+    editDoc(d => updateSettings(d, id, patch), `settings:${id}:${Object.keys(patch).join(',')}`);
+  }, [editDoc]);
+  const setHideOn = useCallback((id: string, hideOn: Device[]) => {
+    editDoc(d => {
+      const have = new Set(findBlock(d, id)?.block.hideOn ?? []);
+      let next = d;
+      for (const device of DEVICES) if (have.has(device) !== hideOn.includes(device)) next = toggleHideModel(next, id, device);
+      return next;
+    });
+  }, [editDoc]);
+  const toggleHide = useCallback((id: string, device: Device) => editDoc(d => toggleHideModel(d, id, device)), [editDoc]);
+  const add = useCallback((type: string): string => {
+    if (readOnlyRef.current) return '';
+    const plan = addTarget(docNow(), catalog, selRef.current, type);
+    if ('problem' in plan) return '';
+    const result = addBlock(docNow(), catalog, type, plan.target);
+    if (!result.id) return '';
+    editDoc(() => result.doc);
+    select(result.id);
+    return result.id;
+  }, [catalog, editDoc, select]);
+  const remove = useCallback((id: string) => {
+    if (readOnlyRef.current) return;
+    const before = docNow();
+    const next = removeBlock(before, id);
+    if (next === before) return;
+    const stillThere = selRef.current && findBlock(next, selRef.current);
+    editDoc(() => next);
+    if (!stillThere) select(selRef.current === id ? nextSelectionAfterRemove(before, id) : null);
+  }, [editDoc, select]);
+  const duplicate = useCallback((id: string) => {
+    if (readOnlyRef.current) return '';
+    const result = duplicateBlock(docNow(), catalog, id);
+    if (!result.id) return '';
+    editDoc(() => result.doc);
+    select(result.id);
+    return result.id;
+  }, [catalog, editDoc, select]);
+  const moveBy = useCallback((id: string, delta: number) => editDoc(d => moveByModel(d, catalog, id, delta)), [catalog, editDoc]);
+  const nest = useCallback((id: string) => editDoc(d => nestBlock(d, catalog, id)), [catalog, editDoc]);
+  const unnest = useCallback((id: string) => editDoc(d => unnestBlock(d, catalog, id)), [catalog, editDoc]);
+  const drop = useCallback((activeId: string, plan: DropPlan) => editDoc(d => applyDrop(d, catalog, activeId, plan)), [catalog, editDoc]);
+
+  const editDraft = useCallback((patch: Partial<Pick<PageDraft, 'title' | 'slug' | 'layout' | 'seo' | 'inSitemap'>>, key?: string) => {
+    edit(d => ({ ...d, ...patch }), key ?? `page:${Object.keys(patch).join(',')}`);
+    setServerFields(prev => {
+      const keys = Object.keys(patch).filter(k => k in prev);
+      if (keys.length === 0) return prev;
+      const next = { ...prev };
+      keys.forEach(k => delete next[k]);
+      return next;
+    });
+  }, [edit]);
+
+  /** Puts a stored revision into the draft as one undoable edit (the page keeps its address). */
+  const loadSnapshot = useCallback((snapshot: RevisionSnapshot['snapshot']) => {
+    edit(d => ({ ...d, title: snapshot.title, layout: snapshot.layout, seo: { ...snapshot.seo }, inSitemap: snapshot.inSitemap, document: snapshot.document }));
+    select(null);
+  }, [edit, select]);
+
+  const undo = useCallback(() => {
+    if (readOnlyRef.current) return;
+    apply(undoHistory);
+  }, [apply]);
+  const redo = useCallback(() => {
+    if (readOnlyRef.current) return;
+    apply(redoHistory);
+  }, [apply]);
+
+  // --- Clipboard (localStorage: shared with the editors of other pages)
+  const [clipboardCount, setClipboardCount] = useState(() => {
+    const ls = storage();
+    return ls ? readClipboard(ls, catalog).length : 0;
+  });
+  useEffect(() => {
+    const refresh = () => {
+      const ls = storage();
+      setClipboardCount(ls ? readClipboard(ls, catalog).length : 0);
+    };
+    window.addEventListener('storage', refresh);
+    window.addEventListener('focus', refresh);
+    return () => {
+      window.removeEventListener('storage', refresh);
+      window.removeEventListener('focus', refresh);
+    };
+  }, [catalog]);
+  const copy = useCallback((id: string): boolean => {
+    const found = findBlock(docNow(), id);
+    const ls = storage();
+    if (!found || !ls || !copyBlocks(ls, [found.block])) return false;
+    setClipboardCount(1);
+    return true;
+  }, []);
+  const paste = useCallback((): number => {
+    if (readOnlyRef.current) return 0;
+    const ls = storage();
+    const blocks: BlockNode[] = ls ? readClipboard(ls, catalog) : [];
+    if (blocks.length === 0) return 0;
+    const result = pasteBlocks(docNow(), catalog, blocks, pasteTarget(docNow(), catalog, selRef.current));
+    if (result.ids.length === 0) return 0;
+    editDoc(() => result.doc);
+    select(result.ids[0]);
+    return result.ids.length;
+  }, [catalog, editDoc, select]);
+  const clearCopied = useCallback(() => {
+    const ls = storage();
+    if (ls) clearClipboard(ls);
+    setClipboardCount(0);
+  }, []);
+
+  // --- After a save
+  /** The server's answer to a save of `sent`: the page replaces ours; what was sent is the saved state (later edits stay dirty). */
+  const applySaved = useCallback((saved: Page, sent: PageDraft) => {
+    setPage(saved);
+    setServerDoc([]);
+    setServerFields({});
+    apply(h => ({ ...h, saved: JSON.stringify(sent), lastKey: null, lastAt: 0 }));
+  }, [apply]);
+
+  const rows: FlatRow[] = useMemo(() => flatten(doc), [doc]);
+  const outgoing = useCallback((d: PageDraft = hRef.current.present): PageDraft => ({
+    ...d,
+    slug: effectiveSlug(d, home, neverPublished),
+    document: normalizeDocument(d.document, catalog),
+  }), [catalog, home, neverPublished]);
+  const body = useCallback((revision: number, d?: PageDraft) => toInput(outgoing(d), revision), [outgoing]);
+
+  return {
+    page, setPage, draft, doc, rows, history, dirty, canUndo: history.canUndo, canRedo: history.canRedo, neverPublished,
+    selectedId: current, selectedFrom, select,
+    errors, docErrors, grouped, errored, selectedErrors, seo, invalid, validateNow,
+    serverFields, setServerDoc, setServerFields,
+    getDraft: () => hRef.current.present,
+    edit, editDoc, editSettings, setHideOn, toggleHide, add, remove, duplicate, moveBy, nest, unnest, drop, editDraft, loadSnapshot, undo, redo,
+    clipboardCount, copy, paste, clearCopied,
+    applySaved, outgoing, body,
+  };
+}
+export type Editor = ReturnType<typeof useEditor>;

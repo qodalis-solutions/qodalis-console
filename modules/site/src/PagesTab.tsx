@@ -1,7 +1,460 @@
+import { useMemo, useState } from 'react';
+import { templates, type PageTemplate } from '@qodalis/site-engine';
+import {
+  Badge, ContextMenu, EmptyState, ErrorState, FormDialog, FormField, SearchBox, Select, SelectField, SkeletonText, Tree, custom, errorText, integer, maxLength, required,
+  useApi, useAsync, useConfirm, useConsole, useForm, type DropdownMenuItem, type TreeNode,
+} from '@qodalis/console-kit';
+import {
+  PAGE_LAYOUTS, PAGE_STATES, createPage, deletePage, duplicatePage, getAllPages, getPage, isCode, movePage, updatePage,
+  type PageLayout, type PageState, type PageSummary,
+} from './api';
+import { buildPageTree, filterPages, isFiltering, parentChoices, parentIds, reservedSlug, stateTone, validSlug, type PageNode } from './pagesView';
+import { useI18n } from './i18n';
+import PublishDialog from './PublishDialog';
+import { publishSite } from './publish';
+import { editorPath, isLive, pageUrl } from './siteView';
 import type { TabProps } from './SitePanel';
+import { BUTTON, INPUT, LINK, PRIMARY_BUTTON, RowActions, Toolbar } from './ui';
 
-/** The Pages tab (stub: replaced by its implementation). */
-export default function PagesTab(props: TabProps) {
-  void props;
-  return <div data-testid="tab-Pages" />;
+const ROOT = '@root';
+/** An error for the confirm dialog to show (its message) that keeps the original as its cause. */
+const failure = (message: string, cause: unknown) => Object.assign(new Error(message), { cause });
+type Dialog =
+  | { kind: 'add' }
+  | { kind: 'rename'; page: PageSummary }
+  | { kind: 'move'; page: PageSummary }
+  | { kind: 'publish'; initialPageId?: string };
+
+/**
+ * The Pages tab: the page tree (every page of the site is loaded; a site has at most 2000) with its state, a search
+ * (`?q=`) and a state filter (`?state=`) that show the matches as a flat list, and the actions of a page: edit, rename,
+ * move, duplicate, delete, publish and unpublish.
+ */
+export default function PagesTab({ site, info, can, params, go, reloadSite }: TabProps) {
+  const { t, formatDate } = useI18n();
+  const api = useApi();
+  const { navigate, notify } = useConsole();
+  const { confirm, dialog: confirmDialog } = useConfirm();
+  const q = params.get('q') ?? '';
+  const stateParam = params.get('state') ?? '';
+  const state = (PAGE_STATES as string[]).includes(stateParam) ? (stateParam as PageState) : '';
+  const pagesLoad = useAsync(() => getAllPages(api, site.id), [api, site.id]);
+  const [dialog, setDialog] = useState<Dialog | null>(null);
+  const [selected, setSelected] = useState<string | undefined>(undefined);
+  const [open, setOpen] = useState<Set<string> | null>(null);
+  const [menu, setMenu] = useState<{ page: PageSummary; point: { x: number; y: number } } | null>(null);
+
+  const pages = useMemo(() => pagesLoad.data ?? [], [pagesLoad.data]);
+  const filtering = isFiltering({ q, state });
+  const expanded = open ?? parentIds(pages);
+  const selectedPage = pages.find(p => p.id === selected);
+
+  const changed = () => {
+    void pagesLoad.refresh();
+    reloadSite();
+  };
+  const openEditor = (page: PageSummary) => navigate(editorPath(site.id, page.id));
+
+  const duplicate = async (page: PageSummary) => {
+    try {
+      const copy = await duplicatePage(api, page.id);
+      notify(t('site.pages.duplicate.done', { title: copy.title }), 'success');
+      setSelected(copy.id);
+      changed();
+    } catch (err) {
+      notify(`${t('site.pages.duplicate.failed')}: ${errorText(err)}`, 'error');
+    }
+  };
+
+  const remove = (page: PageSummary) =>
+    void confirm({
+      title: t('site.pages.delete.title', { title: page.title }),
+      message: t('site.pages.delete.message'),
+      confirmLabel: t('site.pages.delete.confirm'),
+      tone: 'danger',
+      onConfirm: async () => {
+        try {
+          await deletePage(api, page.id);
+        } catch (err) {
+          if (isCode(err, 'has_children', 409)) throw failure(t('site.pages.delete.hasChildren'), err);
+          if (isCode(err, 'published', 409)) throw failure(t('site.pages.delete.published'), err);
+          throw failure(`${t('site.pages.delete.failed')}: ${errorText(err)}`, err);
+        }
+        notify(t('site.pages.delete.done'), 'success');
+        if (selected === page.id) setSelected(undefined);
+        changed();
+      },
+    });
+
+  const unpublish = (page: PageSummary) =>
+    void confirm({
+      title: t('site.pages.unpublish.title', { title: page.title }),
+      message: t('site.pages.unpublish.message'),
+      confirmLabel: t('site.pages.unpublish'),
+      onConfirm: async () => {
+        try {
+          const version = await publishSite(api, info, site.id, { publish: [], unpublish: [page.id] });
+          notify(t('site.pages.unpublish.done', { number: version.number }), 'success');
+          changed();
+        } catch (err) {
+          throw failure(`${t('site.pages.unpublish.failed')}: ${errorText(err)}`, err);
+        }
+      },
+    });
+
+  const isHome = (page: PageSummary) => page.id === site.homePageId;
+  const live = isLive(site);
+
+  /** The actions of a page: Edit is the button, the others are in the "more" menu. */
+  const actionsOf = (page: PageSummary): { primary: DropdownMenuItem; more: DropdownMenuItem[] } => {
+    const home = isHome(page);
+    const more: DropdownMenuItem[] = [];
+    if (can.edit) {
+      more.push({ key: 'rename', label: t('site.pages.rename'), onSelect: () => setDialog({ kind: 'rename', page }) });
+      more.push({ key: 'move', label: t('site.pages.move'), onSelect: () => setDialog({ kind: 'move', page }), disabled: home, title: home ? t('site.pages.homeLocked') : undefined });
+      more.push({ key: 'duplicate', label: t('site.pages.duplicate'), onSelect: () => void duplicate(page) });
+    }
+    if (can.publish) {
+      if (page.state === 'draft' || page.state === 'changed') more.push({ key: 'publish', label: t('site.pages.publish'), onSelect: () => setDialog({ kind: 'publish', initialPageId: page.id }) });
+      if (page.state === 'published' || page.state === 'changed') more.push({ key: 'unpublish', label: t('site.pages.unpublish'), onSelect: () => unpublish(page) });
+    }
+    if (live && page.state !== 'draft') {
+      more.push({ key: 'view', label: t('site.pages.view'), onSelect: () => void window.open(pageUrl(site, page), '_blank', 'noopener,noreferrer') });
+    }
+    if (can.edit) {
+      more.push({ key: 'delete', label: t('site.pages.delete'), tone: 'danger', onSelect: () => remove(page), disabled: home, title: home ? t('site.pages.homeLocked') : undefined });
+    }
+    return { primary: { key: 'edit', label: t('site.pages.edit'), onSelect: () => openEditor(page) }, more };
+  };
+
+  const toNode = (page: PageSummary, children: TreeNode[] | undefined): TreeNode => ({
+    id: page.id,
+    label: page.title || t('site.pages.home'),
+    detail: `${page.path} · ${t('site.pages.updated', { date: formatDate(page.updatedAt) })}`,
+    badge: <StateBadge state={page.state} />,
+    children,
+    data: page,
+  });
+  const nodes: TreeNode[] = useMemo(() => {
+    const convert = (node: PageNode): TreeNode => toNode(node.page, node.children.length > 0 ? node.children.map(convert) : undefined);
+    return filtering ? filterPages(pages, { q, state }).map(p => toNode(p, undefined)) : buildPageTree(pages, site.homePageId).map(convert);
+    // toNode only depends on the translations
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [pages, filtering, q, state, site.homePageId, t]);
+
+  const pageOf = (node: TreeNode) => node.data as PageSummary;
+  const menuActions = menu ? actionsOf(menu.page) : null;
+
+  return (
+    <div className="space-y-3">
+      <Toolbar>
+        {can.edit && <button type="button" className={PRIMARY_BUTTON} onClick={() => setDialog({ kind: 'add' })}>{t('site.pages.add')}</button>}
+        {can.publish && <button type="button" className={BUTTON} onClick={() => setDialog({ kind: 'publish' })} disabled={pagesLoad.data === null}>{t('site.pages.publishSite')}</button>}
+        <SearchBox value={q} onApply={v => go({ q: v || undefined })} label={t('site.pages.search')} />
+        <Select<string>
+          label={t('site.pages.filter.state')}
+          placeholder={t('site.pages.filter.state')}
+          value={state || null}
+          onChange={v => go({ state: v })}
+          onClear={() => go({ state: undefined })}
+          options={PAGE_STATES.map(s => ({ value: s, label: t(`site.pages.state.${s}`) }))}
+        />
+        {filtering && <button type="button" className={BUTTON} onClick={() => go({ q: undefined, state: undefined })}>{t('site.pages.filter.clear')}</button>}
+      </Toolbar>
+
+      {pagesLoad.loading && !pagesLoad.data ? (
+        <SkeletonText lines={5} label={t('site.pages.loading')} />
+      ) : !pagesLoad.data ? (
+        <ErrorState title={t('site.pages.loadFailed')} error={pagesLoad.error} onRetry={pagesLoad.refetch} />
+      ) : nodes.length === 0 ? (
+        <EmptyState message={t('site.pages.noMatch')} detail={t('site.pages.noMatchHint')} />
+      ) : (
+        <>
+          {!filtering && pages.length <= 1 && <p className="text-xs text-muted">{t('site.pages.onlyHome')}</p>}
+          <div className="rounded-xl border border-border bg-surface p-2">
+            <Tree
+              label={filtering ? t('site.pages.results') : t('site.pages.tree')}
+              nodes={nodes}
+              expanded={expanded}
+              onToggle={(node, on) => setOpen(prev => {
+                const next = new Set(prev ?? expanded);
+                if (on) next.add(node.id);
+                else next.delete(node.id);
+                return next;
+              })}
+              selected={selected}
+              onSelect={node => setSelected(node.id)}
+              onActivate={node => openEditor(pageOf(node))}
+              onContextMenu={(node, point) => {
+                setSelected(node.id);
+                setMenu({ page: pageOf(node), point });
+              }}
+              actionsLabel={t('site.pages.actionsHint')}
+              renderActions={node => {
+                const page = pageOf(node);
+                const { primary, more } = actionsOf(page);
+                return (
+                  <RowActions
+                    label={t('site.pages.actionsFor', { title: page.title })}
+                    items={[{ key: primary.key, label: primary.label, ariaLabel: t('site.pages.editAria', { title: page.title }), onClick: () => primary.onSelect() }]}
+                    overflow={more}
+                  />
+                );
+              }}
+            />
+          </div>
+          {selectedPage && (
+            <div role="region" aria-label={t('site.pages.selected')} className="flex flex-wrap items-center gap-x-4 gap-y-1 text-xs text-muted">
+              <span className="text-heading font-medium">{selectedPage.title}</span>
+              <span className="font-mono">{selectedPage.path}</span>
+              {live && selectedPage.state !== 'draft' && (
+                <a className={LINK} href={pageUrl(site, selectedPage)} target="_blank" rel="noopener noreferrer">{t('site.pages.view')}</a>
+              )}
+            </div>
+          )}
+        </>
+      )}
+
+      {menu && menuActions && (
+        <ContextMenu open point={menu.point} label={t('site.pages.menu', { title: menu.page.title })} onClose={() => setMenu(null)} items={[menuActions.primary, ...menuActions.more]} />
+      )}
+      {dialog?.kind === 'add' && (
+        <AddPageDialog
+          site={site}
+          pages={pages}
+          onClose={() => setDialog(null)}
+          onCreated={page => {
+            setDialog(null);
+            changed();
+            navigate(editorPath(site.id, page.id));
+          }}
+        />
+      )}
+      {dialog?.kind === 'rename' && (
+        <RenameDialog
+          page={dialog.page}
+          home={isHome(dialog.page)}
+          onClose={() => setDialog(null)}
+          onDone={() => {
+            setDialog(null);
+            notify(t('site.pages.rename.done'), 'success');
+            changed();
+          }}
+          onConflict={() => {
+            setDialog(null);
+            notify(t('site.pages.conflict'), 'error');
+            changed();
+          }}
+        />
+      )}
+      {dialog?.kind === 'move' && (
+        <MoveDialog
+          page={dialog.page}
+          pages={pages}
+          homeId={site.homePageId}
+          onClose={() => setDialog(null)}
+          onDone={() => {
+            setDialog(null);
+            notify(t('site.pages.move.done'), 'success');
+            changed();
+          }}
+        />
+      )}
+      {dialog?.kind === 'publish' && (
+        <PublishDialog
+          site={site}
+          info={info}
+          pages={pages}
+          initialPageId={dialog.initialPageId}
+          onClose={() => setDialog(null)}
+          onPublished={() => {
+            setDialog(null);
+            changed();
+          }}
+        />
+      )}
+      {confirmDialog}
+    </div>
+  );
+}
+
+function StateBadge({ state }: { state: PageState }) {
+  const { t } = useI18n();
+  return (
+    <span title={state === 'changed' ? t('site.pages.stateHint.changed') : undefined}>
+      <Badge variant={stateTone(state)}>{t(`site.pages.state.${state}`)}</Badge>
+    </span>
+  );
+}
+
+type Translate = ReturnType<typeof useI18n>['t'];
+const slugProblem = (t: Translate, slug: string, topLevel: boolean) => {
+  if (slug === '') return null;
+  if (!validSlug(slug)) return t('site.pages.error.slug');
+  if (topLevel && reservedSlug(slug)) return t('site.pages.error.slugReserved');
+  return null;
+};
+
+type AddForm = {
+  template: string;
+  title: string;
+  slug: string;
+  parentId: string;
+  layout: string;
+};
+
+function AddPageDialog({ site, pages, onClose, onCreated }: { site: TabProps['site']; pages: PageSummary[]; onClose: () => void; onCreated: (page: PageSummary) => void }) {
+  const { t } = useI18n();
+  const api = useApi();
+  const choices = useMemo(() => parentChoices(pages, site.homePageId), [pages, site.homePageId]);
+  const form = useForm<AddForm>({
+    initial: { template: 'blank', title: '', slug: '', parentId: ROOT, layout: 'default' },
+    rules: {
+      title: [required(), maxLength(200)],
+      slug: custom<string, AddForm>((value, values) => slugProblem(t, value.trim(), values.parentId === ROOT)),
+    },
+  });
+  const labels = { title: t('site.pages.add.pageTitle'), slug: t('site.pages.add.slug'), parentId: t('site.pages.add.parent'), layout: t('site.pages.add.layout') };
+  const template = templates.find(x => x.id === form.values.template) ?? templates[0];
+
+  const save = async (values: AddForm) => {
+    try {
+      const slug = values.slug.trim();
+      const page = await createPage(api, site.id, {
+        title: values.title.trim(),
+        ...(slug ? { slug } : {}),
+        parentId: values.parentId === ROOT ? '' : values.parentId,
+        layout: values.layout as PageLayout,
+        document: template.document,
+      });
+      onCreated(page);
+    } catch (err) {
+      if (isCode(err, 'slug_taken', 409)) return void form.setServerError('slug', t('site.pages.error.slugTaken'));
+      throw err;
+    }
+  };
+
+  return (
+    <FormDialog onClose={onClose} size="lg" title={t('site.pages.add.title')} form={form} onSubmit={save} labels={labels} submitLabel={t('site.pages.add.submit')}>
+      <TemplatePicker value={form.values.template} onChange={id => form.setValue('template', id)} />
+      <FormField form={form} name="title" label={labels.title} required>
+        {p => <input {...p} className={INPUT} autoFocus autoComplete="off" />}
+      </FormField>
+      <div className="grid gap-3 sm:grid-cols-2">
+        <FormField form={form} name="slug" label={labels.slug} hint={t('site.pages.add.slugHint')}>
+          {p => <input {...p} className={`${INPUT} font-mono`} autoComplete="off" spellCheck={false} />}
+        </FormField>
+        <SelectField form={form} name="layout" label={labels.layout} options={PAGE_LAYOUTS.map(l => ({ value: l, label: t(`site.pages.layout.${l}`) }))} />
+      </div>
+      <SelectField
+        form={form}
+        name="parentId"
+        label={labels.parentId}
+        options={[{ value: ROOT, label: t('site.pages.add.topLevel') }, ...choices.map(c => ({ value: c.page.id, label: `${'– '.repeat(c.level - 1)}${c.page.title}`, description: c.page.path }))]}
+      />
+    </FormDialog>
+  );
+}
+
+/** The engine's page templates as radio cards (name and description). */
+function TemplatePicker({ value, onChange }: { value: string; onChange: (id: string) => void }) {
+  const { t, tOr } = useI18n();
+  return (
+    <fieldset className="space-y-1">
+      <legend className="text-xs text-muted mb-1">{t('site.pages.add.template')}</legend>
+      <div role="radiogroup" aria-label={t('site.pages.add.template')} className="grid gap-2 sm:grid-cols-2">
+        {templates.map((tpl: PageTemplate) => (
+          <label
+            key={tpl.id}
+            className={`flex flex-col gap-0.5 p-2.5 rounded-lg border cursor-pointer transition-colors focus-within:ring-2 focus-within:ring-primary ${value === tpl.id ? 'border-primary bg-primary/10' : 'border-border bg-control hover:bg-control-hover'}`}
+          >
+            <span className="flex items-center gap-2 text-sm text-heading font-medium">
+              <input type="radio" name="template" value={tpl.id} checked={value === tpl.id} onChange={() => onChange(tpl.id)} className="accent-primary" />
+              {tOr(`site.pages.template.${tpl.id}`, tpl.name)}
+            </span>
+            <span className="text-xs text-muted pl-6">{tpl.description}</span>
+          </label>
+        ))}
+      </div>
+    </fieldset>
+  );
+}
+
+type RenameForm = {
+  title: string;
+  slug: string;
+};
+
+function RenameDialog({ page, home, onClose, onDone, onConflict }: { page: PageSummary; home: boolean; onClose: () => void; onDone: () => void; onConflict: () => void }) {
+  const { t } = useI18n();
+  const api = useApi();
+  const form = useForm<RenameForm>({
+    initial: { title: page.title, slug: page.slug },
+    rules: {
+      title: [required(), maxLength(200)],
+      slug: home ? [] : [required(), custom<string, RenameForm>(value => slugProblem(t, value.trim(), page.parentId === ''))],
+    },
+  });
+  const labels = { title: t('site.pages.rename.pageTitle'), slug: t('site.pages.rename.slug') };
+
+  const save = async (values: RenameForm) => {
+    try {
+      const full = await getPage(api, page.id);
+      await updatePage(api, page.id, { title: values.title.trim(), ...(home ? {} : { slug: values.slug.trim() }), revision: full.revision });
+      onDone();
+    } catch (err) {
+      if (isCode(err, 'conflict', 409)) return onConflict();
+      if (isCode(err, 'slug_taken', 409)) return void form.setServerError('slug', t('site.pages.error.slugTaken'));
+      throw err;
+    }
+  };
+
+  return (
+    <FormDialog onClose={onClose} title={t('site.pages.rename.title', { title: page.title })} form={form} onSubmit={save} labels={labels} submitLabel={t('site.pages.rename.submit')} requireDirty>
+      <FormField form={form} name="title" label={labels.title} required>
+        {p => <input {...p} className={INPUT} autoFocus autoComplete="off" />}
+      </FormField>
+      {!home && (
+        <FormField form={form} name="slug" label={labels.slug} required>
+          {p => <input {...p} className={`${INPUT} font-mono`} autoComplete="off" spellCheck={false} />}
+        </FormField>
+      )}
+    </FormDialog>
+  );
+}
+
+type MoveForm = {
+  parentId: string;
+  position: string;
+};
+
+function MoveDialog({ page, pages, homeId, onClose, onDone }: { page: PageSummary; pages: PageSummary[]; homeId: string; onClose: () => void; onDone: () => void }) {
+  const { t } = useI18n();
+  const api = useApi();
+  const choices = useMemo(() => parentChoices(pages, homeId, page), [pages, homeId, page]);
+  const form = useForm<MoveForm>({
+    initial: { parentId: page.parentId === '' ? ROOT : page.parentId, position: String(page.position + 1) },
+    rules: { position: [required(), integer({ min: 1 })] },
+  });
+  const labels = { parentId: t('site.pages.move.parent'), position: t('site.pages.move.position') };
+
+  const save = async (values: MoveForm) => {
+    await movePage(api, page.id, values.parentId === ROOT ? '' : values.parentId, Number(values.position) - 1);
+    onDone();
+  };
+
+  return (
+    <FormDialog onClose={onClose} title={t('site.pages.move.title', { title: page.title })} form={form} onSubmit={save} labels={labels} submitLabel={t('site.pages.move.submit')} requireDirty>
+      <SelectField
+        form={form}
+        name="parentId"
+        label={labels.parentId}
+        options={[{ value: ROOT, label: t('site.pages.add.topLevel') }, ...choices.map(c => ({ value: c.page.id, label: `${'– '.repeat(c.level - 1)}${c.page.title}`, description: c.page.path }))]}
+        hint={choices.length === 0 ? t('site.pages.move.noParents') : undefined}
+      />
+      <FormField form={form} name="position" label={labels.position} hint={t('site.pages.move.positionHint')}>
+        {p => <input {...p} className={INPUT} inputMode="numeric" autoComplete="off" />}
+      </FormField>
+    </FormDialog>
+  );
 }

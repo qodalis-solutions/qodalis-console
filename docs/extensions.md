@@ -396,6 +396,7 @@ server shows a page only when it has the plugin. The pages are served at `/qd/mo
 | `docker` | docker | `/x/docker` (`?tab=`, `?host=`, `?container=`, `?stack=`) | running / total containers of the default host, CPU and memory trends, unhealthy and restarting ones; "Needs attention": unhealthy containers and out-of-memory kills |
 | `content` | content | `/x/content` (`?tab=`, `?article=<id>` or `new`; list filters `?status=`, `?kind=`, `?language=`, `?category=`, `?tag=`, `?source=`, `?q=`, `?sort=`) | |
 | `messaging` | messaging | `/x/messaging` (`?tab=`, `?message=<id>`, `?edit=<key>&editChannel=&editLanguage=`; log filters `?status=`, `?channel=`, `?to=`, `?template=`, `?tag=`, `?from=`) | |
+| `site` | site | `/x/site` (the sites), a site `/x/site/<site>` (`?tab=pages\|menus\|media\|forms\|theme\|versions\|redirects\|settings`, list filters `?q=`, `?state=`, `?status=`, `?form=`), the page editor `/x/site/<site>/pages/<page>` | |
 
 The Console itself keeps what every server has: sign-in, layout and navigation, the Overview (server
 figures, resources, log errors, live events, and the modules' cards), terminal, commands, plugins,

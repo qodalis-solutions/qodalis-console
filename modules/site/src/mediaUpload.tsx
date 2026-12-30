@@ -1,0 +1,154 @@
+import { useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
+import { FormDialog, custom, formatBytes, errorText, useConsole, useForm } from '@qodalis/console-kit';
+import { uploadMedia, type Media, type SiteInfo } from './api';
+import { useI18n } from './i18n';
+import { MAX_ALT, altProblem, isImageType, readImageSize, refusalOf, typeNames, uploadFailure, type Refusal } from './mediaView';
+import { INPUT } from './ui';
+
+type Status = { kind: 'idle' } | { kind: 'busy' } | { kind: 'done' } | { kind: 'failed'; message: string };
+
+interface Row {
+  file: File;
+  refusal: Refusal | null;
+}
+
+/** A thumbnail of an image file (an object URL, revoked on unmount); a file icon for anything else or without browser support. */
+export function FileThumb({ file, className = 'h-14 w-14' }: { file: File; className?: string }) {
+  const [url, setUrl] = useState<string | null>(null);
+  useEffect(() => {
+    if (!isImageType(file.type) || typeof URL.createObjectURL !== 'function') return;
+    const made = URL.createObjectURL(file);
+    // An object URL is a browser resource: made here, revoked below
+    // eslint-disable-next-line react-hooks/set-state-in-effect
+    setUrl(made);
+    return () => URL.revokeObjectURL(made);
+  }, [file]);
+  return url ? <img src={url} alt="" className={`${className} shrink-0 rounded-lg object-cover bg-control`} /> : <FileIcon className={className} />;
+}
+
+export function FileIcon({ className = 'h-14 w-14' }: { className?: string }) {
+  return (
+    <span aria-hidden className={`${className} shrink-0 rounded-lg bg-control text-muted inline-flex items-center justify-center`}>
+      <svg width="40%" height="40%" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" strokeLinejoin="round">
+        <path d="M14 3H7a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V8z" />
+        <path d="M14 3v5h5" />
+      </svg>
+    </span>
+  );
+}
+
+/**
+ * The upload of the chosen files: every image asks for its alt text first (Save stays disabled until each has one), files the
+ * server would refuse (SVG, an unknown type, too large) are listed with the reason and left out, then one request per file in turn,
+ * with the state of each. The dialog closes when every file is in; a failed file stays listed and Save sends it again.
+ */
+export default function UploadDialog({ siteId, info, files, onClose, onUploaded }: {
+  siteId: string;
+  info: Pick<SiteInfo, 'maxUploadBytes' | 'mediaTypes'>;
+  files: File[];
+  onClose: () => void;
+  onUploaded: (media: Media) => void;
+}) {
+  const { t } = useI18n();
+  const { fetch } = useConsole();
+  const rows = useMemo<Row[]>(() => files.map(file => ({ file, refusal: refusalOf(file, info) })), [files, info]);
+  const [status, setStatus] = useState<Status[]>(() => rows.map(() => ({ kind: 'idle' })));
+  const statusRef = useRef(status);
+  const form = useForm<{ alts: string[] }>({
+    initial: { alts: rows.map(() => '') },
+    rules: { alts: custom<string[]>(alts => (rows.some((row, i) => !row.refusal && altProblem(alts[i] ?? '', row.file.type) !== null) ? t('site.media.upload.altMissing') : null)) },
+  });
+  const uploadable = rows.filter(row => !row.refusal).length;
+
+  const set = (index: number, next: Status) => {
+    statusRef.current = statusRef.current.map((s, i) => (i === index ? next : s));
+    setStatus(statusRef.current);
+  };
+
+  const refusalText = (refusal: Refusal) =>
+    refusal.code === 'svg'
+      ? t('site.media.refuse.svg')
+      : refusal.code === 'type'
+        ? t('site.media.refuse.type', { type: refusal.type, types: typeNames(info.mediaTypes) })
+        : t('site.media.refuse.size', { size: formatBytes(refusal.size), max: formatBytes(refusal.max) });
+
+  const save = async (values: { alts: string[] }) => {
+    let failed = 0;
+    for (let i = 0; i < rows.length; i++) {
+      const { file, refusal } = rows[i];
+      if (refusal || statusRef.current[i].kind === 'done') continue;
+      set(i, { kind: 'busy' });
+      try {
+        const size = await readImageSize(file);
+        onUploaded(await uploadMedia(fetch, siteId, file, values.alts[i].trim(), size));
+        set(i, { kind: 'done' });
+      } catch (err) {
+        failed++;
+        const why = uploadFailure(err);
+        set(i, { kind: 'failed', message: why === 'size' ? t('site.media.refuse.serverSize') : why === 'type' ? t('site.media.refuse.serverType', { types: typeNames(info.mediaTypes) }) : errorText(err) });
+      }
+    }
+    if (failed === 0) onClose();
+  };
+
+  const setAlt = (index: number, value: string) => form.setValue('alts', form.values.alts.map((a, i) => (i === index ? value : a)));
+  const busy = status.some(s => s.kind === 'busy');
+
+  return (
+    <FormDialog
+      size="lg"
+      title={t('site.media.upload.title', { count: files.length })}
+      form={form}
+      onSubmit={save}
+      onClose={busy ? () => undefined : onClose}
+      labels={{ alts: t('site.media.alt') }}
+      submitLabel={t('site.media.upload.submit', { count: uploadable })}
+      submitDisabled={uploadable === 0 || status.every((s, i) => rows[i].refusal !== null || s.kind === 'done')}
+    >
+      <p className="text-xs text-muted">{t('site.media.upload.hint')}</p>
+      <ul className="space-y-3" aria-label={t('site.media.upload.files')}>
+        {rows.map(({ file, refusal }, i) => {
+          const image = isImageType(file.type);
+          const problem = !refusal && image ? altProblem(form.values.alts[i] ?? '', file.type) : null;
+          const st = status[i];
+          let body: ReactNode;
+          if (refusal) body = <p role="alert" className="text-xs text-error break-words">{refusalText(refusal)}</p>;
+          else if (!image) body = <p className="text-xs text-muted">{t('site.media.upload.noAlt')}</p>;
+          else {
+            const showError = problem !== null && (form.submitted || (form.values.alts[i] ?? '') !== '' || form.touched.has('alts'));
+            body = (
+              <>
+                <input
+                  aria-label={t('site.media.upload.altFor', { name: file.name })}
+                  placeholder={t('site.media.upload.altPlaceholder')}
+                  value={form.values.alts[i] ?? ''}
+                  disabled={form.saving || st.kind === 'done'}
+                  onChange={e => setAlt(i, e.target.value)}
+                  onBlur={() => form.touch('alts')}
+                  aria-invalid={showError}
+                  className={INPUT}
+                  autoComplete="off"
+                />
+                {showError && <p role="alert" className="text-xs text-error">{problem === 'long' ? t('site.media.upload.altLong', { max: MAX_ALT }) : t('site.media.upload.altRequired')}</p>}
+              </>
+            );
+          }
+          return (
+            <li key={`${file.name}-${i}`} className="flex gap-3">
+              <FileThumb file={file} />
+              <div className="min-w-0 flex-1 space-y-1">
+                <div className="text-sm text-heading truncate" title={file.name}>
+                  {file.name} <span className="text-xs text-muted">{formatBytes(file.size)}</span>
+                </div>
+                {body}
+                {st.kind === 'busy' && <p className="text-xs text-muted" role="status">{t('site.media.upload.sending')}</p>}
+                {st.kind === 'done' && <p className="text-xs text-success" role="status">{t('site.media.upload.done')}</p>}
+                {st.kind === 'failed' && <p className="text-xs text-error break-words" role="alert">{st.message}</p>}
+              </div>
+            </li>
+          );
+        })}
+      </ul>
+    </FormDialog>
+  );
+}
