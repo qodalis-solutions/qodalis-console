@@ -3,6 +3,11 @@
 This document records all notable changes to `@qodalis/console` (before the rename `@qodalis/cli-server-dashboard`), Qodalis Console, the admin UI of the Qodalis CLI servers.
 This project adheres to [Semantic Versioning](https://semver.org/). Each version has a `## <version>` section; when the version reaches `main`, its section becomes the GitHub release notes (`tools/release-notes.js`).
 
+## 3.1.1
+
+- **The site's dark theme has real colours for `--accent-glow`, `--hover` and `--hover-strong`.** The site no longer leaves these variables without a colour in the dark theme.
+- **Released together with the Qodalis CLI 3.1.1 packages and the servers 3.1.1.** Every Qodalis package keeps one version, so the Console, the kit, the modules and the portal move to 3.1.1 as well. The servers' release includes a fix for a crash in the Node server's secrets routes. The Console itself has no other change.
+
 ## 3.1.0
 
 ### Changes that need action
