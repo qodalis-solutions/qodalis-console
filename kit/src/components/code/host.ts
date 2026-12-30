@@ -35,9 +35,17 @@ export interface HostedDiffProps {
 
 const KEY = Symbol.for('qodalis.console.codeEditorHost');
 
-/** The shell calls this once at startup. */
-export function provideCodeEditorHost(host: CodeEditorHost): void {
-  (globalThis as Record<symbol, unknown>)[KEY] = host;
+/**
+ * The shell calls this once at startup. The slot is set once and then read-only (not writable, not configurable): a module or a
+ * bundle loaded later cannot replace the editor and so read what a person types in every other editor. A provider without both
+ * functions is refused. Returns whether it was taken.
+ */
+export function provideCodeEditorHost(host: CodeEditorHost): boolean {
+  if (typeof host?.mountEditor !== 'function' || typeof host?.mountDiff !== 'function') return false;
+  const slots = globalThis as Record<symbol, unknown>;
+  if (Object.prototype.hasOwnProperty.call(slots, KEY)) return false;
+  Object.defineProperty(slots, KEY, { value: Object.freeze({ mountEditor: host.mountEditor, mountDiff: host.mountDiff }), writable: false, configurable: false, enumerable: false });
+  return true;
 }
 
 /** The host the Console provides, if any (a module opened outside a Console has none). */

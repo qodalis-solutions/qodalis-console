@@ -29,6 +29,21 @@ describe('ancestorsOf', () => {
 });
 
 describe('FolderTree', () => {
+  it('a refresh lists again every chunk shown, so a folder opened with "more" keeps its length', async () => {
+    const many: FakeFile[] = Array.from({ length: 130 }, (_, i) => ({ path: `/f${String(i).padStart(3, '0')}`, type: 'directory' as const }));
+    const server = fakeFileServer(many);
+    const { rerender } = mount({}, server);
+    await waitFor(() => expect(screen.getAllByRole('treeitem').length).toBeGreaterThan(100));
+    fireEvent.click(screen.getByRole('treeitem', { name: /30 more|more/i }));
+    await waitFor(() => expect(screen.getByRole('treeitem', { name: 'f129' })).toBeTruthy());
+    server.put({ path: '/f130', type: 'directory' });
+    rerender({ refreshKey: 1 });
+    await waitFor(() => expect(screen.getByRole('treeitem', { name: 'f130' })).toBeTruthy());
+    expect(screen.getByRole('treeitem', { name: 'f129' })).toBeTruthy();
+    const pages = server.requests.filter(r => r.path === '/api/qd/fs/ls' && r.query.path === '/').map(r => r.query.page);
+    expect(pages.slice(-2)).toEqual(['1', '2']);
+  });
+
   it('lists the first level of the roots (folders only) and each deeper level when it is opened', async () => {
     const { server } = mount();
     await waitFor(() => expect(screen.getByRole('treeitem', { name: 'a' })).toBeTruthy());

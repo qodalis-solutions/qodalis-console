@@ -67,20 +67,27 @@ export function FolderTree({ fetch, roots, selected, onSelect, reveal, refreshKe
   const fetchRef = useRef(fetch);
   useEffect(() => { fetchRef.current = fetch; });
 
-  const load = useCallback(async (path: string, more = false) => {
+  /** `more`: the next chunk; `reload`: every chunk already shown, again (a folder opened with "more" keeps its length after a change). */
+  const load = useCallback(async (path: string, mode: 'first' | 'more' | 'reload' = 'first') => {
     const have = levelsRef.current[path];
     if (have?.loading) return;
-    const page = more && have ? Math.floor(have.items.length / CHUNK) + 1 : 1;
+    const more = mode === 'more';
     const token = (attempts.current.get(path) ?? 0) + 1;
     attempts.current.set(path, token);
-    setLevels(prev => ({ ...prev, [path]: { items: more ? prev[path]?.items ?? [] : prev[path]?.items ?? [], total: prev[path]?.total ?? 0, loading: true } }));
+    setLevels(prev => ({ ...prev, [path]: { items: prev[path]?.items ?? [], total: prev[path]?.total ?? 0, loading: true } }));
     try {
-      const answer = await listDir(fetchRef.current, path, { page, size: CHUNK, kind: 'directory' });
+      const firstPage = more && have ? Math.floor(have.items.length / CHUNK) + 1 : 1;
+      const lastPage = mode === 'reload' && have ? Math.max(1, Math.ceil(have.items.length / CHUNK)) : firstPage;
+      const items: FsEntry[] = [];
+      let total = 0;
+      for (let page = firstPage; page <= lastPage; page++) {
+        const answer = await listDir(fetchRef.current, path, { page, size: CHUNK, kind: 'directory' });
+        items.push(...answer.items);
+        total = answer.total;
+        if (answer.items.length < CHUNK) break;
+      }
       if (attempts.current.get(path) !== token) return;
-      setLevels(prev => ({
-        ...prev,
-        [path]: { items: more ? [...(prev[path]?.items ?? []), ...answer.items] : answer.items, total: answer.total, loading: false },
-      }));
+      setLevels(prev => ({ ...prev, [path]: { items: more ? [...(prev[path]?.items ?? []), ...items] : items, total, loading: false } }));
     } catch {
       if (attempts.current.get(path) !== token) return;
       setLevels(prev => ({ ...prev, [path]: { items: prev[path]?.items ?? [], total: prev[path]?.total ?? 0, loading: false, failed: true } }));
@@ -109,7 +116,7 @@ export function FolderTree({ fetch, roots, selected, onSelect, reveal, refreshKe
   useEffect(() => {
     if (seenRefresh.current === refreshKey) return;
     seenRefresh.current = refreshKey;
-    for (const path of Object.keys(levelsRef.current)) void load(path);
+    for (const path of Object.keys(levelsRef.current)) void load(path, 'reload');
   }, [refreshKey, load]);
 
   const nodes = useMemo(() => {
@@ -146,12 +153,12 @@ export function FolderTree({ fetch, roots, selected, onSelect, reveal, refreshKe
       selected={selected}
       onSelect={node => {
         const more = (node.data as { more?: string } | undefined)?.more;
-        if (more) void load(more, true);
+        if (more) void load(more, 'more');
         else onSelect(node.id);
       }}
       onActivate={node => {
         const more = (node.data as { more?: string } | undefined)?.more;
-        if (more) void load(more, true);
+        if (more) void load(more, 'more');
         else onSelect(node.id);
       }}
       onToggle={(node, opening) => {
