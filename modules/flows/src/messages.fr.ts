@@ -4,6 +4,7 @@ const fr = {
   'subtitle': 'Des automatisations qui réagissent à des événements, s’exécutent selon un horaire ou démarrent à la main',
   'loading': 'Chargement…',
   'back': 'Retour aux flux',
+  'embed.done': 'Terminé',
   'cancel': 'Annuler',
   'new': 'Nouveau flux',
   'import': 'Importer',

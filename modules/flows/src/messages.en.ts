@@ -4,6 +4,7 @@ const en = {
   'subtitle': 'Automations that react to events, run on a schedule or start by hand',
   'loading': 'Loading…',
   'back': 'Back to the flows',
+  'embed.done': 'Done',
   'cancel': 'Cancel',
   'new': 'New flow',
   'import': 'Import',

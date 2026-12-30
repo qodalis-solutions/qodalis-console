@@ -4,6 +4,7 @@ const ro = {
   'subtitle': 'Automatizări care reacționează la evenimente, rulează după un program sau pornesc manual',
   'loading': 'Se încarcă…',
   'back': 'Înapoi la fluxuri',
+  'embed.done': 'Gata',
   'cancel': 'Anulează',
   'new': 'Flux nou',
   'import': 'Importă',

@@ -4,6 +4,7 @@ const it = {
   'subtitle': 'Automazioni che reagiscono a eventi, partono a orari fissi o si avviano a mano',
   'loading': 'Caricamento…',
   'back': 'Torna ai flussi',
+  'embed.done': 'Fatto',
   'cancel': 'Annulla',
   'new': 'Nuovo flusso',
   'import': 'Importa',

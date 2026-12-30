@@ -4,6 +4,7 @@ const zh = {
   'subtitle': '响应事件、按计划运行或手动启动的自动化',
   'loading': '加载中…',
   'back': '返回流程列表',
+  'embed.done': '完成',
   'cancel': '取消',
   'new': '新建流程',
   'import': '导入',

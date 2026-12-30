@@ -4,6 +4,7 @@ const ko = {
   'subtitle': '이벤트에 반응하거나 일정에 따라 실행되거나 직접 시작하는 자동화',
   'loading': '불러오는 중…',
   'back': '플로우 목록으로 돌아가기',
+  'embed.done': '완료',
   'cancel': '취소',
   'new': '새 플로우',
   'import': '가져오기',

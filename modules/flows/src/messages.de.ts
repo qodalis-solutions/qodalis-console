@@ -4,6 +4,7 @@ const de = {
   'subtitle': 'Automatisierungen, die auf Ereignisse reagieren, nach Zeitplan laufen oder von Hand gestartet werden',
   'loading': 'Wird geladen…',
   'back': 'Zurück zu den Abläufen',
+  'embed.done': 'Fertig',
   'cancel': 'Abbrechen',
   'new': 'Neuer Ablauf',
   'import': 'Importieren',

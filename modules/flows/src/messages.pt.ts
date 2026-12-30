@@ -4,6 +4,7 @@ const pt = {
   'subtitle': 'Automações que reagem a eventos, são executadas num horário ou começam à mão',
   'loading': 'A carregar…',
   'back': 'Voltar aos fluxos',
+  'embed.done': 'Concluído',
   'cancel': 'Cancelar',
   'new': 'Novo fluxo',
   'import': 'Importar',

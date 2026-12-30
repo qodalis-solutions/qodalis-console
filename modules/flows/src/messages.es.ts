@@ -4,6 +4,7 @@ const es = {
   'subtitle': 'Automatizaciones que reaccionan a eventos, se ejecutan con un horario o se inician a mano',
   'loading': 'Cargando…',
   'back': 'Volver a los flujos',
+  'embed.done': 'Hecho',
   'cancel': 'Cancelar',
   'new': 'Nuevo flujo',
   'import': 'Importar',

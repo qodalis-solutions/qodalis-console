@@ -1,9 +1,10 @@
 import { Suspense, lazy, useCallback, useEffect, useMemo, useReducer, useRef, useState } from 'react';
 import {
-  ErrorState, FormDialog, FormField, NoAccessState, SkeletonText, pattern, required, useApi, useAsync, useConfirm, useConsole, useForm, useQueryParams,
+  ErrorState, FormDialog, FormField, NoAccessState, SkeletonText, pattern, required, useApi, useAsync, useConfirm, useConsole, useForm, useQueryParams, isEmbedded, postToHost,
 } from '@qodalis/console-kit';
 import { NAME_PATTERN, createFlow, errorCode, errorMessage, exportYaml, getFlow, publishFlow, updateFlow, validateFlow } from '../api';
 import { useStepCatalog } from '../catalog';
+import { prefillFromQuery } from '../embedPrefill';
 import type { Abilities } from '../flowsView';
 import { useI18n, type Translate } from '../i18n';
 import DuplicateDialog from '../DuplicateDialog';
@@ -50,18 +51,23 @@ export function issueText(issue: BuilderIssue, t: Translate): string {
 function NewFlowDialog({ go }: { go: (to: string) => void }) {
   const { t } = useI18n();
   const api = useApi();
-  const form = useForm({ initial: { name: '', title: '' }, rules: { name: [required(), pattern(NAME_PATTERN, t('flows.duplicate.nameInvalid'))] } });
+  const embedded = isEmbedded();
+  // opened by another page (the site builder): a first trigger it asked for, checked as if typed by hand
+  const [query] = useQueryParams();
+  const prefill = useMemo(() => (embedded ? prefillFromQuery(query) : null), [embedded, query]);
+  const form = useForm({ initial: { name: '', title: prefill?.title ?? '' }, rules: { name: [required(), pattern(NAME_PATTERN, t('flows.duplicate.nameInvalid'))] } });
   return (
     <FormDialog
       title={t('flows.builder.new.title')}
       form={form}
-      onClose={() => go('/')}
+      onClose={() => (embedded ? postToHost({ type: 'qd:flow-closed' }) : go('/'))}
       submitLabel={t('flows.builder.new.create')}
       cancelLabel={t('flows.cancel')}
       labels={{ name: t('flows.builder.new.name') }}
       onSubmit={async values => {
         try {
-          const created = await createFlow(api, { name: values.name, ...(values.title.trim() ? { title: values.title.trim() } : {}) });
+          const created = await createFlow(api, { name: values.name, ...(values.title.trim() ? { title: values.title.trim() } : {}), ...(prefill ? { definition: prefill.definition } : {}) });
+          postToHost({ type: 'qd:flow-saved', id: created?.id ?? values.name, name: values.name });
           go(`/${encodeURIComponent(created?.id ?? values.name)}/edit`);
         } catch (err) {
           if (errorCode(err) === 'name_taken') {
@@ -208,6 +214,15 @@ function Editor({ flow, steps, can, go, onReload }: { flow: FlowDetail; steps: i
     return () => window.removeEventListener('beforeunload', warn);
   }, [dirty]);
 
+  const embedded = isEmbedded();
+  /** In a frame of another page "Done" asks that page to close the dialog (after the same question about unsaved changes). */
+  const done = async () => {
+    if (dirty) {
+      const ok = await confirm({ title: t('flows.builder.leave.title'), message: t('flows.builder.leave.message'), confirmLabel: t('flows.builder.leave.confirm'), cancelLabel: t('flows.builder.leave.stay'), tone: 'danger' });
+      if (!ok) return;
+    }
+    postToHost({ type: 'qd:flow-closed', id: flow.id, name: flow.name });
+  };
   const leave = async (to: string) => {
     if (dirty) {
       const ok = await confirm({ title: t('flows.builder.leave.title'), message: t('flows.builder.leave.message'), confirmLabel: t('flows.builder.leave.confirm'), cancelLabel: t('flows.builder.leave.stay'), tone: 'danger' });
@@ -288,6 +303,7 @@ function Editor({ flow, steps, can, go, onReload }: { flow: FlowDetail; steps: i
       if (!fresh || !fresh.definition || typeof fresh.draftRevision !== 'number') fresh = await getFlow(api, flow.id);
       applySaved(fresh, sent);
       notify(t('flows.builder.saved'), 'success');
+      postToHost({ type: 'qd:flow-saved', id: flow.id, name: flow.name });
       return true;
     } catch (err) {
       const code = errorCode(err);
@@ -383,7 +399,11 @@ function Editor({ flow, steps, can, go, onReload }: { flow: FlowDetail; steps: i
   return (
     <div className="flex flex-col gap-3 p-4 sm:p-6 lg:h-dvh lg:pb-14" onKeyDown={onKey}>
       <div className="flex flex-wrap items-center gap-2">
-        <button type="button" className={BUTTON} onClick={() => void leave('/')}>{t('flows.back')}</button>
+        {embedded ? (
+          <button type="button" className={PRIMARY_BUTTON} onClick={() => void done()}>{t('flows.embed.done')}</button>
+        ) : (
+          <button type="button" className={BUTTON} onClick={() => void leave('/')}>{t('flows.back')}</button>
+        )}
         <h3 className="min-w-0 truncate text-sm font-medium text-heading">
           <span className="font-mono">{flow.name}</span>
           {draft.title && <span className="ml-2 text-muted font-normal">{draft.title}</span>}
@@ -531,7 +551,7 @@ function Editor({ flow, steps, can, go, onReload }: { flow: FlowDetail; steps: i
           flowId={flow.id}
           onClose={() => setPublishing(false)}
           onInvalid={found => { setPublishing(false); setServerIssues(found); setProblemsOpen(true); notify(t('flows.builder.publish.invalid'), 'error'); }}
-          onPublished={version => { setPublishing(false); notify(t('flows.builder.publish.done', { version: version ?? '' }), 'success'); onReload(); }}
+          onPublished={version => { setPublishing(false); notify(t('flows.builder.publish.done', { version: version ?? '' }), 'success'); postToHost({ type: 'qd:flow-saved', id: flow.id, name: flow.name }); onReload(); }}
         />
       )}
       {duplicating && (
