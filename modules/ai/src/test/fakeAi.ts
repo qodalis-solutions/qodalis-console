@@ -14,7 +14,7 @@ export class FakeAi {
   usage: unknown = { items: [], total: 0 };
   usageAll: unknown = { items: [], total: 0, byDay: [] };
   /** Answers by `METHOD path-prefix` instead of the default one (a Response, or a function of the path). */
-  overrides = new Map<string, (path: string, init?: RequestInit) => Response>();
+  overrides = new Map<string, (path: string, init?: RequestInit) => Response | undefined>();
   /** The `after` of every event stream that was opened. */
   opened: string[] = [];
   seq = 0;
@@ -39,7 +39,10 @@ export class FakeAi {
     const rest = url.replace('/api/v1/qd/ai', '');
     for (const [key, answer] of this.overrides) {
       const [m, prefix] = key.split(' ');
-      if (m === method && rest.startsWith(prefix)) return answer(path, init);
+      if (m === method && rest.startsWith(prefix)) {
+        const response = answer(path, init);
+        if (response) return response;
+      }
     }
     if (rest === '/status') return json(this.status);
     if (rest === '/usage') return json(this.usage);

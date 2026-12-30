@@ -92,5 +92,7 @@ const fr = {
   "usage.byPerson": "Par personne",
   "usage.byDay": "Par jour",
   "usage.byModel": "Par modèle",
+  "notice": "Ce que vous écrivez ici et ce que renvoient les outils est envoyé au service d’IA choisi par votre administrateur.",
+  "notice.ok": "Compris",
 };
 export default fr;

@@ -16,6 +16,7 @@ const json = (body: unknown, status = 200) => new Response(JSON.stringify(body),
 let extensions: Array<Record<string, unknown>> = [];
 let panels: Record<string, ConsolePanel> = {};
 let desktop = true;
+let permissions = ['*'];
 const onClose = vi.fn();
 
 const Ask = ({ context, onClose: close }: { context: unknown; onClose(): void }) => {
@@ -57,6 +58,7 @@ beforeEach(() => {
   localStorage.setItem('qd_admin_locale', 'en');
   setToken('tok');
   desktop = true;
+  permissions = ['*'];
   cli.reserve = { side: 'bottom', px: 0 };
   badge.mockClear();
   extensions = [
@@ -73,7 +75,7 @@ beforeEach(() => {
     if (path.endsWith('/auth/mode')) return json({ mode: 'password' });
     if (path.endsWith('/auth/me')) return json({ username: 'root', authenticatedAt: '' });
     if (path.endsWith('/console/extensions')) return json({ extensions });
-    if (path.endsWith('/sessions/current')) return json({ user: { id: 'u1', name: 'root' }, permissions: ['*'] });
+    if (path.endsWith('/sessions/current')) return json({ user: { id: 'u1', name: 'root' }, permissions });
     return json({ items: [], total: 0 });
   }));
 });
@@ -98,6 +100,19 @@ describe('side panels', () => {
     await waitFor(() => expect(fetch).toHaveBeenCalled());
     await act(async () => {});
     expect(screen.queryByRole('button', { name: /Assistant|Notes/ })).toBeNull();
+  });
+
+  it('hides the button of a panel whose extension needs a permission the person lacks (ai:use), and shows it with it', async () => {
+    extensions = [{ id: 'ask', title: 'Ask', entry: '/a.js', widgets: ['panel'], permission: 'ai:use' }];
+    permissions = ['flows:read'];
+    sidebar();
+    await waitFor(() => expect(fetch).toHaveBeenCalled());
+    await act(async () => {});
+    expect(screen.queryByRole('button', { name: /Assistant/ })).toBeNull();
+    cleanup();
+    permissions = ['ai:use'];
+    sidebar();
+    expect(await button(/Assistant/)).toBeTruthy();
   });
 
   it('opens the panel on a click, and opening a second closes the first', async () => {

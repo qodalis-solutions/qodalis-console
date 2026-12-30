@@ -1,15 +1,16 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { streamEvents, useApi, useConsole, type StreamEvent } from '@qodalis/console-kit';
 import {
-  API, continueTurn, decideApproval, errorCode, getConversation, getMessages, sendMessage, stopTurn,
+  API, continueTurn, decideApproval, errorCode, errorStatus, getConversation, getMessages, sendMessage, stopTurn,
   type Approval, type Attachment, type ConversationInfo, type MessageContext,
 } from './api';
 import { addUser, emptyView, fromMessages, reduce, type ConversationView, type ToolItem, type ViewItem } from './conversation';
 
 /** The tools that change something: when one answered, the page behind the panel shows its data again. */
 const CHANGING = new Set(['change', 'destructive']);
-/** While the server restarts the conversation is read again this often until it is back. */
+/** While the server restarts the conversation is read again after this wait, doubling up to the cap, until it is back. */
 const RESTART_RETRY_MS = 3000;
+const RESTART_RETRY_MAX_MS = 30000;
 
 /** A call the person decides: `approve` with the scope and the edited arguments, or `deny` with a reason. */
 export interface Decision {
@@ -24,6 +25,8 @@ export interface UseConversationOptions {
   live?: boolean;
   /** A call that changed something ended: the page behind the panel asks for its data again. */
   onChanged?: () => void;
+  /** The conversation does not exist (any more): the caller drops the id. */
+  onMissing?(): void;
 }
 
 /** The titles and classes the events knew and the stored messages do not: carried over when the conversation is read again. */
@@ -43,7 +46,7 @@ function withKnown(next: ConversationView, previous: ConversationView): Conversa
  * page in the middle of a turn picks the turn up where it is; when a turn ends the stored messages are read again so
  * what a reload would show is what is shown.
  */
-export function useConversation(id: string | null, { live = true, onChanged }: UseConversationOptions = {}) {
+export function useConversation(id: string | null, { live = true, onChanged, onMissing }: UseConversationOptions = {}) {
   const context = useConsole();
   const api = useApi();
   const [view, setViewState] = useState<ConversationView>(emptyView);
@@ -55,7 +58,9 @@ export function useConversation(id: string | null, { live = true, onChanged }: U
   /** A conversation this hook made itself: nothing to read yet, and what is shown must not be replaced by an empty read. */
   const fresh = useRef<string | null>(null);
   const changed = useRef(onChanged);
-  useEffect(() => { changed.current = onChanged; });
+  const missing = useRef(onMissing);
+  const restartingRef = useRef(false);
+  useEffect(() => { changed.current = onChanged; missing.current = onMissing; });
 
   const apply = useCallback((update: (v: ConversationView) => ConversationView) => {
     viewRef.current = update(viewRef.current);
@@ -74,14 +79,17 @@ export function useConversation(id: string | null, { live = true, onChanged }: U
   );
 
   /** Reads the conversation again (after an end of turn, a stale approval, a restart) and keeps what the events knew. */
-  const reload = useCallback(async () => {
+  const reload = useCallback(async ({ quiet = false }: { quiet?: boolean } = {}) => {
     if (!id) return;
     try {
       const { info, next } = await read(id);
+      setLoadError(null);
       apply(previous => ({ ...withKnown(next, previous), lastSeq: Math.max(previous.lastSeq, info.lastSeq), usage: previous.usage, error: next.status === 'idle' || next.status === 'interrupted' ? previous.error : undefined }));
       setRestarting(info.status === 'restarting');
     } catch (error) {
-      setLoadError(error);
+      if (errorStatus(error) === 404) missing.current?.();
+      // A server that is down while it restarts is not an error to show: the notice says it
+      else if (!quiet) setLoadError(error);
     }
   }, [id, read, apply]);
   const reloadRef = useRef(reload);
@@ -112,7 +120,11 @@ export function useConversation(id: string | null, { live = true, onChanged }: U
         setRestarting(info.status === 'restarting');
         setStreamFrom(info.lastSeq);
       })
-      .catch(error => !cancelled && setLoadError(error))
+      .catch(error => {
+        if (cancelled) return;
+        if (errorStatus(error) === 404) missing.current?.();
+        else setLoadError(error);
+      })
       .finally(() => !cancelled && setLoading(false));
     return () => {
       cancelled = true;
@@ -127,6 +139,11 @@ export function useConversation(id: string | null, { live = true, onChanged }: U
       if (event.type === 'tool-result' && data.isError !== true) {
         const call = viewRef.current.items.find((i): i is ToolItem => i.kind === 'tool' && i.callId === data.callId);
         if (call && CHANGING.has(call.cls)) changed.current?.();
+      }
+      // The server is going down and ends the stream: say so until it is back (the next event of the turn)
+      if (event.type === 'restarting') {
+        setRestarting(true);
+        return;
       }
       apply(v => reduce(v, event));
       setRestarting(false);
@@ -145,10 +162,25 @@ export function useConversation(id: string | null, { live = true, onChanged }: U
 
   // A server that is restarting: read the conversation again until it says otherwise
   useEffect(() => {
+    restartingRef.current = restarting;
     if (!restarting || !id) return;
-    const timer = setTimeout(() => void reloadRef.current(), RESTART_RETRY_MS);
-    return () => clearTimeout(timer);
-  }, [restarting, id, view]);
+    let stopped = false;
+    let timer: ReturnType<typeof setTimeout>;
+    let wait = RESTART_RETRY_MS;
+    const schedule = () => {
+      timer = setTimeout(async () => {
+        await reloadRef.current({ quiet: true });
+        if (stopped) return;
+        wait = Math.min(wait * 2, RESTART_RETRY_MAX_MS);
+        schedule();
+      }, wait);
+    };
+    schedule();
+    return () => {
+      stopped = true;
+      clearTimeout(timer);
+    };
+  }, [restarting, id]);
 
   /** What a refused request means for the person: `turn_running` is a state, `shutting_down` a restart, the rest is thrown to be shown. */
   const refused = useCallback(
@@ -198,7 +230,7 @@ export function useConversation(id: string | null, { live = true, onChanged }: U
     async (approval: Approval, decision: Decision): Promise<boolean> => {
       if (!id) return false;
       try {
-        await decideApproval(api, id, approval.id, { ...decision, ...(approval.argsHash && decision.decision === 'approve' && !decision.args ? { argsHash: approval.argsHash } : {}) });
+        await decideApproval(api, id, approval.id, decision);
         return true;
       } catch (error) {
         if (refused(error)) return false;

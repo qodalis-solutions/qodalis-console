@@ -10,6 +10,8 @@ import { useI18n } from './i18n';
 export const activeKey = (userId: string) => `qd_ai_conversation:${userId}`;
 /** Fired on `window` (with the conversation id as `detail`) when another part of the Console wants the panel to show a conversation. */
 export const OPEN_EVENT = 'qd-ai-open';
+/** Whether this person has read what leaves the server (spec §10). */
+const noticeKey = (userId: string) => `qd_ai_notice:${userId}`;
 
 /** Below this share of the day's budget the panel says how much is left. */
 const BUDGET_WARNING = 20;
@@ -86,15 +88,19 @@ export default function AssistantPanel() {
   const page = usePage(context);
   const [dismissed, setDismissed] = useState<string | null>(null);
 
-  const conversation = useConversation(active, { onChanged: () => context.reloadPage?.() });
-  const { view } = conversation;
-
   const choose = useCallback((id: string | null) => {
     writeActive(key, id);
     setActive(id);
     setSendError(null);
     setRecent(false);
   }, [key]);
+  const conversation = useConversation(active, { onChanged: () => context.reloadPage?.(), onMissing: () => choose(null) });
+  const { view } = conversation;
+  const [noticeSeen, setNoticeSeen] = useState(() => readActive(noticeKey(context.user.id)) === '1');
+  const acknowledge = () => {
+    writeActive(noticeKey(context.user.id), '1');
+    setNoticeSeen(true);
+  };
   // Another part of the Console (History) hands over a conversation
   useEffect(() => {
     const open = () => setActive(readActive(key));
@@ -138,7 +144,9 @@ export default function AssistantPanel() {
     );
   }
 
-  const running = view.status === 'running';
+  const restarting = conversation.restarting;
+  // A turn that waits for an approval can still be ended (Stop closes its open calls); nothing is sent meanwhile
+  const running = !restarting && (view.status === 'running' || view.status === 'waiting_approval');
   const budget = view.usage ?? server.budget;
   const left = budget && budget.dailyLimit > 0 ? Math.max(0, Math.round(100 - (budget.usedToday / budget.dailyLimit) * 100)) : null;
   const refusal = view.error && view.error.code !== 'limit' ? view.error : null;
@@ -151,6 +159,12 @@ export default function AssistantPanel() {
         <button type="button" onClick={() => choose(null)} className="rounded px-2 py-1 text-text hover:bg-control">{t('new')}</button>
       </div>
       {recent && <Recent onPick={choose} onAll={() => { setRecent(false); context.openRoute?.('/x/ai'); }} />}
+      {!noticeSeen && (
+        <div role="note" className="flex shrink-0 items-start gap-2 border-b border-border bg-control px-3 py-2 text-xs text-text">
+          <p className="flex-1">{t('notice')}</p>
+          <button type="button" onClick={acknowledge} className="rounded bg-control-hover px-2 py-1 text-text hover:bg-border">{t('notice.ok')}</button>
+        </div>
+      )}
       <div className="min-h-0 flex-1 overflow-y-auto">
         {conversation.loading && <div className="flex justify-center p-4"><Spinner /></div>}
         {conversation.loadError != null && <div className="p-3"><ErrorState title={errorMessage(conversation.loadError)} onRetry={() => { void conversation.reload(); }} /></div>}
@@ -173,6 +187,7 @@ export default function AssistantPanel() {
       {sendError && <p role="alert" className="shrink-0 px-3 py-1 text-xs text-error break-words">{sendError}</p>}
       <Composer
         running={running}
+        disabled={restarting}
         capabilities={server.assistant?.capabilities}
         chip={chip && messageContext.page ? messageContext.page : undefined}
         onRemoveChip={() => setDismissed(chipKey)}

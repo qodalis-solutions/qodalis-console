@@ -50,7 +50,7 @@ export default function ApprovalCard({ item, onDecide }: { item: ToolItem; onDec
         {destructive ? <Badge variant="error">{t('class.destructive')}</Badge> : <Badge variant="warning">{t('class.change')}</Badge>}
       </div>
 
-      {shell ? (
+      {shell && typeof args.command === 'string' ? (
         <div className="space-y-1">
           <pre className="overflow-x-auto rounded-lg bg-control p-2 font-mono text-xs"><code>{text(args.command)}</code></pre>
           {text(args.cwd) && (
@@ -95,7 +95,7 @@ export default function ApprovalCard({ item, onDecide }: { item: ToolItem; onDec
           <SubmitButton form={form} savingLabel={t('approval.running')} className={PRIMARY_BUTTON_CLASS} disabled={busy}>
             {t('approval.run')}
           </SubmitButton>
-          {approval.canGrant === true && (
+          {!shell && approval.canGrant === true && (
             <button type="button" disabled={!form.valid || off} onClick={() => void approve('conversation')()} className={BUTTON_CLASS}>
               {t('approval.runAlways')}
             </button>

@@ -92,5 +92,7 @@ const ja = {
   "usage.byPerson": "ユーザー別",
   "usage.byDay": "日別",
   "usage.byModel": "モデル別",
+  "notice": "ここに書いた内容とツールの結果は、管理者が選んだ AI サービスに送信されます。",
+  "notice.ok": "了解",
 };
 export default ja;

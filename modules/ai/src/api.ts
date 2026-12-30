@@ -30,16 +30,15 @@ export interface OutputBlock {
   [field: string]: unknown;
 }
 
-/** An approval as the stream sends it (`approval`) or the conversation lists it (`approvals`: with the hash, without `canGrant`). */
+/** An approval as the stream sends it (`approval`) and the conversation lists it (`approvals`): the same shape. */
 export interface Approval {
   id: string;
   callId: string;
   tool: string;
   args: Record<string, unknown>;
-  argsHash?: string;
   class: ToolClass | string;
   preview?: OutputBlock[];
-  /** Only the stream says it; without it the card does not offer "don't ask again". */
+  /** Whether "don't ask again" may be offered; without it the card does not offer it. */
   canGrant?: boolean;
   status?: string;
 }
@@ -170,7 +169,7 @@ export const decideApproval = (
   api: ExtensionApi,
   id: string,
   approvalId: string,
-  body: { decision: 'approve' | 'deny'; scope?: 'once' | 'conversation'; args?: Record<string, unknown>; reason?: string; argsHash?: string },
+  body: { decision: 'approve' | 'deny'; scope?: 'once' | 'conversation'; args?: Record<string, unknown>; reason?: string },
 ) => api.post<unknown>(`${API}/conversations/${enc(id)}/approvals/${enc(approvalId)}`, body);
 export const stopTurn = (api: ExtensionApi, id: string) => api.post<unknown>(`${API}/conversations/${enc(id)}/stop`, {});
 export const continueTurn = (api: ExtensionApi, id: string) => api.post<unknown>(`${API}/conversations/${enc(id)}/continue`, {});
