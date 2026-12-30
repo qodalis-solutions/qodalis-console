@@ -102,6 +102,8 @@ export interface Options {
     items?: SiteFlow[];
     /** How many creations answer 409 (a name clash) before one works. */
     nameClashes?: number;
+    /** The plugin is there but answers 403 (the viewer may not use it). */
+    forbidden?: boolean;
   };
   /** The warnings a server render (`POST /publish`) answers (default none). */
   publishWarnings?: string[];
@@ -346,6 +348,7 @@ export function siteServer(options: Options = {}) {
     calls.push({ method, path, body });
     if (pathname.startsWith('/api/v1/qd/flows')) {
       if (!options.flows) return json({ error: 'not_found' }, 404);
+      if (options.flows.forbidden) return json({ error: 'forbidden' }, 403);
       const sub = pathname.replace('/api/v1/qd/flows', '');
       let f: RegExpMatchArray | null;
       if (sub === '/steps' && method === 'GET') return json(options.flows.steps ?? ALL_FLOW_STEPS);

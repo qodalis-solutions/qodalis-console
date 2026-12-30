@@ -1,5 +1,8 @@
 /** The Site page's texts, ja, area: flows of a site (keys without the `site.` namespace). */
 const flows: Record<string, string> = {
+  'flows.offerTitle': "フローでこのサイトを自動化",
+  'flows.offerText': "フローは、サイトで何かが起きたときに代わりに処理を行います。たとえば、フォームが送信されたらメールで知らせたり、毎晩サイトを公開したり、サイトの公開時に Webhook に知らせたりします。",
+  'forms.flows.offer': "フローを使うと、このフォームが送信されたときにメールで知らせることができます。",
   'nav.flows': "フロー",
   'nav.group.automation': "自動化",
   'flows.loading': "フローを読み込み中…",

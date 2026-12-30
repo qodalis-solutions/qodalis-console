@@ -1,5 +1,8 @@
 /** The Site page's texts, it, area: flows of a site (keys without the `site.` namespace). */
 const flows: Record<string, string> = {
+  'flows.offerTitle': "Automatizza questo sito con i Flussi",
+  'flows.offerText': "I flussi fanno cose per te quando succede qualcosa sul tuo sito. Per esempio, ti mandano un’email quando viene inviato un modulo, pubblicano il sito ogni notte o avvisano un webhook quando il sito viene pubblicato.",
+  'forms.flows.offer': "I flussi possono mandarti un’email quando viene inviato questo modulo.",
   'nav.flows': "Flussi",
   'nav.group.automation': "Automazione",
   'flows.loading': "Caricamento dei flussi…",

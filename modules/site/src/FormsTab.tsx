@@ -2,6 +2,7 @@ import { useState } from 'react';
 import {
   Badge, EmptyState, ErrorState, FormDialog, FormField, Modal, Pagination, Select, SkeletonTable, Switch, custom, useApi, useAsync,
   useClampPage, useConfirm, useConsole, useForm, useQueryPaging,
+  PluginRequired,
 } from '@qodalis/console-kit';
 import { createForm, deleteForm, errorBody, getForms, isCode, updateForm, type Form, type Usage } from './api';
 import {
@@ -27,7 +28,7 @@ export default function FormsTab(props: TabProps) {
   return formId && props.can.forms ? <SubmissionsView key={formId} {...props} formId={formId} /> : <FormList {...props} />;
 }
 
-function FormList({ site, can, go, flowSteps, flowPermissions }: TabProps) {
+function FormList({ site, can, go, flowSteps, flowPermissions, flowsState }: TabProps) {
   const { t } = useI18n();
   const errorText = useErrorText();
   const api = useApi();
@@ -136,6 +137,7 @@ function FormList({ site, can, go, flowSteps, flowPermissions }: TabProps) {
           siteId={site.id}
           siteName={site.name}
           flowSteps={flowSteps}
+          flowsMissing={flowsState === 'missing'}
           canAddFlow={flowPermissions.edit}
           target={target}
           readOnly={!can.edit}
@@ -167,7 +169,7 @@ const nameText = (t: Translate, p: NonNullable<FieldProblems['name']>) =>
   p === 'required' ? t('site.forms.nameRequired') : p === 'format' ? t('site.forms.nameFormat') : p === 'reserved' ? t('site.forms.nameReserved') : t('site.forms.nameDuplicate');
 const textError = (t: Translate, p: 'required' | 'long', max: number) => (p === 'required' ? t('site.forms.required') : t('site.forms.tooLong', { max }));
 
-function FormEditor({ siteId, siteName, flowSteps, canAddFlow, target, readOnly, onClose, onSaved }: { siteId: string; siteName: string; flowSteps: StepEntry[]; canAddFlow: boolean; target: Target; readOnly: boolean; onClose: () => void; onSaved: (name: string) => void }) {
+function FormEditor({ siteId, siteName, flowSteps, flowsMissing, canAddFlow, target, readOnly, onClose, onSaved }: { siteId: string; siteName: string; flowSteps: StepEntry[]; flowsMissing: boolean; canAddFlow: boolean; target: Target; readOnly: boolean; onClose: () => void; onSaved: (name: string) => void }) {
   const { t } = useI18n();
   const api = useApi();
   const editing = target.kind === 'edit' ? target.form : null;
@@ -309,6 +311,7 @@ function FormEditor({ siteId, siteName, flowSteps, canAddFlow, target, readOnly,
         </fieldset>
         <Switch label={t('site.forms.notify')} description={t('site.forms.notifyHint')} checked={v.notify} disabled={readOnly} onChange={on => form.setValue('notify', on)} />
       </fieldset>
+      {editing && flowsMissing && <PluginRequired compact plugin="flows" name={t('site.nav.flows')} state="missing" text={t('site.forms.flows.offer')} />}
       {editing && flowSteps.length > 0 && <FormFlows site={{ id: siteId, name: siteName }} form={{ id: editing.id, name: editing.name }} steps={flowSteps} canEdit={canAddFlow} />}
     </FormDialog>
   );

@@ -1,5 +1,8 @@
 /** The Site page's texts, ko, area: flows of a site (keys without the `site.` namespace). */
 const flows: Record<string, string> = {
+  'flows.offerTitle': "플로로 이 사이트 자동화",
+  'flows.offerText': "플로는 사이트에서 일이 생길 때 대신 처리해 줍니다. 예를 들어 폼이 제출되면 이메일로 알려 주고, 매일 밤 사이트를 게시하고, 사이트가 게시되면 웹훅에 알립니다.",
+  'forms.flows.offer': "플로로 이 폼이 제출될 때 이메일을 받을 수 있습니다.",
   'nav.flows': "플로",
   'nav.group.automation': "자동화",
   'flows.loading': "플로를 불러오는 중…",

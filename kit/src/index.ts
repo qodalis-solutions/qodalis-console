@@ -48,6 +48,8 @@ export { SecretInput, secretEditPayload } from './secrets/SecretInput';
 export type { SecretEdit, SecretInputProps } from './secrets/SecretInput';
 export { ExtensionLink, useExtensionHref } from './extension/ExtensionLink';
 export { MissingServerPlugin, RequireServerPlugin } from './extension/serverPlugin';
+export { PluginRequired, INSTALL_PLUGINS_PERMISSION } from './extension/PluginRequired';
+export type { PluginRequiredProps } from './extension/PluginRequired';
 export { isMissingApi, serverPluginMarketplaceHref, watchMissingApi } from './extension/serverPluginApi';
 export type { ServerPluginPackages, ServerPluginRequirement } from './extension/serverPluginApi';
 export { formatBytes, shortDuration } from './format';

@@ -1,7 +1,7 @@
 import { useMemo, useState } from 'react';
 import { Badge, ErrorState, SkeletonText, useApi, useAsync, useConsole } from '@qodalis/console-kit';
 import { getSite, type Site, type SiteInfo } from './api';
-import { getFlowSteps } from './flowsApi';
+import { probeFlows } from './flowsApi';
 import type { StepEntry } from './flowsView';
 import { useGo, useSiteInfo, type Go } from './hooks';
 import { useI18n } from './i18n';
@@ -47,6 +47,8 @@ export interface TabProps {
   publish: () => void;
   /** The step catalogue of the flows plugin (empty without the plugin: nothing about flows is shown). */
   flowSteps: StepEntry[];
+  /** Whether the flows plugin is installed (`ready`), missing, or installed without access for the viewer. */
+  flowsState: 'ready' | 'missing' | 'noAccess' | 'unknown';
   /** What the viewer may do with flows. */
   flowPermissions: { edit: boolean; publish: boolean };
 }
@@ -63,11 +65,13 @@ export default function SitePanel({ siteId }: { siteId: string }) {
   const { t } = useI18n();
   const api = useApi();
   const { hasPermission, navigate } = useConsole();
-  // The flows plugin is optional: its step catalogue answers 404 without it, and then nothing of flows shows (the nav entry, the forms' section)
-  const canReadFlows = hasPermission('flows:read');
-  const flowSteps = useAsync(() => (canReadFlows ? getFlowSteps(api) : Promise.resolve(null)), [api, canReadFlows]);
-  const hasFlows = Array.isArray(flowSteps.data);
-  const can = useMemo(() => ({ ...abilities(hasPermission), flows: hasFlows }), [hasPermission, hasFlows]);
+  // The flows plugin is optional: its step catalogue says whether the server has it (404: not installed, the screens offer it), and what the viewer may do with it
+  const probe = useAsync(() => probeFlows(api), [api]);
+  const flows = probe.data ?? { state: 'unknown' as const };
+  const flowsState = flows.state === 'ready' && !hasPermission('flows:read') ? 'noAccess' : flows.state;
+  const hasFlows = flowsState === 'ready';
+  // The entry is always there for people who read the site: without the plugin its screen offers it
+  const can = useMemo(() => ({ ...abilities(hasPermission), flows: true }), [hasPermission]);
   const [params, go] = useGo();
   const site = useAsync(() => getSite(api, siteId), [api, siteId]);
   const info = useSiteInfo();
@@ -85,7 +89,7 @@ export default function SitePanel({ siteId }: { siteId: string }) {
       </>
     );
   }
-  if (!site.data || !info.data || (params.get('tab') === 'flows' && canReadFlows && flowSteps.loading && !flowSteps.data)) {
+  if (!site.data || !info.data || (params.get('tab') === 'flows' && probe.loading && !probe.data)) {
     return (
       <>
         <div className="px-4 sm:px-6 py-4 border-b border-border"><h2 className="text-lg font-semibold text-heading">{t('site.title')}</h2></div>
@@ -103,7 +107,7 @@ export default function SitePanel({ siteId }: { siteId: string }) {
     status.refresh();
   };
   const open = (id: NavId) => go(navPatch(id));
-  const props: TabProps = { site: current, info: info.data, can, params, go, reloadSite: reload, status, open, publish: () => setPublishing(true), flowSteps: hasFlows ? (flowSteps.data as StepEntry[]) : [], flowPermissions: { edit: hasFlows && hasPermission('flows:edit'), publish: hasFlows && hasPermission('flows:publish') } };
+  const props: TabProps = { site: current, info: info.data, can, params, go, reloadSite: reload, status, open, publish: () => setPublishing(true), flowSteps: flows.state === 'ready' ? flows.steps : [], flowsState, flowPermissions: { edit: hasFlows && hasPermission('flows:edit'), publish: hasFlows && hasPermission('flows:publish') } };
 
   return (
     <>

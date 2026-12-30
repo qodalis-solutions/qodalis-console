@@ -1,5 +1,8 @@
 /** The Site page's texts, English, area: flows of a site (the Flows section, the starters, the form's flows; keys without the `site.` namespace). */
 export default {
+  'flows.offerTitle': "Automate this site with Flows",
+  'flows.offerText': "Flows do things for you when something happens on your site. For example, they email you when a form is submitted, publish the site every night, or tell a webhook when the site is published.",
+  'forms.flows.offer': "Flows can email you when this form is submitted.",
   'nav.flows': "Flows",
   'nav.group.automation': "Automation",
   'flows.loading': "Loading the flows…",

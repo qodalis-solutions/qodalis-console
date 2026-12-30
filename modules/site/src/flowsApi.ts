@@ -1,4 +1,4 @@
-import type { ExtensionApi } from '@qodalis/console-kit';
+import { ApiError, type ExtensionApi } from '@qodalis/console-kit';
 import { enc, qs, type Paged } from './api';
 import type { FlowDefinitionBody, SiteFlow, StepEntry } from './flowsView';
 
@@ -22,3 +22,19 @@ export interface CreateFlowInput {
 export const createFlow = (api: ExtensionApi, input: CreateFlowInput) => api.post<SiteFlow>(FLOWS_API, input);
 
 export const setFlowEnabled = (api: ExtensionApi, id: string, enabled: boolean) => api.post<SiteFlow>(`${FLOWS_API}/${enc(id)}/${enabled ? 'enable' : 'disable'}`, {});
+
+/** What the server has of the flows plugin: its step catalogue (`ready`), no plugin (404: `missing`), a plugin the viewer may not use (403: `noAccess`), or no answer (`unknown`: nothing is offered). */
+export type FlowsState = { state: 'ready'; steps: StepEntry[] } | { state: 'missing' | 'noAccess' | 'unknown' };
+
+export async function probeFlows(api: ExtensionApi): Promise<FlowsState> {
+  try {
+    const steps = await getFlowSteps(api);
+    return Array.isArray(steps) ? { state: 'ready', steps } : { state: 'unknown' };
+  } catch (err) {
+    if (err instanceof ApiError) {
+      if (err.status === 404) return { state: 'missing' };
+      if (err.status === 403) return { state: 'noAccess' };
+    }
+    return { state: 'unknown' };
+  }
+}

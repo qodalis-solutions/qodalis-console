@@ -1,5 +1,8 @@
 /** The Site page's texts, ro, area: flows of a site (keys without the `site.` namespace). */
 const flows: Record<string, string> = {
+  'flows.offerTitle': "Automatizează acest site cu Fluxuri",
+  'flows.offerText': "Fluxurile fac lucruri pentru tine când se întâmplă ceva pe site. De exemplu, îți trimit un e-mail când se trimite un formular, publică site-ul în fiecare noapte sau anunță un webhook când site-ul este publicat.",
+  'forms.flows.offer': "Fluxurile îți pot trimite un e-mail când se trimite acest formular.",
   'nav.flows': "Fluxuri",
   'nav.group.automation': "Automatizare",
   'flows.loading': "Se încarcă fluxurile…",

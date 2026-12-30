@@ -22,31 +22,40 @@ const open = (options = {}, permissions: string[] = FLOWS_PERMISSIONS, path = '/
 const created = (ctx: Ctx) => ctx.site.calls.filter(c => c.method === 'POST' && c.path === '/api/v1/qd/flows');
 const body = (ctx: Ctx) => created(ctx)[0].body as { name: string; title: string; definition: { nodes: Array<{ id: string; type: string; config: Record<string, unknown> }>; edges: unknown[]; permissions: string[]; scope: { plugin: string; id: string } } };
 
-describe('the flows plugin is optional', () => {
-  it('shows no Flows entry and no Automation group without the flows plugin', async () => {
-    await open(undefined, FLOWS_PERMISSIONS, '/s1');
-    await screen.findByRole('button', { name: 'Pages' });
-    expect(screen.queryByRole('button', { name: 'Flows' })).toBeNull();
-    expect(screen.queryByText('Automation')).toBeNull();
+describe('the flows plugin is optional: the screens offer it', () => {
+  const OFFER_TITLE = 'Automate this site with Flows';
+
+  it('always lists Flows under Automation, and without the plugin the screen offers to install it', async () => {
+    await open(undefined, [...ALL, 'console:install']);
+    expect(await screen.findByText(OFFER_TITLE)).toBeTruthy();
+    expect(screen.getByText(/email you when a form is submitted, publish the site every night, or tell a webhook/)).toBeTruthy();
+    expect(screen.getByRole('link', { name: 'Install Flows' }).getAttribute('href')).toBe('/plugins?tab=marketplace&kind=server&q=flows');
+    expect(screen.getByText('Automation')).toBeTruthy();
   });
 
-  it('a deep link to the Flows section opens the Overview when the server has no flows plugin', async () => {
-    await open(undefined, FLOWS_PERMISSIONS);
-    expect(await screen.findByRole('button', { name: 'Pages' })).toBeTruthy();
-    expect(screen.queryByRole('heading', { name: 'Flow' })).toBeNull();
-    expect(screen.getByRole('button', { name: 'Overview' }).getAttribute('aria-current')).toBe('page');
+  it('asks for an administrator without the permission to install plugins', async () => {
+    await open(undefined, ALL);
+    expect(await screen.findByText(OFFER_TITLE)).toBeTruthy();
+    expect(screen.getByText('Ask an administrator to install the Flows plugin.')).toBeTruthy();
+    expect(screen.queryByRole('link', { name: 'Install Flows' })).toBeNull();
   });
 
-  it('shows nothing about flows to someone who may not read them', async () => {
-    const ctx = await open({ flows: { items: [] } }, ALL, '/s1');
-    await screen.findByRole('button', { name: 'Pages' });
-    expect(screen.queryByRole('button', { name: 'Flows' })).toBeNull();
-    expect(ctx.site.calls.some(c => c.path.startsWith('/api/v1/qd/flows'))).toBe(false);
+  it('says so when the plugin is installed but the viewer has no access to flows', async () => {
+    await open({ flows: { items: [], forbidden: true } }, [...ALL, 'console:install']);
+    expect(await screen.findByText('You do not have access to Flows.')).toBeTruthy();
+    expect(screen.queryByText(OFFER_TITLE)).toBeNull();
+    expect(screen.queryByRole('link', { name: 'Install Flows' })).toBeNull();
   });
 
-  it('puts Flows under Automation when the plugin is there', async () => {
-    await open({ flows: { items: [] } }, FLOWS_PERMISSIONS, '/s1');
-    expect(await screen.findByText('Automation')).toBeTruthy();
+  it('says so when the server answers but the viewer lacks flows:read', async () => {
+    await open({ flows: { items: [] } }, ALL);
+    expect(await screen.findByText('You do not have access to Flows.')).toBeTruthy();
+  });
+
+  it('shows the list, not the offer, when the plugin is there', async () => {
+    await open({ flows: { items: [] } });
+    expect(await screen.findByText('No flows for this site yet')).toBeTruthy();
+    expect(screen.queryByText(OFFER_TITLE)).toBeNull();
     expect(screen.getByRole('button', { name: 'Flows' })).toBeTruthy();
   });
 });
@@ -230,10 +239,12 @@ describe('Forms → a form: When someone submits this form', () => {
     await waitFor(() => expect(pushed).toEqual(['/x/flows/n1/edit']));
   });
 
-  it('shows no flows section on a server without the flows plugin', async () => {
-    await open({ forms }, FLOWS_PERMISSIONS, '/s1?tab=forms');
+  it('offers the plugin in one line, instead of the section, on a server without it', async () => {
+    await open({ forms }, [...FLOWS_PERMISSIONS, 'console:install'], '/s1?tab=forms');
     fireEvent.click(await screen.findByRole('button', { name: 'Contact' }));
-    await screen.findByRole('dialog');
+    const d = await screen.findByRole('dialog');
     expect(screen.queryByRole('region', { name: 'When someone submits this form' })).toBeNull();
+    expect(within(d).getByText('Flows can email you when this form is submitted.')).toBeTruthy();
+    expect(within(d).getByRole('link', { name: 'Install Flows' })).toBeTruthy();
   });
 });

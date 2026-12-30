@@ -1,5 +1,8 @@
 /** The Site page's texts, zh, area: flows of a site (keys without the `site.` namespace). */
 const flows: Record<string, string> = {
+  'flows.offerTitle': "用流程自动化此网站",
+  'flows.offerText': "当网站上发生某件事时，流程会替你做事。例如：提交表单时给你发邮件、每晚发布网站，或在网站发布时通知 Webhook。",
+  'forms.flows.offer': "流程可以在此表单被提交时给你发邮件。",
   'nav.flows': "流程",
   'nav.group.automation': "自动化",
   'flows.loading': "正在加载流程…",

@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { Badge, EmptyState, ErrorState, Pagination, SkeletonTable, Switch, useApi, useAsync, useClampPage, useConsole, useQueryPaging } from '@qodalis/console-kit';
+import { Badge, EmptyState, PluginRequired, ErrorState, Pagination, SkeletonTable, Switch, useApi, useAsync, useClampPage, useConsole, useQueryPaging } from '@qodalis/console-kit';
 import { getSiteFlows, setFlowEnabled } from './flowsApi';
 import { flowEditorLink, goTo, runState, triggerWords, type SiteFlow } from './flowsView';
 import { useErrorText } from './errors';
@@ -10,7 +10,25 @@ import type { TabProps } from './SitePanel';
 import { ACTIONS_COL, PRIMARY_BUTTON, RowActions, Trunc } from './ui';
 
 /** Automation → Flows: the flows of this site (made with the flows plugin, scoped to the site), a switch each, and New flow from starters. Shown only when the server has the flows plugin. */
-export default function FlowsTab({ site, flowSteps, flowPermissions }: TabProps) {
+export default function FlowsTab(props: TabProps) {
+  const { t } = useI18n();
+  if (props.flowsState === 'missing' || props.flowsState === 'noAccess') {
+    return (
+      <Screen width="list">
+        <PluginRequired
+          plugin="flows"
+          name={t('site.nav.flows')}
+          state={props.flowsState}
+          title={t('site.flows.offerTitle')}
+          text={t('site.flows.offerText')}
+        />
+      </Screen>
+    );
+  }
+  return props.flowsState === 'ready' ? <FlowsList {...props} /> : null;
+}
+
+function FlowsList({ site, flowSteps, flowPermissions }: TabProps) {
   const { t } = useI18n();
   const errorText = useErrorText();
   const api = useApi();
