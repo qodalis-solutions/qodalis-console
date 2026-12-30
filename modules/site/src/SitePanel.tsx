@@ -139,7 +139,7 @@ export default function SitePanel({ siteId }: { siteId: string }) {
       </header>
       <div className="flex flex-col min-[900px]:flex-row">
         <SiteNav active={active} can={can} onOpen={open} label={t('site.nav.label')} />
-        <section className="flex-1 min-w-0 p-4 sm:p-6 space-y-4" aria-label={t(`site.nav.${active}`)}>
+        <div className="flex-1 min-w-0 p-4 sm:p-6 space-y-4">
           {active === 'overview' && <OverviewTab {...props} />}
           {active === 'pages' && <PagesTab {...props} />}
           {active === 'menus' && <MenusTab {...props} />}
@@ -154,7 +154,7 @@ export default function SitePanel({ siteId }: { siteId: string }) {
           {active === 'address' && <AddressSettings {...props} />}
           {active === 'search' && <SearchSettings {...props} />}
           {active === 'danger' && <DangerZone {...props} />}
-        </section>
+        </div>
       </div>
       {publishing && status.pages && (
         <PublishDialog
