@@ -1,7 +1,8 @@
 import { useState } from 'react';
-import { EmptyState, ErrorState, Pagination, SidePanel, SkeletonText, errorText, useApi, useAsync, useClampPage, useConfirm, useConsole, useQueryPaging } from '@qodalis/console-kit';
+import { EmptyState, ErrorState, Pagination, SidePanel, SkeletonText, useApi, useAsync, useClampPage, useConfirm, useConsole, useQueryPaging } from '@qodalis/console-kit';
 import { getRevision, getRevisions, restoreRevision, type Page, type RevisionInfo, type RevisionSnapshot } from '../api';
 import { useI18n } from '../i18n';
+import { useErrorText } from '../errors';
 import { BUTTON, PRIMARY_BUTTON } from '../ui';
 import { countBlocks } from './model';
 
@@ -22,6 +23,7 @@ export interface RevisionsPanelProps {
 /** The page's saved revisions: view one, load it into the draft, or restore it on the server. */
 export default function RevisionsPanel({ pageId, currentRevision, dirty, canEdit, onClose, onLoad, onRestored }: RevisionsPanelProps) {
   const { t, formatDate } = useI18n();
+  const errorText = useErrorText();
   const api = useApi();
   const { notify } = useConsole();
   const { confirm, dialog } = useConfirm();

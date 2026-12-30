@@ -179,6 +179,7 @@ export default {
   'pageform.error.titleLong': 'At most {max} characters.',
   'pageform.error.slugRequired': 'Enter an address.',
   'pageform.error.slugInvalid': 'Use lowercase letters, digits and dashes (up to {max}).',
+  'pageform.seoAdvice': 'Search engines show about {max} characters and cut off the rest. You can keep the longer text.',
   'pageform.error.max': 'At most {max} characters.',
   'pageform.error.canonical': 'Enter a full address starting with https:// or http://.',
 

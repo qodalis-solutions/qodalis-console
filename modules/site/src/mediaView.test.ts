@@ -49,9 +49,9 @@ describe('helpers', () => {
   });
 
   it('knows when a usage lists something', () => {
-    expect(isUsed({ pages: [], site: false })).toBe(false);
-    expect(isUsed({ pages: [], site: true })).toBe(true);
-    expect(isUsed({ pages: [], site: false, menus: [{ id: 'm', name: 'M' }] })).toBe(true);
+    expect(isUsed({ pages: [], siteFields: [] })).toBe(false);
+    expect(isUsed({ pages: [], siteFields: ['logoMediaId'] })).toBe(true);
+    expect(isUsed({ pages: [{ id: 'p', title: 'P', path: '/p' }], siteFields: [] })).toBe(true);
   });
 
   it('searches the name and the alt text, in the browser', () => {

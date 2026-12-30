@@ -1,8 +1,9 @@
 import { useEffect, useMemo, useState } from 'react';
-import { ErrorState, FormField, SelectField, SkeletonText, SubmitButton, useApi, useAsync, useConsole, useForm, errorText } from '@qodalis/console-kit';
+import { ErrorState, FormField, SelectField, SkeletonText, SubmitButton, useApi, useAsync, useConsole, useForm } from '@qodalis/console-kit';
 import { defaultTheme, renderPreview } from '@qodalis/site-engine';
 import { errorBody, getDraftBundle, updateSite } from './api';
 import { useI18n, type MessageKey } from './i18n';
+import { useFieldErrorText } from './errors';
 import PreviewFrame from './PreviewFrame';
 import type { TabProps } from './SitePanel';
 import {
@@ -16,6 +17,7 @@ type ColorName = `colors.${string}` | `darkColors.${string}`;
 /** The theme tokens of the site (`site:design` to change them) with a live preview of the home page and contrast warnings. */
 export default function ThemeTab({ site, can, reloadSite }: TabProps) {
   const { t } = useI18n();
+  const fieldText = useFieldErrorText();
   const api = useApi();
   const { notify } = useConsole();
   const editable = can.design;
@@ -64,7 +66,7 @@ export default function ThemeTab({ site, can, reloadSite }: TabProps) {
     } catch (err) {
       const body = errorBody(err);
       if (body?.status === 400 && body.field && body.field in form.values) {
-        form.setServerError(body.field as keyof ThemeForm, body.error ?? errorText(err));
+        form.setServerError(body.field as keyof ThemeForm, fieldText(err));
         return;
       }
       throw err;

@@ -1,10 +1,11 @@
 import { useRef, useState } from 'react';
 import {
-  EmptyState, ErrorState, FormField, Pagination, SearchBox, SidePanel, SkeletonText, SubmitButton, copyText, custom, errorText, formatBytes, useApi, useAsync, useClampPage,
+  EmptyState, ErrorState, FormField, Pagination, SearchBox, SidePanel, SkeletonText, SubmitButton, copyText, custom, formatBytes, useApi, useAsync, useClampPage,
   useConfirm, useConsole, useForm, useQueryPaging,
 } from '@qodalis/console-kit';
 import { deleteMedia, errorBody, getMedia, getMediaUsage, isCode, updateMedia, type Media, type Usage } from './api';
 import { useI18n } from './i18n';
+import { useErrorText } from './errors';
 import { MAX_ALT, altProblem, dimensions, isImageType, isPdfType, isUsed, typeNames } from './mediaView';
 import UploadDialog, { FileIcon } from './mediaUpload';
 import { useFileDrop } from './useFileDrop';
@@ -130,6 +131,7 @@ function MediaDetail({ media, siteId, canEdit, onClose, onChanged, onDeleted }: 
   onDeleted: () => void;
 }) {
   const { t, formatDate } = useI18n();
+  const errorText = useErrorText();
   const api = useApi();
   const { notify, apiBase } = useConsole();
   const { confirm, dialog } = useConfirm();

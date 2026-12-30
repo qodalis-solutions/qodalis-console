@@ -57,8 +57,10 @@ export default {
   'media.refuse.serverType': 'The server refused the file: its type is not accepted. Accepted: {types}.',
 
   'usage.label': 'Used in',
-  'usage.site': 'The site (logo or icon)',
-  'usage.menu': 'Menu {name}',
+  'usage.field.logoMediaId': 'The site logo',
+  'usage.field.faviconMediaId': 'The site icon (favicon)',
+  'usage.field.headerMenuId': 'The header menu of the site',
+  'usage.field.footerMenuId': 'The footer menu of the site',
 
   'picker.close': 'Close',
   'picker.media.none': 'No file chosen',

@@ -77,8 +77,8 @@ export const PAGE_STATES: PageState[] = ['draft', 'published', 'changed'];
 export interface PageSummary {
   id: string;
   siteId: string;
-  /** '' at the root. */
-  parentId: string;
+  /** `null` at the root (`''` is accepted when sending). */
+  parentId: string | null;
   /** '' only for the home page. */
   slug: string;
   path: string;
@@ -124,9 +124,11 @@ export interface PageInput {
 export interface PageCreate {
   title: string;
   slug?: string;
-  parentId?: string;
+  parentId?: string | null;
   layout?: PageLayout;
   document?: PageDocument;
+  /** A template id (`blank`, `landing`, ...) when no `document` is sent. */
+  template?: string;
 }
 
 export interface RevisionInfo {
@@ -206,8 +208,8 @@ export interface Media {
 /** Where a media file or form is used (the 409 `in_use` answer and GET /media/{id}/usage). */
 export interface Usage {
   pages: Array<{ id: string; title: string; path: string }>;
-  site: boolean;
-  menus?: Array<{ id: string; name: string }>;
+  /** The site's own fields that point at it: `logoMediaId`, `faviconMediaId`, `headerMenuId`, `footerMenuId`. */
+  siteFields: string[];
 }
 
 export interface Redirect {
@@ -242,7 +244,7 @@ export const updateSite = (api: ExtensionApi, id: string, input: SiteInput) => a
 export const deleteSite = (api: ExtensionApi, id: string) => api.del<void>(`${API}/sites/${enc(id)}`);
 
 export interface PageQuery extends Paging {
-  /** A parent page id; '' = the root pages; undefined = every page. */
+  /** A parent page id; 'root' = the top-level pages; undefined = every page (tree order). */
   parent?: string;
   state?: PageState | '';
   q?: string;
@@ -255,7 +257,7 @@ export const getPage = (api: ExtensionApi, id: string) => api.get<Page>(`${API}/
 export const createPage = (api: ExtensionApi, siteId: string, input: PageCreate) => api.post<Page>(`${API}/sites/${enc(siteId)}/pages`, input);
 export const updatePage = (api: ExtensionApi, id: string, input: PageInput) => api.put<Page>(`${API}/pages/${enc(id)}`, input);
 export const deletePage = (api: ExtensionApi, id: string) => api.del<void>(`${API}/pages/${enc(id)}`);
-export const movePage = (api: ExtensionApi, id: string, parentId: string, position: number) => api.post<Page>(`${API}/pages/${enc(id)}/move`, { parentId, position });
+export const movePage = (api: ExtensionApi, id: string, parentId: string | null, position: number) => api.post<Page>(`${API}/pages/${enc(id)}/move`, { parentId, position });
 export const duplicatePage = (api: ExtensionApi, id: string) => api.post<Page>(`${API}/pages/${enc(id)}/duplicate`);
 export const getRevisions = (api: ExtensionApi, id: string, p: Paging = {}) => api.get<Paged<RevisionInfo>>(`${API}/pages/${enc(id)}/revisions${qs({ page: p.page, size: p.size })}`);
 export const getRevision = (api: ExtensionApi, id: string, revision: number) => api.get<RevisionSnapshot>(`${API}/pages/${enc(id)}/revisions/${revision}`);

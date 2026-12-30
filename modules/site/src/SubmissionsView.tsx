@@ -1,8 +1,9 @@
 import { useState } from 'react';
-import { Badge, DataTable, EmptyState, ErrorState, Pagination, Select, SidePanel, SkeletonTable, downloadBlob, errorText, useApi, useAsync, useClampPage, useConfirm, useConsole, useQueryPaging } from '@qodalis/console-kit';
+import { Badge, DataTable, EmptyState, ErrorState, Pagination, Select, SidePanel, SkeletonTable, downloadBlob, useApi, useAsync, useClampPage, useConfirm, useConsole, useQueryPaging } from '@qodalis/console-kit';
 import { API, SUBMISSION_STATUSES, deleteSubmission, enc, exportSubmissions, getSubmissions, setSubmissionStatus, type Form, type Submission, type SubmissionStatus } from './api';
 import { cellText, slugName, submissionKeys } from './formsView';
 import { useI18n } from './i18n';
+import { useErrorText } from './errors';
 import type { TabProps } from './SitePanel';
 import { ACTIONS_COL, BUTTON, MobileMeta, RowActions, Toolbar, Trunc } from './ui';
 
@@ -11,6 +12,7 @@ const VARIANT = { new: 'info', read: 'neutral', spam: 'warning' } as const;
 /** The submissions of one form (`?tab=forms&form=<id>`, `site:forms`): a status filter, the fields as columns, a detail panel, mark and delete, CSV export. */
 export default function SubmissionsView({ go, params, formId }: TabProps & { formId: string }) {
   const { t, formatDate } = useI18n();
+  const errorText = useErrorText();
   const api = useApi();
   const { fetch, notify } = useConsole();
   const { confirm, dialog } = useConfirm();

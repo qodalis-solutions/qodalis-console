@@ -5,7 +5,7 @@ import { useI18n } from '../i18n';
 import { INPUT, TEXTAREA } from '../ui';
 import MediaPicker from '../pickers/MediaPicker';
 import { SLUG_MAX, TITLE_MAX, type PageDraft } from './draft';
-import { SEO_DESCRIPTION_MAX, SEO_TITLE_MAX, countOf, type SeoProblems } from './pageFormModel';
+import { SEO_CANONICAL_MAX, SEO_DESCRIPTION_ADVICE, SEO_DESCRIPTION_MAX, SEO_TITLE_ADVICE, SEO_TITLE_MAX, countOf, type SeoProblems } from './pageFormModel';
 
 export interface PageFormProps {
   siteId: string;
@@ -100,10 +100,10 @@ export default function PageForm({ siteId, draft, home, neverPublished, live, sa
       <fieldset className="space-y-3 border-t border-border pt-3">
         <legend className="mb-1 text-xs font-medium text-heading">{t('site.pageform.seo')}</legend>
         <p className="text-xs text-subtle">{t('site.pageform.seoHint')}</p>
-        <Field id={id('seoTitle')} label={t('site.pageform.seoTitle')} error={seo.title ? t('site.pageform.error.max', { max: SEO_TITLE_MAX }) : null} counter={t('site.form.counter', { count: countOf(draft.seo.title), max: SEO_TITLE_MAX })}>
+        <Field id={id('seoTitle')} label={t('site.pageform.seoTitle')} error={seo.title ? t('site.pageform.error.max', { max: SEO_TITLE_MAX }) : null} hint={countOf(draft.seo.title) > SEO_TITLE_ADVICE ? t('site.pageform.seoAdvice', { max: SEO_TITLE_ADVICE }) : null} counter={t('site.form.counter', { count: countOf(draft.seo.title), max: SEO_TITLE_ADVICE })}>
           <input id={id('seoTitle')} className={INPUT} value={draft.seo.title} disabled={disabled} placeholder={draft.title} aria-invalid={seo.title || undefined} aria-describedby={described('seoTitle', seo.title, false)} onChange={e => setSeo({ title: e.target.value }, 'title')} />
         </Field>
-        <Field id={id('seoDescription')} label={t('site.pageform.seoDescription')} error={seo.description ? t('site.pageform.error.max', { max: SEO_DESCRIPTION_MAX }) : null} counter={t('site.form.counter', { count: countOf(draft.seo.description), max: SEO_DESCRIPTION_MAX })}>
+        <Field id={id('seoDescription')} label={t('site.pageform.seoDescription')} error={seo.description ? t('site.pageform.error.max', { max: SEO_DESCRIPTION_MAX }) : null} hint={countOf(draft.seo.description) > SEO_DESCRIPTION_ADVICE ? t('site.pageform.seoAdvice', { max: SEO_DESCRIPTION_ADVICE }) : null} counter={t('site.form.counter', { count: countOf(draft.seo.description), max: SEO_DESCRIPTION_ADVICE })}>
           <textarea id={id('seoDescription')} className={`${TEXTAREA} font-sans`} rows={3} value={draft.seo.description} disabled={disabled} aria-invalid={seo.description || undefined} aria-describedby={described('seoDescription', seo.description, false)} onChange={e => setSeo({ description: e.target.value }, 'description')} />
         </Field>
         <div className="space-y-1 text-xs">
@@ -116,7 +116,7 @@ export default function PageForm({ siteId, draft, home, neverPublished, live, sa
           />
           <p className="text-subtle">{t('site.pageform.ogImageHint')}</p>
         </div>
-        <Field id={id('canonical')} label={t('site.pageform.canonical')} error={seo.canonicalUrl ? t('site.pageform.error.canonical') : null} hint={t('site.pageform.canonicalHint')}>
+        <Field id={id('canonical')} label={t('site.pageform.canonical')} error={seo.canonicalUrl ? (countOf(draft.seo.canonicalUrl.trim()) > SEO_CANONICAL_MAX ? t('site.pageform.error.max', { max: SEO_CANONICAL_MAX }) : t('site.pageform.error.canonical')) : null} hint={t('site.pageform.canonicalHint')}>
           <input id={id('canonical')} className={INPUT} type="url" inputMode="url" value={draft.seo.canonicalUrl} disabled={disabled} placeholder="https://" aria-invalid={seo.canonicalUrl || undefined} aria-describedby={described('canonical', seo.canonicalUrl, true)} onChange={e => setSeo({ canonicalUrl: e.target.value }, 'canonical')} />
         </Field>
         <Switch label={t('site.pageform.noindex')} description={t('site.pageform.noindexHint')} checked={draft.seo.noindex} disabled={disabled} onChange={noindex => setSeo({ noindex }, 'noindex')} />

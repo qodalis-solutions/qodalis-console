@@ -1,7 +1,7 @@
 /* eslint-disable @typescript-eslint/no-explicit-any */
 import { json, type FakeServer } from '@qodalis/console-kit/testing';
 import { catalog, defaultTheme, newBlock, templates, type BundlePage, type Catalog, type SiteBundle } from '@qodalis/site-engine';
-import type { Form, Media, Menu, Page, PageSummary, Redirect, Site, SiteInfo, SiteVersion, Submission } from '../api';
+import type { Form, Media, Menu, Page, PageSummary, Redirect, Site, SiteInfo, SiteVersion, Submission, Usage } from '../api';
 
 export interface Call { method: string; path: string; body?: unknown }
 
@@ -15,7 +15,7 @@ export const site = (id: string, extra: Partial<Site> = {}): Site => ({
 
 /** A page with a hero and a rich text block unless `document` is given. */
 export const page = (id: string, extra: Partial<Page> = {}): Page => ({
-  id, siteId: 's1', parentId: '', slug: id, path: `/${id}`, title: `Page ${id}`, position: 0, layout: 'default', state: 'draft', publishedAt: null, updatedAt: NOW, updatedBy: 'admin',
+  id, siteId: 's1', parentId: null, slug: id, path: `/${id}`, title: `Page ${id}`, position: 0, layout: 'default', state: 'draft', publishedAt: null, updatedAt: NOW, updatedBy: 'admin',
   childCount: 0, document: { version: 1, blocks: [{ id: `${id}-h`, type: 'hero', settings: { title: `Hero ${id}` } }, { id: `${id}-t`, type: 'richText', settings: { body: `Text ${id}` } }] },
   seo: { title: '', description: '', ogImageMediaId: null, canonicalUrl: '', noindex: false }, inSitemap: true, revision: 1, publishedRevision: null, createdAt: NOW, createdBy: 'admin', ...extra,
 });
@@ -51,6 +51,10 @@ export interface Options {
   versions?: SiteVersion[];
   redirects?: Redirect[];
   info?: Partial<SiteInfo>;
+  /** Where a media file is used (`GET /media/{id}/usage`; deleting it answers 409 `in_use` with it). */
+  mediaUsage?: Record<string, Usage>;
+  /** Where a form is used by pages (deleting it answers 409 `in_use` with it). */
+  formUsage?: Record<string, Usage>;
   /** Answers a request before the default routes: return a Response to take it over. */
   override?: (method: string, route: string, body: unknown, query: URLSearchParams) => Response | undefined | Promise<Response | undefined>;
 }
@@ -133,7 +137,7 @@ export function siteServer(options: Options = {}) {
     if ((m = route.match(/^\/sites\/([^/]+)\/pages$/))) {
       if (method === 'GET') {
         let list = state.pages.filter(p => p.siteId === m![1]);
-        if (query.has('parent')) list = list.filter(p => p.parentId === query.get('parent'));
+        if (query.has('parent')) list = list.filter(p => (query.get('parent') === 'root' ? !p.parentId : p.parentId === query.get('parent')));
         if (query.get('state')) list = list.filter(p => p.state === query.get('state'));
         const q = query.get('q')?.toLowerCase();
         if (q) list = list.filter(p => p.title.toLowerCase().includes(q) || p.path.includes(q));
@@ -142,7 +146,8 @@ export function siteServer(options: Options = {}) {
       if (method === 'POST') {
         const slug = b.slug ?? String(b.title ?? 'page').toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '');
         const parent = state.pages.find(p => p.id === b.parentId);
-        const created = page(nextId('p'), { siteId: m[1], parentId: b.parentId ?? '', slug, path: `${parent && parent.path !== '/' ? parent.path : ''}/${slug}`, title: b.title, layout: b.layout ?? 'default', ...(b.document ? { document: b.document } : {}) });
+        if (state.pages.some(p => p.siteId === m![1] && (p.parentId ?? '') === (b.parentId || '') && p.slug === slug)) return json({ error: 'another page in this place has this slug', code: 'slug_taken', field: 'slug' }, 409);
+        const created = page(nextId('p'), { siteId: m[1], parentId: b.parentId || null, slug, path: `${parent && parent.path !== '/' ? parent.path : ''}/${slug}`, title: b.title, layout: b.layout ?? 'default', ...(b.document ? { document: b.document } : {}) });
         state.pages.push(created);
         return json(created, 201);
       }
@@ -152,7 +157,8 @@ export function siteServer(options: Options = {}) {
       if (!found) return gone();
       if (method === 'GET') return json(found);
       if (method === 'PUT') {
-        if (b.revision !== found.revision) return json({ error: 'The page changed since you opened it', code: 'conflict' }, 409);
+        if (b.revision === undefined) return json({ error: 'revision is required', code: 'required', field: 'revision' }, 400);
+        if (b.revision !== found.revision) return json({ error: 'The page changed since you opened it', code: 'conflict', field: 'revision' }, 409);
         const { revision: _r, ...patch } = b;
         void _r;
         Object.assign(found, patch, { revision: found.revision + 1, state: found.state === 'published' ? 'changed' : found.state, updatedAt: NOW });
@@ -168,7 +174,7 @@ export function siteServer(options: Options = {}) {
     if ((m = route.match(/^\/pages\/([^/]+)\/move$/))) {
       const found = state.pages.find(p => p.id === m![1]);
       if (!found) return gone();
-      Object.assign(found, { parentId: b.parentId, position: b.position });
+      Object.assign(found, { parentId: b.parentId || null, position: b.position ?? 0 });
       return json(found);
     }
     if ((m = route.match(/^\/pages\/([^/]+)\/duplicate$/))) {
@@ -236,6 +242,7 @@ export function siteServer(options: Options = {}) {
       const rows = state[list] as Array<{ id: string; siteId: string }>;
       if ((m = route.match(new RegExp(`^/sites/([^/]+)/${key}$`)))) {
         if (method === 'GET') return json(pageOf(rows.filter(r => r.siteId === m![1]), query));
+        if (key === 'redirects' && method === 'POST' && state.redirects.some(r => r.siteId === m![1] && r.fromPath === b.fromPath)) return json({ error: 'there is a redirect from this path already', code: 'conflict', field: 'fromPath' }, 409);
         if (method === 'POST') { const created = { ...make(m[1]), ...b }; rows.push(created); return json(created, 201); }
       }
       if ((m = route.match(new RegExp(`^/${key}/([^/]+)$`)))) {
@@ -243,7 +250,16 @@ export function siteServer(options: Options = {}) {
         if (!found) return gone();
         if (method === 'GET') return json(found);
         if (method === 'PUT') { Object.assign(found, b); return json(found); }
-        if (method === 'DELETE') { (state as any)[list] = rows.filter(r => r !== found); return empty(); }
+        if (method === 'DELETE') {
+          if (key === 'menus') {
+            const owner = state.sites.find(s => s.id === found.siteId);
+            const fields = (['headerMenuId', 'footerMenuId'] as const).filter(f => owner?.[f] === found.id);
+            if (fields.length) return json({ error: 'the menu is in use by the site', code: 'in_use', usage: { pages: [], siteFields: fields } }, 409);
+          }
+          if (key === 'forms' && options.formUsage?.[found.id]?.pages.length) return json({ error: 'the form is used by a page', code: 'in_use', usage: options.formUsage[found.id] }, 409);
+          (state as any)[list] = rows.filter(r => r !== found);
+          return empty();
+        }
       }
     }
     if ((m = route.match(/^\/forms\/([^/]+)\/submissions\/export$/))) return new Response(new Blob(['id,email\n']), { status: 200, headers: { 'Content-Type': 'text/csv' } });
@@ -270,12 +286,17 @@ export function siteServer(options: Options = {}) {
         return json(created, 201);
       }
     }
-    if ((m = route.match(/^\/media\/([^/]+)\/usage$/))) return json({ pages: [], site: false });
+    if ((m = route.match(/^\/media\/([^/]+)\/usage$/))) return json(options.mediaUsage?.[m[1]] ?? { pages: [], siteFields: [] });
     if ((m = route.match(/^\/media\/([^/]+)$/))) {
       const found = state.media.find(x => x.id === m![1]);
       if (!found) return gone();
       if (method === 'PUT') { Object.assign(found, b); return json(found); }
-      if (method === 'DELETE') { state.media = state.media.filter(x => x !== found); return empty(); }
+      if (method === 'DELETE') {
+        const used = options.mediaUsage?.[found.id];
+        if (used && (used.pages.length || used.siteFields.length)) return json({ error: 'the file is in use', code: 'in_use', usage: used }, 409);
+        state.media = state.media.filter(x => x !== found);
+        return empty();
+      }
     }
     return gone();
   };

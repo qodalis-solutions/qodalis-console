@@ -9,8 +9,10 @@ describe('validateFromPath', () => {
     expect(validateFromPath('/a//b')).toBe('double');
     expect(validateFromPath('/a b')).toBe('space');
     expect(validateFromPath('/')).toBe('root');
-    expect(validateFromPath(`/${'a'.repeat(300)}`)).toBe('long');
-    expect(validateFromPath(`/${'a'.repeat(299)}`)).toBeNull();
+    expect(validateFromPath(`/${'a'.repeat(400)}`)).toBe('long');
+    expect(validateFromPath(`/${'a'.repeat(399)}`)).toBeNull();
+    expect(validateFromPath('/old/')).toBe('slash');
+    expect(validateFromPath('/a/../b')).toBe('dots');
   });
 });
 
@@ -29,5 +31,9 @@ describe('validateToPath', () => {
     expect(validateToPath('https://')).toBe('url');
     expect(validateToPath('https://exa mple.com')).toBe('space');
     expect(validateToPath('ftp://example.com')).toBe('start');
+    expect(validateToPath('/a', '/a')).toBe('same');
+    expect(validateToPath('https://x.com/a', 'https://x.com/a')).toBe('same');
+    expect(validateToPath(`/${'a'.repeat(700)}`)).toBe('long');
+    expect(validateToPath(`/${'a'.repeat(699)}`)).toBeNull();
   });
 });

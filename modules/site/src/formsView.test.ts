@@ -43,6 +43,11 @@ describe('fieldProblems', () => {
     expect(Object.values(out).map(p => p.maxLength)).toEqual(['number', 'number', 'number']);
   });
 
+  it('keeps a placeholder to 200 characters and an option to 200', () => {
+    const out = fieldProblems([field({ placeholder: 'x'.repeat(200) }), field({ name: 'b', placeholder: 'x'.repeat(201) }), field({ name: 'c', type: 'select', options: `a\n${'y'.repeat(201)}` })]);
+    expect(Object.values(out).map(p => [p.placeholder, p.options])).toEqual([['long', undefined], [undefined, 'long']]);
+  });
+
   it('needs 1 to 50 options for a select', () => {
     const many = Array.from({ length: 51 }, (_, i) => `o${i}`).join('\n');
     const out = fieldProblems([field({ type: 'select', options: '  \n' }), field({ name: 'b', type: 'select', options: many }), field({ name: 'c', type: 'select', options: 'a\nb' }), field({ name: 'd', type: 'text', options: '' })]);
@@ -65,8 +70,16 @@ describe('the whole form', () => {
     expect(formProblems({ ...valid(), submitLabel: '' })).toContain('submitLabel');
     expect(formProblems({ ...valid(), successMessage: '' })).toContain('successMessage');
     expect(formProblems({ ...valid(), errorMessage: '' })).toContain('errorMessage');
-    expect(formProblems({ ...valid(), consentLabel: 'x'.repeat(501) })).toContain('consentLabel');
+    expect(formProblems({ ...valid(), consentLabel: 'x'.repeat(301) })).toContain('consentLabel');
     expect(formProblems({ ...valid(), retentionDays: '-1' })).toContain('retention');
+  });
+
+  it('holds the limits of the server: submit label 60, consent 300, messages 500, name 100', () => {
+    expect(formProblems({ ...valid(), submitLabel: 'x'.repeat(60), consentLabel: 'x'.repeat(300), successMessage: 'x'.repeat(500), errorMessage: 'x'.repeat(500), name: 'x'.repeat(100) })).toEqual([]);
+    expect(formProblems({ ...valid(), submitLabel: 'x'.repeat(61) })).toEqual(['submitLabel']);
+    expect(formProblems({ ...valid(), successMessage: 'x'.repeat(501) })).toEqual(['successMessage']);
+    expect(formProblems({ ...valid(), errorMessage: 'x'.repeat(501) })).toEqual(['errorMessage']);
+    expect(formProblems({ ...valid(), name: 'x'.repeat(101) })).toEqual(['name']);
   });
 
   it('allows an empty consent text and 30 fields', () => {

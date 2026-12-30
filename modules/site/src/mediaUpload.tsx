@@ -1,7 +1,8 @@
 import { useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
-import { FormDialog, custom, formatBytes, errorText, useConsole, useForm } from '@qodalis/console-kit';
+import { FormDialog, custom, formatBytes, useConsole, useForm } from '@qodalis/console-kit';
 import { uploadMedia, type Media, type SiteInfo } from './api';
 import { useI18n } from './i18n';
+import { useErrorText } from './errors';
 import { MAX_ALT, altProblem, isImageType, readImageSize, refusalOf, typeNames, uploadFailure, type Refusal } from './mediaView';
 import { INPUT } from './ui';
 
@@ -50,6 +51,7 @@ export default function UploadDialog({ siteId, info, files, onClose, onUploaded 
   onUploaded: (media: Media) => void;
 }) {
   const { t } = useI18n();
+  const errorText = useErrorText();
   const { fetch } = useConsole();
   const rows = useMemo<Row[]>(() => files.map(file => ({ file, refusal: refusalOf(file, info) })), [files, info]);
   const [status, setStatus] = useState<Status[]>(() => rows.map(() => ({ kind: 'idle' })));

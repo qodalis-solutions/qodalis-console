@@ -9,8 +9,9 @@ import versions from './messages/en.versions';
 import redirects from './messages/en.redirects';
 import settings from './messages/en.settings';
 import editor from './messages/en.editor';
+import errors from './messages/en.errors';
 import blocks from './messages/en.blocks';
 
 /** The Site page's texts, English (the source language: the other languages are in messages.<code>.ts). One file per area under messages/. */
-const en = { ...common, ...sites, ...pages, ...menus, ...media, ...forms, ...theme, ...versions, ...redirects, ...settings, ...editor, ...blocks };
+const en = { ...common, ...sites, ...pages, ...menus, ...media, ...forms, ...theme, ...versions, ...redirects, ...settings, ...editor, ...errors, ...blocks };
 export default en;

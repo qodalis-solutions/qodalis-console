@@ -151,7 +151,7 @@ describe('add page', () => {
     await waitFor(() => expect(enabled('Add page')).toBe(true));
     fireEvent.click(within(screen.getByRole('dialog')).getByRole('button', { name: 'Add page' }));
     await waitFor(() => expect(calls(r, 'POST', '/sites/s1/pages')).toHaveLength(1));
-    expect(calls(r, 'POST', '/sites/s1/pages')[0].body).toMatchObject({ title: 'Plain', parentId: '', layout: 'default' });
+    expect(calls(r, 'POST', '/sites/s1/pages')[0].body).toMatchObject({ title: 'Plain', parentId: null, layout: 'default' });
     expect(calls(r, 'POST', '/sites/s1/pages')[0].body).not.toHaveProperty('slug');
   });
 
@@ -321,6 +321,17 @@ describe('page actions', () => {
     expect(screen.getByRole('treeitem', { name: /^Blog/ })).toBeTruthy();
   });
 
+  it('shows a friendly text for a refused duplicate and the server text for an unknown code', async () => {
+    const answers = { code: 'too_many_pages', error: 'too many' };
+    const r = await renderSite('/s1', { ...setup(), override: (m, route) => (m === 'POST' && route === '/pages/p3/duplicate' ? json({ error: answers.error, code: answers.code }, 409) : undefined) });
+    await screen.findByRole('tree');
+    await choose('Blog', 'Duplicate');
+    await waitFor(() => expect(r.fake.state.notices.some(n => n.message === 'Could not duplicate the page: A site can have at most 2000 pages.')).toBe(true));
+    Object.assign(answers, { code: 'weird', error: 'Strange server text' });
+    await choose('Blog', 'Duplicate');
+    await waitFor(() => expect(r.fake.state.notices.some(n => /Strange server text/.test(n.message) && !/2000 pages/.test(n.message))).toBe(true));
+  });
+
   it('unpublishes one page with a new version', async () => {
     const r = await renderSite('/s1', setup());
     await screen.findByRole('tree');
@@ -450,10 +461,19 @@ describe('publish dialog', () => {
     expect(calls(r, 'POST', '/sites/s1/publish')[0].body).toEqual({ publish: ['p2'] , unpublish: [] });
   });
 
-  it('limits the note to 200 characters', async () => {
+  it('limits the note to 500 characters', async () => {
     const { dialog } = await open();
-    fireEvent.change(within(dialog).getByLabelText('Note'), { target: { value: 'x'.repeat(201) } });
+    fireEvent.change(within(dialog).getByLabelText('Note'), { target: { value: 'x'.repeat(501) } });
     await waitFor(() => expect(submit().disabled).toBe(true));
+    fireEvent.change(within(dialog).getByLabelText('Note'), { target: { value: 'x'.repeat(500) } });
+    await waitFor(() => expect(submit().disabled).toBe(false));
+  });
+
+  it('explains home_not_published in friendly words', async () => {
+    const r = await open({ ...setup(), override: (method, route) => (method === 'POST' && route === '/sites/s1/publish' ? json({ error: 'home page is not published', code: 'home_not_published' }, 409) : undefined) });
+    fireEvent.click(submit());
+    expect(await within(r.dialog).findByText(/The home page has to be published for the site to go live/)).toBeTruthy();
+    expect(screen.getByRole('dialog')).toBeTruthy();
   });
 
   it('shows a stale refusal as a message to try again', async () => {

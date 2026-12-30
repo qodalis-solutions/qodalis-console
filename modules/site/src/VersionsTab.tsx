@@ -1,7 +1,8 @@
 import { useState } from 'react';
-import { Badge, DataTable, EmptyState, ErrorState, Pagination, SkeletonTable, downloadBlob, errorText, useApi, useAsync, useClampPage, useConfirm, useConsole, useQueryPaging } from '@qodalis/console-kit';
+import { Badge, DataTable, EmptyState, ErrorState, Pagination, SkeletonTable, downloadBlob, useApi, useAsync, useClampPage, useConfirm, useConsole, useQueryPaging } from '@qodalis/console-kit';
 import { activateVersion, deleteVersion, exportVersion, getVersions, type SiteVersion } from './api';
 import { useI18n } from './i18n';
+import { useErrorText } from './errors';
 import type { TabProps } from './SitePanel';
 import { ACTIONS_COL, BUTTON, MobileMeta, RowActions, Trunc } from './ui';
 
@@ -10,6 +11,7 @@ const NONE = '—';
 /** The published versions of the site: the active one marked; activate (`site:publish`), export and delete (`site:admin`). */
 export default function VersionsTab({ site, can, go, reloadSite }: TabProps) {
   const { t, formatDate } = useI18n();
+  const errorText = useErrorText();
   const api = useApi();
   const { notify, fetch } = useConsole();
   const { confirm, dialog } = useConfirm();

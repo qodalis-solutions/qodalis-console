@@ -1,7 +1,12 @@
 import type { PageSeo } from '../api';
 
-export const SEO_TITLE_MAX = 70;
-export const SEO_DESCRIPTION_MAX = 160;
+/** What the server accepts (a longer text is refused). */
+export const SEO_TITLE_MAX = 200;
+export const SEO_DESCRIPTION_MAX = 500;
+export const SEO_CANONICAL_MAX = 700;
+/** What search engines show before they cut the text off: a recommendation, never a refusal. */
+export const SEO_TITLE_ADVICE = 70;
+export const SEO_DESCRIPTION_ADVICE = 160;
 
 const length = (text: string) => [...text].length;
 
@@ -28,7 +33,7 @@ export const seoProblems = Object.assign(
   (seo: PageSeo): SeoProblems => ({
     title: length(seo.title) > SEO_TITLE_MAX,
     description: length(seo.description) > SEO_DESCRIPTION_MAX,
-    canonicalUrl: !validCanonical(seo.canonicalUrl),
+    canonicalUrl: !validCanonical(seo.canonicalUrl) || length(seo.canonicalUrl.trim()) > SEO_CANONICAL_MAX,
   }),
   {
     any: (problems: SeoProblems) => problems.title || problems.description || problems.canonicalUrl,

@@ -1,14 +1,16 @@
 import { useState } from 'react';
-import { Badge, DataTable, EmptyState, ErrorState, FormDialog, FormField, Pagination, SkeletonTable, errorText, useApi, useAsync, useClampPage, useConfirm, useConsole, useForm, useQueryPaging } from '@qodalis/console-kit';
+import { Badge, DataTable, EmptyState, ErrorState, FormDialog, FormField, Pagination, SkeletonTable, useApi, useAsync, useClampPage, useConfirm, useConsole, useForm, useQueryPaging } from '@qodalis/console-kit';
 import { createRedirect, deleteRedirect, errorBody, getRedirects, type Redirect } from './api';
 import { useI18n, type MessageKey } from './i18n';
-import { validateFromPath, validateToPath, type PathProblem } from './redirectsView';
+import { hasField, useErrorText } from './errors';
+import { MAX_FROM_PATH, MAX_TO_PATH, validateFromPath, validateToPath, type PathProblem } from './redirectsView';
 import type { TabProps } from './SitePanel';
 import { ACTIONS_COL, INPUT, MobileMeta, PRIMARY_BUTTON, RowActions, Toolbar, Trunc } from './ui';
 
 /** The redirects of the site (paths that answer with a redirect): add and delete need `site:publish`; the automatic ones come from moved pages. */
 export default function RedirectsTab({ site, can }: TabProps) {
   const { t, formatDate } = useI18n();
+  const errorText = useErrorText();
   const api = useApi();
   const { notify } = useConsole();
   const { confirm, dialog } = useConfirm();
@@ -99,11 +101,12 @@ export default function RedirectsTab({ site, can }: TabProps) {
 
 function AddDialog({ siteId, onClose, onSaved }: { siteId: string; onClose: () => void; onSaved: () => void }) {
   const { t } = useI18n();
+  const errorText = useErrorText();
   const api = useApi();
-  const problem = (code: PathProblem | null) => (code ? t(`site.redirects.problem.${code}` as MessageKey) : null);
+  const problem = (code: PathProblem | null, max: number) => (code ? t(`site.redirects.problem.${code}` as MessageKey, { max }) : null);
   const form = useForm({
     initial: { fromPath: '', toPath: '' },
-    validate: v => ({ fromPath: problem(validateFromPath(v.fromPath)), toPath: problem(validateToPath(v.toPath)) }),
+    validate: v => ({ fromPath: problem(validateFromPath(v.fromPath), MAX_FROM_PATH), toPath: problem(validateToPath(v.toPath, v.fromPath), MAX_TO_PATH) }),
   });
   const save = async (v: { fromPath: string; toPath: string }) => {
     try {
@@ -116,7 +119,8 @@ function AddDialog({ siteId, onClose, onSaved }: { siteId: string; onClose: () =
         form.setServerError('fromPath', body.error || t('site.redirects.duplicate'));
         return;
       }
-      throw err;
+      if (hasField(err)) throw err;
+      return void form.setSubmitError(errorText(err));
     }
   };
   return (

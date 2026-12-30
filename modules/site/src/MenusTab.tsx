@@ -5,10 +5,11 @@ import {
 import { SortableContext, sortableKeyboardCoordinates, useSortable, verticalListSortingStrategy } from '@dnd-kit/sortable';
 import {
   Badge, DataTable, EmptyState, ErrorState, FormDialog, FormField, Pagination, SkeletonTable, SkeletonText, SubmitButton,
-  custom, errorText, maxLength, required, useApi, useAsync, useClampPage, useConfirm, useConsole, useForm, useQueryPaging,
+  custom, maxLength, required, useApi, useAsync, useClampPage, useConfirm, useConsole, useForm, useQueryPaging,
 } from '@qodalis/console-kit';
 import { API, createMenu, deleteMenu, enc, errorBody, getMenus, isCode, updateMenu, type Menu } from './api';
 import { useI18n } from './i18n';
+import { useErrorText } from './errors';
 import {
   MAX_LABEL, MAX_MENU_ITEMS, MAX_NAME, addItem, canAdd, canIndent, canMoveDown, canMoveUp, countItems, indent, itemName, menuUse, moveDown, moveUp, outdent,
   removeItem, reorder, toEditItems, toMenuItems, validateMenu, type EditItem, type ItemPath, type LabelProblem, type LinkProblem,
@@ -25,6 +26,7 @@ export default function MenusTab(props: TabProps) {
 
 function MenuList({ site, can, go }: TabProps) {
   const { t, formatDate } = useI18n();
+  const errorText = useErrorText();
   const api = useApi();
   const { notify } = useConsole();
   const { confirm, dialog } = useConfirm();
@@ -156,6 +158,7 @@ type MenuValues = {
 
 function MenuForm({ menu, site, can, onBack, onSaved, onDeleted }: { menu: Menu; site: TabProps['site']; can: TabProps['can']; onBack: () => void; onSaved: () => void; onDeleted: () => void }) {
   const { t } = useI18n();
+  const errorText = useErrorText();
   const api = useApi();
   const { notify } = useConsole();
   const { confirm, dialog } = useConfirm();

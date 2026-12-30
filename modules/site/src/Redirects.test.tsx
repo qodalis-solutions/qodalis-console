@@ -77,7 +77,7 @@ describe('Redirects tab', () => {
   it('maps a 400 with a field onto that field', async () => {
     await openDialog(await open(undefined, { override: (m: string, route: string) => (m === 'POST' && route.endsWith('/redirects') ? json({ error: 'Loops back to itself', code: 'invalid', field: 'toPath' }, 400) : undefined) }));
     type('From', '/a');
-    type('To', '/a');
+    type('To', '/b');
     fireEvent.click(submit());
     expect(await screen.findByText('Loops back to itself')).toBeTruthy();
     expect(field('To').getAttribute('aria-invalid')).toBe('true');

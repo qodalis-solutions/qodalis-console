@@ -66,7 +66,7 @@ export function readImageSize(file: File, timeoutMs = 4000): Promise<{ width: nu
 export const dimensions = (m: Pick<Media, 'width' | 'height'>) => (m.width && m.height ? `${m.width} × ${m.height}` : '');
 
 /** Whether the usage lists anything. */
-export const isUsed = (usage: Usage) => usage.pages.length > 0 || usage.site || (usage.menus?.length ?? 0) > 0;
+export const isUsed = (usage: Usage) => usage.pages.length > 0 || usage.siteFields.length > 0;
 
 /** The files that match a search text in their name or alt text (the pickers search in the browser). */
 export function searchMedia(files: readonly Media[], text: string): Media[] {

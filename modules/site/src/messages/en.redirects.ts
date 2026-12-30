@@ -27,7 +27,10 @@ export default {
   'redirects.problem.start': 'Start with a slash, for example /page.',
   'redirects.problem.double': 'Remove the double slash (//).',
   'redirects.problem.space': 'Spaces are not allowed.',
-  'redirects.problem.long': 'At most 300 characters.',
+  'redirects.problem.long': 'At most {max} characters.',
+  'redirects.problem.slash': 'Leave out the slash at the end.',
+  'redirects.problem.dots': 'Remove the .. part.',
+  'redirects.problem.same': 'A redirect cannot point at itself.',
   'redirects.problem.root': 'The home page cannot be redirected.',
   'redirects.problem.url': 'Enter a full address like https://example.com.',
 };

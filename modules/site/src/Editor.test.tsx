@@ -485,7 +485,11 @@ describe('saving', () => {
     typeIn('Address', 'good-slug');
     typeIn('Search title', 'x'.repeat(71));
     expect(screen.getByText('71 / 70')).toBeTruthy();
-    expect(screen.getAllByText('At most 70 characters.')).toHaveLength(1);
+    expect(screen.getByText(/cut off the rest/)).toBeTruthy();
+    expect(screen.queryByText('At most 200 characters.')).toBeNull();
+    await waitFor(() => expect((button('Save') as HTMLButtonElement).disabled).toBe(false));
+    typeIn('Search title', 'x'.repeat(201));
+    expect(screen.getAllByText('At most 200 characters.')).toHaveLength(1);
     await waitFor(() => expect((button('Save') as HTMLButtonElement).disabled).toBe(true));
     typeIn('Search title', 'short');
     typeIn('Canonical address', 'not a url');
@@ -516,14 +520,14 @@ describe('saving', () => {
   });
 
   it('shows a refused slug under the field of the page settings', async () => {
-    const { fake } = await open({ override: (m, route) => (m === 'PUT' && route === '/pages/p2' ? json({ error: 'That address is taken', code: 'address_taken', field: 'slug' }, 409) : undefined) });
+    const { fake } = await open({ override: (m, route) => (m === 'PUT' && route === '/pages/p2' ? json({ error: 'That address is taken', code: 'slug_taken', field: 'slug' }, 409) : undefined) });
     typeIn('Address', 'blog');
     fireEvent.click(button('Save'));
-    expect(await screen.findByText('That address is taken')).toBeTruthy();
-    expect(notices(fake)).toContain('That address is taken');
+    expect(await screen.findByText('Another page in this place already has this address.')).toBeTruthy();
+    expect(notices(fake)).toContain('Another page in this place already has this address.');
     expect((button('Save') as HTMLButtonElement).disabled).toBe(true);
     typeIn('Address', 'blog-2');
-    await waitFor(() => expect(screen.queryByText('That address is taken')).toBeNull());
+    await waitFor(() => expect(screen.queryByText('Another page in this place already has this address.')).toBeNull());
   });
 
   it('shows a 400 about the title under the title', async () => {

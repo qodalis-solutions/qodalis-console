@@ -1,6 +1,7 @@
 import { useMemo, useState } from 'react';
 import { Badge, FormDialog, FormField, Spinner, maxLength, useApi, useConsole, useForm } from '@qodalis/console-kit';
 import { isCode, type PageSummary, type Site, type SiteInfo, type SiteVersion } from './api';
+import { hasField, useErrorText } from './errors';
 import { useI18n } from './i18n';
 import { initialSelection, publishPlan, requestOf, toggleSelection, type Selection } from './pagesView';
 import { publishSite, type PublishStep } from './publish';
@@ -24,6 +25,7 @@ export default function PublishDialog({ site, info, pages, onClose, onPublished,
   initialPageId?: string;
 }) {
   const { t } = useI18n();
+  const errorText = useErrorText();
   const api = useApi();
   const { notify } = useConsole();
   const plan = useMemo(() => publishPlan(pages), [pages]);
@@ -31,7 +33,7 @@ export default function PublishDialog({ site, info, pages, onClose, onPublished,
   const [step, setStep] = useState<PublishStep | null>(null);
   const form = useForm<PublishForm>({
     initial: { note: '', again: false },
-    rules: { note: maxLength(200) },
+    rules: { note: maxLength(500) },
   });
   const request = requestOf(plan, selection);
   const nothing = request.publish.length === 0 && request.unpublish.length === 0;
@@ -56,7 +58,8 @@ export default function PublishDialog({ site, info, pages, onClose, onPublished,
       setStep(null);
       if (isCode(err, 'stale', 409)) return void form.setSubmitError(t('site.publish.stale'));
       if (isCode(err, 'render_on_client', 409)) return void form.setSubmitError(t('site.publish.renderOnClient'));
-      throw err;
+      if (hasField(err)) throw err;
+      return void form.setSubmitError(errorText(err));
     }
   };
 

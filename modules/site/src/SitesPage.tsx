@@ -1,10 +1,11 @@
 import { useState } from 'react';
 import {
-  Badge, EmptyState, ErrorState, FormDialog, FormField, PageHeader, Pagination, SkeletonText, custom, errorText, maxLength, required,
+  Badge, EmptyState, ErrorState, FormDialog, FormField, PageHeader, Pagination, SkeletonText, custom, maxLength, required,
   useApi, useAsync, useClampPage, useConsole, useForm, useQueryPaging,
 } from '@qodalis/console-kit';
 import { createSite, deleteSite, getSites, getStats, isCode, errorBody, type Site } from './api';
 import { useI18n } from './i18n';
+import { hasField, useErrorText } from './errors';
 import { abilities, sitePath } from './siteView';
 import { hostsProblem, normalizePrefix, parseHosts, prefixProblem, siteAddress, validLanguage } from './sitesView';
 import { BUTTON, CARD, INPUT, PRIMARY_BUTTON, TEXTAREA } from './ui';
@@ -129,11 +130,12 @@ type CreateForm = {
 
 function CreateSiteDialog({ onClose, onCreated }: { onClose: () => void; onCreated: (site: Site) => void }) {
   const { t } = useI18n();
+  const errorText = useErrorText();
   const api = useApi();
   const form = useForm<CreateForm>({
     initial: { name: '', pathPrefix: '', hosts: '', language: 'en' },
     rules: {
-      name: [required(), maxLength(100)],
+      name: [required(), maxLength(200)],
       pathPrefix: custom<string, CreateForm>(value => {
         const problem = prefixProblem(value);
         return problem && t(`site.sites.error.prefix${problem === 'format' ? 'Format' : problem === 'segments' ? 'Segments' : 'Reserved'}`);
@@ -162,7 +164,8 @@ function CreateSiteDialog({ onClose, onCreated }: { onClose: () => void; onCreat
         form.setServerError(field === 'hosts' ? 'hosts' : 'pathPrefix', t('site.sites.error.addressTaken'));
         return;
       }
-      throw err;
+      if (hasField(err)) throw err;
+      return void form.setSubmitError(errorText(err));
     }
   };
 
@@ -191,6 +194,7 @@ type DeleteForm = {
 /** Deleting a site removes everything it owns: the person types its name. */
 function DeleteSiteDialog({ site, onClose, onDeleted }: { site: Site; onClose: () => void; onDeleted: () => void }) {
   const { t } = useI18n();
+  const errorText = useErrorText();
   const api = useApi();
   const form = useForm<DeleteForm>({
     initial: { name: '' },

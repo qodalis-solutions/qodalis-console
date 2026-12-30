@@ -9,7 +9,12 @@ export const MAX_FIELDS = 30;
 export const MAX_OPTIONS = 50;
 export const MAX_NAME = 100;
 export const MAX_LABEL = 100;
+export const MAX_SUBMIT_LABEL = 60;
 export const MAX_TEXT = 500;
+export const MAX_CONSENT = 300;
+export const MAX_PLACEHOLDER = 200;
+/** The longest option of a select. */
+export const MAX_OPTION = 200;
 export const MAX_RETENTION_DAYS = 3650;
 /** The longest `maxLength` a field may ask for (the server stores `textarea` values up to 5000). */
 export const MAX_FIELD_LENGTH = 5000;
@@ -111,8 +116,9 @@ export type TextProblem = 'required' | 'long';
 export interface FieldProblems {
   name?: NameProblem;
   label?: TextProblem;
+  placeholder?: 'long';
   maxLength?: 'number';
-  options?: 'required' | 'many';
+  options?: 'required' | 'many' | 'long';
 }
 
 export function textProblem(text: string, max: number, optional = false): TextProblem | null {
@@ -134,6 +140,7 @@ export function fieldProblems(fields: readonly EditField[]): Record<string, Fiel
     else if ((seen.get(f.name) ?? 0) > 1) p.name = 'duplicate';
     const label = textProblem(f.label, MAX_LABEL);
     if (label) p.label = label;
+    if ([...f.placeholder.trim()].length > MAX_PLACEHOLDER) p.placeholder = 'long';
     const length = f.maxLength.trim();
     if (length !== '' && LENGTH_TYPES.includes(f.type)) {
       const n = Number(length);
@@ -143,6 +150,7 @@ export function fieldProblems(fields: readonly EditField[]): Record<string, Fiel
       const count = optionLines(f.options).length;
       if (count === 0) p.options = 'required';
       else if (count > MAX_OPTIONS) p.options = 'many';
+      else if (optionLines(f.options).some(o => [...o].length > MAX_OPTION)) p.options = 'long';
     }
     if (Object.keys(p).length > 0) out[f.key] = p;
   }
@@ -163,10 +171,10 @@ export function formProblems(v: FormValues): FormProblem[] {
   if (textProblem(v.name, MAX_NAME)) out.push('name');
   if (v.fields.length < 1 || v.fields.length > MAX_FIELDS) out.push('count');
   if (Object.keys(fieldProblems(v.fields)).length > 0) out.push('fields');
-  if (textProblem(v.submitLabel, MAX_LABEL)) out.push('submitLabel');
+  if (textProblem(v.submitLabel, MAX_SUBMIT_LABEL)) out.push('submitLabel');
   if (textProblem(v.successMessage, MAX_TEXT)) out.push('successMessage');
   if (textProblem(v.errorMessage, MAX_TEXT)) out.push('errorMessage');
-  if (textProblem(v.consentLabel, MAX_TEXT, true)) out.push('consentLabel');
+  if (textProblem(v.consentLabel, MAX_CONSENT, true)) out.push('consentLabel');
   if (retentionProblem(v.retentionDays)) out.push('retention');
   return out;
 }

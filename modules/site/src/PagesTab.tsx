@@ -1,7 +1,7 @@
 import { useMemo, useState } from 'react';
 import { templates, type PageTemplate } from '@qodalis/site-engine';
 import {
-  Badge, ContextMenu, EmptyState, ErrorState, FormDialog, FormField, SearchBox, Select, SelectField, SkeletonText, Tree, custom, errorText, integer, maxLength, required,
+  Badge, ContextMenu, EmptyState, ErrorState, FormDialog, FormField, SearchBox, Select, SelectField, SkeletonText, Tree, custom, integer, maxLength, required,
   useApi, useAsync, useConfirm, useConsole, useForm, type DropdownMenuItem, type TreeNode,
 } from '@qodalis/console-kit';
 import {
@@ -10,6 +10,7 @@ import {
 } from './api';
 import { buildPageTree, filterPages, isFiltering, parentChoices, parentIds, reservedSlug, stateTone, validSlug, type PageNode } from './pagesView';
 import { useI18n } from './i18n';
+import { hasField, useErrorText } from './errors';
 import PublishDialog from './PublishDialog';
 import { publishSite } from './publish';
 import { editorPath, isLive, pageUrl } from './siteView';
@@ -32,6 +33,7 @@ type Dialog =
  */
 export default function PagesTab({ site, info, can, params, go, reloadSite }: TabProps) {
   const { t, formatDate } = useI18n();
+  const errorText = useErrorText();
   const api = useApi();
   const { navigate, notify } = useConsole();
   const { confirm, dialog: confirmDialog } = useConfirm();
@@ -305,6 +307,7 @@ type AddForm = {
 
 function AddPageDialog({ site, pages, onClose, onCreated }: { site: TabProps['site']; pages: PageSummary[]; onClose: () => void; onCreated: (page: PageSummary) => void }) {
   const { t } = useI18n();
+  const errorText = useErrorText();
   const api = useApi();
   const choices = useMemo(() => parentChoices(pages, site.homePageId), [pages, site.homePageId]);
   const form = useForm<AddForm>({
@@ -323,14 +326,15 @@ function AddPageDialog({ site, pages, onClose, onCreated }: { site: TabProps['si
       const page = await createPage(api, site.id, {
         title: values.title.trim(),
         ...(slug ? { slug } : {}),
-        parentId: values.parentId === ROOT ? '' : values.parentId,
+        parentId: values.parentId === ROOT ? null : values.parentId,
         layout: values.layout as PageLayout,
         document: template.document,
       });
       onCreated(page);
     } catch (err) {
       if (isCode(err, 'slug_taken', 409)) return void form.setServerError('slug', t('site.pages.error.slugTaken'));
-      throw err;
+      if (hasField(err)) throw err;
+      return void form.setSubmitError(errorText(err));
     }
   };
 
@@ -387,12 +391,13 @@ type RenameForm = {
 
 function RenameDialog({ page, home, onClose, onDone, onConflict }: { page: PageSummary; home: boolean; onClose: () => void; onDone: () => void; onConflict: () => void }) {
   const { t } = useI18n();
+  const errorText = useErrorText();
   const api = useApi();
   const form = useForm<RenameForm>({
     initial: { title: page.title, slug: page.slug },
     rules: {
       title: [required(), maxLength(200)],
-      slug: home ? [] : [required(), custom<string, RenameForm>(value => slugProblem(t, value.trim(), page.parentId === ''))],
+      slug: home ? [] : [required(), custom<string, RenameForm>(value => slugProblem(t, value.trim(), !page.parentId))],
     },
   });
   const labels = { title: t('site.pages.rename.pageTitle'), slug: t('site.pages.rename.slug') };
@@ -405,7 +410,8 @@ function RenameDialog({ page, home, onClose, onDone, onConflict }: { page: PageS
     } catch (err) {
       if (isCode(err, 'conflict', 409)) return onConflict();
       if (isCode(err, 'slug_taken', 409)) return void form.setServerError('slug', t('site.pages.error.slugTaken'));
-      throw err;
+      if (hasField(err)) throw err;
+      return void form.setSubmitError(errorText(err));
     }
   };
 
@@ -433,13 +439,13 @@ function MoveDialog({ page, pages, homeId, onClose, onDone }: { page: PageSummar
   const api = useApi();
   const choices = useMemo(() => parentChoices(pages, homeId, page), [pages, homeId, page]);
   const form = useForm<MoveForm>({
-    initial: { parentId: page.parentId === '' ? ROOT : page.parentId, position: String(page.position + 1) },
+    initial: { parentId: page.parentId || ROOT, position: String(page.position + 1) },
     rules: { position: [required(), integer({ min: 1 })] },
   });
   const labels = { parentId: t('site.pages.move.parent'), position: t('site.pages.move.position') };
 
   const save = async (values: MoveForm) => {
-    await movePage(api, page.id, values.parentId === ROOT ? '' : values.parentId, Number(values.position) - 1);
+    await movePage(api, page.id, values.parentId === ROOT ? null : values.parentId, Number(values.position) - 1);
     onDone();
   };
 

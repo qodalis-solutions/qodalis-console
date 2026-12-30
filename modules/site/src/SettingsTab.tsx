@@ -1,7 +1,8 @@
 import { useMemo, useState } from 'react';
-import { FormDialog, FormField, SelectField, SubmitButton, Switch, errorText, maxLength, required, useApi, useAsync, useConsole, useForm } from '@qodalis/console-kit';
-import { deleteSite, errorBody, getAllMenus, isCode, updateSite, type Site } from './api';
+import { FormDialog, FormField, SelectField, SubmitButton, Switch, maxLength, required, useApi, useAsync, useConsole, useForm } from '@qodalis/console-kit';
+import { deleteSite, getAllMenus, isCode, updateSite, type Site } from './api';
 import { useI18n, type MessageKey } from './i18n';
+import { hasField, useErrorText } from './errors';
 import MediaPicker from './pickers/MediaPicker';
 import {
   addressChanges, addressFormFrom, CONSOLE_LANGUAGES, OTHER_LANGUAGES, siteChanges, siteFormFrom, tooLong, validateBaseUrl, validateHosts, validateLanguage, validatePrefix,
@@ -59,11 +60,11 @@ function SiteSection({ site, editable, onSaved }: { site: Site; editable: boolea
   const form = useForm<SiteForm>({
     initial: siteFormFrom(site),
     rules: {
-      name: [required(), maxLength(100)],
+      name: [required(), maxLength(200)],
       title: [required(), v => tooLong(200)(v)],
-      description: [v => tooLong(300)(v)],
+      description: [v => tooLong(500)(v)],
       language: [required(), v => problem(validateLanguage(v))],
-      footerText: [v => tooLong(300)(v)],
+      footerText: [v => tooLong(2000)(v)],
     },
   });
   const languages = useMemo(() => [...CONSOLE_LANGUAGES, ...OTHER_LANGUAGES].map(code => ({ value: code, label: languageLabel(code) })), []);
@@ -117,6 +118,7 @@ function SiteSection({ site, editable, onSaved }: { site: Site; editable: boolea
 
 function AddressSection({ site, onSaved }: { site: Site; onSaved: (site: Site) => void }) {
   const { t } = useI18n();
+  const errorText = useErrorText();
   const api = useApi();
   const { notify } = useConsole();
   const problem = (code: SettingsProblem | null) => (code ? t(`site.settings.problem.${code}` as MessageKey) : null);
@@ -140,13 +142,14 @@ function AddressSection({ site, onSaved }: { site: Site; onSaved: (site: Site) =
       onSaved(updated);
     } catch (err) {
       if (isCode(err, 'address_taken')) {
-        const message = errorBody(err)?.error || t('site.settings.addressTaken');
+        const message = errorText(err);
         if ('pathPrefix' in changes) form.setServerError('pathPrefix', message);
         if ('hosts' in changes) form.setServerError('hosts', message);
         if (!('pathPrefix' in changes) && !('hosts' in changes)) form.setServerError('pathPrefix', message);
         return;
       }
-      throw err;
+      if (hasField(err)) throw err;
+      return void form.setSubmitError(errorText(err));
     }
   };
 
@@ -205,6 +208,7 @@ function DangerZone({ site }: { site: Site }) {
 
 function DeleteDialog({ site, onClose }: { site: Site; onClose: () => void }) {
   const { t } = useI18n();
+  const errorText = useErrorText();
   const api = useApi();
   const { notify, navigate } = useConsole();
   const form = useForm({

@@ -1,9 +1,10 @@
 import { useCallback, useEffect, useMemo, useRef, useState, type KeyboardEvent, type ReactNode } from 'react';
 import { catalog as bundledCatalog, type Catalog, type Refs, type SiteBundle } from '@qodalis/site-engine';
-import { EmptyState, ErrorState, SkeletonText, Tabs, errorText, tabId, useApi, useAsync, useConfirm, useConsole, useIsPhone } from '@qodalis/console-kit';
+import { EmptyState, ErrorState, SkeletonText, Tabs, tabId, useApi, useAsync, useConfirm, useConsole, useIsPhone } from '@qodalis/console-kit';
 import { errorBody, getCatalog, getDraftBundle, getPage, getSite, isCode, type Page, type Site, type SiteInfo } from '../api';
 import { useSiteInfo } from '../hooks';
 import { useI18n } from '../i18n';
+import { useErrorText } from '../errors';
 import { publishSite } from '../publish';
 import { useSiteData } from '../pickers/data';
 import { abilities, pageUrl, sitePath, type Abilities } from '../siteView';
@@ -113,6 +114,7 @@ interface ShellProps {
 
 function EditorShell({ site, info, page: initialPage, catalog, can, bundle, bundleError, refreshBundle, retryBundle, onReplaced }: ShellProps) {
   const { t } = useI18n();
+  const errorText = useErrorText();
   const api = useApi();
   const { notify, navigate } = useConsole();
   const { confirm, dialog } = useConfirm();

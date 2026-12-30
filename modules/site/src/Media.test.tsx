@@ -213,7 +213,7 @@ describe('Detail', () => {
     const writeText = vi.fn().mockResolvedValue(undefined);
     vi.stubGlobal('navigator', Object.assign(Object.create(navigator), { clipboard: { writeText } }));
     const ctx = await open(undefined, {
-      override: (m, route) => (route === '/media/m1/usage' ? json({ pages: [{ id: 'p2', title: 'About', path: '/about' }], site: true, menus: [{ id: 'mn1', name: 'Main' }] }) : undefined),
+      override: (m, route) => (route === '/media/m1/usage' ? json({ pages: [{ id: 'p2', title: 'About', path: '/about' }], siteFields: ['logoMediaId', 'faviconMediaId', 'headerMenuId', 'footerMenuId'] }) : undefined),
     });
     fireEvent.click(await gridButton('m1.png'));
     const panel = await screen.findByRole('complementary');
@@ -222,8 +222,7 @@ describe('Detail', () => {
     expect(within(panel).getByText('2 KB')).toBeTruthy();
     expect(within(panel).getByText('640 × 480')).toBeTruthy();
     const link = await within(panel).findByRole('button', { name: 'About' });
-    expect(within(panel).getByText('The site (logo or icon)')).toBeTruthy();
-    expect(within(panel).getByText('Menu Main')).toBeTruthy();
+    for (const text of ['The site logo', 'The site icon (favicon)', 'The header menu of the site', 'The footer menu of the site']) expect(within(panel).getByText(text)).toBeTruthy();
     fireEvent.click(within(panel).getByRole('button', { name: 'Copy address' }));
     await waitFor(() => expect(writeText).toHaveBeenCalledWith(`${window.location.origin}/api/qd/site/public/media/m1/m1.png`));
     expect(ctx.fake.state.notices.at(-1)).toEqual({ message: 'Address copied', kind: 'success' });
@@ -268,7 +267,7 @@ describe('Detail', () => {
   });
 
   it('shows where a file is used when the server refuses to delete it (409 in_use)', async () => {
-    const usage = { pages: [{ id: 'p3', title: 'Blog', path: '/blog' }], site: false };
+    const usage = { pages: [{ id: 'p3', title: 'Blog', path: '/blog' }], siteFields: [] };
     const ctx = await open(undefined, { override: (m, route) => (m === 'DELETE' && route === '/media/m1' ? json({ error: 'in use', code: 'in_use', usage }, 409) : undefined) });
     fireEvent.click(await gridButton('m1.png'));
     const panel = await screen.findByRole('complementary');

@@ -80,7 +80,7 @@ describe('Forms list', () => {
   });
 
   it('shows the pages that use a form when it cannot be deleted (409 in_use)', async () => {
-    const usage = { pages: [{ id: 'p2', title: 'Contact us', path: '/contact' }], site: false };
+    const usage = { pages: [{ id: 'p2', title: 'Contact us', path: '/contact' }], siteFields: [] };
     const ctx = await open(undefined, { override: (m, route) => (m === 'DELETE' && route === '/forms/f1' ? json({ error: 'in use', code: 'in_use', usage }, 409) : undefined) });
     await screen.findByText('Form f1');
     fireEvent.click(screen.getByRole('button', { name: 'Delete Form f1' }));

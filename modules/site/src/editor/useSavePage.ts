@@ -1,7 +1,8 @@
 import { useCallback, useState } from 'react';
-import { errorText, useApi, useConsole } from '@qodalis/console-kit';
+import { useApi, useConsole } from '@qodalis/console-kit';
 import { errorBody, getPage, isCode, updatePage, type Page } from '../api';
 import { useI18n } from '../i18n';
+import { useErrorText, useFieldErrorText } from '../errors';
 import type { Editor } from './useEditor';
 
 export interface SaveOptions {
@@ -17,6 +18,8 @@ export interface SaveOptions {
 /** Saving the page with its revision, and what a refusal means: invalid document, a field, or a conflict (reload or keep my edits). */
 export function useSavePage({ ed, onSaved, onFieldError, onBlockError }: SaveOptions) {
   const { t } = useI18n();
+  const errorText = useErrorText();
+  const fieldText = useFieldErrorText();
   const api = useApi();
   const { notify } = useConsole();
   const [saving, setSaving] = useState(false);
@@ -51,9 +54,9 @@ export function useSavePage({ ed, onSaved, onFieldError, onBlockError }: SaveOpt
         if (first?.blockId) onBlockError(first.blockId);
       } else if (body && (body.field || isCode(err, 'address_taken', 409))) {
         const field = body.field ?? 'slug';
-        ed.setServerFields(prev => ({ ...prev, [field]: body.error ?? errorText(err) }));
+        ed.setServerFields(prev => ({ ...prev, [field]: fieldText(err) }));
         onFieldError(field);
-        notify(body.error ?? errorText(err), 'error');
+        notify(fieldText(err), 'error');
       } else {
         notify(`${t('site.editor.save.failed')}: ${errorText(err)}`, 'error');
       }
@@ -61,7 +64,7 @@ export function useSavePage({ ed, onSaved, onFieldError, onBlockError }: SaveOpt
     } finally {
       setSaving(false);
     }
-  }, [api, ed, notify, onBlockError, onFieldError, onSaved, t]);
+  }, [api, ed, errorText, fieldText, notify, onBlockError, onFieldError, onSaved, t]);
 
   /** "Keep my edits": read only the latest revision number, then save on top of it. */
   const keepMine = useCallback(async () => {
@@ -71,7 +74,7 @@ export function useSavePage({ ed, onSaved, onFieldError, onBlockError }: SaveOpt
     } catch (err) {
       notify(`${t('site.editor.save.failed')}: ${errorText(err)}`, 'error');
     }
-  }, [api, ed.page.id, notify, save, t]);
+  }, [api, ed.page.id, errorText, notify, save, t]);
 
   return { save, saving, conflict, setConflict, keepMine };
 }

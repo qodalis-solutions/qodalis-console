@@ -53,7 +53,7 @@ export function descendantIds(pages: readonly PageSummary[], id: string): Set<st
   while (grew) {
     grew = false;
     for (const page of pages) {
-      if (!out.has(page.id) && out.has(page.parentId)) {
+      if (!out.has(page.id) && out.has(page.parentId ?? '')) {
         out.add(page.id);
         grew = true;
       }
@@ -86,7 +86,7 @@ export function parentChoices(pages: readonly PageSummary[], homeId: string, mov
 
 /** The number of siblings a page would have under `parentId` (the page itself not counted). */
 export const siblingCount = (pages: readonly PageSummary[], parentId: string, exceptId?: string) =>
-  pages.filter(p => p.parentId === parentId && p.id !== exceptId && p.slug !== '').length;
+  pages.filter(p => (p.parentId ?? '') === parentId && p.id !== exceptId && p.slug !== '').length;
 
 export interface PageFilter {
   q?: string;

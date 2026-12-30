@@ -1,14 +1,15 @@
 import { useState } from 'react';
 import {
-  Badge, DataTable, EmptyState, ErrorState, FormDialog, FormField, Modal, Pagination, Select, SkeletonTable, Switch, custom, errorText, useApi, useAsync,
+  Badge, DataTable, EmptyState, ErrorState, FormDialog, FormField, Modal, Pagination, Select, SkeletonTable, Switch, custom, useApi, useAsync,
   useClampPage, useConfirm, useConsole, useForm, useQueryPaging,
 } from '@qodalis/console-kit';
 import { createForm, deleteForm, errorBody, getForms, isCode, updateForm, type Form, type Usage } from './api';
 import {
-  FIELD_TYPES, LENGTH_TYPES, MAX_FIELDS, MAX_FIELD_LENGTH, MAX_LABEL, MAX_NAME, MAX_OPTIONS, MAX_RETENTION_DAYS, MAX_TEXT, blankField, editField, emptyFormValues, fieldProblems,
+  FIELD_TYPES, LENGTH_TYPES, MAX_FIELDS, MAX_FIELD_LENGTH, MAX_CONSENT, MAX_LABEL, MAX_NAME, MAX_OPTION, MAX_PLACEHOLDER, MAX_SUBMIT_LABEL, MAX_OPTIONS, MAX_RETENTION_DAYS, MAX_TEXT, blankField, editField, emptyFormValues, fieldProblems,
   formInputFrom, formValuesFrom, moveItem, retentionProblem, textProblem, type EditField, type FieldProblems, type FormValues,
 } from './formsView';
 import { useI18n, type Translate } from './i18n';
+import { useErrorText } from './errors';
 import SubmissionsView from './SubmissionsView';
 import type { TabProps } from './SitePanel';
 import UsageList from './UsageList';
@@ -25,6 +26,7 @@ export default function FormsTab(props: TabProps) {
 
 function FormList({ site, can, go }: TabProps) {
   const { t, formatDate } = useI18n();
+  const errorText = useErrorText();
   const api = useApi();
   const { notify } = useConsole();
   const { confirm, dialog } = useConfirm();
@@ -175,10 +177,10 @@ function FormEditor({ siteId, target, readOnly, onClose, onSaved }: { siteId: st
       fields: custom<EditField[], FormValues>(fields =>
         fields.length < 1 ? t('site.forms.needField') : fields.length > MAX_FIELDS ? t('site.forms.tooManyFields', { max: MAX_FIELDS }) : Object.keys(fieldProblems(fields)).length > 0 ? t('site.forms.fixFields') : null,
       ),
-      submitLabel: custom<string, FormValues>(v => (textProblem(v, MAX_LABEL) ? t('site.forms.invalid') : null)),
+      submitLabel: custom<string, FormValues>(v => (textProblem(v, MAX_SUBMIT_LABEL) ? t('site.forms.invalid') : null)),
       successMessage: custom<string, FormValues>(v => (textProblem(v, MAX_TEXT) ? t('site.forms.invalid') : null)),
       errorMessage: custom<string, FormValues>(v => (textProblem(v, MAX_TEXT) ? t('site.forms.invalid') : null)),
-      consentLabel: custom<string, FormValues>(v => (textProblem(v, MAX_TEXT, true) ? t('site.forms.invalid') : null)),
+      consentLabel: custom<string, FormValues>(v => (textProblem(v, MAX_CONSENT, true) ? t('site.forms.invalid') : null)),
       retentionDays: custom<string, FormValues>(v => (retentionProblem(v) ? t('site.forms.retentionRange', { max: MAX_RETENTION_DAYS }) : null)),
     },
   });
@@ -254,8 +256,8 @@ function FormEditor({ siteId, target, readOnly, onClose, onSaved }: { siteId: st
         <div className="grid gap-3 sm:grid-cols-2">
           <div className="space-y-1 text-xs">
             <label htmlFor={form.fieldId('submitLabel')} className="block text-muted">{t('site.forms.submitLabel')} <span aria-hidden>*</span></label>
-            <input {...form.field('submitLabel')} aria-invalid={textProblem(v.submitLabel, MAX_LABEL) !== null && (form.touched.has('submitLabel') || form.submitted)} className={INPUT} autoComplete="off" />
-            {text('submitLabel', MAX_LABEL)}
+            <input {...form.field('submitLabel')} aria-invalid={textProblem(v.submitLabel, MAX_SUBMIT_LABEL) !== null && (form.touched.has('submitLabel') || form.submitted)} className={INPUT} autoComplete="off" />
+            {text('submitLabel', MAX_SUBMIT_LABEL)}
           </div>
           <div className="space-y-1 text-xs">
             <label htmlFor={form.fieldId('retentionDays')} className="block text-muted">{t('site.forms.retention')}</label>
@@ -273,7 +275,7 @@ function FormEditor({ siteId, target, readOnly, onClose, onSaved }: { siteId: st
         <div className="space-y-1 text-xs">
           <label htmlFor={form.fieldId('consentLabel')} className="block text-muted">{t('site.forms.consentLabel')}</label>
           <input {...form.field('consentLabel')} className={INPUT} autoComplete="off" aria-describedby={`${form.fieldId('consentLabel')}-hint`} />
-          {text('consentLabel', MAX_TEXT, true) ?? <p id={`${form.fieldId('consentLabel')}-hint`} className="text-subtle">{t('site.forms.consentHint')}</p>}
+          {text('consentLabel', MAX_CONSENT, true) ?? <p id={`${form.fieldId('consentLabel')}-hint`} className="text-subtle">{t('site.forms.consentHint')}</p>}
         </div>
         <Switch label={t('site.forms.notify')} description={t('site.forms.notifyHint')} checked={v.notify} disabled={readOnly} onChange={on => form.setValue('notify', on)} />
       </fieldset>
@@ -319,7 +321,8 @@ function FieldRow({ field, index, last, only, readOnly, problems, submitted, onC
         </div>
         <div className="space-y-1">
           <label htmlFor={`${id}-placeholder`} className="block text-muted">{t('site.forms.fieldPlaceholder')}</label>
-          <input id={`${id}-placeholder`} value={field.placeholder} onChange={e => onChange({ placeholder: e.target.value })} className={INPUT} autoComplete="off" />
+          <input id={`${id}-placeholder`} value={field.placeholder} onChange={e => onChange({ placeholder: e.target.value })} aria-invalid={shows('placeholder', true)} className={INPUT} autoComplete="off" />
+          {shows('placeholder', true) && <p role="alert" className="text-error">{t('site.forms.tooLong', { max: MAX_PLACEHOLDER })}</p>}
         </div>
         {LENGTH_TYPES.includes(field.type) && (
           <div className="space-y-1">
@@ -332,7 +335,7 @@ function FieldRow({ field, index, last, only, readOnly, problems, submitted, onC
           <div className="space-y-1 sm:col-span-2">
             <label htmlFor={`${id}-options`} className="block text-muted">{t('site.forms.fieldOptions')} <span aria-hidden>*</span></label>
             <textarea id={`${id}-options`} value={field.options} rows={3} onChange={e => onChange({ options: e.target.value })} onBlur={() => touch('options')} aria-invalid={shows('options')} className={TEXTAREA.replace('font-mono', '')} />
-            {shows('options') && problems?.options ? <p role="alert" className="text-error">{problems.options === 'required' ? t('site.forms.optionsRequired') : t('site.forms.optionsMany', { max: MAX_OPTIONS })}</p> : <p className="text-subtle">{t('site.forms.optionsHint')}</p>}
+            {shows('options') && problems?.options ? <p role="alert" className="text-error">{problems.options === 'required' ? t('site.forms.optionsRequired') : problems.options === 'long' ? t('site.forms.tooLong', { max: MAX_OPTION }) : t('site.forms.optionsMany', { max: MAX_OPTIONS })}</p> : <p className="text-subtle">{t('site.forms.optionsHint')}</p>}
           </div>
         )}
       </div>
