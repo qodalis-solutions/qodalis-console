@@ -4,7 +4,7 @@ import { fireEvent, screen, waitFor, within } from '@testing-library/react';
 import { pickRowAction, rowOf } from './test/rowMenu';
 import { ALL, renderSite, unmountSite } from './test/mount';
 import { ALL_FLOW_STEPS, flow, form } from './test/server';
-import { action, actionsOverride, automation } from './test/actionsFake';
+import { action, actionsOverride, automation, recipe } from './test/actionsFake';
 
 const FLOWS_PERMISSIONS = [...ALL, 'flows:read', 'flows:edit', 'flows:publish'];
 let pushed: string[] = [];
@@ -112,7 +112,9 @@ describe('the flows of the site: a table of sentences', () => {
     await waitFor(() => expect(calls.some(c => c.method === 'PUT' && c.route.endsWith('/actions/a1/recipe') && JSON.stringify(c.body) === JSON.stringify({ params: { to: 'new@example.com', subject: 'A button was pressed' } }))).toBe(true));
     const other = (await screen.findByText('When someone submits “Contact” → Mail me')).closest('tr') as HTMLElement;
     fireEvent.click(within(other).getByRole('button', { name: 'Edit' }));
-    expect(pushed).toEqual(['/x/flows/fx/edit']);
+    // the flow editor opens over the page (a frame of the Flows page), not as a new page
+    expect((await screen.findByTitle('Flow editor')).getAttribute('src')).toBe('/x/flows/fx/edit?embed=1');
+    expect(pushed).toEqual([]);
   });
 
   it('removes an action with its flow after a confirmation that says how many buttons use it', async () => {
@@ -140,6 +142,36 @@ describe('the flows of the site: a table of sentences', () => {
     await callbackRow();
     expect(screen.queryByRole('button', { name: 'New flow' })).toBeNull();
     expect(screen.queryByRole('button', { name: 'Edit' })).toBeNull();
+  });
+});
+
+describe('Do something when… (recipes for events)', () => {
+  const ev = recipe('tell-publish-failed', { label: 'Tell me when publishing fails', description: 'Sends you the reason', for: ['event'], when: { event: 'site:publish-failed' }, fields: [{ name: 'to', label: 'Send to', type: 'email', required: true }] });
+
+  it('is not offered when the server lists no event recipe, and the starters stay', async () => {
+    await open({ flows: { items: [] } });
+    await screen.findAllByRole('button', { name: 'New flow' });
+    expect(screen.queryByRole('button', { name: 'Do something when…' })).toBeNull();
+    fireEvent.click(screen.getAllByRole('button', { name: 'New flow' })[0]);
+    expect(within(await screen.findByRole('dialog')).getByText('Tell me when publishing fails')).toBeTruthy();
+  });
+
+  it('lists the event recipes, makes the flow from the one picked, and drops the starter it replaces', async () => {
+    const fake = { automations: [], recipes: [ev], calls: [] as Array<{ method: string; route: string; body?: unknown }> };
+    await open({ flows: { items: [] }, override: actionsOverride(fake) });
+    fireEvent.click(await screen.findByRole('button', { name: 'Do something when…' }));
+    fireEvent.click(within(await screen.findByRole('dialog')).getByRole('button', { name: /Tell me when publishing fails/ }));
+    const dialog = await screen.findByRole('dialog');
+    fireEvent.change(within(dialog).getByLabelText(/^Send to/), { target: { value: 'me@example.com' } });
+    expect(within(dialog).queryByLabelText('Ask first?')).toBeNull();
+    fireEvent.click(await within(dialog).findByRole('button', { name: 'Use this' }));
+    await waitFor(() => expect(fake.calls.filter(c => c.route.endsWith('/actions/from-recipe'))).toHaveLength(1));
+    expect(fake.calls[0].body).toEqual({ recipe: 'tell-publish-failed', params: { to: 'me@example.com' }, target: { kind: 'event', event: 'site:publish-failed' } });
+    await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull());
+    fireEvent.click(screen.getAllByRole('button', { name: 'New flow' })[0]);
+    const starters = await screen.findByRole('dialog');
+    expect(within(starters).queryByText('Tell me when publishing fails')).toBeNull();
+    expect(within(starters).getByText('Tell me when a visitor finds no page')).toBeTruthy();
   });
 });
 

@@ -290,6 +290,12 @@ export const STARTERS: readonly Starter[] = [
   },
 ];
 
+/** The event a starter listens to (its trigger's), or '' for a starter that has none. */
+export function starterEvent(starter: Starter, target: StarterTarget): string {
+  const trigger = starter.build(target).nodes[0];
+  return trigger?.type === 'trigger.event' ? String(trigger.config.event ?? '') : '';
+}
+
 /** The blank flow: one manual trigger, scoped to the site. */
 export function blankDefinition(siteId: string): FlowDefinitionBody {
   return { schema: 1, nodes: [{ id: 'trigger', type: 'trigger.manual', config: {} }], edges: [], permissions: [], scope: scoped(siteId) };

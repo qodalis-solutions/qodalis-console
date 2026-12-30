@@ -87,4 +87,7 @@ export default {
   'flowEditor.title': "フローエディター",
   'flowEditor.loading': "フローエディターを開いています…",
   'actions.newFlowHere': "新しいフローを作成",
+  'actions.dialogEvent': "何を、いつ実行しますか？",
+  'actions.introEvent': "サイトで何かが起きたときの動作を選びます。設定は自動で行われ、ほかに設定する項目はありません。",
+  'flows.doWhen': "何かが起きたときに実行…",
 };

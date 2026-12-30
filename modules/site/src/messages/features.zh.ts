@@ -87,4 +87,7 @@ export default {
   'flowEditor.title': "流程编辑器",
   'flowEditor.loading': "正在打开流程编辑器…",
   'actions.newFlowHere': "创建新流程",
+  'actions.dialogEvent': "要做什么，何时做？",
+  'actions.introEvent': "选择网站上发生某事时要做什么。系统会为你设置好，无需其他配置。",
+  'flows.doWhen': "发生某事时执行…",
 };

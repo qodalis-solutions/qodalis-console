@@ -2,7 +2,7 @@ import { useState } from 'react';
 import { Modal, useApi, useConsole } from '@qodalis/console-kit';
 import { errorBody } from './api';
 import { createFlow } from './flowsApi';
-import { STARTERS, blankDefinition, flowName, missingSteps, starterAvailable, type StarterId, type StarterTarget, type StepEntry } from './flowsView';
+import { STARTERS, starterEvent, blankDefinition, flowName, missingSteps, starterAvailable, type StarterId, type StarterTarget, type StepEntry } from './flowsView';
 import { useErrorText } from './errors';
 import { useI18n, type MessageKey } from './i18n';
 import { BUTTON } from './ui';
@@ -13,10 +13,12 @@ type Choice = StarterId | 'blank';
  * "New flow": the starters the server can build (each from steps its flows plugin has), then the blank flow. A choice creates a flow of the site
  * (a draft, turned off) and goes to the flows editor with it. `only` narrows the list to the starters named (the form editor offers the first).
  */
-export default function NewFlowDialog({ target, steps, only, onClose, onCreated }: {
+export default function NewFlowDialog({ target, steps, only, coveredEvents = [], onClose, onCreated }: {
   target: StarterTarget;
   steps: readonly StepEntry[];
   only?: readonly StarterId[];
+  /** Events the server has a recipe for: the starters that listen to one of them are left out (the recipe asks less). */
+  coveredEvents?: readonly string[];
   onClose: () => void;
   onCreated: (flowId: string) => void;
 }) {
@@ -26,7 +28,7 @@ export default function NewFlowDialog({ target, steps, only, onClose, onCreated 
   const { notify } = useConsole();
   const [busy, setBusy] = useState<Choice | null>(null);
   const [failure, setFailure] = useState<string | null>(null);
-  const starters = STARTERS.filter(s => !only || only.includes(s.id));
+  const starters = STARTERS.filter(s => (!only || only.includes(s.id)) && !coveredEvents.includes(starterEvent(s, target)));
 
   const make = async (choice: Choice) => {
     setBusy(choice);

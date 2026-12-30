@@ -40,13 +40,15 @@ export default function RecipeDialog({ siteId, target, edit, onDone, onClose }: 
   const list = (recipes.data?.items ?? []).filter(r => r.for.includes(target.kind));
   const recipe = list.find(r => r.id === picked);
 
-  if (recipe) return <RecipeForm siteId={siteId} target={target} recipe={recipe} edit={edit} onBack={edit ? undefined : () => setPicked(null)} onDone={onDone} onClose={onClose} />;
+  // an event recipe says which event it listens to: that is the target the flow is made for
+  const aimed: ActionTarget = target.kind === 'event' && recipe?.when ? { kind: 'event', event: recipe.when.event, ...(recipe.when.filter ? { filter: recipe.when.filter } : {}) } : target;
+  if (recipe) return <RecipeForm siteId={siteId} target={aimed} recipe={recipe} edit={edit} onBack={edit ? undefined : () => setPicked(null)} onDone={onDone} onClose={onClose} />;
   if (edit && recipes.data) return <Modal open size="sm" title={t('site.actions.edit')} onClose={onClose}><p className="text-sm text-muted">{t('site.actions.recipeGone')}</p></Modal>;
 
   return (
-    <Modal open size="lg" title={t(target.kind === 'form' ? 'site.actions.dialogForm' : 'site.actions.dialogButton')} onClose={onClose}>
+    <Modal open size="lg" title={t(target.kind === 'form' ? 'site.actions.dialogForm' : target.kind === 'event' ? 'site.actions.dialogEvent' : 'site.actions.dialogButton')} onClose={onClose}>
       <div className="space-y-3">
-        <p className="text-sm text-muted">{t(target.kind === 'form' ? 'site.actions.introForm' : 'site.actions.introButton')}</p>
+        <p className="text-sm text-muted">{t(target.kind === 'form' ? 'site.actions.introForm' : target.kind === 'event' ? 'site.actions.introEvent' : 'site.actions.introButton')}</p>
         {recipes.loading && !recipes.data ? (
           <div role="status" aria-label={t('site.actions.loading')} className="grid gap-2 sm:grid-cols-2">{[0, 1, 2, 3].map(i => <div key={i} className="h-20 animate-pulse rounded-xl bg-control/40" />)}</div>
         ) : !recipes.data ? (

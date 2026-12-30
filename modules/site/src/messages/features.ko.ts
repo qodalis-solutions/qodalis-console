@@ -87,4 +87,7 @@ export default {
   'flowEditor.title': "플로 편집기",
   'flowEditor.loading': "플로 편집기를 여는 중…",
   'actions.newFlowHere': "새 플로 만들기",
+  'actions.dialogEvent': "무엇을, 언제 할까요?",
+  'actions.introEvent': "사이트에서 어떤 일이 일어났을 때 할 일을 고르세요. 자동으로 설정되므로 따로 설정할 것이 없습니다.",
+  'flows.doWhen': "어떤 일이 생기면 실행…",
 };

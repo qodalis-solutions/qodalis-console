@@ -87,4 +87,7 @@ export default {
   'flowEditor.title': "Éditeur de flux",
   'flowEditor.loading': "Ouverture de l’éditeur de flux…",
   'actions.newFlowHere': "Créer un nouveau flux",
+  'actions.dialogEvent': "Que doit-il se passer, et quand ?",
+  'actions.introEvent': "Choisissez quoi faire quand quelque chose se produit sur le site. Tout est configuré pour vous : rien d’autre à régler.",
+  'flows.doWhen': "Faire quelque chose quand…",
 };

@@ -89,4 +89,8 @@ export default {
   'flowEditor.title': 'Flow editor',
   'flowEditor.loading': 'Opening the flow editor…',
   'actions.newFlowHere': 'Create a new flow',
+  // 4. Recipes for events
+  'actions.dialogEvent': 'What should happen, and when?',
+  'actions.introEvent': 'Pick what to do when something happens on the site. It is set up for you: nothing else to configure.',
+  'flows.doWhen': 'Do something when…',
 } as const;
