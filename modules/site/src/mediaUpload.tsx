@@ -3,7 +3,7 @@ import { FormDialog, custom, formatBytes, useConsole, useForm } from '@qodalis/c
 import { uploadMedia, type Media, type SiteInfo } from './api';
 import { useI18n } from './i18n';
 import { useErrorText } from './errors';
-import { MAX_ALT, altProblem, isImageType, readImageSize, refusalOf, typeNames, uploadFailure, type Refusal } from './mediaView';
+import { MAX_ALT, altProblem, isImageType, readDataUrl, readImageSize, refusalOf, typeNames, uploadFailure, type Refusal } from './mediaView';
 import { INPUT } from './ui';
 
 type Status = { kind: 'idle' } | { kind: 'busy' } | { kind: 'done' } | { kind: 'failed'; message: string };
@@ -13,16 +13,21 @@ interface Row {
   refusal: Refusal | null;
 }
 
-/** A thumbnail of an image file (an object URL, revoked on unmount); a file icon for anything else or without browser support. */
+/** The largest image previewed as a thumbnail: bigger ones show the file icon (the preview is read into memory). */
+const THUMB_LIMIT = 4 * 1024 * 1024;
+
+/** A thumbnail of an image file (a data URL: the Console's CSP refuses `blob:` for images); a file icon for anything else, a big file or without browser support. */
 export function FileThumb({ file, className = 'h-14 w-14' }: { file: File; className?: string }) {
   const [url, setUrl] = useState<string | null>(null);
   useEffect(() => {
-    if (!isImageType(file.type) || typeof URL.createObjectURL !== 'function') return;
-    const made = URL.createObjectURL(file);
-    // An object URL is a browser resource: made here, revoked below
-    // eslint-disable-next-line react-hooks/set-state-in-effect
-    setUrl(made);
-    return () => URL.revokeObjectURL(made);
+    if (!isImageType(file.type) || file.size > THUMB_LIMIT) return;
+    let live = true;
+    void readDataUrl(file).then(made => {
+      if (live) setUrl(made);
+    });
+    return () => {
+      live = false;
+    };
   }, [file]);
   return url ? <img src={url} alt="" className={`${className} shrink-0 rounded-lg object-cover bg-control`} /> : <FileIcon className={className} />;
 }

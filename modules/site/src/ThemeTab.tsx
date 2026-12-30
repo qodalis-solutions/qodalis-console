@@ -40,11 +40,12 @@ export default function ThemeTab({ site, can, reloadSite }: TabProps) {
   // The preview: debounced, only for a valid theme, never throws
   const [html, setHtml] = useState<string | null>(null);
   const [previewError, setPreviewError] = useState(false);
+  const [previewDark, setPreviewDark] = useState(false);
   useEffect(() => {
     if (!bundle.data || !valid) return;
     const timer = setTimeout(() => {
       try {
-        setHtml(renderPreview(themePreviewBundle(bundle.data!.bundle, theme), site.homePageId));
+        setHtml(renderPreview(themePreviewBundle(bundle.data!.bundle, theme, { dark: previewDark && theme.darkMode === 'auto' }), site.homePageId));
         setPreviewError(false);
       } catch {
         setPreviewError(true);
@@ -53,7 +54,7 @@ export default function ThemeTab({ site, can, reloadSite }: TabProps) {
     return () => clearTimeout(timer);
     // `html` only decides the first delay
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [bundle.data, theme, valid, site.homePageId]);
+  }, [bundle.data, theme, valid, site.homePageId, previewDark]);
 
   const warnings = valid ? contrastWarnings(theme) : [];
 
@@ -163,7 +164,19 @@ export default function ThemeTab({ site, can, reloadSite }: TabProps) {
       </form>
 
       <section aria-label={t('site.theme.preview')} className="min-w-0 lg:sticky lg:top-4 flex flex-col gap-2">
-        <h2 className="text-sm font-medium text-heading">{t('site.theme.preview')}</h2>
+        <div className="flex flex-wrap items-center justify-between gap-2">
+          <h2 className="text-sm font-medium text-heading">{t('site.theme.preview')}</h2>
+          {theme.darkMode === 'auto' && (
+            <div role="group" aria-label={t('site.theme.previewColors')} className="inline-flex rounded-lg border border-border overflow-hidden">
+              {([false, true] as const).map(dark => (
+                <button key={String(dark)} type="button" aria-pressed={previewDark === dark} onClick={() => setPreviewDark(dark)}
+                  className={`px-3 py-1 text-xs ${previewDark === dark ? 'bg-primary text-on-primary' : 'bg-control text-text hover:bg-control-hover'}`}>
+                  {t(dark ? 'site.theme.previewDark' : 'site.theme.previewLight')}
+                </button>
+              ))}
+            </div>
+          )}
+        </div>
         {bundle.error && !bundle.data ? (
           <ErrorState compact title={t('site.theme.previewFailed')} error={bundle.error} onRetry={bundle.refetch} />
         ) : !bundle.data || (html === null && valid && !previewError) ? (

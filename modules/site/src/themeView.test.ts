@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { defaultTheme } from '@qodalis/site-engine';
+import { defaultTheme, renderPreview } from '@qodalis/site-engine';
 import { contrastWarnings, contrasts, defaultThemeForm, formatRatio, themeFormFrom, themeFrom, themePreviewBundle, themeProblems, toColorInput } from './themeView';
 
 describe('themeView', () => {
@@ -41,10 +41,22 @@ describe('themeView', () => {
     expect(formatRatio(3.25)).toBe('3.2');
   });
 
-  it('replaces only the theme of a bundle', () => {
-    const bundle = { engine: 1, site: { theme: defaultTheme, name: 'x' }, pages: [] } as never;
-    const next = themePreviewBundle(bundle, { ...defaultTheme, radius: 3 }) as unknown as { site: { theme: { radius: number }; name: string } };
+  it('previews the theme on a fixed sample page, keeping the rest of the site', () => {
+    const bundle = { engine: 1, site: { theme: defaultTheme, name: 'x', homePageId: 'h' }, pages: [{ id: 'h', path: '/', title: 'Home', document: { version: 1, blocks: [] } }, { id: 'o', path: '/o' }], forms: [] } as never;
+    const next = themePreviewBundle(bundle, { ...defaultTheme, radius: 3 }) as unknown as { site: { theme: { radius: number }; name: string }; pages: Array<{ id: string; document: { blocks: Array<{ type: string }> } }>; forms: Array<{ id: string }> };
     expect(next.site.theme.radius).toBe(3);
     expect(next.site.name).toBe('x');
+    expect(next.pages.map(p => p.id)).toEqual(['h', 'o']);
+    expect(next.pages[0].document.blocks.map(b => b.type)).toEqual(['hero', 'section', 'cards', 'richText', 'stats', 'pricing', 'form']);
+    expect(next.forms).toHaveLength(1);
+  });
+
+  it('the sample page is valid and renders with every token, in the dark colors when asked', () => {
+    const bundle = { engine: 1, site: { theme: defaultTheme, name: 'x', homePageId: 'h' }, pages: [{ id: 'h', path: '/', title: 'Home', document: { version: 1, blocks: [] }, layout: 'default', seo: {}, inSitemap: true, updatedAt: '2026-01-01T00:00:00Z' }], forms: [], menus: [], media: [] } as never;
+    const dark = { ...defaultTheme, colors: { ...defaultTheme.colors, background: '#ffffff' }, darkColors: { ...defaultTheme.darkColors, background: '#101010' }, darkMode: 'auto' as const };
+    const light = renderPreview(themePreviewBundle(bundle, dark), 'h');
+    expect(light).toContain('Primary button');
+    expect(light).toContain('A headline in the heading font');
+    expect(renderPreview(themePreviewBundle(bundle, dark, { dark: true }), 'h')).toContain('#101010');
   });
 });

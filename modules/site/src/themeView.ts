@@ -1,4 +1,4 @@
-import { contrastRatio, defaultTheme, validateTheme, type FontKey, type Palette, type SiteBundle, type ThemeTokens } from '@qodalis/site-engine';
+import { contrastRatio, defaultTheme, validateTheme, type BundleForm, type BundlePage, type FontKey, type PageDocument, type Palette, type SiteBundle, type ThemeTokens } from '@qodalis/site-engine';
 
 export const FONT_KEYS: FontKey[] = ['system-sans', 'system-serif', 'system-mono', 'humanist', 'geometric', 'classic'];
 export const SCALES: ThemeTokens['scale'][] = ['compact', 'regular', 'spacious'];
@@ -64,8 +64,72 @@ export function themeProblems(theme: ThemeTokens): Record<string, string> {
   return out;
 }
 
-/** The bundle with another theme (the live preview of a draft theme). */
-export const themePreviewBundle = (bundle: SiteBundle, theme: ThemeTokens): SiteBundle => ({ ...bundle, site: { ...bundle.site, theme } });
+const SAMPLE_FORM_ID = 'theme-sample-form';
+const link = { type: 'url', url: '#' } as const;
+
+/** A fixed page that shows every theme token: background, surface, text, muted, primary, on-primary, border, radius, fonts and buttons. */
+export function sampleThemeDocument(): PageDocument {
+  return {
+    version: 1,
+    blocks: [
+      {
+        id: 'sample-hero', type: 'hero',
+        settings: {
+          eyebrow: 'Sample page', title: 'A headline in the heading font', text: 'Body text in the body font, with a [link](#) and **bold words**. Muted text shows in captions and small print.',
+          layout: 'centered', primaryLabel: 'Primary button', primaryLink: link, secondaryLabel: 'Secondary button', secondaryLink: link,
+        },
+      },
+      {
+        id: 'sample-surface', type: 'section', settings: { background: 'surface', width: 'normal', padding: 'medium' },
+        children: [
+          { id: 'sample-features', type: 'features', settings: { title: 'Features on the surface color', text: 'Cards and panels use the surface and border colors.', columns: '3', items: [
+            { icon: 'none', title: 'Fast', text: 'Short text under the title.' }, { icon: 'none', title: 'Simple', text: 'Another short text.' }, { icon: 'none', title: 'Yours', text: 'The last short text.' },
+          ] } },
+        ],
+      },
+      {
+        id: 'sample-cards', type: 'cards',
+        settings: { title: 'Cards', columns: '2', style: 'outlined', items: [
+          { title: 'Outlined card', text: 'Uses the border color and the corner radius.', linkLabel: 'Read more', link },
+          { title: 'Another card', text: 'Muted details and a link.', linkLabel: 'Open', link },
+        ] },
+      },
+      { id: 'sample-text', type: 'richText', settings: { body: '## Rich text\n\nParagraphs use the text color. A [link](#) uses the primary color.\n\n- A list item\n- Another item\n\n> A quote in the muted color.', align: 'left', width: 'normal' } },
+      { id: 'sample-stats', type: 'stats', settings: { columns: '3', items: [{ value: '99%', label: 'Satisfied' }, { value: '24/7', label: 'Support' }, { value: '10k', label: 'Visitors' }] } },
+      {
+        id: 'sample-pricing', type: 'pricing',
+        settings: { title: 'Pricing', plans: [
+          { name: 'Basic', price: '$9', period: 'month', description: 'For small sites', features: 'One site\nEmail support', buttonLabel: 'Choose', buttonLink: link, highlighted: false },
+          { name: 'Pro', price: '$29', period: 'month', description: 'For growing sites', features: 'Ten sites\nPriority support', buttonLabel: 'Choose', buttonLink: link, highlighted: true },
+        ] },
+      },
+      { id: 'sample-form', type: 'form', settings: { form: SAMPLE_FORM_ID, title: 'A form', text: 'Fields use the border color, the radius and the primary color for the focus.' } },
+    ],
+  };
+}
+
+/**
+ * The bundle with another theme and a fixed sample page in place of the home page, so every token shows (the site's own header and footer
+ * stay). `dark` previews the dark colors (the frame cannot switch the browser's color scheme).
+ */
+export function themePreviewBundle(bundle: SiteBundle, theme: ThemeTokens, options: { dark?: boolean } = {}): SiteBundle {
+  const shown: ThemeTokens = options.dark ? { ...theme, colors: theme.darkColors, darkMode: 'off' } : theme;
+  const home = bundle.pages.find(p => p.id === bundle.site.homePageId);
+  const sample: BundlePage = {
+    id: bundle.site.homePageId, path: '/', title: 'Sample page', layout: 'default', document: sampleThemeDocument(),
+    seo: { title: '', description: '', ogImageMediaId: null, canonicalUrl: '', noindex: false }, inSitemap: false, updatedAt: home?.updatedAt ?? '2026-01-01T00:00:00Z',
+  };
+  const form: BundleForm = {
+    id: SAMPLE_FORM_ID, action: '#', fields: [{ name: 'name', label: 'Your name', type: 'text', required: true }, { name: 'email', label: 'Email', type: 'email', required: false }, { name: 'message', label: 'Message', type: 'textarea', required: false }],
+    submitLabel: 'Send', successMessage: 'Thanks', errorMessage: 'Try again', consentLabel: null,
+  };
+  return {
+    ...bundle,
+    site: { ...bundle.site, theme: shown },
+    pages: [sample, ...bundle.pages.filter(p => p.id !== sample.id)],
+    forms: [form, ...bundle.forms.filter(f => f.id !== form.id)],
+  };
+}
 
 /** `#abc` as `#aabbcc` (what a native colour input takes); '#000000' when the text is not a colour. */
 export function toColorInput(text: string): string {

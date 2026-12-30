@@ -1,5 +1,5 @@
 // @vitest-environment jsdom
-import { afterEach, describe, expect, it } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { act, cleanup, fireEvent, screen, waitFor, within } from '@testing-library/react';
 import { useState, type ReactNode } from 'react';
 import { chooseOption, fakeConsole, mountExtension, selectedText } from '@qodalis/console-kit/testing';
@@ -19,7 +19,14 @@ function reset() {
   unmount = undefined;
   cleanup();
 }
-afterEach(reset);
+// jsdom decodes no images: the size read answers at once (no size)
+beforeEach(() => {
+  vi.stubGlobal('createImageBitmap', () => Promise.reject(new Error('no decoder')));
+});
+afterEach(() => {
+  vi.unstubAllGlobals();
+  reset();
+});
 
 /** Mounts `ui` inside a console against the fake site server. */
 async function mount(ui: () => ReactNode, options: Options = {}, permissions: string[] = ALL) {

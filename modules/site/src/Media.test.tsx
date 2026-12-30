@@ -1,9 +1,14 @@
 // @vitest-environment jsdom
-import { afterEach, describe, expect, it, vi } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { fireEvent, screen, waitFor, within } from '@testing-library/react';
 import { json } from '@qodalis/console-kit/testing';
 import { renderSite, unmountSite } from './test/mount';
 import { media } from './test/server';
+
+// jsdom decodes no images: the size read answers at once (no size)
+beforeEach(() => {
+  vi.stubGlobal('createImageBitmap', () => Promise.reject(new Error('no decoder')));
+});
 
 afterEach(() => {
   unmountSite();
@@ -105,23 +110,8 @@ describe('Upload', () => {
   });
 
   it('sends the size of an image read in the browser, and none when it cannot be read', async () => {
-    class FakeImage {
-      naturalWidth = 800;
-      naturalHeight = 600;
-      onload: (() => void) | null = null;
-      onerror: (() => void) | null = null;
-      set src(value: string) {
-        queueMicrotask(() => (value.includes('broken') ? this.onerror?.() : this.onload?.()));
-      }
-    }
-    const revoke = vi.fn();
-    let n = 0;
-    vi.stubGlobal('Image', FakeImage);
-    class FakeURL extends URL {
-      static createObjectURL = (f: File) => `blob:${f.name.startsWith('bad') ? 'broken' : 'ok'}-${++n}`;
-      static revokeObjectURL = revoke;
-    }
-    vi.stubGlobal('URL', FakeURL);
+    const closed = vi.fn();
+    vi.stubGlobal('createImageBitmap', (f: File) => (f.name.startsWith('bad') ? Promise.reject(new Error('broken')) : Promise.resolve({ width: 800, height: 600, close: closed })));
     const ctx = await open();
     await gridButton('m1.png');
     chooseFiles([png('good.png'), png('bad.png')]);
@@ -132,7 +122,7 @@ describe('Upload', () => {
     const [good, bad] = uploads(ctx).map(c => c.body as FormData);
     expect([good.get('width'), good.get('height')]).toEqual(['800', '600']);
     expect([bad.get('width'), bad.get('height')]).toEqual([null, null]);
-    expect(revoke).toHaveBeenCalled();
+    expect(closed).toHaveBeenCalled();
   });
 
   it('uploads by drag and drop', async () => {

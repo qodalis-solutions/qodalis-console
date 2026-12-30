@@ -36,29 +36,49 @@ export function uploadFailure(err: unknown): 'size' | 'type' | null {
   return null;
 }
 
-/** The width and height of an image file, read in the browser; null when it cannot be read (a broken image, no browser support). */
-export function readImageSize(file: File, timeoutMs = 4000): Promise<{ width: number; height: number } | null> {
-  if (!isImageType(file.type) || typeof URL === 'undefined' || typeof URL.createObjectURL !== 'function' || typeof Image === 'undefined') return Promise.resolve(null);
+/** The data URL of a file (what an image preview may use: the Console's CSP allows `data:` and `self` for images, not `blob:`); null when it cannot be read. */
+export function readDataUrl(file: File): Promise<string | null> {
+  if (typeof FileReader === 'undefined') return Promise.resolve(null);
   return new Promise(resolve => {
-    let url: string | null = null;
+    const reader = new FileReader();
+    reader.onload = () => resolve(typeof reader.result === 'string' ? reader.result : null);
+    reader.onerror = () => resolve(null);
+    reader.readAsDataURL(file);
+  });
+}
+
+/**
+ * The width and height of an image file, read in the browser; null when it cannot be read (a broken image, no browser support). Never uses a
+ * `blob:` address (the Console's CSP refuses it for images): `createImageBitmap` where it exists, else the file as a data URL.
+ */
+export async function readImageSize(file: File, timeoutMs = 4000): Promise<{ width: number; height: number } | null> {
+  if (!isImageType(file.type)) return null;
+  if (typeof createImageBitmap === 'function') {
+    try {
+      const bitmap = await createImageBitmap(file);
+      const size = bitmap.width > 0 && bitmap.height > 0 ? { width: bitmap.width, height: bitmap.height } : null;
+      bitmap.close?.();
+      return size;
+    } catch {
+      return null;
+    }
+  }
+  if (typeof Image === 'undefined') return null;
+  const url = await readDataUrl(file);
+  if (!url) return null;
+  return new Promise(resolve => {
     let done = false;
     const finish = (size: { width: number; height: number } | null) => {
       if (done) return;
       done = true;
       clearTimeout(timer);
-      if (url) URL.revokeObjectURL(url);
       resolve(size);
     };
     const timer = setTimeout(() => finish(null), timeoutMs);
-    try {
-      url = URL.createObjectURL(file);
-      const image = new Image();
-      image.onload = () => finish(image.naturalWidth > 0 && image.naturalHeight > 0 ? { width: image.naturalWidth, height: image.naturalHeight } : null);
-      image.onerror = () => finish(null);
-      image.src = url;
-    } catch {
-      finish(null);
-    }
+    const image = new Image();
+    image.onload = () => finish(image.naturalWidth > 0 && image.naturalHeight > 0 ? { width: image.naturalWidth, height: image.naturalHeight } : null);
+    image.onerror = () => finish(null);
+    image.src = url;
   });
 }
 

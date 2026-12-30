@@ -29,7 +29,7 @@ describe('Theme tab', () => {
     expect((screen.getByLabelText('Primary (color picker)') as HTMLInputElement).value).toBe('#aabbcc');
     fireEvent.change(screen.getByLabelText('Primary (color picker)'), { target: { value: '#112233' } });
     expect(input('Primary').value).toBe('#112233');
-    await waitFor(() => expect(frame().getAttribute('srcdoc')).toContain('Hero p1'));
+    await waitFor(() => expect(frame().getAttribute('srcdoc')).toContain('A headline in the heading font'));
     expect(frame().getAttribute('sandbox')).toBe('allow-same-origin');
     expect(input('Corner radius').value).toBe('10');
     expect(input('Content width').value).toBe('1120');
@@ -131,7 +131,7 @@ describe('Theme tab', () => {
     expect(input('Corner radius').disabled).toBe(true);
     expect(screen.queryByRole('button', { name: 'Save theme' })).toBeNull();
     expect(screen.queryByRole('button', { name: 'Reset to defaults' })).toBeNull();
-    await waitFor(() => expect(frame().getAttribute('srcdoc')).toContain('Hero p1'));
+    await waitFor(() => expect(frame().getAttribute('srcdoc')).toContain('A headline in the heading font'));
     expect(puts(ctx.site)).toHaveLength(0);
   });
 
