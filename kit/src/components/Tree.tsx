@@ -44,6 +44,11 @@ export interface TreeProps {
   actionsLabel?: string;
   /** Accessible name of the tree. */
   label: string;
+  /**
+   * `list` makes the rows those of a table: at least 52px tall, a 1px divider between rows, 16px side padding, and an actions cell of a fixed width
+   * (`sm:w-36`, right-aligned and centred) so a header row above can line its columns up. Default `compact` (object browsers).
+   */
+  variant?: 'compact' | 'list';
 }
 
 interface Row {
@@ -68,7 +73,7 @@ const isExpandable = (node: TreeNode) => !!node.hasChildren || (node.children?.l
  * be unique in the whole tree (keys, focus and `expanded` all go by id). When the focused row disappears (its parent is
  * closed, `nodes` is replaced) the focus moves to the closest remaining row.
  */
-export default function Tree({ nodes, expanded, onToggle, onActivate, onContextMenu, selected, onSelect, renderActions, actionsLabel, label }: TreeProps) {
+export default function Tree({ nodes, expanded, onToggle, onActivate, onContextMenu, selected, onSelect, renderActions, actionsLabel, label, variant = 'compact' }: TreeProps) {
   const text = useComponentText();
   const typeahead = useTypeahead();
   const refs = useRef(new Map<string, HTMLDivElement>());
@@ -173,6 +178,7 @@ export default function Tree({ nodes, expanded, onToggle, onActivate, onContextM
 
   const selectable = onSelect !== undefined || selected !== undefined;
   const hasActions = !!renderActions;
+  const list = variant === 'list';
   return (
     <>
       <div role="tree" aria-label={label} className="text-sm text-text">
@@ -181,7 +187,7 @@ export default function Tree({ nodes, expanded, onToggle, onActivate, onContextM
           return (
             <div key={node.id}>
               <div
-                className={`group flex items-center rounded-md hover:bg-control-hover ${selected === node.id ? 'bg-control-hover text-heading' : ''}`}
+                className={`group flex items-center hover:bg-control-hover ${list ? 'min-h-[52px] border-b border-border px-2 last:border-b-0' : 'rounded-md'} ${selected === node.id ? 'bg-control-hover text-heading' : ''}`}
               >
                 <div
                   ref={el => { if (el) refs.current.set(node.id, el); else refs.current.delete(node.id); }}
@@ -204,7 +210,7 @@ export default function Tree({ nodes, expanded, onToggle, onActivate, onContextM
                     onContextMenu(node, { x: e.clientX, y: e.clientY });
                   }}
                   style={{ paddingLeft: (row.level - 1) * INDENT + 4 }}
-                  className={`flex flex-1 min-w-0 items-center gap-1.5 min-h-8 pr-2 rounded-md cursor-default select-none focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary ${node.columns ? 'flex-wrap py-1 sm:flex-nowrap sm:py-0' : ''}`}
+                  className={`flex flex-1 min-w-0 items-center gap-1.5 ${list ? 'min-h-[52px]' : 'min-h-8'} pr-2 rounded-md cursor-default select-none focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary ${node.columns ? 'flex-wrap py-1 sm:flex-nowrap sm:py-0' : ''}`}
                 >
                   <span
                     aria-hidden
@@ -228,7 +234,7 @@ export default function Tree({ nodes, expanded, onToggle, onActivate, onContextM
                 {renderActions && (
                   <span
                     ref={el => { if (el) actionHosts.current.set(node.id, el); else actionHosts.current.delete(node.id); }}
-                    className="shrink-0 pl-1 pr-2"
+                    className={list ? 'flex shrink-0 items-center justify-end sm:w-36' : 'shrink-0 pl-1 pr-2'}
                   >
                     {renderActions(node)}
                   </span>
