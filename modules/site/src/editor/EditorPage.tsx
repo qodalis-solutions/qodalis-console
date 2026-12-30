@@ -1,6 +1,8 @@
 import { useCallback, useEffect, useMemo, useRef, useState, type KeyboardEvent, type ReactNode } from 'react';
 import { catalog as bundledCatalog, type Catalog, type CollectionInfo, type Refs, type SiteBundle } from '@qodalis/site-engine';
 import { EmptyState, ErrorState, SkeletonText, Tabs, tabId, useApi, useAsync, useConfirm, useConsole, useIsPhone } from '@qodalis/console-kit';
+import { addFromTheme, getTheme } from '../themesApi';
+import { humanPageName } from '../themesView';
 import { createPart, errorBody, getCatalog, getDraftBundle, getPage, getPart, getSite, isCode, type Page, type PartKind, type PartSummary, type Site, type SiteInfo } from '../api';
 import { useSiteInfo } from '../hooks';
 import { useI18n } from '../i18n';
@@ -49,7 +51,7 @@ export default function EditorPage({ siteId, pageId }: { siteId: string; pageId:
   }, [api, pageId]);
   const siteLoad = useAsync(() => getSite(api, siteId), [api, siteId]);
   const info = useSiteInfo();
-  const catalogLoad = useAsync<Catalog>(() => getCatalog(api).catch(() => bundledCatalog), [api]);
+  const catalogLoad = useAsync<Catalog>(() => getCatalog(api, siteId).catch(() => bundledCatalog), [api, siteId]);
   const bundleLoad = useAsync(async () => (await getDraftBundle(api, siteId)).bundle, [api, siteId]);
   // A reload (after a conflict or a restore) replaces the page and starts the editor again
   const [reloaded, setReloaded] = useState<{ page: Page; key: number } | null>(null);
@@ -357,6 +359,31 @@ function EditorShell({ site, info, page: initialPage, catalog, can, bundle, bund
     }
   };
 
+  // The ready sections of the site's theme: added to the library (shared parts) the first time, then reused
+  const themeId = site.themeId && site.themeId !== 'base' ? site.themeId : null;
+  const themeLoad = useAsync(() => (themeId ? getTheme(api, themeId) : Promise.resolve(null)), [api, themeId]);
+  const themeParts = useRef(new Map<string, PartSummary>());
+  const [sectionBusy, setSectionBusy] = useState<string | null>(null);
+  const addThemeSection = async (id: string) => {
+    setSectionBusy(id);
+    try {
+      let part = themeParts.current.get(id);
+      if (!part) {
+        const added = await addFromTheme(api, site.id, { themeId: themeId ?? undefined, sections: [id] });
+        const made = added.parts[0];
+        if (!made) throw new Error('the server added no section');
+        part = { id: made.id, siteId: site.id, kind: made.kind as PartKind, name: made.name, revision: 1, createdAt: '', updatedAt: '', createdBy: null, updatedBy: null };
+        themeParts.current.set(id, part);
+        invalidateKind(part.kind);
+      }
+      await addSaved(part);
+    } catch (err) {
+      notify(errorText(err), 'error');
+    } finally {
+      setSectionBusy(null);
+    }
+  };
+
   // --- Outline and library
   const focusForm = () => setFormTick(n => n + 1);
   useEffect(() => {
@@ -592,7 +619,7 @@ function EditorShell({ site, info, page: initialPage, catalog, can, bundle, bund
   );
   const library = readOnly ? null : (
     <div className="flex min-h-0 flex-1 flex-col">
-      <BlockLibrary catalog={catalog} doc={ed.doc} selectedId={ed.selectedId} onAdd={type => { addBlock(type); setDrawerOpen(false); }} pageKind={pageInfo.kind} searchRef={searchRef} onDragStart={(type, x, y) => { setDrawerOpen(false); canvasApi.current?.startLibraryDrag(type, x, y); }} saved={{ snippets: snippetParts.data ?? [], shared: sharedParts.data ?? [], loading: snippetParts.loading || sharedParts.loading, failed: !!(snippetParts.error || sharedParts.error), busyId: savedBusy, onAdd: part => { void addSaved(part); setDrawerOpen(false); } }} />
+      <BlockLibrary catalog={catalog} doc={ed.doc} selectedId={ed.selectedId} onAdd={type => { addBlock(type); setDrawerOpen(false); }} pageKind={pageInfo.kind} searchRef={searchRef} onDragStart={(type, x, y) => { setDrawerOpen(false); canvasApi.current?.startLibraryDrag(type, x, y); }} themeSections={themeLoad.data && (themeLoad.data.manifest.sections ?? []).length > 0 ? { themeName: themeLoad.data.name, sections: (themeLoad.data.manifest.sections ?? []).map(id => ({ id, title: humanPageName(id) })), busyId: sectionBusy, onAdd: id => { void addThemeSection(id); setDrawerOpen(false); } } : undefined} saved={{ snippets: snippetParts.data ?? [], shared: sharedParts.data ?? [], loading: snippetParts.loading || sharedParts.loading, failed: !!(snippetParts.error || sharedParts.error), busyId: savedBusy, onAdd: part => { void addSaved(part); setDrawerOpen(false); } }} />
     </div>
   );
   // The left column: Layers (the block tree) and Blocks (the library). Both stay mounted, so the tree keeps its place and the search its text.

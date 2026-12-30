@@ -144,5 +144,22 @@ const themes: Record<string, string> = {
   'new.pages.hint': "サイトはこれらの用意されたページから始まります。サンプルテキストは変更できます。不要なページはチェックを外してください。",
   'new.pages.none': "このテーマには用意されたページがありません。サイトはホームページから始まります。",
   'new.pages.all': "テーマのすべてのページ",
+  // step 5
+  'pages.addFromTheme': "テーマから",
+  'themes.add.title': "テーマから追加",
+  'themes.add.intro': "テーマに用意されたページとセクション。サンプルテキストは変更できます。ページは最上位に下書きとして追加され、セクションは共有ブロックのライブラリに入ります。",
+  'themes.add.theme': "テーマ",
+  'themes.add.noThemes': "このサーバーにはテーマがインストールされていません。",
+  'themes.add.pages': "用意されたページ",
+  'themes.add.noPages': "このテーマには用意されたページがありません。",
+  'themes.add.sections': "用意されたセクション",
+  'themes.add.submit': "追加",
+  'themes.add.done': "テーマから追加しました: ページ {pages} 件、セクション {sections} 件。",
+  'library.fromTheme': "テーマから",
+  'library.fromPack': "{name} から",
+  'library.themeSections': "{name} のセクション",
+  'library.themeSectionHint': "テーマの用意されたこのセクションを、共有ブロックとしてページに追加します。",
+  'library.addThemeSection': "セクション {name} を追加",
+  'form.anchorRefHint': "このページ内のアンカー名（# は付けません）",
 };
 export default themes;

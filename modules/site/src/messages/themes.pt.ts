@@ -145,5 +145,22 @@ const themes: Record<string, string> = {
   'new.pages.hint': "O site começa com estas páginas prontas, com texto de exemplo que pode alterar. Desmarque as que não precisar.",
   'new.pages.none': "Este tema não tem páginas prontas. O site começa com uma página inicial.",
   'new.pages.all': "Todas as páginas do tema",
+  // step 5
+  'pages.addFromTheme': "Do tema",
+  'themes.add.title': "Adicionar a partir do tema",
+  'themes.add.intro': "Páginas e secções prontas de um tema, com texto de exemplo que pode alterar. As páginas entram como rascunhos no nível superior; as secções vão para a biblioteca de blocos partilhados.",
+  'themes.add.theme': "Tema",
+  'themes.add.noThemes': "Não há nenhum tema instalado neste servidor.",
+  'themes.add.pages': "Páginas prontas",
+  'themes.add.noPages': "Este tema não tem páginas prontas.",
+  'themes.add.sections': "Secções prontas",
+  'themes.add.submit': "Adicionar",
+  'themes.add.done': "Adicionado a partir do tema: {pages} páginas, {sections} secções.",
+  'library.fromTheme': "Do tema",
+  'library.fromPack': "De {name}",
+  'library.themeSections': "Secções de {name}",
+  'library.themeSectionHint': "Adiciona esta secção pronta do tema à página como bloco partilhado.",
+  'library.addThemeSection': "Adicionar a secção {name}",
+  'form.anchorRefHint': "O nome de uma âncora desta página, sem #",
 };
 export default themes;

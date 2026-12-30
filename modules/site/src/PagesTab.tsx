@@ -11,6 +11,7 @@ import {
 import {
   buildPageTree, displayPath, filterPages, isFiltering, isItemPage, itemPageUnder, itemPattern, parentChoices, parentIds, reservedSlug, stateTone, validSlug, type PageNode,
 } from './pagesView';
+import AddFromThemeDialog from './AddFromThemeDialog';
 import { useI18n } from './i18n';
 import { hasField, useErrorText } from './errors';
 import { useSiteData } from './pickers/data';
@@ -28,6 +29,7 @@ const ROOT = '@root';
 const failure = (message: string, cause: unknown) => Object.assign(new Error(message), { cause });
 type Dialog =
   | { kind: 'add' }
+  | { kind: 'theme' }
   | { kind: 'rename'; page: PageSummary }
   | { kind: 'move'; page: PageSummary }
   | { kind: 'publish'; initialPageId?: string };
@@ -202,6 +204,7 @@ export default function PagesTab({ site, info, can, params, go, reloadSite, stat
     <Screen width="list">
       <ListToolbar hint={!filtering && pagesLoad.data && pages.length <= 1 ? t('site.pages.onlyHome') : undefined}>
         {can.edit && <button type="button" className={PRIMARY_BUTTON} onClick={() => setDialog({ kind: 'add' })}>{t('site.pages.add')}</button>}
+        {can.edit && <button type="button" className={BUTTON} onClick={() => setDialog({ kind: 'theme' })}>{t('site.pages.addFromTheme')}</button>}
         {can.publish && <button type="button" className={BUTTON} onClick={() => setDialog({ kind: 'publish' })} disabled={pagesLoad.data === null}>{t('site.pages.publishSite')}</button>}
         <SearchBox value={q} onApply={v => go({ q: v || undefined })} label={t('site.pages.search')} />
         <Select<string>
@@ -290,6 +293,16 @@ export default function PagesTab({ site, info, can, params, go, reloadSite, stat
             setDialog(null);
             changed();
             navigate(editorPath(site.id, page.id));
+          }}
+        />
+      )}
+      {dialog?.kind === 'theme' && (
+        <AddFromThemeDialog
+          site={site}
+          onClose={() => setDialog(null)}
+          onAdded={() => {
+            setDialog(null);
+            changed();
           }}
         />
       )}

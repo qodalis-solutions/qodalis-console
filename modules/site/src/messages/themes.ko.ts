@@ -144,5 +144,22 @@ const themes: Record<string, string> = {
   'new.pages.hint': "사이트는 이 준비된 페이지들로 시작하며, 예시 텍스트는 바꿀 수 있습니다. 필요 없는 페이지는 선택을 해제하세요.",
   'new.pages.none': "이 테마에는 준비된 페이지가 없습니다. 사이트는 홈페이지로 시작합니다.",
   'new.pages.all': "테마의 모든 페이지",
+  // step 5
+  'pages.addFromTheme': "테마에서",
+  'themes.add.title': "테마에서 추가",
+  'themes.add.intro': "테마의 준비된 페이지와 섹션입니다. 예시 텍스트는 바꿀 수 있습니다. 페이지는 최상위에 초안으로 추가되고, 섹션은 공유 블록 라이브러리로 들어갑니다.",
+  'themes.add.theme': "테마",
+  'themes.add.noThemes': "이 서버에 설치된 테마가 없습니다.",
+  'themes.add.pages': "준비된 페이지",
+  'themes.add.noPages': "이 테마에는 준비된 페이지가 없습니다.",
+  'themes.add.sections': "준비된 섹션",
+  'themes.add.submit': "추가",
+  'themes.add.done': "테마에서 추가했습니다: 페이지 {pages}개, 섹션 {sections}개.",
+  'library.fromTheme': "테마에서",
+  'library.fromPack': "{name}에서",
+  'library.themeSections': "{name}의 섹션",
+  'library.themeSectionHint': "테마의 준비된 이 섹션을 공유 블록으로 페이지에 추가합니다.",
+  'library.addThemeSection': "섹션 {name} 추가",
+  'form.anchorRefHint': "이 페이지에 있는 앵커의 이름(# 제외)",
 };
 export default themes;

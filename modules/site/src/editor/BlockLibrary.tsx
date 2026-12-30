@@ -22,6 +22,11 @@ export interface BlockLibraryProps {
    * The site's saved blocks and shared blocks (the Saved group below the categories). A saved block is inserted as a copy, a shared block as a
    * `shared` block that shows the part; `onAdd` of the group is told the part and which of the two it is.
    */
+  /**
+   * "Sections of this theme": the ready sections of the site's theme, each added as a shared block of the library (`onAdd` is told the section's id; the page editor brings it in).
+   * Absent: the site is on the built-in look or has no sections.
+   */
+  themeSections?: { themeName: string; sections: Array<{ id: string; title: string }>; busyId?: string | null; onAdd: (id: string) => void };
   saved?: {
     snippets: PartSummary[];
     shared: PartSummary[];
@@ -86,7 +91,7 @@ function neighbour(sizes: number[], s: number, i: number, key: string): [number,
  * tooltip, when it cannot go where the next block goes: inside the selected container, else after the selected block, else at
  * the end of the page.
  */
-export default function BlockLibrary({ catalog, doc, selectedId, onAdd, pageKind = 'page', searchRef, onDragStart, saved }: BlockLibraryProps) {
+export default function BlockLibrary({ catalog, doc, selectedId, onAdd, pageKind = 'page', searchRef, onDragStart, saved, themeSections }: BlockLibraryProps) {
   const { t, tOr, blockTitle } = useI18n();
   const [query, setQuery] = useState('');
   const [recent, setRecent] = useState<string[]>(() => readList(() => localStorage, RECENT_KEY));
@@ -181,6 +186,12 @@ export default function BlockLibrary({ catalog, doc, selectedId, onAdd, pageKind
     // blockTitle and tOr are re-created every render; the language decides
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [catalog, doc, selectedId, pageKind, t]);
+  // Where each own block comes from: the theme first, then the packs by id
+  const ownGroups = useMemo(() => {
+    const seen = new Map<string, { key: string; kind: 'theme' | 'pack'; id: string }>();
+    for (const e of entries) if (e.block.source) seen.set(`${e.block.source.kind}:${e.block.source.id}`, { key: `own:${e.block.source.kind}:${e.block.source.id}`, ...e.block.source });
+    return [...seen.values()].sort((a, b) => (a.kind === b.kind ? (a.id < b.id ? -1 : 1) : a.kind === 'theme' ? -1 : 1));
+  }, [entries]);
   const text = query.trim().toLowerCase();
   const searching = text !== '';
   const shown = searching ? entries.filter(e => e.title.toLowerCase().includes(text) || e.block.type.toLowerCase().includes(text)) : entries;
@@ -194,7 +205,9 @@ export default function BlockLibrary({ catalog, doc, selectedId, onAdd, pageKind
   // The sections as shown, in order; a search shows every section that has a match, open
   const sections = [
     ...(recentEntries.length > 0 ? [{ key: 'recent', title: t('site.canvas.library.recent'), list: recentEntries, recent: true }] : []),
-    ...CATEGORIES.map(category => ({ key: category as string, title: t(`site.form.category.${category}`), list: shown.filter(e => e.block.category === category), recent: false })).filter(s => s.list.length > 0),
+    ...CATEGORIES.map(category => ({ key: category as string, title: t(`site.form.category.${category}`), list: shown.filter(e => !e.block.source && e.block.category === category), recent: false })).filter(s => s.list.length > 0),
+    // The own blocks of the theme ("From the theme") and of each plugin's pack (named after the pack), after the engine's categories
+    ...ownGroups.map(group => ({ key: group.key, title: group.kind === 'theme' ? t('site.library.fromTheme') : t('site.library.fromPack', { name: group.id }), list: shown.filter(e => e.block.source?.kind === group.kind && e.block.source.id === group.id), recent: false })).filter(s => s.list.length > 0),
   ];
   const isOpen = (key: string) => key === 'recent' || searching || !folded.includes(key);
 
@@ -289,6 +302,7 @@ export default function BlockLibrary({ catalog, doc, selectedId, onAdd, pageKind
   const savedMatch = (list: PartSummary[]) => (searching ? list.filter(p => p.name.toLowerCase().includes(text)) : list);
   const savedSnippets = saved ? savedMatch(saved.snippets) : [];
   const savedShared = saved ? savedMatch(saved.shared) : [];
+  const themeSectionList = themeSections ? (searching ? themeSections.sections.filter(x => x.title.toLowerCase().includes(text)) : themeSections.sections) : [];
   const savedOpen = searching || !folded.includes('saved');
   const savedItem = (part: PartSummary, shared: boolean) => {
     const problem = shared ? sharedProblem : null;
@@ -330,7 +344,7 @@ export default function BlockLibrary({ catalog, doc, selectedId, onAdd, pageKind
         <p className="truncate text-xs text-subtle" title={t('site.library.hint')}>{t('site.library.hint')}</p>
       </div>
       <div ref={cards} className="min-h-0 flex-1 space-y-2 overflow-y-auto pr-1">
-        {shown.length === 0 && savedSnippets.length + savedShared.length === 0 && <p role="status" className="text-xs text-subtle">{t('site.library.noMatch')}</p>}
+        {shown.length === 0 && savedSnippets.length + savedShared.length + themeSectionList.length === 0 && <p role="status" className="text-xs text-subtle">{t('site.library.noMatch')}</p>}
         {sections.map(section => {
           const open = isOpen(section.key);
           const panel = `${ids}-${section.key}-panel`;
@@ -359,6 +373,29 @@ export default function BlockLibrary({ catalog, doc, selectedId, onAdd, pageKind
             </div>
           );
         })}
+        {themeSections && themeSectionList.length > 0 && (
+          <div role="group" aria-label={t('site.library.themeSections', { name: themeSections.themeName })} data-testid="library-theme-sections">
+            <h4 className="mb-1 px-1 text-[11px] font-medium uppercase tracking-wide text-subtle">{t('site.library.themeSections', { name: themeSections.themeName })}</h4>
+            <ul className="space-y-1.5">
+              {themeSectionList.map(section => (
+                <li key={section.id}>
+                  <button
+                    type="button"
+                    data-theme-section={section.id}
+                    disabled={themeSections.busyId === section.id || !!sharedProblem}
+                    title={sharedProblem ? t(`site.library.disabled.${sharedProblem}`, { name: section.title }) : t('site.library.themeSectionHint')}
+                    aria-label={t('site.library.addThemeSection', { name: section.title })}
+                    onClick={() => themeSections.onAdd(section.id)}
+                    className="flex w-full min-w-0 items-center gap-2 rounded-lg border border-border bg-control p-2 text-left text-xs transition-colors enabled:hover:border-primary/50 enabled:hover:bg-control-hover disabled:cursor-not-allowed disabled:opacity-50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary"
+                  >
+                    <span aria-hidden className="grid h-7 w-7 shrink-0 place-items-center rounded-md bg-primary/10 text-primary"><BlockIcon type="section" /></span>
+                    <span className="min-w-0 flex-1 truncate font-medium text-heading">{section.title}</span>
+                  </button>
+                </li>
+              ))}
+            </ul>
+          </div>
+        )}
         {saved && !(searching && savedSnippets.length + savedShared.length === 0) && (
           <div role="group" aria-label={t('site.library.saved.title')} data-testid="library-saved">
             <h4 className="mb-1">

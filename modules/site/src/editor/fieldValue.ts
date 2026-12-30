@@ -10,14 +10,14 @@ export interface LocalError {
   params?: Record<string, string | number>;
 }
 
-export const DEFAULT_MAX_LENGTH: Record<string, number> = { string: 300, text: 2000, markdown: 20000, anchor: 64 };
+export const DEFAULT_MAX_LENGTH: Record<string, number> = { string: 300, text: 2000, markdown: 20000, anchor: 64, anchorRef: 64 };
 export const DEFAULT_MAX_ITEMS = 24;
 export const ANCHOR_PATTERN = /^[a-z0-9-]{1,64}$/;
 
 /** The length in code points (what the engine counts). */
 export const codePointLength = (s: string): number => [...s].length;
 
-export const isTextType = (type: string): boolean => type === 'string' || type === 'text' || type === 'markdown' || type === 'anchor';
+export const isTextType = (type: string): boolean => type === 'string' || type === 'text' || type === 'markdown' || type === 'anchor' || type === 'anchorRef';
 
 /** The longest value a text field takes (catalogue `maxLength`, else the type's default), undefined for other types. */
 export function maxLengthOf(field: AnyField): number | undefined {
@@ -101,11 +101,11 @@ export function addRow(list: unknown, itemFields: readonly AnyField[]): Row[] {
 export function localErrors(field: AnyField, value: unknown, required: boolean = !!field.required): LocalError | null {
   if (isEmptyValue(field, value)) return required && field.type !== 'boolean' ? { key: 'form.error.required' } : null;
   switch (field.type) {
-    case 'string': case 'text': case 'markdown': case 'anchor': {
+    case 'string': case 'text': case 'markdown': case 'anchor': case 'anchorRef': {
       if (typeof value !== 'string') return null;
       const max = maxLengthOf(field);
       if (max !== undefined && codePointLength(value) > max) return { key: 'form.error.tooLong', params: { max } };
-      if (field.type === 'anchor' && !ANCHOR_PATTERN.test(value)) return { key: 'form.error.anchor' };
+      if ((field.type === 'anchor' || field.type === 'anchorRef') && !ANCHOR_PATTERN.test(value)) return { key: 'form.error.anchor' };
       if (field.pattern) {
         try {
           if (!new RegExp(`^(?:${field.pattern})$`, 'u').test(value)) return { key: field.name === 'anchor' ? 'form.error.anchor' : 'form.error.pattern' };

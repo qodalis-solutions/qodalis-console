@@ -145,5 +145,22 @@ const themes: Record<string, string> = {
   'new.pages.hint': "Le site démarre avec ces pages prêtes à l’emploi, avec un texte d’exemple que vous pouvez modifier. Décochez celles dont vous n’avez pas besoin.",
   'new.pages.none': "Ce thème n’a pas de pages prêtes à l’emploi. Le site démarre avec une page d’accueil.",
   'new.pages.all': "Toutes les pages du thème",
+  // step 5
+  'pages.addFromTheme': "Depuis le thème",
+  'themes.add.title': "Ajouter depuis le thème",
+  'themes.add.intro': "Pages et sections prêtes à l’emploi d’un thème, avec un texte d’exemple que vous pouvez modifier. Les pages arrivent en brouillon au premier niveau ; les sections vont dans la bibliothèque de blocs partagés.",
+  'themes.add.theme': "Thème",
+  'themes.add.noThemes': "Aucun thème n’est installé sur ce serveur.",
+  'themes.add.pages': "Pages prêtes à l’emploi",
+  'themes.add.noPages': "Ce thème n’a pas de pages prêtes à l’emploi.",
+  'themes.add.sections': "Sections prêtes à l’emploi",
+  'themes.add.submit': "Ajouter",
+  'themes.add.done': "Ajouté depuis le thème : {pages} pages, {sections} sections.",
+  'library.fromTheme': "Depuis le thème",
+  'library.fromPack': "Depuis {name}",
+  'library.themeSections': "Sections de {name}",
+  'library.themeSectionHint': "Ajoute cette section prête à l’emploi du thème à la page comme bloc partagé.",
+  'library.addThemeSection': "Ajouter la section {name}",
+  'form.anchorRefHint': "Le nom d’une ancre de cette page, sans #",
 };
 export default themes;

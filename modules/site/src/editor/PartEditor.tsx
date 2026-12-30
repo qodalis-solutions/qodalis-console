@@ -63,7 +63,7 @@ export default function PartEditor({ siteId, partId, back }: { siteId: string; p
     }
   }, [api, partId]);
   const siteLoad = useAsync(() => getSite(api, siteId), [api, siteId]);
-  const catalogLoad = useAsync<Catalog>(() => getCatalog(api).catch(() => bundledCatalog), [api]);
+  const catalogLoad = useAsync<Catalog>(() => getCatalog(api, siteId).catch(() => bundledCatalog), [api, siteId]);
   const bundleLoad = useAsync(async () => (await getDraftBundle(api, siteId)).bundle, [api, siteId]);
   const [reloaded, setReloaded] = useState<{ part: Part; key: number } | null>(null);
   const goBack = (kind?: string) => navigate(backTarget(back, designPath(siteId, kind)));

@@ -147,5 +147,22 @@ const themes: Record<string, string> = {
   'new.pages.hint': "Сайт начнётся с этих готовых страниц с примером текста, который можно изменить. Снимите флажки с ненужных.",
   'new.pages.none': "В этой теме нет готовых страниц. Сайт начнётся с главной страницы.",
   'new.pages.all': "Все страницы темы",
+  // step 5
+  'pages.addFromTheme': "Из темы",
+  'themes.add.title': "Добавить из темы",
+  'themes.add.intro': "Готовые страницы и разделы темы с примером текста, который можно изменить. Страницы добавляются как черновики на верхний уровень, разделы попадают в библиотеку общих блоков.",
+  'themes.add.theme': "Тема",
+  'themes.add.noThemes': "На этом сервере не установлено ни одной темы.",
+  'themes.add.pages': "Готовые страницы",
+  'themes.add.noPages': "В этой теме нет готовых страниц.",
+  'themes.add.sections': "Готовые разделы",
+  'themes.add.submit': "Добавить",
+  'themes.add.done': "Добавлено из темы: страниц — {pages}, разделов — {sections}.",
+  'library.fromTheme': "Из темы",
+  'library.fromPack': "Из {name}",
+  'library.themeSections': "Разделы темы {name}",
+  'library.themeSectionHint': "Добавляет этот готовый раздел темы на страницу как общий блок.",
+  'library.addThemeSection': "Добавить раздел {name}",
+  'form.anchorRefHint': "Название якоря на этой странице, без #",
 };
 export default themes;

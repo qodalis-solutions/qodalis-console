@@ -144,5 +144,22 @@ const themes: Record<string, string> = {
   'new.pages.hint': "站点将从这些现成页面开始，其中的示例文字可以修改。取消勾选不需要的页面。",
   'new.pages.none': "此主题没有现成页面。站点将从一个首页开始。",
   'new.pages.all': "主题的所有页面",
+  // step 5
+  'pages.addFromTheme': "来自主题",
+  'themes.add.title': "从主题添加",
+  'themes.add.intro': "主题中现成的页面和板块，其中的示例文字可以修改。页面会作为草稿添加到顶层；板块会进入共享区块库。",
+  'themes.add.theme': "主题",
+  'themes.add.noThemes': "此服务器上未安装任何主题。",
+  'themes.add.pages': "现成页面",
+  'themes.add.noPages': "此主题没有现成页面。",
+  'themes.add.sections': "现成板块",
+  'themes.add.submit': "添加",
+  'themes.add.done': "已从主题添加：{pages} 个页面，{sections} 个板块。",
+  'library.fromTheme': "来自主题",
+  'library.fromPack': "来自 {name}",
+  'library.themeSections': "{name} 的板块",
+  'library.themeSectionHint': "将主题中这个现成板块作为共享区块添加到页面。",
+  'library.addThemeSection': "添加板块 {name}",
+  'form.anchorRefHint': "此页面上锚点的名称，不含 #",
 };
 export default themes;

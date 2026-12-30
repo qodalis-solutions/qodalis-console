@@ -311,7 +311,8 @@ export const qs = (params: Record<string, string | number | undefined | null>) =
 };
 
 export const getInfo = (api: ExtensionApi) => api.get<SiteInfo>(`${API}/info`);
-export const getCatalog = (api: ExtensionApi) => api.get<import('@qodalis/site-engine').Catalog>(`${API}/catalog`);
+/** The block catalogue; with `siteId` the one of that site's theme (the theme's own blocks and block styles). */
+export const getCatalog = (api: ExtensionApi, siteId?: string) => api.get<import('@qodalis/site-engine').Catalog>(`${API}/catalog${siteId ? `?site=${enc(siteId)}` : ''}`);
 export const getStats = (api: ExtensionApi) => api.get<SiteStats>(`${API}/stats`);
 
 export const getSites = (api: ExtensionApi, p: Paging & { q?: string } = {}) => api.get<Paged<Site>>(`${API}/sites${qs({ q: p.q, page: p.page, size: p.size })}`);

@@ -89,7 +89,7 @@ function FieldControl({ siteId, idBase, path, labelPath, field: declared, value,
 
   const hintId = `${id}-hint`;
   const errorId = `${id}-error`;
-  const isText = field.type === 'string' || field.type === 'text' || field.type === 'markdown' || field.type === 'anchor';
+  const isText = field.type === 'string' || field.type === 'text' || field.type === 'markdown' || field.type === 'anchor' || field.type === 'anchorRef';
   const hasHint = isText;
   const aria = {
     'aria-invalid': message !== undefined ? true : undefined,
@@ -200,7 +200,7 @@ function FieldControl({ siteId, idBase, path, labelPath, field: declared, value,
   const counter = max !== undefined && isText ? (
     <span className={length > max ? 'text-error' : undefined}>{t('site.form.counter', { count: String(length), max: String(max) })}</span>
   ) : null;
-  const hintText = field.type === 'markdown' ? t('site.form.markdownHint') : field.type === 'anchor' || (field.type === 'string' && field.name === 'anchor' && field.pattern) ? t('site.form.anchorHint') : null;
+  const hintText = field.type === 'markdown' ? t('site.form.markdownHint') : field.type === 'anchorRef' ? t('site.form.anchorRefHint') : field.type === 'anchor' || (field.type === 'string' && field.name === 'anchor' && field.pattern) ? t('site.form.anchorHint') : null;
 
   const canInsert = !!insertFrom && !disabled && takesTokens(field);
   return (

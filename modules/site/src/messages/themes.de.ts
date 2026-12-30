@@ -145,5 +145,22 @@ const themes: Record<string, string> = {
   'new.pages.hint': "Die Website beginnt mit diesen fertigen Seiten, mit Beispieltext, den du ändern kannst. Entferne das Häkchen bei denen, die du nicht brauchst.",
   'new.pages.none': "Dieses Design hat keine fertigen Seiten. Die Website beginnt mit einer Startseite.",
   'new.pages.all': "Alle Seiten des Designs",
+  // step 5
+  'pages.addFromTheme': "Aus dem Design",
+  'themes.add.title': "Aus dem Design hinzufügen",
+  'themes.add.intro': "Fertige Seiten und Abschnitte eines Designs, mit Beispieltext, den du ändern kannst. Seiten kommen als Entwürfe auf oberster Ebene hinzu; Abschnitte gehen in die Bibliothek der geteilten Blöcke.",
+  'themes.add.theme': "Design",
+  'themes.add.noThemes': "Auf diesem Server ist kein Design installiert.",
+  'themes.add.pages': "Fertige Seiten",
+  'themes.add.noPages': "Dieses Design hat keine fertigen Seiten.",
+  'themes.add.sections': "Fertige Abschnitte",
+  'themes.add.submit': "Hinzufügen",
+  'themes.add.done': "Aus dem Design hinzugefügt: {pages} Seiten, {sections} Abschnitte.",
+  'library.fromTheme': "Aus dem Design",
+  'library.fromPack': "Aus {name}",
+  'library.themeSections': "Abschnitte von {name}",
+  'library.themeSectionHint': "Fügt diesen fertigen Abschnitt des Designs der Seite als geteilten Block hinzu.",
+  'library.addThemeSection': "Abschnitt {name} hinzufügen",
+  'form.anchorRefHint': "Der Name eines Ankers auf dieser Seite, ohne #",
 };
 export default themes;

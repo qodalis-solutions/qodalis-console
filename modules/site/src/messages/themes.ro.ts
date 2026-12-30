@@ -146,5 +146,22 @@ const themes: Record<string, string> = {
   'new.pages.hint': "Site-ul pornește cu aceste pagini gata făcute, cu text demonstrativ pe care îl poți schimba. Debifează-le pe cele de care nu ai nevoie.",
   'new.pages.none': "Această temă nu are pagini gata făcute. Site-ul pornește cu o pagină de start.",
   'new.pages.all': "Toate paginile temei",
+  // step 5
+  'pages.addFromTheme': "Din temă",
+  'themes.add.title': "Adaugă din temă",
+  'themes.add.intro': "Pagini și secțiuni gata făcute ale unei teme, cu text demonstrativ pe care îl poți schimba. Paginile intră ca ciorne la nivelul superior; secțiunile merg în biblioteca de blocuri partajate.",
+  'themes.add.theme': "Temă",
+  'themes.add.noThemes': "Nicio temă nu este instalată pe acest server.",
+  'themes.add.pages': "Pagini gata făcute",
+  'themes.add.noPages': "Această temă nu are pagini gata făcute.",
+  'themes.add.sections': "Secțiuni gata făcute",
+  'themes.add.submit': "Adaugă",
+  'themes.add.done': "Adăugat din temă: {pages} pagini, {sections} secțiuni.",
+  'library.fromTheme': "Din temă",
+  'library.fromPack': "Din {name}",
+  'library.themeSections': "Secțiunile din {name}",
+  'library.themeSectionHint': "Adaugă această secțiune gata făcută a temei în pagină ca bloc partajat.",
+  'library.addThemeSection': "Adaugă secțiunea {name}",
+  'form.anchorRefHint': "Numele unei ancore din această pagină, fără #",
 };
 export default themes;
