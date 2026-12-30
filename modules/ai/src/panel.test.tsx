@@ -1,6 +1,6 @@
 // @vitest-environment jsdom
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { act, cleanup, fireEvent, render, screen, waitFor, within } from '@testing-library/react';
+import { act, fireEvent, screen, waitFor, within } from '@testing-library/react';
 import { fakeConsole, json } from '@qodalis/console-kit/testing';
 import type { ConsoleExtension } from '@qodalis/console-kit';
 import extension from './index';
@@ -15,11 +15,24 @@ const APPROVAL = { id: 'a1', callId: 'k1', tool: 't_change', args: { v: '1' }, c
 let ai: FakeAi;
 let dashboard: ReturnType<typeof fakeConsole>;
 let closed: number;
+const unmounts: Array<() => void> = [];
+const unmountPanels = () => unmounts.splice(0).forEach(off => off());
 
 function mount(options: { permissions?: string[]; language?: string } = {}) {
   dashboard = fakeConsole('ai', { server: ai.server, ...options });
-  const Panel = panel.component;
-  return render(<Panel context={dashboard.context} onClose={() => closed++} />);
+  // As the Console runs a panel: mounted into an element, by the module's own root
+  const element = document.createElement('div');
+  document.body.append(element);
+  let off: () => void = () => {};
+  act(() => {
+    off = panel.mount(element, dashboard.context, () => closed++);
+  });
+  const unmount = () => {
+    act(() => off());
+    element.remove();
+  };
+  unmounts.push(unmount);
+  return { unmount };
 }
 const bodies = (method: string, match: RegExp) => dashboard.state.requests.filter(r => r.method === method && match.test(r.path));
 const streamOpen = async (n = 1) => waitFor(() => expect(ai.opened.length).toBeGreaterThanOrEqual(n));
@@ -56,7 +69,7 @@ beforeEach(() => {
   localStorage.clear();
 });
 afterEach(() => {
-  cleanup();
+  unmountPanels();
   vi.unstubAllGlobals();
 });
 
@@ -67,7 +80,7 @@ describe('the panel: set up', () => {
     expect(await screen.findByText('The assistant is not set up on this server yet.')).toBeTruthy();
     expect(screen.queryByRole('link', { name: 'Set up' })).toBeNull();
     expect(screen.queryByRole('textbox', { name: 'Message' })).toBeNull();
-    cleanup();
+    unmountPanels();
 
     ai.status = { configured: false, canAdmin: true };
     mount();
@@ -153,7 +166,7 @@ describe('the panel: sending', () => {
     await type('Hi');
     fireEvent.click(screen.getByRole('button', { name: 'Send' }));
     expect(await screen.findByText('The server is restarting. The conversation goes on when it is back.')).toBeTruthy();
-    cleanup();
+    unmountPanels();
     ai.overrides.clear();
     ai.conversation({ id: 'c1', status: 'restarting', lastSeq: 3 });
     ai.seq = 3;
@@ -200,7 +213,7 @@ describe('the panel: approvals', () => {
     fireEvent.click(within(card).getByRole('button', { name: 'Run, don’t ask again for this in this conversation' }));
     await waitFor(() => expect(bodies('POST', /approvals\/a1$/)).toHaveLength(1));
     expect(bodies('POST', /approvals\/a1$/)[0].body).toEqual({ decision: 'approve', scope: 'conversation' });
-    cleanup();
+    unmountPanels();
 
     ai = new FakeAi();
     localStorage.clear();
@@ -306,7 +319,7 @@ describe('the panel: what a turn shows', () => {
     expect(screen.queryByText('thinking it over')).toBeNull();
     fireEvent.click(row);
     expect(screen.getByText('thinking it over')).toBeTruthy();
-    cleanup();
+    unmountPanels();
 
     ai = new FakeAi();
     localStorage.clear();
@@ -352,12 +365,12 @@ describe('the panel: what a turn shows', () => {
     ai.status = { ...ai.status, budget: { usedToday: 850, dailyLimit: 1000 } };
     mount();
     expect(await screen.findByText('15% of today’s budget left')).toBeTruthy();
-    cleanup();
+    unmountPanels();
     ai.status = { ...ai.status, budget: { usedToday: 500, dailyLimit: 1000 } };
     mount();
     await screen.findByRole('textbox', { name: 'Message' });
     expect(screen.queryByText(/budget left/)).toBeNull();
-    cleanup();
+    unmountPanels();
     ai.status = { ...ai.status, budget: { usedToday: 5000, dailyLimit: 0 } };
     mount();
     await screen.findByRole('textbox', { name: 'Message' });
@@ -369,7 +382,7 @@ describe('the panel: what a turn shows', () => {
     await sendTurn();
     await push('done', { status: 'error', code: 'provider_unavailable', message: 'The model could not be reached.' });
     expect((await screen.findByRole('alert')).textContent).toContain('The model could not be reached.');
-    cleanup();
+    unmountPanels();
 
     ai = new FakeAi();
     ai.conversation({ id: 'c1', status: 'interrupted', lastSeq: 2 });
@@ -386,7 +399,7 @@ describe('the panel: attachments', () => {
     mount();
     await screen.findByRole('textbox', { name: 'Message' });
     expect(screen.queryByLabelText('Attach a file')).toBeNull();
-    cleanup();
+    unmountPanels();
     ai.status = { ...ai.status, assistant: { capabilities: { images: true } } };
     mount();
     expect(await screen.findByLabelText('Attach a file')).toBeTruthy();
@@ -554,7 +567,7 @@ describe('the panel: Stop, shell approvals and the data notice', () => {
     expect(notice.textContent).toContain('sent to the AI service your administrator chose');
     fireEvent.click(within(notice).getByRole('button', { name: 'Got it' }));
     expect(screen.queryByRole('note')).toBeNull();
-    cleanup();
+    unmountPanels();
     mount();
     await screen.findByRole('textbox', { name: 'Message' });
     expect(screen.queryByRole('note')).toBeNull();

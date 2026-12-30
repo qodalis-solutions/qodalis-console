@@ -199,7 +199,7 @@ export interface PageContextValue {
     data?: unknown;
 }
 
-/** A panel beside the pages (registered with `widgets: ["panel"]`): a button in the menu opens it. */
+/** A panel beside the pages (registered with `widgets: ["panel"]`): a button in the menu opens it, as a React component the module writes. */
 export interface ConsolePanel {
     label: string;
     /** `label` by language (`{ de: '…' }`). */
@@ -210,6 +210,16 @@ export interface ConsolePanel {
     component: ComponentType<{ context: ConsoleExtensionContext; onClose(): void }>;
     /** A count on the button (e.g. approvals waiting); `undefined` or 0 shows nothing. */
     badge?(context: ConsoleExtensionContext): Promise<number | undefined>;
+}
+
+/**
+ * What a module's extension exposes for its panel: the same as {@link ConsolePanel} but mounted into an element, as a
+ * page is. A module carries its own React: the Console cannot render the module's components in its own React tree
+ * (the hooks would have no dispatcher), so the module renders them in a root of its own.
+ */
+export interface ConsolePanelMount extends Omit<ConsolePanel, 'component'> {
+    /** Renders the panel into `element` with the Console's context; `onClose` closes it. Returns the cleanup. */
+    mount(element: HTMLElement, context: ConsoleExtensionContext, onClose: () => void): () => void;
 }
 
 /** Renders into `element` with the Console's context; returns a cleanup function, or nothing. */
@@ -338,5 +348,5 @@ export interface ConsoleExtension {
      */
     configEditors?: Record<string, ConfigEditorMount>;
     /** A panel beside the pages, opened from the menu (registered with `widgets: ["panel"]`). */
-    panel?: ConsolePanel;
+    panel?: ConsolePanelMount;
 }
