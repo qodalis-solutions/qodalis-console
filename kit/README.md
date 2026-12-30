@@ -353,6 +353,42 @@ const editor = useRef<FileEditorHandle>(null);
 `readOnly` shows the text without Save; `language` overrides the one picked from `name`; `fill` takes the parent's height. The adapter is
 not tied to the filesystem API: any store that can compare versions (a setting with a revision, a template) works.
 
+## Choosing files: `FilePicker` and `FileField`
+
+Files are the Console's shared media store: every plugin that needs a picture, a document or a font lets people pick it from the
+server's file storage instead of keeping its own uploads. `FilePicker` is the dialog; `FileField` is the form field built on it.
+
+```tsx
+import { FilePicker, FileField, FileManyField, useForm, required, SubmitButton, type PickedFile } from '@qodalis/console-kit';
+
+// A dialog by itself: onPick gets [{ path, name, size, mime, etag }]
+<FilePicker open={open} onClose={() => setOpen(false)} onPick={files => { link(files[0]); setOpen(false); }}
+  kind="image" accept={['.png', '.jpg', '.webp']} startPath="/site-media" />
+
+// A field of a form: the value is a PickedFile (null while none), Save stays disabled until a required file is chosen
+const form = useForm<{ cover: PickedFile | null; gallery: PickedFile[] }>({ initial: { cover: null, gallery: [] }, rules: { cover: required() } });
+<FileField form={form} name="cover" label="Cover image" kind="image" required />
+<FileManyField form={form} name="gallery" label="Gallery" kind="image" />
+<SubmitButton form={form}>Save</SubmitButton>
+```
+
+- **Props**: `kind` (`image` | `video` | `audio` | `font` | `document` | `any`, default `any`: the server filters by it, and files that do not fit
+  `accept` (extensions) are dimmed and cannot be chosen; folders always open), `multiple`, `startPath`, `value` (paths already chosen, they
+  start selected), `title`. Inside a Console extension the Console's `fetch` is used; elsewhere pass `fetch`.
+- **Inside**: the folder tree with the server's roots at the top, a grid (thumbnails for pictures, loaded through the download route with
+  `inline=1` only when they scroll into view) or a list of the open folder, a location bar, recursive search, sort, paging (`page`, `size`,
+  `{ items, total }`), upload by button or by dropping files into the open folder (a name that is taken is kept as `name (2).ext`, a type that
+  does not fit is refused before anything is sent) and "New folder". Without the `files:write` permission, or in a read-only root, people can
+  choose but not upload (`canWrite` overrides the permission check).
+- **Keyboard**: arrows move, Home and End jump, Enter opens a folder or chooses, Space selects, Backspace goes up, Escape closes; Tab stays inside
+  the dialog and focus goes back to what opened it.
+- **Plugin settings schemas**: a string property with `format: "file"` (optionally `fileKind` and `accept`) is drawn as a file choice by
+  `SchemaForm` and holds the file's path.
+- **Tests**: `fakeFileServer(files, options)` from `@qodalis/console-kit/testing` is an in-memory `/api/qd/fs` (paging, sort, search, conditional
+  writes, `in_use`, upload, download) to pass as `fetch` (or as the fake Console's server).
+- `FolderTree`, `Thumbnail`, `FileIcon`, `NewFolderDialog`, `useFsListing` and the client (`listFiles`, `readText`, `writeText`, `uploadOne`,
+  `removeEntries`, `transferFiles`, …) are exported for pages that build on the same API.
+
 ## Workbench components
 
 Generic building blocks for tool-like pages (the data explorer is built from them). All of them are keyboard operable, named

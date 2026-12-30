@@ -4,7 +4,9 @@ import { PermissionSelect } from '../../components/PermissionSelect';
 import { MultiSelect, Select } from '../../components/Select';
 import { SqlEditor } from '../../components/sql/LazySqlEditor';
 import { TimeZoneSelect } from '../../components/TimeZoneSelect';
-import { useApi } from '../../extension/defineExtension';
+import { useApi, useOptionalConsole } from '../../extension/defineExtension';
+import { FileInput } from '../../files/FileInput';
+import type { PickerKind } from '../../files/kinds';
 import { useOptionalKitApi } from '../../connections/useKitApi';
 import { ChoiceSelect, listChoices, type Choice } from '../ChoiceSelect';
 import { Switch } from '../Switch';
@@ -69,6 +71,7 @@ export function Control(props: ControlProps) {
     case 'permission': return <PermissionControl {...props} />;
     case 'time-zone': return <TimeZoneControl {...props} />;
     case 'sql': return <SqlControl {...props} />;
+    case 'file': return <FileControl {...props} />;
     default: return <TextControl {...props} />;
   }
 }
@@ -85,6 +88,24 @@ function SqlControl(p: ControlProps) {
       dialect="standard"
       ariaLabel={p.prop.title ?? p.name}
       placeholder={placeholderOf(p.prop)}
+    />
+  );
+}
+
+const FILE_KINDS: readonly string[] = ['image', 'video', 'audio', 'font', 'document', 'any'];
+
+/** A file in the server's storage (`format: file`, optional `fileKind` and `accept`): the file picker; the value is the file's path. Outside a Console extension, a text field. */
+function FileControl(p: ControlProps) {
+  const context = useOptionalConsole();
+  const path = asText(p.value);
+  if (!context) return <TextControl {...p} kind="text" />;
+  const kind = (FILE_KINDS.includes(p.prop.fileKind ?? '') ? p.prop.fileKind : 'any') as PickerKind;
+  return (
+    <FileInput
+      id={p.id} name={p.name} label={p.prop.title ?? p.name} fetch={context.fetch} kind={kind} accept={p.prop.accept}
+      disabled={p.disabled} invalid={p.invalid} describedBy={p.describedBy} required={p.required}
+      value={path ? [{ path }] : []}
+      onChange={files => p.onChange(files[0]?.path ?? undefined)}
     />
   );
 }

@@ -209,6 +209,19 @@ export { kindOf, matchesKind, extensionOf, isEditableKind } from './files/kinds'
 export type { FileKindName, PickerKind } from './files/kinds';
 export type { FsEntry, FsRoot, FsUsage, FsKind, FsSort, FsListQuery, FsPage, FsItemResult, FsConflict, PickedFile, FsFetch } from './files/types';
 export { fileMessages } from './files/messages';
+export { FilePicker, rootOf } from './files/FilePicker';
+export type { FilePickerProps } from './files/FilePicker';
+export { FileInput } from './files/FileInput';
+export type { FileInputProps, FileValue } from './files/FileInput';
+export { FileField, FileManyField } from './files/FileField';
+export { FolderTree, ancestorsOf } from './files/FolderTree';
+export type { FolderTreeProps } from './files/FolderTree';
+export { NewFolderDialog } from './files/NewFolderDialog';
+export { FileIcon } from './files/FileIcon';
+export { Thumbnail, hasThumbnail } from './files/Thumbnail';
+export { useFsListing } from './files/useFsListing';
+export type { FsListing } from './files/useFsListing';
+export { useFsFetch } from './files/useFsFetch';
 
 // Charts (SVG, sized to their container)
 export { default as LineChart } from './components/charts/LineChart';

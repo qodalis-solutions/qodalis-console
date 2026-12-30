@@ -9,6 +9,9 @@ import type { ConsoleExtension, ConsoleExtensionConfig, ConsoleExtensionContext,
 import { matchesEventPattern } from './hooks/liveReload';
 import { resetPermissionCatalog } from './hooks/usePermissionCatalog';
 
+export { fakeFileServer } from './files/fakeFileServer';
+export type { FakeFile, FakeFileServer, FakeFileServerOptions } from './files/fakeFileServer';
+
 /** Answers the extension's requests in tests: a path and its init, as `context.fetch` gets them. */
 export type FakeServer = (path: string, init?: RequestInit) => Response | Promise<Response>;
 

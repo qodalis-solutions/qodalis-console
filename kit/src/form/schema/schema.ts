@@ -21,7 +21,12 @@ export interface JsonSchemaSubset {
   minimum?: number;
   maximum?: number;
   items?: JsonSchemaSubset;
+  /** `file`: a path in the server's file storage, chosen with the file picker. */
   format?: string;
+  /** `format: file`: the kind of file to choose (`image`, `video`, `audio`, `font`, `document`, `any`). */
+  fileKind?: string;
+  /** `format: file`: extensions to accept (`['.png', '.jpg']`). */
+  accept?: string[];
   /** The server's list this input is chosen from (`GET /choices/{provider}`); `paramsFrom` takes a provider parameter from a sibling input of the same form. */
   choices?: SchemaChoices;
   /** An object that allows keys beyond its `properties` (`true` or a schema) is a key/value editor, not a group. */
@@ -31,9 +36,9 @@ export interface JsonSchemaSubset {
 /** The kinds of field the form can draw; anything else is a JSON textarea. */
 export type FieldKind =
   | 'text' | 'enum' | 'number' | 'boolean' | 'list' | 'map' | 'json' | 'multiline'
-  | 'choice' | 'choice-list' | 'group' | 'template' | 'expression' | 'cron' | 'duration' | 'command' | 'event-type' | 'time-zone' | 'permission' | 'sql';
+  | 'choice' | 'choice-list' | 'group' | 'template' | 'expression' | 'cron' | 'duration' | 'command' | 'event-type' | 'time-zone' | 'permission' | 'sql' | 'file';
 
-const STRING_FORMATS = new Set(['template', 'expression', 'multiline', 'cron', 'duration', 'command', 'event-type', 'time-zone', 'permission', 'json', 'sql']);
+const STRING_FORMATS = new Set(['template', 'expression', 'multiline', 'cron', 'duration', 'command', 'event-type', 'time-zone', 'permission', 'json', 'sql', 'file']);
 
 /** How a property is drawn (and checked). Unknown type/keyword combinations are `json`. */
 export function fieldKind(prop: JsonSchemaSubset): FieldKind {
