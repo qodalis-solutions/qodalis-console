@@ -1,9 +1,16 @@
 // @vitest-environment jsdom
-import { afterEach, describe, expect, it, vi } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { cleanup, fireEvent, render, screen } from '@testing-library/react';
 import { Markdown } from './Markdown';
+import { consoleHref } from './consoleHref';
 
-afterEach(cleanup);
+// jsdom cannot navigate: a click the page left to the browser is stopped here, after the page's own handlers
+const stopNavigation = (e: Event) => e.preventDefault();
+beforeEach(() => document.addEventListener('click', stopNavigation));
+afterEach(() => {
+    document.removeEventListener('click', stopNavigation);
+    cleanup();
+});
 
 describe('Markdown', () => {
     it('renders GFM tables and code', () => {
@@ -48,5 +55,30 @@ describe('Markdown', () => {
     it('takes extra remark plugins and a class', () => {
         const { container } = render(<Markdown className="extra" remarkPlugins={[]}>{'text'}</Markdown>);
         expect(container.querySelector('.extra')).toBeTruthy();
+    });
+
+    it('puts the Console base address in an internal link, and leaves modified clicks to the browser', () => {
+        window.history.replaceState(null, '', '/qd/admin/x/ai/chat');
+        const onNavigate = vi.fn();
+        render(<Markdown onNavigate={onNavigate}>{'[the run](/x/flows/runs/9)'}</Markdown>);
+        const link = screen.getByRole('link', { name: 'the run' });
+        expect(link.getAttribute('href')).toBe('/qd/admin/x/flows/runs/9');
+        for (const mod of [{ ctrlKey: true }, { metaKey: true }, { shiftKey: true }, { altKey: true }, { button: 1 }]) fireEvent.click(link, mod);
+        expect(onNavigate).not.toHaveBeenCalled();
+        fireEvent.click(link);
+        expect(onNavigate).toHaveBeenCalledWith('/x/flows/runs/9');
+        window.history.replaceState(null, '', '/');
+    });
+
+    it('shows an internal link as plain text without onNavigate', () => {
+        render(<Markdown>{'[the run](/x/flows/runs/9)'}</Markdown>);
+        expect(screen.queryByRole('link')).toBeNull();
+        expect(screen.getByText('the run')).toBeTruthy();
+    });
+
+    it('finds the base of a Console page route', () => {
+        expect(consoleHref('/plugins/weather', '/qd/admin/plugins/foo')).toBe('/qd/admin/plugins/weather');
+        expect(consoleHref('/plugins/weather', '/plugins/foo')).toBe('/plugins/weather');
+        expect(consoleHref('/x/a', '/base/x/b/c')).toBe('/base/x/a');
     });
 });

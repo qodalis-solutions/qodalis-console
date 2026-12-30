@@ -1,6 +1,7 @@
 import { useMemo, type ComponentProps } from 'react';
 import ReactMarkdown, { type Components } from 'react-markdown';
 import remarkGfm from 'remark-gfm';
+import { consoleHref } from './consoleHref';
 
 const isHttpUrl = (value: unknown): value is string => typeof value === 'string' && /^https?:\/\//i.test(value);
 /** A path inside the Console (`/x/flows/runs/1`); `//host` is another site. */
@@ -23,7 +24,7 @@ const STYLE = [
 
 export interface MarkdownProps {
     children: string;
-    /** Opens a link that points inside the Console (`/x/flows/runs/1`); without it such a link navigates the page itself. */
+    /** Opens a link that points inside the Console (`/x/flows/runs/1`); without it such a link is shown as plain text. */
     onNavigate?(path: string): void;
     /** Further remark plugins (`remark-gfm` is always on). */
     remarkPlugins?: PluggableList;
@@ -33,7 +34,7 @@ export interface MarkdownProps {
 
 /**
  * Markdown as readers see it: GFM (tables, task lists, strikethrough), code, links. An external link opens in a new tab,
- * an internal one through `onNavigate`; raw HTML is shown as text, never parsed into the page; an image shows as a link
+ * an internal one through `onNavigate` (its `href` is under the Console's base address; without `onNavigate` it is plain text); raw HTML is shown as text, never parsed into the page; an image shows as a link
  * with its alt text (the Console's CSP loads no images from other hosts).
  */
 export function Markdown({ children, onNavigate, remarkPlugins, className }: MarkdownProps) {
@@ -47,13 +48,13 @@ export function Markdown({ children, onNavigate, remarkPlugins, className }: Mar
                         </a>
                     );
                 }
-                if (isInternalPath(href)) {
+                if (isInternalPath(href) && onNavigate) {
                     return (
                         <a
-                            href={href}
+                            href={consoleHref(href)}
                             title={title}
                             onClick={(e) => {
-                                if (!onNavigate || e.defaultPrevented || e.button !== 0 || e.metaKey || e.ctrlKey || e.shiftKey) return;
+                                if (e.defaultPrevented || e.button !== 0 || e.metaKey || e.ctrlKey || e.shiftKey || e.altKey) return;
                                 e.preventDefault();
                                 onNavigate(href);
                             }}
