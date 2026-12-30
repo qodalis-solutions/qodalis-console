@@ -1,6 +1,6 @@
 // @vitest-environment jsdom
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react';
+import { act, cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react';
 import { MemoryRouter } from 'react-router';
 import { execFileSync } from 'node:child_process';
 import { mkdir, mkdtemp, rm } from 'node:fs/promises';
@@ -14,7 +14,7 @@ import { I18nProvider } from '../i18n';
 import { setToken } from '../api/client';
 
 /** The fixture module built the way every module is (modules/vite.module.ts): one file with its own React, react-dom and kit. */
-async function builtModule(): Promise<{ panel: unknown }> {
+async function builtModule(): Promise<NonNullable<typeof loaded>> {
   // Inside the project: the test runner loads files only from there
   const cache = resolve('node_modules/.cache');
   await mkdir(cache, { recursive: true });
@@ -39,18 +39,23 @@ async function builtModule(): Promise<{ panel: unknown }> {
  */
 const json = (body: unknown, status = 200) => new Response(JSON.stringify(body), { status, headers: { 'Content-Type': 'application/json' } });
 
-let loaded: { panel: unknown } | null = null;
+let loaded: { panel: { mount: (...args: never[]) => () => void } } | null = null;
 vi.mock('../pages/extension/useExtensionModules', () => ({
   useExtensionModules: (slot: string) => (slot === 'panel' && loaded ? [{ extension: { id: 'ai', title: 'AI', entry: '/ai.js', widgets: ['panel'] }, module: loaded }] : []),
 }));
+// One context and one `ready` per extension, as the real hook keeps them: a remount of the panel is then a host bug
+const hosts = new Map<string, unknown>();
 vi.mock('../pages/extension/useExtensionHost', () => ({
   useExtensionHost: (extension: { id: string }) => {
-    const listen = () => () => {};
-    return {
-      context: { extension, language: 'en', theme: 'dark', path: '/', user: { name: 'root' }, onLanguageChange: listen, onThemeChange: listen, onPathChange: listen, onConfigChange: listen },
-      overlays: null,
-      ready: async () => {},
-    };
+    if (!hosts.has(extension.id)) {
+      const listen = () => () => {};
+      hosts.set(extension.id, {
+        context: { extension, language: 'en', theme: 'dark', path: '/', user: { name: 'root' }, onLanguageChange: listen, onThemeChange: listen, onPathChange: listen, onConfigChange: listen },
+        overlays: null,
+        ready: async () => {},
+      });
+    }
+    return hosts.get(extension.id);
   },
 }));
 vi.mock('./ConnectionStatus', () => ({ default: () => null }));
@@ -71,22 +76,47 @@ beforeEach(async () => {
     if (path.endsWith('/sessions/current')) return json({ user: { id: 'u1', name: 'root' }, permissions: ['*'] });
     return json({ items: [], total: 0 });
   }));
+  hosts.clear();
   loaded = await builtModule();
+  // Counts how often the host mounts the panel
+  const real = loaded.panel.mount;
+  loaded.panel.mount = vi.fn(real);
 });
 afterEach(() => { cleanup(); vi.unstubAllGlobals(); loaded = null; });
 
 describe('a panel of a module built with its own React', () => {
-  it('opens in the host and uses the module\'s hooks', async () => {
-    const error = vi.spyOn(console, 'error').mockImplementation(() => {});
-    render(<I18nProvider><MemoryRouter><AuthProvider><ExtensionsProvider><PanelsProvider><Sidebar /><PanelHost desktop /></PanelsProvider></ExtensionsProvider></AuthProvider></MemoryRouter></I18nProvider>);
+  const open = async () => {
+    const view = render(<I18nProvider><MemoryRouter><AuthProvider><ExtensionsProvider><PanelsProvider><Sidebar /><PanelHost desktop /></PanelsProvider></ExtensionsProvider></AuthProvider></MemoryRouter></I18nProvider>);
     fireEvent.click(await screen.findByRole('button', { name: /Assistant/ }));
-    const failures = () => error.mock.calls.flat().map(String).filter(m => /failed|useState|Cannot read/.test(m));
-    await waitFor(() => expect(screen.queryByTestId('module-panel') || failures().length).toBeTruthy());
-    expect(failures()).toEqual([]);
-    expect(screen.getByTestId('module-panel').textContent).toBe('module panel 0');
-    // It reacts to its own state and closes the panel
-    fireEvent.click(screen.getByTestId('module-panel'));
-    await waitFor(() => expect(screen.queryByTestId('module-panel')).toBeNull());
+    return view;
+  };
+  const failures = (error: { mock: { calls: unknown[][] } }) => error.mock.calls.flat().map(String).filter(m => /failed|useState|Cannot read/.test(m));
+
+  it('opens in the host with the module\'s hooks, and its state works', async () => {
+    const error = vi.spyOn(console, 'error').mockImplementation(() => {});
+    await open();
+    await waitFor(() => expect(screen.queryByTestId('module-panel') || failures(error).length).toBeTruthy());
+    expect(failures(error)).toEqual([]);
+    expect(screen.getByTestId('module-panel').textContent).toMatch(/^module panel 0/);
+    fireEvent.click(screen.getByRole('button', { name: 'more' }));
+    await waitFor(() => expect(screen.getByTestId('module-panel').textContent).toMatch(/^module panel 1/));
     error.mockRestore();
+  });
+
+  it('closes the panel from inside it (onClose)', async () => {
+    await open();
+    fireEvent.click(await screen.findByRole('button', { name: 'close panel' }));
+    await waitFor(() => expect(screen.queryByTestId('module-panel')).toBeNull());
+  });
+
+  it('is mounted once while the host renders again', async () => {
+    const view = await open();
+    await screen.findByTestId('module-panel');
+    const shell = () => <I18nProvider><MemoryRouter><AuthProvider><ExtensionsProvider><PanelsProvider><Sidebar /><PanelHost desktop /></PanelsProvider></ExtensionsProvider></AuthProvider></MemoryRouter></I18nProvider>;
+    view.rerender(shell());
+    view.rerender(shell());
+    await act(async () => {});
+    expect(loaded!.panel.mount).toHaveBeenCalledTimes(1);
+    expect(screen.getByTestId('module-panel').textContent).toMatch(/^module panel 0/);
   });
 });

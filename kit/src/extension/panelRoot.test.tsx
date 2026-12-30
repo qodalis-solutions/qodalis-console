@@ -18,6 +18,23 @@ function Body({ onClose }: { onClose(): void }) {
 }
 
 describe('defineExtension: a panel component', () => {
+    it('follows the settings while it is open', () => {
+        const { context, setConfig } = fakeConsole('ai', { server: () => json({}), config: { greeting: 'one' } });
+        const Show = () => <p>{String(useConsole().config?.greeting)}</p>;
+        const panel = defineExtension(() => null, { panel: { label: 'Assistant', component: Show as never } }).panel!;
+        const element = document.createElement('div');
+        document.body.append(element);
+        let off = () => {};
+        act(() => {
+            off = panel.mount(element, context, () => {});
+        });
+        expect(screen.getByText('one')).toBeTruthy();
+        setConfig({ greeting: 'two' });
+        expect(screen.getByText('two')).toBeTruthy();
+        act(() => off());
+        element.remove();
+    });
+
     it('gets the Console context and the kit texts, as a page does', () => {
         const { context } = fakeConsole('ai', { server: () => json({}), language: 'de' });
         const panel = defineExtension(() => null, { panel: { label: 'Assistant', component: Body as never } }).panel!;

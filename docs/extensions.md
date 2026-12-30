@@ -263,6 +263,21 @@ export default defineExtension(JobsPage, {
 });
 ```
 
+### A side panel
+
+With `widgets: ["panel"]` the extension's `panel` adds a button to the menu that opens a column beside every page (full screen on a phone; the open panel and its width are kept in the browser). The extension exposes it as `ConsolePanelMount`:
+
+```ts
+interface ConsolePanelMount {
+    label: string; labels?: Record<string, string>; icon?: string; shortcut?: string; // e.g. 'Mod+J'
+    badge?(context: ConsoleExtensionContext): Promise<number | undefined>;
+    /** Renders the panel into `element`; `onClose` closes it. Returns the cleanup. */
+    mount(element: HTMLElement, context: ConsoleExtensionContext, onClose: () => void): () => void;
+}
+```
+
+As for a page, the Console mounts it (the module's own React renders it, never the Console's) into an element carrying the module's style scope, loads the module's settings first, moves focus to the panel's first control, gives focus back to the opening button on close, and shows the failure with "Retry" if `mount` throws. `defineExtension(App, { panel: { label, component } })` builds `mount` from a React component (`defineExtension` is the way to write one).
+
 ### A count next to the menu entry
 
 With `widgets: ["menu"]` the module is loaded when the Console starts and `menuBadge(context)` gives a number (`null` or `0`: nothing is
