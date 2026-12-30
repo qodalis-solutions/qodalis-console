@@ -3,6 +3,7 @@ import { Badge, Switch, useApi, useConfirm, useConsole } from '@qodalis/console-
 import { deleteAction, setActionEnabled, type Automation } from './actionsApi';
 import { deleteFlow, setFlowEnabled } from './flowsApi';
 import RecipeDialog from './RecipeDialog';
+import FlowEditorDialog, { useFlowEditorAvailable } from './FlowEditorDialog';
 import { useErrorText } from './errors';
 import { flowEditorLink, goTo, runState } from './flowsView';
 import { useI18n } from './i18n';
@@ -43,7 +44,9 @@ export default function AutomationsTable({ siteId, rows, canEdit, canPublish, co
       setBusy(null);
     }
   };
-  const openFlow = (a: Automation) => goTo(flowEditorLink(window.location.pathname, a.flow.id));
+  const embeddable = useFlowEditorAvailable();
+  const [framed, setFramed] = useState<string | null>(null);
+  const openFlow = (a: Automation) => (embeddable ? setFramed(a.flow.id) : goTo(flowEditorLink(window.location.pathname, a.flow.id)));
   const edit = async (a: Automation) => {
     if (a.editable === 'recipe' && a.kind === 'action' && a.when.actionId && a.recipe) {
       try {
@@ -143,6 +146,7 @@ export default function AutomationsTable({ siteId, rows, canEdit, canPublish, co
           }}
         />
       )}
+      {framed && <FlowEditorDialog route={`/x/flows/${encodeURIComponent(framed)}/edit`} onSaved={() => onChanged()} onClose={() => { setFramed(null); onChanged(); }} />}
       {dialog}
     </>
   );

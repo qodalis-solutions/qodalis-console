@@ -84,4 +84,7 @@ export default {
   'flows.starter.notFoundEmail.desc': "Envía un correo con la dirección que falta y de dónde venía el visitante (como máximo una vez por minuto por dirección).",
   'flows.starter.publishFailedEmail.title': "Avisarme cuando falle la publicación",
   'flows.starter.publishFailedEmail.desc': "Envía un correo con el motivo cada vez que falla una publicación. El sitio en vivo se queda como estaba.",
+  'flowEditor.title': "Editor de flujos",
+  'flowEditor.loading': "Abriendo el editor de flujos…",
+  'actions.newFlowHere': "Crear un flujo nuevo",
 };

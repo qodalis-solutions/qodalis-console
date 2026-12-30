@@ -84,4 +84,7 @@ export default {
   'flows.starter.notFoundEmail.desc': "Trimite un e-mail cu adresa lipsă și de unde a venit vizitatorul (cel mult o dată pe minut pentru fiecare adresă).",
   'flows.starter.publishFailedEmail.title': "Anunță-mă când publicarea eșuează",
   'flows.starter.publishFailedEmail.desc': "Trimite un e-mail cu motivul de fiecare dată când o publicare eșuează. Site-ul publicat rămâne cum era.",
+  'flowEditor.title': "Editorul de fluxuri",
+  'flowEditor.loading': "Se deschide editorul de fluxuri…",
+  'actions.newFlowHere': "Creează un flux nou",
 };

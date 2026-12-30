@@ -84,4 +84,7 @@ export default {
   'flows.starter.notFoundEmail.desc': "Envoie un e-mail avec l’adresse manquante et la provenance du visiteur (au plus une fois par minute et par adresse).",
   'flows.starter.publishFailedEmail.title': "Me prévenir quand la publication échoue",
   'flows.starter.publishFailedEmail.desc': "Envoie un e-mail avec la raison chaque fois qu’une publication échoue. Le site en ligne reste tel qu’il était.",
+  'flowEditor.title': "Éditeur de flux",
+  'flowEditor.loading': "Ouverture de l’éditeur de flux…",
+  'actions.newFlowHere': "Créer un nouveau flux",
 };

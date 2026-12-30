@@ -85,4 +85,8 @@ export default {
   'flows.starter.notFoundEmail.desc': 'Sends an email with the missing address and where the visitor came from (at most once a minute per address).',
   'flows.starter.publishFailedEmail.title': 'Tell me when publishing fails',
   'flows.starter.publishFailedEmail.desc': 'Sends an email with the reason each time a publish fails. The live site stays as it was.',
+  // e. The flow editor over the builder
+  'flowEditor.title': 'Flow editor',
+  'flowEditor.loading': 'Opening the flow editor…',
+  'actions.newFlowHere': 'Create a new flow',
 } as const;

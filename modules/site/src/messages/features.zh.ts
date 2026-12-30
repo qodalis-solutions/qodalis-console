@@ -84,4 +84,7 @@ export default {
   'flows.starter.notFoundEmail.desc': "发送一封邮件，包含缺失的地址和访问者的来源（每个地址每分钟最多一次）。",
   'flows.starter.publishFailedEmail.title': "发布失败时通知我",
   'flows.starter.publishFailedEmail.desc': "每次发布失败都发一封邮件说明原因。线上站点保持原样。",
+  'flowEditor.title': "流程编辑器",
+  'flowEditor.loading': "正在打开流程编辑器…",
+  'actions.newFlowHere': "创建新流程",
 };

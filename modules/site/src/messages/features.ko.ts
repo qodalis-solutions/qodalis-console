@@ -84,4 +84,7 @@ export default {
   'flows.starter.notFoundEmail.desc': "없는 주소와 방문자가 온 경로를 담은 이메일을 보냅니다(주소당 1분에 최대 한 번).",
   'flows.starter.publishFailedEmail.title': "게시에 실패하면 알려주기",
   'flows.starter.publishFailedEmail.desc': "게시에 실패할 때마다 이유를 담은 이메일을 보냅니다. 라이브 사이트는 그대로 유지됩니다.",
+  'flowEditor.title': "플로 편집기",
+  'flowEditor.loading': "플로 편집기를 여는 중…",
+  'actions.newFlowHere': "새 플로 만들기",
 };

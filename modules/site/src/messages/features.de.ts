@@ -84,4 +84,7 @@ export default {
   'flows.starter.notFoundEmail.desc': "Sendet eine E-Mail mit der fehlenden Adresse und der Herkunft des Besuchers (höchstens einmal pro Minute und Adresse).",
   'flows.starter.publishFailedEmail.title': "Mich benachrichtigen, wenn die Veröffentlichung fehlschlägt",
   'flows.starter.publishFailedEmail.desc': "Sendet jedes Mal, wenn eine Veröffentlichung fehlschlägt, eine E-Mail mit dem Grund. Die Live-Website bleibt, wie sie war.",
+  'flowEditor.title': "Flow-Editor",
+  'flowEditor.loading': "Der Flow-Editor wird geöffnet…",
+  'actions.newFlowHere': "Neuen Flow erstellen",
 };

@@ -8,6 +8,7 @@ import {
 import { afterOf, fieldProblem, paramsOf, paramsText, successOf, unmetNeeds, type AfterKind } from './actionsView';
 import { useErrorText } from './errors';
 import { flowEditorLink } from './flowsView';
+import FlowEditorDialog, { useFlowEditorAvailable } from './FlowEditorDialog';
 import { isCode } from './api';
 import { useI18n, type MessageKey } from './i18n';
 import { Icon } from './icons';
@@ -178,6 +179,8 @@ function RecipeFieldControl({ recipeId, field, value, onChange, problem }: { rec
   const label = tOr(`site.actions.field.${recipeId}.${field.name}`, field.label);
   const help = field.help ? tOr(`site.actions.help.${recipeId}.${field.name}`, field.help) : undefined;
   const flows = useAsync(() => (field.type === 'flow' ? getFlowsToPick(api, { page: 1, size: 100 }) : Promise.resolve(null)), [api, field.type]);
+  const embeddable = useFlowEditorAvailable();
+  const [creating, setCreating] = useState(false);
   const id = `rf-${recipeId}-${field.name}`;
   let control;
   if (field.type === 'select') {
@@ -194,7 +197,22 @@ function RecipeFieldControl({ recipeId, field, value, onChange, problem }: { rec
           <option value="">{flows.loading && !flows.data ? t('site.actions.loading') : t('site.actions.chooseFlow')}</option>
           {(flows.data?.items ?? []).map(f => <option key={f.id} value={f.id}>{f.title || f.name}</option>)}
         </select>
-        <a className="text-xs text-primary underline" href={flowEditorLink(window.location.pathname, '').replace(/\/flows\/.*$/, '/flows')} target="_blank" rel="noopener noreferrer">{t('site.actions.newFlow')}</a>
+        {embeddable ? (
+          <button type="button" className="text-xs text-primary underline" onClick={() => setCreating(true)}>{t('site.actions.newFlowHere')}</button>
+        ) : (
+          <a className="text-xs text-primary underline" href={flowEditorLink(window.location.pathname, '').replace(/\/flows\/.*$/, '/flows')} target="_blank" rel="noopener noreferrer">{t('site.actions.newFlow')}</a>
+        )}
+        {creating && (
+          <FlowEditorDialog
+            route="/x/flows/new"
+            onClose={() => setCreating(false)}
+            onSaved={flow => {
+              // the new flow is in the list and chosen, whatever the person does next in the editor
+              flows.refetch();
+              onChange(flow.id);
+            }}
+          />
+        )}
       </div>
     );
   } else if (field.type === 'textarea' || field.type === 'mapping') {

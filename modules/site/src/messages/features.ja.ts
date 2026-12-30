@@ -84,4 +84,7 @@ export default {
   'flows.starter.notFoundEmail.desc': "見つからなかったアドレスと訪問者の遷移元を記載したメールを送ります（アドレスごとに 1 分に 1 回まで）。",
   'flows.starter.publishFailedEmail.title': "公開に失敗したら知らせる",
   'flows.starter.publishFailedEmail.desc': "公開に失敗するたびに、理由を記載したメールを送ります。公開中のサイトはそのままです。",
+  'flowEditor.title': "フローエディター",
+  'flowEditor.loading': "フローエディターを開いています…",
+  'actions.newFlowHere': "新しいフローを作成",
 };

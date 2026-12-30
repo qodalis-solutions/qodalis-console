@@ -84,4 +84,7 @@ export default {
   'flows.starter.notFoundEmail.desc': "Отправляет письмо с отсутствующим адресом и тем, откуда пришёл посетитель (не чаще раза в минуту для каждого адреса).",
   'flows.starter.publishFailedEmail.title': "Сообщить мне, когда публикация не удалась",
   'flows.starter.publishFailedEmail.desc': "Отправляет письмо с причиной при каждой неудачной публикации. Опубликованный сайт остаётся прежним.",
+  'flowEditor.title': "Редактор потоков",
+  'flowEditor.loading': "Открываем редактор потоков…",
+  'actions.newFlowHere': "Создать новый поток",
 };
