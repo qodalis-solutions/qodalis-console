@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react';
-import { FormField, useApi, useConfirm, useConsole, useForm, useUnsavedChanges } from '@qodalis/console-kit';
-import { isCode, updateSite, type Site } from './api';
+import { FormField, Spinner, useApi, useConfirm, useConsole, useForm, useUnsavedChanges } from '@qodalis/console-kit';
+import { getSite, isCode, updateSite, type Site, type SiteInfo } from './api';
+import { publishSite, type PublishStep } from './publish';
 import { hasField, useErrorText } from './errors';
 import { useI18n, type MessageKey } from './i18n';
 import AddressControl from './AddressControl';
@@ -22,7 +23,7 @@ type AddressForm = {
 const origin = () => (typeof window === 'undefined' ? '' : window.location.origin);
 
 /** Settings → Address: where the site is served (the guided control with its check), and under Advanced the public address. */
-export default function AddressSettings({ site, can, reloadSite }: TabProps) {
+export default function AddressSettings({ site, info, can, reloadSite }: TabProps) {
   const { t } = useI18n();
   const [saved, setSaved] = useState<Site>(site);
   useEffect(() => setSaved(site), [site]);
@@ -32,12 +33,12 @@ export default function AddressSettings({ site, can, reloadSite }: TabProps) {
         <h2 className="text-sm font-medium text-heading">{t('site.nav.address')}</h2>
         <p className="text-xs text-muted">{t('site.settings.addressHint')}</p>
       </header>
-      {can.admin ? <AddressEditor site={saved} onSaved={next => { setSaved(next); reloadSite(); }} /> : <AddressReadOnly site={saved} />}
+      {can.admin ? <AddressEditor site={saved} info={info} onSaved={(next, reload) => { setSaved(next); if (reload) reloadSite(); }} /> : <AddressReadOnly site={saved} />}
     </section>
   );
 }
 
-function AddressEditor({ site, onSaved }: { site: Site; onSaved: (site: Site) => void }) {
+function AddressEditor({ site, info, onSaved }: { site: Site; info: SiteInfo; onSaved: (site: Site, reload: boolean) => void }) {
   const { t } = useI18n();
   const errorText = useErrorText();
   const api = useApi();
@@ -45,6 +46,8 @@ function AddressEditor({ site, onSaved }: { site: Site; onSaved: (site: Site) =>
   const { confirm, dialog } = useConfirm();
   const [changingPublic, setChangingPublic] = useState(site.baseUrl !== '');
   const [advancedOpen, setAdvancedOpen] = useState(site.baseUrl !== '');
+  /** A server that cannot render keeps the old version after a move: the Console builds the site again; `step` while it works, `failed` with its text when it did not work. */
+  const [rebuild, setRebuild] = useState<{ step: PublishStep | 'working' | null; failed: string | null }>({ step: null, failed: null });
   const initial = (s: Site): AddressForm => ({ address: valueOf(s), baseUrl: s.baseUrl, problem: '' });
   const form = useForm<AddressForm>({
     initial: initial(site),
@@ -66,6 +69,19 @@ function AddressEditor({ site, onSaved }: { site: Site; onSaved: (site: Site) =>
   const moving = !sameAddress(next, current);
   const labels = { address: t('site.nav.address'), baseUrl: t('site.settings.baseUrl'), problem: t('site.nav.address') };
 
+  /** The save of a server that cannot render: build the site here and upload it, so the new address works. */
+  const rebuildHere = async () => {
+    setRebuild({ step: 'working', failed: null });
+    try {
+      await publishSite(api, info, site.id, { publish: [], unpublish: [], note: 'Address changed' }, { onStep: step => setRebuild({ step, failed: null }) });
+      setRebuild({ step: null, failed: null });
+      notify(t('site.address.rebuilt'), 'success');
+      onSaved(await getSite(api, site.id), true);
+    } catch (err) {
+      setRebuild({ step: null, failed: errorText(err) });
+    }
+  };
+
   const save = async (values: AddressForm) => {
     const changes = addressChanges(site, addressBody(values.address), changingPublic ? values.baseUrl : '');
     if (Object.keys(changes).length === 0) return;
@@ -82,6 +98,7 @@ function AddressEditor({ site, onSaved }: { site: Site; onSaved: (site: Site) =>
             <ul className="font-mono break-all">{will.map(u => <li key={u}>{u}</li>)}</ul>
             <p>{t('site.address.confirm.breaks')}</p>
             <p>{t('site.address.confirm.now')}</p>
+            {site.activeVersionId !== null && <p>{t('site.address.confirm.rebuild')}</p>}
           </div>
         ),
         confirmLabel: t('site.address.confirm.submit'),
@@ -93,8 +110,11 @@ function AddressEditor({ site, onSaved }: { site: Site; onSaved: (site: Site) =>
       const updated = await updateSite(api, site.id, changes);
       form.reset(initial(updated));
       setChangingPublic(updated.baseUrl !== '');
-      notify(t('site.settings.saved'), 'success');
-      onSaved(updated);
+      if (updated.rebuilt) notify(t('site.address.rebuilt'), 'success');
+      else notify(t('site.settings.saved'), 'success');
+      // The page is reloaded once the site is rebuilt (the form must stay to show a failure and its Retry)
+      onSaved(updated, !updated.rebuildNeeded);
+      if (updated.rebuildNeeded) await rebuildHere();
     } catch (err) {
       if (isCode(err, 'address_taken')) {
         form.setSubmitError(t('site.sites.error.addressTaken'));
@@ -132,6 +152,18 @@ function AddressEditor({ site, onSaved }: { site: Site; onSaved: (site: Site) =>
         </div>
       </Collapsible>
       {form.submitError && <p role="alert" className="text-sm text-error break-words">{form.submitError}</p>}
+      {rebuild.step && (
+        <p role="status" className="flex items-center gap-2 text-sm font-medium text-heading">
+          <Spinner size={14} />
+          <span>{rebuild.step === 'working' ? t('site.publish.working') : t(`site.publish.step.${rebuild.step}`)}</span>
+        </p>
+      )}
+      {rebuild.failed && (
+        <div role="alert" className="flex flex-wrap items-center gap-2 text-sm text-error">
+          <span className="break-words">{t('site.address.rebuildFailed', { reason: rebuild.failed })}</span>
+          <button type="button" className={BUTTON} onClick={() => void rebuildHere()}>{t('site.address.rebuildRetry')}</button>
+        </div>
+      )}
       <SaveBar form={form} labels={labels} saveLabel={t('site.settings.save')} savingLabel={t('site.settings.saving')} />
       {dialog}
     </form>

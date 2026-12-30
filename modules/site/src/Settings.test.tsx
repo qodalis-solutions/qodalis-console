@@ -23,6 +23,7 @@ const type = (name: string | RegExp, value: string) => {
   fireEvent.change(field(name), { target: { value } });
   fireEvent.blur(field(name));
 };
+const calls = (ctx: Awaited<ReturnType<typeof open>>, method: string, path: string) => ctx.site.calls.filter(c => c.method === method && c.path.endsWith(path));
 const puts = (ctx: Awaited<ReturnType<typeof open>>) => ctx.site.calls.filter(c => c.method === 'PUT' && c.path.endsWith('/sites/s1'));
 const saveButton = (region: string) => within(screen.getByRole('region', { name: region })).getByRole('button', { name: 'Save' }) as HTMLButtonElement;
 const settled = async () => new Promise(r => setTimeout(r, 450));
@@ -287,6 +288,56 @@ describe('Settings → Address', () => {
     await waitFor(() => expect(puts(ctx)).toHaveLength(1));
     expect(puts(ctx)[0].body).toEqual({ pathPrefix: '/news' });
     expect(ctx.fake.state.notices).toContainEqual({ message: 'Settings saved', kind: 'success' });
+  });
+
+  it('says in the confirmation that the site is built again, and tells when the server rebuilt it', async () => {
+    const ctx = await address(undefined, { sites: [site('s1', { pathPrefix: '/blog', activeVersionId: 'v1' })], rebuild: 'rebuilt' });
+    fireEvent.change(await screen.findByLabelText('Path'), { target: { value: 'news' } });
+    await waitFor(() => expect(saveButton('Address').disabled).toBe(false), { timeout: 2000 });
+    fireEvent.click(saveButton('Address'));
+    const dialog = await screen.findByRole('dialog');
+    expect(within(dialog).getByText('The site is built again for the new address when you confirm.')).toBeTruthy();
+    fireEvent.click(within(dialog).getByRole('button', { name: 'Change address' }));
+    await waitFor(() => expect(puts(ctx)).toHaveLength(1));
+    await waitFor(() => expect(ctx.fake.state.notices).toContainEqual({ message: 'Address changed. The site was rebuilt for the new address.', kind: 'success' }));
+    expect(calls(ctx, 'POST', '/sites/s1/versions')).toHaveLength(0);
+  });
+
+  it('a server that cannot render keeps the old version: the Console builds the site and uploads it right after the save', async () => {
+    const ctx = await address(undefined, { sites: [site('s1', { pathPrefix: '/blog', activeVersionId: 'v1' })], rebuild: 'needed', info: { render: 'client' } });
+    fireEvent.change(await screen.findByLabelText('Path'), { target: { value: 'news' } });
+    await waitFor(() => expect(saveButton('Address').disabled).toBe(false), { timeout: 2000 });
+    fireEvent.click(saveButton('Address'));
+    fireEvent.click(await screen.findByRole('button', { name: 'Change address' }));
+    await waitFor(() => expect(calls(ctx, 'POST', '/sites/s1/versions')).toHaveLength(1), { timeout: 5000 });
+    expect(calls(ctx, 'POST', '/sites/s1/bundle')).toHaveLength(1);
+    expect((calls(ctx, 'POST', '/sites/s1/versions')[0].body as { note?: string }).note).toBe('Address changed');
+    await waitFor(() => expect(ctx.fake.state.notices).toContainEqual({ message: 'Address changed. The site was rebuilt for the new address.', kind: 'success' }));
+  });
+
+  it('says why the rebuild failed and offers Retry', async () => {
+    let fail = true;
+    const ctx = await address(undefined, {
+      sites: [site('s1', { pathPrefix: '/blog', activeVersionId: 'v1' })],
+      rebuild: 'needed',
+      info: { render: 'client' },
+      override: (method, route) => (fail && method === 'POST' && route === '/sites/s1/versions' ? json({ error: 'the build was refused', code: 'invalid_build' }, 400) : undefined),
+    });
+    fireEvent.change(await screen.findByLabelText('Path'), { target: { value: 'news' } });
+    await waitFor(() => expect(saveButton('Address').disabled).toBe(false), { timeout: 2000 });
+    fireEvent.click(saveButton('Address'));
+    fireEvent.click(await screen.findByRole('button', { name: 'Change address' }));
+    const alert = await screen.findByText(/The address was saved, but the site could not be rebuilt for it: The server refused the built site\./, undefined, { timeout: 5000 });
+    expect(alert).toBeTruthy();
+    fail = false;
+    fireEvent.click(screen.getByRole('button', { name: 'Retry' }));
+    await waitFor(() => expect(ctx.fake.state.notices).toContainEqual({ message: 'Address changed. The site was rebuilt for the new address.', kind: 'success' }), { timeout: 5000 });
+  });
+
+  it('tells under the root choice that the server opens the Console there today', async () => {
+    await address(undefined, { sites: [site('s1', { pathPrefix: '/blog' })], consoleRootRedirect: true });
+    fireEvent.click(await screen.findByRole('radio', { name: 'At the root of this server' }));
+    expect(await screen.findByText(/This server opens the Console at its root address today\. With this site live, visitors get the site there; the Console stays at \/qd\/admin\./, undefined, { timeout: 2000 })).toBeTruthy();
   });
 
   it('keeps the public address under Advanced: derived and read-only, with Change; saving it needs no address confirmation', async () => {

@@ -1,10 +1,12 @@
 /** The Site page's texts, Italian. */
 import admin from './messages/admin.it';
 import polish from './messages/polish.it';
+import round3 from './messages/round3.it';
 
 const it: Record<string, string> = {
   ...admin,
   ...polish,
+  ...round3,
   'title': 'Sito',
   'subtitle': 'Crea e pubblica siti web: pagine, menu, caricamenti, moduli e temi',
   'back': 'Indietro',

@@ -8,6 +8,8 @@ export interface TreeNode {
   label: string;
   icon?: ReactNode;
   badge?: ReactNode;
+  /** Cells at the right end of the row, after everything else (the row's label takes the free space, so the cells of every row line up). */
+  columns?: ReactNode;
   /** Dimmed text after the label (a row count, a type). */
   detail?: string;
   /** The node can be opened although `children` is not loaded yet: `onToggle` asks for them. */
@@ -202,7 +204,7 @@ export default function Tree({ nodes, expanded, onToggle, onActivate, onContextM
                     onContextMenu(node, { x: e.clientX, y: e.clientY });
                   }}
                   style={{ paddingLeft: (row.level - 1) * INDENT + 4 }}
-                  className="flex flex-1 min-w-0 items-center gap-1.5 min-h-8 pr-2 rounded-md cursor-default select-none focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary"
+                  className={`flex flex-1 min-w-0 items-center gap-1.5 min-h-8 pr-2 rounded-md cursor-default select-none focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary ${node.columns ? 'flex-wrap py-1 sm:flex-nowrap sm:py-0' : ''}`}
                 >
                   <span
                     aria-hidden
@@ -218,9 +220,10 @@ export default function Tree({ nodes, expanded, onToggle, onActivate, onContextM
                     )}
                   </span>
                   {node.icon && <span aria-hidden className="inline-flex shrink-0 text-muted">{node.icon}</span>}
-                  <span className="truncate">{node.label}</span>
+                  <span className={`truncate ${node.columns ? 'min-w-0' : ''}`}>{node.label}</span>
                   {node.badge}
                   {node.detail && <span className="ml-1 text-xs text-subtle truncate">{node.detail}</span>}
+                  {node.columns && <span className="flex w-full min-w-0 shrink-0 items-center gap-3 pl-6 sm:ml-auto sm:w-auto sm:pl-0">{node.columns}</span>}
                 </div>
                 {renderActions && (
                   <span

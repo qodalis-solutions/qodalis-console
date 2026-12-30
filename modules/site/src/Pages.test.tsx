@@ -393,6 +393,22 @@ describe('permissions', () => {
   });
 });
 
+describe('the list of pages', () => {
+  it('shows each page as a row of title, address, state and when it was updated (the full date in a tooltip)', async () => {
+    await renderSite('/s1?tab=pages', setup());
+    await screen.findByRole('tree', { name: 'Pages' });
+    const blog = item(/^Blog/);
+    expect(blog.textContent).toContain('/blog');
+    expect(blog.textContent).toContain('Published');
+    const time = blog.querySelector('time') as HTMLTimeElement;
+    expect(time.getAttribute('title')).toBeTruthy();
+    expect(time.getAttribute('datetime')).toBeTruthy();
+    // the home page keeps its icon and its Home badge next to the title
+    expect(item(/^⌂?\s*Home/).textContent).toContain('Home');
+    expect(within(item(/^⌂?\s*Home/)).getAllByText('Home').length).toBeGreaterThan(1);
+  });
+});
+
 describe('publish dialog', () => {
   const open = async (r: Options = setup(), permissions?: string[]) => {
     const rendered = await renderSite('/s1?tab=pages', r, permissions);
@@ -401,14 +417,21 @@ describe('publish dialog', () => {
     const dialog = await screen.findByRole('dialog');
     return { ...rendered, dialog };
   };
-  const submit = () => within(screen.getByRole('dialog')).getByRole('button', { name: 'Publish site' }) as HTMLButtonElement;
+  const submit = () => within(screen.getByRole('dialog')).getByRole('button', { name: /^(Publish|Take down)/ }) as HTMLButtonElement;
+  const more = (dialog: HTMLElement) => fireEvent.click(within(dialog).getByRole('button', { name: 'More options' }));
 
   it('preselects every draft and changed page and summarizes', async () => {
     const { dialog } = await open();
     const section = within(dialog).getByRole('region', { name: 'Pages to publish' });
     expect(within(section).getAllByRole('checkbox').map(c => (c as HTMLInputElement).checked)).toEqual([true, true, true, true]);
     expect(within(section).getAllByRole('checkbox').map(c => c.getAttribute('aria-label') ?? c.closest('label')?.textContent)).toBeTruthy();
-    expect(within(dialog).getByText('Publish 4 pages')).toBeTruthy();
+    expect(within(dialog).getByTestId('publish-state').textContent).toBe('4 pages have changes');
+    expect(submit().textContent).toBe('Publish 4 pages');
+    // each changed page shows its address and whether it is new or changed
+    expect(within(section).getByText('/about/team')).toBeTruthy();
+    expect(within(section).getAllByText('Changed')).toHaveLength(1);
+    // the take-down list is out of the main flow, in "More options"
+    expect(within(dialog).queryByRole('region', { name: /Take down live pages/ })).toBeNull();
     expect(within(dialog).getByText('1 live page stays as it is.')).toBeTruthy();
     expect(within(dialog).queryByText(/cannot render/)).toBeNull();
   });
@@ -416,10 +439,11 @@ describe('publish dialog', () => {
   it('publishes the ticked pages and takes down the ticked live ones, with a note', async () => {
     const r = await open();
     const { dialog } = r;
-    fireEvent.click(within(dialog).getByRole('checkbox', { name: /Team \(\/about\/team\)/ }));
-    fireEvent.click(within(dialog).getByRole('checkbox', { name: /Home \(\/\)/ }));
+    fireEvent.click(within(dialog).getByRole('checkbox', { name: 'Team' }));
+    fireEvent.click(within(dialog).getByRole('checkbox', { name: 'Home' }));
+    more(dialog);
     fireEvent.click(within(dialog).getByRole('checkbox', { name: /Blog \(\/blog\)/ }));
-    expect(within(dialog).getByText('Publish 2 pages and take down 1 page')).toBeTruthy();
+    expect(submit().textContent).toBe('Publish and take down');
     fireEvent.change(within(dialog).getByLabelText('Note'), { target: { value: 'Winter update' } });
     fireEvent.click(submit());
     await waitFor(() => expect(calls(r, 'POST', '/sites/s1/publish')).toHaveLength(1));
@@ -430,7 +454,9 @@ describe('publish dialog', () => {
 
   it('cannot publish and take down the same page', async () => {
     const { dialog } = await open();
-    const [publish, takeDown] = within(dialog).getAllByRole('checkbox', { name: /Pricing \(\/pricing\)/ }) as HTMLInputElement[];
+    more(dialog);
+    const publish = within(dialog).getByRole('checkbox', { name: 'Pricing' }) as HTMLInputElement;
+    const takeDown = within(dialog).getByRole('checkbox', { name: /Pricing \(\/pricing\)/ }) as HTMLInputElement;
     expect([publish.checked, takeDown.checked]).toEqual([true, false]);
     fireEvent.click(takeDown);
     expect([publish.checked, takeDown.checked]).toEqual([false, true]);
@@ -438,26 +464,49 @@ describe('publish dialog', () => {
     expect([publish.checked, takeDown.checked]).toEqual([true, false]);
   });
 
-  it('needs something selected, or the "publish again" tick, which sends empty lists', async () => {
+  it('needs something selected, or the "rebuild the whole site" tick, which sends empty lists', async () => {
     const r = await open();
     const { dialog } = r;
     for (const box of within(dialog).getByRole('region', { name: 'Pages to publish' }).querySelectorAll('input[type=checkbox]')) fireEvent.click(box);
-    expect(within(dialog).getByText('Select what to publish.')).toBeTruthy();
+    expect(within(dialog).getByText(/Nothing is selected/)).toBeTruthy();
     expect(submit().disabled).toBe(true);
-    fireEvent.click(within(dialog).getByRole('checkbox', { name: /Publish the site again/ }));
+    fireEvent.click(within(dialog).getByRole('checkbox', { name: 'Rebuild the whole site' }));
     await waitFor(() => expect(submit().disabled).toBe(false));
-    expect(within(dialog).getByText('Publish the site again, without page changes')).toBeTruthy();
+    expect(submit().textContent).toBe('Publish site');
     fireEvent.click(submit());
     await waitFor(() => expect(calls(r, 'POST', '/sites/s1/publish')).toHaveLength(1));
     expect(calls(r, 'POST', '/sites/s1/publish')[0].body).toEqual({ publish: [], unpublish: [] });
+  });
+
+  it('ticks the site-wide row, explained, when the site itself changed since the newest version, so nothing else has to be ticked', async () => {
+    const r = await open({ pages: [page('p1', { slug: '', path: '/', title: 'Home', state: 'published', publishedRevision: 1, publishedAt: '2026-12-30T10:00:00Z' })], sites: [site('s1', { homePageId: 'p1', activeVersionId: 'v2', updatedAt: '2026-12-31T10:00:00Z' })], versions: [version('v2', 2, { active: true, createdAt: '2026-12-30T10:00:00Z' })] });
+    const { dialog } = r;
+    expect(within(dialog).getByTestId('publish-state').textContent).toBe('Everything is published');
+    const row = within(dialog).getByRole('checkbox', { name: 'Site-wide changes: menus, theme, header and footer' }) as HTMLInputElement;
+    expect(row.checked).toBe(true);
+    expect(within(dialog).getByText(/The site itself changed since the last version/)).toBeTruthy();
+    expect(submit().textContent).toBe('Publish site');
+    expect(submit().disabled).toBe(false);
+    fireEvent.click(row);
+    expect(submit().disabled).toBe(true);
+    expect(within(dialog).getByText(/Nothing is selected/)).toBeTruthy();
+  });
+
+  it('keeps the take-down list in "More options", closed at first', async () => {
+    const { dialog } = await open();
+    const toggle = within(dialog).getByRole('button', { name: 'More options' });
+    expect(toggle.getAttribute('aria-expanded')).toBe('false');
+    fireEvent.click(toggle);
+    expect(toggle.getAttribute('aria-expanded')).toBe('true');
+    expect(within(dialog).getByRole('region', { name: /Take down live pages/ })).toBeTruthy();
   });
 
   it('opened from one page selects only that page', async () => {
     const r = await renderSite('/s1?tab=pages', setup());
     await screen.findByRole('tree');
     await choose('About', 'Publish');
-    const dialog = await screen.findByRole('dialog');
-    expect(within(dialog).getByText('Publish 1 page')).toBeTruthy();
+    await screen.findByRole('dialog');
+    expect(submit().textContent).toBe('Publish 1 page');
     fireEvent.click(submit());
     await waitFor(() => expect(calls(r, 'POST', '/sites/s1/publish')).toHaveLength(1));
     expect(calls(r, 'POST', '/sites/s1/publish')[0].body).toEqual({ publish: ['p2'] , unpublish: [] });

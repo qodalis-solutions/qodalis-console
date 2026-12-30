@@ -259,8 +259,8 @@ function Warnings({ version, open }: { version: SiteVersion; open: (id: NavId) =
             <li key={i} className="flex flex-wrap items-center justify-between gap-x-4 gap-y-1 py-2">
               {known ? (
                 <>
-                  <span className="min-w-0 text-text" title={text}>{t(known.key)}</span>
-                  <button type="button" className={`${LINK} shrink-0 text-xs`} onClick={() => open(known.action.target)}>{t(known.action.label)}</button>
+                  <span className="min-w-0 text-text" title={text}>{t(known.key, known.params)}</span>
+                  {known.action && <button type="button" className={`${LINK} shrink-0 text-xs`} onClick={() => open(known.action!.target)}>{t(known.action.label)}</button>}
                 </>
               ) : (
                 <span className="min-w-0 whitespace-pre-wrap break-words text-xs text-text">{text}</span>

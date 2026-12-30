@@ -36,7 +36,7 @@ type Dialog =
  * (`?q=`) and a state filter (`?state=`) that show the matches as a flat list, and the actions of a page: edit, rename,
  * move, duplicate, delete, publish and unpublish.
  */
-export default function PagesTab({ site, info, can, params, go, reloadSite }: TabProps) {
+export default function PagesTab({ site, info, can, params, go, reloadSite, status }: TabProps) {
   const { t, formatDate, locale } = useI18n();
   const errorText = useErrorText();
   const api = useApi();
@@ -152,26 +152,35 @@ export default function PagesTab({ site, info, can, params, go, reloadSite }: Ta
       id: page.id,
       label: page.title || t('site.pages.home'),
       icon: home ? <span aria-hidden="true" title={t('site.pages.homeIcon')}>⌂</span> : undefined,
-      detail: [isItemPage(page) && page.itemCollection ? collectionLabels.get(page.itemCollection) ?? page.itemCollection : null, visible ? null : displayPath(page)].filter(Boolean).join(' · ') || undefined,
+      detail: isItemPage(page) && page.itemCollection ? collectionLabels.get(page.itemCollection) ?? page.itemCollection : undefined,
       badge: (
-        <span className="inline-flex flex-wrap items-center justify-end gap-x-2 gap-y-1">
+        <span className="inline-flex flex-wrap items-center gap-x-2 gap-y-1">
           {home && <Badge variant="info">{t('site.pages.homeBadge')}</Badge>}
           {isItemPage(page) && <Badge variant="info">{t('site.pages.itemBadge')}</Badge>}
-          {visible && (
-            <a
-              href={pageHref(site, page.path, window.location.origin)}
-              target="_blank"
-              rel="noopener noreferrer"
-              onClick={e => e.stopPropagation()}
-              aria-label={t('site.pages.openPage', { title: page.title || t('site.pages.home') })}
-              className={`${LINK} text-xs font-mono`}
-            >
-              {displayPath(page)}
-            </a>
-          )}
-          <time dateTime={page.updatedAt} title={formatDate(page.updatedAt)} className="text-xs text-subtle">{when ?? formatDate(page.updatedAt)}</time>
-          <StateBadge state={page.state} />
+          <span className="sm:hidden"><StateBadge state={page.state} /></span>
         </span>
+      ),
+      columns: (
+        <>
+          <span className="min-w-0 flex-1 truncate sm:w-56 sm:flex-none">
+            {visible ? (
+              <a
+                href={pageHref(site, page.path, window.location.origin)}
+                target="_blank"
+                rel="noopener noreferrer"
+                onClick={e => e.stopPropagation()}
+                aria-label={t('site.pages.openPage', { title: page.title || t('site.pages.home') })}
+                className={`${LINK} text-xs font-mono`}
+              >
+                {displayPath(page)}
+              </a>
+            ) : (
+              <span className="text-xs font-mono text-muted">{displayPath(page)}</span>
+            )}
+          </span>
+          <span className="hidden w-28 shrink-0 sm:inline-flex"><StateBadge state={page.state} /></span>
+          <time dateTime={page.updatedAt} title={formatDate(page.updatedAt)} className="shrink-0 text-right text-xs text-subtle sm:w-24">{when ?? formatDate(page.updatedAt)}</time>
+        </>
       ),
       children,
       data: page,
@@ -308,6 +317,7 @@ export default function PagesTab({ site, info, can, params, go, reloadSite }: Ta
           site={site}
           info={info}
           pages={pages}
+          version={status.version}
           initialPageId={dialog.initialPageId}
           onClose={() => setDialog(null)}
           onPublished={() => {

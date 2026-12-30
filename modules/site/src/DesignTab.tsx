@@ -15,6 +15,7 @@ import { DESIGN_KINDS, designKind, navPatch } from './siteNav';
 import PartNameDialog from './PartNameDialog';
 import PartUsageList from './PartUsageList';
 import { partEditorUrl } from './siteView';
+import { relativeTime } from './timeView';
 import type { TabProps } from './SitePanel';
 import { ACTIONS_COL, BUTTON, MobileMeta, PRIMARY_BUTTON, RowActions, Toolbar, Trunc } from './ui';
 
@@ -54,6 +55,8 @@ export default function DesignTab(props: TabProps & { area: keyof typeof DESIGN_
   );
 }
 
+const noClick = { stopPropagation() {}, preventDefault() {} } as unknown as React.MouseEvent<HTMLButtonElement>;
+
 type Dialog =
   | { type: 'new' }
   | { type: 'rename'; part: PartSummary }
@@ -61,7 +64,8 @@ type Dialog =
   | { type: 'inUse'; part: PartSummary; usage: PartUsage };
 
 function PartList({ site, can, go, params, reloadSite, kind }: TabProps & { kind: PartKind }) {
-  const { t, formatDate } = useI18n();
+  const { t, formatDate, locale } = useI18n();
+  const ago = (iso: string) => relativeTime(iso, Date.now(), locale, t('site.time.justNow')) ?? formatDate(iso);
   const errorText = useErrorText();
   const api = useApi();
   const { notify, navigate } = useConsole();
@@ -201,18 +205,22 @@ function PartList({ site, can, go, params, reloadSite, kind }: TabProps & { kind
                   {isSiteDefault(site, p) && <Badge variant="success">{t('site.design.default')}</Badge>}
                 </div>
                 <MobileMeta>
-                  <span>{formatDate(p.updatedAt)}</span>
+                  <time dateTime={p.updatedAt} title={formatDate(p.updatedAt)}>{ago(p.updatedAt)}</time>
                 </MobileMeta>
               </div>
             ),
           },
-          { key: 'kind', header: t('site.design.kind'), className: 'hidden sm:table-cell', render: p => <Badge variant="neutral">{t(`site.design.kind.${p.kind}`)}</Badge> },
-          { key: 'updated', header: t('site.design.updated'), className: 'hidden md:table-cell', render: p => <span className="text-xs text-muted whitespace-nowrap">{formatDate(p.updatedAt)}</span> },
+          { key: 'updated', header: t('site.design.updated'), className: 'hidden md:table-cell', render: p => <time dateTime={p.updatedAt} title={formatDate(p.updatedAt)} className="text-xs text-muted whitespace-nowrap">{ago(p.updatedAt)}</time> },
           {
             key: 'actions',
             header: '',
             className: ACTIONS_COL,
-            render: p => <RowActions label={t('site.design.actionsFor', { name: p.name })} items={actionsOf(p)} />,
+            render: p => {
+              // "Open" is the row's button; the other actions are in the "…" menu, the danger one last
+              const [primary, ...rest] = actionsOf(p);
+              const more = rest.map(a => ({ key: a.key, label: a.label, tone: a.tone === 'danger' ? ('danger' as const) : ('default' as const), disabled: a.disabled, title: a.title, onSelect: () => (a.onClick as (e?: unknown) => void)(noClick) }));
+              return <RowActions label={t('site.design.actionsFor', { name: p.name })} items={[primary]} overflow={more} />;
+            },
           },
         ]}
       />

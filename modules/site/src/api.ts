@@ -299,11 +299,18 @@ export interface AddressCheck {
   ok: boolean;
   addresses: Array<{ url: string; host: string; state: 'served' | 'host_not_allowed' | 'taken'; takenBy?: { id: string; name: string } }>;
   errors: Array<{ field: string; code: string; message: string }>;
+  /** Things to know about the address that are not problems (`console_root_redirect`: the server opens the Console at its root address today); absent on an older server. */
+  notes?: string[];
 }
 export const checkAddress = (api: ExtensionApi, body: { siteId?: string; pathPrefix: string; hosts: string[] }) => api.post<AddressCheck>(`${API}/sites/address-check`, body);
 export const getSite = (api: ExtensionApi, id: string) => api.get<Site>(`${API}/sites/${enc(id)}`);
 export const createSite = (api: ExtensionApi, input: SiteCreate) => api.post<Site>(`${API}/sites`, input);
-export const updateSite = (api: ExtensionApi, id: string, input: SiteInput) => api.put<Site>(`${API}/sites/${enc(id)}`, input);
+/**
+ * The answer of saving a site. After a change of the address of a live site: `rebuilt` (the server built the site again for it and `version` is the new one), or
+ * `rebuildNeeded` (a server that cannot render keeps the old version until the Console uploads a rebuilt one).
+ */
+export type SiteSaved = Site & { rebuilt?: boolean; rebuildNeeded?: boolean; version?: SiteVersion };
+export const updateSite = (api: ExtensionApi, id: string, input: SiteInput) => api.put<SiteSaved>(`${API}/sites/${enc(id)}`, input);
 export const deleteSite = (api: ExtensionApi, id: string) => api.del<void>(`${API}/sites/${enc(id)}`);
 
 export interface PageQuery extends Paging {

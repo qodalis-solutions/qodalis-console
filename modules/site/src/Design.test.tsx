@@ -14,6 +14,12 @@ const row = (name: string) => screen.getByText(name).closest('tr') as HTMLElemen
 const names = () => screen.queryAllByRole('row').slice(1).map(r => within(r).queryAllByRole('button')[0]?.textContent);
 const button = (name: string | RegExp) => screen.getByRole('button', { name }) as HTMLButtonElement;
 const dialog = () => screen.findByRole('dialog');
+/** Opens the "…" menu of a part's row. */
+const menuOf = async (name: string) => {
+  fireEvent.click(within(await screen.findByRole('group', { name: `Actions for ${name}` })).getByRole('button', { name: 'More actions' }));
+  return screen.findByRole('menu');
+};
+const pick = async (name: string, action: string) => fireEvent.click(within(await menuOf(name)).getByRole('menuitem', { name: action }));
 const calls = (ctx: Ctx, method: string, suffix: string) => ctx.site.calls.filter(c => c.method === method && c.path.endsWith(suffix));
 const make = (id: string, kind: PartKind, name = `Part ${id}`, extra = {}) => part(id, { kind, name, ...extra });
 const type = (d: HTMLElement, value: string) => fireEvent.change(within(d).getByLabelText(/^Name/), { target: { value } });
@@ -39,7 +45,8 @@ describe('Design tab: the lists', () => {
     expect(names()).toEqual(['Alternative', 'Main header']);
     expect(within(row('Main header')).getByText('Default')).toBeTruthy();
     expect(within(row('Alternative')).queryByText('Default')).toBeNull();
-    expect(within(row('Main header')).getByText('Header')).toBeTruthy();
+    // the tab already says the kind: no Kind column
+    expect(within(row('Main header')).queryByText('Header')).toBeNull();
     expect(screen.queryByText('The site uses the built-in header (the logo and the header menu).')).toBeNull();
     expect(calls(ctx, 'GET', '/sites/s1/parts').length).toBe(0);
     expect(ctx.site.calls.some(c => c.path.includes('/sites/s1/parts?') && c.path.includes('kind=header'))).toBe(true);
@@ -52,11 +59,25 @@ describe('Design tab: the lists', () => {
     expect(within(row('Main footer')).queryByText('Default')).toBeNull();
   });
 
+  it('keeps Open in the row and the other actions in the "…" menu, Delete last in the danger colour; Updated is relative with the full date in a tooltip', async () => {
+    await open('/s1?tab=design', { sites: [site('s1', { homePageId: 'p1', header: 'h1' })], parts: [make('h1', 'header', 'Main header')] });
+    await screen.findByText('Main header');
+    const group = screen.getByRole('group', { name: 'Actions for Main header' });
+    expect(within(group).getAllByRole('button').map(b => b.textContent)).toEqual(['Open', '']);
+    const menu = await menuOf('Main header');
+    const items = within(menu).getAllByRole('menuitem');
+    expect(items.map(i => i.textContent)).toEqual(['Rename', 'Duplicate', 'Usage', 'Use built-in header', 'Delete']);
+    expect(items[items.length - 1].className).toMatch(/error|danger/);
+    const time = row('Main header').querySelector('time') as HTMLTimeElement;
+    expect(time.getAttribute('title')).toBeTruthy();
+    expect(screen.queryByRole('columnheader', { name: 'Kind' })).toBeNull();
+  });
+
   it('opens an area from the URL, and the kinds that are no defaults have no default actions', async () => {
     await open('/s1?tab=design&view=shared', { parts: [make('s1', 'shared', 'Promo'), make('h1', 'header', 'Head')] });
     await screen.findByText('Promo');
     expect(names()).toEqual(['Promo']);
-    expect(within(row('Promo')).getByText('Shared block')).toBeTruthy();
+    expect(within(row('Promo')).queryByText('Shared block')).toBeNull();
     expect(screen.queryByRole('button', { name: /Use as site/ })).toBeNull();
   });
 
@@ -160,7 +181,7 @@ describe('Design tab: create, rename, duplicate', () => {
   it('renames with the revision (Rename disabled until the name changes) and shows a taken name on the field', async () => {
     const ctx = await open('/s1?tab=design&view=shared', { parts: [make('a', 'shared', 'Promo', { revision: 4 }), make('b', 'shared', 'Banner')] });
     await screen.findByText('Promo');
-    fireEvent.click(button('Rename Promo'));
+    await pick('Promo', 'Rename');
     const d = await dialog();
     const submit = within(d).getByRole('button', { name: 'Rename' }) as HTMLButtonElement;
     expect((within(d).getByLabelText(/^Name/) as HTMLInputElement).value).toBe('Promo');
@@ -184,7 +205,7 @@ describe('Design tab: create, rename, duplicate', () => {
     const ctx = await open('/s1?tab=design&view=shared', { parts: [make('a', 'shared', 'Promo', { revision: 1 })] });
     await screen.findByText('Promo');
     ctx.site.state.parts[0].revision = 3;
-    fireEvent.click(button('Rename Promo'));
+    await pick('Promo', 'Rename');
     const d = await dialog();
     type(d, 'Offer');
     fireEvent.click(within(d).getByRole('button', { name: 'Rename' }));
@@ -195,10 +216,10 @@ describe('Design tab: create, rename, duplicate', () => {
   it('duplicates a part and lists the copy', async () => {
     const ctx = await open('/s1?tab=design', { parts: [make('h1', 'header', 'Main header')] });
     await screen.findByText('Main header');
-    fireEvent.click(button('Duplicate Main header'));
+    await pick('Main header', 'Duplicate');
     expect(await screen.findByText('Main header (copy)')).toBeTruthy();
     expect(calls(ctx, 'POST', '/parts/h1/duplicate')).toHaveLength(1);
-    fireEvent.click(button('Duplicate Main header'));
+    await pick('Main header', 'Duplicate');
     expect(await screen.findByText('Main header (copy 2)')).toBeTruthy();
     expect(ctx.fake.state.notices).toContainEqual({ message: 'Created Main header (copy)', kind: 'success' });
   });
@@ -235,7 +256,7 @@ describe('Design tab: usage and delete', () => {
   it('shows where a part is used, with links to the page editor, the part editor and Settings', async () => {
     const ctx = await open('/s1?tab=design&view=shared', used());
     await screen.findByText('Promo');
-    fireEvent.click(button('Usage Promo'));
+    await pick('Promo', 'Usage');
     const d = await dialog();
     expect(within(d).getByText('Where Promo is used')).toBeTruthy();
     expect(within(d).getByText(/as shared block/)).toBeTruthy();
@@ -244,13 +265,13 @@ describe('Design tab: usage and delete', () => {
     unmountSite();
     const second = await open('/s1?tab=design&view=shared', used());
     await screen.findByText('Promo');
-    fireEvent.click(button('Usage Promo'));
+    await pick('Promo', 'Usage');
     fireEvent.click(within(await dialog()).getByRole('button', { name: 'Wrapper' }));
     expect(second.fake.state.path).toBe('/s1/parts/w');
     unmountSite();
     const third = await open('/s1?tab=design', used());
     await screen.findByText('Main header');
-    fireEvent.click(button('Usage Main header'));
+    await pick('Main header', 'Usage');
     const field = await dialog();
     expect(within(field).getByText(/as header/)).toBeTruthy();
     fireEvent.click(within(field).getByRole('button', { name: "The site's default header (Settings)" }));
@@ -260,14 +281,14 @@ describe('Design tab: usage and delete', () => {
   it('says when a part is used nowhere', async () => {
     await open('/s1?tab=design&view=snippet', used());
     await screen.findByText('Free');
-    fireEvent.click(button('Usage Free'));
+    await pick('Free', 'Usage');
     expect(await within(await dialog()).findByText('It is not used anywhere.')).toBeTruthy();
   });
 
   it('deletes a part that is not used after a confirmation', async () => {
     const ctx = await open('/s1?tab=design&view=snippet', used());
     await screen.findByText('Free');
-    fireEvent.click(button('Delete Free'));
+    await pick('Free', 'Delete');
     fireEvent.click(within(await dialog()).getByRole('button', { name: 'Delete' }));
     await waitFor(() => expect(ctx.site.state.parts.some(p => p.id === 'free')).toBe(false));
     expect(await screen.findByText('No saved blocks yet')).toBeTruthy();
@@ -276,7 +297,7 @@ describe('Design tab: usage and delete', () => {
   it('refuses to delete a part in use (409 in_use) and lists where it is used with links; it stays', async () => {
     const ctx = await open('/s1?tab=design&view=shared', used());
     await screen.findByText('Promo');
-    fireEvent.click(button('Delete Promo'));
+    await pick('Promo', 'Delete');
     fireEvent.click(within(await dialog()).getByRole('button', { name: 'Delete' }));
     expect(await screen.findByText('Promo is in use')).toBeTruthy();
     const d = screen.getByRole('dialog', { name: 'Promo is in use' });
@@ -292,7 +313,7 @@ describe('Design tab: usage and delete', () => {
   it('names the Settings tab for a part that is the default header of the site', async () => {
     const ctx = await open('/s1?tab=design', used());
     await screen.findByText('Main header');
-    fireEvent.click(button('Delete Main header'));
+    await pick('Main header', 'Delete');
     fireEvent.click(within(await dialog()).getByRole('button', { name: 'Delete' }));
     const d = await screen.findByRole('dialog', { name: 'Main header is in use' });
     fireEvent.click(within(d).getByRole('button', { name: "The site's default header (Settings)" }));
@@ -306,7 +327,7 @@ describe('Design tab: the site default header and footer', () => {
     await screen.findByText('Alternative');
     expect(within(row('Main')).getByText('Default')).toBeTruthy();
     expect(screen.queryByRole('button', { name: 'Use as site header (Main)' })).toBeNull();
-    fireEvent.click(button('Use as site header (Alternative)'));
+    await pick('Alternative', 'Use as site header');
     await waitFor(() => expect(calls(ctx, 'PUT', '/sites/s1')).toHaveLength(1));
     expect(calls(ctx, 'PUT', '/sites/s1')[0].body).toEqual({ header: 'h2', revision: 3 });
     await waitFor(() => expect(within(row('Alternative')).queryByText('Default')).toBeTruthy());
@@ -317,7 +338,7 @@ describe('Design tab: the site default header and footer', () => {
   it('goes back to the built-in footer with "Use built-in footer"', async () => {
     const ctx = await open('/s1?tab=design&view=footer', { sites: [site('s1', { homePageId: 'p1', footer: 'f1' })], parts: [make('f1', 'footer', 'Main footer')] });
     await screen.findByText('Main footer');
-    fireEvent.click(button('Use built-in footer (Main footer)'));
+    await pick('Main footer', 'Use built-in footer');
     await waitFor(() => expect(calls(ctx, 'PUT', '/sites/s1')).toHaveLength(1));
     expect(calls(ctx, 'PUT', '/sites/s1')[0].body).toEqual({ footer: null, revision: 1 });
     await waitFor(() => expect(within(row('Main footer')).queryByText('Default')).toBeNull());
@@ -327,7 +348,7 @@ describe('Design tab: the site default header and footer', () => {
   it('shows a refusal of the site update as a notice', async () => {
     const ctx = await open('/s1?tab=design', { parts: [make('h1', 'header', 'Main')], override: (m, route) => (m === 'PUT' && route === '/sites/s1' ? json({ error: 'x', code: 'conflict', field: 'revision' }, 409) : undefined) });
     await screen.findByText('Main');
-    fireEvent.click(button('Use as site header (Main)'));
+    await pick('Main', 'Use as site header');
     await waitFor(() => expect(ctx.fake.state.notices.some(n => n.kind === 'error' && n.message.includes('Someone changed this'))).toBe(true));
   });
 });
@@ -341,7 +362,9 @@ describe('Design tab: permissions', () => {
     expect(screen.queryByRole('button', { name: 'New header' })).toBeNull();
     for (const action of ['Rename', 'Duplicate', 'Delete', 'Use as site header']) expect(screen.queryByRole('button', { name: new RegExp(`^${action}`) })).toBeNull();
     expect(button('Open Main header')).toBeTruthy();
-    expect(button('Usage Main header').disabled).toBe(false);
+    const menu = await menuOf('Main header');
+    expect(within(menu).getAllByRole('menuitem').map(i => i.textContent)).toEqual(['Usage']);
+    expect((within(menu).getByRole('menuitem', { name: 'Usage' }) as HTMLButtonElement).getAttribute('aria-disabled')).not.toBe('true');
   });
 
   it('keeps header and footer actions disabled, with the reason, without site:design; the other kinds work', async () => {
@@ -350,16 +373,23 @@ describe('Design tab: permissions', () => {
     const reason = 'Needs the design permission (site:design).';
     expect(button('New header').disabled).toBe(true);
     expect(button('New header').getAttribute('title')).toBe(reason);
-    for (const name of ['Rename Main header', 'Duplicate Main header', 'Delete Main header', 'Use as site header (Main header)']) {
-      expect(button(name).disabled, name).toBe(true);
-      expect(button(name).getAttribute('title'), name).toBe(reason);
+    const menu = await menuOf('Main header');
+    for (const name of ['Rename', 'Duplicate', 'Delete', 'Use as site header']) {
+      const entry = within(menu).getByRole('menuitem', { name }) as HTMLButtonElement;
+      expect(entry.disabled || entry.getAttribute('aria-disabled') === 'true', name).toBe(true);
+      expect(entry.getAttribute('title'), name).toBe(reason);
     }
+    fireEvent.keyDown(menu, { key: 'Escape' });
     expect(button('Open Main header').disabled).toBe(false);
     fireEvent.click(within(screen.getByRole('navigation', { name: 'Site sections' })).getByRole('button', { name: 'Reusable blocks' }));
     await screen.findByText('Promo');
     expect(button('New shared block').disabled).toBe(false);
-    for (const name of ['Rename Promo', 'Duplicate Promo', 'Delete Promo']) expect(button(name).disabled, name).toBe(false);
-    fireEvent.click(button('Duplicate Promo'));
+    const promoMenu = await menuOf('Promo');
+    for (const name of ['Rename', 'Duplicate', 'Delete']) {
+      const entry = within(promoMenu).getByRole('menuitem', { name }) as HTMLButtonElement;
+      expect(entry.disabled || entry.getAttribute('aria-disabled') === 'true', name).toBe(false);
+    }
+    fireEvent.click(within(promoMenu).getByRole('menuitem', { name: 'Duplicate' }));
     await waitFor(() => expect(ctx.site.state.parts.some(p => p.name === 'Promo (copy)')).toBe(true));
   });
 
@@ -367,12 +397,14 @@ describe('Design tab: permissions', () => {
     await open('/s1?tab=design', { parts: parts() });
     await screen.findByText('Main header');
     expect(button('New header').disabled).toBe(false);
-    expect(button('Use as site header (Main header)').disabled).toBe(false);
+    const own = await menuOf('Main header');
+    const useAs = within(own).getByRole('menuitem', { name: 'Use as site header' }) as HTMLButtonElement;
+    expect(useAs.disabled || useAs.getAttribute('aria-disabled') === 'true').toBe(false);
     unmountSite();
     await open('/s1?tab=design', { parts: parts() }, ['site:read', 'site:design']);
     await screen.findByText('Main header');
     expect(screen.queryByRole('button', { name: 'New header' })).toBeNull();
-    expect(screen.queryByRole('button', { name: /^Use as site header/ })).toBeNull();
+    expect(screen.queryByRole('menuitem', { name: /^Use as site header/ })).toBeNull();
   });
 });
 

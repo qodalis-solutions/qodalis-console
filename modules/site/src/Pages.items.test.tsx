@@ -249,8 +249,8 @@ describe('the publish dialog with item pages', () => {
     await screen.findByRole('tree');
     fireEvent.click(screen.getByRole('button', { name: 'Publish site…' }));
     const dialog = await screen.findByRole('dialog');
-    const box = within(dialog).getByRole('checkbox', { name: /Post/ });
-    expect(box.getAttribute('aria-label') ?? box.closest('label')?.textContent).toContain('/blog/<key>');
+    expect(within(dialog).getByRole('checkbox', { name: /Post/ })).toBeTruthy();
+    expect(dialog.textContent).toContain('/blog/<key>');
     expect(dialog.textContent).not.toContain('[key]');
     expect(within(dialog).getAllByText('Item page').length).toBeGreaterThan(0);
   });

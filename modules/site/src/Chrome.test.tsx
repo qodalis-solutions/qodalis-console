@@ -118,7 +118,7 @@ describe('build warnings', () => {
     await screen.findByRole('tree');
     fireEvent.click(screen.getByRole('button', { name: 'Publish site…' }));
     const d = await screen.findByRole('dialog');
-    fireEvent.click(within(d).getByRole('button', { name: 'Publish site' }));
+    fireEvent.click(within(d).getByRole('button', { name: /^Publish (site|\d+ pages?)$/ }));
     return ctx;
   };
 

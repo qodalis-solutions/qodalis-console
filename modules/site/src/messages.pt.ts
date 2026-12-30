@@ -1,10 +1,12 @@
 /** The Site page's texts, Portuguese. */
 import admin from './messages/admin.pt';
 import polish from './messages/polish.pt';
+import round3 from './messages/round3.pt';
 
 const pt: Record<string, string> = {
   ...admin,
   ...polish,
+  ...round3,
   'title': 'Site',
   'subtitle': 'Crie e publique sites: páginas, menus, carregamentos, formulários e temas',
   'back': 'Voltar',

@@ -92,6 +92,7 @@ export default function AddressControl({ value, onChange, state, saved, disabled
             </RadioCard>
           ))}
         </div>
+        {value.placement === 'root' && check?.notes?.includes('console_root_redirect') && <p role="note" className="text-xs text-muted">{t('site.address.consoleRootNote')}</p>}
       </fieldset>
 
       {(value.placement === 'path' || value.placement === 'domain') && pathField(value.placement === 'domain')}

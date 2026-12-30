@@ -214,6 +214,30 @@ describe('the Overview', () => {
     expect(fake.state.path).toBe('/s1?tab=settings&section=address');
   });
 
+  it('says the other kinds of build warning in plain words too, naming the page, with a link to where it is fixed', async () => {
+    const texts = [
+      'Menu main is not in the bundle',
+      'Page /about, block b1: media m9 is missing or is not an image',
+      'Page /about has a path the site cannot serve and is skipped',
+      'Page /x, block b: form f is not in the bundle',
+      'Page /x, block b: the field "z" is not a usable field of the collection',
+      'Page /x, block b: unknown block type "foo"',
+    ];
+    const { fake } = await renderSite('/s1', { ...live, pages: [home({ state: 'published' })], versions: [version('v2', 2, { active: true, warnings: [...texts, 'Something the Console has never seen'] })] });
+    const warnings = await screen.findByRole('region', { name: 'Warnings of the latest version' });
+    fireEvent.click(within(warnings).getByRole('button', { name: 'Show all 7 warnings' }));
+    const lines = within(warnings).getAllByRole('listitem').map(li => li.textContent ?? '');
+    expect(lines[0]).toContain('A menu used by the site no longer exists');
+    expect(lines[1]).toContain('An image on /about is missing');
+    expect(lines[2]).toContain('The page /about has an address the site cannot serve');
+    expect(lines[3]).toContain('A form on a page no longer exists');
+    expect(lines[4]).toContain('A data block uses a field the collection does not have');
+    expect(lines[5]).toBe('A block of an unknown kind was left out.');
+    expect(lines[6]).toBe('Something the Console has never seen');
+    fireEvent.click(within(warnings).getByRole('button', { name: 'Open Menus' }));
+    expect(fake.state.path).toBe('/s1?tab=menus');
+  });
+
   it('shows the build warnings of the newest version as text, and nothing without any', async () => {
     await renderSite('/s1', { ...live, pages: [home({ state: 'published' })], versions: [version('v2', 2, { active: true, warnings: ['<b>Page /a</b>: the video was skipped'] })] });
     const warnings = await screen.findByRole('region', { name: 'Warnings of the latest version' });

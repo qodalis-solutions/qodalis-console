@@ -159,6 +159,7 @@ export default function SitePanel({ siteId }: { siteId: string }) {
           site={current}
           info={info.data}
           pages={status.pages}
+          version={status.version}
           onClose={() => setPublishing(false)}
           onPublished={() => {
             setPublishing(false);

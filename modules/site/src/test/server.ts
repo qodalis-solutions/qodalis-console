@@ -76,6 +76,10 @@ export const INFO_SERVER: SiteInfo = { engine: 1, engineVersion: '3.1.1', render
 export interface Options {
   /** Host names the fake server does not accept (the address check says `host_not_allowed`). */
   refusedHosts?: string[];
+  /** The address check notes that the server opens the Console at its root (`console_root_redirect`) for the root address. */
+  consoleRootRedirect?: boolean;
+  /** What saving a moved live site answers: `rebuilt` (the server built the site again) or `needed` (`rebuildNeeded`: the Console must build and upload); default: neither. */
+  rebuild?: 'rebuilt' | 'needed';
   sites?: Site[];
   pages?: Page[];
   media?: Media[];
@@ -473,7 +477,7 @@ export function siteServer(options: Options = {}) {
         const state2 = taken ? 'taken' : hosts.length && (options.refusedHosts ?? []).includes(host) ? 'host_not_allowed' : 'served';
         return { url: `${hosts.length ? `https://${host}` : origin}${prefix || '/'}`, host, state: state2, ...(taken ? { takenBy: { id: taken.id, name: taken.name } } : {}) };
       });
-      return json({ ok: errors.length === 0, addresses, errors });
+      return json({ ok: errors.length === 0, addresses, errors, notes: !errors.length && prefix === '' && options.consoleRootRedirect ? ['console_root_redirect'] : [] });
     }
     if (route === '/sites' && method === 'POST') {
       const created = site(nextId('s'), { ...b, title: b.title ?? b.name });
@@ -504,7 +508,9 @@ export function siteServer(options: Options = {}) {
           const refused = chromeError(b, found.id, true);
           if (refused) return refused;
         }
+        const baked = (b.pathPrefix !== undefined && b.pathPrefix !== found.pathPrefix) || (b.baseUrl !== undefined && b.baseUrl !== found.baseUrl);
         Object.assign(found, b, { revision: found.revision + 1 });
+        if (baked && found.activeVersionId && options.rebuild) return json({ ...found, ...(options.rebuild === 'needed' ? { rebuilt: false, rebuildNeeded: true } : { rebuilt: true }) });
         return json(found);
       }
       if (method === 'DELETE') { state.sites = state.sites.filter(s => s !== found); return empty(); }

@@ -1,10 +1,12 @@
 /** The Site page's texts, Japanese. */
 import admin from './messages/admin.ja';
 import polish from './messages/polish.ja';
+import round3 from './messages/round3.ja';
 
 const ja: Record<string, string> = {
   ...admin,
   ...polish,
+  ...round3,
   'title': 'サイト',
   'subtitle': 'ウェブサイトの作成と公開: ページ、メニュー、アップロード、フォーム、テーマ',
   'back': '戻る',

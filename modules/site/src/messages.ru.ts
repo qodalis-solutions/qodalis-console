@@ -1,10 +1,12 @@
 /** The Site page's texts, Russian. */
 import admin from './messages/admin.ru';
 import polish from './messages/polish.ru';
+import round3 from './messages/round3.ru';
 
 const ru: Record<string, string> = {
   ...admin,
   ...polish,
+  ...round3,
   'title': 'Сайт',
   'subtitle': 'Создание и публикация сайтов: страницы, меню, загрузки, формы и темы',
   'back': 'Назад',
