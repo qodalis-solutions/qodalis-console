@@ -206,10 +206,6 @@ const themes: Record<string, string> = {
   'themes.change.noMenu': "메뉴 없음",
   'picker.link.action': "동작",
   'picker.link.actionOf': "동작: {name}",
-  'themes.notice.palette_kept': "일부 팔레트 색상({colours})을 페이지에서 아직 사용하고 있어 테마의 색상과 함께 유지했습니다.",
-  'themes.notice.blocks_unavailable': "이전 테마의 블록 {count}개가 새 테마에 없습니다. 자리 표시자로 표시되며 게시된 페이지에서는 제외됩니다.",
-  'themes.notice.part_missing': "이전 {key}이(가) 더 이상 없으므로 기본 제공 항목을 사용합니다.",
-  'themes.notice.menu_missing': "테마의 {kind}에 메뉴가 있지만 사이트에 그곳에 표시할 메뉴가 없어 제외되었습니다.",
   // step 10
   'field.data-list.rowActionLabel': "각 행의 버튼",
   'field.data-list.rowAction': "각 행의 버튼: 링크",
@@ -282,5 +278,19 @@ const themes: Record<string, string> = {
   'scripts.consentTexts.tooLong': "최대 {max}자입니다.",
   'scripts.consentTexts.save': "텍스트 저장",
   'scripts.consentTexts.saved': "배너 텍스트를 저장했습니다",
+  // step 12
+  'themes.notice.palette_kept': "일부 팔레트 색상({colours})을 페이지에서 아직 사용하고 있어 테마의 색상과 함께 유지했습니다.",
+  'themes.notice.blocks_unavailable': "이전 테마 “{from}”의 블록 {count}개가 “{to}”에 없습니다. 자리 표시자로 표시되며 게시된 페이지에서는 제외됩니다.",
+  'themes.notice.part_missing': "이전 {kind}이(가) 더 이상 없으므로 기본 제공 항목을 사용합니다.",
+  'themes.notice.menu_missing': "테마의 {kind}에 메뉴 블록 {count}개가 있지만 사이트에 메뉴가 전혀 없어 제외되었습니다.",
+  'themes.notice.media_skipped': "이미지 {count}개를 사이트 파일로 복사하지 못해 비워 두었습니다: {files}.",
+  'themes.notice.form_created': "테마의 양식 블록을 위해 양식 “{form}”을(를) 만들었습니다.",
+  'themes.notice.form_reused': "테마의 양식 블록에 사이트의 양식 “{form}”을(를) 사용합니다.",
+  'themes.notice.menu_left_out': "머리글·바닥글 메뉴가 아닌 다른 메뉴의 메뉴 블록 {count}개가 제외되었습니다.",
+  'themes.notice.shared_inlined': "테마에는 공유 블록이 없으므로 공유 블록 {count}개를 내용 사본으로 대체했습니다.",
+  'themes.notice.shared_left_out': "내용이 없어져 공유 블록 {count}개가 제외되었습니다.",
+  'themes.notice.picture_left_out': "이미지 {count}개가 테마에서 제외되었습니다(테마가 받지 않는 유형이거나 파일이 없음).",
+  'themes.notice.font_not_exported': "이 사이트의 글꼴 “{font}”이(가) 없어져 텍스트에 표준 글꼴을 사용합니다.",
+  'themes.notice.font_included': "이 테마에는 글꼴 {font}이(가) 포함되어 있습니다. 패키지를 공유하기 전에 라이선스가 재배포를 허용하는지 확인하세요.",
 };
 export default themes;

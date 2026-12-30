@@ -12,7 +12,8 @@ export function useNoticeText(): (notice: ThemeNotice) => string {
     if (!code) return message;
     const key = `site.themes.notice.${code}`;
     if (tOr(key, '') === '') return message;
-    const text = (t as (k: string, p?: Record<string, unknown>) => string)(key, params);
+    const flat = Object.fromEntries(Object.entries(params).map(([k, v]) => [k, Array.isArray(v) ? v.join(', ') : v]));
+    const text = (t as (k: string, p?: Record<string, unknown>) => string)(key, flat);
     // a placeholder the server did not fill: its own sentence is better than a gap
     return /\{\w+\}/.test(text) ? message : text;
   };

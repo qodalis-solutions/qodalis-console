@@ -206,10 +206,6 @@ const themes: Record<string, string> = {
   'themes.change.noMenu': "无菜单",
   'picker.link.action': "操作",
   'picker.link.actionOf': "操作：{name}",
-  'themes.notice.palette_kept': "调色板中的部分颜色（{colours}）仍被你的页面使用，因此与主题的颜色一并保留。",
-  'themes.notice.blocks_unavailable': "之前主题的 {count} 个区块在新主题中不存在：它们显示占位符，且不会出现在已发布的页面中。",
-  'themes.notice.part_missing': "之前的 {key} 已不存在，因此使用内置的。",
-  'themes.notice.menu_missing': "主题的 {kind} 含有菜单，但站点在该位置没有可显示的菜单，因此已省略。",
   // step 10
   'field.data-list.rowActionLabel': "每行的按钮",
   'field.data-list.rowAction': "每行的按钮：链接",
@@ -282,5 +278,19 @@ const themes: Record<string, string> = {
   'scripts.consentTexts.tooLong': "最多 {max} 个字符。",
   'scripts.consentTexts.save': "保存文本",
   'scripts.consentTexts.saved': "横幅文本已保存",
+  // step 12
+  'themes.notice.palette_kept': "调色板中的部分颜色（{colours}）仍被你的页面使用，因此与主题的颜色一并保留。",
+  'themes.notice.blocks_unavailable': "之前主题“{from}”的 {count} 个区块在“{to}”中不存在：它们显示占位符，且不会出现在已发布的页面中。",
+  'themes.notice.part_missing': "之前的 {kind} 已不存在，因此使用内置的。",
+  'themes.notice.menu_missing': "主题的 {kind} 含有 {count} 个菜单区块，但站点没有任何菜单，因此已省略。",
+  'themes.notice.media_skipped': "{count} 张图片无法复制到站点文件中，已留空：{files}。",
+  'themes.notice.form_created': "已为主题的表单区块创建表单“{form}”。",
+  'themes.notice.form_reused': "主题的表单区块使用站点的表单“{form}”。",
+  'themes.notice.menu_left_out': "页眉和页脚菜单以外的其他菜单的 {count} 个菜单区块已省略。",
+  'themes.notice.shared_inlined': "{count} 个共享区块已被其内容的副本替换，因为主题没有共享区块。",
+  'themes.notice.shared_left_out': "{count} 个共享区块已省略，因为其内容已不存在。",
+  'themes.notice.picture_left_out': "{count} 张图片已从主题中省略（主题不接受的类型，或文件缺失）。",
+  'themes.notice.font_not_exported': "此站点的字体“{font}”已不存在，因此文本使用标准字体。",
+  'themes.notice.font_included': "此主题包含字体 {font}。分享主题包之前，请确认其许可证允许再分发。",
 };
 export default themes;

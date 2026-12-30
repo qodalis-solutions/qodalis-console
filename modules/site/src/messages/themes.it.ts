@@ -207,10 +207,6 @@ const themes: Record<string, string> = {
   'themes.change.noMenu': "Nessun menu",
   'picker.link.action': "Azione",
   'picker.link.actionOf': "Azione: {name}",
-  'themes.notice.palette_kept': "Alcuni colori della tavolozza ({colours}) sono ancora usati dalle tue pagine, quindi sono stati mantenuti accanto a quelli del tema.",
-  'themes.notice.blocks_unavailable': "{count} blocchi del tema precedente non sono nel nuovo: mostrano un segnaposto e vengono esclusi dalle pagine pubblicate.",
-  'themes.notice.part_missing': "Il {key} precedente non esiste più, quindi viene usato quello integrato.",
-  'themes.notice.menu_missing': "Il {kind} del tema contiene menu che sono stati omessi perché il sito non ha alcun menu da mostrare lì.",
   // step 10
   'field.data-list.rowActionLabel': "Pulsante su ogni riga",
   'field.data-list.rowAction': "Pulsante su ogni riga: link",
@@ -283,5 +279,19 @@ const themes: Record<string, string> = {
   'scripts.consentTexts.tooLong': "Al massimo {max} caratteri.",
   'scripts.consentTexts.save': "Salva testi",
   'scripts.consentTexts.saved': "I testi del banner sono stati salvati",
+  // step 12
+  'themes.notice.palette_kept': "Alcuni colori della tavolozza ({colours}) sono ancora usati dalle tue pagine, quindi sono stati mantenuti accanto a quelli del tema.",
+  'themes.notice.blocks_unavailable': "{count} blocchi del tema precedente “{from}” non sono in “{to}”: mostrano un segnaposto e vengono esclusi dalle pagine pubblicate.",
+  'themes.notice.part_missing': "Il {kind} precedente non esiste più, quindi viene usato quello integrato.",
+  'themes.notice.menu_missing': "Il {kind} del tema contiene {count} blocchi menu che sono stati omessi perché il sito non ha alcun menu.",
+  'themes.notice.media_skipped': "{count} immagini non hanno potuto essere copiate nei file del sito e sono rimaste vuote: {files}.",
+  'themes.notice.form_created': "È stato creato un modulo “{form}” per il blocco modulo del tema.",
+  'themes.notice.form_reused': "Il modulo “{form}” del sito viene usato per il blocco modulo del tema.",
+  'themes.notice.menu_left_out': "{count} blocchi menu di menu diversi da quello di intestazione e piè di pagina sono stati omessi.",
+  'themes.notice.shared_inlined': "{count} blocchi condivisi sono stati sostituiti da una copia del loro contenuto, perché un tema non ha blocchi condivisi.",
+  'themes.notice.shared_left_out': "{count} blocchi condivisi sono stati omessi perché il loro contenuto non esiste più.",
+  'themes.notice.picture_left_out': "{count} immagini sono state omesse dal tema (un tipo che un tema non accetta, o un file mancante).",
+  'themes.notice.font_not_exported': "Il carattere “{font}” di questo sito non esiste più, quindi il testo usa un carattere standard.",
+  'themes.notice.font_included': "Questo tema include il carattere {font}. Verifica che la licenza consenta la ridistribuzione prima di condividere il pacchetto.",
 };
 export default themes;

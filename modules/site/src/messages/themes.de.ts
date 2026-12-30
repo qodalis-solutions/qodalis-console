@@ -207,10 +207,6 @@ const themes: Record<string, string> = {
   'themes.change.noMenu': "Kein Menü",
   'picker.link.action': "Aktion",
   'picker.link.actionOf': "Aktion: {name}",
-  'themes.notice.palette_kept': "Einige Palettenfarben ({colours}) werden von deinen Seiten noch verwendet und wurden deshalb neben denen des Designs beibehalten.",
-  'themes.notice.blocks_unavailable': "{count} Blöcke des früheren Designs gibt es im neuen nicht: Sie zeigen einen Platzhalter und werden in den veröffentlichten Seiten weggelassen.",
-  'themes.notice.part_missing': "Das frühere {key} existiert nicht mehr, daher wird das integrierte verwendet.",
-  'themes.notice.menu_missing': "Das {kind} des Designs enthält Menüs, die weggelassen wurden, weil die Website dort kein Menü anzeigen kann.",
   // step 10
   'field.data-list.rowActionLabel': "Schaltfläche in jeder Zeile",
   'field.data-list.rowAction': "Schaltfläche in jeder Zeile: Link",
@@ -283,5 +279,19 @@ const themes: Record<string, string> = {
   'scripts.consentTexts.tooLong': "Höchstens {max} Zeichen.",
   'scripts.consentTexts.save': "Texte speichern",
   'scripts.consentTexts.saved': "Die Bannertexte wurden gespeichert",
+  // step 12
+  'themes.notice.palette_kept': "Einige Palettenfarben ({colours}) werden von deinen Seiten noch verwendet und wurden deshalb neben denen des Designs beibehalten.",
+  'themes.notice.blocks_unavailable': "{count} Blöcke des früheren Designs „{from}“ gibt es in „{to}“ nicht: Sie zeigen einen Platzhalter und werden in den veröffentlichten Seiten weggelassen.",
+  'themes.notice.part_missing': "Das frühere {kind} existiert nicht mehr, daher wird das integrierte verwendet.",
+  'themes.notice.menu_missing': "Das {kind} des Designs hat {count} Menüblöcke, die weggelassen wurden, weil die Website gar kein Menü hat.",
+  'themes.notice.media_skipped': "{count} Bilder konnten nicht in die Dateien der Website kopiert werden und blieben leer: {files}.",
+  'themes.notice.form_created': "Für den Formularblock des Designs wurde ein Formular „{form}“ erstellt.",
+  'themes.notice.form_reused': "Das Formular „{form}“ der Website wird für den Formularblock des Designs verwendet.",
+  'themes.notice.menu_left_out': "{count} Menüblöcke anderer Menüs als des Kopf- und Fußzeilenmenüs wurden weggelassen.",
+  'themes.notice.shared_inlined': "{count} geteilte Blöcke wurden durch eine Kopie ihres Inhalts ersetzt, weil ein Design keine geteilten Blöcke hat.",
+  'themes.notice.shared_left_out': "{count} geteilte Blöcke wurden weggelassen, weil ihr Inhalt nicht mehr existiert.",
+  'themes.notice.picture_left_out': "{count} Bilder wurden aus dem Design weggelassen (ein Typ, den ein Design nicht übernimmt, oder eine fehlende Datei).",
+  'themes.notice.font_not_exported': "Die Schrift „{font}“ dieser Website gibt es nicht mehr, daher verwendet der Text eine Standardschrift.",
+  'themes.notice.font_included': "Dieses Design enthält die Schrift {font}. Prüfe, ob ihre Lizenz die Weitergabe erlaubt, bevor du das Paket teilst.",
 };
 export default themes;

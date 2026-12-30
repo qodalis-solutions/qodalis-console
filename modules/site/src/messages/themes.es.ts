@@ -207,10 +207,6 @@ const themes: Record<string, string> = {
   'themes.change.noMenu': "Sin menú",
   'picker.link.action': "Acción",
   'picker.link.actionOf': "Acción: {name}",
-  'themes.notice.palette_kept': "Algunos colores de la paleta ({colours}) siguen usándose en tus páginas, así que se conservaron junto a los del tema.",
-  'themes.notice.blocks_unavailable': "{count} bloques del tema anterior no están en el nuevo: muestran un marcador de posición y se omiten en las páginas publicadas.",
-  'themes.notice.part_missing': "El {key} anterior ya no existe, así que se usa el integrado.",
-  'themes.notice.menu_missing': "El {kind} del tema tiene menús que se omitieron porque el sitio no tiene ningún menú que mostrar ahí.",
   // step 10
   'field.data-list.rowActionLabel': "Botón en cada fila",
   'field.data-list.rowAction': "Botón en cada fila: enlace",
@@ -283,5 +279,19 @@ const themes: Record<string, string> = {
   'scripts.consentTexts.tooLong': "Como máximo {max} caracteres.",
   'scripts.consentTexts.save': "Guardar textos",
   'scripts.consentTexts.saved': "Se guardaron los textos del banner",
+  // step 12
+  'themes.notice.palette_kept': "Algunos colores de la paleta ({colours}) siguen usándose en tus páginas, así que se conservaron junto a los del tema.",
+  'themes.notice.blocks_unavailable': "{count} bloques del tema anterior “{from}” no están en “{to}”: muestran un marcador de posición y se omiten en las páginas publicadas.",
+  'themes.notice.part_missing': "El {kind} anterior ya no existe, así que se usa el integrado.",
+  'themes.notice.menu_missing': "El {kind} del tema tiene {count} bloques de menú que se omitieron porque el sitio no tiene ningún menú.",
+  'themes.notice.media_skipped': "{count} imágenes no se pudieron copiar a los archivos del sitio y se dejaron vacías: {files}.",
+  'themes.notice.form_created': "Se creó un formulario “{form}” para el bloque de formulario del tema.",
+  'themes.notice.form_reused': "Se usa el formulario “{form}” del sitio para el bloque de formulario del tema.",
+  'themes.notice.menu_left_out': "Se omitieron {count} bloques de menú de menús distintos del de encabezado y pie de página.",
+  'themes.notice.shared_inlined': "{count} bloques compartidos se sustituyeron por una copia de su contenido, porque un tema no tiene bloques compartidos.",
+  'themes.notice.shared_left_out': "{count} bloques compartidos se omitieron porque su contenido ya no existe.",
+  'themes.notice.picture_left_out': "{count} imágenes se omitieron del tema (un tipo que un tema no admite, o un archivo que falta).",
+  'themes.notice.font_not_exported': "La fuente “{font}” de este sitio ya no existe, así que el texto usa una fuente estándar.",
+  'themes.notice.font_included': "Este tema incluye la fuente {font}. Asegúrate de que su licencia permite la redistribución antes de compartir el paquete.",
 };
 export default themes;

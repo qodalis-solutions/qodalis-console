@@ -207,10 +207,6 @@ const themes: Record<string, string> = {
   'themes.change.noMenu': "Sem menu",
   'picker.link.action': "Ação",
   'picker.link.actionOf': "Ação: {name}",
-  'themes.notice.palette_kept': "Algumas cores da paleta ({colours}) ainda são usadas pelas suas páginas, por isso foram mantidas junto às do tema.",
-  'themes.notice.blocks_unavailable': "{count} blocos do tema anterior não existem no novo: mostram um marcador e ficam de fora das páginas publicadas.",
-  'themes.notice.part_missing': "O {key} anterior já não existe, por isso é usado o integrado.",
-  'themes.notice.menu_missing': "O {kind} do tema tem menus que ficaram de fora porque o site não tem nenhum menu para mostrar aí.",
   // step 10
   'field.data-list.rowActionLabel': "Botão em cada linha",
   'field.data-list.rowAction': "Botão em cada linha: ligação",
@@ -283,5 +279,19 @@ const themes: Record<string, string> = {
   'scripts.consentTexts.tooLong': "No máximo {max} carateres.",
   'scripts.consentTexts.save': "Guardar textos",
   'scripts.consentTexts.saved': "Os textos do banner foram guardados",
+  // step 12
+  'themes.notice.palette_kept': "Algumas cores da paleta ({colours}) ainda são usadas pelas suas páginas, por isso foram mantidas junto às do tema.",
+  'themes.notice.blocks_unavailable': "{count} blocos do tema anterior “{from}” não existem em “{to}”: mostram um marcador e ficam de fora das páginas publicadas.",
+  'themes.notice.part_missing': "O {kind} anterior já não existe, por isso é usado o integrado.",
+  'themes.notice.menu_missing': "O {kind} do tema tem {count} blocos de menu que ficaram de fora porque o site não tem nenhum menu.",
+  'themes.notice.media_skipped': "{count} imagens não puderam ser copiadas para os ficheiros do site e ficaram vazias: {files}.",
+  'themes.notice.form_created': "Foi criado um formulário “{form}” para o bloco de formulário do tema.",
+  'themes.notice.form_reused': "O formulário “{form}” do site é usado para o bloco de formulário do tema.",
+  'themes.notice.menu_left_out': "{count} blocos de menu de outros menus que não o do cabeçalho e do rodapé ficaram de fora.",
+  'themes.notice.shared_inlined': "{count} blocos partilhados foram substituídos por uma cópia do seu conteúdo, porque um tema não tem blocos partilhados.",
+  'themes.notice.shared_left_out': "{count} blocos partilhados ficaram de fora porque o seu conteúdo já não existe.",
+  'themes.notice.picture_left_out': "{count} imagens ficaram de fora do tema (um tipo que um tema não aceita, ou um ficheiro em falta).",
+  'themes.notice.font_not_exported': "O tipo de letra “{font}” deste site já não existe, por isso o texto usa um tipo de letra padrão.",
+  'themes.notice.font_included': "Este tema inclui o tipo de letra {font}. Confirme que a licença permite a redistribuição antes de partilhar o pacote.",
 };
 export default themes;

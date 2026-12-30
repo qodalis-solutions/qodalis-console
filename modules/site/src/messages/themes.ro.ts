@@ -208,10 +208,6 @@ const themes: Record<string, string> = {
   'themes.change.noMenu': "Fără meniu",
   'picker.link.action': "Acțiune",
   'picker.link.actionOf': "Acțiune: {name}",
-  'themes.notice.palette_kept': "Unele culori din paletă ({colours}) sunt încă folosite de paginile tale, așa că au fost păstrate lângă cele ale temei.",
-  'themes.notice.blocks_unavailable': "{count} blocuri ale temei anterioare nu există în cea nouă: arată un substituent și sunt lăsate în afara paginilor publicate.",
-  'themes.notice.part_missing': "{key} de dinainte nu mai există, așa că se folosește cel integrat.",
-  'themes.notice.menu_missing': "{kind} al temei are meniuri care au fost omise, pentru că site-ul nu are niciun meniu de afișat acolo.",
   // step 10
   'field.data-list.rowActionLabel': "Buton pe fiecare rând",
   'field.data-list.rowAction': "Buton pe fiecare rând: link",
@@ -284,5 +280,19 @@ const themes: Record<string, string> = {
   'scripts.consentTexts.tooLong': "Cel mult {max} caractere.",
   'scripts.consentTexts.save': "Salvează textele",
   'scripts.consentTexts.saved': "Textele bannerului au fost salvate",
+  // step 12
+  'themes.notice.palette_kept': "Unele culori din paletă ({colours}) sunt încă folosite de paginile tale, așa că au fost păstrate lângă cele ale temei.",
+  'themes.notice.blocks_unavailable': "{count} blocuri ale temei anterioare „{from}” nu există în „{to}”: arată un substituent și sunt lăsate în afara paginilor publicate.",
+  'themes.notice.part_missing': "{kind} de dinainte nu mai există, așa că se folosește cel integrat.",
+  'themes.notice.menu_missing': "{kind} al temei are {count} blocuri de meniu care au fost omise, pentru că site-ul nu are niciun meniu.",
+  'themes.notice.media_skipped': "{count} imagini nu au putut fi copiate în fișierele site-ului și au fost lăsate goale: {files}.",
+  'themes.notice.form_created': "A fost creat un formular „{form}” pentru blocul de formular al temei.",
+  'themes.notice.form_reused': "Formularul „{form}” al site-ului este folosit pentru blocul de formular al temei.",
+  'themes.notice.menu_left_out': "{count} blocuri de meniu ale altor meniuri decât cel din antet și subsol au fost omise.",
+  'themes.notice.shared_inlined': "{count} blocuri partajate au fost înlocuite cu o copie a conținutului lor, pentru că o temă nu are blocuri partajate.",
+  'themes.notice.shared_left_out': "{count} blocuri partajate au fost omise pentru că nu mai au conținut.",
+  'themes.notice.picture_left_out': "{count} imagini au fost omise din temă (un tip pe care o temă nu îl acceptă sau un fișier lipsă).",
+  'themes.notice.font_not_exported': "Fontul „{font}” al acestui site nu mai există, așa că textul folosește un font standard.",
+  'themes.notice.font_included': "Această temă include fontul {font}. Asigură-te că licența lui permite redistribuirea înainte de a partaja pachetul.",
 };
 export default themes;

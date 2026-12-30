@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useState, type ReactNode } from 'react';
 import { ScaledPreview, useApi } from '@qodalis/console-kit';
 import { getSite } from './api';
 import { useErrorText } from './errors';
@@ -16,7 +16,7 @@ export type PreviewSource =
  * A page as the server renders it, in a `srcdoc` frame whose `sandbox` is the server's value (never with `allow-same-origin`) and whose policy is the server's `csp`. Desktop, Tablet and Phone
  * through the kit's `ScaledPreview`, and a Light / Dark toggle that forces the mode it names (sent to the server as `mode`).
  */
-export default function ThemePreviewPane({ source, scheme, height = 560, onLoaded }: { source: PreviewSource; scheme?: string; height?: number | 'fill'; onLoaded?: (preview: ThemePreview) => void }) {
+export default function ThemePreviewPane({ source, scheme, height = 560, toolbar, onLoaded }: { source: PreviewSource; scheme?: string; height?: number | 'fill'; /** The caller's controls (page, colour scheme) for the one toolbar row, before the colour mode and the devices. */ toolbar?: ReactNode; onLoaded?: (preview: ThemePreview) => void }) {
   const { t } = useI18n();
   const api = useApi();
   const errorText = useErrorText();
@@ -49,18 +49,20 @@ export default function ThemePreviewPane({ source, scheme, height = 560, onLoade
 
   const fill = height === 'fill';
   const toggle = (
-    <div role="group" aria-label={t('site.themes.preview.mode')} className="inline-flex self-start overflow-hidden rounded-lg border border-border text-xs">
+    <div role="group" aria-label={t('site.themes.preview.mode')} className="inline-flex overflow-hidden rounded-lg border border-border text-xs">
       {(['light', 'dark'] as const).map(m => (
         <button key={m} type="button" aria-pressed={mode === m} onClick={() => setMode(m)} className={`px-2.5 py-1 ${mode === m ? 'bg-primary/15 text-heading' : 'text-muted hover:bg-control-hover'}`}>{t(m === 'light' ? 'site.theme.previewLight' : 'site.theme.previewDark')}</button>
       ))}
     </div>
   );
+  const bar = <>{toolbar}{toggle}</>;
+  const barRow = <div className="flex flex-wrap items-center gap-2">{bar}</div>;
   const root = fill ? 'flex h-full min-h-0 flex-col gap-2' : 'space-y-2';
 
   if (!state) {
     return (
       <div className={root}>
-        {toggle}
+        {barRow}
         <div role="status" aria-label={t('site.themes.preview.loading')} data-testid="theme-preview-loading" className={`w-full animate-pulse rounded-lg border border-border bg-control/40 ${fill ? 'min-h-0 flex-1' : ''}`} style={fill ? undefined : { height: (height as number) * 0.6 }} />
       </div>
     );
@@ -68,7 +70,7 @@ export default function ThemePreviewPane({ source, scheme, height = 560, onLoade
   if ('error' in state) {
     return (
       <div className={root}>
-        {toggle}
+        {barRow}
         <div role="alert" className="space-y-2 rounded-lg border border-error/40 p-4 text-sm">
           <p className="font-medium text-heading">{t('site.themes.preview.failed')}</p>
           <p className="text-xs text-muted">{state.error}</p>
@@ -81,10 +83,9 @@ export default function ThemePreviewPane({ source, scheme, height = 560, onLoade
   const title = source.kind === 'site' ? t('site.themes.preview.frame', { site: source.siteName, theme: source.themeName }) : t('site.themes.preview.frameTheme', { theme: source.themeName });
   return (
     <div className={root}>
-      {toggle}
       {preview.scripts === 'off' && <p role="note" data-testid="scripts-off-note" className="rounded-lg bg-warning/10 px-3 py-2 text-xs text-warning">{t('site.themes.preview.scriptsOff')}</p>}
       <div className={fill ? 'min-h-0 flex-1' : ''}>
-        <ScaledPreview html={themePreviewDocument(preview.html, preview.csp)} sandbox={themeSandbox(preview.sandbox)} devices={['desktop', 'tablet', 'phone']} height={height} title={title} />
+        <ScaledPreview html={themePreviewDocument(preview.html, preview.csp)} sandbox={themeSandbox(preview.sandbox)} devices={['desktop', 'tablet', 'phone']} height={height} title={title} toolbar={bar} />
       </div>
       {preview.scripts === 'run' && <p className="text-xs text-subtle">{t('site.themes.preview.scriptsRun')}</p>}
     </div>

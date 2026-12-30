@@ -209,10 +209,6 @@ const themes: Record<string, string> = {
   'themes.change.noMenu': "Без меню",
   'picker.link.action': "Действие",
   'picker.link.actionOf': "Действие: {name}",
-  'themes.notice.palette_kept': "Некоторые цвета палитры ({colours}) всё ещё используются на ваших страницах, поэтому они сохранены рядом с цветами темы.",
-  'themes.notice.blocks_unavailable': "Блоков предыдущей темы, которых нет в новой: {count}. Они показывают заглушку и не попадают на опубликованные страницы.",
-  'themes.notice.part_missing': "Прежний элемент {key} больше не существует, поэтому используется встроенный.",
-  'themes.notice.menu_missing': "В теме ({kind}) есть меню, которые пропущены: на сайте нет меню, которое можно там показать.",
   // step 10
   'field.data-list.rowActionLabel': "Кнопка в каждой строке",
   'field.data-list.rowAction': "Кнопка в каждой строке: ссылка",
@@ -285,5 +281,19 @@ const themes: Record<string, string> = {
   'scripts.consentTexts.tooLong': "Не более {max} символов.",
   'scripts.consentTexts.save': "Сохранить тексты",
   'scripts.consentTexts.saved': "Тексты баннера сохранены",
+  // step 12
+  'themes.notice.palette_kept': "Некоторые цвета палитры ({colours}) всё ещё используются на ваших страницах, поэтому они сохранены рядом с цветами темы.",
+  'themes.notice.blocks_unavailable': "Блоков предыдущей темы «{from}», которых нет в «{to}»: {count}. Они показывают заглушку и не попадают на опубликованные страницы.",
+  'themes.notice.part_missing': "Прежний элемент {kind} больше не существует, поэтому используется встроенный.",
+  'themes.notice.menu_missing': "В теме ({kind}) есть блоки меню ({count}), которые пропущены: на сайте вообще нет меню.",
+  'themes.notice.media_skipped': "Не удалось скопировать изображения ({count}) в файлы сайта, они оставлены пустыми: {files}.",
+  'themes.notice.form_created': "Для блока формы темы создана форма «{form}».",
+  'themes.notice.form_reused': "Для блока формы темы используется форма «{form}» сайта.",
+  'themes.notice.menu_left_out': "Блоки меню ({count}) других меню, кроме меню шапки и подвала, пропущены.",
+  'themes.notice.shared_inlined': "Общие блоки ({count}) заменены копией их содержимого, потому что в теме нет общих блоков.",
+  'themes.notice.shared_left_out': "Общие блоки ({count}) пропущены, потому что их содержимого больше нет.",
+  'themes.notice.picture_left_out': "Изображения ({count}) исключены из темы (тип, который тема не принимает, или отсутствующий файл).",
+  'themes.notice.font_not_exported': "Шрифта «{font}» этого сайта больше нет, поэтому текст использует стандартный шрифт.",
+  'themes.notice.font_included': "В этой теме есть шрифт {font}. Прежде чем делиться пакетом, убедитесь, что его лицензия разрешает распространение.",
 };
 export default themes;

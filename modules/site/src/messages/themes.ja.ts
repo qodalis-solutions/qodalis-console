@@ -206,10 +206,6 @@ const themes: Record<string, string> = {
   'themes.change.noMenu': "メニューなし",
   'picker.link.action': "アクション",
   'picker.link.actionOf': "アクション: {name}",
-  'themes.notice.palette_kept': "パレットの一部の色（{colours}）はページでまだ使われているため、テーマの色と並べて残しました。",
-  'themes.notice.blocks_unavailable': "以前のテーマの {count} 個のブロックは新しいテーマにありません。プレースホルダーが表示され、公開ページには含まれません。",
-  'themes.notice.part_missing': "以前の {key} はもう存在しないため、組み込みのものを使用します。",
-  'themes.notice.menu_missing': "テーマの {kind} にはメニューがありますが、サイトにそこへ表示するメニューがないため除外されました。",
   // step 10
   'field.data-list.rowActionLabel': "各行のボタン",
   'field.data-list.rowAction': "各行のボタン: リンク",
@@ -282,5 +278,19 @@ const themes: Record<string, string> = {
   'scripts.consentTexts.tooLong': "最大 {max} 文字です。",
   'scripts.consentTexts.save': "テキストを保存",
   'scripts.consentTexts.saved': "バナーのテキストを保存しました",
+  // step 12
+  'themes.notice.palette_kept': "パレットの一部の色（{colours}）はページでまだ使われているため、テーマの色と並べて残しました。",
+  'themes.notice.blocks_unavailable': "以前のテーマ「{from}」の {count} 個のブロックは「{to}」にありません。プレースホルダーが表示され、公開ページには含まれません。",
+  'themes.notice.part_missing': "以前の {kind} はもう存在しないため、組み込みのものを使用します。",
+  'themes.notice.menu_missing': "テーマの {kind} には {count} 個のメニューブロックがありますが、サイトにメニューがまったくないため除外されました。",
+  'themes.notice.media_skipped': "{count} 枚の画像をサイトのファイルにコピーできず、空のままにしました: {files}。",
+  'themes.notice.form_created': "テーマのフォームブロック用にフォーム「{form}」を作成しました。",
+  'themes.notice.form_reused': "テーマのフォームブロックには、サイトのフォーム「{form}」を使用します。",
+  'themes.notice.menu_left_out': "ヘッダーとフッターのメニュー以外のメニューの {count} 個のメニューブロックは除外されました。",
+  'themes.notice.shared_inlined': "テーマには共有ブロックがないため、{count} 個の共有ブロックを内容のコピーに置き換えました。",
+  'themes.notice.shared_left_out': "内容が失われているため、{count} 個の共有ブロックは除外されました。",
+  'themes.notice.picture_left_out': "{count} 枚の画像はテーマから除外されました（テーマが受け付けない種類、またはファイルがありません）。",
+  'themes.notice.font_not_exported': "このサイトのフォント「{font}」がなくなったため、テキストは標準フォントを使用します。",
+  'themes.notice.font_included': "このテーマにはフォント {font} が含まれています。パッケージを共有する前に、そのライセンスが再配布を許可しているか確認してください。",
 };
 export default themes;

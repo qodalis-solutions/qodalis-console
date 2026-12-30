@@ -80,8 +80,7 @@ export default function ChangeThemeDialog({ site, initialTheme = null, onClose, 
           {list.data && list.data.total > PAGE && <Pagination page={page} pageSize={PAGE} total={list.data.total} onPage={setPage} onPageSize={() => undefined} sizes={[PAGE]} />}
         </section>
         <div className="min-w-0 space-y-4">
-          <SchemePicker dots={dots} value={scheme} onChange={setScheme} />
-          <ThemePreviewPane source={{ kind: 'site', siteId: site.id, siteName: site.name, themeId: picked, themeName: name }} scheme={scheme} height={520} onLoaded={p => setSuggested(p.suggested)} />
+          <ThemePreviewPane source={{ kind: 'site', siteId: site.id, siteName: site.name, themeId: picked, themeName: name }} scheme={scheme} height={580} toolbar={<SchemePicker dots={dots} value={scheme} onChange={setScheme} />} onLoaded={p => setSuggested(p.suggested)} />
           <div className="grid gap-4 sm:grid-cols-2">
             <Options legend={t('site.themes.change.tokens')} value={tokens} onChange={setTokens} theme={t('site.themes.change.useTheme')} keep={t('site.themes.change.keepMine')} hint={t('site.themes.change.tokensHint')} name="tokens" />
             <Options legend={t('site.themes.change.chrome')} value={chrome} onChange={setChrome} theme={t('site.themes.change.useTheme')} keep={t('site.themes.change.keepMine')} hint={t('site.themes.change.chromeHint')} name="chrome" />

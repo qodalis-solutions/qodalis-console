@@ -65,20 +65,23 @@ function Preview({ theme }: { theme: ThemeDetail }) {
   const dots = schemeDots(theme.manifest);
   return (
     <section aria-label={t('site.themes.preview.title')} className="flex h-full min-w-0 flex-col gap-3">
-      <div className="flex flex-wrap items-center gap-3">
-        {pages.length > 1 && (
-          <label className="min-w-0 text-xs text-muted">
-            <span className="sr-only">{t('site.themes.preview.page')}</span>
-            <select aria-label={t('site.themes.preview.page')} value={shown?.id ?? ''} onChange={e => setPage(e.target.value)} className={`${INPUT} w-auto max-w-full`}>
-              {pages.map(p => <option key={p.id} value={p.id}>{p.title}</option>)}
-            </select>
-          </label>
-        )}
-        <SchemePicker dots={dots} value={scheme} onChange={setScheme} />
-      </div>
       <div className="min-h-0 flex-1">
         {shown ? (
-          <ThemePreviewPane source={{ kind: 'theme', themeId: theme.id, themeName: theme.name, page: shown.id }} scheme={scheme} height="fill" />
+          <ThemePreviewPane
+            source={{ kind: 'theme', themeId: theme.id, themeName: theme.name, page: shown.id }}
+            scheme={scheme}
+            height="fill"
+            toolbar={
+              <>
+                {pages.length > 1 && (
+                  <select aria-label={t('site.themes.preview.page')} value={shown.id} onChange={e => setPage(e.target.value)} className={`${INPUT} w-auto max-w-full`}>
+                    {pages.map(p => <option key={p.id} value={p.id}>{p.title}</option>)}
+                  </select>
+                )}
+                <SchemePicker dots={dots} value={scheme} onChange={setScheme} />
+              </>
+            }
+          />
         ) : (
           <div className="space-y-2">
             <p className="text-sm text-muted">{t('site.themes.preview.noPages')}</p>

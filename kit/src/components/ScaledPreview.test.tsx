@@ -17,4 +17,11 @@ describe('ScaledPreview', () => {
     expect(frame.style.width).toBe('390px');
     expect(screen.getByRole('button', { name: 'Phone' }).getAttribute('aria-pressed')).toBe('true');
   });
+
+  it('puts the caller’s toolbar on the same row as the device toggle', () => {
+    render(<ScaledPreview html="<p>hi</p>" sandbox="" title="Page" toolbar={<button type="button">Mine</button>} />);
+    const bar = screen.getByTestId('scaled-preview-toolbar');
+    expect(bar.textContent).toBe('Mine');
+    expect(bar.parentElement?.contains(screen.getByRole('button', { name: 'Phone' }))).toBe(true);
+  });
 });

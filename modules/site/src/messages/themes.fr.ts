@@ -207,10 +207,6 @@ const themes: Record<string, string> = {
   'themes.change.noMenu': "Aucun menu",
   'picker.link.action': "Action",
   'picker.link.actionOf': "Action : {name}",
-  'themes.notice.palette_kept': "Certaines couleurs de la palette ({colours}) sont encore utilisées par vos pages ; elles ont donc été conservées à côté de celles du thème.",
-  'themes.notice.blocks_unavailable': "{count} blocs de l’ancien thème ne sont pas dans le nouveau : ils affichent un espace réservé et sont exclus des pages publiées.",
-  'themes.notice.part_missing': "L’ancien {key} n’existe plus, l’élément intégré est donc utilisé.",
-  'themes.notice.menu_missing': "Le {kind} du thème contient des menus qui ont été omis, car le site n’a aucun menu à afficher à cet endroit.",
   // step 10
   'field.data-list.rowActionLabel': "Bouton sur chaque ligne",
   'field.data-list.rowAction': "Bouton sur chaque ligne : lien",
@@ -283,5 +279,19 @@ const themes: Record<string, string> = {
   'scripts.consentTexts.tooLong': "{max} caractères au maximum.",
   'scripts.consentTexts.save': "Enregistrer les textes",
   'scripts.consentTexts.saved': "Les textes de la bannière ont été enregistrés",
+  // step 12
+  'themes.notice.palette_kept': "Certaines couleurs de la palette ({colours}) sont encore utilisées par vos pages ; elles ont donc été conservées à côté de celles du thème.",
+  'themes.notice.blocks_unavailable': "{count} blocs de l’ancien thème « {from} » ne sont pas dans « {to} » : ils affichent un espace réservé et sont exclus des pages publiées.",
+  'themes.notice.part_missing': "L’ancien {kind} n’existe plus, l’élément intégré est donc utilisé.",
+  'themes.notice.menu_missing': "Le {kind} du thème contient {count} blocs de menu qui ont été omis, car le site n’a aucun menu.",
+  'themes.notice.media_skipped': "{count} images n’ont pas pu être copiées dans les fichiers du site et ont été laissées vides : {files}.",
+  'themes.notice.form_created': "Un formulaire « {form} » a été créé pour le bloc de formulaire du thème.",
+  'themes.notice.form_reused': "Le formulaire « {form} » du site est utilisé pour le bloc de formulaire du thème.",
+  'themes.notice.menu_left_out': "{count} blocs de menu d’autres menus que celui de l’en-tête et du pied de page ont été omis.",
+  'themes.notice.shared_inlined': "{count} blocs partagés ont été remplacés par une copie de leur contenu, car un thème n’a pas de blocs partagés.",
+  'themes.notice.shared_left_out': "{count} blocs partagés ont été omis, car leur contenu n’existe plus.",
+  'themes.notice.picture_left_out': "{count} images ont été omises du thème (un type que le thème n’accepte pas, ou un fichier manquant).",
+  'themes.notice.font_not_exported': "La police « {font} » de ce site n’existe plus ; le texte utilise donc une police standard.",
+  'themes.notice.font_included': "Ce thème inclut la police {font}. Vérifiez que sa licence autorise la redistribution avant de partager le paquet.",
 };
 export default themes;

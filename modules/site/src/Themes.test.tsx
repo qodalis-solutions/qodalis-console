@@ -258,4 +258,15 @@ describe('the review fixes', () => {
     expect(within(card).getByTestId('scheme-dots').children).toHaveLength(2);
     expect(card.textContent).toContain('Used by 2 sites');
   });
+
+  it('puts the page, the scheme chips, Light/Dark and the devices on one toolbar row', async () => {
+    await open({ themes: [ember], details: { ember: rich } }, WITH_THEMES, '/?view=themes&theme=ember');
+    const dialog = await screen.findByRole('dialog');
+    const bar = await within(dialog).findByTestId('scaled-preview-toolbar');
+    expect(within(bar).getByRole('combobox', { name: 'Page' })).toBeTruthy();
+    expect(within(bar).getByRole('group', { name: 'Colour scheme' })).toBeTruthy();
+    expect(within(bar).getByRole('group', { name: 'Colour mode' })).toBeTruthy();
+    // the device toggle is a sibling of the toolbar in the same row
+    expect(bar.parentElement?.querySelector('[role="group"][aria-label*="theme"]')).toBeTruthy();
+  });
 });

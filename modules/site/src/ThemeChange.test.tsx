@@ -173,8 +173,10 @@ describe('the review fixes', () => {
   it('writes a notice by its code in the Console’s language and falls back to the server’s sentence', async () => {
     await open({}, () => json(appliedBody({ warnings: [
       { code: 'palette_kept', params: { colours: '#2f5bea' }, message: 'server text one' },
-      { code: 'blocks_unavailable', params: {}, message: 'server text two' },
+      { code: 'blocks_unavailable', params: { count: 2 }, message: 'server text two' },
       { code: 'something_new', message: 'server text three' },
+      { code: 'form_created', params: { form: 'Contact' }, message: 'server form' },
+      { code: 'font_included', params: { font: 'Fraunces' }, message: 'server font' },
     ] })));
     const dialog = await openDialog();
     await pickHarbor(dialog);
@@ -183,7 +185,9 @@ describe('the review fixes', () => {
     expect(list.textContent).toContain('Some palette colours (#2f5bea) are still used by your pages');
     expect(list.textContent).toContain('server text two');
     expect(list.textContent).toContain('server text three');
-    expect(within(list).getAllByRole('listitem')).toHaveLength(3);
+    expect(list.textContent).toContain('A form “Contact” was made');
+    expect(list.textContent).toContain('includes the font Fraunces');
+    expect(within(list).getAllByRole('listitem')).toHaveLength(5);
   });
 
   it('shows what is stored after an apply: the colour form and the sample read the reloaded site', async () => {

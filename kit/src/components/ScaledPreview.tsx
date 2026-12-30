@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useRef, useState } from 'react';
+import { useCallback, useEffect, useRef, useState, type ReactNode } from 'react';
 import { useKitText } from '../i18n/text';
 
 export type PreviewDevice = 'desktop' | 'tablet' | 'phone';
@@ -20,6 +20,8 @@ export interface ScaledPreviewProps {
   height?: number | 'fill';
   /** A short label before the toggle. */
   caption?: string;
+  /** Controls of the caller (a page select, colour scheme chips, ...) on the same row as the device toggle, before it; the row wraps on a narrow screen. */
+  toolbar?: ReactNode;
   className?: string;
 }
 
@@ -27,7 +29,7 @@ export interface ScaledPreviewProps {
  * A page shown as a browser would lay it out at the device's width (1280, 820 or 390 px) and scaled down to fit the room, so the
  * whole page is seen without scrolling and a site shows its desktop layout in a narrow box; with a Desktop / Tablet / Phone toggle.
  */
-export function ScaledPreview({ html, title, sandbox, devices = ['desktop', 'phone'], device: first, height = 800, caption, className = '' }: ScaledPreviewProps) {
+export function ScaledPreview({ html, title, sandbox, devices = ['desktop', 'phone'], device: first, height = 800, caption, toolbar, className = '' }: ScaledPreviewProps) {
   const { t } = useKitText();
   const [device, setDevice] = useState<PreviewDevice>(first ?? devices[0]);
   const [size, setSize] = useState({ w: 640, h: 480 });
@@ -51,7 +53,8 @@ export function ScaledPreview({ html, title, sandbox, devices = ['desktop', 'pho
     <div className={`flex min-w-0 flex-col gap-1 ${height === 'fill' ? 'h-full' : ''} ${className}`}>
       <div className="flex flex-wrap items-center gap-2">
         {caption && <p className="mr-auto text-xs text-subtle">{caption}</p>}
-        <div role="group" aria-label={title} className={`inline-flex overflow-hidden rounded-lg border border-border text-xs ${caption ? '' : 'ml-auto'}`}>
+        {toolbar && <div data-testid="scaled-preview-toolbar" className="mr-auto flex min-w-0 flex-wrap items-center gap-2">{toolbar}</div>}
+        <div role="group" aria-label={title} className={`inline-flex overflow-hidden rounded-lg border border-border text-xs ${caption || toolbar ? '' : 'ml-auto'}`}>
           {devices.map(d => (
             <button key={d} type="button" aria-pressed={device === d} onClick={() => setDevice(d)} className={`px-2.5 py-1 ${device === d ? 'bg-primary/15 text-heading' : 'text-muted hover:bg-control-hover'}`}>{t(LABEL[d])}</button>
           ))}
