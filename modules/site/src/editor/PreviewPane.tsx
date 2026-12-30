@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useLayoutEffect, useRef, useState, type MutableRefObject, type ReactNode } from 'react';
+import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, type MutableRefObject, type ReactNode } from 'react';
 import type { DataRow, SiteBundle } from '@qodalis/site-engine';
 import { ErrorState, SkeletonText } from '@qodalis/console-kit';
 import { useI18n } from '../i18n';
@@ -10,6 +10,7 @@ import Canvas, { type CanvasActions, type CanvasApi } from './canvas/Canvas';
 import type { FlatRow } from './model';
 import { zoomScale, type Zoom } from './layoutModel';
 import { DEVICE_WIDTH, PREVIEW_MS } from './previewAttach';
+import { isCurrent, planPartial, renderBlockHtml, type PreviewState } from './partialPreview';
 import { useMorphFrame } from './useMorphFrame';
 import type { Catalog, PageDocument } from '@qodalis/site-engine';
 
@@ -87,23 +88,68 @@ export default function PreviewPane({ bundle, bundleError, onRetry, pageId, draf
   const scroll = useRef(0);
 
   const render = useCallback((): Result | null => (bundle ? previewHtml(previewBundle(bundle, { id: pageId, ...draft, ...pageInfo }, path), pageId, data) : null), [bundle, pageId, draft, path, pageInfo, data]);
-  // A render that failed keeps the last good page on screen, under the notice
-  const [view, setView] = useState<{ html: string; error: string | null }>(() => {
+  // A render that failed keeps the last good page on screen, under the notice (`seq` counts the full renders)
+  const [view, setView] = useState<{ html: string; error: string | null; seq: number }>(() => {
     const first = render();
-    return { html: first && 'html' in first ? first.html : '', error: first && 'error' in first ? first.error : null };
+    return { html: first && 'html' in first ? first.html : '', error: first && 'error' in first ? first.error : null, seq: 0 };
   });
   const show = useCallback((next: Result | null) => {
     if (!next) return;
-    setView(prev => ('html' in next ? { html: next.html, error: null } : { html: prev.html, error: next.error }));
+    setView(prev => ('html' in next ? { html: next.html, error: null, seq: prev.seq + 1 } : { ...prev, error: next.error }));
   }, []);
-  const { srcDoc, onLoad: loadedFrame, updates } = useMorphFrame(frame, view.html);
+  const { srcDoc, onLoad: loadedFrame, updates, swap } = useMorphFrame(frame, view.html, view.seq);
+
+  // What the frame shows (null: not known, the next update renders the whole page), and the newest inputs of a render
+  const state = useMemo<PreviewState | null>(() => (bundle ? { bundle, pageId, draft, path, pageInfo, data } : null), [bundle, pageId, draft, path, pageInfo, data]);
+  const shown = useRef<PreviewState | null>(null);
+  const latest = useRef({ render, state });
+  useEffect(() => {
+    latest.current = { render, state };
+  });
+  useEffect(() => {
+    if (!view.error && view.html) shown.current = latest.current.state;
+    // only the page the frame starts with
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
+  /** Brings the frame to the newest draft: one block when only the content of one block changed, else the whole page. */
+  const refresh = useCallback((whole = false) => {
+    const { render: renderNow, state: next } = latest.current;
+    if (!next) return;
+    // nothing differs from what the frame shows (an edit that ended without a change, a commit that was rendered already)
+    if (!whole && isCurrent(shown.current, next)) return;
+    const id = whole ? null : planPartial(shown.current, next);
+    const html = id ? renderBlockHtml(next, id) : null;
+    if (id && html !== null && swap(id, html)) {
+      shown.current = next;
+      setView(prev => (prev.error ? { ...prev, error: null } : prev));
+      return;
+    }
+    const result = renderNow();
+    shown.current = result && 'html' in result ? next : null;
+    show(result);
+  }, [swap, show]);
+
+  // While a piece of text is edited in the page nothing is rendered into it: the render waits for the end of the edit
+  const editing = useRef(false);
+  const pending = useRef(false);
+  const onEditing = useCallback((active: boolean) => {
+    editing.current = active;
+    // a commit changes the draft in this very moment: the render that waited goes in once that draft is known
+    if (!active && pending.current) {
+      pending.current = false;
+      setTimeout(refresh, 0);
+    }
+  }, [refresh]);
   const rendered = useRef(render);
   useEffect(() => {
     if (rendered.current === render) return;
     rendered.current = render;
-    const timer = setTimeout(() => show(render()), PREVIEW_MS);
+    const timer = setTimeout(() => {
+      if (editing.current) pending.current = true;
+      else refresh();
+    }, PREVIEW_MS);
     return () => clearTimeout(timer);
-  }, [render, show]);
+  }, [render, refresh]);
 
   /** The frame loaded a document: make it an editing surface again and put the scroll back. */
   const onLoad = useCallback(() => {
@@ -142,7 +188,7 @@ export default function PreviewPane({ bundle, bundleError, onRetry, pageId, draf
         <div role="alert" className="rounded-lg border border-error/40 bg-error/10 px-3 py-2 text-xs text-error">
           <div className="font-medium">{t('site.preview.failed')}</div>
           <div className="break-words">{view.error}</div>
-          <button type="button" className={`${BUTTON} mt-2`} onClick={() => show(render())}>{t('site.preview.retry')}</button>
+          <button type="button" className={`${BUTTON} mt-2`} onClick={() => refresh(true)}>{t('site.preview.retry')}</button>
         </div>
       )}
       <Canvas
@@ -162,6 +208,7 @@ export default function PreviewPane({ bundle, bundleError, onRetry, pageId, draf
         canPaste={canvas.canPaste}
         actions={canvas.actions}
         apiRef={canvas.apiRef}
+        onEditing={onEditing}
       >
         <div ref={stage} data-testid="preview-stage" className="min-h-0 flex-1 overflow-auto rounded-xl border border-border bg-control p-2">
           {/* The sizer takes the room the scaled page takes (a transform does not), so the stage scrolls as far as the page goes */}

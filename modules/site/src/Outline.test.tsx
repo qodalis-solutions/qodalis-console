@@ -365,7 +365,7 @@ describe('attachPreview', () => {
     const h = { onClick: vi.fn(), onMove: vi.fn(), onLeave: vi.fn(), onDown: vi.fn(), onContextMenu: vi.fn(), onKey: vi.fn() };
     attachPreview(doc, h);
     doc.getElementById('word')!.dispatchEvent(new MouseEvent('pointermove', { bubbles: true, clientX: 5, clientY: 7 }));
-    expect(h.onMove).toHaveBeenCalledWith(['outer', 'inner'], expect.objectContaining({ x: 5, y: 7 }));
+    expect(h.onMove).toHaveBeenCalledWith(['outer', 'inner'], expect.objectContaining({ x: 5, y: 7 }), doc.getElementById('word'));
     doc.getElementById('word')!.dispatchEvent(new MouseEvent('pointerdown', { bubbles: true, button: 0 }));
     expect(h.onDown).toHaveBeenCalledTimes(1);
     doc.getElementById('word')!.dispatchEvent(new MouseEvent('pointerdown', { bubbles: true, button: 2 }));
@@ -380,6 +380,34 @@ describe('attachPreview', () => {
     expect(h.onKey).toHaveBeenCalledTimes(1);
     doc.getElementById('email')!.dispatchEvent(new KeyboardEvent('keydown', { key: 'a', bubbles: true }));
     expect(h.onKey).toHaveBeenCalledTimes(1);
+  });
+
+  it('reports a double click with its target, and the text cursor rule is only added for editable pages', () => {
+    const doc = frameDoc();
+    const onDoubleClick = vi.fn();
+    const attached = attachPreview(doc, { onClick: vi.fn(), onDoubleClick });
+    const word = doc.getElementById('word')!;
+    word.dispatchEvent(new MouseEvent('dblclick', { bubbles: true, clientX: 4, clientY: 6 }));
+    expect(onDoubleClick).toHaveBeenCalledTimes(1);
+    expect(onDoubleClick.mock.calls[0][0]).toBe(word);
+    expect(onDoubleClick.mock.calls[0][1]).toEqual(['outer', 'inner']);
+    expect(onDoubleClick.mock.calls[0][2]).toMatchObject({ x: 4, y: 6 });
+    const style = doc.head.querySelector('style[data-qd-editor]')!;
+    attached.setEditable(true);
+    expect(style.textContent).toContain('[data-qs-field]{cursor:text}');
+    expect(style.textContent).toContain('[data-qs-part] [data-qs-field]{cursor:pointer}');
+    attached.setEditable(false);
+    expect(style.textContent).toBe('[data-block-id]{cursor:pointer}');
+  });
+
+  it('leaves the browser menu alone inside text that is being edited', () => {
+    const doc = frameDoc();
+    attachPreview(doc, { onClick: vi.fn(), onContextMenu: vi.fn() });
+    const word = doc.getElementById('word')!;
+    word.setAttribute('contenteditable', 'plaintext-only');
+    const menu = new MouseEvent('contextmenu', { bubbles: true, cancelable: true });
+    word.dispatchEvent(menu);
+    expect(menu.defaultPrevented).toBe(false);
   });
 
   it('only puts the cursor rule in the page and scrolls a block into view on request', () => {

@@ -14,7 +14,10 @@ export interface FramePointer extends Point {
 export interface PreviewHandlers {
   /** A click: `chain` is the path to the innermost block under it (outermost first; empty outside any block). The click is stopped. */
   onClick: (chain: string[], at: FramePointer, event: MouseEvent) => void;
-  onMove?: (chain: string[], at: FramePointer) => void;
+  /** `target` is the element under the pointer. */
+  onMove?: (chain: string[], at: FramePointer, target: Element | null) => void;
+  /** A double click: `target` is the element under it (the canvas decides what that edits). */
+  onDoubleClick?: (target: Element | null, chain: string[], at: FramePointer, event: MouseEvent) => void;
   /** The pointer left the page. */
   onLeave?: () => void;
   onDown?: (chain: string[], at: FramePointer, event: MouseEvent) => void;
@@ -26,10 +29,13 @@ export interface PreviewHandlers {
 export interface PreviewAttachment {
   /** Brings a block into view in the frame (the outline of the selection is drawn by the canvas overlay, in the parent). */
   setSelected: (id: string | null, scroll?: boolean) => void;
+  /** Whether the text of the page may be edited here: the text cursor over editable text (it is the pointer cursor in parts, which are not). */
+  setEditable: (editable: boolean) => void;
   dispose: () => void;
 }
 
 const STYLE_ATTR = 'data-qd-editor';
+const EDITING = '[contenteditable]:not([contenteditable="false"])';
 const FIELDS = 'input, textarea, select, [contenteditable]:not([contenteditable="false"])';
 
 const targetOf = (event: Event): Element | null => {
@@ -46,7 +52,8 @@ const pointerOf = (event: MouseEvent): FramePointer => ({ x: event.clientX, y: e
 export function attachPreview(doc: Document, handlers: PreviewHandlers): PreviewAttachment {
   const style = doc.createElement('style');
   style.setAttribute(STYLE_ATTR, '');
-  style.textContent = '[data-block-id]{cursor:pointer}';
+  const cursors = (editable: boolean) => `[data-block-id]{cursor:pointer}${editable ? '[data-qs-field]{cursor:text}[data-qs-part] [data-qs-field]{cursor:pointer}' : ''}`;
+  style.textContent = cursors(false);
   (doc.head ?? doc.documentElement).appendChild(style);
 
   const chainOf = (event: Event) => ancestorChain(targetOf(event));
@@ -60,14 +67,19 @@ export function attachPreview(doc: Document, handlers: PreviewHandlers): Preview
     event.preventDefault();
     event.stopPropagation();
   };
-  const onMove = (event: Event) => handlers.onMove?.(chainOf(event), pointerOf(event as MouseEvent));
+  const onMove = (event: Event) => handlers.onMove?.(chainOf(event), pointerOf(event as MouseEvent), targetOf(event));
+  const onDouble = (event: Event) => {
+    const e = event as MouseEvent;
+    handlers.onDoubleClick?.(targetOf(event), chainOf(event), pointerOf(e), e);
+  };
   const onLeave = () => handlers.onLeave?.();
   const onDown = (event: Event) => {
     const e = event as MouseEvent;
     if (e.button === 0) handlers.onDown?.(chainOf(event), pointerOf(e), e);
   };
   const onContext = (event: Event) => {
-    event.preventDefault();
+    // the browser's own menu stays where text is being edited (paste, spelling)
+    if (!targetOf(event)?.closest?.(EDITING)) event.preventDefault();
     const e = event as MouseEvent;
     handlers.onContextMenu?.(chainOf(event), pointerOf(e), e);
   };
@@ -78,6 +90,7 @@ export function attachPreview(doc: Document, handlers: PreviewHandlers): Preview
   const root = doc.documentElement;
   doc.addEventListener('click', onClick, true);
   doc.addEventListener('submit', onSubmit, true);
+  doc.addEventListener('dblclick', onDouble, true);
   doc.addEventListener('pointermove', onMove);
   doc.addEventListener('pointerdown', onDown);
   doc.addEventListener('contextmenu', onContext, true);
@@ -85,6 +98,9 @@ export function attachPreview(doc: Document, handlers: PreviewHandlers): Preview
   root?.addEventListener('pointerleave', onLeave);
 
   return {
+    setEditable(editable) {
+      style.textContent = cursors(editable);
+    },
     setSelected(id, scroll = false) {
       if (id && scroll) {
         const el = doc.querySelector(`[data-block-id="${id.replace(/["\\]/g, '')}"]`);
@@ -94,6 +110,7 @@ export function attachPreview(doc: Document, handlers: PreviewHandlers): Preview
     dispose() {
       doc.removeEventListener('click', onClick, true);
       doc.removeEventListener('submit', onSubmit, true);
+      doc.removeEventListener('dblclick', onDouble, true);
       doc.removeEventListener('pointermove', onMove);
       doc.removeEventListener('pointerdown', onDown);
       doc.removeEventListener('contextmenu', onContext, true);

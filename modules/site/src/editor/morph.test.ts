@@ -204,4 +204,22 @@ describe('swapBlock', () => {
     expect(swapBlock(live, 'zz', block('zz'))).toBe(false);
     expect(swapBlock(live, 'a', '<p>no block</p>')).toBe(false);
   });
+
+  it('swaps the page\'s block, not a block of a part that has the same id', () => {
+    const live = parse(page('<header data-qs-part="builtin-header">' + block('a', 'part copy') + '</header>' + block('a', 'page one')));
+    const inPart = live.querySelector('header [data-block-id="a"]')!;
+    expect(swapBlock(live, 'a', block('a', 'changed'))).toBe(true);
+    expect(inPart.textContent).toBe('part copy');
+    expect(live.querySelector('body > [data-block-id="a"]')!.textContent).toBe('changed');
+    // a shared block is a block of the page although it is the root of a part
+    const shared = parse(page('<div data-block-id="sh" data-qs-part="p1" class="qs-shared">' + block('in', 'one') + '</div>'));
+    expect(swapBlock(shared, 'sh', '<div data-block-id="sh" data-qs-part="p1" class="qs-shared">' + block('in', 'two') + '</div>')).toBe(true);
+    expect(shared.querySelector('[data-block-id="in"]')!.textContent).toBe('two');
+  });
+
+  it('refuses a block whose root element is another element (the page is rendered whole then)', () => {
+    const live = parse(page(block('a', 'one')));
+    expect(swapBlock(live, 'a', '<article data-block-id="a">x</article>')).toBe(false);
+    expect(live.querySelector('[data-block-id="a"]')!.textContent).toBe('one');
+  });
 });

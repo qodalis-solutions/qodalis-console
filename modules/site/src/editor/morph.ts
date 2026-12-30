@@ -137,9 +137,11 @@ export function morphDocument(live: Document, next: Document): MorphResult {
  */
 export function swapBlock(live: Document, blockId: string, html: string): boolean {
   const id = blockId.replace(/["\\]/g, '');
-  const current = live.querySelector(`[${BLOCK_ATTR}="${id}"]`);
+  // A block of a part (header, footer, shared) may have the id of a page block: the page's own block is the one that is not inside a part
+  // (a `shared` block is itself the root of a part, but it is a block of the page)
+  const current = [...live.querySelectorAll(`[${BLOCK_ATTR}="${id}"]`)].find(el => !el.parentElement?.closest('[data-qs-part]'));
   const next = new DOMParser().parseFromString(`<body>${html}</body>`, 'text/html').querySelector(`[${BLOCK_ATTR}="${id}"]`);
-  if (!current || !next) return false;
+  if (!current || !next || current.localName !== next.localName) return false;
   morphElement({ live, changed: 0 }, current, next, 'body');
   return true;
 }

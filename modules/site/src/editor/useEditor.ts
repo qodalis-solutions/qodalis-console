@@ -5,11 +5,12 @@ import { clearClipboard, copyBlocks, pasteBlocks, readClipboard } from './clipbo
 import { draftErrors, draftOf, hasDraftErrors, slugFromTitle, toInput, type DraftErrors, type PageDraft } from './draft';
 import { createHistory, isDirty, push, redo as redoHistory, undo as undoHistory, type History } from './history';
 import { useI18n } from '../i18n';
-import { blockIdsWithErrors, blockIssues, fieldErrors, groupByBlock, issueText, pageIssues } from './issues';
+import { blockIdsWithErrors, blockIssues, fieldErrors, groupByBlock, issueText, pageIssues, styleErrors } from './issues';
 import {
-  DEVICES, addBlock, duplicateBlock, findBlock, flatten, moveBy as moveByModel, nestBlock, nextSelectionAfterRemove, removeBlock, toggleHide as toggleHideModel, unnestBlock,
+  addBlock, duplicateBlock, findBlock, flatten, moveBy as moveByModel, nestBlock, nextSelectionAfterRemove, removeBlock, setHidden, setStyle, toggleHide as toggleHideModel, unnestBlock,
   updateSettings, type Device, type FlatRow, type Target,
 } from './model';
+import type { Layer } from './styleModel';
 import { addTarget, applyDrop, pasteTarget, type DropPlan } from './outlineModel';
 import { seoProblems } from './pageFormModel';
 
@@ -110,6 +111,8 @@ export function useEditor({ page: initialPage, catalog, refs, home, readOnly }: 
   const grouped = useMemo(() => groupByBlock(docErrors), [docErrors]);
   const errored = useMemo(() => blockIdsWithErrors(docErrors), [docErrors]);
   const selectedErrors = useMemo(() => (current ? fieldErrors(grouped.get(current) ?? [], current, wording) : new Map<string, string>()), [grouped, current, wording]);
+  /** The messages of the selected block's `style` by path below it (`base.paddingTop`; `''` for the style itself). */
+  const selectedStyleErrors = useMemo(() => (current ? styleErrors(grouped.get(current) ?? [], current, wording) : new Map<string, string>()), [grouped, current, wording]);
   /** Problems of the selected block itself (an item block on an ordinary page, ...). */
   const selectedIssues = useMemo(() => (current ? blockIssues(grouped.get(current) ?? [], current, wording) : []), [grouped, current, wording]);
   /** Problems of the page's own collection. */
@@ -143,14 +146,9 @@ export function useEditor({ page: initialPage, catalog, refs, home, readOnly }: 
   const editSettings = useCallback((id: string, patch: Record<string, unknown>) => {
     editDoc(d => updateSettings(d, id, patch), `settings:${id}:${Object.keys(patch).join(',')}`);
   }, [editDoc]);
-  const setHideOn = useCallback((id: string, hideOn: Device[]) => {
-    editDoc(d => {
-      const have = new Set(findBlock(d, id)?.block.hideOn ?? []);
-      let next = d;
-      for (const device of DEVICES) if (have.has(device) !== hideOn.includes(device)) next = toggleHideModel(next, id, device);
-      return next;
-    });
-  }, [editDoc]);
+  const setHideOn = useCallback((id: string, hideOn: Device[]) => editDoc(d => setHidden(d, id, hideOn)), [editDoc]);
+  /** Sets (or removes, with `undefined`) one style key of one layer of a block: one undo step. */
+  const editStyle = useCallback((id: string, layer: Layer, key: string, value: string | boolean | undefined) => editDoc(d => setStyle(d, id, layer, key, value)), [editDoc]);
   const toggleHide = useCallback((id: string, device: Device) => editDoc(d => toggleHideModel(d, id, device)), [editDoc]);
   const add = useCallback((type: string): string => {
     if (readOnlyRef.current) return '';
@@ -280,10 +278,10 @@ export function useEditor({ page: initialPage, catalog, refs, home, readOnly }: 
   return {
     page, setPage, draft, doc, rows, history, dirty, canUndo: history.canUndo, canRedo: history.canRedo, neverPublished,
     selectedId: current, selectedFrom, select,
-    errors, docErrors, grouped, errored, selectedErrors, selectedIssues, itemIssues, pageContext, seo, invalid, validateNow,
+    errors, docErrors, grouped, errored, selectedErrors, selectedStyleErrors, selectedIssues, itemIssues, pageContext, seo, invalid, validateNow,
     serverFields, setServerDoc, setServerFields,
     getDraft: () => hRef.current.present,
-    edit, editDoc, editSettings, setHideOn, toggleHide, add, addAt, remove, duplicate, moveBy, nest, unnest, drop, editDraft, loadSnapshot, undo, redo,
+    edit, editDoc, editSettings, editStyle, setHideOn, toggleHide, add, addAt, remove, duplicate, moveBy, nest, unnest, drop, editDraft, loadSnapshot, undo, redo,
     clipboardCount, copy, paste, clearCopied,
     applySaved, outgoing, body,
   };

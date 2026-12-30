@@ -3,6 +3,7 @@ import type { BlockDefinition } from '@qodalis/site-engine';
 import type { BlockNode } from '../api';
 import { useI18n } from '../i18n';
 import { isAdvancedField, messageOf } from './blockFormModel';
+import { hiddenDevices } from './styleModel';
 import FieldControl from './FieldControl';
 import HideOnControl from './HideOnControl';
 import { ORDINARY_PAGE, needsEnv, type FieldEnv, type PageInfo } from './fieldEnv';
@@ -63,7 +64,7 @@ export default function AdvancedTab({ siteId, block, definition, errors, page = 
       )}
       <div className={`space-y-2 ${fields.length > 0 ? 'border-t border-border pt-3' : ''}`}>
         <h3 className="text-xs font-medium text-heading">{t('site.form.visibility')}</h3>
-        <HideOnControl value={block.hideOn} onChange={hide} disabled={disabled} />
+        <HideOnControl value={hiddenDevices(block)} onChange={hide} disabled={disabled} />
       </div>
       <dl className="space-y-1 border-t border-border pt-3 text-xs">
         <div className="flex gap-2">

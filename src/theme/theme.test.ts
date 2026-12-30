@@ -137,6 +137,8 @@ describe('components', () => {
     'modules/flows/src/test/fixtures.ts': { utilities: ['from-file'] },
     // Status and label colors in test data are what the server sends, not colors in use
     'modules/tasks/src/test/fixtures.ts': { literal: 'status colors of the server answers' },
+    // A swatch of the SITE's built-in dark and light colours (the visitor's page, not the Console's scheme)
+    'modules/site/src/editor/StyleTab.tsx': { literal: 'the site\'s own dark and light colours' },
     // The spinner's top edge in the primary color: a side utility of a token
     'modules/jobs/src/definitions/TestRunDialog.tsx': { utilities: ['border-t-primary'] },
   };

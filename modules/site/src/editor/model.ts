@@ -1,3 +1,4 @@
+import { hiddenDevices, setHiddenDevices, setStyleValue, type Layer } from './styleModel';
 import { newBlock, type BlockDefinition, type BlockNode, type Catalog, type PageDocument } from '@qodalis/site-engine';
 
 /** The limits of a document (the engine's: 300 blocks in all, depth 3 with a top-level block at depth 1). */
@@ -289,18 +290,19 @@ export function duplicateBlock(doc: PageDocument, catalog: Catalog, id: string):
   return insertBlock(doc, catalog, found.block, { parentId: found.parentId, index: found.index + 1 });
 }
 
-/** Hides or shows a block on a device (`hideOn` stays in the order mobile, tablet, desktop and is removed when empty). */
+/** Hides or shows a block on a device: `style.<layer>.hidden` (the legacy `hideOn` of the block is moved into `style` first). */
 export function toggleHide(doc: PageDocument, id: string, device: Device): PageDocument {
   return withBlock(doc, id, block => {
-    const set = new Set(block.hideOn ?? []);
-    if (set.has(device)) set.delete(device);
-    else set.add(device);
-    const { hideOn: _old, ...rest } = block;
-    void _old;
-    const hideOn = DEVICES.filter(d => set.has(d));
-    return hideOn.length ? { ...rest, hideOn } : rest;
+    const now = hiddenDevices(block);
+    return setHiddenDevices(block, now.includes(device) ? now.filter(d => d !== device) : [...now, device]);
   });
 }
+
+/** Hides the block on exactly these devices (see `setHiddenDevices`). */
+export const setHidden = (doc: PageDocument, id: string, devices: readonly Device[]): PageDocument => withBlock(doc, id, block => setHiddenDevices(block, devices));
+
+/** Sets or removes (`undefined`) one style key of one layer of a block. */
+export const setStyle = (doc: PageDocument, id: string, layer: Layer, key: string, value: string | boolean | undefined): PageDocument => withBlock(doc, id, block => setStyleValue(block, layer, key, value));
 
 const same = (a: unknown, b: unknown) => a === b || JSON.stringify(a) === JSON.stringify(b);
 

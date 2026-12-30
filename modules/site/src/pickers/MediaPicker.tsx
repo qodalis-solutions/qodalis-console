@@ -88,7 +88,7 @@ export default function MediaPicker({ siteId, value, onChange, label, id, disabl
   );
 }
 
-function PickerDialog({ siteId, label, value, imagesOnly, list, onClose, onPick }: {
+export function PickerDialog({ siteId, label, value, imagesOnly, list, onClose, onPick }: {
   siteId: string;
   label: string;
   value: string | null;

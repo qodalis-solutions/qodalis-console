@@ -44,11 +44,24 @@ export function fieldErrors(errors: ValidationError[], blockId: string, text: Is
   return map;
 }
 
+const STYLE_PATH = /^blocks\[\d+\](?:\.children\[\d+\])*\.style(?:\.|$)/;
+
+/** The messages of one block's `style` by the path below it (`base.paddingTop`, `tablet`; `''` for the style itself); the first error of a path wins. */
+export function styleErrors(errors: ValidationError[], blockId: string, text: IssueText = e => e.message): Map<string, string> {
+  const map = new Map<string, string>();
+  for (const error of errors) {
+    if (error.blockId !== blockId || !STYLE_PATH.test(error.path)) continue;
+    const path = error.path.replace(/^.*?\.style\.?/, '');
+    if (!map.has(path)) map.set(path, text(error));
+  }
+  return map;
+}
+
 /** The messages of the block itself (`blocks[0].type`, ...), not of one of its settings. */
 export function blockIssues(errors: ValidationError[], blockId: string, text: IssueText = e => e.message): string[] {
   const list: string[] = [];
   for (const error of errors) {
-    if (error.blockId !== blockId || SETTINGS_PREFIX.test(error.path) || !BLOCK_PREFIX.test(error.path)) continue;
+    if (error.blockId !== blockId || SETTINGS_PREFIX.test(error.path) || !BLOCK_PREFIX.test(error.path) || STYLE_PATH.test(error.path)) continue;
     const message = text(error);
     if (!list.includes(message)) list.push(message);
   }

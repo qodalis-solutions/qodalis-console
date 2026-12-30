@@ -16,6 +16,8 @@ export interface EditorToolbarProps {
   canUndo: boolean;
   canRedo: boolean;
   device: Device;
+  /** The devices whose layer holds own style on the selected block (a dot on the device button). */
+  overrides?: Record<Device, boolean>;
   /** Hidden on phones: the preview tab has the whole width there (no zoom and no full screen either). */
   showDevices: boolean;
   zoom: Zoom;
@@ -57,7 +59,7 @@ const EXIT_ICON = <svg {...ICON}><path d="M9 4v5H4M15 4v5h5M9 20v-5H4M15 20v-5h5
 const CHIP_TONE: Record<SaveState, string> = { saved: 'text-muted', unsaved: 'text-warning', saving: 'text-muted', invalid: 'text-error' };
 
 /** The device widths as a radio group: one tab stop, the arrow keys move and choose, Home and End go to the ends. */
-function DeviceSwitch({ device, onDevice }: { device: Device; onDevice: (device: Device) => void }) {
+function DeviceSwitch({ device, onDevice, overrides }: { device: Device; onDevice: (device: Device) => void; overrides?: Record<Device, boolean> }) {
   const { t } = useI18n();
   const group = useRef<HTMLDivElement>(null);
   const onKeyDown = (e: KeyboardEvent<HTMLDivElement>) => {
@@ -73,7 +75,8 @@ function DeviceSwitch({ device, onDevice }: { device: Device; onDevice: (device:
     <div ref={group} role="radiogroup" aria-label={t('site.editor.devices')} onKeyDown={onKeyDown} className="inline-flex overflow-hidden rounded-lg border border-border">
       {DEVICES.map(item => {
         const width = DEVICE_WIDTH[item];
-        const name = width ? t('site.editor.device.width', { name: t(`site.form.device.${item}`), width }) : t('site.editor.device.full');
+        const own = !!overrides?.[item];
+        const name = (width ? t('site.editor.device.width', { name: t(`site.form.device.${item}`), width }) : t('site.editor.device.full')) + (own ? `, ${t('site.canvas.style.deviceOverrides')}` : '');
         const on = device === item;
         return (
           <button
@@ -90,6 +93,7 @@ function DeviceSwitch({ device, onDevice }: { device: Device; onDevice: (device:
             {DEVICE_ICON[item]}
             <span aria-hidden className="hidden xl:inline">{t(`site.form.device.${item}`)}</span>
             <span aria-hidden className="tabular-nums opacity-80">{width ?? '100%'}</span>
+            {own && <span aria-hidden data-testid={`device-dot-${item}`} className={`h-1.5 w-1.5 rounded-full ${on ? 'bg-on-primary' : 'bg-primary'}`} />}
           </button>
         );
       })}
@@ -125,7 +129,7 @@ export default function EditorToolbar(p: EditorToolbarProps) {
         )}
         {p.showDevices && (
           <>
-            <DeviceSwitch device={p.device} onDevice={p.onDevice} />
+            <DeviceSwitch device={p.device} onDevice={p.onDevice} overrides={p.overrides} />
             <select
               aria-label={t('site.canvas.zoom.label')}
               title={p.zoom === 'fit' ? t('site.canvas.zoom.fitHint') : t('site.canvas.zoom.label')}

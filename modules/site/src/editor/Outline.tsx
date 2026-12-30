@@ -8,6 +8,7 @@ import { ButtonGroup, EmptyState, type DropdownMenuItem } from '@qodalis/console
 import { useI18n } from '../i18n';
 import { BUTTON } from '../ui';
 import { DEVICES, type Device, type FlatRow } from './model';
+import { hiddenDevices } from './styleModel';
 import { visibleRows } from './layoutModel';
 import { planDrop, rowInfo, summaryOf, type DropPlan, type DropZone, type RowInfo } from './outlineModel';
 
@@ -388,7 +389,7 @@ function Outline({ doc, rows: allRows, catalog, selectedId, errored, readOnly, c
               summary={summaryOf(block)}
               depth={row.depth}
               container={containers.has(block.type)}
-              hidden={block.hideOn?.join(',') ?? ''}
+              hidden={hiddenDevices(block).join(',')}
               selected={selected}
               focusable={block.id === focusId}
               errored={errored.has(block.id)}
@@ -396,7 +397,7 @@ function Outline({ doc, rows: allRows, catalog, selectedId, errored, readOnly, c
               canPaste={canPaste}
               foldable={foldable}
               folded={foldable && collapsed.has(block.id)}
-              hiddenHere={!!block.hideOn?.includes(device)}
+              hiddenHere={hiddenDevices(block).includes(device)}
               device={device}
               linked={hoveredId === block.id}
               onToggle={onToggleCollapse}

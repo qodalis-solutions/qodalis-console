@@ -1,3 +1,4 @@
+import { hiddenDevices } from './styleModel';
 import { describe, expect, it } from 'vitest';
 import { catalog } from '@qodalis/site-engine';
 import {
@@ -303,19 +304,29 @@ describe('duplicateBlock', () => {
 });
 
 describe('toggleHide', () => {
-  it('keeps the devices in order and removes the key when empty', () => {
+  it('writes style.<layer>.hidden (no hideOn), per screen, and removes the style when empty', () => {
     let doc = deepFreeze(docOf(leaf('a')));
     doc = toggleHide(doc, 'a', 'desktop');
+    expect(doc.blocks[0].style).toEqual({ base: { hidden: true }, tablet: { hidden: false } });
     doc = toggleHide(doc, 'a', 'mobile');
-    expect(doc.blocks[0].hideOn).toEqual(['mobile', 'desktop']);
+    expect(hiddenDevices(doc.blocks[0])).toEqual(['mobile', 'desktop']);
     doc = toggleHide(doc, 'a', 'tablet');
-    expect(doc.blocks[0].hideOn).toEqual(['mobile', 'tablet', 'desktop']);
+    expect(doc.blocks[0].style).toEqual({ base: { hidden: true } });
+    expect(hiddenDevices(doc.blocks[0])).toEqual(['mobile', 'tablet', 'desktop']);
     doc = toggleHide(toggleHide(toggleHide(doc, 'a', 'mobile'), 'a', 'tablet'), 'a', 'desktop');
+    expect('style' in doc.blocks[0]).toBe(false);
     expect('hideOn' in doc.blocks[0]).toBe(false);
+  });
+  it('moves a legacy hideOn into style and keeps the other style keys', () => {
+    const doc = deepFreeze(docOf({ ...leaf('a'), hideOn: ['mobile' as const], style: { base: { paddingTop: 'lg' } } }));
+    const next = toggleHide(doc, 'a', 'tablet');
+    expect('hideOn' in next.blocks[0]).toBe(false);
+    expect(hiddenDevices(next.blocks[0])).toEqual(['mobile', 'tablet']);
+    expect(next.blocks[0].style!.base).toEqual({ paddingTop: 'lg' });
   });
   it('works for nested blocks and ignores unknown ids', () => {
     const doc = sample();
-    expect(findBlock(toggleHide(doc, 'b', 'tablet'), 'b')!.block.hideOn).toEqual(['tablet']);
+    expect(hiddenDevices(findBlock(toggleHide(doc, 'b', 'tablet'), 'b')!.block)).toEqual(['tablet']);
     expect(toggleHide(doc, 'nope', 'tablet')).toBe(doc);
   });
 });

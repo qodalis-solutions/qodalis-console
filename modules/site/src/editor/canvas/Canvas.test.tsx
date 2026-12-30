@@ -27,7 +27,7 @@ const RECTS: Record<string, Rect> = {
 
 function mockActions() {
   return {
-    select: vi.fn(), selectPage: vi.fn(), edit: vi.fn(), remove: vi.fn(), duplicate: vi.fn(), moveBy: vi.fn(), toggleHide: vi.fn(), copy: vi.fn(), paste: vi.fn(), drop: vi.fn(), addAt: vi.fn(),
+    select: vi.fn(), selectPage: vi.fn(), edit: vi.fn(), remove: vi.fn(), duplicate: vi.fn(), moveBy: vi.fn(), toggleHide: vi.fn(), copy: vi.fn(), paste: vi.fn(), drop: vi.fn(), addAt: vi.fn(), setSettings: vi.fn(),
   } satisfies CanvasActions;
 }
 

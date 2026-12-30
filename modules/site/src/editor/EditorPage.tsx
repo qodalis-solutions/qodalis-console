@@ -14,7 +14,8 @@ import BlockForm from './BlockForm';
 import BlockLibrary from './BlockLibrary';
 import EditorToolbar from './EditorToolbar';
 import { reveal, readSession, saveState, toggled, writeSession, type Zoom } from './layoutModel';
-import { findBlock, type Device } from './model';
+import { findBlock, updateSettings, type Device } from './model';
+import { MediaPickerHost } from './pickMedia';
 import Outline, { type OutlineActions } from './Outline';
 import PageForm from './PageForm';
 import PreviewDataBar from './PreviewDataBar';
@@ -23,6 +24,7 @@ import type { CanvasActions, CanvasApi } from './canvas/Canvas';
 import { collectionsUsed, previewData, useSampleRows } from './sampleRows';
 import RevisionsPanel from './RevisionsPanel';
 import StyleTab from './StyleTab';
+import { overridesOf } from './styleModel';
 import { useEditor } from './useEditor';
 import { useSavePage } from './useSavePage';
 
@@ -149,10 +151,11 @@ function EditorShell({ site, info, page: initialPage, catalog, can, bundle, bund
       mediaIds: media.data.map(m => m.id),
       pageIds: pages.data.map(p => p.id),
       formIds: forms.data.map(f => f.id),
+      paletteIds: (site.theme.palette ?? []).map(c => c.id),
       ...(known ? { collections: known } : {}),
       itemPages: Object.fromEntries(pages.data.filter(p => p.kind === 'item' && p.itemCollection).map(p => [p.id, p.itemCollection as string])),
     };
-  }, [media.data, pages.data, forms.data, collections.data, collections.error]);
+  }, [media.data, pages.data, forms.data, collections.data, collections.error, site.theme.palette]);
   const home = initialPage.id === site.homePageId;
   const ed = useEditor({ page: initialPage, catalog, refs, home, readOnly });
   const { page } = ed;
@@ -336,6 +339,7 @@ function EditorShell({ site, info, page: initialPage, catalog, can, bundle, bund
 
   // The canvas: the same actions, with the selection coming from the preview (the form shows at once on a phone)
   const canvasApi = useRef<CanvasApi | null>(null);
+  const editDoc = ed.editDoc;
   const canvasActions = useMemo<CanvasActions>(() => ({
     select: id => {
       select(id, 'preview');
@@ -357,7 +361,9 @@ function EditorShell({ site, info, page: initialPage, catalog, can, bundle, bund
     addAt: (type, target) => {
       if (addAt(type, target)) setSettingsOn(false);
     },
-  }), [select, actions, addAt, phone]);
+    // an in-place edit is one undo step (no coalescing with the typing in the form)
+    setSettings: (id, patch) => editDoc(d => updateSettings(d, id, patch)),
+  }), [select, actions, addAt, phone, editDoc]);
 
   const addBlock = (type: string) => {
     const id = add(type);
@@ -503,6 +509,8 @@ function EditorShell({ site, info, page: initialPage, catalog, can, bundle, bund
     </div>
   );
   const preview = (
+    <>
+    <MediaPickerHost siteId={site.id} />
     <PreviewPane
       bundle={previewBundleData}
       pageInfo={pageInfo}
@@ -519,6 +527,7 @@ function EditorShell({ site, info, page: initialPage, catalog, can, bundle, bund
       scrollToSelected={ed.selectedFrom === 'outline'}
       canvas={{ doc: ed.doc, catalog, rows: ed.rows, readOnly, canPaste: ed.clipboardCount > 0, actions: canvasActions, apiRef: canvasApi, hoveredId: layerHover, onHover: setCanvasHover }}
     />
+    </>
   );
   const blockForm = selected && definition ? (
     <div className="flex min-h-0 flex-col gap-3">
@@ -527,7 +536,7 @@ function EditorShell({ site, info, page: initialPage, catalog, can, bundle, bund
         label={t('site.canvas.right.label')}
         active={rightTab}
         onChange={id => chooseRightTab(id as RightTab)}
-        tabs={[{ id: 'content', label: t('site.canvas.right.content') }, { id: 'style', label: t('site.canvas.right.style') }, { id: 'advanced', label: t('site.canvas.right.advanced') }]}
+        tabs={[{ id: 'content', label: t('site.canvas.right.content') }, { id: 'style', label: ed.selectedStyleErrors.size > 0 ? t('site.canvas.style.tabErrors', { name: t('site.canvas.right.style') }) : t('site.canvas.right.style') }, { id: 'advanced', label: t('site.canvas.right.advanced') }]}
       />
       <div ref={formRef} role="tabpanel" aria-labelledby={tabId('edr', rightTab)} tabIndex={rightTab === 'style' ? 0 : undefined} className="min-h-0 flex-1 overflow-y-auto pr-1 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary">
         {rightTab === 'content' && (
@@ -544,7 +553,18 @@ function EditorShell({ site, info, page: initialPage, catalog, can, bundle, bund
           />
         )}
         {rightTab === 'style' && (
-          <StyleTab key={selected.block.id} block={selected.block} definition={definition} device={device} onChange={patch => ed.editSettings(selected.block.id, patch)} />
+          <StyleTab
+            key={selected.block.id}
+            siteId={site.id}
+            block={selected.block}
+            definition={definition}
+            device={device}
+            styles={catalog.styles}
+            theme={site.theme}
+            errors={ed.selectedStyleErrors}
+            onChange={(layer, key, value) => ed.editStyle(selected.block.id, layer, key, value)}
+            disabled={readOnly}
+          />
         )}
         {rightTab === 'advanced' && (
           <AdvancedTab
@@ -606,6 +626,7 @@ function EditorShell({ site, info, page: initialPage, catalog, can, bundle, bund
         canUndo={ed.canUndo}
         canRedo={ed.canRedo}
         device={device}
+        overrides={selected ? overridesOf(selected.block) : undefined}
         showDevices={!phone}
         zoom={zoom}
         fullscreen={fullscreen}

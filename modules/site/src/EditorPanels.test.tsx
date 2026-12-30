@@ -241,17 +241,45 @@ describe('the right panel', () => {
     expect(tab('Content').getAttribute('aria-selected')).toBe('true');
   });
 
-  it('has a Style tab that says the controls come with the next engine update, named after the block', async () => {
+  it('has a Style tab with the block\'s style controls, named after the block, and it edits through the editor (one undo step, a dot on the device)', async () => {
     await open();
     select(/^Hero/);
     fireEvent.click(tab('Style'));
     const panel = screen.getByRole('tabpanel', { name: 'Style' });
     expect(within(panel).getByRole('heading', { name: 'Hero' })).toBeTruthy();
-    expect(within(panel).getByText('Style controls arrive with the next engine update')).toBeTruthy();
-    // an empty panel is still a place the keyboard can reach
     expect(panel.tabIndex).toBe(0);
+    expect(screen.queryByTestId('device-dot-desktop')).toBeNull();
+    const top = within(panel).getByRole('radiogroup', { name: 'Padding top' });
+    fireEvent.click(within(top).getByRole('radio', { name: 'lg' }));
+    expect(within(top).getByRole('radio', { name: 'lg' }).getAttribute('aria-checked')).toBe('true');
+    expect(screen.getByTestId('device-dot-desktop')).toBeTruthy();
+    expect(screen.queryByTestId('device-dot-mobile')).toBeNull();
+    // the mobile layer inherits it, greyed
+    fireEvent.click(screen.getByRole('radio', { name: /^Mobile/ }));
+    expect(within(screen.getByTestId('style-paddingTop')).getByText('Inherited from Desktop')).toBeTruthy();
+    fireEvent.click(screen.getByRole('radio', { name: /^Full width/ }));
+    fireEvent.click(button('Undo'));
+    expect(screen.queryByTestId('device-dot-desktop')).toBeNull();
     select(/^Rich text/);
     expect(within(screen.getByRole('tabpanel', { name: 'Style' })).getByRole('heading', { name: 'Rich text' })).toBeTruthy();
+  });
+
+  it('hides a block per screen with the Style switch, and the eye in Layers agrees (style.<layer>.hidden)', async () => {
+    await open();
+    select(/^Hero/);
+    fireEvent.click(tab('Style'));
+    fireEvent.click(screen.getByRole('radio', { name: /^Mobile/ }));
+    fireEvent.click(within(screen.getByRole('tabpanel', { name: 'Style' })).getByRole('switch', { name: 'Hidden on Mobile' }));
+    expect(within(row(/^Hero/)).getByRole('img', { name: 'Hidden on Mobile' })).toBeTruthy();
+    expect(button('Show Hero on Mobile')).toBeTruthy();
+    fireEvent.click(button('Show Hero on Mobile'));
+    expect(within(row(/^Hero/)).queryByRole('img', { name: /^Hidden on/ })).toBeNull();
+    expect((within(screen.getByRole('tabpanel', { name: 'Style' })).getByRole('switch', { name: 'Hidden on Mobile' })).getAttribute('aria-checked')).toBe('false');
+    // Advanced shows the same
+    fireEvent.click(button('Hide Hero on Mobile'));
+    fireEvent.click(tab('Advanced'));
+    expect((screen.getByRole('checkbox', { name: 'Mobile' }) as HTMLInputElement).checked).toBe(true);
+    expect((screen.getByRole('checkbox', { name: 'Desktop' }) as HTMLInputElement).checked).toBe(false);
   });
 
   it('moves the anchor out of Content into Advanced, with the same control', async () => {

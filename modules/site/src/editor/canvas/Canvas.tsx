@@ -10,6 +10,9 @@ import { arrowSelection, isNoop, planForSlot } from './canvasModel';
 import { clickTarget, gapNear, isVisible, pathTo, placeBar, type ClickWalk, type Point, type Rect, type Slot } from './geometry';
 import { useCanvasDrag, type DragSource } from './useCanvasDrag';
 import { useCanvasGeometry } from './useCanvasGeometry';
+import InPlaceOverlay from './InPlaceOverlay';
+import { hiddenDevices } from '../styleModel';
+import { useInPlaceEdit } from './useInPlaceEdit';
 
 /** What the canvas does to the page (the editor's actions; the outline uses the same ones). */
 export interface CanvasActions {
@@ -26,6 +29,8 @@ export interface CanvasActions {
   drop: (activeId: string, plan: DropPlan) => void;
   /** A new block of `type` at `target`; it is selected. */
   addAt: (type: string, target: Target) => void;
+  /** Sets settings of a block (the in-place edit of a text or a picture): one undo step. */
+  setSettings: (id: string, patch: Record<string, unknown>) => void;
 }
 
 /** What the block library calls to start a drag onto the canvas. */
@@ -55,6 +60,8 @@ export interface CanvasProps {
   canPaste: boolean;
   actions: CanvasActions;
   apiRef?: MutableRefObject<CanvasApi | null>;
+  /** A text of the page is being edited in place (or not any more): the preview does not render into the page meanwhile. */
+  onEditing?: (active: boolean) => void;
   /** The scroll area with the frame in it. */
   children: ReactNode;
 }
@@ -91,7 +98,7 @@ function BarButton({ label, onClick, disabled, danger, children, ...rest }: { la
  * drop indicator of a drag. It is also the keyboard surface: a `role="group"` that takes the focus, with the arrow keys, Delete and the
  * Ctrl/Cmd shortcuts (keys pressed inside the frame are forwarded to it).
  */
-export default function Canvas({ frame, frameDoc, renderKey, scale = 1, hoveredId = null, onHover, page, catalog, rows, selectedId, scrollToSelected, pageKind, readOnly, canPaste, actions, apiRef, children }: CanvasProps) {
+export default function Canvas({ frame, frameDoc, renderKey, scale = 1, hoveredId = null, onHover, page, catalog, rows, selectedId, scrollToSelected, pageKind, readOnly, canPaste, actions, apiRef, onEditing, children }: CanvasProps) {
   const { t, blockTitle } = useI18n();
   const wrapper = useRef<HTMLDivElement>(null);
   const geo = useCanvasGeometry({ frame, wrapper, doc: frameDoc, scale, renderKey });
@@ -136,9 +143,31 @@ export default function Canvas({ frame, frameDoc, renderKey, scale = 1, hoveredI
   });
 
   // Everything the frame's handlers need, as of the last render
-  const live = useRef({ geo, page, catalog, containers, rootRect, selectedId, readOnly, actions, drag, gap });
+  const [hoverField, setHoverField] = useState<Element | null>(null);
+  const inplace = useInPlaceEdit({
+    frameDoc,
+    readOnly,
+    page,
+    catalog,
+    pageKind,
+    selectedId,
+    select: actions.select,
+    setSettings: actions.setSettings,
+    onEditing: active => {
+      if (active) {
+        setHover(null);
+        setGap(null);
+        setMenu(null);
+        setPicker(null);
+        setHoverField(null);
+      }
+      onEditing?.(active);
+    },
+    refocus: () => wrapper.current?.focus(),
+  });
+  const live = useRef({ geo, page, catalog, containers, rootRect, selectedId, readOnly, actions, drag, gap, inplace });
   useEffect(() => {
-    live.current = { geo, page, catalog, containers, rootRect, selectedId, readOnly, actions, drag, gap };
+    live.current = { geo, page, catalog, containers, rootRect, selectedId, readOnly, actions, drag, gap, inplace };
   });
 
   const clearGapSoon = useCallback(() => {
@@ -167,17 +196,36 @@ export default function Canvas({ frame, frameDoc, renderKey, scale = 1, hoveredI
       if (id !== live.current.selectedId) live.current.actions.select(id);
     };
     const handle = attachPreview(frameDoc, {
-      onClick: (chain, at) => {
+      onClick: (chain, at, event) => {
         const L = live.current;
+        if (L.inplace.isEditing()) return;
         setMenu(null);
         setPicker(null);
+        L.inplace.clearFloating();
         if (L.drag.justDragged()) return;
+        const target = event.target as Element | null;
+        // a click on the picture of the selected block replaces the picture
+        const img = target?.closest?.('img[data-qs-media]');
+        if (img && !L.readOnly && L.selectedId && img.closest('[data-block-id]')?.getAttribute('data-block-id') === L.selectedId && L.inplace.replacePicture(img)) return;
+        // the second click of a double click on text edits it: it does not walk up to the parent block
+        if (event.detail >= 2 && target?.closest?.('[data-qs-field]')) {
+          const id = chain[chain.length - 1];
+          if (id) select(id);
+          return;
+        }
         const result = clickTarget(chain, L.selectedId, walk.current, Date.now(), at.x, at.y);
         walk.current = result.walk;
         if (result.id) select(result.id);
       },
-      onMove: (chain, at) => {
+      onDoubleClick: (target, _chain, at) => {
+        const field = target?.closest?.('[data-qs-field]');
+        if (field) live.current.inplace.start(field, { x: at.x, y: at.y });
+      },
+      onMove: (chain, at, target) => {
         const L = live.current;
+        if (L.inplace.isEditing()) return;
+        const field = L.drag.drag ? null : (L.inplace.editableAt(target)?.el ?? null);
+        setHoverField(prev => (prev === field ? prev : field));
         if (L.drag.drag) return;
         setHover(prev => {
           const next = chain[chain.length - 1] ?? null;
@@ -193,18 +241,19 @@ export default function Canvas({ frame, frameDoc, renderKey, scale = 1, hoveredI
       },
       onLeave: () => {
         setHover(null);
+        setHoverField(null);
         clearGapSoon();
       },
       onDown: (chain, at) => {
         const L = live.current;
         const id = chain[chain.length - 1];
-        if (L.readOnly || !id || id !== L.selectedId) return;
+        if (L.inplace.isEditing() || L.readOnly || !id || id !== L.selectedId) return;
         L.drag.press({ kind: 'move', id }, L.geo.fromFrame(at.x, at.y));
       },
       onContextMenu: (chain, at, event) => {
         const L = live.current;
         const id = chain[chain.length - 1];
-        if (!id) return;
+        if (!id || L.inplace.isEditing()) return;
         event.preventDefault();
         select(id);
         const client = L.geo.toClient(L.geo.fromFrame(at.x, at.y));
@@ -229,6 +278,9 @@ export default function Canvas({ frame, frameDoc, renderKey, scale = 1, hoveredI
   useEffect(() => {
     attached.current?.setSelected(selectedId, scrollToSelected);
   }, [selectedId, scrollToSelected, frameDoc]);
+  useEffect(() => {
+    attached.current?.setEditable(!readOnly);
+  }, [readOnly, frameDoc]);
 
   // The library starts a drag here
   useEffect(() => {
@@ -273,12 +325,17 @@ export default function Canvas({ frame, frameDoc, renderKey, scale = 1, hoveredI
   // --- Keys
   const onKeyDown = (e: ReactKeyboardEvent) => {
     const el = e.target as HTMLElement;
-    if (el.closest?.(TYPING)) return;
+    if (el.closest?.(TYPING) || inplace.isEditing()) return;
     const mod = e.metaKey || e.ctrlKey;
     const key = e.key;
     const lower = key.toLowerCase();
     if (key === 'Escape') {
       closeAll();
+      return;
+    }
+    // Enter or F2 edits the text of a block that has exactly one
+    if ((key === 'Enter' || key === 'F2') && selectedId && !readOnly && !mod && !e.altKey && !e.shiftKey && el === e.currentTarget && inplace.startForSelected()) {
+      e.preventDefault();
       return;
     }
     if (key === 'ContextMenu' || (key === 'F10' && e.shiftKey)) {
@@ -329,11 +386,13 @@ export default function Canvas({ frame, frameDoc, renderKey, scale = 1, hoveredI
   const stage = geo.viewport ? { width: geo.viewport.width, height: geo.viewport.height } : { width: 0, height: 0 };
   const selectedRect = selectedId ? geo.rects.get(selectedId) : undefined;
   const shownHover = hover ?? hoveredId;
-  const hoverRect = shownHover && shownHover !== selectedId && !drag.drag ? geo.rects.get(shownHover) : undefined;
+  const hoverRect = shownHover && shownHover !== selectedId && !drag.drag && !inplace.active ? geo.rects.get(shownHover) : undefined;
   const hoverBlock = shownHover ? findBlock(page, shownHover)?.block : undefined;
   const selectedName = found ? titleOf(found.block.type) : '';
 
-  const bar = selectedRect && found && isVisible(selectedRect, stage) ? placeBar(selectedRect, stage, BAR_HEIGHT, 'right') : null;
+  // eslint-disable-next-line react-hooks/exhaustive-deps
+  const hasText = useMemo(() => inplace.hasText(selectedId), [inplace.hasText, selectedId, geo.tick, frameDoc, readOnly, page]);
+  const bar = !inplace.active && selectedRect && found && isVisible(selectedRect, stage) ? placeBar(selectedRect, stage, BAR_HEIGHT, 'right') : null;
   const chip = hoverRect && hoverBlock && isVisible(hoverRect, stage) ? placeBar(hoverRect, stage, CHIP_HEIGHT, 'left') : null;
   const crumbs = selectedId ? pathTo(page, selectedId) : [];
   const stageStyle = geo.viewport ? { left: geo.viewport.left, top: geo.viewport.top, width: geo.viewport.width, height: geo.viewport.height } : { display: 'none' };
@@ -342,7 +401,7 @@ export default function Canvas({ frame, frameDoc, renderKey, scale = 1, hoveredI
     const f = findBlock(page, id);
     if (!f) return [];
     const i = rowInfo(page, catalog, id);
-    const hidden = f.block.hideOn ?? [];
+    const hidden = hiddenDevices(f.block);
     const item = (key: string, label: string, onSelect: () => void, extra: Partial<DropdownMenuItem> = {}): DropdownMenuItem => ({ key, label, onSelect, ...extra });
     const readItems: MenuEntry[] = [
       item('edit', t('site.canvas.edit'), () => actions.edit(id)),
@@ -390,6 +449,7 @@ export default function Canvas({ frame, frameDoc, renderKey, scale = 1, hoveredI
     >
       <p id="site-canvas-hint" className="sr-only">{t('site.canvas.hint')}</p>
       <div role="status" aria-live="polite" className="sr-only" data-testid="canvas-live">{found ? t('site.canvas.selected', { name: selectedName }) : ''}</div>
+      <div role="status" aria-live="polite" className="sr-only" data-testid="canvas-inplace-live">{inplace.active ? t(inplace.active.multiline ? 'site.canvas.inplace.editingMulti' : 'site.canvas.inplace.editing', { name: inplace.active.label }) : ''}</div>
       {children}
 
       <div data-testid="canvas-stage" style={{ position: 'absolute', overflow: 'hidden', pointerEvents: 'none', ...stageStyle }}>
@@ -401,8 +461,10 @@ export default function Canvas({ frame, frameDoc, renderKey, scale = 1, hoveredI
         )}
 
         {selectedRect && found && (
-          <div data-testid="canvas-selection" style={{ position: 'absolute', left: selectedRect.left, top: selectedRect.top, width: selectedRect.width, height: selectedRect.height }} className="border-2 border-primary" />
+          <div data-testid="canvas-selection" style={{ position: 'absolute', left: selectedRect.left, top: selectedRect.top, width: selectedRect.width, height: selectedRect.height }} className={`border-2 border-primary ${inplace.active ? 'opacity-30' : ''}`} />
         )}
+
+        <InPlaceOverlay active={inplace.active} counter={inplace.counter} floating={inplace.floating} hoverEl={hoverField} scale={scale} tick={geo.tick} />
 
         {bar && found && selectedId && (
           <div
@@ -411,7 +473,7 @@ export default function Canvas({ frame, frameDoc, renderKey, scale = 1, hoveredI
             data-testid="canvas-bar"
             data-placement={bar.placement}
             style={{ position: 'absolute', top: bar.top, right: bar.right, pointerEvents: 'auto', maxWidth: '100%' }}
-            className="flex flex-wrap items-center gap-1 rounded-lg border border-border bg-popover px-1 py-0.5 shadow-md"
+            className="flex flex-wrap items-center gap-1 rounded-lg border border-border bg-popover px-1 py-0.5 shadow-lg"
           >
             <nav aria-label={t('site.canvas.path')} className="flex items-center gap-0.5 text-[11px] text-muted">
               <button type="button" className="rounded px-1 hover:bg-control-hover focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary" onClick={() => actions.selectPage()}>{t('site.canvas.page')}</button>
@@ -430,6 +492,7 @@ export default function Canvas({ frame, frameDoc, renderKey, scale = 1, hoveredI
               })}
             </nav>
             <span aria-hidden className="h-4 w-px bg-border" />
+            {hasText && <span data-testid="canvas-inplace-hint" className="px-1 text-[11px] text-muted">{t('site.canvas.inplace.hint')}</span>}
             {!readOnly && (
               <BarButton
                 label={t('site.canvas.drag')}
@@ -459,7 +522,7 @@ export default function Canvas({ frame, frameDoc, renderKey, scale = 1, hoveredI
           </div>
         )}
 
-        {!readOnly && gap && !drag.drag && !picker && (
+        {!readOnly && gap && !drag.drag && !picker && !inplace.active && (
           <div
             data-testid="canvas-gap"
             style={{ position: 'absolute', left: gap.line.left, top: gap.line.top, width: Math.max(gap.line.width, 2), height: Math.max(gap.line.height, 2), pointerEvents: 'none' }}
