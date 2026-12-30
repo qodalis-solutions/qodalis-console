@@ -749,6 +749,17 @@ describe('texts', () => {
   });
 });
 
+describe('ARIA of the views', () => {
+  it('has no aria-selected on rows of a plain table or on list items (selection is on the labelled checkboxes)', async () => {
+    await open();
+    await screen.findByText('notes.txt');
+    expect(document.querySelectorAll('[aria-selected]:not([role=treeitem])').length).toBe(0);
+    await act(async () => fireEvent.click(screen.getByRole('checkbox', { name: /Select notes\.txt/ })));
+    expect((screen.getByRole('checkbox', { name: /Select notes\.txt/ }) as HTMLInputElement).checked || screen.getByRole('checkbox', { name: /Select notes\.txt/ }).getAttribute('aria-checked') === 'true').toBe(true);
+    expect(document.querySelectorAll('[aria-selected]:not([role=treeitem])').length).toBe(0);
+  });
+});
+
 describe('uploads and the page', () => {
   it('aborts the request on its way, and the queue, when the page unmounts', async () => {
     let aborted = 0;

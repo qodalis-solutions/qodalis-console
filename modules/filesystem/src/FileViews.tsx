@@ -117,7 +117,6 @@ export function FileTable(props: ViewProps) {
                 key={entry.path}
                 ref={el => { if (el) refs.current.set(entry.path, el); else refs.current.delete(entry.path); }}
                 tabIndex={entry.path === tabbable ? 0 : -1}
-                aria-selected={on}
                 onFocus={e => { if (e.target === e.currentTarget) props.onFocusPath(entry.path); }}
                 onKeyDown={onKeyDown(entry, index)}
                 onClick={(e: MouseEvent) => { if (selection.size > 0 && !(e.target as HTMLElement).closest('button,a,input,label')) props.onToggle(entry, e.shiftKey); }}
@@ -197,7 +196,6 @@ export function FileGrid(props: ViewProps) {
             role="listitem"
             ref={el => { if (el) refs.current.set(entry.path, el); else refs.current.delete(entry.path); }}
             tabIndex={entry.path === tabbable ? 0 : -1}
-            aria-selected={on}
             aria-label={entry.name}
             onFocus={e => { if (e.target === e.currentTarget) props.onFocusPath(entry.path); }}
             onKeyDown={onKeyDown(entry, index)}
