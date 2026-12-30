@@ -9,6 +9,7 @@ import { previewBundle, previewHtml } from './preview';
 import Canvas, { type CanvasActions, type CanvasApi } from './canvas/Canvas';
 import type { FlatRow } from './model';
 import { DEVICE_WIDTH, PREVIEW_MS } from './previewAttach';
+import { useMorphFrame } from './useMorphFrame';
 import type { Catalog, PageDocument } from '@qodalis/site-engine';
 
 export interface PreviewPaneProps {
@@ -49,13 +50,14 @@ type Result = { html: string } | { error: string };
 /**
  * The page as the visitor sees it: a sandboxed frame (`allow-same-origin`, no scripts) of the engine's preview of the draft,
  * rendered 150 ms after the last edit, with the canvas editing layer over it (selection, hover, toolbar, drag; drawn in the parent,
- * never in the page). The scroll position survives a render.
+ * never in the page). The first render is the frame's `srcdoc`; later ones are morphed into the loaded document (nothing reloads:
+ * the scroll, the hover and the handlers stay, the overlays are measured again).
  */
 export default function PreviewPane({ bundle, bundleError, onRetry, pageId, draft, path, pageInfo, data, header, device, selectedId, scrollToSelected, canvas }: PreviewPaneProps) {
   const { t } = useI18n();
   const frame = useRef<HTMLIFrameElement>(null);
   const [frameDoc, setFrameDoc] = useState<Document | null>(null);
-  // counts the frame's loads: the overlays are measured again once the new page is in
+  // counts the frame's loads and in-place updates: the overlays are measured again once the new page is in
   const [loads, setLoads] = useState(0);
   const scroll = useRef(0);
 
@@ -69,6 +71,7 @@ export default function PreviewPane({ bundle, bundleError, onRetry, pageId, draf
     if (!next) return;
     setView(prev => ('html' in next ? { html: next.html, error: null } : { html: prev.html, error: next.error }));
   }, []);
+  const { srcDoc, onLoad: loadedFrame, updates } = useMorphFrame(frame, view.html);
   const rendered = useRef(render);
   useEffect(() => {
     if (rendered.current === render) return;
@@ -81,6 +84,7 @@ export default function PreviewPane({ bundle, bundleError, onRetry, pageId, draf
   const onLoad = useCallback(() => {
     const doc = frame.current?.contentDocument;
     if (!doc) return;
+    loadedFrame();
     setFrameDoc(doc);
     setLoads(n => n + 1);
     const win = doc.defaultView;
@@ -90,7 +94,7 @@ export default function PreviewPane({ bundle, bundleError, onRetry, pageId, draf
         scroll.current = win.scrollY;
       });
     }
-  }, []);
+  }, [loadedFrame]);
 
   const width = DEVICE_WIDTH[device];
 
@@ -116,7 +120,7 @@ export default function PreviewPane({ bundle, bundleError, onRetry, pageId, draf
       <Canvas
         frame={frame}
         frameDoc={frameDoc}
-        renderKey={`${loads}:${device}:${width}`}
+        renderKey={`${loads}:${updates}:${device}:${width}`}
         page={canvas.doc}
         catalog={canvas.catalog}
         rows={canvas.rows}
@@ -136,7 +140,7 @@ export default function PreviewPane({ bundle, bundleError, onRetry, pageId, draf
             data-device={device}
             sandbox="allow-same-origin"
             referrerPolicy="no-referrer"
-            srcDoc={view.html}
+            srcDoc={srcDoc}
             onLoad={onLoad}
             style={width ? { width } : undefined}
             className={`mx-auto block h-full min-h-[24rem] max-w-full rounded bg-white shadow-sm ${width ? '' : 'w-full'}`}
