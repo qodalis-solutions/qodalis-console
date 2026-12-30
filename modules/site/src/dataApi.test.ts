@@ -224,7 +224,7 @@ describe('form public fields and approved submissions', () => {
   });
 
   it('sets a submission to approved', async () => {
-    expect(A.SUBMISSION_STATUSES).toEqual(['new', 'read', 'spam', 'approved']);
+    expect(A.SUBMISSION_STATUSES).toEqual(['new', 'read', 'approved', 'rejected', 'spam', 'done']);
     const { api, state } = setup();
     expect((await A.setSubmissionStatus(api, 'x1', 'approved')).status).toBe('approved');
     expect(state.submissions[0].status).toBe('approved');
