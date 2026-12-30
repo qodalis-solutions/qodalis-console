@@ -107,7 +107,7 @@ export default function ThemeTab({ site, can, reloadSite }: TabProps) {
 
   return (
     <Screen width="list">
-    <CurrentTheme site={site} canDesign={can.design} reloadSite={reloadSite} />
+    <CurrentTheme site={site} canDesign={can.design} canExport={can.design && !!can.themes} reloadSite={reloadSite} />
     <div className="grid gap-6 lg:grid-cols-2 lg:items-start">
       <form id={form.formId} onSubmit={form.handleSubmit(save)} noValidate className="min-w-0 max-w-[880px] space-y-6">
         {!editable && <p role="note" className={`${CARD} px-3 py-2 text-xs text-muted`}>{t('site.theme.readOnly')}</p>}

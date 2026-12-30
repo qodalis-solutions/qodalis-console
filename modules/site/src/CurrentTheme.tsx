@@ -2,6 +2,7 @@ import { useState } from 'react';
 import { Badge, useApi, useAsync, useConfirm } from '@qodalis/console-kit';
 import type { Site } from './api';
 import ChangeThemeDialog from './ChangeThemeDialog';
+import ExportThemeDialog from './ExportThemeDialog';
 import { useErrorText } from './errors';
 import { useI18n } from './i18n';
 import { Icon } from './icons';
@@ -14,7 +15,7 @@ import { BUTTON, CARD } from './ui';
  * The site's theme (Theme tab): its cover, name and version, **Change theme** (a preview of the site with the candidate, then apply), **Reset to the theme** (the theme's colours and fonts again);
  * after a change a note says it is not published yet, lists what the server warns about and offers **Undo**.
  */
-export default function CurrentTheme({ site, canDesign, reloadSite }: { site: Site; canDesign: boolean; reloadSite: () => void }) {
+export default function CurrentTheme({ site, canDesign, canExport = false, reloadSite }: { site: Site; canDesign: boolean; /** `site:design` and `site:themes`. */ canExport?: boolean; reloadSite: () => void }) {
   const { t } = useI18n();
   const api = useApi();
   const errorText = useErrorText();
@@ -22,6 +23,7 @@ export default function CurrentTheme({ site, canDesign, reloadSite }: { site: Si
   const id = site.themeId ?? 'base';
   const theme = useAsync(() => (id === 'base' ? Promise.resolve(null) : getTheme(api, id)), [api, id, site.themeVersion]);
   const [changing, setChanging] = useState(false);
+  const [exporting, setExporting] = useState(false);
   const [done, setDone] = useState<{ name: string; result: ThemeApplied; undone?: boolean } | null>(null);
   const [problem, setProblem] = useState('');
   const missing = id !== 'base' && !theme.loading && !theme.data;
@@ -69,10 +71,11 @@ export default function CurrentTheme({ site, canDesign, reloadSite }: { site: Si
           </h3>
           <p className="text-xs text-muted">{missing ? t('site.themes.current.missing') : id === 'base' ? t('site.themes.current.baseNote') : (theme.data?.description ?? '')}</p>
         </div>
-        {canDesign && (
+        {(canDesign || canExport) && (
           <div className="flex flex-wrap gap-2">
-            {id !== 'base' && !missing && <button type="button" className={BUTTON} onClick={() => void reset()}>{t('site.themes.reset.button')}</button>}
-            <button type="button" className={BUTTON} onClick={() => setChanging(true)}>{t('site.themes.change.button')}</button>
+            {canExport && <button type="button" className={BUTTON} onClick={() => setExporting(true)}>{t('site.themes.export.button')}</button>}
+            {canDesign && id !== 'base' && !missing && <button type="button" className={BUTTON} onClick={() => void reset()}>{t('site.themes.reset.button')}</button>}
+            {canDesign && <button type="button" className={BUTTON} onClick={() => setChanging(true)}>{t('site.themes.change.button')}</button>}
           </div>
         )}
       </div>
@@ -96,6 +99,7 @@ export default function CurrentTheme({ site, canDesign, reloadSite }: { site: Si
           }}
         />
       )}
+      {exporting && <ExportThemeDialog site={site} onClose={() => setExporting(false)} />}
       {dialog}
     </section>
   );

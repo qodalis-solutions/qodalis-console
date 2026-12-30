@@ -67,3 +67,6 @@ export function themesOverride(fake: ThemesFake) {
     return undefined;
   };
 }
+
+/** What `POST /sites/{id}/theme/export` answers (default: a theme item with no notices). */
+export const exported = (extra: Partial<ThemeItem> & { warnings?: string[] } = {}) => ({ ...theme('my-site'), name: 'My site', ...extra });
