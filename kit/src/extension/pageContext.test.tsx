@@ -1,10 +1,10 @@
 // @vitest-environment jsdom
 import { afterEach, describe, expect, it } from 'vitest';
-import { act, cleanup } from '@testing-library/react';
-import { defineExtension } from './defineExtension';
+import { act, cleanup, render } from '@testing-library/react';
+import { ExtensionContext, defineExtension } from './defineExtension';
 import { usePageContext } from './pageContext';
 import { fakeConsole, json, mountExtension } from '../testing';
-import type { PageContextValue } from './types';
+import type { ConsoleExtensionContext, PageContextValue } from './types';
 
 afterEach(() => {
     cleanup();
@@ -70,18 +70,15 @@ describe('usePageContext', () => {
         expect(context.page().page).toBeUndefined();
     });
 
-    it('a child rendered after its parent wins when both mount in the same commit, and the parent returns when it unmounts', async () => {
+    it('a child inside its parent wins when both mount in the same commit (its effects run first), and the parent returns when it unmounts', async () => {
         const { context } = fakeConsole('flows', { server: () => json({}) });
         const run = { plugin: 'flows', kind: 'run', id: '9', title: 'Run 9' };
         let dialog = true;
-        const Parent = () => (
-            <>
-                <Page value={flow} />
-                {dialog && <Page value={run} />}
-            </>
-        );
-        // Effects of the child run first, the parent's last: the order of rendering still decides
-        const unmount = await mountExtension(defineExtension(Parent), context);
+        const FlowPage = () => {
+            usePageContext(flow);
+            return <div>{dialog && <Page value={run} />}</div>;
+        };
+        const unmount = await mountExtension(defineExtension(FlowPage), context);
         expect(context.page().page).toEqual(run);
         dialog = false;
         await act(async () => context.navigate('/other'));
@@ -89,21 +86,27 @@ describe('usePageContext', () => {
         unmount();
     });
 
-    it('keeps the order when setPage changes identity', async () => {
-        const { context } = fakeConsole('flows', { server: () => json({}) });
+    it('keeps the child on top when the Console gives the mounted tree a new setPage', async () => {
         const run = { plugin: 'flows', kind: 'run', id: '9', title: 'Run 9' };
-        const seen: Array<PageContextValue | undefined> = [];
-        let current = context.setPage;
-        const swapped = { ...context, setPage: (v: PageContextValue | undefined) => { seen.push(v); current?.(v); } };
-        const unmount = await mountExtension(defineExtension(() => (<><Page value={flow} /><Page value={run} /></>)), swapped);
-        expect(seen.at(-1)).toEqual(run);
-        const next = { ...context, setPage: (v: PageContextValue | undefined) => { seen.push(v); current?.(v); } };
-        current = context.setPage;
-        // A new context (as when the host rebuilds it) re-registers both entries on the new setPage; the later render still wins
-        unmount();
-        const again = await mountExtension(defineExtension(() => (<><Page value={flow} /><Page value={run} /></>)), next);
-        expect(seen.at(-1)).toEqual(run);
-        again();
-        expect(seen.at(-1)).toBeUndefined();
+        const publishedA: Array<PageContextValue | undefined> = [];
+        const publishedB: Array<PageContextValue | undefined> = [];
+        const base = fakeConsole('flows', { server: () => json({}) }).context;
+        const contextA: ConsoleExtensionContext = { ...base, setPage: (v) => void publishedA.push(v) };
+        const contextB: ConsoleExtensionContext = { ...base, setPage: (v) => void publishedB.push(v) };
+        const FlowPage = () => {
+            usePageContext(flow);
+            return <Page value={run} />;
+        };
+        const tree = (context: ConsoleExtensionContext) => (
+            <ExtensionContext.Provider value={context}>
+                <FlowPage />
+            </ExtensionContext.Provider>
+        );
+        const view = render(tree(contextA));
+        expect(publishedA.at(-1)).toEqual(run);
+        view.rerender(tree(contextB));
+        expect(publishedB.at(-1)).toEqual(run);
+        view.unmount();
+        expect(publishedB.at(-1)).toBeUndefined();
     });
 });

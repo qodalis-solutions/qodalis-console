@@ -27,3 +27,8 @@ export function consoleRoute(location: Pick<Location, 'pathname' | 'search'> = w
   const inside = base && (location.pathname === base || location.pathname.startsWith(`${base}/`)) ? location.pathname.slice(base.length) : location.pathname;
   return `${inside || '/'}${location.search}`;
 }
+
+/** The address of a Console route below the base the Console is served at (`/qd/admin/` + `/x/flows` = `/qd/admin/x/flows`). */
+export function consoleHref(route: string, baseUrl: string = import.meta.env.BASE_URL): string {
+  return `${baseUrl.replace(/\/+$/, '')}${route}`;
+}

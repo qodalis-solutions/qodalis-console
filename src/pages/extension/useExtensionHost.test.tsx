@@ -39,4 +39,9 @@ describe('the context an extension gets: what is on screen', () => {
     expect(context.page().page).toBeUndefined();
     clearPageContext(Symbol('none'));
   });
+
+  it('gives the address of a Console route under the Console\'s base', () => {
+    const { context } = renderHook(() => useExtensionHost(extension, '/'), { wrapper }).result.current;
+    expect(context.hrefFor?.('/x/flows/runs/9')).toBe(`${import.meta.env.BASE_URL.replace(/\/+$/, '')}/x/flows/runs/9`);
+  });
 });

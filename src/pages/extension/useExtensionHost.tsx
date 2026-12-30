@@ -12,7 +12,7 @@ import { extensionTitle } from '../../components/navItems';
 import { apiBase, extensionFetch, extensionUpload } from './extensionFetch';
 import { createExtensionConfig, isMarketplaceExtension } from './extensionConfig';
 import { useDocumentTheme } from './useDocumentTheme';
-import { clearPageContext, consoleRoute, getPageContext, setPageContext } from './pageContextStore';
+import { clearPageContext, consoleHref, consoleRoute, getPageContext, setPageContext } from './pageContextStore';
 
 interface Listeners {
   theme: Set<(theme: ConsoleTheme) => void>;
@@ -135,6 +135,7 @@ export function useExtensionHost(extension: ConsoleExtensionInfo, path: string, 
         const page = getPageContext();
         return { route: consoleRoute(), ...(page ? { page } : {}) };
       },
+      hrefFor: route => consoleHref(route),
       setPage: value => (value ? setPageContext(owner, value) : clearPageContext(owner)),
     };
   }, [extension, listeners, config, owner]);
