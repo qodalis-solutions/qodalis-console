@@ -2,6 +2,7 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { act, cleanup, createEvent, fireEvent, screen, waitFor, within } from '@testing-library/react';
 import { EditorView } from '@codemirror/view';
+import { safeLink } from './Dialogs';
 import { LOCALES } from '@qodalis/console-kit';
 import { fakeConsole, fakeFileServer, fakeTicket, mountExtension, stubBrowser, type FakeFile } from '@qodalis/console-kit/testing';
 import extension, { folderOf } from './index';
@@ -746,6 +747,13 @@ describe('texts', () => {
         expect(names(table[locale][key]), `${locale}.${key}`).toEqual(names(table.en[key]));
       }
     }
+  });
+});
+
+describe('links of usages', () => {
+  it('only a path of this Console is followed; a scheme or another origin stays plain text', () => {
+    expect(safeLink('/databases/x')).toBe('/databases/x');
+    for (const bad of ['javascript:alert(1)', '//evil.example/x', '/\\evil', 'https://evil.example', '/a\u0000b', undefined]) expect(safeLink(bad)).toBeUndefined();
   });
 });
 

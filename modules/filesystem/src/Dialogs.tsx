@@ -129,6 +129,7 @@ export function DestinationDialog({ fetch, roots, action, paths, start, onClose,
 
 /** A link a server plugin gave is followed only when it is a path of this Console (`/x/...`), never a scheme or another origin. */
 export function safeLink(link: string | undefined): string | undefined {
+  // eslint-disable-next-line no-control-regex -- control characters are exactly what is refused
   return link && /^\/(?![/\\])/.test(link) && !/[\u0000-\u001f]/.test(link) ? link : undefined;
 }
 
