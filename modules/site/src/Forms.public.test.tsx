@@ -117,12 +117,22 @@ describe('approving submissions', () => {
     expect(await within(panel).findByRole('button', { name: 'Unapprove' })).toBeTruthy();
   });
 
-  it('unapproves back to read, from the row menu', async () => {
+  it('approves from the row actions, next to Mark as read, without opening the entry', async () => {
+    const ctx = await open(['email']);
+    await screen.findByText('a@example.com');
+    const group = screen.getAllByRole('group', { name: /^Actions for the submission of/ })[0];
+    expect(within(group).getByRole('button', { name: 'Mark as read' })).toBeTruthy();
+    fireEvent.click(within(group).getByRole('button', { name: 'Approve' }));
+    await waitFor(() => expect(ctx.site.state.submissions[0].status).toBe('approved'));
+    expect(ctx.site.calls.find(c => c.method === 'PATCH')?.body).toEqual({ status: 'approved' });
+    expect(await within(screen.getAllByRole('group', { name: /^Actions for the submission of/ })[0]).findByRole('button', { name: 'Unapprove' })).toBeTruthy();
+  });
+
+  it('unapproves back to read, from the row actions', async () => {
     const ctx = await open(['email'], { submissions: [submission('x2', { status: 'approved', data: { email: 'b@example.com' } })] });
     await screen.findByText('b@example.com');
     const group = screen.getByRole('group', { name: /^Actions for the submission of/ });
-    fireEvent.click(within(group).getByRole('button', { name: 'More actions' }));
-    fireEvent.click(within(await screen.findByRole('menu')).getByRole('menuitem', { name: 'Unapprove' }));
+    fireEvent.click(within(group).getByRole('button', { name: 'Unapprove' }));
     await waitFor(() => expect(ctx.site.state.submissions[0].status).toBe('read'));
     expect(ctx.site.calls.find(c => c.method === 'PATCH')?.body).toEqual({ status: 'read' });
   });

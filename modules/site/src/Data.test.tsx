@@ -163,6 +163,7 @@ describe('Data tab: collections', () => {
 describe('Data tab: data sets', () => {
   const dialog = () => screen.findByRole('dialog');
   // The first table is the data sets (the collections are a list); the same names are also offered as collections
+  const collectionReads = (ctx: { site: { calls: Array<{ method: string; path: string }> } }) => ctx.site.calls.filter(c => c.method === 'GET' && c.path.split('?')[0].endsWith('/data/collections')).length;
   const list = () => within(screen.getAllByRole('table')[0]);
   const field = (name: RegExp | string) => screen.getByLabelText(name) as HTMLInputElement;
   const type = (name: RegExp | string, value: string) => fireEvent.change(field(name), { target: { value } });
@@ -205,6 +206,7 @@ describe('Data tab: data sets', () => {
 
   it('creates a data set: test, tick public fields, edit label and type, choose the key', async () => {
     const ctx = await newDialog();
+    const before = collectionReads(ctx);
     expect(saveButton().disabled).toBe(true);
     type(/^Id/, 'people');
     type(/^Name/, '  People  ');
@@ -233,6 +235,8 @@ describe('Data tab: data sets', () => {
     });
     await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull());
     expect(await list().findByText('People')).toBeTruthy();
+    // The new data set is a collection too: the list above is read again without a reload
+    await waitFor(() => expect(collectionReads(ctx)).toBeGreaterThan(before));
   });
 
   it('keeps Save disabled while the id is invalid or the key is not among the public fields', async () => {
@@ -445,6 +449,7 @@ describe('Data tab: data sets', () => {
     const ctx = await open(undefined, { datasets: [dataset('people', { name: 'Staff' })] });
     await screen.findByText('Data sets');
     await list().findByText('Staff');
+    const before = collectionReads(ctx);
     fireEvent.click(screen.getByRole('button', { name: 'Delete Staff' }));
     const confirm = await dialog();
     expect(confirm.textContent).toContain('Sites that use this data set will show it as unavailable.');
@@ -453,5 +458,6 @@ describe('Data tab: data sets', () => {
     await waitFor(() => expect(writes(ctx, 'DELETE')).toHaveLength(1));
     expect(writes(ctx, 'DELETE')[0].path).toContain('/datasets/people');
     await waitFor(() => expect(list().queryByText('Staff')).toBeNull());
+    await waitFor(() => expect(collectionReads(ctx)).toBeGreaterThan(before));
   });
 });

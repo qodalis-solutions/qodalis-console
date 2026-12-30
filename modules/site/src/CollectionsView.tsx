@@ -10,16 +10,16 @@ import type { Abilities } from './siteView';
 import { BUTTON, CARD } from './ui';
 
 /** The collections the server offers and which of them the site may use (switches need `site:admin`; a form of the site itself is always on). */
-export default function CollectionsView({ site, can, reloadSite }: { site: Site; can: Abilities; reloadSite: () => void }) {
+export default function CollectionsView({ site, can, reloadSite, version = 0 }: { site: Site; can: Abilities; reloadSite: () => void; version?: number }) {
   const { t } = useI18n();
   const errorText = useErrorText();
   const api = useApi();
   const { notify } = useConsole();
   const paging = useQueryPaging({ prefix: 'col' });
-  const list = useAsync(() => getDataCollections(api, site.id, { page: paging.page + 1, size: paging.pageSize }), [api, site.id, paging.page, paging.pageSize]);
+  const list = useAsync(() => getDataCollections(api, site.id, { page: paging.page + 1, size: paging.pageSize }), [api, site.id, paging.page, paging.pageSize, version]);
   useClampPage(paging, list.data?.total);
   // Every collection id the server offers, to find the allowed ones that nothing offers any more
-  const everything = useAsync(() => getAllDataCollections(api, site.id), [api, site.id]);
+  const everything = useAsync(() => getAllDataCollections(api, site.id), [api, site.id, version]);
   // The allowed list as last saved (the prop follows after reloadSite)
   const [allowed, setAllowed] = useState<string[]>(site.dataCollections);
   const [saving, setSaving] = useState(false);
@@ -74,19 +74,23 @@ export default function CollectionsView({ site, can, reloadSite }: { site: Site;
               const open = expanded === c.id;
               return (
                 <li key={c.id} className={`${CARD} p-3 space-y-2`} aria-label={c.label}>
-                  <div className="flex flex-wrap items-center gap-x-3 gap-y-2">
+                  <div className="flex flex-wrap sm:flex-nowrap items-center gap-x-3 gap-y-2">
                     <Switch
                       checked={on}
                       aria-label={t('site.data.allowSwitch', { name: c.label })}
                       disabled={form || !can.admin || saving}
                       onChange={next => void change(c.id, next)}
                     />
-                    <span className="text-sm font-medium text-heading">{c.label}</span>
-                    <span className="text-xs font-mono text-muted">{c.id}</span>
-                    {form && <span className="text-xs text-muted">{t('site.data.formAlways')}</span>}
+                    <span className="min-w-0 flex-1 basis-48">
+                      <span className="flex items-baseline gap-x-2">
+                        <span className="text-sm font-medium text-heading truncate">{c.label}</span>
+                        <span className="text-xs font-mono text-muted truncate" title={c.id}>{c.id}</span>
+                      </span>
+                      {form && <span className="block text-xs text-muted">{t('site.data.formAlways')}</span>}
+                    </span>
                     <Badge variant="neutral">{t('site.data.fieldCount', { count: c.fields.length })}</Badge>
                     <Badge variant={c.keyField ? 'info' : 'neutral'}>{c.keyField ? t('site.data.keyBadge', { field: c.keyField }) : t('site.data.noKey')}</Badge>
-                    <span className="ml-auto flex gap-2">
+                    <span className="ml-auto flex shrink-0 gap-2">
                       <button type="button" className={BUTTON} aria-expanded={open} aria-label={`${open ? t('site.data.hideFields') : t('site.data.showFields')} ${c.label}`} onClick={() => setExpanded(open ? null : c.id)}>
                         {open ? t('site.data.hideFields') : t('site.data.showFields')}
                       </button>

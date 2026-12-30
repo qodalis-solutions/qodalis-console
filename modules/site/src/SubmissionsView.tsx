@@ -157,10 +157,10 @@ export default function SubmissionsView({ go, params, formId }: TabProps & { for
                 items={[
                   { key: 'open', label: t('site.submissions.openShort'), onClick: () => setOpen(s) },
                   ...others(s).slice(0, 1).map(x => ({ key: `mark:${x}`, label: markLabel(x), disabled: busy, onClick: () => void mark(s, x) })),
+                  ...(approval(s) ? [{ key: 'approval', label: approval(s)!.label, disabled: busy, onClick: () => void mark(s, approval(s)!.next) }] : []),
                 ]}
                 overflow={[
                   ...others(s).slice(1).map(x => ({ key: `mark:${x}`, label: markLabel(x), disabled: busy, onSelect: () => void mark(s, x) })),
-                  ...(approval(s) ? [{ key: 'approval', label: approval(s)!.label, disabled: busy, onSelect: () => void mark(s, approval(s)!.next) }] : []),
                   { key: 'rm', label: t('site.submissions.delete'), tone: 'danger' as const, onSelect: () => remove(s) },
                 ]}
               />

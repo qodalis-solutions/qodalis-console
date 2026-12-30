@@ -9,7 +9,7 @@ import { ACTIONS_COL, MobileMeta, PRIMARY_BUTTON, RowActions, Toolbar, Trunc } f
 type Loaded = { page: Paged<Dataset> } | { noExplorer: true };
 
 /** The data sets (`site:admin`): queries on data explorer sources offered as collections. Without the data explorer plugin the section is an explanation. */
-export default function DatasetsView() {
+export default function DatasetsView({ onChanged }: { onChanged?: () => void } = {}) {
   const { t } = useI18n();
   const errorText = useErrorText();
   const api = useApi();
@@ -41,6 +41,7 @@ export default function DatasetsView() {
           await deleteDataset(api, d.id);
           notify(t('site.data.datasetDeleted'), 'success');
           list.refetch();
+          onChanged?.();
         } catch (err) {
           notify(errorText(err), 'error');
           throw err;
@@ -126,6 +127,7 @@ export default function DatasetsView() {
             setTarget(null);
             notify(t(created ? 'site.data.datasetCreated' : 'site.data.datasetSaved'), 'success');
             list.refetch();
+            onChanged?.();
           }}
         />
       )}
