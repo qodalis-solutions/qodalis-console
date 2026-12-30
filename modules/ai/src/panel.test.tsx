@@ -46,7 +46,7 @@ function waitingConversation() {
     { id: 'm1', conversationId: 'c1', index: 1, role: 'assistant', parts: [{ kind: 'text', text: 'Let me' }, { kind: 'tool-call', callId: 'k1', name: 't_change', args: { v: '1' } }], createdAt: '' },
   ];
   ai.messages.c1 = messages;
-  ai.approvals.c1 = [{ id: 'a1', callId: 'k1', tool: 't_change', args: { v: '1' }, argsHash: 'h1', class: 'change', status: 'pending', preview: [{ type: 'text', value: 'Will set 1' }] }];
+  ai.approvals.c1 = [{ id: 'a1', callId: 'k1', tool: 't_change', args: { v: '1' }, class: 'change', canGrant: true, status: 'pending', preview: [{ type: 'text', value: 'Will set 1' }] }];
   localStorage.setItem('qd_ai_conversation:1', 'c1');
 }
 
@@ -268,17 +268,16 @@ describe('the panel: approvals', () => {
     expect(within(card).queryByRole('button', { name: /don’t ask again/ })).toBeNull();
   });
 
-  it('after a reload the waiting approval is on its call, sends its argsHash back and the stream continues after the last event', async () => {
+  it('after a reload the waiting approval is on its call, keeps "don\'t ask again" (canGrant) and the stream continues after the last event', async () => {
     waitingConversation();
     mount();
     const card = await screen.findByRole('group', { name: 'Approval: t_change' });
     await streamOpen();
     expect(ai.opened[0]).toBe('7');
-    // The conversation's list of approvals does not say canGrant: nothing is offered that the server did not allow
-    expect(within(card).queryByRole('button', { name: /don’t ask again/ })).toBeNull();
+    expect(within(card).getByRole('button', { name: /don’t ask again/ })).toBeTruthy();
     fireEvent.click(within(card).getByRole('button', { name: 'Run' }));
     await waitFor(() => expect(bodies('POST', /approvals\/a1$/)).toHaveLength(1));
-    expect(bodies('POST', /approvals\/a1$/)[0].body).toEqual({ decision: 'approve', scope: 'once', argsHash: 'h1' });
+    expect(bodies('POST', /approvals\/a1$/)[0].body).toEqual({ decision: 'approve', scope: 'once' });
   });
 });
 
@@ -435,5 +434,129 @@ describe('the panel: conversations and names', () => {
     mount();
     await screen.findByRole('textbox', { name: 'Message' });
     expect(closed).toBe(0);
+  });
+});
+
+const RESTARTING = 'The server is restarting. The conversation goes on when it is back.';
+
+describe('the panel: a server that restarts', () => {
+  afterEach(() => vi.useRealTimers());
+
+  it('shows the restart at once when the stream says restarting: no Stop, no typing, until the turn goes on', async () => {
+    mount();
+    await sendTurn();
+    expect(await screen.findByRole('button', { name: 'Stop' })).toBeTruthy();
+    await push('restarting', {});
+    expect(await screen.findByText(RESTARTING)).toBeTruthy();
+    expect(screen.queryByRole('button', { name: 'Stop' })).toBeNull();
+    expect(textbox().disabled).toBe(true);
+    await push('text', { messageId: 'm1', delta: 'Back again' });
+    await screen.findByText('Back again');
+    expect(screen.queryByText(RESTARTING)).toBeNull();
+  });
+
+  it('reads the conversation again with a growing wait for as long as it restarts, and stops when it is back', async () => {
+    ai.conversation({ id: 'c1', status: 'restarting', lastSeq: 3 });
+    ai.seq = 3;
+    localStorage.setItem('qd_ai_conversation:1', 'c1');
+    let reads = 0;
+    ai.overrides.set('GET /conversations/c1', path => {
+      if (!/\/conversations\/c1(\?|$)/.test(path)) return undefined;
+      reads++;
+      if (reads === 1) return undefined;
+      if (reads <= 3) return json({ error: 'unavailable', message: 'Down' }, 503);
+      ai.conversation({ id: 'c1', status: 'idle', lastSeq: 3 });
+      return undefined;
+    });
+    vi.useFakeTimers({ toFake: ['setTimeout', 'clearTimeout'] });
+    mount();
+    await act(async () => { await vi.advanceTimersByTimeAsync(10); });
+    expect(screen.getByText(RESTARTING)).toBeTruthy();
+    expect(reads).toBe(1);
+    await act(async () => { await vi.advanceTimersByTimeAsync(3000); });
+    expect(reads).toBe(2);
+    // the failed read of the retry is not shown as an error, and the next wait is longer
+    expect(screen.queryByRole('alert')).toBeNull();
+    await act(async () => { await vi.advanceTimersByTimeAsync(3000); });
+    expect(reads).toBe(2);
+    await act(async () => { await vi.advanceTimersByTimeAsync(3000); });
+    expect(reads).toBe(3);
+    await act(async () => { await vi.advanceTimersByTimeAsync(12000); });
+    expect(reads).toBe(4);
+    expect(screen.queryByText(RESTARTING)).toBeNull();
+    await act(async () => { await vi.advanceTimersByTimeAsync(60000); });
+    expect(reads).toBe(4);
+  });
+
+  it('stops asking when the panel is closed', async () => {
+    ai.conversation({ id: 'c1', status: 'restarting', lastSeq: 3 });
+    localStorage.setItem('qd_ai_conversation:1', 'c1');
+    let reads = 0;
+    ai.overrides.set('GET /conversations/c1', path => {
+      if (/\/conversations\/c1(\?|$)/.test(path)) reads++;
+      return undefined;
+    });
+    vi.useFakeTimers({ toFake: ['setTimeout', 'clearTimeout'] });
+    const view = mount();
+    await act(async () => { await vi.advanceTimersByTimeAsync(10); });
+    view.unmount();
+    await act(async () => { await vi.advanceTimersByTimeAsync(60000); });
+    expect(reads).toBe(1);
+  });
+});
+
+describe('the panel: a conversation that cannot be read', () => {
+  it('removes the error box once a read works again (Retry)', async () => {
+    ai.conversation({ id: 'c1', status: 'idle', lastSeq: 2 });
+    localStorage.setItem('qd_ai_conversation:1', 'c1');
+    let fail = true;
+    ai.overrides.set('GET /conversations/c1', path => (fail && /\/conversations\/c1(\?|$)/.test(path) ? json({ error: 'boom', message: 'The store is down.' }, 500) : undefined));
+    mount();
+    expect(await screen.findByText(/The store is down\./)).toBeTruthy();
+    fail = false;
+    fireEvent.click(screen.getByRole('button', { name: /retry|try again/i }));
+    await waitFor(() => expect(screen.queryByText(/The store is down\./)).toBeNull());
+  });
+
+  it('drops a stored conversation that is gone (404) and starts fresh, without an error', async () => {
+    localStorage.setItem('qd_ai_conversation:1', 'gone');
+    mount();
+    await screen.findByRole('textbox', { name: 'Message' });
+    await waitFor(() => expect(localStorage.getItem('qd_ai_conversation:1')).toBeNull());
+    expect(screen.queryByText(/not found/i)).toBeNull();
+    expect(screen.queryByRole('alert')).toBeNull();
+  });
+});
+
+describe('the panel: Stop, shell approvals and the data notice', () => {
+  it('shows Stop while an approval waits, and posts /stop', async () => {
+    waitingConversation();
+    mount();
+    await screen.findByRole('group', { name: 'Approval: t_change' });
+    fireEvent.click(await screen.findByRole('button', { name: 'Stop' }));
+    await waitFor(() => expect(bodies('POST', /\/stop$/)).toHaveLength(1));
+  });
+
+  it('shows the arguments of a shell call that has no command (shell_stop), and never offers "don\'t ask again" for shell', async () => {
+    mount();
+    await sendTurn('Stop it');
+    await push('tool-call', { callId: 'k1', name: 'shell_stop', title: 'Stops a command', args: { id: 'job-7' }, class: 'change' });
+    await push('approval', { id: 'a1', callId: 'k1', tool: 'shell_stop', args: { id: 'job-7' }, class: 'change', canGrant: true, status: 'pending' });
+    const card = await screen.findByRole('group', { name: 'Approval: Stops a command' });
+    expect(within(card).getByText('id')).toBeTruthy();
+    expect(within(card).getByText('job-7')).toBeTruthy();
+    expect(within(card).queryByRole('button', { name: /don’t ask again/ })).toBeNull();
+  });
+
+  it('says once, to each person, that the conversation goes to the AI service the administrator chose', async () => {
+    mount();
+    const notice = await screen.findByRole('note');
+    expect(notice.textContent).toContain('sent to the AI service your administrator chose');
+    fireEvent.click(within(notice).getByRole('button', { name: 'Got it' }));
+    expect(screen.queryByRole('note')).toBeNull();
+    cleanup();
+    mount();
+    await screen.findByRole('textbox', { name: 'Message' });
+    expect(screen.queryByRole('note')).toBeNull();
   });
 });

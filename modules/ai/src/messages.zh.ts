@@ -92,5 +92,7 @@ const zh = {
   "usage.byPerson": "按人员",
   "usage.byDay": "按日期",
   "usage.byModel": "按模型",
+  "notice": "你在此输入的内容和工具返回的结果会发送到管理员选定的 AI 服务。",
+  "notice.ok": "知道了",
 };
 export default zh;

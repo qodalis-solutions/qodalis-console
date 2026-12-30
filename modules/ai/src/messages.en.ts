@@ -92,5 +92,7 @@ const en = {
   "usage.byPerson": "By person",
   "usage.byDay": "By day",
   "usage.byModel": "By model",
+  "notice": "What you write here and what the tools return are sent to the AI service your administrator chose.",
+  "notice.ok": "Got it",
 };
 export default en;

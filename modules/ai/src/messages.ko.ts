@@ -92,5 +92,7 @@ const ko = {
   "usage.byPerson": "사용자별",
   "usage.byDay": "일별",
   "usage.byModel": "모델별",
+  "notice": "여기에 입력한 내용과 도구의 결과는 관리자가 선택한 AI 서비스로 전송됩니다.",
+  "notice.ok": "확인",
 };
 export default ko;

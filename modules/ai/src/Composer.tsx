@@ -22,9 +22,11 @@ function readBase64(file: File): Promise<string> {
  * attached files (only when the model reads images or files) and Send, which is disabled while the message is empty and becomes Stop while a turn runs.
  */
 export default function Composer({
-  running, capabilities, chip, onRemoveChip, onSend, onStop,
+  running, disabled = false, capabilities, chip, onRemoveChip, onSend, onStop,
 }: {
   running: boolean;
+  /** Nothing can be typed or sent (the server restarts). */
+  disabled?: boolean;
   capabilities?: Capabilities;
   /** The page the message is about, shown as "About: flow Invoice reminders"; removing it sends the message without it. */
   chip?: NonNullable<MessageContext['page']>;
@@ -90,6 +92,7 @@ export default function Composer({
         </ul>
       )}
       <textarea
+        disabled={disabled}
         {...form.field('text')}
         aria-label={t('message')}
         placeholder={t('message.placeholder')}
@@ -97,7 +100,7 @@ export default function Composer({
         onKeyDown={e => {
           if (e.key === 'Enter' && !e.shiftKey && !e.nativeEvent.isComposing) {
             e.preventDefault();
-            if (form.valid && !running && !form.saving) void submit();
+            if (form.valid && !running && !disabled && !form.saving) void submit();
           }
         }}
         className={`${INPUT_CLASS} resize-none`}
@@ -116,7 +119,7 @@ export default function Composer({
         {running ? (
           <button type="button" onClick={onStop} className={PRIMARY_BUTTON_CLASS}>{t('stop')}</button>
         ) : (
-          <SubmitButton form={form} savingLabel={t('sending')} labels={{ text: t('message') }} className={PRIMARY_BUTTON_CLASS}>{t('send')}</SubmitButton>
+          <SubmitButton form={form} savingLabel={t('sending')} labels={{ text: t('message') }} className={PRIMARY_BUTTON_CLASS} disabled={disabled}>{t('send')}</SubmitButton>
         )}
       </div>
     </form>

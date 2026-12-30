@@ -166,9 +166,9 @@ describe('fromMessages', () => {
     const c = find('a change asks, the tool has not run');
     const messages = stored(c).slice(0, 2);
     messages[1] = { ...messages[1] };
-    const view = fromMessages(messages, [{ id: 'a1', callId: 'c1', tool: 't_change', args: { v: '1' }, argsHash: 'h', class: 'change', status: 'pending', preview: [] }]);
+    const view = fromMessages(messages, [{ id: 'a1', callId: 'c1', tool: 't_change', args: { v: '1' }, canGrant: true, class: 'change', status: 'pending', preview: [] }]);
     expect(view.status).toBe('waiting_approval');
-    expect(view.items[2]).toMatchObject({ kind: 'tool', callId: 'c1', state: 'waiting', cls: 'change', approval: { id: 'a1', argsHash: 'h' } });
+    expect(view.items[2]).toMatchObject({ kind: 'tool', callId: 'c1', state: 'waiting', cls: 'change', approval: { id: 'a1', canGrant: true } });
   });
 
   it('a call without a result and without an approval is running', () => {

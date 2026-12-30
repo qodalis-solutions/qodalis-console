@@ -92,5 +92,7 @@ const ro = {
   "usage.byPerson": "Pe persoană",
   "usage.byDay": "Pe zi",
   "usage.byModel": "Pe model",
+  "notice": "Ce scrii aici și ce returnează instrumentele este trimis serviciului AI ales de administratorul tău.",
+  "notice.ok": "Am înțeles",
 };
 export default ro;

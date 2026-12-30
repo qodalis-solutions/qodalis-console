@@ -92,5 +92,7 @@ const de = {
   "usage.byPerson": "Nach Person",
   "usage.byDay": "Nach Tag",
   "usage.byModel": "Nach Modell",
+  "notice": "Was du hier schreibst und was die Werkzeuge zurückgeben, wird an den KI-Dienst gesendet, den dein Administrator gewählt hat.",
+  "notice.ok": "Verstanden",
 };
 export default de;
