@@ -2,6 +2,7 @@ import { useEffect, useRef, useState } from 'react';
 import { FileIcon } from './FileIcon';
 import { fetchFileBlob } from './api';
 import { useFileUrl } from './tickets';
+import { useOptionalConsole } from '../extension/defineExtension';
 import { kindOf } from './kinds';
 import type { FsEntry, FsFetch } from './types';
 
@@ -11,6 +12,16 @@ const CACHE_LIMIT = 300;
 const CONCURRENT = 4;
 
 const cache = new Map<string, string>();
+let cacheUser: string | undefined;
+
+/** The pictures kept belong to one person: another one signing in on the page starts with none. */
+export function scopeThumbnailCache(user: string) {
+  if (cacheUser !== undefined && cacheUser !== user) {
+    for (const url of cache.values()) URL.revokeObjectURL(url);
+    cache.clear();
+  }
+  cacheUser = user;
+}
 const waiting: Array<() => void> = [];
 let running = 0;
 
@@ -53,6 +64,8 @@ export function Thumbnail({ entry, fetch, className = '', iconSize = 28 }: { ent
   const [loaded, setLoaded] = useState<{ key: string; url: string } | null>(null);
   // Without IntersectionObserver (old browsers, jsdom) the picture loads at once
   const [visible, setVisible] = useState(() => typeof IntersectionObserver === 'undefined');
+  const user = useOptionalConsole()?.user.id ?? '';
+  scopeThumbnailCache(user);
   const wanted = hasThumbnail(entry);
   // With download tickets the browser loads (and lazy-loads) the picture itself; without them it goes through fetch into a Blob
   const { url: ticketed, renew } = useFileUrl(fetch, wanted ? entry.path : null);

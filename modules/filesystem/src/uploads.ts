@@ -53,6 +53,14 @@ export function useUploads(fetch: FsFetch, onSettled: (paths: string[]) => void,
     stored: [] as string[],
     queue: [] as UploadJob[],
   });
+  // Leaving the page (or signing out, which unmounts it) stops what is waiting and what is on its way
+  useEffect(() => {
+    const running = state.current;
+    return () => {
+      running.queue = [];
+      for (const controller of running.controllers.values()) controller.abort();
+    };
+  }, []);
   const settled = useRef(onSettled);
   const progress = useRef(onProgress);
   useEffect(() => { settled.current = onSettled; progress.current = onProgress; });

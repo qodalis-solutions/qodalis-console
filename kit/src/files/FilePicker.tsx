@@ -100,6 +100,8 @@ function PickerDialog({ onClose, onPick, kind = 'any', accept, multiple = false,
   const [dropping, setDropping] = useState(false);
   const [upload, setUpload] = useState<{ total: number; done: number; failed: string[]; busy: boolean; current?: { name: string; loaded: number; size: number } } | null>(null);
   const cancelUpload = useRef<AbortController | null>(null);
+  // Closing the picker (or leaving the page) stops the upload on its way
+  useEffect(() => () => cancelUpload.current?.abort(), []);
   const [focusIndex, setFocusIndex] = useState(0);
   const cells = useRef<Array<HTMLElement | null>>([]);
   const dragDepth = useRef(0);

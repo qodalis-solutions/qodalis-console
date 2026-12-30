@@ -2,7 +2,7 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { cleanup, render, screen, waitFor } from '@testing-library/react';
 import { getTicket, resetTickets, ticketUrl, useFileUrl } from './tickets';
-import { Thumbnail } from './Thumbnail';
+import { Thumbnail, scopeThumbnailCache } from './Thumbnail';
 import { fakeFileServer, fakeTicket } from './fakeFileServer';
 import { stubBrowser } from '../testing';
 import type { FsEntry } from './types';
@@ -25,6 +25,15 @@ describe('download tickets', () => {
     expect(await getTicket(server.fetch)).toBe(fakeTicket(2));
     expect(asks(server)).toBe(2);
     resetTickets(server.fetch);
+  });
+
+  it('a ticket belongs to the person it was issued to: another user on the same page gets their own', async () => {
+    const server = fakeFileServer([], { tickets: true });
+    expect(await getTicket(server.fetch, false, 'alice')).toBe(fakeTicket(1));
+    expect(await getTicket(server.fetch, false, 'alice')).toBe(fakeTicket(1));
+    expect(await getTicket(server.fetch, false, 'bob')).toBe(fakeTicket(2));
+    // Alice signing in again does not get the one that was issued to her before
+    expect(await getTicket(server.fetch, false, 'alice')).toBe(fakeTicket(3));
   });
 
   it('renew drops the cached ticket', async () => {
@@ -66,6 +75,21 @@ describe('download tickets', () => {
     const old = fakeFileServer([]);
     render(<Probe fetch={old.fetch} />);
     await waitFor(() => expect(screen.getByText('null')).toBeTruthy());
+  });
+});
+
+describe('Thumbnail cache', () => {
+  it('is dropped (and its object URLs revoked) when another person is signed in', async () => {
+    stubBrowser();
+    const revoke = vi.spyOn(URL, 'revokeObjectURL');
+    const entry = { name: 'cat.png', path: '/cat.png', type: 'file', size: 100, mime: 'image/png', modified: '2026-01-01T00:00:00Z', etag: 'e1' } as FsEntry;
+    const server = fakeFileServer([{ path: '/cat.png', type: 'file', content: new Uint8Array(100) }]);
+    const first = render(<Thumbnail entry={entry} fetch={server.fetch} />);
+    await waitFor(() => expect(first.container.querySelector('img')?.getAttribute('src')).toMatch(/^blob:/));
+    first.unmount();
+    expect(revoke).not.toHaveBeenCalled();
+    scopeThumbnailCache('bob');
+    expect(revoke).toHaveBeenCalled();
   });
 });
 

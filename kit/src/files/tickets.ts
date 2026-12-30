@@ -17,14 +17,22 @@ interface TicketState {
   unsupported?: boolean;
 }
 
-const states = new WeakMap<FsFetch, TicketState>();
+/** Per `fetch` and per user: a ticket was issued to one person and must never serve another who signs in on the same page. */
+const states = new WeakMap<FsFetch, Map<string, TicketState>>();
 const SPARE_MS = 60_000;
 
-function stateOf(fetch: FsFetch): TicketState {
-  let found = states.get(fetch);
+function stateOf(fetch: FsFetch, user: string): TicketState {
+  let perUser = states.get(fetch);
+  if (!perUser) {
+    perUser = new Map();
+    states.set(fetch, perUser);
+  }
+  // Signing in as someone else drops what was issued to the others
+  for (const key of perUser.keys()) if (key !== user) perUser.delete(key);
+  let found = perUser.get(user);
   if (!found) {
     found = { expiresAt: 0 };
-    states.set(fetch, found);
+    perUser.set(user, found);
   }
   return found;
 }
@@ -33,8 +41,8 @@ function stateOf(fetch: FsFetch): TicketState {
  * A valid ticket, shared by every caller of the same `fetch`, renewed when under a minute is left (`renew`: whatever is
  * cached is dropped first, for a request that failed with it). `null`: no tickets here (older server, or the call failed).
  */
-export function getTicket(fetch: FsFetch, renew = false): Promise<string | null> {
-  const state = stateOf(fetch);
+export function getTicket(fetch: FsFetch, renew = false, user = ''): Promise<string | null> {
+  const state = stateOf(fetch, user);
   if (state.unsupported) return Promise.resolve(null);
   if (!renew && state.ticket && state.expiresAt - Date.now() > SPARE_MS) return Promise.resolve(state.ticket);
   if (state.pending) return state.pending;
@@ -79,19 +87,20 @@ export function ticketUrl(apiBase: string, path: string, ticket: string): string
 export function useFileUrl(fetch: FsFetch, path: string | null, options: { apiBase?: string } = {}): { url: string | null | undefined; renew: () => Promise<string | null> } {
   const context = useOptionalConsole();
   const apiBase = options.apiBase ?? context?.apiBase ?? '';
-  const [ticket, setTicket] = useState<{ fetch: FsFetch; value: string | null } | null>(null);
+  const user = context?.user.id ?? '';
+  const [ticket, setTicket] = useState<{ fetch: FsFetch; user: string; value: string | null } | null>(null);
   useEffect(() => {
     if (path === null) return;
     let stale = false;
-    void getTicket(fetch).then(value => { if (!stale) setTicket({ fetch, value }); });
+    void getTicket(fetch, false, user).then(value => { if (!stale) setTicket({ fetch, user, value }); });
     return () => { stale = true; };
-  }, [fetch, path]);
+  }, [fetch, path, user]);
   const renew = useCallback(async () => {
-    const value = await getTicket(fetch, true);
-    setTicket({ fetch, value });
+    const value = await getTicket(fetch, true, user);
+    setTicket({ fetch, user, value });
     return value;
-  }, [fetch]);
-  const current = ticket?.fetch === fetch ? ticket.value : undefined;
+  }, [fetch, user]);
+  const current = ticket?.fetch === fetch && ticket.user === user ? ticket.value : undefined;
   const url = path === null ? null : current === undefined ? undefined : current === null ? null : ticketUrl(apiBase, path, current);
   return { url, renew };
 }

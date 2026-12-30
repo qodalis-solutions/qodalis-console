@@ -748,3 +748,21 @@ describe('texts', () => {
     }
   });
 });
+
+describe('uploads and the page', () => {
+  it('aborts the request on its way, and the queue, when the page unmounts', async () => {
+    let aborted = 0;
+    const upload = (_p: string, _b: FormData, options?: { signal?: AbortSignal }) => new Promise<Response>((_resolve, reject) => {
+      options?.signal?.addEventListener('abort', () => { aborted++; reject(new DOMException('Aborted', 'AbortError')); });
+    });
+    const server = fakeFileServer(base());
+    const fake = fakeConsole('filesystem', { server: server.fetch as never, upload });
+    const stop = await mountExtension(extension, fake.context);
+    await screen.findByText('notes.txt');
+    const files = ['a', 'b', 'c', 'd', 'e'].map(n => new File(['x'], `${n}.txt`));
+    await act(async () => { fireEvent.change(document.querySelector('input[type="file"][aria-label="Upload files"]') as HTMLInputElement, { target: { files } }); });
+    await waitFor(() => expect(screen.getByRole('region', { name: 'Uploads' })).toBeTruthy());
+    stop();
+    expect(aborted).toBe(3);
+  });
+});
