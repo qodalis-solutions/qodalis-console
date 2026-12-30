@@ -303,10 +303,10 @@ export default &#123;
     /** The Console's toasts and confirmation dialog. */
     notify(message: string, kind?: 'success' | 'error' | 'info'): void;
     confirm(options: &#123; title: string; message?: string; confirmText?: string; danger?: boolean &#125;): Promise&lt;boolean&gt;;
-    /** The Console's version, for compatibility checks. */
     /** What is on screen: the Console's route and the item the page published with usePageContext. Always present. */
     page(): &#123; route: string; page?: &#123; plugin: string; kind: string; id: string; title: string; data?: unknown &#125; &#125;;
     /** Optional: setPage(value), hrefFor(route), reloadPage(), openRoute(route). */
+    /** The Console's version, for compatibility checks. */
     consoleVersion: string;
     /** The context API version (1); bumped only on breaking changes. */
     apiVersion: 1;
