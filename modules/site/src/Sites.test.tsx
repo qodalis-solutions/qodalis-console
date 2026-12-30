@@ -23,10 +23,11 @@ describe('sites list', () => {
     const card = docs.closest('li') as HTMLElement;
     expect(card.textContent).toContain('Live');
     expect(card.textContent).toContain('3 pages');
-    expect(card.textContent).toContain('Language: de');
+    expect(card.textContent).toContain('German');
+    expect(card.textContent).toContain('·');
     await waitFor(() => expect(card.textContent).toMatch(/Last published/));
-    const link = within(card).getByRole('link', { name: /Open https:\/\/docs\.example\.com\/docs\/ in a new tab|Open https:\/\/docs\.example\.com\/docs/ }) as HTMLAnchorElement;
-    expect(link.getAttribute('href')).toBe('https://docs.example.com/docs/');
+    const link = within(card).getByRole('link', { name: /Open https:\/\/docs\.example\.com\/docs in a new tab/ }) as HTMLAnchorElement;
+    expect(link.getAttribute('href')).toBe('https://docs.example.com/docs');
     expect(link.target).toBe('_blank');
     expect(link.rel).toContain('noopener');
     const root = (await screen.findByRole('button', { name: 'Open Root site' })).closest('li') as HTMLElement;
@@ -89,7 +90,8 @@ describe('sites list', () => {
   });
 
   it('searches through q in the URL (the server filters) and says when nothing matches', async () => {
-    const { fake, site: server } = await renderSite('/', { sites: [site('s1', { name: 'Docs' }), site('s2', { name: 'Shop' })] });
+    const others = ['s3', 's4', 's5', 's6', 's7'].map(id => site(id, { name: `Other ${id}` }));
+    const { fake, site: server } = await renderSite('/', { sites: [site('s1', { name: 'Docs' }), site('s2', { name: 'Shop' }), ...others] });
     await screen.findByRole('button', { name: 'Open Docs' });
     fireEvent.change(screen.getByRole('searchbox', { name: 'Search sites' }), { target: { value: 'sho' } });
     await waitFor(() => expect(fake.state.path).toContain('q=sho'));
@@ -98,6 +100,18 @@ describe('sites list', () => {
     expect(server.calls.some(c => c.path.includes('q=sho'))).toBe(true);
     fireEvent.change(screen.getByRole('searchbox', { name: 'Search sites' }), { target: { value: 'zzz' } });
     expect(await screen.findByText('No site matches "zzz"')).toBeTruthy();
+  });
+
+  it('has no search box for a few sites, a "Sites" title and a dashed New site card as the last cell', async () => {
+    const { fake } = await renderSite('/', { sites: [site('s1', { name: 'Docs' }), site('s2', { name: 'Shop' })] });
+    await screen.findByRole('button', { name: 'Open Docs' });
+    expect(screen.queryByRole('searchbox')).toBeNull();
+    expect(screen.getByRole('heading', { name: 'Sites' })).toBeTruthy();
+    const cells = within(screen.getByRole('list', { name: 'Sites' })).getAllByRole('listitem');
+    expect(cells).toHaveLength(3);
+    fireEvent.click(within(cells[2]).getByRole('button', { name: 'New site' }));
+    expect(await screen.findByRole('dialog')).toBeTruthy();
+    expect(fake.state.path).toBe('/');
   });
 
   it('shows an explanation and New site when there are no sites', async () => {
@@ -132,7 +146,7 @@ const next = () => fireEvent.click(screen.getByRole('button', { name: 'Next' }))
 const openDialog = async (options: Parameters<typeof renderSite>[1] = {}) => {
   const ctx = await renderSite('/', options);
   await screen.findByRole('button', { name: 'Open Site s1' });
-  fireEvent.click(screen.getByRole('button', { name: 'New site' }));
+  fireEvent.click(screen.getAllByRole('button', { name: 'New site' })[0]);
   await screen.findByRole('dialog');
   return ctx;
 };
