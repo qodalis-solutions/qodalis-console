@@ -1,5 +1,6 @@
 // @vitest-environment jsdom
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { chooseOption } from '@qodalis/console-kit/testing';
 import { cleanup, fireEvent, render, screen, waitFor, within } from '@testing-library/react';
 import PluginSetupWizard from './PluginSetupWizard';
 import { I18nProvider } from '../../../i18n';
@@ -22,7 +23,7 @@ const entry = (patch: Partial<ConfigEntry> & { key: string }): ConfigEntry => ({
   label: patch.key, description: '', type: 'string', value: '', default: '', source: 'default', mutable: true, requiresRestart: false, sensitive: false, ...patch,
 });
 const ENTRIES: ConfigEntry[] = [
-  entry({ key: 'cache', label: 'Cache connection', type: 'connection', connection: { kind: 'redis' }, required: true }),
+  entry({ key: 'cache', label: 'Cache connection', type: 'connection', connection: { kind: 'redis' }, required: true, resolved: { name: 'redis-main', type: 'redis', isDefault: true } }),
   entry({ key: 'apiKey', label: 'API key', type: 'secret', sensitive: true, value: null, required: true, isSet: false }),
   entry({ key: 'region', label: 'Region', required: true, validation: { required: true } }),
   entry({ key: 'proxy', label: 'Proxy URL', visibleWhen: { key: 'region', equals: 'custom' } }),
@@ -51,7 +52,7 @@ beforeEach(() => {
   setToken('tok');
   calls = [];
   current = view();
-  put = () => json({}, 200);
+  put = () => json(current);
   requestRestart.mockReset();
   vi.stubGlobal('fetch', vi.fn(async (input: RequestInfo | URL, init?: RequestInit) => {
     const path = String(input).split('?')[0];
@@ -94,6 +95,41 @@ describe('PluginSetupWizard', () => {
     expect(screen.getByLabelText('Cache connection')).toBeTruthy();
   });
 
+  it('preselects the default connection of a required connection setting and sends it as an answer', async () => {
+    current = view({ steps: [{ id: 'connections', keys: ['cache'] }], permissions: [] });
+    await open();
+    await waitFor(() => expect(screen.getByLabelText('Cache connection').textContent).toMatch(/redis-main/));
+    expect(button('Finish').disabled).toBe(false);
+    click('Finish');
+    await screen.findByTestId('setup-finish');
+    expect(puts()[0].body).toEqual({ values: { cache: 'redis-main' }, finish: true });
+    // The finish page names the connection that was chosen
+    expect(screen.getByTestId('setup-finish').textContent).toMatch(/Cache connection/);
+  });
+
+  it('blocks Next for a required connection when nothing resolves, until one is picked', async () => {
+    const bare = ENTRIES.map(e => (e.key === 'cache' ? { ...e, resolved: null } : e));
+    current = view({ steps: [{ id: 'connections', keys: ['cache'] }], entries: bare, permissions: [] });
+    await open();
+    expect(button('Finish').disabled).toBe(true);
+    await waitFor(() => expect(screen.getByLabelText('Cache connection')).toBeTruthy());
+    await chooseOption('Cache connection', 'redis-main');
+    await waitFor(() => expect(button('Finish').disabled).toBe(false));
+  });
+
+  it('accepts none for an optional required connection', async () => {
+    const optional = ENTRIES.map(e => (e.key === 'cache' ? { ...e, resolved: null, connection: { kind: 'redis', optional: true } } : e));
+    current = view({ steps: [{ id: 'connections', keys: ['cache'] }], entries: optional, permissions: [] });
+    await open();
+    expect(button('Finish').disabled).toBe(true);
+    await waitFor(() => expect(screen.getByLabelText('Cache connection')).toBeTruthy());
+    await chooseOption('Cache connection', 'None');
+    await waitFor(() => expect(button('Finish').disabled).toBe(false));
+    click('Finish');
+    await screen.findByTestId('setup-finish');
+    expect(puts()[0].body).toEqual({ values: { cache: 'none' }, finish: true });
+  });
+
   it('leaves out a step whose settings are all hidden and one that has nothing to show', async () => {
     current = view({
       steps: [{ id: 'connections', keys: ['cache'] }, { id: 'settings', keys: ['proxy'] }, { id: 'permissions', keys: [] }],
@@ -127,7 +163,8 @@ describe('PluginSetupWizard', () => {
     expect(screen.queryByLabelText('Proxy URL')).toBeNull();
     fireEvent.change(screen.getByLabelText('Region'), { target: { value: 'custom' } });
     expect(screen.getByLabelText('Proxy URL')).toBeTruthy();
-    expect(puts()).toHaveLength(0);
+    // Only the preselected default connection was sent by Next
+    expect(puts().map(c => c.body)).toEqual([{ values: { cache: 'redis-main' } }]);
   });
 
   it('Next saves the step, Back keeps the answers, and Finish sends finish: true', async () => {
