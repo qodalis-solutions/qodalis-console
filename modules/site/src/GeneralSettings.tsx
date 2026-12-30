@@ -1,3 +1,4 @@
+import MaintenanceSettings from './MaintenanceSettings';
 import { useEffect, useMemo, useState } from 'react';
 import { FormField, SelectField, maxLength, required, useApi, useAsync, useConsole, useForm, useUnsavedChanges } from '@qodalis/console-kit';
 import { getAllMenus, updateSite, type Site } from './api';
@@ -96,6 +97,7 @@ export default function GeneralSettings({ site, can, reloadSite, open }: TabProp
           {editable && <SaveBar form={form} labels={labels} saveLabel={t('site.settings.save')} savingLabel={t('site.settings.saving')} />}
         </form>
       </section>
+      <MaintenanceSettings site={site} can={can} reloadSite={reloadSite} />
       <MediaFolderSettings site={saved} canAdmin={can.admin} onSaved={updated => { setSaved(updated); reloadSite(); }} />
     </Screen>
   );

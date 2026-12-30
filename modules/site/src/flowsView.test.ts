@@ -46,6 +46,21 @@ describe('the flows helpers', () => {
   });
 });
 
+describe('the starters for the events of 3.3', () => {
+  const by = (id: string) => STARTERS.find(x => x.id === id)!;
+  it('listen to the right event of this site, and an approved entry of the form when added from one', () => {
+    expect(by('approvedEmail').build(target).nodes[0].config).toEqual({ event: 'site:submission-status-changed', filter: "data.siteId == 's1' && data.status == 'approved'" });
+    expect(by('approvedEmail').build({ ...target, form: { id: 'f1', name: 'Contact' } }).nodes[0].config.filter).toBe("data.siteId == 's1' && data.formId == 'f1' && data.status == 'approved'");
+    expect(by('notFoundEmail').build(target).nodes[0].config).toEqual({ event: 'site:page-not-found', filter: "data.siteId == 's1'" });
+    expect(by('publishFailedEmail').build(target).nodes[0].config).toEqual({ event: 'site:publish-failed', filter: "data.siteId == 's1'" });
+  });
+  it('are told in plain words in the list', () => {
+    expect(triggerWords({ type: 'event', event: 'site:submission-status-changed' }).key).toBe('site.flows.trigger.submissionStatus');
+    expect(triggerWords({ type: 'event', event: 'site:page-not-found' }).key).toBe('site.flows.trigger.pageNotFound');
+    expect(triggerWords({ type: 'event', event: 'site:publish-failed' }).key).toBe('site.flows.trigger.publishFailed');
+  });
+});
+
 describe('the starters', () => {
   it('build a scoped definition each, with every edge between nodes that exist and a node id the plugin takes', () => {
     for (const starter of STARTERS) {

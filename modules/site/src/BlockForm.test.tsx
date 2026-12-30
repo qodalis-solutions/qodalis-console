@@ -299,7 +299,7 @@ describe('errors, disabled and visibility', () => {
   it('disables every control', async () => {
     await mountForm([str('title'), { name: 'on', label: 'On', type: 'boolean' }], {}, { disabled: true });
     expect(input('title').disabled).toBe(true);
-    expect((screen.getByRole('switch') as HTMLButtonElement).disabled).toBe(true);
+    expect((screen.getByRole('switch', { name: 'On' }) as HTMLButtonElement).disabled).toBe(true);
     // the visibility checkboxes are in the Advanced tab
     expect(screen.queryAllByRole('checkbox')).toHaveLength(0);
   });

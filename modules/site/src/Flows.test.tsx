@@ -153,6 +153,17 @@ describe('New flow', () => {
     }
   });
 
+  it('offers the starters for approved entries, missing pages and failed publishes, and builds one', async () => {
+    const ctx = await open({ flows: { items: [] } });
+    fireEvent.click((await screen.findAllByRole('button', { name: 'New flow' }))[0]);
+    const d = await screen.findByRole('dialog');
+    for (const name of ['Email me when an entry is approved', 'Tell me when a visitor finds no page', 'Tell me when publishing fails']) expect(within(d).getByText(name)).toBeTruthy();
+    fireEvent.click(within(d).getByText('Tell me when publishing fails'));
+    await waitFor(() => expect(created(ctx)).toHaveLength(1));
+    expect(body(ctx).definition.nodes[0]).toMatchObject({ type: 'trigger.event', config: { event: 'site:publish-failed', filter: "data.siteId == 's1'" } });
+    expect(body(ctx).name).toMatch(/^site-email-on-publish-failed-[a-z0-9]{4}$/);
+  });
+
   it('creates the email starter as a scoped draft for this site and opens it in the flows editor', async () => {
     const ctx = await open({ flows: { items: [] } });
     fireEvent.click((await screen.findAllByRole('button', { name: 'New flow' }))[0]);

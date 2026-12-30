@@ -63,6 +63,8 @@ export interface Site {
   /** The id of the part pages use as their footer by default; null: the built-in footer. */
   footer: string | null;
   homePageId: string;
+  /** Set while the site is in maintenance: every address of it answers 503 with this message (`site:admin` changes it). Absent: not in maintenance (or an older server). */
+  maintenance?: { message: string } | null;
   /** The collections (`<source>/<collection>`) the site may show; changed with `site:admin`. */
   dataCollections: string[];
   activeVersionId: string | null;
@@ -579,3 +581,7 @@ export const isCode = (err: unknown, code: string, status?: number) => {
   const b = errorBody(err);
   return !!b && b.code === code && (status === undefined || b.status === status);
 };
+
+/** Puts the site in maintenance (every address answers 503 with the message, up to 300 characters) or takes it out (`site:admin`). The server-wide maintenance of the admin plugin is another thing. */
+export const setMaintenance = (api: ExtensionApi, siteId: string, input: { on: boolean; message?: string }) =>
+  api.post<{ siteId: string; maintenance: boolean; message: string }>(`${API}/sites/${enc(siteId)}/maintenance`, input);

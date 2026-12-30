@@ -12,6 +12,7 @@ import { Icon, type IconName } from './icons';
 import { BUTTON, CARD, LINK } from './ui';
 import { type TabProps } from './SitePanel';
 import { Screen } from './layout';
+import { MaintenanceBanner } from './MaintenanceSettings';
 
 const hiddenKey = (siteId: string) => `qd.site.${siteId}.nextStepsHidden`;
 
@@ -74,6 +75,7 @@ export default function OverviewTab({ site, can, status, open, publish, go }: Ta
 
   return (
     <Screen width="list" gap="sections">
+      <MaintenanceBanner site={site} can={can} open={open} />
       <StatusBand
         label={t('site.overview.status')}
         state={state}

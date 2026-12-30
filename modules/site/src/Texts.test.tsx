@@ -1,0 +1,135 @@
+// @vitest-environment jsdom
+import { afterEach, describe, expect, it } from 'vitest';
+import { fireEvent, screen, waitFor, within } from '@testing-library/react';
+import { pickRowAction, rowOf } from './test/rowMenu';
+import { renderSite, unmountSite, ALL } from './test/mount';
+import { page, site } from './test/server';
+import { textsOverride, type TextsFake } from './test/textsFake';
+import { boundText, nameProblem, textNameFrom, valueProblem } from './textsView';
+
+afterEach(unmountSite);
+
+const open = (fake: TextsFake, path = '/s1?tab=texts', permissions = ALL) => {
+  fake.calls ??= [];
+  return renderSite(path, { override: textsOverride(fake) }, permissions);
+};
+
+describe('the text rules', () => {
+  it('checks the name as the engine does', () => {
+    expect(nameProblem('', [])).toBe('required');
+    expect(nameProblem('Hours', [])).toBe('format');
+    expect(nameProblem('1hours', [])).toBe('format');
+    expect(nameProblem('a'.repeat(41), [])).toBe('format');
+    expect(nameProblem('hours', ['hours'])).toBe('duplicate');
+    expect(nameProblem('opening_hours', ['hours'])).toBeNull();
+  });
+  it('checks the value', () => {
+    expect(valueProblem('line one\nline two\tok')).toBeNull();
+    expect(valueProblem('a'.repeat(2001))).toBe('long');
+    expect(valueProblem('bad\u0007')).toBe('control');
+  });
+  it('makes a name from words and reads a binding', () => {
+    expect(textNameFrom('Opening hours!')).toBe('opening_hours');
+    expect(textNameFrom('9 to 5')).toBe('t_9_to_5');
+    expect(boundText({ bind: { text: 'phone' } })).toBe('phone');
+    expect(boundText({ bind: { text: 'Phone' } })).toBeNull();
+    expect(boundText('phone')).toBeNull();
+    expect(boundText({ bind: { text: 'a' }, extra: 1 })).toBeNull();
+  });
+});
+
+describe('Content → Texts', () => {
+  it('is an item of Content and lists the texts', async () => {
+    await open({ texts: { phone: '+1 555 0100', hours: 'Mon to Fri, 9 to 5' } });
+    expect(await screen.findByText('hours')).toBeTruthy();
+    expect(screen.getByText('phone')).toBeTruthy();
+    expect(screen.getAllByText('Mon to Fri, 9 to 5').length).toBeGreaterThan(0);
+    expect(screen.getAllByText('Texts').length).toBeGreaterThan(0);
+  });
+
+  it('says so when there is none', async () => {
+    await open({ texts: {} });
+    expect(await screen.findByText('No texts yet')).toBeTruthy();
+  });
+
+  it('adds a text: Save stays disabled until the name is valid', async () => {
+    const fake: TextsFake = { texts: {} };
+    await open(fake);
+    fireEvent.click((await screen.findAllByRole('button', { name: 'Add text' }))[0]);
+    const dialog = await screen.findByRole('dialog');
+    const save = within(dialog).getByRole('button', { name: 'Save text' }) as HTMLButtonElement;
+    expect(save.disabled).toBe(true);
+    fireEvent.change(within(dialog).getByLabelText(/^Name/), { target: { value: 'Not Valid' } });
+    expect(await within(dialog).findByText(/Use a to z/)).toBeTruthy();
+    expect(save.disabled).toBe(true);
+    fireEvent.change(within(dialog).getByLabelText(/^Name/), { target: { value: 'opening_hours' } });
+    fireEvent.change(within(dialog).getByLabelText('Text'), { target: { value: 'Mon to Fri' } });
+    await waitFor(() => expect(save.disabled).toBe(false));
+    fireEvent.click(save);
+    await waitFor(() => expect(fake.texts).toEqual({ opening_hours: 'Mon to Fri' }));
+    expect(fake.calls![0]).toMatchObject({ method: 'PUT', body: { value: 'Mon to Fri' } });
+    expect(await screen.findByText('opening_hours')).toBeTruthy();
+  });
+
+  it('edits the value, the name stays fixed', async () => {
+    const fake: TextsFake = { texts: { phone: '+1' }, rebuilt: true };
+    await open(fake);
+    fireEvent.click(await screen.findByRole('button', { name: 'phone' }));
+    const dialog = await screen.findByRole('dialog');
+    expect((within(dialog).getByLabelText(/^Name/) as HTMLInputElement).disabled).toBe(true);
+    fireEvent.change(within(dialog).getByLabelText('Text'), { target: { value: '+1 555' } });
+    fireEvent.click(within(dialog).getByRole('button', { name: 'Save text' }));
+    await waitFor(() => expect(fake.texts.phone).toBe('+1 555'));
+    await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull());
+  });
+
+  it('removes after a confirmation', async () => {
+    const fake: TextsFake = { texts: { phone: '+1', hours: '9 to 5' } };
+    await open(fake);
+    await screen.findByText('phone');
+    await pickRowAction(rowOf('phone'), 'Remove');
+    fireEvent.click(within(await screen.findByRole('dialog')).getByRole('button', { name: 'Remove' }));
+    await waitFor(() => expect(Object.keys(fake.texts)).toEqual(['hours']));
+  });
+
+  it('is read-only without site:edit', async () => {
+    await open({ texts: { phone: '+1' } }, '/s1?tab=texts', ['site:read']);
+    expect(await screen.findByText('phone')).toBeTruthy();
+    expect(screen.queryByRole('button', { name: 'Add text' })).toBeNull();
+    expect(screen.queryByRole('button', { name: 'phone' })).toBeNull();
+  });
+});
+
+describe('"Use a site text" in the block inspector', () => {
+  const hero = page('p1', { slug: '', path: '/', title: 'Home', document: { version: 1, blocks: [{ id: 'hero1', type: 'hero', settings: { title: 'Hello' } }] } });
+  const openEditor = async (fake: TextsFake) => {
+    fake.calls ??= [];
+    const r = await renderSite('/s1/pages/p1', { sites: [site('s1', { homePageId: 'p1' })], pages: [hero], override: textsOverride(fake) }, ALL);
+    fireEvent.click(await screen.findByRole('treeitem', { name: /Hero/ }));
+    return r;
+  };
+
+  it('binds the field to a text, shows its value read-only, and a click on Save writes the binding', async () => {
+    const fake: TextsFake = { texts: { tagline: 'Fresh bread daily' } };
+    await openEditor(fake);
+    const toggle = (await screen.findAllByRole('switch', { name: 'Use a site text' }))[0];
+    fireEvent.click(toggle);
+    fireEvent.click(await screen.findByRole('combobox', { name: 'Site text' }));
+    fireEvent.click(await screen.findByRole('option', { name: 'tagline' }));
+    expect((await screen.findByTestId('bound-value')).textContent).toBe('Fresh bread daily');
+    await waitFor(() => expect((screen.getByRole('button', { name: 'Save' }) as HTMLButtonElement).disabled).toBe(false));
+  });
+
+  it('creates a new text from the field and binds it', async () => {
+    const fake: TextsFake = { texts: {} };
+    await openEditor(fake);
+    fireEvent.click((await screen.findAllByRole('switch', { name: 'Use a site text' }))[0]);
+    // there is no text yet: the dialog to create one opens at once
+    const dialog = await screen.findByRole('dialog');
+    fireEvent.change(within(dialog).getByLabelText(/^Name/), { target: { value: 'welcome' } });
+    fireEvent.change(within(dialog).getByLabelText('Text'), { target: { value: 'Welcome in' } });
+    fireEvent.click(within(dialog).getByRole('button', { name: 'Save text' }));
+    await waitFor(() => expect(fake.texts).toEqual({ welcome: 'Welcome in' }));
+    expect((await screen.findByTestId('bound-value')).textContent).toBe('Welcome in');
+  });
+});

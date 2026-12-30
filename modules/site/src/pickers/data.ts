@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useState } from 'react';
 import { useApi, useConsole } from '@qodalis/console-kit';
+import { getAllTexts, type SiteText } from '../textsApi';
 import { getAllDataCollections, getAllForms, getAllMedia, getAllPages, getAllParts, type DataCollection, type Form, type Media, type PageSummary, type PartSummary } from '../api';
 
 /** What the pickers list: every media file, page and form of one site, and the collections it may use. */
@@ -16,9 +17,11 @@ export interface SiteData {
   snippetParts: PartSummary[];
   sharedParts: PartSummary[];
   templateParts: PartSummary[];
+  /** The site's named texts (any text field can show one). */
+  texts: SiteText[];
 }
 export type SiteDataKind = keyof SiteData;
-const KINDS: SiteDataKind[] = ['media', 'pages', 'forms', 'collections', 'headerParts', 'footerParts', 'snippetParts', 'sharedParts', 'templateParts'];
+const KINDS: SiteDataKind[] = ['media', 'pages', 'forms', 'collections', 'headerParts', 'footerParts', 'snippetParts', 'sharedParts', 'templateParts', 'texts'];
 
 /** How long a loaded list is reused before the next picker asks again. */
 export const TTL_MS = 10_000;
@@ -121,6 +124,7 @@ export function useSiteData<K extends SiteDataKind>(kind: K, siteId: string): Si
       snippetParts: () => getAllParts(api, siteId, 'snippet'),
       sharedParts: () => getAllParts(api, siteId, 'shared'),
       templateParts: () => getAllParts(api, siteId, 'template'),
+      texts: () => getAllTexts(api, siteId),
     };
     const loader = loaders[kind] as Loader<K>;
     load(kind, siteId, fetch, loader).then(

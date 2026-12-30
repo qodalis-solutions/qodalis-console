@@ -30,7 +30,7 @@ describe('Design tab: the lists', () => {
     await open('/s1?tab=design', { parts: [] });
     const nav = screen.getByRole('navigation', { name: 'Site sections' });
     expect(within(nav).getAllByRole('button').map(b => b.textContent)).toEqual([
-      'Overview', 'Pages', 'Menus', 'Media', 'Forms', 'Data', 'Theme', 'Header & footer', 'Reusable blocks', 'Page templates', 'Flows', 'Versions', 'Redirects', 'General', 'Address', 'Search engines', 'Scripts', 'Danger zone',
+      'Overview', 'Pages', 'Menus', 'Media', 'Forms', 'Texts', 'Data', 'Theme', 'Header & footer', 'Reusable blocks', 'Page templates', 'Flows', 'Versions', 'Redirects', 'General', 'Address', 'Search engines', 'Scripts', 'Danger zone',
     ]);
     expect(within(nav).getByRole('button', { name: 'Header & footer' }).getAttribute('aria-current')).toBe('page');
     expect(screen.getAllByRole('tab').map(t => t.textContent)).toEqual(['Header', 'Footer']);

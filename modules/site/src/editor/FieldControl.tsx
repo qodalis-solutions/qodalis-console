@@ -1,5 +1,5 @@
 import { memo, useMemo, useRef, useState, type ReactNode, type RefObject } from 'react';
-import { Select, Switch } from '@qodalis/console-kit';
+import { Select, Switch, useConsole } from '@qodalis/console-kit';
 import { useI18n } from '../i18n';
 import { INPUT, TEXTAREA } from '../ui';
 import MediaPicker from '../pickers/MediaPicker';
@@ -10,6 +10,8 @@ import DataFieldPicker from '../pickers/DataFieldPicker';
 import ItemPagePicker from '../pickers/ItemPagePicker';
 import type { CollectionFieldType, LinkValue } from '../api';
 import ListField from './ListField';
+import { BindToggle } from './BoundText';
+import { boundText, isBindable } from '../textsView';
 import InsertField from './InsertField';
 import { collectionOf, isItemPageField, isRequiredIn, listCollection, takesTokens, type FieldEnv } from './fieldEnv';
 import { codePointLength, defaultFor, localErrors, maxLengthOf, type AnyField } from './fieldValue';
@@ -76,6 +78,7 @@ function FieldControl({ siteId, idBase, path, labelPath, field: declared, value,
   const required = isRequiredIn(declared, env);
   const field = useMemo(() => (required === !!declared.required ? declared : { ...declared, required }), [declared, required]);
   const targetRef = useRef<HTMLInputElement | HTMLTextAreaElement | null>(null);
+  const { hasPermission } = useConsole();
   const [touched, setTouched] = useState(false);
   const id = `${idBase}-${path}`;
   const label = fieldLabel(labelPath, field.label);
@@ -83,7 +86,11 @@ function FieldControl({ siteId, idBase, path, labelPath, field: declared, value,
   const text = typeof value === 'string' ? value : '';
   const length = codePointLength(text);
 
-  const local = localErrors(field, value, required);
+  const bindable = isBindable(field);
+  const bound = bindable && boundText(value) !== null;
+  /** What a field that stops using a text keeps: the text itself when it fits (one line for a `string`, within the length). */
+  const plainFrom = (text: string) => (field.type === 'string' && /[\r\n]/.test(text)) || (max !== undefined && codePointLength(text) > max) ? undefined : text;
+  const local = bound ? null : localErrors(field, value, required);
   const localText = local && (local.key !== 'form.error.required' || touched) ? (t as (k: string, p?: Record<string, unknown>) => string)(`site.${local.key}`, local.params) : undefined;
   const message = error ?? localText;
 
@@ -223,8 +230,14 @@ function FieldControl({ siteId, idBase, path, labelPath, field: declared, value,
           )}
         </div>
       )}
-      <div onBlur={() => setTouched(true)}>{control}</div>
-      {hasHint && (
+      {bindable ? (
+        <BindToggle siteId={siteId} id={id} value={value} disabled={disabled} canEdit={hasPermission('site:edit')} onChange={set} plainFrom={plainFrom}>
+          <div onBlur={() => setTouched(true)}>{control}</div>
+        </BindToggle>
+      ) : (
+        <div onBlur={() => setTouched(true)}>{control}</div>
+      )}
+      {hasHint && !bound && (
         <p id={hintId} className="text-subtle flex flex-wrap justify-between gap-x-3">
           <span>{hintText}</span>
           {counter}

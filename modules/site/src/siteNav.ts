@@ -3,7 +3,7 @@ import type { Abilities } from './siteView';
 /** The items of the site's secondary navigation, in their groups. Every item has its own address in the page's query (`?tab=…&view=…&section=…`). */
 export const NAV_GROUPS = [
   { id: 'overview', items: ['overview'] },
-  { id: 'content', items: ['pages', 'menus', 'media', 'forms', 'data'] },
+  { id: 'content', items: ['pages', 'menus', 'media', 'forms', 'texts', 'data'] },
   { id: 'design', items: ['theme', 'chrome', 'shared', 'templates'] },
   { id: 'automation', items: ['flows'] },
   { id: 'publishing', items: ['versions', 'redirects'] },
@@ -20,6 +20,7 @@ const QUERY: Record<NavId, Record<string, string>> = {
   menus: { tab: 'menus' },
   media: { tab: 'media' },
   forms: { tab: 'forms' },
+  texts: { tab: 'texts' },
   data: { tab: 'data' },
   theme: { tab: 'theme' },
   chrome: { tab: 'design', view: 'header' },
@@ -67,7 +68,7 @@ export function navFromParams(params: URLSearchParams, can: Abilities): NavId {
   let id: NavId = 'overview';
   if (tab === 'design') id = view === 'shared' || view === 'snippet' ? 'shared' : view === 'template' ? 'templates' : 'chrome';
   else if (tab === 'settings') id = section === 'address' ? 'address' : section === 'search' ? 'search' : section === 'scripts' ? 'scripts' : section === 'danger' ? 'danger' : 'general';
-  else if (tab) id = (['pages', 'menus', 'media', 'forms', 'data', 'theme', 'versions', 'redirects', 'flows'] as const).find(x => x === tab) ?? 'overview';
+  else if (tab) id = (['pages', 'menus', 'media', 'forms', 'texts', 'data', 'theme', 'versions', 'redirects', 'flows'] as const).find(x => x === tab) ?? 'overview';
   return navAllowed(id, can) ? id : 'overview';
 }
 

@@ -10,7 +10,7 @@ describe('the site navigation', () => {
   it('has the groups and items of the design', () => {
     expect(NAV_GROUPS.map(g => [g.id, g.items])).toEqual([
       ['overview', ['overview']],
-      ['content', ['pages', 'menus', 'media', 'forms', 'data']],
+      ['content', ['pages', 'menus', 'media', 'forms', 'texts', 'data']],
       ['design', ['theme', 'chrome', 'shared', 'templates']],
       ['automation', ['flows']],
       ['publishing', ['versions', 'redirects']],

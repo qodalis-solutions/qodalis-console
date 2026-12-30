@@ -145,6 +145,7 @@ function PartShell({ site, part: initial, catalog: serverCatalog, can, bundle, b
   const pages = useSiteData('pages', site.id);
   const forms = useSiteData('forms', site.id);
   const collections = useSiteData('collections', site.id);
+  const texts = useSiteData('texts', site.id);
   const refs = useMemo<Refs | undefined>(() => {
     if (!media.data || !pages.data || !forms.data || !(collections.data || collections.error)) return undefined;
     const known: Record<string, CollectionInfo> | undefined = collections.data
@@ -196,11 +197,13 @@ function PartShell({ site, part: initial, catalog: serverCatalog, can, bundle, b
   // The media the pickers list belong in the preview at once
   const previewData = useMemo<SiteBundle | null>(() => {
     if (!bundle) return null;
-    if (!media.data && !collections.data) return bundle;
+    if (!media.data && !collections.data && !texts.data) return bundle;
     const fromList = Object.fromEntries((media.data ?? []).map(m => [m.id, { url: m.url, alt: m.alt, width: m.width, height: m.height, contentType: m.mime }]));
     const allowed = Object.fromEntries((collections.data ?? []).map(c => [c.id, { label: c.label, keyField: c.keyField, fields: c.fields }]));
-    return { ...bundle, media: { ...bundle.media, ...fromList }, collections: { ...allowed, ...bundle.collections } };
-  }, [bundle, media.data, collections.data]);
+    // the site's texts as the pickers know them (one just created or changed shows in the preview at once)
+    const withTexts = texts.data ? { ...bundle.site, texts: Object.fromEntries(texts.data.map(x => [x.name, x.value])) } : bundle.site;
+    return { ...bundle, site: withTexts, media: { ...bundle.media, ...fromList }, collections: { ...allowed, ...bundle.collections } };
+  }, [bundle, media.data, collections.data, texts.data]);
 
   const showBlock = useCallback((id: string) => {
     ed.select(id);

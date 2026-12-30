@@ -151,6 +151,7 @@ function EditorShell({ site, info, page: initialPage, catalog: serverCatalog, ca
   const pages = useSiteData('pages', site.id);
   const forms = useSiteData('forms', site.id);
   const collections = useSiteData('collections', site.id);
+  const texts = useSiteData('texts', site.id);
   const snippetParts = useSiteData('snippetParts', site.id);
   const sharedParts = useSiteData('sharedParts', site.id);
   // The collections the site may use (and the item pages of them) are what the engine checks the data blocks against; a server
@@ -247,12 +248,14 @@ function EditorShell({ site, info, page: initialPage, catalog: serverCatalog, ca
   // The media the pickers list belong in the preview at once (the bundle was read earlier)
   const previewBundleData = useMemo<SiteBundle | null>(() => {
     if (!bundle) return null;
-    if (!media.data && !collections.data) return bundle;
+    if (!media.data && !collections.data && !texts.data) return bundle;
     const fromList = Object.fromEntries((media.data ?? []).map(m => [m.id, { url: m.url, alt: m.alt, width: m.width, height: m.height, contentType: m.mime }]));
     // The collections the site may use belong in the bundle too (the one just allowed, or chosen in a list)
     const allowed = Object.fromEntries((collections.data ?? []).map(c => [c.id, { label: c.label, keyField: c.keyField, fields: c.fields }]));
-    return { ...bundle, media: { ...bundle.media, ...fromList }, collections: { ...allowed, ...bundle.collections } };
-  }, [bundle, media.data, collections.data]);
+    // the site's texts as the pickers know them (one just created or changed shows in the preview at once)
+    const withTexts = texts.data ? { ...bundle.site, texts: Object.fromEntries(texts.data.map(x => [x.name, x.value])) } : bundle.site;
+    return { ...bundle, site: withTexts, media: { ...bundle.media, ...fromList }, collections: { ...allowed, ...bundle.collections } };
+  }, [bundle, media.data, collections.data, texts.data]);
 
   // Sample rows for every collection the page shows; an item page previews with the chosen row
   const pageInfo = useMemo(() => ({ id: page.id, kind: page.kind ?? 'page', itemCollection: page.itemCollection ?? null }), [page.id, page.kind, page.itemCollection]);

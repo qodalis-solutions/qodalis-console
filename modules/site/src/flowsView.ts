@@ -4,6 +4,9 @@ import type { MessageKey } from './i18n';
 export const SCOPE_PLUGIN = 'site';
 export const FORM_SUBMITTED = 'site:form-submitted';
 export const SITE_PUBLISHED = 'site:published';
+export const SUBMISSION_STATUS_CHANGED = 'site:submission-status-changed';
+export const PAGE_NOT_FOUND = 'site:page-not-found';
+export const PUBLISH_FAILED = 'site:publish-failed';
 
 /** A flow of a site as `GET /api/v1/qd/flows?scope=site:<id>` lists it. */
 export interface SiteFlow {
@@ -35,6 +38,9 @@ export function triggerWords(trigger: SiteFlow['trigger']): { key: MessageKey; p
     switch (trigger.event) {
       case FORM_SUBMITTED: return { key: 'site.flows.trigger.formSubmitted' };
       case SITE_PUBLISHED: return { key: 'site.flows.trigger.published' };
+      case SUBMISSION_STATUS_CHANGED: return { key: 'site.flows.trigger.submissionStatus' };
+      case PAGE_NOT_FOUND: return { key: 'site.flows.trigger.pageNotFound' };
+      case PUBLISH_FAILED: return { key: 'site.flows.trigger.publishFailed' };
       case 'site:page-saved': return { key: 'site.flows.trigger.pageSaved' };
       case 'site:page-published': return { key: 'site.flows.trigger.pagePublished' };
       case 'site:theme-applied': return { key: 'site.flows.trigger.themeApplied' };
@@ -90,7 +96,7 @@ export function goTo(href: string) {
 
 // ---- starters
 
-export type StarterId = 'formEmail' | 'nightlyPublish' | 'markRead' | 'publishedWebhook';
+export type StarterId = 'formEmail' | 'nightlyPublish' | 'markRead' | 'publishedWebhook' | 'approvedEmail' | 'notFoundEmail' | 'publishFailedEmail';
 
 /** What a starter is built for: the site, and the form when it is added from a form. */
 export interface StarterTarget {
@@ -204,6 +210,81 @@ export const STARTERS: readonly Starter[] = [
       ],
       edges: chain('trigger', 'call_webhook', 'done'),
       permissions: ['http:request'],
+      scope: scoped(target.siteId),
+    }),
+  },
+  {
+    id: 'approvedEmail',
+    requires: ['trigger.event', 'messaging.send'],
+    slug: 'email-on-approved',
+    build: target => ({
+      schema: 1,
+      nodes: [
+        { id: 'trigger', type: 'trigger.event', config: { event: SUBMISSION_STATUS_CHANGED, filter: `${eventFilter(target, true)} && data.status == 'approved'` } },
+        {
+          id: 'email_me',
+          type: 'messaging.send',
+          config: {
+            channel: 'email',
+            to: '',
+            subject: 'An entry was approved on {{ trigger.data.siteName }}',
+            body: 'An entry of {{ trigger.data.formName }} on {{ trigger.data.siteName }} was approved and now shows on the site.',
+          },
+        },
+        { id: 'done', type: 'control.end', config: {} },
+      ],
+      edges: chain('trigger', 'email_me', 'done'),
+      permissions: ['messaging:send'],
+      scope: scoped(target.siteId),
+    }),
+  },
+  {
+    id: 'notFoundEmail',
+    requires: ['trigger.event', 'messaging.send'],
+    slug: 'email-on-not-found',
+    build: target => ({
+      schema: 1,
+      nodes: [
+        { id: 'trigger', type: 'trigger.event', config: { event: PAGE_NOT_FOUND, filter: eventFilter(target, false) } },
+        {
+          id: 'email_me',
+          type: 'messaging.send',
+          config: {
+            channel: 'email',
+            to: '',
+            subject: 'A visitor found no page on {{ trigger.data.siteName }}',
+            body: 'The address {{ trigger.data.path }} does not exist on {{ trigger.data.siteName }} (the visitor came from {{ trigger.data.referrer }}). Add the page or a redirect.',
+          },
+        },
+        { id: 'done', type: 'control.end', config: {} },
+      ],
+      edges: chain('trigger', 'email_me', 'done'),
+      permissions: ['messaging:send'],
+      scope: scoped(target.siteId),
+    }),
+  },
+  {
+    id: 'publishFailedEmail',
+    requires: ['trigger.event', 'messaging.send'],
+    slug: 'email-on-publish-failed',
+    build: target => ({
+      schema: 1,
+      nodes: [
+        { id: 'trigger', type: 'trigger.event', config: { event: PUBLISH_FAILED, filter: eventFilter(target, false) } },
+        {
+          id: 'email_me',
+          type: 'messaging.send',
+          config: {
+            channel: 'email',
+            to: '',
+            subject: 'Publishing {{ trigger.data.siteName }} failed',
+            body: 'Publishing {{ trigger.data.siteName }} failed: {{ trigger.data.error }} ({{ trigger.data.code }}). The live site is unchanged.',
+          },
+        },
+        { id: 'done', type: 'control.end', config: {} },
+      ],
+      edges: chain('trigger', 'email_me', 'done'),
+      permissions: ['messaging:send'],
       scope: scoped(target.siteId),
     }),
   },

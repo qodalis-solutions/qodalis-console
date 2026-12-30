@@ -19,6 +19,7 @@ import MenusTab from './MenusTab';
 import MediaTab from './MediaTab';
 import FormsTab from './FormsTab';
 import DataTab from './DataTab';
+import TextsTab from './TextsTab';
 import ThemeTab from './ThemeTab';
 import VersionsTab from './VersionsTab';
 import RedirectsTab from './RedirectsTab';
@@ -125,6 +126,7 @@ export default function SitePanel({ siteId }: { siteId: string }) {
             <div className="flex flex-wrap items-center gap-2">
               <h2 className="text-lg font-semibold text-heading break-words">{current.name}</h2>
               <StateBadge state={state} />
+              {current.maintenance && <Badge variant="warning" dot>{t('site.maintenance.chip')}</Badge>}
             </div>
             <div className="flex min-w-0 items-center gap-1 text-xs text-subtle">
               <a href={address} target="_blank" rel="noopener noreferrer" title={address} className={`${LINK} min-w-0 truncate font-mono`} aria-label={t('site.header.openAddress', { address })}>{address}</a>
@@ -159,6 +161,7 @@ export default function SitePanel({ siteId }: { siteId: string }) {
           {active === 'menus' && <MenusTab {...props} />}
           {active === 'media' && <MediaTab {...props} />}
           {active === 'forms' && <FormsTab {...props} />}
+          {active === 'texts' && <TextsTab {...props} />}
           {active === 'data' && <DataTab {...props} />}
           {active === 'theme' && <ThemeTab {...props} />}
           {(active === 'chrome' || active === 'shared' || active === 'templates') && <DesignTab {...props} area={active} />}
