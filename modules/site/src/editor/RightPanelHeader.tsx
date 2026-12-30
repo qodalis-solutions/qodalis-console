@@ -18,6 +18,8 @@ export interface RightPanelHeaderProps {
   titleSuffix?: string;
   /** The block's type, or the page's name, muted under the title. */
   subtitle?: string;
+  /** One muted line under the title (a block that declares a script says where it runs). */
+  note?: string;
   /** "Read only" chip. */
   badge?: string;
   /** The tabs (a block); absent for the page. */
@@ -36,7 +38,7 @@ const PAGE_GLYPH: ReactNode = <path d="M7 3h7l4 4v14H7zM14 3v4h4M10 12h5M10 16h5
  * The top of the right panel: the icon of the block in a tinted tile, its name and type, and the tabs as a segmented control.
  * Sticky: the panel (the scrolling ancestor) scrolls under it. Roving tabindex; arrows, Home and End move and select.
  */
-export default function RightPanelHeader({ type, title, titleSuffix, subtitle, badge, tabs, active, onChange, label, idPrefix = 'edr' }: RightPanelHeaderProps) {
+export default function RightPanelHeader({ type, title, titleSuffix, subtitle, note, badge, tabs, active, onChange, label, idPrefix = 'edr' }: RightPanelHeaderProps) {
   const strip = useRef<HTMLDivElement>(null);
   const current = tabs?.some(tab => tab.id === active) ? active : tabs?.[0]?.id;
   const onKeyDown = (e: KeyboardEvent<HTMLDivElement>) => {
@@ -60,6 +62,7 @@ export default function RightPanelHeader({ type, title, titleSuffix, subtitle, b
         </div>
         {badge && <span className="shrink-0 rounded-full bg-control px-2 py-0.5 text-[11px] text-muted" data-testid="right-badge">{badge}</span>}
       </header>
+      {note && <p data-testid="right-note" className="text-xs text-muted">{note}</p>}
       {tabs && (
         <div ref={strip} role="tablist" aria-label={label} onKeyDown={onKeyDown} className="grid w-full gap-0.5 rounded-lg bg-control p-0.5" style={{ gridTemplateColumns: `repeat(${tabs.length}, minmax(0, 1fr))` }}>
           {tabs.map(tab => {

@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, type MutableRefObject, type ReactNode } from 'react';
 import type { DataRow, SiteBundle } from '@qodalis/site-engine';
-import { ErrorState, SkeletonText } from '@qodalis/console-kit';
+import { ErrorState, Modal, SkeletonText } from '@qodalis/console-kit';
 import { useI18n } from '../i18n';
 import { BUTTON } from '../ui';
 import type { PageDraft } from './draft';
@@ -13,6 +13,7 @@ import { DEVICE_WIDTH, PREVIEW_MS } from './previewAttach';
 import { isCurrent, planPartial, renderBlockHtml, type PreviewPart, type PreviewState } from './partialPreview';
 import { partPreviewBundle } from './partPreview';
 import { useMorphFrame } from './useMorphFrame';
+import PreviewFrame from '../PreviewFrame';
 import type { Catalog, PageDocument } from '@qodalis/site-engine';
 
 export interface PreviewPaneProps {
@@ -88,7 +89,7 @@ const FRAME: Record<Device, string> = {
   desktop: 'rounded-sm ring-1 ring-border',
 };
 
-type Result = { html: string } | { error: string };
+type Result = { html: string; scripts: { html: string; sandbox: string } } | { error: string };
 
 /**
  * The page as the visitor sees it: a sandboxed frame (`allow-same-origin`, no scripts) of the engine's preview of the draft,
@@ -103,6 +104,8 @@ export default function PreviewPane({ bundle, bundleError, onRetry, pageId, draf
   // counts the frame's loads and in-place updates: the overlays are measured again once the new page is in
   const [loads, setLoads] = useState(0);
   const scroll = useRef(0);
+  // The page as published, in the frame that runs scripts (they never run in the canvas): set when "Preview with scripts" is chosen
+  const [withScripts, setWithScripts] = useState<{ html: string; sandbox: string } | null>(null);
 
   const render = useCallback((): Result | null => {
     if (!bundle) return null;
@@ -271,8 +274,27 @@ export default function PreviewPane({ bundle, bundleError, onRetry, pageId, draf
             />
           </div>
         </div>
-        <p data-testid="preview-width-label" className="shrink-0 pt-1 text-center text-xs tabular-nums text-muted">{widthLabel}</p>
+        <div className="flex shrink-0 items-center justify-center gap-3 pt-1">
+          <p data-testid="preview-width-label" className="text-center text-xs tabular-nums text-muted">{widthLabel}</p>
+          <button
+            type="button"
+            className={BUTTON}
+            title={t('site.preview.withScriptsHint')}
+            onClick={() => {
+              const now = render();
+              if (now && 'scripts' in now) setWithScripts(now.scripts);
+            }}
+          >
+            {t('site.preview.withScripts')}
+          </button>
+        </div>
       </Canvas>
+      {withScripts && (
+        <Modal open title={t('site.preview.withScripts')} size="lg" onClose={() => setWithScripts(null)}>
+          <p className="mb-2 text-xs text-muted">{t('site.preview.withScriptsHint')}</p>
+          <div className="h-[70vh]"><PreviewFrame html={withScripts.html} sandbox={withScripts.sandbox} title={t('site.preview.withScriptsTitle')} /></div>
+        </Modal>
+      )}
     </div>
   );
 }

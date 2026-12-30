@@ -1,3 +1,4 @@
+// @vitest-environment jsdom
 import { describe, expect, it } from 'vitest';
 import { defaultTheme, type SiteBundle } from '@qodalis/site-engine';
 import { siteServer } from '../test/server';
@@ -41,6 +42,18 @@ describe('previewBundle', () => {
 });
 
 describe('previewHtml', () => {
+  it('gives the canvas a document with our policy first in head and no script, and the page as published for the frame that runs scripts', () => {
+    const bundle: SiteBundle = base();
+    const id = bundle.pages[0].id;
+    const result = previewHtml(previewBundle(bundle, { id, ...draft() }), id);
+    if (!('html' in result)) throw new Error('not rendered');
+    const doc = new DOMParser().parseFromString(result.html, 'text/html');
+    expect(doc.head.firstElementChild!.getAttribute('content')).toBe("script-src 'none'; object-src 'none'; base-uri 'none'; form-action 'none'");
+    expect(doc.querySelector('script')).toBeNull();
+    expect(result.scripts.sandbox).toBe('allow-scripts');
+    expect(result.scripts.html).toContain('Edited hero');
+  });
+
   it('renders the draft', () => {
     const bundle: SiteBundle = base();
     const id = bundle.pages[0].id;

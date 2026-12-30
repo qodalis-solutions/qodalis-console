@@ -67,10 +67,10 @@ describe('the grouped navigation', () => {
     const { fake } = await renderSite('/s1', { pages: [home()] });
     await screen.findByRole('navigation', { name: 'Breadcrumb' });
     expect(within(nav()).getByRole('button', { name: 'Overview' }).getAttribute('aria-current')).toBe('page');
-    expect(within(nav()).getAllByRole('heading').map(h => h.textContent)).toEqual(['Content', 'Design', 'Publishing', 'Settings']);
+    expect(within(nav()).getAllByRole('heading').map(h => h.textContent)).toEqual(['Content', 'Design', 'Automation', 'Publishing', 'Settings']);
     const open: Array<[string, string]> = [
       ['Pages', '/s1?tab=pages'], ['Menus', '/s1?tab=menus'], ['Media', '/s1?tab=media'], ['Forms', '/s1?tab=forms'], ['Data', '/s1?tab=data'], ['Theme', '/s1?tab=theme'],
-      ['Header & footer', '/s1?tab=design&view=header'], ['Reusable blocks', '/s1?tab=design&view=shared'], ['Page templates', '/s1?tab=design&view=template'],
+      ['Header & footer', '/s1?tab=design&view=header'], ['Reusable blocks', '/s1?tab=design&view=shared'], ['Page templates', '/s1?tab=design&view=template'], ['Flows', '/s1?tab=flows'],
       ['Versions', '/s1?tab=versions'], ['Redirects', '/s1?tab=redirects'], ['General', '/s1?tab=settings'], ['Address', '/s1?tab=settings&section=address'],
       ['Search engines', '/s1?tab=settings&section=search'], ['Danger zone', '/s1?tab=settings&section=danger'], ['Overview', '/s1'],
     ];

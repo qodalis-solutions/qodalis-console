@@ -5,6 +5,8 @@
  * that must be added are imported into the live document.
  */
 
+import { stripUnsafe } from './previewSafe';
+
 /** Our own nodes in the page (the cursor style of previewAttach.ts): never compared, never removed. */
 const EDITOR_ATTR = 'data-qd-editor';
 const BLOCK_ATTR = 'data-block-id';
@@ -123,6 +125,9 @@ function morphChildren(ctx: Ctx, liveParent: Node, nextParent: Node, mode: Mode)
 /** Brings `live` (the frame's document) to `next` (a parsed render). `fallback` is true when that is not possible: nothing was changed then. */
 export function morphDocument(live: Document, next: Document): MorphResult {
   if (!live.body || !next.body || !live.documentElement || !next.documentElement) return { changed: 0, fallback: true };
+  // nothing that runs code or navigates is ever inserted into the live document, whatever the caller parsed
+  stripUnsafe(next);
+  for (const el of [next.documentElement, next.body]) for (const a of [...el.attributes]) if (a.name.toLowerCase().startsWith('on')) el.removeAttribute(a.name);
   const ctx: Ctx = { live, changed: 0 };
   syncAttributes(ctx, live.documentElement, next.documentElement);
   if (live.head && next.head) morphChildren(ctx, live.head, next.head, 'head');
@@ -145,7 +150,9 @@ export function swapBlock(live: Document, blockId: string, html: string, ownPart
     return !!root && !(ownPartId && root.getAttribute('data-qs-part') === ownPartId);
   };
   const current = [...live.querySelectorAll(`[${BLOCK_ATTR}="${id}"]`)].find(el => !foreign(el));
-  const next = new DOMParser().parseFromString(`<body>${html}</body>`, 'text/html').querySelector(`[${BLOCK_ATTR}="${id}"]`);
+  const parsed = new DOMParser().parseFromString(`<body>${html}</body>`, 'text/html');
+  stripUnsafe(parsed.body);
+  const next = parsed.querySelector(`[${BLOCK_ATTR}="${id}"]`);
   if (!current || !next || current.localName !== next.localName) return false;
   morphElement({ live, changed: 0 }, current, next, 'body');
   return true;

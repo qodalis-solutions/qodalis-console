@@ -1,0 +1,53 @@
+/**
+ * The builder canvas runs no script: its frame is `sandbox="allow-same-origin"` (the Console reaches into it to edit), so anything that could run
+ * code in that origin is kept out of what the frame shows, three ways: a Content-Security-Policy first in `<head>` (no script, object, base or
+ * form target), the markup stripped of `<script>`, `on*` attributes, `javascript:` addresses, `<base>`, a refresh `<meta>`, `<object>`,
+ * `<embed>` and `<iframe>` (here, and again on everything that is morphed into the live document), and the frame's sandbox without `allow-scripts`.
+ */
+
+/** The policy of the canvas frame: no script at all, no plugin, no base, no form sent. */
+export const CANVAS_CSP = "script-src 'none'; object-src 'none'; base-uri 'none'; form-action 'none'";
+
+const REMOVED = 'script, base, object, embed, iframe, frame, frameset, applet, meta[http-equiv="refresh" i]';
+const URL_ATTRS = ['href', 'src', 'action', 'formaction', 'xlink:href', 'data', 'poster', 'srcset'];
+/** A web address that runs code (`javascript:`, also with spaces, control characters or an entity-decoded scheme in front). */
+const SCRIPT_URL = /^[\s\p{Cc}]*(?:j[\s\p{Cc}]*a[\s\p{Cc}]*v[\s\p{Cc}]*a[\s\p{Cc}]*s[\s\p{Cc}]*c[\s\p{Cc}]*r[\s\p{Cc}]*i[\s\p{Cc}]*p[\s\p{Cc}]*t|vbscript)[\s\p{Cc}]*:/iu;
+
+/** Removes from `root` (an element or document, in place) what could run code or navigate the frame or the Console. */
+export function stripUnsafe(root: ParentNode): void {
+  root.querySelectorAll(REMOVED).forEach(el => el.remove());
+  root.querySelectorAll('*').forEach(el => {
+    for (const attr of [...el.attributes]) {
+      const name = attr.name.toLowerCase();
+      if (name.startsWith('on')) el.removeAttribute(attr.name);
+      else if (URL_ATTRS.includes(name) && SCRIPT_URL.test(attr.value)) el.removeAttribute(attr.name);
+      else if (name === 'target' && /^_(top|parent)$/i.test(attr.value.trim())) el.removeAttribute(attr.name);
+      else if (name === 'ping' || name === 'formaction') el.removeAttribute(attr.name);
+    }
+  });
+}
+
+const meta = (policy: string) => `<meta http-equiv="Content-Security-Policy" content="${policy.replace(/"/g, '&quot;')}">`;
+
+/** `html` (a whole page) as the canvas frame shows it: stripped of unsafe markup, our policy (and the engine's, when it gave one) as the first elements of `<head>`. */
+export function canvasDocument(html: string, enginePolicy?: string): string {
+  const doc = new DOMParser().parseFromString(html, 'text/html');
+  stripUnsafe(doc);
+  for (const old of doc.head.querySelectorAll('meta[http-equiv="Content-Security-Policy" i]')) old.remove();
+  const policies = [CANVAS_CSP, ...(enginePolicy ? [enginePolicy] : [])];
+  doc.head.insertAdjacentHTML('afterbegin', policies.map(meta).join(''));
+  return `<!DOCTYPE html>${doc.documentElement.outerHTML}`;
+}
+
+/** A block's markup, stripped (what the canvas swaps in for one block). */
+export function canvasBlock(html: string): string {
+  const doc = new DOMParser().parseFromString(`<body>${html}</body>`, 'text/html');
+  stripUnsafe(doc.body);
+  return doc.body.innerHTML;
+}
+
+/** The sandbox of a frame that runs a page's scripts: the engine's tokens when it gave some, else `allow-scripts`; never `allow-same-origin`. */
+export function scriptsSandbox(engine?: string): string {
+  const tokens = (engine ?? '').split(/\s+/).filter(t => t && t !== 'allow-same-origin');
+  return tokens.length ? [...new Set(tokens)].join(' ') : 'allow-scripts';
+}

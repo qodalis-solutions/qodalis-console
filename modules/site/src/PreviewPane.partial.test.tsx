@@ -1,12 +1,12 @@
 // @vitest-environment jsdom
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { fireEvent, screen, waitFor } from '@testing-library/react';
-import { renderPreview, renderPreviewBlock } from '@qodalis/site-engine';
+import { renderPreviewDocument as renderPreview, renderPreviewBlock } from '@qodalis/site-engine';
 import { renderSite, unmountSite } from './test/mount';
 
 vi.mock('@qodalis/site-engine', async orig => {
   const real = await orig<typeof import('@qodalis/site-engine')>();
-  return { ...real, renderPreview: vi.fn(real.renderPreview), renderPreviewBlock: vi.fn(real.renderPreviewBlock) };
+  return { ...real, renderPreviewDocument: vi.fn(real.renderPreviewDocument), renderPreviewBlock: vi.fn(real.renderPreviewBlock) };
 });
 
 beforeEach(() => {

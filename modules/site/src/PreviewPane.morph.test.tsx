@@ -1,12 +1,12 @@
 // @vitest-environment jsdom
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { fireEvent, screen, waitFor } from '@testing-library/react';
-import { renderPreview } from '@qodalis/site-engine';
+import { renderPreviewDocument as renderPreview } from '@qodalis/site-engine';
 import { renderSite, unmountSite } from './test/mount';
 
 vi.mock('@qodalis/site-engine', async orig => {
   const real = await orig<typeof import('@qodalis/site-engine')>();
-  return { ...real, renderPreview: vi.fn(real.renderPreview) };
+  return { ...real, renderPreviewDocument: vi.fn(real.renderPreviewDocument) };
 });
 
 beforeEach(() => localStorage.clear());

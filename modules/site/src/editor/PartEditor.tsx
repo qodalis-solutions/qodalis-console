@@ -464,6 +464,7 @@ function PartShell({ site, part: initial, catalog, can, bundle, bundleError, ref
         type={definition.type}
         title={blockTitle(definition.type, definition.title)}
         subtitle={selected.block.type}
+        note={(definition as { script?: boolean }).script ? t('site.canvas.right.scriptHint') : undefined}
         badge={readOnly ? t('site.canvas.right.readOnly') : undefined}
         idPrefix="edr"
         label={t('site.canvas.right.label')}

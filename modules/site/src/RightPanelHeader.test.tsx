@@ -14,6 +14,13 @@ function Host({ tabs = TABS }: { tabs?: RightTabItem[] }) {
 }
 
 describe('RightPanelHeader', () => {
+  it('says under the title where a block\'s script runs, only when given', () => {
+    const { rerender } = render(<RightPanelHeader type="hero" title="Hero" />);
+    expect(screen.queryByTestId('right-note')).toBeNull();
+    rerender(<RightPanelHeader type="hero" title="Hero" note="This block's script runs in the preview and on the site, not while editing." />);
+    expect(screen.getByTestId('right-note').textContent).toBe("This block's script runs in the preview and on the site, not while editing.");
+  });
+
   it('shows the icon, the name, the type and the read-only chip', () => {
     render(<Host />);
     expect(screen.getByRole('heading', { name: 'Hero' })).toBeTruthy();

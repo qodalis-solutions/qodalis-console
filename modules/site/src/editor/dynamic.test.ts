@@ -1,3 +1,4 @@
+// @vitest-environment jsdom
 import { describe, expect, it } from 'vitest';
 import { catalog } from '@qodalis/site-engine';
 import { siteServer } from '../test/server';

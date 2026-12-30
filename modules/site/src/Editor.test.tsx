@@ -2,7 +2,7 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { act, fireEvent, screen, waitFor, within } from '@testing-library/react';
 import { json } from '@qodalis/console-kit/testing';
-import { validateDocument, renderPreview } from '@qodalis/site-engine';
+import { validateDocument, renderPreviewDocument as renderPreview } from '@qodalis/site-engine';
 import { ALL, renderSite, unmountSite } from './test/mount';
 import { page, type Options } from './test/server';
 import { copyBlocks } from './editor/clipboard';
@@ -11,7 +11,7 @@ import { leaf } from './editor/testing';
 // The engine's validation and rendering are spied on: they must not run on the keystroke
 vi.mock('@qodalis/site-engine', async orig => {
   const real = await orig<typeof import('@qodalis/site-engine')>();
-  return { ...real, validateDocument: vi.fn(real.validateDocument), renderPreview: vi.fn(real.renderPreview) };
+  return { ...real, validateDocument: vi.fn(real.validateDocument), renderPreviewDocument: vi.fn(real.renderPreviewDocument) };
 });
 
 beforeEach(() => localStorage.clear());
@@ -72,6 +72,28 @@ function loadFrame(html: string) {
   fireEvent.load(frame());
   return doc;
 }
+
+describe('scripts and the canvas', () => {
+  it('keeps the canvas frame script-free: allow-same-origin exactly, our policy in its document', async () => {
+    await open();
+    expect(frame().getAttribute('sandbox')).toBe('allow-same-origin');
+    expect(frame().getAttribute('srcdoc')).toContain("script-src 'none'");
+    expect(frame().getAttribute('srcdoc')).not.toMatch(/<script/i);
+  });
+
+  it('opens the page with its scripts in an opaque frame: allow-scripts, never allow-same-origin', async () => {
+    await open();
+    const canvas = frame();
+    fireEvent.click(button('Preview with scripts'));
+    const dialog = await screen.findByRole('dialog');
+    const scripted = within(dialog).getByTitle('The page with its scripts') as HTMLIFrameElement;
+    expect(scripted.getAttribute('sandbox')).toBe('allow-scripts');
+    expect(scripted.getAttribute('sandbox')).not.toContain('allow-same-origin');
+    expect(scripted.getAttribute('srcdoc')).not.toContain("script-src 'none'");
+    // the canvas behind it did not change
+    expect(canvas.getAttribute('sandbox')).toBe('allow-same-origin');
+  });
+});
 
 describe('loading', () => {
   it('shows the outline, the preview, the block library and the page settings in three columns', async () => {

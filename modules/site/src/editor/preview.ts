@@ -1,5 +1,6 @@
-import { renderPreview, type BundlePage, type DataRow, type SiteBundle, type ThemeTokens } from '@qodalis/site-engine';
+import { renderPreviewDocument, type BundlePage, type DataRow, type SiteBundle, type ThemeTokens } from '@qodalis/site-engine';
 import type { PageDraft } from './draft';
+import { canvasDocument, scriptsSandbox } from './previewSafe';
 
 /**
  * The draft bundle with the page `page.id` replaced by the editor's draft (its path is kept; a page that is not in the bundle,
@@ -29,11 +30,13 @@ export function previewBundle(draftBundle: SiteBundle, page: { id: string; kind?
 /**
  * The page's preview document, or the reason it cannot be rendered. `data` is the sample rows by collection id: the page's lists
  * are filled with them and an item page shows the first row of its collection (the engine says "not available" for a collection
- * without rows here).
+ * without rows here). `html` is the canvas's document (no script can run in it: see previewSafe.ts); `scripts` is the page as it is
+ * published, for the frame that runs scripts with an opaque origin, with the `sandbox` to give it.
  */
-export function previewHtml(bundle: SiteBundle, pageId: string, data?: Record<string, DataRow[]>): { html: string } | { error: string } {
+export function previewHtml(bundle: SiteBundle, pageId: string, data?: Record<string, DataRow[]>): { html: string; scripts: { html: string; sandbox: string } } | { error: string } {
   try {
-    return { html: data ? renderPreview(bundle, pageId, { data }) : renderPreview(bundle, pageId) };
+    const doc = (data ? renderPreviewDocument(bundle, pageId, { data }) : renderPreviewDocument(bundle, pageId)) as { html: string; csp?: string; sandbox?: string };
+    return { html: canvasDocument(doc.html, doc.csp), scripts: { html: doc.html, sandbox: scriptsSandbox(doc.sandbox) } };
   } catch (err) {
     return { error: err instanceof Error ? err.message : String(err) };
   }

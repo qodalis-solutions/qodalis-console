@@ -1,3 +1,4 @@
+import { canvasBlock } from './previewSafe';
 import { renderPreviewBlock, type DataRow, type SiteBundle } from '@qodalis/site-engine';
 import { changedBlocks, type BlockDiff } from './blockDiff';
 import type { PageDraft } from './draft';
@@ -54,6 +55,11 @@ export function isCurrent(prev: PreviewState | null, next: PreviewState): boolea
 
 /** The new markup of one block of the page, or null when the engine cannot give it (it throws: the whole page is rendered then, which reports why). */
 export function renderBlockHtml(state: PreviewState, blockId: string): string | null {
+  const html = renderBlockRaw(state, blockId);
+  return html === null ? null : canvasBlock(html);
+}
+
+function renderBlockRaw(state: PreviewState, blockId: string): string | null {
   try {
     if (state.part) {
       // the part editor: the block is in the part's document (rendered through its id) or, for a saved block and a page template, in the page
