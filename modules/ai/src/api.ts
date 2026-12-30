@@ -154,7 +154,8 @@ export const deleteConversation = (api: ExtensionApi, id: string) => api.del<unk
 
 /** Every stored message of a conversation, oldest first (the pages of the API put together). */
 export async function getMessages(api: ExtensionApi, id: string): Promise<StoredMessage[]> {
-  const size = 200;
+  // The most a page holds (the server answers a larger size with 400)
+  const size = 100;
   const all: StoredMessage[] = [];
   for (let page = 1; ; page++) {
     const answer = await api.get<Page<StoredMessage>>(`${API}/conversations/${enc(id)}/messages${queryString({ page, size })}`);

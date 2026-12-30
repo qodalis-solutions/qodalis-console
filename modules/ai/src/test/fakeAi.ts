@@ -70,6 +70,9 @@ export class FakeAi {
       return new Response(null, { status: 204 });
     }
     if (tail === 'messages' && method === 'GET') {
+      // As the server pages: a size from 1 to 100
+      const size = Number(new URLSearchParams(query).get('size') ?? 50);
+      if (!Number.isInteger(size) || size < 1 || size > 100) return json({ error: 'bad_request', message: 'size must be a whole number from 1 to 100' }, 400);
       const items = this.messages[id] ?? [];
       return json({ items, total: items.length });
     }
