@@ -9,6 +9,8 @@ import Badge from '../../components/Badge';
 import { useApi } from '../../hooks/useApi';
 import { getInstalledPlugins, getPlugins, togglePlugin } from '../../api/plugins';
 import { getAllCommands } from '../../api/commands';
+import { getInstalledServerPlugins, PLUGINS_INSTALL_PERMISSION, setupUnfinished } from '../../api/serverMarketplace';
+import PluginSetupWizard from './setup/PluginSetupWizard';
 import { useClampSearchPage, useSearchPaging } from '../../hooks/useSearchPaging';
 import { ConfigConflictError, getConfig, getConfigProvider, updateConfigSection } from '../../api/config';
 import { ApiError } from '../../api/client';
@@ -267,6 +269,11 @@ export default function PluginDetailsPage() {
   const [menuNotice, setMenuNotice] = useState<{ kind: 'ok' | 'error'; text: string } | null>(null);
   const [toggleError, setToggleError] = useState<string | null>(null);
 
+  // A plugin installed from the Plugin store that has setup left to do (the wizard reopens from here)
+  const canInstall = hasPermission(PLUGINS_INSTALL_PERMISSION);
+  const storePlugins = useApi(() => (canInstall ? getInstalledServerPlugins().catch(() => []) : Promise.resolve([])), [canInstall]);
+  const [setupOpen, setSetupOpen] = useState(false);
+
   const module = plugins.data?.modules.find(m => m.id === id);
   const ownCommands = module && commands.data ? moduleCommands(commands.data, module) : undefined;
   useClampSearchPage(commandPaging, ownCommands?.length);
@@ -276,6 +283,8 @@ export default function PluginDetailsPage() {
   const deps = pkg ?? (module
     ? plugins.data?.packages?.find(p => p.pluginId === module.id) ?? providingPackage(plugins.data?.packages, module.id)
     : undefined);
+  const setupPlugin = (storePlugins.data ?? []).find(p =>
+    setupUnfinished(p) && [id, pkg?.id, module?.id].some(known => known !== undefined && (p.package === known || p.name === known)));
   // The words a page or a config provider of this plugin is named with: the module's id, or the package's plugin
   const key = module ? pluginKey(module.id) : pkg ? packagePluginKey(pkg.id) : null;
   const pages = key ? extensions.filter(e => pluginKey(e.id) === key) : [];
@@ -413,6 +422,18 @@ export default function PluginDetailsPage() {
                 ? <Badge variant="warning" dot>{t('dependencies.statusNeedsDependencies')}</Badge>
                 : undefined}
             />
+          )}
+          {setupPlugin && (
+            <div data-testid="setup-unfinished" className="flex flex-wrap items-center gap-3 rounded-xl border border-warning/30 bg-warning/[0.06] px-4 py-3">
+              <Badge variant="warning">{t('plugins.setupBadge')}</Badge>
+              <button type="button" onClick={() => setSetupOpen(true)} aria-label={t('plugins.setupContinueOf', { title })}
+                className="px-3 py-1.5 text-xs rounded-lg bg-primary hover:bg-primary-hover text-on-primary">
+                {t('plugins.setupContinue')}
+              </button>
+            </div>
+          )}
+          {setupOpen && setupPlugin && (
+            <PluginSetupWizard name={setupPlugin.name} title={setupPlugin.title} onClose={() => { setSetupOpen(false); storePlugins.refresh(); }} />
           )}
           {pkg?.status === 'needs-dependencies' && (
             <NeedsDependencies title={title} dependencies={pkg.dependencies} onChanged={plugins.refresh} badge={false}

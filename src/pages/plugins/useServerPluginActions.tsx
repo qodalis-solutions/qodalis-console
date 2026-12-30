@@ -11,6 +11,7 @@ import ServerPluginConfirm, { type ServerActionChoice } from './ServerPluginConf
 import FailureNotice from './FailureNotice';
 import Notice from './Notice';
 import RestartNotice from './RestartNotice';
+import PluginSetupWizard from './setup/PluginSetupWizard';
 import { useServerPluginErrorText } from './serverPluginText';
 
 export type ServerPluginAction = 'install' | 'update' | 'remove';
@@ -51,8 +52,8 @@ interface ConfirmRequest {
  * rights, its publisher and package, the plan, and that the change applies after a restart. Conflicts block the
  * action; dependents of a remove (or of an update their ranges refuse) leave only "… anyway", sent as `force`. Then the request with a
  * spinner, then "Restart the server to apply" with Restart server (the restart banner follows the server's
- * `server:restart-required` event); a plugin installed without its required settings (`needs-configuration`) opens its
- * settings on the Config page. Or the failure with its reason (502 unreachable, integrity mismatch, 403
+ * `server:restart-required` event); a plugin installed with setup to do (`setup: 'pending'`) opens its setup wizard, one
+ * installed without its required settings and without a wizard (`needs-configuration`) opens its settings on the Config page. Or the failure with its reason (502 unreachable, integrity mismatch, 403
  * unverified or forbidden, 400 incompatible or needs setup in code, 409 the host's own package).
  */
 export function useServerPluginActions(onChanged: () => void) {
@@ -64,6 +65,7 @@ export function useServerPluginActions(onChanged: () => void) {
   const [busy, setBusy] = useState<{ name: string; action: ServerPluginAction; title: string } | null>(null);
   const [failure, setFailure] = useState<{ title: string; message: string } | null>(null);
   const [notice, setNotice] = useState<{ message: string; restart: boolean } | null>(null);
+  const [wizard, setWizard] = useState<{ name: string; title: string } | null>(null);
 
   const execute = useCallback(async (action: ServerPluginAction, target: ServerActionTarget, choice: ServerActionChoice) => {
     const title = target.title || target.name;
@@ -88,8 +90,11 @@ export function useServerPluginActions(onChanged: () => void) {
         setNotice({ message, restart: result.restartRequired });
       }
       onChanged();
-      // Installed without its required settings: straight to them (it loads once they are set and the server restarts)
-      if (action !== 'remove' && result.status === 'needs-configuration') {
+      if (action === 'install' && result.setup === 'pending') {
+        // Something to set up: the wizard asks for it (and replaces the jump to the Config page below)
+        setWizard({ name: result.name ?? target.name, title: result.title || title });
+      } else if (action !== 'remove' && result.status === 'needs-configuration') {
+        // Installed without its required settings: straight to them (it loads once they are set and the server restarts)
         navigate(serverPluginSettingsPath({ name: result.name ?? target.name, settings: result.settings }));
       }
     } catch (err) {
@@ -122,8 +127,14 @@ export function useServerPluginActions(onChanged: () => void) {
     return true;
   }, [execute]);
 
+  /** Opens the setup wizard of an installed plugin (Continue setup on its card). */
+  const openSetup = useCallback((plugin: { name: string; title?: string }) => setWizard({ name: plugin.name, title: plugin.title || plugin.name }), []);
+
   const status: ReactNode = (
     <>
+      {wizard && (
+        <PluginSetupWizard key={wizard.name} name={wizard.name} title={wizard.title} onClose={() => { setWizard(null); onChanged(); }} />
+      )}
       {request && (
         <ServerPluginConfirm
           action={request.action}
@@ -154,5 +165,5 @@ export function useServerPluginActions(onChanged: () => void) {
     </>
   );
 
-  return { run, busy, status };
+  return { run, busy, status, openSetup };
 }

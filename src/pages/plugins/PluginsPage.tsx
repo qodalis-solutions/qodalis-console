@@ -22,7 +22,7 @@ import { getConfig } from '../../api/config';
 import { extensionPath } from '../../components/navItems';
 import { useExtensions } from '../../context/ExtensionsContext';
 import type { InstalledServerPlugin, InstalledServerPluginStatus, MarketplaceInstalledPlugin } from '../../types';
-import { getInstalledServerPlugins, PLUGINS_INSTALL_PERMISSION, serverPluginSettingsPath } from '../../api/serverMarketplace';
+import { getInstalledServerPlugins, PLUGINS_INSTALL_PERMISSION, serverPluginSettingsPath, setupUnfinished } from '../../api/serverMarketplace';
 import { useServerPluginsChanged } from './serverPluginText';
 import { useServerPluginActions } from './useServerPluginActions';
 import { hasPluginSettings } from './pluginSettings';
@@ -271,9 +271,11 @@ const STATUS: Record<InstalledServerPluginStatus, { key: MessageKey; variant: 's
  * A server plugin installed from the marketplace: a Marketplace badge, how it runs (loaded, pending a restart, failed
  * with the error of its last start, skipped, removed, needs configuration with Configure), Update and Remove.
  */
-function ServerPluginInstalledCard({ plugin, canInstall, busy, working, onAction, onChanged }: {
+function ServerPluginInstalledCard({ plugin, canInstall, busy, working, onAction, onSetup, onChanged }: {
   plugin: InstalledServerPlugin;
   onChanged: () => void;
+  /** Opens the setup wizard (Continue setup). */
+  onSetup: () => void;
   canInstall: boolean;
   busy: 'install' | 'update' | 'remove' | null;
   working: boolean;
@@ -283,6 +285,9 @@ function ServerPluginInstalledCard({ plugin, canInstall, busy, working, onAction
   const title = plugin.title || plugin.name;
   const status = STATUS[plugin.status];
   const removed = plugin.status === 'removed';
+  // Setup the person left unfinished: a badge, and Continue setup for whoever may install plugins
+  const setupPending = setupUnfinished(plugin) && !removed;
+  const canSetup = setupPending && canInstall;
   return (
     <article aria-label={title} className="bg-surface border border-border rounded-xl p-4 flex flex-col gap-3">
       <div className="flex items-start gap-3">
@@ -308,6 +313,7 @@ function ServerPluginInstalledCard({ plugin, canInstall, busy, working, onAction
         <Badge variant="info">{t('marketplace.badge')}</Badge>
         <span data-testid="load-status"><Badge variant={status.variant} dot>{t(status.key)}</Badge></span>
         {plugin.updateAvailable && !removed && <Badge variant="warning">{t('marketplace.updateAvailable')}</Badge>}
+        {setupPending && <span data-testid="setup-unfinished"><Badge variant="warning">{t('plugins.setupBadge')}</Badge></span>}
       </div>
       {plugin.error && (plugin.status === 'failed' || plugin.status === 'skipped') && (
         <div role="alert" className="rounded-lg border border-error/30 bg-error/[0.06] px-3 py-2 text-xs">
@@ -327,10 +333,15 @@ function ServerPluginInstalledCard({ plugin, canInstall, busy, working, onAction
         <NeedsDependencies title={title} dependencies={plugin.dependencies} onChanged={onChanged} badge={false} />
       )}
       <div className="flex flex-wrap items-center gap-2">
-        {plugin.status === 'needs-configuration' && (
+        {plugin.status === 'needs-configuration' && !canSetup && (
           <Link to={serverPluginSettingsPath(plugin)} className={ACTION_PRIMARY} aria-label={t('serverMarketplace.configureOf', { title })}>
             {t('serverMarketplace.configure')}
           </Link>
+        )}
+        {canSetup && (
+          <button type="button" onClick={onSetup} disabled={working} className={ACTION_PRIMARY} aria-label={t('plugins.setupContinueOf', { title })}>
+            {t('plugins.setupContinue')}
+          </button>
         )}
         {canInstall && plugin.updateAvailable && !removed && (
           <ActionButton label={t('marketplace.update')} className={ACTION_PRIMARY} busy={busy === 'update'} disabled={working}
@@ -349,7 +360,7 @@ function ServerPluginInstalledCard({ plugin, canInstall, busy, working, onAction
 function ServerPluginsInstalledSection({ installed }: { installed: AsyncResult<InstalledServerPlugin[]> }) {
   const { t } = useI18n();
   const canInstall = useExtensions().hasPermission(PLUGINS_INSTALL_PERMISSION);
-  const { run, busy, status } = useServerPluginActions(installed.refresh);
+  const { run, busy, status, openSetup } = useServerPluginActions(installed.refresh);
   if (installed.error) return <ErrorState title={t('serverMarketplace.loadFailed')} error={installed.error} onRetry={installed.refetch} compact />;
   if (!installed.data?.length && !busy) return <>{status}</>;
   return (
@@ -367,6 +378,7 @@ function ServerPluginsInstalledSection({ installed }: { installed: AsyncResult<I
                 busy={busy?.name === plugin.name ? busy.action : null}
                 working={busy !== null}
                 onAction={action => void run(action, { name: plugin.name, title: plugin.title, package: plugin.package, version: plugin.version })}
+                onSetup={() => openSetup({ name: plugin.name, title: plugin.title })}
                 onChanged={installed.refresh}
               />
             ))}
