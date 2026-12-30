@@ -1,0 +1,377 @@
+import { fetchAllPages, ApiError, responseErrorText, type ConsoleExtensionContext, type ExtensionApi } from '@qodalis/console-kit';
+import type { BlockNode, BundleForm, FormField, LinkValue, MenuItem, PageDocument, SiteBundle, SiteFile, ThemeTokens } from '@qodalis/site-engine';
+
+/**
+ * The site plugin's admin API (`/api/v1/qd/site`, contract: web-cli docs/superpowers/specs/2026-12-30-site-builder-design.md,
+ * sections "Who renders", "Publishing" and "Admin API"). Times are ISO 8601 UTC; JSON is camelCase on the three servers.
+ */
+export const API = '/api/v1/qd/site';
+export const enc = encodeURIComponent;
+export type Fetch = ConsoleExtensionContext['fetch'];
+
+export type { BlockNode, LinkValue, MenuItem, PageDocument, ThemeTokens, FormField };
+
+export interface Paged<T> {
+  items: T[];
+  total: number;
+}
+
+export interface SiteInfo {
+  engine: 1;
+  engineVersion: string;
+  /** `server`: the server renders (`POST /sites/{id}/publish`); `client`: the Console builds and uploads. */
+  render: 'server' | 'client';
+  maxUploadBytes: number;
+  mediaTypes: string[];
+}
+
+export interface SiteStats {
+  sites: number;
+  pages: number;
+  newSubmissions: number;
+}
+
+export interface Site {
+  id: string;
+  name: string;
+  pathPrefix: string;
+  hosts: string[];
+  baseUrl: string;
+  language: string;
+  title: string;
+  description: string;
+  logoMediaId: string | null;
+  faviconMediaId: string | null;
+  headerMenuId: string | null;
+  footerMenuId: string | null;
+  footerText: string;
+  indexable: boolean;
+  theme: ThemeTokens;
+  homePageId: string;
+  activeVersionId: string | null;
+  revision: number;
+  createdAt: string;
+  updatedAt: string;
+  pageCount: number;
+  /** `baseUrl`, else the prefix. */
+  url: string;
+}
+
+/** The body of PUT /sites/{id} (`pathPrefix`, `hosts`, `baseUrl`, `indexable` need `site:admin`; the rest `site:design`). */
+export type SiteInput = Partial<Omit<Site, 'id' | 'homePageId' | 'activeVersionId' | 'revision' | 'createdAt' | 'updatedAt' | 'pageCount' | 'url'>>;
+/** The body of POST /sites. */
+export interface SiteCreate {
+  name: string;
+  pathPrefix?: string;
+  hosts?: string[];
+  baseUrl?: string;
+  language?: string;
+  title?: string;
+}
+
+export type PageState = 'draft' | 'published' | 'changed';
+export type PageLayout = 'default' | 'narrow' | 'landing';
+export const PAGE_LAYOUTS: PageLayout[] = ['default', 'narrow', 'landing'];
+export const PAGE_STATES: PageState[] = ['draft', 'published', 'changed'];
+
+export interface PageSummary {
+  id: string;
+  siteId: string;
+  /** '' at the root. */
+  parentId: string;
+  /** '' only for the home page. */
+  slug: string;
+  path: string;
+  title: string;
+  position: number;
+  layout: PageLayout;
+  state: PageState;
+  publishedAt: string | null;
+  updatedAt: string;
+  updatedBy: string | null;
+  childCount: number;
+}
+
+export interface PageSeo {
+  title: string;
+  description: string;
+  ogImageMediaId: string | null;
+  canonicalUrl: string;
+  noindex: boolean;
+}
+
+export interface Page extends PageSummary {
+  document: PageDocument;
+  seo: PageSeo;
+  inSitemap: boolean;
+  revision: number;
+  publishedRevision: number | null;
+  createdAt: string;
+  createdBy: string | null;
+}
+
+/** The body of PUT /pages/{id}: everything but `revision` is optional (a missing field is left as it is); 409 `conflict` when `revision` is stale. */
+export interface PageInput {
+  title?: string;
+  slug?: string;
+  layout?: PageLayout;
+  document?: PageDocument;
+  seo?: PageSeo;
+  inSitemap?: boolean;
+  revision: number;
+}
+/** The body of POST /sites/{id}/pages. */
+export interface PageCreate {
+  title: string;
+  slug?: string;
+  parentId?: string;
+  layout?: PageLayout;
+  document?: PageDocument;
+}
+
+export interface RevisionInfo {
+  revision: number;
+  createdAt: string;
+  createdBy: string | null;
+}
+export interface RevisionSnapshot extends RevisionInfo {
+  snapshot: { title: string; slug: string; layout: PageLayout; document: PageDocument; seo: PageSeo; inSitemap: boolean };
+}
+
+export interface SiteVersion {
+  id: string;
+  siteId: string;
+  number: number;
+  createdAt: string;
+  createdBy: string | null;
+  engineVersion: string;
+  fileCount: number;
+  note: string;
+  active: boolean;
+  routes: Array<{ pageId: string; path: string }>;
+}
+
+export interface Menu {
+  id: string;
+  siteId: string;
+  name: string;
+  items: MenuItem[];
+  updatedAt: string;
+}
+
+export interface Form {
+  id: string;
+  siteId: string;
+  name: string;
+  fields: FormField[];
+  submitLabel: string;
+  successMessage: string;
+  errorMessage: string;
+  consentLabel: string | null;
+  notify: boolean;
+  /** 0 = keep. */
+  retentionDays: number;
+  updatedAt: string;
+  submissionCount: number;
+  newCount: number;
+}
+export type FormInput = Omit<Form, 'id' | 'siteId' | 'updatedAt' | 'submissionCount' | 'newCount'>;
+
+export type SubmissionStatus = 'new' | 'read' | 'spam';
+export const SUBMISSION_STATUSES: SubmissionStatus[] = ['new', 'read', 'spam'];
+export interface Submission {
+  id: string;
+  formId: string;
+  createdAt: string;
+  data: Record<string, string | boolean>;
+  pagePath: string;
+  status: SubmissionStatus;
+}
+
+export interface Media {
+  id: string;
+  siteId: string;
+  fileName: string;
+  contentType: string;
+  size: number;
+  width: number | null;
+  height: number | null;
+  alt: string;
+  /** `/api/qd/site/public/media/<id>/<fileName>` */
+  url: string;
+  createdAt: string;
+  createdBy: string | null;
+}
+
+/** Where a media file or form is used (the 409 `in_use` answer and GET /media/{id}/usage). */
+export interface Usage {
+  pages: Array<{ id: string; title: string; path: string }>;
+  site: boolean;
+  menus?: Array<{ id: string; name: string }>;
+}
+
+export interface Redirect {
+  id: string;
+  siteId: string;
+  fromPath: string;
+  toPath: string;
+  auto: boolean;
+  createdAt: string;
+}
+
+export interface Paging {
+  page?: number;
+  size?: number;
+}
+const qs = (params: Record<string, string | number | undefined | null>) => {
+  const out = new URLSearchParams();
+  for (const [key, value] of Object.entries(params)) if (value !== undefined && value !== null && value !== '') out.set(key, String(value));
+  const text = out.toString();
+  return text ? `?${text}` : '';
+};
+
+export const getInfo = (api: ExtensionApi) => api.get<SiteInfo>(`${API}/info`);
+export const getCatalog = (api: ExtensionApi) => api.get<import('@qodalis/site-engine').Catalog>(`${API}/catalog`);
+export const getStats = (api: ExtensionApi) => api.get<SiteStats>(`${API}/stats`);
+
+export const getSites = (api: ExtensionApi, p: Paging = {}) => api.get<Paged<Site>>(`${API}/sites${qs({ page: p.page, size: p.size })}`);
+export const getAllSites = (api: ExtensionApi) => fetchAllPages(q => getSites(api, q));
+export const getSite = (api: ExtensionApi, id: string) => api.get<Site>(`${API}/sites/${enc(id)}`);
+export const createSite = (api: ExtensionApi, input: SiteCreate) => api.post<Site>(`${API}/sites`, input);
+export const updateSite = (api: ExtensionApi, id: string, input: SiteInput) => api.put<Site>(`${API}/sites/${enc(id)}`, input);
+export const deleteSite = (api: ExtensionApi, id: string) => api.del<void>(`${API}/sites/${enc(id)}`);
+
+export interface PageQuery extends Paging {
+  /** A parent page id; '' = the root pages; undefined = every page. */
+  parent?: string;
+  state?: PageState | '';
+  q?: string;
+}
+export const getPages = (api: ExtensionApi, siteId: string, q: PageQuery = {}) =>
+  api.get<Paged<PageSummary>>(`${API}/sites/${enc(siteId)}/pages${qs({ parent: q.parent, state: q.state, q: q.q, page: q.page, size: q.size })}`);
+/** Every page of the site (pages of 100; a site has at most 2000). */
+export const getAllPages = (api: ExtensionApi, siteId: string) => fetchAllPages(q => getPages(api, siteId, q), 20);
+export const getPage = (api: ExtensionApi, id: string) => api.get<Page>(`${API}/pages/${enc(id)}`);
+export const createPage = (api: ExtensionApi, siteId: string, input: PageCreate) => api.post<Page>(`${API}/sites/${enc(siteId)}/pages`, input);
+export const updatePage = (api: ExtensionApi, id: string, input: PageInput) => api.put<Page>(`${API}/pages/${enc(id)}`, input);
+export const deletePage = (api: ExtensionApi, id: string) => api.del<void>(`${API}/pages/${enc(id)}`);
+export const movePage = (api: ExtensionApi, id: string, parentId: string, position: number) => api.post<Page>(`${API}/pages/${enc(id)}/move`, { parentId, position });
+export const duplicatePage = (api: ExtensionApi, id: string) => api.post<Page>(`${API}/pages/${enc(id)}/duplicate`);
+export const getRevisions = (api: ExtensionApi, id: string, p: Paging = {}) => api.get<Paged<RevisionInfo>>(`${API}/pages/${enc(id)}/revisions${qs({ page: p.page, size: p.size })}`);
+export const getRevision = (api: ExtensionApi, id: string, revision: number) => api.get<RevisionSnapshot>(`${API}/pages/${enc(id)}/revisions/${revision}`);
+export const restoreRevision = (api: ExtensionApi, id: string, revision: number) => api.post<Page>(`${API}/pages/${enc(id)}/revisions/${revision}/restore`);
+
+export interface PublishRequest {
+  /** Page ids to publish (at their current revision). */
+  publish: string[];
+  /** Page ids to take down. */
+  unpublish: string[];
+  note?: string;
+}
+/** Server render only (`info.render === 'server'`); a client-render server answers 409 `render_on_client`. */
+export const publishOnServer = (api: ExtensionApi, siteId: string, body: PublishRequest) => api.post<SiteVersion>(`${API}/sites/${enc(siteId)}/publish`, body);
+export interface BundleAnswer {
+  bundle: SiteBundle;
+  /** Opaque: a hash of what the bundle was made from; sent back with the build. */
+  stamp: string;
+}
+export const getBundle = (api: ExtensionApi, siteId: string, body: Omit<PublishRequest, 'note'>) => api.post<BundleAnswer>(`${API}/sites/${enc(siteId)}/bundle`, body);
+/** Every page at its current revision, no stamp (`site:read`): the preview's. */
+export const getDraftBundle = (api: ExtensionApi, siteId: string) => api.post<{ bundle: SiteBundle }>(`${API}/sites/${enc(siteId)}/bundle`, { draft: true });
+export interface BuildUpload extends PublishRequest {
+  stamp: string;
+  files: SiteFile[];
+  routes: Array<{ pageId: string; path: string }>;
+}
+export const uploadBuild = (api: ExtensionApi, siteId: string, body: BuildUpload) => api.post<SiteVersion>(`${API}/sites/${enc(siteId)}/versions`, body);
+
+export const getVersions = (api: ExtensionApi, siteId: string, p: Paging = {}) => api.get<Paged<SiteVersion>>(`${API}/sites/${enc(siteId)}/versions${qs({ page: p.page, size: p.size })}`);
+export const getVersion = (api: ExtensionApi, id: string) => api.get<SiteVersion>(`${API}/versions/${enc(id)}`);
+export const deleteVersion = (api: ExtensionApi, id: string) => api.del<void>(`${API}/versions/${enc(id)}`);
+export const activateVersion = (api: ExtensionApi, id: string) => api.post<SiteVersion>(`${API}/versions/${enc(id)}/activate`);
+/** The export zip (`site:admin`). */
+export async function exportVersion(fetch: Fetch, id: string): Promise<Blob> {
+  const res = await fetch(`${API}/versions/${enc(id)}/export`, { headers: { Accept: '*/*' } });
+  if (!res.ok) throw await failure(res);
+  return res.blob();
+}
+
+export const getMenus = (api: ExtensionApi, siteId: string, p: Paging = {}) => api.get<Paged<Menu>>(`${API}/sites/${enc(siteId)}/menus${qs({ page: p.page, size: p.size })}`);
+export const getAllMenus = (api: ExtensionApi, siteId: string) => fetchAllPages(q => getMenus(api, siteId, q));
+export const createMenu = (api: ExtensionApi, siteId: string, input: { name: string; items: MenuItem[] }) => api.post<Menu>(`${API}/sites/${enc(siteId)}/menus`, input);
+export const updateMenu = (api: ExtensionApi, id: string, input: { name: string; items: MenuItem[] }) => api.put<Menu>(`${API}/menus/${enc(id)}`, input);
+export const deleteMenu = (api: ExtensionApi, id: string) => api.del<void>(`${API}/menus/${enc(id)}`);
+
+export const getForms = (api: ExtensionApi, siteId: string, p: Paging = {}) => api.get<Paged<Form>>(`${API}/sites/${enc(siteId)}/forms${qs({ page: p.page, size: p.size })}`);
+export const getAllForms = (api: ExtensionApi, siteId: string) => fetchAllPages(q => getForms(api, siteId, q));
+export const createForm = (api: ExtensionApi, siteId: string, input: FormInput) => api.post<Form>(`${API}/sites/${enc(siteId)}/forms`, input);
+export const updateForm = (api: ExtensionApi, id: string, input: FormInput) => api.put<Form>(`${API}/forms/${enc(id)}`, input);
+export const deleteForm = (api: ExtensionApi, id: string) => api.del<void>(`${API}/forms/${enc(id)}`);
+
+export const getSubmissions = (api: ExtensionApi, formId: string, q: Paging & { status?: SubmissionStatus | '' } = {}) =>
+  api.get<Paged<Submission>>(`${API}/forms/${enc(formId)}/submissions${qs({ status: q.status, page: q.page, size: q.size })}`);
+export const setSubmissionStatus = (api: ExtensionApi, id: string, status: SubmissionStatus) => api.patch<Submission>(`${API}/submissions/${enc(id)}`, { status });
+export const deleteSubmission = (api: ExtensionApi, id: string) => api.del<void>(`${API}/submissions/${enc(id)}`);
+/** The submissions as CSV (`site:forms`). */
+export async function exportSubmissions(fetch: Fetch, formId: string): Promise<Blob> {
+  const res = await fetch(`${API}/forms/${enc(formId)}/submissions/export`, { headers: { Accept: '*/*' } });
+  if (!res.ok) throw await failure(res);
+  return res.blob();
+}
+
+export const getMedia = (api: ExtensionApi, siteId: string, q: Paging & { q?: string } = {}) =>
+  api.get<Paged<Media>>(`${API}/sites/${enc(siteId)}/media${qs({ q: q.q, page: q.page, size: q.size })}`);
+/** Every media file of the site (for the pickers; pages of 100, at most 20 pages). */
+export const getAllMedia = (api: ExtensionApi, siteId: string) => fetchAllPages(q => getMedia(api, siteId, q), 20);
+export const updateMedia = (api: ExtensionApi, id: string, input: { alt: string }) => api.put<Media>(`${API}/media/${enc(id)}`, input);
+export const deleteMedia = (api: ExtensionApi, id: string) => api.del<void>(`${API}/media/${enc(id)}`);
+export const getMediaUsage = (api: ExtensionApi, id: string) => api.get<Usage>(`${API}/media/${enc(id)}/usage`);
+
+async function failure(res: Response): Promise<ApiError> {
+  const text = await res.text().catch(() => '');
+  let body: unknown = text;
+  try {
+    body = text ? JSON.parse(text) : undefined;
+  } catch {
+    // not JSON
+  }
+  return new ApiError(res.status, responseErrorText(res.status, res.statusText, text), body);
+}
+
+/** One file per request: multipart with `file`, `alt` and, for images, `width` and `height` (read in the browser). */
+export async function uploadMedia(fetch: Fetch, siteId: string, file: File, alt: string, size?: { width: number; height: number } | null): Promise<Media> {
+  const form = new FormData();
+  form.append('file', file);
+  form.append('alt', alt);
+  if (size) {
+    form.append('width', String(size.width));
+    form.append('height', String(size.height));
+  }
+  const res = await fetch(`${API}/sites/${enc(siteId)}/media`, { method: 'POST', body: form });
+  if (!res.ok) throw await failure(res);
+  return (await res.json()) as Media;
+}
+
+export const getRedirects = (api: ExtensionApi, siteId: string, p: Paging = {}) => api.get<Paged<Redirect>>(`${API}/sites/${enc(siteId)}/redirects${qs({ page: p.page, size: p.size })}`);
+export const createRedirect = (api: ExtensionApi, siteId: string, input: { fromPath: string; toPath: string }) => api.post<Redirect>(`${API}/sites/${enc(siteId)}/redirects`, input);
+export const deleteRedirect = (api: ExtensionApi, id: string) => api.del<void>(`${API}/redirects/${enc(id)}`);
+
+/** The error body of a refusal: `{ error, code, field?, errors?, usage? }`; `code` is `conflict`, `stale`, `in_use`, `invalid_document`, ... */
+export interface SiteErrorBody {
+  error?: string;
+  code?: string;
+  field?: string;
+  errors?: Array<{ path: string; blockId?: string; code: string; message: string }>;
+  usage?: Usage;
+}
+/** The server's error body of a failed call (an `ApiError`), or null. */
+export function errorBody(err: unknown): (SiteErrorBody & { status: number }) | null {
+  const e = err as { status?: number; body?: unknown } | null;
+  if (!e || typeof e.status !== 'number') return null;
+  const body = e.body && typeof e.body === 'object' ? (e.body as SiteErrorBody) : {};
+  return { ...body, status: e.status };
+}
+export const isCode = (err: unknown, code: string, status?: number) => {
+  const b = errorBody(err);
+  return !!b && b.code === code && (status === undefined || b.status === status);
+};

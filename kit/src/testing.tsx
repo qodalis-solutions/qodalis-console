@@ -140,7 +140,7 @@ export function fakeConsole(id: string, options: {
       state.requests.push({
         path,
         method: init?.method ?? 'GET',
-        ...(init?.body ? { body: JSON.parse(String(init.body)) } : {}),
+        ...(init?.body ? { body: typeof init.body === 'string' ? JSON.parse(init.body) : init.body } : {}),
         ...(init?.quiet ? { quiet: true } : {}),
       });
       return options.server(path, init);

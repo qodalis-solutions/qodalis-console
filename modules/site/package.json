@@ -1,0 +1,46 @@
+{
+  "name": "@qodalis/console-module-site",
+  "version": "3.1.0",
+  "description": "Site page of Qodalis Console, the web interface of a Qodalis server: a site builder with a page tree, a block editor with live preview, menus, uploads, forms and submissions, theme, versions and redirects. A Console extension the servers' site plugins embed",
+  "license": "MIT",
+  "private": false,
+  "type": "module",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/qodalis-solutions/qodalis-console.git",
+    "directory": "modules/site"
+  },
+  "keywords": [
+    "qodalis",
+    "qodalis-cli",
+    "qodalis-console",
+    "console",
+    "site",
+    "site-builder",
+    "pages"
+  ],
+  "files": [
+    "dist"
+  ],
+  "exports": {
+    "./extension.js": "./dist/extension.js",
+    "./extension.css": "./dist/extension.css",
+    "./package.json": "./package.json"
+  },
+  "scripts": {
+    "build": "vite build"
+  },
+  "devDependencies": {
+    "@dnd-kit/core": "6.3.1",
+    "@dnd-kit/sortable": "10.0.0",
+    "@qodalis/console-kit": "3.1.0",
+    "@qodalis/site-engine": "file:../../../site-engine"
+  },
+  "qodalis": {
+    "serverPackages": {
+      "node": "@qodalis/server-plugin-site",
+      "python": "qodalis-server-plugin-site",
+      "dotnet": "Qodalis.Server.Plugin.Site"
+    }
+  }
+}
