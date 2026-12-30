@@ -1,6 +1,6 @@
 import { useState } from 'react';
 import {
-  Badge, DataTable, EmptyState, ErrorState, FormDialog, FormField, Modal, Pagination, Select, SkeletonTable, Switch, custom, useApi, useAsync,
+  Badge, EmptyState, ErrorState, FormDialog, FormField, Modal, Pagination, Select, SkeletonTable, Switch, custom, useApi, useAsync,
   useClampPage, useConfirm, useConsole, useForm, useQueryPaging,
 } from '@qodalis/console-kit';
 import { createForm, deleteForm, errorBody, getForms, isCode, updateForm, type Form, type Usage } from './api';
@@ -13,7 +13,8 @@ import { useErrorText } from './errors';
 import SubmissionsView from './SubmissionsView';
 import type { TabProps } from './SitePanel';
 import UsageList from './UsageList';
-import { ACTIONS_COL, BUTTON, Check, INPUT, MobileMeta, PRIMARY_BUTTON, RowActions, TEXTAREA, Toolbar, Trunc } from './ui';
+import { ACTIONS_COL, BUTTON, Check, INPUT, PRIMARY_BUTTON, RowActions, TEXTAREA, Trunc } from './ui';
+import { ListTable, ListToolbar, NameCell, RelTime, Screen } from './layout';
 import { invalidateSiteData } from './pickers/data';
 
 type Target = { kind: 'new' } | { kind: 'edit'; form: Form };
@@ -25,7 +26,7 @@ export default function FormsTab(props: TabProps) {
 }
 
 function FormList({ site, can, go }: TabProps) {
-  const { t, formatDate } = useI18n();
+  const { t } = useI18n();
   const errorText = useErrorText();
   const api = useApi();
   const { notify } = useConsole();
@@ -67,12 +68,11 @@ function FormList({ site, can, go }: TabProps) {
   const submissions = (f: Form) => go({ form: f.id });
 
   return (
-    <div className="space-y-3">
-      <Toolbar>
+    <Screen width="list">
+      <ListToolbar hint={t('site.forms.hint')}>
         {can.edit && <button type="button" className={PRIMARY_BUTTON} onClick={() => setTarget({ kind: 'new' })}>{t('site.forms.new')}</button>}
-        <p className="text-xs text-muted">{t('site.forms.hint')}</p>
-      </Toolbar>
-      <DataTable
+      </ListToolbar>
+      <ListTable
         data={list.data.items}
         keyExtractor={f => f.id}
         emptyMessage={<EmptyState message={t('site.forms.empty')} detail={can.edit ? t('site.forms.emptyHint') : undefined} />}
@@ -81,7 +81,7 @@ function FormList({ site, can, go }: TabProps) {
             key: 'name',
             header: t('site.forms.name'),
             render: f => (
-              <div className="min-w-0">
+              <NameCell meta={<><span>{t('site.forms.fieldCount', { count: f.fields.length })}</span><span>{t('site.forms.submissionCount', { count: f.submissionCount })}</span>{newBadge(f)}</>}>
                 {can.edit ? (
                   <button type="button" className="font-medium text-heading hover:underline text-left focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary rounded" onClick={() => setTarget({ kind: 'edit', form: f })}>
                     <Trunc text={f.name} max="max-w-[16rem] xl:max-w-[26rem]" />
@@ -90,12 +90,7 @@ function FormList({ site, can, go }: TabProps) {
                   <Trunc text={f.name} className="font-medium text-heading" max="max-w-[16rem] xl:max-w-[26rem]" />
                 )}
                 {(f.publicFields ?? []).length > 0 && <Badge variant="info">{t('site.forms.public.badge')}</Badge>}
-                <MobileMeta>
-                  <span>{t('site.forms.fieldCount', { count: f.fields.length })}</span>
-                  <span>{t('site.forms.submissionCount', { count: f.submissionCount })}</span>
-                  {newBadge(f)}
-                </MobileMeta>
-              </div>
+              </NameCell>
             ),
           },
           { key: 'fields', header: t('site.forms.fields'), className: 'hidden sm:table-cell', render: f => <span className="text-xs text-muted whitespace-nowrap">{f.fields.length}</span> },
@@ -114,7 +109,7 @@ function FormList({ site, can, go }: TabProps) {
               </span>
             ),
           },
-          { key: 'updated', header: t('site.forms.updated'), className: 'hidden md:table-cell', render: f => <span className="text-xs text-muted whitespace-nowrap">{formatDate(f.updatedAt)}</span> },
+          { key: 'updated', header: t('site.forms.updated'), className: 'hidden md:table-cell', render: f => <RelTime iso={f.updatedAt} /> },
           {
             key: 'actions',
             header: '',
@@ -122,10 +117,10 @@ function FormList({ site, can, go }: TabProps) {
             render: f => (
               <RowActions
                 label={t('site.forms.actionsFor', { name: f.name })}
-                items={[
-                  ...(can.forms ? [{ key: 'subs', label: t('site.forms.viewSubmissions'), ariaLabel: `${t('site.forms.viewSubmissions')} ${f.name}`, onClick: () => submissions(f) }] : []),
-                  { key: 'edit', label: can.edit ? t('site.forms.edit') : t('site.forms.view'), ariaLabel: `${can.edit ? t('site.forms.edit') : t('site.forms.view')} ${f.name}`, onClick: () => setTarget({ kind: 'edit', form: f }) },
-                  ...(can.edit ? [{ key: 'rm', label: t('site.forms.delete'), ariaLabel: `${t('site.forms.delete')} ${f.name}`, tone: 'danger' as const, onClick: () => remove(f) }] : []),
+                items={[{ key: 'edit', label: can.edit ? t('site.forms.edit') : t('site.forms.view'), ariaLabel: `${can.edit ? t('site.forms.edit') : t('site.forms.view')} ${f.name}`, onClick: () => setTarget({ kind: 'edit', form: f }) }]}
+                overflow={[
+                  ...(can.forms ? [{ key: 'subs', label: t('site.forms.viewSubmissions'), onSelect: () => submissions(f) }] : []),
+                  ...(can.edit ? [{ key: 'rm', label: t('site.forms.delete'), tone: 'danger' as const, onSelect: () => remove(f) }] : []),
                 ]}
               />
             ),
@@ -157,7 +152,7 @@ function FormList({ site, can, go }: TabProps) {
         )}
       </Modal>
       {dialog}
-    </div>
+    </Screen>
   );
 }
 

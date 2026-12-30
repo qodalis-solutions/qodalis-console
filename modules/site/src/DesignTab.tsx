@@ -1,6 +1,6 @@
 import { useState } from 'react';
 import {
-  Badge, DataTable, EmptyState, ErrorState, Modal, Pagination, SearchBox, SkeletonTable, Tabs, tabId,
+  Badge, EmptyState, ErrorState, Modal, Pagination, SearchBox, SkeletonTable, Tabs, tabId,
   useApi, useAsync, useClampPage, useConfirm, useConsole, useQueryPaging,
 } from '@qodalis/console-kit';
 import {
@@ -17,7 +17,8 @@ import PartUsageList from './PartUsageList';
 import { partEditorUrl } from './siteView';
 import { relativeTime } from './timeView';
 import type { TabProps } from './SitePanel';
-import { ACTIONS_COL, BUTTON, MobileMeta, PRIMARY_BUTTON, RowActions, Toolbar, Trunc } from './ui';
+import { ACTIONS_COL, BUTTON, PRIMARY_BUTTON, RowActions, Trunc } from './ui';
+import { ListTable, ListToolbar, NameCell, RelTime, Screen } from './layout';
 
 /** The part kinds' pickers' caches (the Header and Footer choices of pages and of the site). */
 const invalidateParts = (siteId: string, kind: PartKind) => {
@@ -174,15 +175,13 @@ function PartList({ site, can, go, params, reloadSite, kind }: TabProps & { kind
   };
 
   return (
-    <div className="space-y-3">
-      <Toolbar>
+    <Screen width="list">
+      <ListToolbar hint={isChromeKind(kind) && !site[kind] ? `${t(`site.design.hint.${kind}`)} ${t(`site.design.builtinInUse.${kind}`)}` : t(`site.design.hint.${kind}`)}>
         {can.edit && newButton}
         <SearchBox value={q} onApply={v => go({ q: v || undefined })} label={t('site.design.search')} />
         {q && <button type="button" className={BUTTON} onClick={() => go({ q: undefined })}>{t('site.design.clearSearch')}</button>}
-      </Toolbar>
-      <p className="text-xs text-muted">{t(`site.design.hint.${kind}`)}</p>
-      {isChromeKind(kind) && !site[kind] && <p className="text-xs text-subtle">{t(`site.design.builtinInUse.${kind}`)}</p>}
-      <DataTable
+      </ListToolbar>
+      <ListTable
         data={list.data.items}
         keyExtractor={p => p.id}
         emptyMessage={
@@ -197,20 +196,15 @@ function PartList({ site, can, go, params, reloadSite, kind }: TabProps & { kind
             key: 'name',
             header: t('site.design.name'),
             render: p => (
-              <div className="min-w-0">
-                <div className="flex items-center gap-2">
-                  <button type="button" className="font-medium text-heading hover:underline text-left focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary rounded" onClick={() => open(p)}>
-                    <Trunc text={p.name} max="max-w-[16rem] xl:max-w-[26rem]" />
-                  </button>
-                  {isSiteDefault(site, p) && <Badge variant="success">{t('site.design.default')}</Badge>}
-                </div>
-                <MobileMeta>
-                  <time dateTime={p.updatedAt} title={formatDate(p.updatedAt)}>{ago(p.updatedAt)}</time>
-                </MobileMeta>
-              </div>
+              <NameCell meta={<time dateTime={p.updatedAt} title={formatDate(p.updatedAt)}>{ago(p.updatedAt)}</time>}>
+                <button type="button" className="font-medium text-heading hover:underline text-left focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary rounded" onClick={() => open(p)}>
+                  <Trunc text={p.name} max="max-w-[16rem] xl:max-w-[26rem]" />
+                </button>
+                {isSiteDefault(site, p) && <Badge variant="success">{t('site.design.default')}</Badge>}
+              </NameCell>
             ),
           },
-          { key: 'updated', header: t('site.design.updated'), className: 'hidden md:table-cell', render: p => <time dateTime={p.updatedAt} title={formatDate(p.updatedAt)} className="text-xs text-muted whitespace-nowrap">{ago(p.updatedAt)}</time> },
+          { key: 'updated', header: t('site.design.updated'), className: 'hidden md:table-cell', render: p => <RelTime iso={p.updatedAt} /> },
           {
             key: 'actions',
             header: '',
@@ -276,6 +270,6 @@ function PartList({ site, can, go, params, reloadSite, kind }: TabProps & { kind
         )}
       </Modal>
       {confirmDialog}
-    </div>
+    </Screen>
   );
 }

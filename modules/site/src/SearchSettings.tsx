@@ -4,8 +4,9 @@ import { updateSite, type Site } from './api';
 import { useErrorText } from './errors';
 import { useI18n } from './i18n';
 import { publicBase } from './addressView';
+import { Screen, Section } from './layout';
 import type { TabProps } from './SitePanel';
-import { CARD, LINK } from './ui';
+import { LINK } from './ui';
 import { Icon } from './icons';
 import { CopyButton, SaveBar } from './uiParts';
 
@@ -34,11 +35,8 @@ export default function SearchSettings({ site, can, reloadSite }: TabProps) {
     }
   };
   return (
-    <section aria-label={t('site.nav.search')} className={`${CARD} space-y-4 p-5 max-w-[720px]`}>
-      <header>
-        <h2 className="text-sm font-medium text-heading">{t('site.nav.search')}</h2>
-        <p className="text-xs text-muted">{t('site.search.hint')}</p>
-      </header>
+    <Screen width="form">
+    <Section title={t('site.nav.search')} description={t('site.search.hint')} settings>
       {!can.admin && <p role="note" className="text-xs text-muted">{t('site.settings.addressReadOnly')}</p>}
       <form id={form.formId} onSubmit={form.handleSubmit(save)} noValidate className="space-y-4">
         <Switch label={t('site.settings.indexable')} checked={form.values.indexable} onChange={on => form.setValue('indexable', on)} disabled={!can.admin || form.saving} />
@@ -60,6 +58,7 @@ export default function SearchSettings({ site, can, reloadSite }: TabProps) {
         ))}
       </ul>
       {!live && <p className="text-xs text-muted">{t('site.search.afterPublish')}</p>}
-    </section>
+    </Section>
+    </Screen>
   );
 }

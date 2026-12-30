@@ -6,6 +6,7 @@ import { useI18n, type MessageKey } from './i18n';
 import { useFieldErrorText } from './errors';
 import PreviewFrame from './PreviewFrame';
 import type { TabProps } from './SitePanel';
+import { Screen } from './layout';
 import {
   contrastWarnings, FONT_KEYS, formatRatio, PALETTE_KEYS, SCALES, themeFormFrom, themeFrom, themePreviewBundle, themeProblems, toColorInput, type ThemeForm,
 } from './themeView';
@@ -104,8 +105,9 @@ export default function ThemeTab({ site, can, reloadSite }: TabProps) {
   }
 
   return (
-    <div className="grid gap-4 lg:grid-cols-2 lg:items-start">
-      <form id={form.formId} onSubmit={form.handleSubmit(save)} noValidate className="space-y-4 min-w-0">
+    <Screen width="list">
+    <div className="grid gap-6 lg:grid-cols-2 lg:items-start">
+      <form id={form.formId} onSubmit={form.handleSubmit(save)} noValidate className="min-w-0 max-w-[880px] space-y-6">
         {!editable && <p role="note" className={`${CARD} px-3 py-2 text-xs text-muted`}>{t('site.theme.readOnly')}</p>}
         <fieldset className="space-y-3" disabled={!editable}>
           <legend className="text-sm font-medium text-heading mb-2">{t('site.theme.palette')}</legend>
@@ -165,7 +167,7 @@ export default function ThemeTab({ site, can, reloadSite }: TabProps) {
 
       <section aria-label={t('site.theme.preview')} className="min-w-0 lg:sticky lg:top-4 flex flex-col gap-2">
         <div className="flex flex-wrap items-center justify-between gap-2">
-          <h2 className="text-sm font-medium text-heading">{t('site.theme.preview')}</h2>
+          <h3 className="text-sm font-semibold text-heading">{t('site.theme.preview')}</h3>
           {theme.darkMode === 'auto' && (
             <div role="group" aria-label={t('site.theme.previewColors')} className="inline-flex rounded-lg border border-border overflow-hidden">
               {([false, true] as const).map(dark => (
@@ -192,5 +194,6 @@ export default function ThemeTab({ site, can, reloadSite }: TabProps) {
         )}
       </section>
     </div>
+    </Screen>
   );
 }

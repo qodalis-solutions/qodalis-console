@@ -1,11 +1,12 @@
 import { useState } from 'react';
-import { Badge, DataTable, EmptyState, ErrorState, Pagination, Select, SidePanel, SkeletonTable, downloadBlob, useApi, useAsync, useClampPage, useConfirm, useConsole, useQueryPaging } from '@qodalis/console-kit';
+import { Badge, EmptyState, ErrorState, Pagination, Select, SidePanel, SkeletonTable, downloadBlob, useApi, useAsync, useClampPage, useConfirm, useConsole, useQueryPaging } from '@qodalis/console-kit';
 import { API, SUBMISSION_STATUSES, deleteSubmission, enc, exportSubmissions, getSubmissions, setSubmissionStatus, type Form, type Submission, type SubmissionStatus } from './api';
 import { cellText, slugName, submissionKeys } from './formsView';
 import { useI18n } from './i18n';
 import { useErrorText } from './errors';
 import type { TabProps } from './SitePanel';
-import { ACTIONS_COL, BUTTON, MobileMeta, RowActions, Toolbar, Trunc } from './ui';
+import { ACTIONS_COL, BUTTON, RowActions, Trunc } from './ui';
+import { ListTable, ListToolbar, NameCell, RelTime, Screen } from './layout';
 
 const VARIANT = { new: 'info', read: 'neutral', spam: 'warning', approved: 'success' } as const;
 /** The statuses a person sets by hand (an entry is approved with Approve, which needs public fields). */
@@ -100,8 +101,8 @@ export default function SubmissionsView({ go, params, formId }: TabProps & { for
   const publicLabels = publicFields.map(n => form.fields.find(f => f.name === n)?.label ?? n).join(', ');
 
   return (
-    <div className="space-y-3">
-      <Toolbar>
+    <Screen width="list">
+      <ListToolbar hint={<span data-testid="public-note">{isPublic ? t('site.submissions.publicNote', { fields: publicLabels }) : t('site.submissions.noPublicFields')}</span>}>
         <button type="button" className={BUTTON} onClick={back}>{t('site.submissions.back')}</button>
         <h2 className="text-base font-semibold text-heading min-w-0 truncate">{t('site.submissions.title', { name: form.name })}</h2>
         <div className="ml-auto flex flex-wrap items-center gap-2">
@@ -115,9 +116,8 @@ export default function SubmissionsView({ go, params, formId }: TabProps & { for
           />
           <button type="button" className={BUTTON} disabled={busy} onClick={() => void exportCsv()}>{t('site.submissions.export')}</button>
         </div>
-      </Toolbar>
-      <p className="text-xs text-muted" data-testid="public-note">{isPublic ? t('site.submissions.publicNote', { fields: publicLabels }) : t('site.submissions.noPublicFields')}</p>
-      <DataTable
+      </ListToolbar>
+      <ListTable
         data={list.data.items}
         keyExtractor={s => s.id}
         onRowClick={s => setOpen(s)}
@@ -128,15 +128,11 @@ export default function SubmissionsView({ go, params, formId }: TabProps & { for
             key: 'date',
             header: t('site.submissions.date'),
             render: s => (
-              <div className="min-w-0">
+              <NameCell meta={<>{statusBadge(s)}{keys[0] && <Trunc text={cellText(s.data[keys[0].name], yes, no)} max="max-w-[10rem]" />}</>}>
                 <button type="button" onClick={e => { e.stopPropagation(); setOpen(s); }} className={`text-left whitespace-nowrap text-xs focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary rounded ${s.status === 'new' ? 'font-semibold text-heading' : 'text-muted'}`} aria-label={t('site.submissions.open', { date: formatDate(s.createdAt) })}>
-                  {formatDate(s.createdAt)}
+                  <RelTime iso={s.createdAt} className="" />
                 </button>
-                <MobileMeta>
-                  {statusBadge(s)}
-                  {keys[0] && <Trunc text={cellText(s.data[keys[0].name], yes, no)} max="max-w-[10rem]" />}
-                </MobileMeta>
-              </div>
+              </NameCell>
             ),
           },
           ...keys.slice(0, 5).map((k, i) => ({
@@ -154,13 +150,10 @@ export default function SubmissionsView({ go, params, formId }: TabProps & { for
             render: (s: Submission) => (
               <RowActions
                 label={t('site.submissions.actionsFor', { date: formatDate(s.createdAt) })}
-                items={[
-                  { key: 'open', label: t('site.submissions.openShort'), onClick: () => setOpen(s) },
-                  ...others(s).slice(0, 1).map(x => ({ key: `mark:${x}`, label: markLabel(x), disabled: busy, onClick: () => void mark(s, x) })),
-                  ...(approval(s) ? [{ key: 'approval', label: approval(s)!.label, disabled: busy, onClick: () => void mark(s, approval(s)!.next) }] : []),
-                ]}
+                items={[{ key: 'open', label: t('site.submissions.openShort'), onClick: () => setOpen(s) }]}
                 overflow={[
-                  ...others(s).slice(1).map(x => ({ key: `mark:${x}`, label: markLabel(x), disabled: busy, onSelect: () => void mark(s, x) })),
+                  ...(approval(s) ? [{ key: 'approval', label: approval(s)!.label, disabled: busy, onSelect: () => void mark(s, approval(s)!.next) }] : []),
+                  ...others(s).map(x => ({ key: `mark:${x}`, label: markLabel(x), disabled: busy, onSelect: () => void mark(s, x) })),
                   { key: 'rm', label: t('site.submissions.delete'), tone: 'danger' as const, onSelect: () => remove(s) },
                 ]}
               />
@@ -210,6 +203,6 @@ export default function SubmissionsView({ go, params, formId }: TabProps & { for
         )}
       </SidePanel>
       {dialog}
-    </div>
+    </Screen>
   );
 }

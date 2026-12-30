@@ -4,7 +4,7 @@ import {
 } from '@dnd-kit/core';
 import { SortableContext, sortableKeyboardCoordinates, useSortable, verticalListSortingStrategy } from '@dnd-kit/sortable';
 import {
-  Badge, DataTable, EmptyState, ErrorState, FormDialog, FormField, Pagination, SkeletonTable, SkeletonText, SubmitButton,
+  Badge, EmptyState, ErrorState, FormDialog, FormField, Pagination, SkeletonTable, SkeletonText, SubmitButton,
   custom, maxLength, required, useApi, useAsync, useClampPage, useConfirm, useConsole, useForm, useQueryPaging,
 } from '@qodalis/console-kit';
 import { API, createMenu, deleteMenu, enc, errorBody, getMenus, isCode, updateMenu, type Menu } from './api';
@@ -16,7 +16,8 @@ import {
 } from './menusView';
 import LinkPicker from './pickers/LinkPicker';
 import type { TabProps } from './SitePanel';
-import { ACTIONS_COL, BUTTON, Check, INPUT, MobileMeta, PRIMARY_BUTTON, RowActions, Toolbar, Trunc } from './ui';
+import { ACTIONS_COL, BUTTON, Check, INPUT, PRIMARY_BUTTON, RowActions, Trunc } from './ui';
+import { ListTable, ListToolbar, NameCell, RelTime, Screen } from './layout';
 
 /** The Menus tab (`?tab=menus`): the site's menus, and (`?menu=<id>`) the items editor of one. */
 export default function MenusTab(props: TabProps) {
@@ -25,7 +26,7 @@ export default function MenusTab(props: TabProps) {
 }
 
 function MenuList({ site, can, go }: TabProps) {
-  const { t, formatDate } = useI18n();
+  const { t } = useI18n();
   const errorText = useErrorText();
   const api = useApi();
   const { notify } = useConsole();
@@ -60,12 +61,11 @@ function MenuList({ site, can, go }: TabProps) {
     menuUse(site, menu).map(use => <Badge key={use} variant="info">{t(use === 'header' ? 'site.menus.useHeader' : 'site.menus.useFooter')}</Badge>);
 
   return (
-    <div className="space-y-3">
-      <Toolbar>
+    <Screen width="list">
+      <ListToolbar hint={t('site.menus.hint')}>
         {can.edit && <button type="button" className={PRIMARY_BUTTON} onClick={() => setCreating(true)}>{t('site.menus.new')}</button>}
-        <p className="text-xs text-muted">{t('site.menus.hint')}</p>
-      </Toolbar>
-      <DataTable
+      </ListToolbar>
+      <ListTable
         data={list.data.items}
         keyExtractor={m => m.id}
         emptyMessage={<EmptyState message={t('site.menus.empty')} detail={can.edit ? t('site.menus.emptyHint') : undefined} />}
@@ -74,20 +74,16 @@ function MenuList({ site, can, go }: TabProps) {
             key: 'name',
             header: t('site.menus.name'),
             render: m => (
-              <div className="min-w-0">
+              <NameCell meta={<><span>{t('site.menus.count', { count: countItems(toEditItems(m.items)) })}</span>{badges(m)}</>}>
                 <button type="button" className="font-medium text-heading hover:underline text-left focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary rounded" onClick={() => go({ menu: m.id })}>
                   <Trunc text={m.name} max="max-w-[16rem] xl:max-w-[26rem]" />
                 </button>
-                <MobileMeta>
-                  <span>{t('site.menus.count', { count: countItems(toEditItems(m.items)) })}</span>
-                  {badges(m)}
-                </MobileMeta>
-              </div>
+              </NameCell>
             ),
           },
           { key: 'items', header: t('site.menus.items'), className: 'hidden sm:table-cell', render: m => <span className="text-xs text-muted whitespace-nowrap">{t('site.menus.count', { count: countItems(toEditItems(m.items)) })}</span> },
           { key: 'use', header: t('site.menus.usedAs'), className: 'hidden sm:table-cell', render: m => <div className="flex gap-1">{badges(m)}</div> },
-          { key: 'updated', header: t('site.menus.updated'), className: 'hidden md:table-cell', render: m => <span className="text-xs text-muted whitespace-nowrap">{formatDate(m.updatedAt)}</span> },
+          { key: 'updated', header: t('site.menus.updated'), className: 'hidden md:table-cell', render: m => <RelTime iso={m.updatedAt} /> },
           {
             key: 'actions',
             header: '',
@@ -95,10 +91,8 @@ function MenuList({ site, can, go }: TabProps) {
             render: m => (
               <RowActions
                 label={t('site.menus.actionsFor', { name: m.name })}
-                items={[
-                  { key: 'edit', label: can.edit ? t('site.menus.edit') : t('site.menus.view'), ariaLabel: `${can.edit ? t('site.menus.edit') : t('site.menus.view')} ${m.name}`, onClick: () => go({ menu: m.id }) },
-                  ...(can.edit ? [{ key: 'rm', label: t('site.menus.delete'), ariaLabel: `${t('site.menus.delete')} ${m.name}`, tone: 'danger' as const, onClick: () => remove(m) }] : []),
-                ]}
+                items={[{ key: 'edit', label: can.edit ? t('site.menus.edit') : t('site.menus.view'), ariaLabel: `${can.edit ? t('site.menus.edit') : t('site.menus.view')} ${m.name}`, onClick: () => go({ menu: m.id }) }]}
+                overflow={can.edit ? [{ key: 'rm', label: t('site.menus.delete'), tone: 'danger', onSelect: () => remove(m) }] : []}
               />
             ),
           },
@@ -107,7 +101,7 @@ function MenuList({ site, can, go }: TabProps) {
       <Pagination page={paging.page} pageSize={paging.pageSize} total={list.data.total} onPage={paging.setPage} onPageSize={paging.setPageSize} sizes={paging.sizes} />
       {creating && <NewMenuDialog siteId={site.id} onClose={() => setCreating(false)} onCreated={menu => { setCreating(false); go({ menu: menu.id }); }} />}
       {dialog}
-    </div>
+    </Screen>
   );
 }
 

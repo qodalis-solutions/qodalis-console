@@ -8,8 +8,9 @@ import AddressControl from './AddressControl';
 import { addressBody, publicBase, sameAddress, siteAddresses, valueOf, type AddressValue } from './addressView';
 import { addressChanges, validateBaseUrl } from './settingsView';
 import { addressProblem, useAddressCheck } from './useAddressCheck';
+import { Screen, Section } from './layout';
 import type { TabProps } from './SitePanel';
-import { BUTTON, CARD, INPUT, LINK } from './ui';
+import { BUTTON, INPUT, LINK } from './ui';
 import { Collapsible, SaveBar } from './uiParts';
 
 type AddressForm = {
@@ -28,13 +29,11 @@ export default function AddressSettings({ site, info, can, reloadSite }: TabProp
   const [saved, setSaved] = useState<Site>(site);
   useEffect(() => setSaved(site), [site]);
   return (
-    <section aria-label={t('site.nav.address')} className={`${CARD} p-5 space-y-4 max-w-[720px]`}>
-      <header>
-        <h2 className="text-sm font-medium text-heading">{t('site.nav.address')}</h2>
-        <p className="text-xs text-muted">{t('site.settings.addressHint')}</p>
-      </header>
+    <Screen width="form">
+    <Section title={t('site.nav.address')} description={t('site.settings.addressHint')} settings>
       {can.admin ? <AddressEditor site={saved} info={info} onSaved={(next, reload) => { setSaved(next); if (reload) reloadSite(); }} /> : <AddressReadOnly site={saved} />}
-    </section>
+    </Section>
+    </Screen>
   );
 }
 

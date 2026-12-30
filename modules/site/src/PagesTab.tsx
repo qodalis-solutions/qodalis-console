@@ -20,7 +20,8 @@ import { editorPath, isLive } from './siteView';
 import { pageHref } from './addressView';
 import { relativeTime } from './timeView';
 import type { TabProps } from './SitePanel';
-import { BUTTON, INPUT, LINK, PRIMARY_BUTTON, RowActions, Toolbar } from './ui';
+import { BUTTON, INPUT, LINK, PRIMARY_BUTTON, RowActions } from './ui';
+import { ListToolbar, Screen } from './layout';
 
 const ROOT = '@root';
 /** An error for the confirm dialog to show (its message) that keeps the original as its cause. */
@@ -197,8 +198,8 @@ export default function PagesTab({ site, info, can, params, go, reloadSite, stat
   const menuActions = menu ? actionsOf(menu.page) : null;
 
   return (
-    <div className="space-y-3">
-      <Toolbar>
+    <Screen width="list">
+      <ListToolbar hint={!filtering && pagesLoad.data && pages.length <= 1 ? t('site.pages.onlyHome') : undefined}>
         {can.edit && <button type="button" className={PRIMARY_BUTTON} onClick={() => setDialog({ kind: 'add' })}>{t('site.pages.add')}</button>}
         {can.publish && <button type="button" className={BUTTON} onClick={() => setDialog({ kind: 'publish' })} disabled={pagesLoad.data === null}>{t('site.pages.publishSite')}</button>}
         <SearchBox value={q} onApply={v => go({ q: v || undefined })} label={t('site.pages.search')} />
@@ -211,7 +212,7 @@ export default function PagesTab({ site, info, can, params, go, reloadSite, stat
           options={PAGE_STATES.map(s => ({ value: s, label: t(`site.pages.state.${s}`) }))}
         />
         {filtering && <button type="button" className={BUTTON} onClick={() => go({ q: undefined, state: undefined })}>{t('site.pages.filter.clear')}</button>}
-      </Toolbar>
+      </ListToolbar>
 
       {pagesLoad.loading && !pagesLoad.data ? (
         <SkeletonText lines={5} label={t('site.pages.loading')} />
@@ -221,9 +222,18 @@ export default function PagesTab({ site, info, can, params, go, reloadSite, stat
         <EmptyState message={t('site.pages.noMatch')} detail={t('site.pages.noMatchHint')} />
       ) : (
         <>
-          {!filtering && pages.length <= 1 && <p className="text-xs text-muted">{t('site.pages.onlyHome')}</p>}
-          <div className="rounded-xl border border-border bg-surface p-2">
+          <div className="overflow-hidden rounded-xl border border-border bg-surface">
+            <div aria-hidden="true" className="hidden h-10 items-center border-b border-border px-2 text-xs font-medium uppercase tracking-wide text-subtle sm:flex">
+              <span className="min-w-0 flex-1 pl-[30px]">{t('site.canvas.page')}</span>
+              <span className="flex shrink-0 items-center gap-3 pr-2">
+                <span className="w-56">{t('site.pages.add.slug')}</span>
+                <span className="w-28">{t('site.pages.filter.state')}</span>
+                <span className="w-24 text-right">{t('site.design.updated')}</span>
+              </span>
+              <span className="w-36 shrink-0" />
+            </div>
             <Tree
+              variant="list"
               label={filtering ? t('site.pages.results') : t('site.pages.tree')}
               nodes={nodes}
               expanded={expanded}
@@ -327,7 +337,7 @@ export default function PagesTab({ site, info, can, params, go, reloadSite, stat
         />
       )}
       {confirmDialog}
-    </div>
+    </Screen>
   );
 }
 

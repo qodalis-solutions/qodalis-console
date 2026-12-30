@@ -11,6 +11,7 @@ import { knownWarning } from './warningsView';
 import { Icon, type IconName } from './icons';
 import { BUTTON, CARD, LINK } from './ui';
 import { type TabProps } from './SitePanel';
+import { Screen } from './layout';
 
 const hiddenKey = (siteId: string) => `qd.site.${siteId}.nextStepsHidden`;
 
@@ -72,7 +73,7 @@ export default function OverviewTab({ site, can, status, open, publish, go }: Ta
   ];
 
   return (
-    <div className="max-w-5xl space-y-6">
+    <Screen width="list" gap="sections">
       <StatusBand
         label={t('site.overview.status')}
         state={state}
@@ -155,7 +156,7 @@ export default function OverviewTab({ site, can, status, open, publish, go }: Ta
       </section>
 
       {version && version.warnings.length > 0 && <Warnings version={version} open={open} />}
-    </div>
+    </Screen>
   );
 }
 

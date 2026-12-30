@@ -3,6 +3,7 @@ import { FormDialog, FormField, useApi, useConsole, useForm } from '@qodalis/con
 import { deleteSite, type Site } from './api';
 import { useErrorText } from './errors';
 import { useI18n } from './i18n';
+import { Screen, Section } from './layout';
 import type { TabProps } from './SitePanel';
 import { BUTTON, INPUT } from './ui';
 
@@ -11,12 +12,12 @@ export default function DangerZone({ site }: TabProps) {
   const { t } = useI18n();
   const [open, setOpen] = useState(false);
   return (
-    <section aria-label={t('site.settings.danger')} className="border border-error/40 rounded-xl p-4 space-y-2 max-w-3xl">
-      <h2 className="text-sm font-medium text-error">{t('site.settings.danger')}</h2>
-      <p className="text-xs text-muted">{t('site.settings.dangerHint')}</p>
+    <Screen width="form">
+    <Section title={t('site.settings.danger')} description={t('site.settings.dangerHint')} settings danger>
       <button type="button" className={`${BUTTON} text-error`} onClick={() => setOpen(true)}>{t('site.settings.deleteButton')}</button>
       {open && <DeleteDialog site={site} onClose={() => setOpen(false)} />}
-    </section>
+    </Section>
+    </Screen>
   );
 }
 

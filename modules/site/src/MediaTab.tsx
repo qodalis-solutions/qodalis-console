@@ -13,7 +13,8 @@ import { MediaThumb } from './pickers/MediaPicker';
 import { invalidateSiteData } from './pickers/data';
 import type { TabProps } from './SitePanel';
 import UsageList from './UsageList';
-import { BUTTON, INPUT, PRIMARY_BUTTON, Toolbar } from './ui';
+import { BUTTON, INPUT, PRIMARY_BUTTON } from './ui';
+import { ListToolbar, RelTime, Screen } from './layout';
 
 const GRID_SIZES = [24, 48, 96] as const;
 
@@ -36,8 +37,9 @@ export default function MediaTab({ site, info, can, params, go }: TabProps) {
   };
 
   return (
-    <div className="space-y-3 relative" {...(can.edit ? zone : {})}>
-      <Toolbar>
+    <div className="relative" {...(can.edit ? zone : {})}>
+    <Screen width="list">
+      <ListToolbar hint={can.edit ? t('site.media.limits', { types: typeNames(info.mediaTypes), max: formatBytes(info.maxUploadBytes) }) : undefined}>
         {can.edit && (
           <>
             <button type="button" className={PRIMARY_BUTTON} onClick={() => chooser.current?.click()}>{t('site.media.choose')}</button>
@@ -58,8 +60,7 @@ export default function MediaTab({ site, info, can, params, go }: TabProps) {
           </>
         )}
         <SearchBox value={q} onApply={v => go({ q: v })} label={t('site.media.search')} />
-        <p className="text-xs text-muted">{can.edit ? t('site.media.limits', { types: typeNames(info.mediaTypes), max: formatBytes(info.maxUploadBytes) }) : null}</p>
-      </Toolbar>
+      </ListToolbar>
       {can.edit && over && (
         <div aria-hidden className="absolute inset-0 z-10 flex items-center justify-center rounded-xl border-2 border-dashed border-primary bg-primary/10 text-sm font-medium text-heading">{t('site.media.drop')}</div>
       )}
@@ -110,6 +111,7 @@ export default function MediaTab({ site, info, can, params, go }: TabProps) {
           }}
         />
       )}
+    </Screen>
     </div>
   );
 }
@@ -130,7 +132,7 @@ function MediaDetail({ media, siteId, canEdit, onClose, onChanged, onDeleted }: 
   onChanged: (updated?: Media) => void;
   onDeleted: () => void;
 }) {
-  const { t, formatDate } = useI18n();
+  const { t } = useI18n();
   const errorText = useErrorText();
   const api = useApi();
   const { notify, apiBase } = useConsole();
@@ -193,7 +195,7 @@ function MediaDetail({ media, siteId, canEdit, onClose, onChanged, onDeleted }: 
           <dt className="text-muted">{t('site.media.type')}</dt><dd>{typeNames([media.contentType])}</dd>
           <dt className="text-muted">{t('site.media.size')}</dt><dd>{formatBytes(media.size)}</dd>
           {dimensions(media) && (<><dt className="text-muted">{t('site.media.dimensions')}</dt><dd>{dimensions(media)}</dd></>)}
-          <dt className="text-muted">{t('site.media.uploaded')}</dt><dd>{formatDate(media.createdAt)}{media.createdBy ? ` · ${media.createdBy}` : ''}</dd>
+          <dt className="text-muted">{t('site.media.uploaded')}</dt><dd><RelTime iso={media.createdAt} className="" />{media.createdBy ? ` · ${media.createdBy}` : ''}</dd>
         </dl>
         <div className="space-y-1 text-xs">
           <span className="block text-muted">{t('site.media.url')}</span>

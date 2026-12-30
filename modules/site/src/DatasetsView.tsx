@@ -1,10 +1,11 @@
 import { useState } from 'react';
-import { DataTable, EmptyState, ErrorState, Pagination, SkeletonTable, useApi, useAsync, useClampPage, useConfirm, useConsole, useQueryPaging } from '@qodalis/console-kit';
+import { EmptyState, ErrorState, Pagination, SkeletonTable, useApi, useAsync, useClampPage, useConfirm, useConsole, useQueryPaging } from '@qodalis/console-kit';
 import { deleteDataset, errorBody, getDatasets, type Dataset, type Paged } from './api';
 import DatasetDialog from './DatasetDialog';
 import { useErrorText } from './errors';
 import { useI18n } from './i18n';
-import { ACTIONS_COL, MobileMeta, PRIMARY_BUTTON, RowActions, Toolbar, Trunc } from './ui';
+import { ACTIONS_COL, PRIMARY_BUTTON, RowActions, Trunc } from './ui';
+import { ListTable, ListToolbar, NameCell, SectionHeader } from './layout';
 
 type Loaded = { page: Paged<Dataset> } | { noExplorer: true };
 
@@ -62,10 +63,10 @@ export default function DatasetsView({ onChanged }: { onChanged?: () => void } =
   else {
     body = (
       <>
-        <Toolbar>
+        <ListToolbar>
           <button type="button" className={PRIMARY_BUTTON} onClick={() => setTarget({ kind: 'new' })}>{t('site.data.datasetNew')}</button>
-        </Toolbar>
-        <DataTable
+        </ListToolbar>
+        <ListTable
           data={page.items}
           keyExtractor={d => d.id}
           emptyMessage={<EmptyState message={t('site.data.datasetsEmpty')} detail={t('site.data.datasetsEmptyHint')} />}
@@ -74,13 +75,9 @@ export default function DatasetsView({ onChanged }: { onChanged?: () => void } =
               key: 'name',
               header: t('site.data.datasetName'),
               render: d => (
-                <div className="min-w-0">
+                <NameCell meta={<><span className="font-mono">{d.id}</span><span>{d.source}</span></>}>
                   <Trunc text={d.name} className="text-sm text-heading" />
-                  <MobileMeta>
-                    <span className="font-mono">{d.id}</span>
-                    <span>{d.source}</span>
-                  </MobileMeta>
-                </div>
+                </NameCell>
               ),
             },
             { key: 'id', header: t('site.data.datasetId'), className: 'hidden sm:table-cell', render: d => <span className="font-mono text-xs">{d.id}</span> },
@@ -94,10 +91,8 @@ export default function DatasetsView({ onChanged }: { onChanged?: () => void } =
               render: d => (
                 <RowActions
                   label={t('site.data.datasetActions', { name: d.name })}
-                  items={[
-                    { key: 'edit', label: t('site.data.datasetEdit'), ariaLabel: `${t('site.data.datasetEdit')} ${d.name}`, onClick: () => setTarget({ kind: 'edit', dataset: d }) },
-                    { key: 'delete', label: t('site.data.datasetDelete'), ariaLabel: `${t('site.data.datasetDelete')} ${d.name}`, tone: 'danger' as const, onClick: () => remove(d) },
-                  ]}
+                  items={[{ key: 'edit', label: t('site.data.datasetEdit'), ariaLabel: `${t('site.data.datasetEdit')} ${d.name}`, onClick: () => setTarget({ kind: 'edit', dataset: d }) }]}
+                  overflow={[{ key: 'delete', label: t('site.data.datasetDelete'), tone: 'danger', onSelect: () => remove(d) }]}
                 />
               ),
             },
@@ -109,11 +104,8 @@ export default function DatasetsView({ onChanged }: { onChanged?: () => void } =
   }
 
   return (
-    <section aria-label={t('site.data.datasets')} className="space-y-3">
-      <header>
-        <h2 className="text-sm font-medium text-heading">{t('site.data.datasets')}</h2>
-        <p className="text-xs text-muted">{t('site.data.datasetsHint')}</p>
-      </header>
+    <section aria-label={t('site.data.datasets')} className="space-y-4">
+      <SectionHeader title={t('site.data.datasets')} description={t('site.data.datasetsHint')} />
       {body}
       {target && (
         <DatasetDialog

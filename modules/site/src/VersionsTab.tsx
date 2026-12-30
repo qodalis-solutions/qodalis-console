@@ -1,17 +1,20 @@
 import { useState } from 'react';
-import { Badge, DataTable, EmptyState, ErrorState, Modal, Pagination, SkeletonTable, downloadBlob, useApi, useAsync, useClampPage, useConfirm, useConsole, useQueryPaging } from '@qodalis/console-kit';
+import { Badge, EmptyState, ErrorState, Modal, Pagination, SkeletonTable, downloadBlob, useApi, useAsync, useClampPage, useConfirm, useConsole, useQueryPaging } from '@qodalis/console-kit';
 import { activateVersion, deleteVersion, exportVersion, getVersions, type SiteVersion } from './api';
 import BuildWarnings from './BuildWarnings';
 import { useI18n } from './i18n';
 import { useErrorText } from './errors';
 import type { TabProps } from './SitePanel';
-import { ACTIONS_COL, BUTTON, MobileMeta, RowActions, Trunc } from './ui';
+import { ACTIONS_COL, BUTTON, RowActions, Trunc } from './ui';
+import { Icon } from './icons';
+import { ListTable, NameCell, RelTime, Screen, useRelative } from './layout';
 
 const NONE = '—';
 
 /** The published versions of the site: the active one marked; activate (`site:publish`), export and delete (`site:admin`). */
 export default function VersionsTab({ site, can, go, reloadSite }: TabProps) {
-  const { t, formatDate } = useI18n();
+  const { t } = useI18n();
+  const ago = useRelative();
   const errorText = useErrorText();
   const api = useApi();
   const { notify, fetch } = useConsole();
@@ -73,8 +76,8 @@ export default function VersionsTab({ site, can, go, reloadSite }: TabProps) {
   if (!list.data) return <ErrorState title={t('site.versions.loadFailed')} error={list.error} onRetry={list.refetch} />;
 
   return (
-    <div className="space-y-3">
-      <DataTable
+    <Screen width="list">
+      <ListTable
         data={list.data.items}
         keyExtractor={v => v.id}
         emptyMessage={<EmptyState message={t('site.versions.empty')} action={<button type="button" className={BUTTON} onClick={() => go({ tab: undefined })}>{t('site.versions.toPages')}</button>} />}
@@ -83,34 +86,26 @@ export default function VersionsTab({ site, can, go, reloadSite }: TabProps) {
             key: 'number',
             header: t('site.versions.number'),
             render: v => (
-              <div className="min-w-0">
-                <div className="font-medium text-heading whitespace-nowrap">
-                  {t('site.versions.version', { number: v.number })}
-                  {v.active && <span className="ml-2 align-middle"><Badge variant="success">{t('site.versions.active')}</Badge></span>}
-                  {!!v.warnings?.length && (
-                    <button
-                      type="button"
-                      className="ml-2 align-middle rounded focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary"
-                      aria-label={`${t('site.versions.warningsShow')}: ${t('site.versions.warningsBadge', { count: v.warnings.length })}`}
-                      onClick={() => setWarned(v)}
-                    >
-                      <Badge variant="warning">{t('site.versions.warningsBadge', { count: v.warnings.length })}</Badge>
-                    </button>
-                  )}
-                </div>
-                {v.note && <Trunc text={v.note} className="text-xs text-muted" max="max-w-[16rem] xl:max-w-[26rem]" />}
-                <details className="text-xs text-muted">
-                  <summary className="cursor-pointer w-fit rounded focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary">{t('site.versions.routes', { count: v.routes.length })}</summary>
-                  <ul className="mt-1 space-y-0.5 font-mono text-subtle">{v.routes.map(r => <li key={r.pageId + r.path}>{r.path}</li>)}</ul>
-                </details>
-                <MobileMeta>
-                  <span>{formatDate(v.createdAt)}</span>
-                  <span>{t('site.versions.filesCount', { count: v.fileCount })}</span>
-                </MobileMeta>
-              </div>
+              <>
+              <NameCell meta={<><span>{ago(v.createdAt)}</span><span>{t('site.versions.filesCount', { count: v.fileCount })}</span></>}>
+                <span className="font-medium text-heading whitespace-nowrap">{t('site.versions.version', { number: v.number })}</span>
+                {v.active && <Badge variant="success">{t('site.versions.active')}</Badge>}
+                {!!v.warnings?.length && (
+                  <button
+                    type="button"
+                    className="rounded focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary"
+                    aria-label={`${t('site.versions.warningsShow')}: ${t('site.versions.warningsBadge', { count: v.warnings.length })}`}
+                    onClick={() => setWarned(v)}
+                  >
+                    <Badge variant="warning">{t('site.versions.warningsBadge', { count: v.warnings.length })}</Badge>
+                  </button>
+                )}
+              </NameCell>
+              <VersionDetails version={v} />
+              </>
             ),
           },
-          { key: 'date', header: t('site.versions.date'), className: 'hidden sm:table-cell', render: v => <span className="text-xs text-muted whitespace-nowrap">{formatDate(v.createdAt)}</span> },
+          { key: 'date', header: t('site.versions.date'), className: 'hidden sm:table-cell', render: v => <RelTime iso={v.createdAt} /> },
           { key: 'author', header: t('site.versions.author'), className: 'hidden md:table-cell', render: v => <span className="text-xs text-muted">{v.createdBy ?? NONE}</span> },
           { key: 'files', header: t('site.versions.files'), className: 'hidden md:table-cell', render: v => <span className="text-xs text-muted whitespace-nowrap">{v.fileCount}</span> },
           { key: 'engine', header: t('site.versions.engine'), className: 'hidden lg:table-cell', render: v => <span className="text-xs text-muted whitespace-nowrap">{v.engineVersion}</span> },
@@ -121,14 +116,11 @@ export default function VersionsTab({ site, can, go, reloadSite }: TabProps) {
             render: v => (
               <RowActions
                 label={t('site.versions.actionsFor', { number: v.number })}
-                items={[
-                  ...(can.publish && !v.active ? [{ key: 'activate', label: t('site.versions.activate'), ariaLabel: `${t('site.versions.activate')} ${t('site.versions.version', { number: v.number })}`, disabled: busy !== null, onClick: () => activate(v) }] : []),
-                  ...(can.admin ? [{ key: 'export', label: t('site.versions.export'), ariaLabel: `${t('site.versions.export')} ${t('site.versions.version', { number: v.number })}`, loading: busy === `export:${v.id}`, disabled: busy !== null, onClick: () => void exportZip(v) }] : []),
-                  ...(can.admin ? [{
-                    key: 'delete', label: t('site.versions.delete'), ariaLabel: `${t('site.versions.delete')} ${t('site.versions.version', { number: v.number })}`, tone: 'danger' as const,
-                    disabled: v.active || busy !== null, title: v.active ? t('site.versions.deleteActive') : undefined, onClick: () => remove(v),
-                  }] : []),
-                ]}
+                items={can.publish && !v.active ? [{ key: 'activate', label: t('site.versions.activate'), ariaLabel: `${t('site.versions.activate')} ${t('site.versions.version', { number: v.number })}`, disabled: busy !== null, onClick: () => activate(v) }] : []}
+                overflow={can.admin ? [
+                  { key: 'export', label: t('site.versions.export'), disabled: busy !== null, onSelect: () => void exportZip(v) },
+                  { key: 'delete', label: t('site.versions.delete'), tone: 'danger', disabled: v.active || busy !== null, title: v.active ? t('site.versions.deleteActive') : undefined, onSelect: () => remove(v) },
+                ] : []}
               />
             ),
           },
@@ -144,6 +136,29 @@ export default function VersionsTab({ site, can, go, reloadSite }: TabProps) {
         {warned && <BuildWarnings warnings={warned.warnings} label={t('site.versions.warningsList')} />}
       </Modal>
       {dialog}
+    </Screen>
+  );
+}
+
+/** The second line of a version: its note, and a small "7 pages" button that opens the list of its pages (a chevron, as the Address screen's Advanced). */
+function VersionDetails({ version: v }: { version: SiteVersion }) {
+  const { t } = useI18n();
+  const [open, setOpen] = useState(false);
+  return (
+    <div className="mt-1 text-xs text-muted">
+      <div className="flex min-w-0 items-center gap-2">
+        {v.note && <><Trunc text={v.note} max="max-w-[16rem] xl:max-w-[26rem]" /><span aria-hidden="true">·</span></>}
+        <button
+          type="button"
+          aria-expanded={open}
+          onClick={() => setOpen(!open)}
+          className="inline-flex shrink-0 items-center gap-1 rounded hover:text-text focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary"
+        >
+          <Icon name="chevron" className={`h-3 w-3 transition-transform ${open ? 'rotate-90' : ''}`} />
+          {t('site.versions.routes', { count: v.routes.length })}
+        </button>
+      </div>
+      {open && <ul className="mt-1 space-y-0.5 font-mono text-subtle">{v.routes.map(r => <li key={r.pageId + r.path}>{r.path}</li>)}</ul>}
     </div>
   );
 }

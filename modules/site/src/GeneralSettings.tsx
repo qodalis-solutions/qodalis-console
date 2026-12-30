@@ -7,6 +7,7 @@ import { CONSOLE_LANGUAGES, OTHER_LANGUAGES, languageLabel, siteChanges, siteFor
 import type { TabProps } from './SitePanel';
 import { CARD, INPUT, LINK, TEXTAREA } from './ui';
 import { Collapsible, SaveBar } from './uiParts';
+import { Screen, SectionHeader } from './layout';
 
 /** Settings → General: the name (and the optional title for the browser tab), description, language, logo and favicon; the built-in header and footer's menus and text. */
 export default function GeneralSettings({ site, can, reloadSite, open }: TabProps) {
@@ -47,12 +48,9 @@ export default function GeneralSettings({ site, can, reloadSite, open }: TabProp
   };
 
   return (
-    <div className="max-w-[720px] space-y-6">
+    <Screen width="form">
       <section aria-label={t('site.nav.general')} className={`${CARD} space-y-4 p-5`}>
-        <header>
-          <h2 className="text-sm font-medium text-heading">{t('site.nav.general')}</h2>
-          <p className="text-xs text-muted">{t('site.settings.siteHint')}</p>
-        </header>
+        <SectionHeader title={t('site.nav.general')} description={t('site.settings.siteHint')} />
         <form id={form.formId} onSubmit={form.handleSubmit(save)} noValidate className="space-y-3">
           {!editable && <p role="note" className="text-xs text-muted">{t('site.settings.siteReadOnly')}</p>}
           <fieldset className="space-y-3" disabled={!editable}>
@@ -97,6 +95,6 @@ export default function GeneralSettings({ site, can, reloadSite, open }: TabProp
           {editable && <SaveBar form={form} labels={labels} saveLabel={t('site.settings.save')} savingLabel={t('site.settings.saving')} />}
         </form>
       </section>
-    </div>
+    </Screen>
   );
 }

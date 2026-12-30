@@ -8,6 +8,7 @@ import { useErrorText } from './errors';
 import RowsTable from './RowsTable';
 import type { Abilities } from './siteView';
 import { BUTTON, CARD } from './ui';
+import { SectionHeader } from './layout';
 
 /** The collections the server offers and which of them the site may use (switches need `site:admin`; a form of the site itself is always on). */
 export default function CollectionsView({ site, can, reloadSite, version = 0 }: { site: Site; can: Abilities; reloadSite: () => void; version?: number }) {
@@ -50,7 +51,7 @@ export default function CollectionsView({ site, can, reloadSite, version = 0 }: 
     body = (
       <>
         {orphans.length > 0 && (
-          <div role="group" aria-label={t('site.data.orphanTitle')} className={`${CARD} p-3 space-y-2`}>
+          <div role="group" aria-label={t('site.data.orphanTitle')} className={`${CARD} p-4 space-y-2`}>
             <p className="text-sm font-medium text-heading">{t('site.data.orphanTitle')}</p>
             <p className="text-xs text-muted">{t('site.data.orphanHint')}</p>
             <ul className="space-y-1">
@@ -67,13 +68,13 @@ export default function CollectionsView({ site, can, reloadSite, version = 0 }: 
         {list.data.items.length === 0 && orphans.length === 0 ? (
           <EmptyState message={t('site.data.collectionsEmpty')} detail={t('site.data.collectionsEmptyHint')} />
         ) : (
-          <ul className="space-y-2" aria-label={t('site.data.collections')}>
+          <ul className="space-y-3" aria-label={t('site.data.collections')}>
             {list.data.items.map(c => {
               const form = isFormCollection(c.id);
               const on = form || allowed.includes(c.id);
               const open = expanded === c.id;
               return (
-                <li key={c.id} className={`${CARD} p-3 space-y-2`} aria-label={c.label}>
+                <li key={c.id} className={`${CARD} p-4 space-y-2`} aria-label={c.label}>
                   <div className="flex flex-wrap sm:flex-nowrap items-center gap-x-3 gap-y-2">
                     <Switch
                       checked={on}
@@ -120,12 +121,8 @@ export default function CollectionsView({ site, can, reloadSite, version = 0 }: 
   }
 
   return (
-    <section aria-label={t('site.data.collections')} className="space-y-3">
-      <header>
-        <h2 className="text-sm font-medium text-heading">{t('site.data.collections')}</h2>
-        <p className="text-xs text-muted">{t('site.data.collectionsHint')}</p>
-        {!can.admin && <p role="note" className="text-xs text-muted mt-1">{t('site.data.readOnlyNote')}</p>}
-      </header>
+    <section aria-label={t('site.data.collections')} className="space-y-4">
+      <SectionHeader title={t('site.data.collections')} description={t('site.data.collectionsHint')} extra={!can.admin && <p role="note" className="text-xs text-muted">{t('site.data.readOnlyNote')}</p>} />
       {body}
       {preview && <PreviewDialog siteId={site.id} collection={preview} onClose={() => setPreview(null)} />}
     </section>

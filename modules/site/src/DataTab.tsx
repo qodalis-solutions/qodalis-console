@@ -2,6 +2,7 @@ import { useCallback, useState } from 'react';
 import CollectionsView from './CollectionsView';
 import DatasetsView from './DatasetsView';
 import { invalidateSiteData } from './pickers/data';
+import { Screen } from './layout';
 import type { TabProps } from './SitePanel';
 
 /** What the site may show from the database: the collections it may use (everyone reads; `site:admin` changes) and the data sets (`site:admin`). */
@@ -13,9 +14,9 @@ export default function DataTab({ site, can, reloadSite }: TabProps) {
     setVersion(n => n + 1);
   }, [site.id]);
   return (
-    <div className="space-y-8 max-w-4xl">
+    <Screen width="list" gap="sections">
       <CollectionsView site={site} can={can} reloadSite={reloadSite} version={version} />
       {can.admin && <DatasetsView onChanged={changed} />}
-    </div>
+    </Screen>
   );
 }
