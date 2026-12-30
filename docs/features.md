@@ -34,6 +34,7 @@ The features of the Console by area. The [README](../README.md) has the short ve
 
 **Everywhere**
 - **Ctrl+K / ⌘K** opens a command palette for pages, jobs and commands, and searches the jobs, logs and audit log.
+- **Ctrl+B / ⌘B** collapses the sidebar to a rail of icons (and expands it again; also the button above the account menu and the palette's "Collapse menu"). Not in text fields or the terminal, where the key is the field's own. Remembered per browser.
 - 11 languages: English, Español, Français, Deutsch, Português, Italiano, 日本語, 한국어, 中文, Русский and Română.
 - Works on phones: a top bar with a navigation drawer, 44px touch targets, dialogs as bottom sheets, and no horizontal scrolling.
 - Shared, accessible controls: themed selects and multi-selects, menus, dialogs and confirmations, all usable from the keyboard.

@@ -12,6 +12,8 @@ import NavIcon from './NavIcon';
 import { useVisibleNavItems } from '../hooks/useVisibleNavItems';
 import { onOpenCommandPalette } from './commandPaletteEvents';
 import { searchPalette, type PaletteItem } from './paletteSearch';
+import { DESKTOP_NAV_QUERY, useMediaQuery } from '../hooks/useMediaQuery';
+import { sidebarShortcutLabel, toggleSidebarCollapsed, useSidebarCollapsed } from './sidebarPrefs';
 import { THEME_CHOICES, useThemeChoice, type ThemeChoice } from '../theme';
 
 /** Commands the palette asks the server for per search. */
@@ -21,6 +23,7 @@ const GROUP_LABELS: Record<Exclude<PaletteItem['group'], 'module'>, MessageKey> 
   search: 'components.paletteSearchGroup',
   pages: 'components.palettePages',
   commands: 'nav.commands',
+  menu: 'nav.menu',
   theme: 'common.theme',
 };
 
@@ -56,6 +59,9 @@ export default function CommandPalette() {
   const { extensions } = useExtensions();
   const pageItems = useVisibleNavItems({ includeHidden: true });
   const [themeChoice, setThemeChoice] = useThemeChoice();
+  // The sidebar's collapse is an action of wide screens only (below, the navigation is a drawer)
+  const desktop = useMediaQuery(DESKTOP_NAV_QUERY, true);
+  const [sidebarCollapsed] = useSidebarCollapsed();
   const [open, setOpen] = useState(false);
   const [query, setQuery] = useState('');
   const [active, setActive] = useState(0);
@@ -141,8 +147,12 @@ export default function CommandPalette() {
       hint: choice === themeChoice ? `✓ ${t('common.theme')}` : t('common.theme'),
       icon: THEME_ITEMS[choice].icon, run: () => setThemeChoice(choice),
     }));
-    return [...pages, ...entryItems, ...commandItems, ...themeItems];
-  }, [t, locale, extensions, moduleEntries, found, open, query, pageItems, themeChoice, setThemeChoice]);
+    const menuItems: PaletteItem[] = desktop ? [{
+      id: 'menu:toggle', group: 'menu', label: t(sidebarCollapsed ? 'nav.expandMenu' : 'nav.collapseMenu'),
+      hint: sidebarShortcutLabel(), icon: '◧', run: toggleSidebarCollapsed,
+    }] : [];
+    return [...pages, ...entryItems, ...commandItems, ...menuItems, ...themeItems];
+  }, [desktop, sidebarCollapsed, t, locale, extensions, moduleEntries, found, open, query, pageItems, themeChoice, setThemeChoice]);
 
   const results = useMemo(() => {
     const found = searchPalette(items, query);
@@ -163,7 +173,7 @@ export default function CommandPalette() {
         })),
     ];
     // One heading per group: groups in a fixed order, best match first within each
-    const order: PaletteItem['group'][] = ['pages', 'module', 'commands', 'theme', 'search'];
+    const order: PaletteItem['group'][] = ['pages', 'module', 'commands', 'menu', 'theme', 'search'];
     return [...found, ...searches].map((item, index) => ({ item, index }))
       .sort((a, b) => order.indexOf(a.item.group) - order.indexOf(b.item.group) || a.index - b.index)
       .map(entry => entry.item);

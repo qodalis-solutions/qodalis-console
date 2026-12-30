@@ -21,6 +21,7 @@ import { MenuBadgesProvider } from '../hooks/useMenuBadges';
 import { useAppName } from '../hooks/useAppName';
 import { DESKTOP_NAV_QUERY, useMediaQuery } from '../hooks/useMediaQuery';
 import { useI18n } from '../i18n';
+import { useSidebarShortcut } from '../components/sidebarPrefs';
 import { pageKey } from './pageKey';
 
 // The CLI (xterm.js and the engine) is a chunk of its own, loaded on the first page that shows the panel
@@ -50,6 +51,8 @@ function Layout() {
   const appName = useAppName();
   // Wide screens show the sidebar; phones and tablets a top bar whose menu button opens the navigation drawer
   const desktop = useMediaQuery(DESKTOP_NAV_QUERY, true);
+  // Ctrl+B / ⌘B collapses the sidebar to its icon rail (wide screens only)
+  useSidebarShortcut(desktop);
   const menuButton = useRef<HTMLButtonElement>(null);
   /**
    * The drawer remembers the path it was opened on, so navigating anywhere (a link, the command palette) closes

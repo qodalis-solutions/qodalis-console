@@ -9,9 +9,9 @@ import { accountExtensions, extensionPath, extensionTitle } from './navItems';
 /**
  * The signed-in user as a menu button: the plugins' account pages (group `account`, e.g. the users plugin's Account
  * page) and Sign out; the avatar and name at the bottom of the sidebar (`full`), the avatar alone in the top bar of
- * small screens.
+ * small screens and in the sidebar's icon rail (`align`: which edge the menu lines up with).
  */
-export default function AccountMenu({ compact = false }: { compact?: boolean }) {
+export default function AccountMenu({ compact = false, align }: { compact?: boolean; align?: 'start' | 'end' }) {
   const { user, logout } = useAuth();
   const { extensions } = useExtensions();
   const { t, locale } = useI18n();
@@ -30,7 +30,7 @@ export default function AccountMenu({ compact = false }: { compact?: boolean }) 
   return (
     <DropdownMenu
       label={t('nav.accountMenu')}
-      align={compact ? 'end' : 'start'}
+      align={align ?? (compact ? 'end' : 'start')}
       header={compact && user?.username ? <span className="block truncate text-text">{user.username}</span> : undefined}
       buttonClassName={`flex items-center gap-2 rounded-lg text-left hover:bg-control transition-colors focus:outline-none focus-visible:ring-2 focus-visible:ring-primary ${
         compact ? 'w-11 h-11 shrink-0 justify-center' : 'w-full px-2 py-1.5'

@@ -297,6 +297,114 @@ describe('navigation on small screens', () => {
   });
 });
 
+describe('the collapsible sidebar', () => {
+  const aside = () => screen.getByRole('complementary');
+  const toggle = () => screen.getByRole('button', { name: /(Collapse|Expand) menu/ });
+
+  async function renderWide() {
+    stubScreenWidth(1280);
+    installFakeServer();
+    setToken('good-token');
+    renderApp('/');
+    await screen.findByRole('navigation', { name: 'Navigation' });
+  }
+
+  it('collapses to a rail and expands again, keeping focus on the toggle', async () => {
+    await renderWide();
+    expect(aside().className).toContain('w-[220px]');
+    expect(toggle().getAttribute('aria-expanded')).toBe('true');
+    expect(toggle().getAttribute('aria-controls')).toBe('sidebar');
+    expect(toggle().getAttribute('title')).toMatch(/Collapse menu \((Ctrl B|⌘B)\)/);
+    toggle().focus();
+    fireEvent.click(toggle());
+    expect(aside().className).toContain('w-14');
+    expect(aside().className).toContain('motion-reduce:transition-none');
+    expect(toggle().getAttribute('aria-label')).toBe('Expand menu');
+    expect(toggle().getAttribute('aria-expanded')).toBe('false');
+    expect(document.activeElement).toBe(toggle());
+    expect(localStorage.getItem('qd_admin_sidebar_collapsed')).toBe('1');
+    // Language and theme are left for the expanded sidebar
+    expect(screen.queryByRole('radiogroup', { name: 'Theme' })).toBeNull();
+    // The rail's items keep their names, the current one is marked
+    const overview = within(sidebar()).getByRole('link', { name: 'Overview' });
+    expect(overview.getAttribute('aria-current')).toBe('page');
+    fireEvent.click(toggle());
+    expect(aside().className).toContain('w-[220px]');
+    expect(localStorage.getItem('qd_admin_sidebar_collapsed')).toBe('0');
+    expect(screen.getByRole('radiogroup', { name: 'Theme' })).toBeTruthy();
+  });
+
+  it('starts collapsed when it was left collapsed', async () => {
+    localStorage.setItem('qd_admin_sidebar_collapsed', '1');
+    await renderWide();
+    expect(aside().className).toContain('w-14');
+    expect(toggle().getAttribute('aria-label')).toBe('Expand menu');
+  });
+
+  it('toggles with Ctrl+B / ⌘B, except in a text field and in the terminal', async () => {
+    await renderWide();
+    fireEvent.keyDown(window, { key: 'b', ctrlKey: true });
+    expect(aside().className).toContain('w-14');
+    fireEvent.keyDown(window, { key: 'B', metaKey: true });
+    expect(aside().className).toContain('w-[220px]');
+
+    const input = document.createElement('input');
+    const terminal = document.createElement('div');
+    terminal.className = 'xterm';
+    const helper = document.createElement('textarea');
+    terminal.append(helper);
+    const panelButton = document.createElement('button');
+    const panel = document.createElement('div');
+    panel.className = 'cli-panel-host';
+    panel.append(panelButton);
+    document.body.append(input, terminal, panel);
+    for (const el of [input, helper, panelButton]) {
+      fireEvent.keyDown(el, { key: 'b', ctrlKey: true });
+      expect(aside().className).toContain('w-[220px]');
+    }
+    input.remove(); terminal.remove(); panel.remove();
+    // Another combination is not the shortcut
+    fireEvent.keyDown(window, { key: 'b', ctrlKey: true, shiftKey: true });
+    expect(aside().className).toContain('w-[220px]');
+  });
+
+  it('is offered by the command palette with the label of what it does', async () => {
+    await renderWide();
+    Element.prototype.scrollIntoView = vi.fn();
+    fireEvent.keyDown(window, { key: 'k', ctrlKey: true });
+    fireEvent.change(within(await screen.findByRole('dialog')).getByRole('combobox'), { target: { value: 'menu' } });
+    expect(screen.queryByRole('option', { name: /Expand menu/ })).toBeNull();
+    fireEvent.click(await screen.findByRole('option', { name: /Collapse menu/ }));
+    expect(screen.queryByRole('dialog')).toBeNull();
+    expect(aside().className).toContain('w-14');
+    fireEvent.keyDown(window, { key: 'k', ctrlKey: true });
+    fireEvent.change(within(await screen.findByRole('dialog')).getByRole('combobox'), { target: { value: 'menu' } });
+    expect(await screen.findByRole('option', { name: /Expand menu/ })).toBeTruthy();
+    expect(screen.queryByRole('option', { name: /Collapse menu/ })).toBeNull();
+  });
+
+  it('is not part of the phone layout: no toggle, no shortcut, no palette action', async () => {
+    localStorage.setItem('qd_admin_sidebar_collapsed', '1');
+    stubScreenWidth(390);
+    installFakeServer();
+    setToken('good-token');
+    renderApp('/');
+    const menu = await screen.findByRole('button', { name: 'Open menu' });
+    expect(screen.queryByRole('complementary')).toBeNull();
+    expect(screen.queryByRole('button', { name: /(Collapse|Expand) menu/ })).toBeNull();
+    fireEvent.keyDown(window, { key: 'b', ctrlKey: true });
+    expect(localStorage.getItem('qd_admin_sidebar_collapsed')).toBe('1');
+    // The drawer lists the items with their text, whatever the setting
+    fireEvent.click(menu);
+    expect(within(screen.getByRole('dialog', { name: 'Navigation' })).getByRole('link', { name: /Overview/ })).toBeTruthy();
+    fireEvent.keyDown(document, { key: 'Escape' });
+    Element.prototype.scrollIntoView = vi.fn();
+    fireEvent.keyDown(window, { key: 'k', ctrlKey: true });
+    fireEvent.change(within(await screen.findByRole('dialog')).getByRole('combobox'), { target: { value: 'menu' } });
+    expect(screen.queryByRole('option', { name: /(Collapse|Expand) menu/ })).toBeNull();
+  });
+});
+
 describe('events socket', () => {
   it('keeps a single socket across route changes', async () => {
     installFakeServer();

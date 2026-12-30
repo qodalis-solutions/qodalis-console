@@ -1,7 +1,7 @@
 export interface PaletteItem {
   id: string;
-  /** `module`: an entry a plugin's module adds, under `section` (the module's title). `theme`: the color schemes. */
-  group: 'pages' | 'module' | 'commands' | 'theme' | 'search';
+  /** `module`: an entry a plugin's module adds, under `section` (the module's title). `menu`: collapse or expand the sidebar. `theme`: the color schemes. */
+  group: 'pages' | 'module' | 'commands' | 'menu' | 'theme' | 'search';
   section?: string;
   label: string;
   /** Shown after the label, also searched (an id, a description). */
