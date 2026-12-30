@@ -130,7 +130,8 @@ describe('item page picker', () => {
     await waitFor(() => expect(calls(server, 'POST', '/sites/s1/pages')).toHaveLength(1));
     expect(calls(server, 'POST', '/sites/s1/pages')[0].body).toMatchObject({ kind: 'item', itemCollection: 'content/articles', parentId: 'p2', title: 'Articles', slug: 'articles' });
     await waitFor(() => expect(screen.queryByText(/has no item page for Articles/)).toBeNull());
-    expect(screen.getByLabelText('Item page').textContent).toContain('Articles');
+    // The pages list is read again before the picker can name the new page
+    await waitFor(() => expect(screen.getByLabelText('Item page').textContent).toContain('Articles'));
   });
 
   it('shows the server refusal when the item page cannot be created', async () => {
