@@ -1,3 +1,4 @@
+/* eslint-disable @typescript-eslint/no-explicit-any */
 import { json, type FakeServer } from '@qodalis/console-kit/testing';
 import { catalog, defaultTheme, newBlock, templates, type BundlePage, type Catalog, type SiteBundle } from '@qodalis/site-engine';
 import type { Form, Media, Menu, Page, PageSummary, Redirect, Site, SiteInfo, SiteVersion, Submission } from '../api';

@@ -1,5 +1,5 @@
 import { fetchAllPages, ApiError, responseErrorText, type ConsoleExtensionContext, type ExtensionApi } from '@qodalis/console-kit';
-import type { BlockNode, BundleForm, FormField, LinkValue, MenuItem, PageDocument, SiteBundle, SiteFile, ThemeTokens } from '@qodalis/site-engine';
+import type { BlockNode, FormField, LinkValue, MenuItem, PageDocument, SiteBundle, SiteFile, ThemeTokens } from '@qodalis/site-engine';
 
 /**
  * The site plugin's admin API (`/api/v1/qd/site`, contract: web-cli docs/superpowers/specs/2026-12-30-site-builder-design.md,

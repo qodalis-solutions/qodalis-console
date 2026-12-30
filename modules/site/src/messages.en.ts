@@ -1,0 +1,15 @@
+import common from './messages/en.common';
+import sites from './messages/en.sites';
+import pages from './messages/en.pages';
+import menus from './messages/en.menus';
+import media from './messages/en.media';
+import forms from './messages/en.forms';
+import theme from './messages/en.theme';
+import versions from './messages/en.versions';
+import redirects from './messages/en.redirects';
+import settings from './messages/en.settings';
+import editor from './messages/en.editor';
+
+/** The Site page's texts, English (the source language: the other languages are in messages.<code>.ts). One file per area under messages/. */
+const en = { ...common, ...sites, ...pages, ...menus, ...media, ...forms, ...theme, ...versions, ...redirects, ...settings, ...editor };
+export default en;
