@@ -4,6 +4,7 @@ import polish from './messages/polish.zh';
 import round3 from './messages/round3.zh';
 import files from './messages/files.zh';
 import flows from './messages/flows.zh';
+import themes from './messages/themes.zh';
 
 const zh: Record<string, string> = {
   ...admin,
@@ -11,6 +12,7 @@ const zh: Record<string, string> = {
   ...round3,
   ...files,
   ...flows,
+  ...themes,
   'title': '站点',
   'subtitle': '构建并发布网站：页面、菜单、上传文件、表单和主题',
   'back': '返回',

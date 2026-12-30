@@ -1,8 +1,12 @@
 import { useEffect, useMemo, useState } from 'react';
-import { FormField, Modal, SelectField, SubmitButton, custom, maxLength, required, useApi, useForm } from '@qodalis/console-kit';
+import { FormField, Modal, SelectField, SubmitButton, custom, maxLength, required, useApi, useAsync, useForm } from '@qodalis/console-kit';
 import type { Site } from './api';
 import AddressControl from './AddressControl';
 import { addressBody, type AddressValue } from './addressView';
+import { createSite } from './api';
+import { ThemePagesStep, ThemeStep } from './NewSiteTheme';
+import { getTheme, getThemes } from './themesApi';
+import { humanPageName } from './themesView';
 import { createFromStarter, StarterError, type StarterStep } from './createFromStarter';
 import { useErrorText } from './errors';
 import { useI18n } from './i18n';
@@ -20,11 +24,15 @@ type NewSite = {
   language: string;
   address: AddressValue;
   starter: StarterId;
+  /** The theme the site starts from (`''`: none, the starters below), its colour scheme (`''`: the default) and the theme's pages to start with (null: all of them). */
+  themeId: string;
+  scheme: string;
+  pages: string[] | null;
   /** What stops the next step (`''`: nothing), from the address check. */
   problem: string;
 };
 
-const STEPS = ['name', 'address', 'starter', 'summary'] as const;
+type Step = 'name' | 'address' | 'theme' | 'themePages' | 'starter' | 'summary';
 
 /** A path for a name: lower case letters, digits and hyphens (`My Docs!` → `my-docs`). */
 export const slugOf = (name: string): string =>
@@ -39,17 +47,21 @@ export default function NewSiteDialog({ onClose, onCreated }: { onClose: () => v
   const { t } = useI18n();
   const errorText = useErrorText();
   const api = useApi();
-  const [step, setStep] = useState<(typeof STEPS)[number]>('name');
+  const [step, setStep] = useState<Step>('name');
+  // A server without themes (or with none installed) keeps the four steps of old
+  const themes = useAsync(() => getThemes(api, { page: 1, size: 1 }), [api]);
+  const hasThemes = (themes.data?.total ?? 0) > 0;
   const [progress, setProgress] = useState<StarterStep | null>(null);
   const [partial, setPartial] = useState<StarterError | null>(null);
   const form = useForm<NewSite>({
-    initial: { name: '', language: 'en', address: { placement: 'path', pathPrefix: '', hosts: [''] }, starter: 'landing', problem: '' },
+    initial: { name: '', language: 'en', address: { placement: 'path', pathPrefix: '', hosts: [''] }, starter: 'landing', themeId: '', scheme: '', pages: null, problem: '' },
     rules: {
       name: [required(), maxLength(200)],
       language: [required(), custom<string, NewSite>(value => (validLanguage(value) ? null : t('site.sites.error.language')))],
       problem: [v => (v ? t(`site.address.stops.${v.startsWith('server:') ? 'server' : v}` as never) : null)],
     },
   });
+  const STEPS: Step[] = ['name', 'address', ...(hasThemes ? (['theme'] as const) : []), ...(hasThemes && form.values.themeId ? (['themePages'] as const) : (['starter'] as const)), 'summary'];
   const onAddress = step !== 'name';
   const state = useAddressCheck(form.values.address, undefined, onAddress);
   const problem = onAddress ? addressProblem(state) : '';
@@ -70,7 +82,10 @@ export default function NewSiteDialog({ onClose, onCreated }: { onClose: () => v
 
   const create = async (values: NewSite) => {
     try {
-      const site = await createFromStarter(api, { name: values.name.trim(), language: values.language.trim(), ...addressBody(values.address) }, values.starter, setProgress);
+      const base = { name: values.name.trim(), language: values.language.trim(), ...addressBody(values.address) };
+      const site = hasThemes && values.themeId
+        ? await createSite(api, { ...base, themeId: values.themeId, ...(values.scheme ? { scheme: values.scheme } : {}), pages: values.pages ?? (await getTheme(api, values.themeId)).manifest.pages ?? [] })
+        : await createFromStarter(api, base, values.starter, setProgress);
       onCreated(site);
     } catch (err) {
       if (err instanceof StarterError) {
@@ -126,6 +141,8 @@ export default function NewSiteDialog({ onClose, onCreated }: { onClose: () => v
           </>
         )}
         {step === 'address' && <AddressControl value={form.values.address} onChange={address => form.setValue('address', address)} state={state} idPrefix="new" />}
+        {step === 'theme' && <ThemeStep value={form.values.themeId} scheme={form.values.scheme} onChange={(themeId, scheme) => { form.setValues({ ...form.values, themeId, scheme, pages: themeId === form.values.themeId ? form.values.pages : null }); }} />}
+        {step === 'themePages' && <ThemePagesStep themeId={form.values.themeId} selected={form.values.pages} onChange={pages => form.setValue('pages', pages)} />}
         {step === 'starter' && (
           <fieldset className="space-y-2">
             <legend className="mb-1 text-sm font-medium text-heading">{t('site.new.starter')}</legend>
@@ -157,8 +174,19 @@ export default function NewSiteDialog({ onClose, onCreated }: { onClose: () => v
             <dd>{languageLabel(form.values.language)}</dd>
             <dt className="text-xs text-muted">{t('site.address.result')}</dt>
             <dd className="font-mono break-all">{(state.check?.addresses.map(a => a.url) ?? []).join(', ') || `${body.hosts.join(', ')}${body.pathPrefix}` || '/'}</dd>
-            <dt className="text-xs text-muted">{labels.starter}</dt>
-            <dd>{t(`site.new.starter.${form.values.starter}`)}</dd>
+            {hasThemes && form.values.themeId ? (
+              <>
+                <dt className="text-xs text-muted">{t('site.new.step.theme')}</dt>
+                <dd>{form.values.themeId}{form.values.scheme ? ` · ${form.values.scheme}` : ''}</dd>
+                <dt className="text-xs text-muted">{t('site.new.step.themePages')}</dt>
+                <dd>{(form.values.pages ?? []).map(humanPageName).join(', ') || t('site.new.pages.all')}</dd>
+              </>
+            ) : (
+              <>
+                <dt className="text-xs text-muted">{labels.starter}</dt>
+                <dd>{t(`site.new.starter.${form.values.starter}`)}</dd>
+              </>
+            )}
           </dl>
         )}
         {form.submitError && <p role="alert" className="text-xs text-error break-words">{form.submitError}</p>}
@@ -168,7 +196,7 @@ export default function NewSiteDialog({ onClose, onCreated }: { onClose: () => v
 }
 
 /** The steps of the dialog as numbered dots with their names: done (a check), current (filled) and upcoming (outlined); the current one is read as "Step n of m". */
-function Stepper({ steps, current }: { steps: readonly (typeof STEPS)[number][]; current: (typeof STEPS)[number] }) {
+function Stepper({ steps, current }: { steps: readonly Step[]; current: Step }) {
   const { t } = useI18n();
   const at = steps.indexOf(current);
   return (

@@ -5,6 +5,8 @@ import extension from '../index';
 import { siteServer, type Options, type SiteServer } from './server';
 
 export const ALL = ['site:read', 'site:edit', 'site:publish', 'site:design', 'site:forms', 'site:admin'];
+/** Everything, with the permission for themes (install, upload, download, remove, export). */
+export const WITH_THEMES = [...ALL, 'site:themes'];
 
 let unmount: (() => void) | undefined;
 

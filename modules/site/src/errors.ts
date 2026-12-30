@@ -12,6 +12,8 @@ export const ERROR_CODES = [
   'query_failed', 'unknown_field', 'multiple_paged_lists', 'item_block_outside_item_page',
   'name_taken', 'too_many_parts', 'unknown_part', 'wrong_part_kind', 'invalid_kind', 'revision_required', 'invalid_warnings', 'forbidden',
   'files_unavailable', 'no_writable_root', 'not_a_file',
+  'theme_exists', 'theme_newer', 'theme_builtin', 'theme_in_use', 'invalid_package', 'reserved_address', 'unknown_theme', 'unknown_scheme', 'theme_missing', 'preview_too_large',
+  'decorative_with_alt', 'unknown_theme_page', 'unknown_theme_section', 'export_invalid',
 ] as const;
 
 /** The codes whose field message from the server says more than the friendly text (it names the theme value or the database's own refusal). */

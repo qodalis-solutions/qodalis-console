@@ -4,6 +4,7 @@ import polish from './messages/polish.fr';
 import round3 from './messages/round3.fr';
 import files from './messages/files.fr';
 import flows from './messages/flows.fr';
+import themes from './messages/themes.fr';
 
 const fr: Record<string, string> = {
   ...admin,
@@ -11,6 +12,7 @@ const fr: Record<string, string> = {
   ...round3,
   ...files,
   ...flows,
+  ...themes,
   'title': 'Site',
   'subtitle': 'Créez et publiez des sites web : pages, menus, fichiers, formulaires et thèmes',
   'back': 'Retour',

@@ -12,6 +12,8 @@ import { relativeTime } from './timeView';
 import { DeleteDialog } from './DangerZone';
 import NewSiteDialog from './NewSiteDialog';
 import { StateBadge } from './SitePanel';
+import ThemesPage from './ThemesPage';
+import { SitesTabs } from './SitesTabs';
 import { Screen } from './layout';
 import { BUTTON, CARD, LINK, PRIMARY_BUTTON } from './ui';
 import { Icon } from './icons';
@@ -25,6 +27,12 @@ const HEX = /^#[0-9a-fA-F]{6}$/;
 
 /** The sites (`/`): a card each with its address and state, "New site", delete (both `site:admin`). */
 export default function SitesPage() {
+  const { hasPermission } = useConsole();
+  const [query] = useQueryParams();
+  return query.get('view') === 'themes' && abilities(hasPermission).themes ? <ThemesPage /> : <SitesList />;
+}
+
+function SitesList() {
   const { t } = useI18n();
   const api = useApi();
   const { hasPermission, navigate, notify } = useConsole();
@@ -57,6 +65,7 @@ export default function SitesPage() {
           </>
         }
       />
+      <SitesTabs active="sites" />
       <div className="p-4 sm:p-6">
       <Screen width="list">
         {list.loading && !list.data ? (

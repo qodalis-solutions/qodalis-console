@@ -51,6 +51,10 @@ export interface Site {
   footerText: string;
   indexable: boolean;
   theme: ThemeTokens;
+  /** The theme the site is on (`base`: the built-in look), its version and colour scheme (null: the theme's default). Absent on a server without themes. */
+  themeId?: string;
+  themeVersion?: string | null;
+  themeScheme?: string | null;
   /** The id of the part pages use as their header by default; null: the built-in header. */
   header: string | null;
   /** The id of the part pages use as their footer by default; null: the built-in footer. */
@@ -71,6 +75,10 @@ export interface Site {
 export type SiteInput = Partial<Omit<Site, 'id' | 'homePageId' | 'activeVersionId' | 'revision' | 'createdAt' | 'updatedAt' | 'pageCount' | 'url'>> & { revision?: number };
 /** The body of POST /sites. */
 export interface SiteCreate {
+  /** A new site from an installed theme: the theme, its colour scheme and the ready pages (ids of the theme's pages) to start with. */
+  themeId?: string;
+  scheme?: string;
+  pages?: string[];
   name: string;
   pathPrefix?: string;
   hosts?: string[];

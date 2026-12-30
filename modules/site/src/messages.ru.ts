@@ -4,6 +4,7 @@ import polish from './messages/polish.ru';
 import round3 from './messages/round3.ru';
 import files from './messages/files.ru';
 import flows from './messages/flows.ru';
+import themes from './messages/themes.ru';
 
 const ru: Record<string, string> = {
   ...admin,
@@ -11,6 +12,7 @@ const ru: Record<string, string> = {
   ...round3,
   ...files,
   ...flows,
+  ...themes,
   'title': 'Сайт',
   'subtitle': 'Создание и публикация сайтов: страницы, меню, загрузки, формы и темы',
   'back': 'Назад',

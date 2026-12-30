@@ -1,0 +1,176 @@
+import { useState } from 'react';
+import {
+  Badge, DropdownMenu, EmptyState, ErrorState, Modal, PageHeader, Pagination, SearchBox, downloadBlob,
+  useApi, useAsync, useClampPage, useConfirm, useConsole, useQueryPaging, useQueryParams, type DropdownMenuItem,
+} from '@qodalis/console-kit';
+import { errorBody } from './api';
+import { useErrorText } from './errors';
+import { useI18n } from './i18n';
+import { Icon } from './icons';
+import { Screen } from './layout';
+import { SitesTabs } from './SitesTabs';
+import ThemeDetails from './ThemeDetails';
+import ThemeUploadDialog from './ThemeUploadDialog';
+import { ThemeImage } from './themeImage';
+import { deleteTheme, downloadTheme, getThemes, type ThemeItem } from './themesApi';
+import { sourceKey } from './themesView';
+import { abilities } from './siteView';
+import { BUTTON, CARD, PRIMARY_BUTTON } from './ui';
+
+const GRID = 'grid gap-4 [grid-template-columns:repeat(auto-fill,minmax(min(18rem,100%),1fr))]';
+
+/** The Themes screen of the site list (`/?view=themes`, with `site:themes`): the installed themes as cards, search and pager in the address, upload, details, download and delete. */
+export default function ThemesPage() {
+  const { t } = useI18n();
+  const api = useApi();
+  const { fetch, hasPermission, notify } = useConsole();
+  const errorText = useErrorText();
+  const can = abilities(hasPermission);
+  const paging = useQueryPaging();
+  const [query, setQuery] = useQueryParams();
+  const q = query.get('q') ?? '';
+  const opened = query.get('theme');
+  const list = useAsync(() => getThemes(api, { q, page: paging.page + 1, size: paging.pageSize }), [api, q, paging.page, paging.pageSize]);
+  useClampPage(paging, list.data?.total);
+  const [uploading, setUploading] = useState(false);
+  const [blocked, setBlocked] = useState<{ theme: ThemeItem; sites: string[] } | null>(null);
+  const { confirm, dialog } = useConfirm();
+  const items = list.data?.items ?? [];
+
+  const search = (v: string) => setQuery(prev => { const next = new URLSearchParams(prev); next.delete('page'); if (v) next.set('q', v); else next.delete('q'); return next; });
+  const open = (id: string | null) => setQuery(prev => { const next = new URLSearchParams(prev); if (id) next.set('theme', id); else next.delete('theme'); return next; });
+
+  const download = async (theme: ThemeItem) => {
+    try {
+      downloadBlob(await downloadTheme(fetch, theme.id), `${theme.id}-${theme.version}.zip`);
+    } catch (err) {
+      notify(`${t('site.themes.download.failed', { name: theme.name })}: ${errorText(err)}`, 'error');
+    }
+  };
+
+  const remove = async (theme: ThemeItem) => {
+    // A built-in theme or one in use is explained, not tried
+    if (theme.builtin) return setBlocked({ theme, sites: [] });
+    const ok = await confirm({
+      title: t('site.themes.delete.title', { name: theme.name }),
+      message: t('site.themes.delete.message'),
+      confirmLabel: t('site.themes.delete.confirm'),
+      tone: 'danger',
+      onConfirm: async () => {
+        try {
+          await deleteTheme(api, theme.id);
+        } catch (err) {
+          const body = errorBody(err);
+          if (body?.code === 'theme_in_use') {
+            const sites = ((body as { sites?: Array<{ name: string }> }).sites ?? []).map(s => s.name);
+            setBlocked({ theme, sites });
+            return;
+          }
+          notify(`${t('site.themes.delete.failed', { name: theme.name })}: ${errorText(err)}`, 'error');
+          throw err;
+        }
+      },
+    });
+    if (ok) {
+      notify(t('site.themes.delete.done', { name: theme.name }), 'success');
+      void list.refresh();
+    }
+  };
+
+  const uploadButton = can.themes ? <button type="button" className={PRIMARY_BUTTON} onClick={() => setUploading(true)}>{t('site.themes.upload')}</button> : undefined;
+
+  return (
+    <>
+      <PageHeader title={t('site.themes.title')} subtitle={t('site.themes.subtitle')} actions={items.length > 0 || q ? uploadButton : undefined} />
+      <SitesTabs active="themes" />
+      <div className="p-4 sm:p-6">
+        <Screen width="list">
+          {list.loading && !list.data ? (
+            <div role="status" aria-label={t('site.themes.loading')} className={GRID}>
+              {[0, 1, 2].map(i => <div key={i} aria-hidden="true" className={`${CARD} h-72 animate-pulse bg-control/40`} />)}
+            </div>
+          ) : !list.data ? (
+            <ErrorState title={t('site.themes.loadFailed')} error={list.error} onRetry={list.refetch} />
+          ) : items.length === 0 && q ? (
+            <>
+              <SearchBox value={q} onApply={search} label={t('site.themes.search')} />
+              <EmptyState message={t('site.themes.noMatch', { q })} />
+            </>
+          ) : items.length === 0 ? (
+            <EmptyState message={t('site.themes.empty')} detail={t('site.themes.emptyHint')} action={uploadButton} />
+          ) : (
+            <>
+              <SearchBox value={q} onApply={search} label={t('site.themes.search')} />
+              <ul aria-label={t('site.themes.list')} className={GRID}>
+                {items.map(theme => (
+                  <ThemeCard key={theme.id} theme={theme} onOpen={() => open(theme.id)} onDownload={() => void download(theme)} onDelete={() => void remove(theme)} />
+                ))}
+              </ul>
+              <Pagination page={paging.page} pageSize={paging.pageSize} total={list.data.total} onPage={paging.setPage} onPageSize={paging.setPageSize} sizes={paging.sizes} />
+            </>
+          )}
+        </Screen>
+      </div>
+      {opened && <ThemeDetails id={opened} onClose={() => open(null)} onDownload={download} onDelete={remove} />}
+      {uploading && (
+        <ThemeUploadDialog
+          onClose={() => setUploading(false)}
+          onInstalled={theme => {
+            setUploading(false);
+            notify(t('site.themes.upload.done', { name: theme.name, version: theme.version }), 'success');
+            void list.refresh();
+          }}
+        />
+      )}
+      {blocked && (
+        <Modal open size="sm" title={blocked.theme.builtin ? t('site.themes.delete.builtinTitle', { name: blocked.theme.name }) : t('site.themes.delete.inUseTitle', { name: blocked.theme.name })} onClose={() => setBlocked(null)} actions={<button type="button" className={PRIMARY_BUTTON} onClick={() => setBlocked(null)}>{t('site.themes.delete.understood')}</button>}>
+          <p className="text-sm text-muted">{blocked.theme.builtin ? t('site.themes.delete.builtin') : t('site.themes.delete.inUse', { sites: blocked.sites.join(', ') })}</p>
+        </Modal>
+      )}
+      {dialog}
+    </>
+  );
+}
+
+/** One theme: its cover, name and version, who made it, where it came from, whether a site uses it; the card opens the details. */
+function ThemeCard({ theme, onOpen, onDownload, onDelete }: { theme: ThemeItem; onOpen: () => void; onDownload: () => void; onDelete: () => void }) {
+  const { t } = useI18n();
+  const menu: DropdownMenuItem[] = [
+    { key: 'details', label: t('site.themes.menu.details'), onSelect: onOpen },
+    { key: 'download', label: t('site.themes.menu.download'), onSelect: onDownload },
+    { key: 'delete', label: t('site.themes.menu.delete'), tone: 'danger', onSelect: onDelete },
+  ];
+  return (
+    <li className={`${CARD} group relative flex flex-col overflow-hidden transition-shadow hover:shadow-lg`}>
+      <ThemeImage address={theme.cover} className="aspect-[8/5] w-full" />
+      <div className="relative flex-1 space-y-2 p-4">
+        <div className="flex items-start justify-between gap-2">
+          <button
+            type="button"
+            onClick={onOpen}
+            aria-label={t('site.themes.open', { name: theme.name })}
+            className="min-w-0 break-words text-left text-sm font-semibold text-heading after:absolute after:inset-0 after:content-[''] focus-visible:outline-none focus-visible:after:ring-2 focus-visible:after:ring-inset focus-visible:after:ring-primary"
+          >
+            {theme.name}
+          </button>
+          <span className="flex shrink-0 flex-wrap justify-end gap-1">
+            {theme.builtin && <Badge variant="info">{t('site.themes.builtin')}</Badge>}
+            {theme.hasScripts && <Badge variant="neutral">{t('site.themes.script')}</Badge>}
+          </span>
+        </div>
+        <p className="line-clamp-2 text-xs text-muted">{theme.description}</p>
+        <p className="flex flex-wrap items-center gap-x-2 gap-y-0.5 text-xs text-subtle">
+          <span>{t('site.themes.version', { version: theme.version })}</span>
+          <span aria-hidden="true">·</span>
+          <span>{theme.author ? t('site.themes.by', { author: theme.author }) : t(sourceKey(theme.source))}</span>
+          <span aria-hidden="true">·</span>
+          <span>{theme.usedBy > 0 ? t('site.themes.usedBy', { count: theme.usedBy }) : t('site.themes.unused')}</span>
+        </p>
+      </div>
+      <div className="relative z-10 flex items-center justify-between gap-2 border-t border-border px-3 py-2.5">
+        <span className="inline-flex items-center gap-1 text-xs text-muted"><Icon name="theme" className="h-3.5 w-3.5" />{t(sourceKey(theme.source))}</span>
+        <DropdownMenu items={menu} label={t('site.themes.more', { name: theme.name })} align="end" buttonClassName={BUTTON}>⋯</DropdownMenu>
+      </div>
+    </li>
+  );
+}
