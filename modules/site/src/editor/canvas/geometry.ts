@@ -206,26 +206,105 @@ export interface Placement {
   left?: number;
   right?: number;
   top: number;
-  /** `above` the block, or `inside` it at its top (no room above). */
-  placement: 'above' | 'inside';
+  /** `above` the block, `inside` it at its top (no room above), or `below` it (a block too low to carry a bar). */
+  placement: 'above' | 'inside' | 'below';
 }
 
 export const isVisible = (rect: Rect, stage: { width: number; height: number }) =>
   bottomOf(rect) >= 0 && rect.top <= stage.height && rightOf(rect) >= 0 && rect.left <= stage.width;
 
+/** A block narrower than this (canvas pixels) gets the name tag without its name (the icon only). */
+export const NARROW_BLOCK = 360;
+
+const clamp = (value: number, min: number, max: number) => Math.max(min, Math.min(value, max));
+
+export interface PlaceOptions {
+  /** The bar's width, when known: it is kept inside the stage on the anchored side. */
+  barWidth?: number;
+}
+
 /**
  * Where a bar of `height` goes over a block: above its top corner (`anchor` right or left), or, when the block is too near the top
- * of the stage, inside it (flipped); a block scrolled partly out at the top keeps the bar in view.
+ * of the stage, inside it (flipped); a block scrolled partly out at the top keeps the bar in view. The bar stays inside the stage
+ * horizontally (`barWidth`). The block toolbar is placed by `placeToolbar`.
  */
-export function placeBar(rect: Rect, stage: { width: number; height: number }, height: number, anchor: 'left' | 'right'): Placement {
+export function placeBar(rect: Rect, stage: { width: number; height: number }, height: number, anchor: 'left' | 'right', options: PlaceOptions = {}): Placement {
+  const { barWidth = 0 } = options;
   const above = rect.top - height;
   const top = above >= 0 ? above : Math.max(4, Math.min(rect.top + 4, Math.max(stage.height - height, 4)));
   const placement = above >= 0 ? 'above' : 'inside';
   if (anchor === 'right') {
+    const width = stage.width > 0 ? stage.width : rightOf(rect);
     const edge = stage.width > 0 ? Math.min(rightOf(rect), stage.width) : rightOf(rect);
-    return { right: Math.max(0, (stage.width > 0 ? stage.width : rightOf(rect)) - edge), top, placement };
+    const right = Math.max(0, width - edge);
+    return { right: barWidth > 0 ? clamp(right, 0, Math.max(0, width - barWidth)) : right, top, placement };
   }
-  return { left: Math.max(0, rect.left), top, placement };
+  const left = Math.max(0, rect.left);
+  return { left: barWidth > 0 && stage.width > 0 ? clamp(left, 0, Math.max(0, stage.width - barWidth)) : left, top, placement };
+}
+
+/** The gap between the toolbar and the block (above or below it) and its inset when it sits inside the block's top edge. */
+export const BAR_GAP = 4;
+/** A block lower than this cannot carry the toolbar over it without hiding itself: the toolbar goes below it. */
+export const SHORT_BLOCK = 56;
+
+/** The ids of the blocks below `id` (its descendants). */
+function descendantIds(doc: PageDocument, id: string): Set<string> {
+  const out = new Set<string>();
+  const walk = (list: BlockNode[]) => {
+    for (const block of list) {
+      out.add(block.id);
+      if (block.children?.length) walk(block.children);
+    }
+  };
+  const found = findBlock(doc, id)?.block;
+  if (found?.children?.length) walk(found.children);
+  return out;
+}
+
+/**
+ * The free space above a block: the distance from its top to the bottom edge of the nearest visible block above it that is not its
+ * ancestor or descendant and that overlaps it horizontally (or to the stage's top when there is none). Never negative.
+ */
+export function freeAbove(doc: PageDocument, rects: Map<string, Rect>, id: string, stage: { width: number; height: number }): number {
+  const rect = rects.get(id);
+  if (!rect) return 0;
+  const related = new Set([...pathTo(doc, id).map(b => b.id), ...descendantIds(doc, id)]);
+  let ceiling = 0;
+  for (const [other, r] of rects) {
+    if (related.has(other) || !isVisible(r, stage)) continue;
+    if (!(r.left < rightOf(rect) && rect.left < rightOf(r))) continue;
+    if (!(r.top < rect.top)) continue;
+    ceiling = Math.max(ceiling, Math.min(bottomOf(r), rect.top));
+  }
+  return Math.max(0, rect.top - ceiling);
+}
+
+/**
+ * Where the block toolbar (always the compact icon bar) goes, right aligned with the block and always inside the stage: above the
+ * block when `free` (see `freeAbove`) holds the bar and a gap; else inside the block's top edge with an inset; below a block
+ * shorter than `SHORT_BLOCK` (when the stage has room under it).
+ */
+export function placeToolbar(rect: Rect, stage: { width: number; height: number }, height: number, barWidth: number, free: number): Placement {
+  const maxTop = stage.height > 0 ? Math.max(0, stage.height - height) : Number.POSITIVE_INFINITY;
+  const below = bottomOf(rect) + BAR_GAP;
+  let placement: Placement['placement'];
+  let top: number;
+  if (rect.height < SHORT_BLOCK && below <= maxTop) {
+    placement = 'below';
+    top = below;
+  } else if (rect.height >= SHORT_BLOCK && free >= height + BAR_GAP) {
+    placement = 'above';
+    top = rect.top - height - BAR_GAP;
+  } else {
+    placement = 'inside';
+    top = Math.max(rect.top, 0) + BAR_GAP;
+  }
+  top = clamp(top, 0, maxTop);
+  const width = stage.width > 0 ? stage.width : rightOf(rect);
+  const edge = Math.min(rightOf(rect), width) - (placement === 'inside' ? BAR_GAP : 0);
+  const right = Math.max(0, width - edge);
+  return { right: clamp(right, 0, Math.max(0, width - barWidth)), top, placement };
 }
 
 export const WALK_MS = 600;

@@ -12,9 +12,11 @@ import { BUTTON } from '../ui';
 import AdvancedTab from './AdvancedTab';
 import BlockForm from './BlockForm';
 import BlockLibrary from './BlockLibrary';
+import LeftTabs from './LeftTabs';
 import EditorToolbar from './EditorToolbar';
-import { reveal, readSession, saveState, toggled, writeSession, type Zoom } from './layoutModel';
-import { findBlock, updateSettings, type Device } from './model';
+import { panelsDrawer, useEditorWidth } from './barMode';
+import { defaultZoom, parseZoom, reveal, readSession, saveState, toggled, writeSession, type Zoom } from './layoutModel';
+import { findBlock, setStyle, updateSettings, type Device } from './model';
 import { MediaPickerHost } from './pickMedia';
 import Outline, { type OutlineActions } from './Outline';
 import PageForm from './PageForm';
@@ -23,6 +25,7 @@ import PreviewPane from './PreviewPane';
 import type { CanvasActions, CanvasApi } from './canvas/Canvas';
 import { collectionsUsed, previewData, useSampleRows } from './sampleRows';
 import RevisionsPanel from './RevisionsPanel';
+import RightPanelHeader from './RightPanelHeader';
 import StyleTab from './StyleTab';
 import { overridesOf } from './styleModel';
 import { useEditor } from './useEditor';
@@ -105,6 +108,7 @@ function Notice({ tone = 'info', children, action }: { tone?: 'info' | 'warning'
 const OVERLAY = '[role="menu"], [role="listbox"], [role="dialog"], [data-canvas-popup], [role="combobox"][aria-expanded="true"], button[aria-haspopup][aria-expanded="true"]';
 const RIGHT_TAB_KEY = 'site.editor.rightTab';
 const FULLSCREEN_KEY = 'site.editor.fullscreen';
+const ZOOM_KEY = 'site.editor.zoom';
 type LeftTab = 'layers' | 'blocks';
 type RightTab = 'content' | 'style' | 'advanced';
 
@@ -128,7 +132,7 @@ interface ShellProps {
 }
 
 function EditorShell({ site, info, page: initialPage, catalog, can, bundle, bundleError, refreshBundle, retryBundle, onReplaced }: ShellProps) {
-  const { t } = useI18n();
+  const { t, blockTitle } = useI18n();
   const errorText = useErrorText();
   const api = useApi();
   const { notify, navigate } = useConsole();
@@ -161,7 +165,15 @@ function EditorShell({ site, info, page: initialPage, catalog, can, bundle, bund
   const { page } = ed;
 
   const [device, setDevice] = useState<Device>('desktop');
-  const [zoom, setZoom] = useState<Zoom>(100);
+  // The zoom the person chose (kept for the browser session); until then the device's own default: Fit for the desktop, 100% for a phone and a tablet
+  const [zoomChoice, setZoomChoice] = useState<Zoom | null>(() => parseZoom(readSession(ZOOM_KEY)));
+  const zoom = zoomChoice ?? defaultZoom(device);
+  const setZoom = useCallback((next: Zoom) => {
+    setZoomChoice(next);
+    writeSession(ZOOM_KEY, String(next));
+  }, []);
+  // what the preview draws the page at (the zoom button shows it for Fit)
+  const [previewScale, setPreviewScale] = useState(1);
   const [leftTab, setLeftTab] = useState<LeftTab>('layers');
   // The right tab is the person's habit: it stays when the selection changes and for the rest of the browser session
   const [rightTab, setRightTab] = useState<RightTab>(() => {
@@ -176,6 +188,26 @@ function EditorShell({ site, info, page: initialPage, catalog, can, bundle, bund
   const [layerHover, setLayerHover] = useState<string | null>(null);
   const [canvasHover, setCanvasHover] = useState<string | null>(null);
   const [searchTick, setSearchTick] = useState(0);
+  // A narrow editor: the left panel is a drawer over the page, opened from the bar. The width is the one the bar measures.
+  const rootEl = useRef<HTMLDivElement>(null);
+  const editorWidth = useEditorWidth(rootEl, 'self');
+  const drawerMode = !phone && panelsDrawer(editorWidth);
+  const [drawerOpen, setDrawerOpen] = useState(false);
+  const drawerEl = useRef<HTMLDivElement>(null);
+  const showDrawer = drawerMode && drawerOpen;
+  // a wide editor has no drawer: it starts closed the next time the editor narrows
+  if (!drawerMode && drawerOpen) setDrawerOpen(false);
+  useEffect(() => {
+    if (!showDrawer) return;
+    // a press outside the drawer, its button and the menus and dialogs of the page closes it
+    const onPress = (e: PointerEvent) => {
+      const target = e.target as Element | null;
+      if (!target || drawerEl.current?.contains(target) || target.closest('[data-panels-toggle], [role="menu"], [role="dialog"], [role="listbox"]')) return;
+      setDrawerOpen(false);
+    };
+    document.addEventListener('pointerdown', onPress, true);
+    return () => document.removeEventListener('pointerdown', onPress, true);
+  }, [showDrawer]);
   const [fullscreenOn, setFullscreenOn] = useState(() => readSession(FULLSCREEN_KEY) === '1');
   const fullscreen = fullscreenOn && !phone;
   const toggleEl = useRef<HTMLButtonElement | null>(null);
@@ -269,6 +301,7 @@ function EditorShell({ site, info, page: initialPage, catalog, can, bundle, bund
     searchRef.current?.focus();
   }, [searchTick]);
   const focusSearch = useCallback(() => {
+    setDrawerOpen(true);
     setLeftTab('blocks');
     setSearchTick(n => n + 1);
   }, []);
@@ -411,6 +444,12 @@ function EditorShell({ site, info, page: initialPage, catalog, can, bundle, bund
     const mod = e.metaKey || e.ctrlKey;
     const key = e.key.toLowerCase();
     const typing = !!el.closest(TYPING);
+    if (e.key === 'Escape' && showDrawer && !e.defaultPrevented && !el.closest(OVERLAY)) {
+      e.preventDefault();
+      setDrawerOpen(false);
+      rootEl.current?.querySelector<HTMLElement>('[data-panels-toggle]')?.focus();
+      return;
+    }
     if (e.key === 'Escape' && fullscreen && !e.defaultPrevented && !el.closest(OVERLAY)) {
       e.preventDefault();
       setFullscreen(false);
@@ -482,7 +521,7 @@ function EditorShell({ site, info, page: initialPage, catalog, can, bundle, bund
   );
   const library = readOnly ? null : (
     <div className="flex min-h-0 flex-1 flex-col">
-      <BlockLibrary catalog={catalog} doc={ed.doc} selectedId={ed.selectedId} onAdd={addBlock} pageKind={pageInfo.kind} searchRef={searchRef} onDragStart={(type, x, y) => canvasApi.current?.startLibraryDrag(type, x, y)} />
+      <BlockLibrary catalog={catalog} doc={ed.doc} selectedId={ed.selectedId} onAdd={type => { addBlock(type); setDrawerOpen(false); }} pageKind={pageInfo.kind} searchRef={searchRef} onDragStart={(type, x, y) => { setDrawerOpen(false); canvasApi.current?.startLibraryDrag(type, x, y); }} />
     </div>
   );
   // The left column: Layers (the block tree) and Blocks (the library). Both stay mounted, so the tree keeps its place and the search its text.
@@ -490,7 +529,7 @@ function EditorShell({ site, info, page: initialPage, catalog, can, bundle, bund
   const left = (
     <div className="flex min-h-0 flex-1 flex-col gap-2">
       {library && (
-        <Tabs
+        <LeftTabs
           idPrefix="edl"
           label={t('site.canvas.left.label')}
           active={leftOn}
@@ -523,6 +562,7 @@ function EditorShell({ site, info, page: initialPage, catalog, can, bundle, bund
       path={page.path}
       device={phone ? 'desktop' : device}
       zoom={phone ? 100 : zoom}
+      onScale={setPreviewScale}
       selectedId={ed.selectedId}
       scrollToSelected={ed.selectedFrom === 'outline'}
       canvas={{ doc: ed.doc, catalog, rows: ed.rows, readOnly, canPaste: ed.clipboardCount > 0, actions: canvasActions, apiRef: canvasApi, hoveredId: layerHover, onHover: setCanvasHover }}
@@ -530,15 +570,23 @@ function EditorShell({ site, info, page: initialPage, catalog, can, bundle, bund
     </>
   );
   const blockForm = selected && definition ? (
-    <div className="flex min-h-0 flex-col gap-3">
-      <Tabs
+    <div data-testid="right-panel" className="min-h-0 flex-1 overflow-y-auto pr-1">
+      <RightPanelHeader
+        type={definition.type}
+        title={blockTitle(definition.type, definition.title)}
+        subtitle={selected.block.type}
+        badge={readOnly ? t('site.canvas.right.readOnly') : undefined}
         idPrefix="edr"
         label={t('site.canvas.right.label')}
         active={rightTab}
         onChange={id => chooseRightTab(id as RightTab)}
-        tabs={[{ id: 'content', label: t('site.canvas.right.content') }, { id: 'style', label: ed.selectedStyleErrors.size > 0 ? t('site.canvas.style.tabErrors', { name: t('site.canvas.right.style') }) : t('site.canvas.right.style') }, { id: 'advanced', label: t('site.canvas.right.advanced') }]}
+        tabs={[
+          { id: 'content', label: t('site.canvas.right.content') },
+          { id: 'style', label: t('site.canvas.right.style'), errorLabel: ed.selectedStyleErrors.size > 0 ? t('site.canvas.style.tabErrors', { name: t('site.canvas.right.style') }) : undefined },
+          { id: 'advanced', label: t('site.canvas.right.advanced') },
+        ]}
       />
-      <div ref={formRef} role="tabpanel" aria-labelledby={tabId('edr', rightTab)} tabIndex={rightTab === 'style' ? 0 : undefined} className="min-h-0 flex-1 overflow-y-auto pr-1 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary">
+      <div ref={formRef} role="tabpanel" aria-labelledby={tabId('edr', rightTab)} tabIndex={rightTab === 'style' ? 0 : undefined} className="pt-1 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary">
         {rightTab === 'content' && (
           <BlockForm
             key={selected.block.id}
@@ -550,6 +598,7 @@ function EditorShell({ site, info, page: initialPage, catalog, can, bundle, bund
             page={pageInfo}
             onChange={patch => ed.editSettings(selected.block.id, patch)}
             disabled={readOnly}
+            hideHeader
           />
         )}
         {rightTab === 'style' && (
@@ -563,6 +612,7 @@ function EditorShell({ site, info, page: initialPage, catalog, can, bundle, bund
             theme={site.theme}
             errors={ed.selectedStyleErrors}
             onChange={(layer, key, value) => ed.editStyle(selected.block.id, layer, key, value)}
+            onResetKeys={(layer, keys) => ed.editDoc(d => keys.reduce((doc, key) => setStyle(doc, selected.block.id, layer, key, undefined), d))}
             disabled={readOnly}
           />
         )}
@@ -577,6 +627,7 @@ function EditorShell({ site, info, page: initialPage, catalog, can, bundle, bund
             onChange={patch => ed.editSettings(selected.block.id, patch)}
             onHideOnChange={hideOn => ed.setHideOn(selected.block.id, hideOn)}
             disabled={readOnly}
+            hideHeader
           />
         )}
       </div>
@@ -584,9 +635,10 @@ function EditorShell({ site, info, page: initialPage, catalog, can, bundle, bund
   ) : null;
   const side = (
     showPage ? (
-      <div ref={formRef} className="min-h-0 overflow-y-auto pr-1">
-        <div className="space-y-3">
-          {!selected && !readOnly && <p className="rounded-lg border border-border bg-control px-3 py-2 text-xs text-muted">{t('site.editor.selectHint')}</p>}
+      <div data-testid="right-panel" className="min-h-0 flex-1 overflow-y-auto pr-1">
+        <RightPanelHeader title={t('site.canvas.right.page')} titleSuffix={t('site.canvas.right.pageSuffix')} subtitle={ed.draft.title || undefined} badge={readOnly ? t('site.canvas.right.readOnly') : undefined} />
+        <div ref={formRef} className="space-y-4 pt-1">
+          {!selected && !readOnly && <p className="text-xs text-subtle" data-testid="select-hint">{t('site.editor.selectHint')}</p>}
           <PageForm
             siteId={site.id}
             draft={ed.draft}
@@ -604,6 +656,7 @@ function EditorShell({ site, info, page: initialPage, catalog, can, bundle, bund
             itemIssues={ed.itemIssues}
             onChange={ed.editDraft}
             disabled={readOnly}
+            hideHeader
           />
         </div>
       </div>
@@ -612,6 +665,7 @@ function EditorShell({ site, info, page: initialPage, catalog, can, bundle, bund
 
   return (
     <div
+      ref={rootEl}
       data-testid="editor-root"
       data-fullscreen={fullscreen || undefined}
       // Above the Console's header and sidebar (z-20, the drawer z-40), below its dialogs (z-50) and menus (z-60)
@@ -629,6 +683,7 @@ function EditorShell({ site, info, page: initialPage, catalog, can, bundle, bund
         overrides={selected ? overridesOf(selected.block) : undefined}
         showDevices={!phone}
         zoom={zoom}
+        scale={previewScale}
         fullscreen={fullscreen}
         toggleButton={setToggleEl}
         exitButton={setExitEl}
@@ -639,6 +694,8 @@ function EditorShell({ site, info, page: initialPage, catalog, can, bundle, bund
         publishing={publishing}
         saveOff={saveOff}
         viewUrl={page.state !== 'draft' ? pageUrl(site, page) : null}
+        editorWidth={editorWidth}
+        panels={drawerMode ? { open: drawerOpen, controls: 'site-editor-drawer', onToggle: () => setDrawerOpen(o => !o) } : undefined}
         onBack={() => void leave(sitePath(site.id))}
         onUndo={ed.undo}
         onRedo={ed.redo}
@@ -688,10 +745,28 @@ function EditorShell({ site, info, page: initialPage, catalog, can, bundle, bund
           </div>
         </div>
       ) : (
-        <div className="grid gap-3 lg:min-h-0 lg:flex-1 lg:grid-cols-[18rem_minmax(0,1fr)_22rem] lg:grid-rows-[minmax(0,1fr)]">
-          <section aria-label={t('site.editor.outlineArea')} className="flex min-h-0 flex-col gap-3">{left}</section>
+        <div
+          data-testid="editor-grid"
+          data-panels={drawerMode ? 'drawer' : 'inline'}
+          className={`relative grid gap-3 lg:min-h-0 lg:flex-1 lg:grid-rows-[minmax(0,1fr)] ${drawerMode ? 'grid-cols-[minmax(0,1fr)_17rem]' : 'lg:grid-cols-[18rem_minmax(0,1fr)_22rem]'}`}
+        >
+          {drawerMode ? (
+            <div
+              ref={drawerEl}
+              id="site-editor-drawer"
+              role="region"
+              aria-label={t('site.editor.outlineArea')}
+              data-testid="editor-drawer"
+              hidden={!drawerOpen}
+              className={`absolute inset-y-0 left-0 z-30 w-72 max-w-full flex-col gap-3 overflow-hidden rounded-xl border border-border bg-surface-solid p-3 shadow-lg ${drawerOpen ? 'flex' : 'hidden'}`}
+            >
+              {left}
+            </div>
+          ) : (
+            <section aria-label={t('site.editor.outlineArea')} className="flex min-h-0 flex-col gap-3">{left}</section>
+          )}
           <section aria-label={t('site.editor.previewArea')} className="min-h-0 min-w-0">{preview}</section>
-          <section aria-label={t('site.editor.settingsArea')} className="min-h-0 min-w-0">{side}</section>
+          <section aria-label={t('site.editor.settingsArea')} className="flex min-h-0 min-w-0 flex-col">{side}</section>
         </div>
       )}
 

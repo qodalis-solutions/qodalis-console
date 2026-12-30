@@ -24,6 +24,8 @@ export interface MediaPickerProps {
   'aria-invalid'?: boolean;
   'aria-describedby'?: string;
   inputRef?: Ref<HTMLButtonElement>;
+  /** A smaller button (32 px thumbnail), for a form that sits among text fields. */
+  compact?: boolean;
 }
 
 const PAGE = 48;
@@ -39,7 +41,7 @@ export function MediaThumb({ media, className = 'h-12 w-12' }: { media: Media; c
  * A button that shows the chosen file (thumbnail, name, alt text) and opens a dialog with the site's files: search, a grid of
  * buttons (one click chooses), Remove, and Upload new (for holders of `site:edit`).
  */
-export default function MediaPicker({ siteId, value, onChange, label, id, disabled = false, imagesOnly = true, inputRef, ...aria }: MediaPickerProps) {
+export default function MediaPicker({ siteId, value, onChange, label, id, disabled = false, imagesOnly = true, inputRef, compact = false, ...aria }: MediaPickerProps) {
   const { t } = useI18n();
   const files = useSiteData('media', siteId);
   const [open, setOpen] = useState(false);
@@ -60,9 +62,9 @@ export default function MediaPicker({ siteId, value, onChange, label, id, disabl
         aria-invalid={aria['aria-invalid']}
         aria-describedby={describedBy}
         onClick={() => setOpen(true)}
-        className={`${INPUT} flex items-center gap-3 text-left min-h-14 disabled:opacity-60 disabled:cursor-not-allowed`}
+        className={`${INPUT} flex items-center gap-3 text-left ${compact ? 'min-h-10 py-1' : 'min-h-14'} disabled:opacity-60 disabled:cursor-not-allowed`}
       >
-        {current ? <MediaThumb media={current} /> : <FileIcon className="h-12 w-12" />}
+        {current ? <MediaThumb media={current} className={compact ? 'h-8 w-8' : undefined} /> : <FileIcon className={compact ? 'h-8 w-8' : 'h-12 w-12'} />}
         <span className="min-w-0 flex-1">
           <span className={`block truncate ${value && !current && files.data ? 'text-error' : value ? 'text-heading' : 'text-subtle'}`}>{summary}</span>
           {current?.alt && <span className="block truncate text-xs text-muted">{current.alt}</span>}

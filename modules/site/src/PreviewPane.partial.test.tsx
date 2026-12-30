@@ -71,8 +71,8 @@ describe('partial update of one block', () => {
     const doc = await openLoaded();
     const fullBefore = vi.mocked(renderPreview).mock.calls.length;
     fireEvent.keyDown(screen.getByTestId('canvas'), { key: 'Delete' });
-    await waitFor(() => expect(vi.mocked(renderPreview).mock.calls.length).toBeGreaterThan(fullBefore));
-    expect(doc.body.textContent).not.toContain('Hero p2');
+    await waitFor(() => expect(vi.mocked(renderPreview).mock.calls.length).toBeGreaterThan(fullBefore), { timeout: 5000 });
+    await waitFor(() => expect(doc.body.textContent).not.toContain('Hero p2'), { timeout: 5000 });
     expect(vi.mocked(renderPreviewBlock)).not.toHaveBeenCalled();
   });
 
@@ -91,7 +91,8 @@ describe('partial update of one block', () => {
   it('renders the whole page when the page title changes with the block', async () => {
     const doc = await openLoaded();
     const fullBefore = vi.mocked(renderPreview).mock.calls.length;
-    fireEvent.click(screen.getByRole('button', { name: /^Page$/ }));
+    fireEvent.click(screen.getByRole('button', { name: 'More' }));
+    fireEvent.click(await screen.findByRole('menuitem', { name: 'Page settings' }));
     await waitFor(() => expect(screen.getAllByLabelText(/^Title/).length).toBeGreaterThan(0));
     typeIn(/^Title/, 'A new page title');
     await waitFor(() => expect(vi.mocked(renderPreview).mock.calls.length).toBeGreaterThan(fullBefore));

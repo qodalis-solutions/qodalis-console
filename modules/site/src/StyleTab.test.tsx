@@ -1,6 +1,6 @@
 // @vitest-environment jsdom
 import { useState } from 'react';
-import { afterEach, describe, expect, it, vi } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { cleanup, fireEvent, screen, within } from '@testing-library/react';
 import { fakeConsole, mountExtension } from '@qodalis/console-kit/testing';
 import { defineExtension, type ConsoleExtension } from '@qodalis/console-kit';
@@ -17,8 +17,15 @@ vi.mock('./pickers/MediaPicker', () => ({
   ),
 }));
 
+const SECTIONS = 'site.editor.style.sections';
+const ALL_OPEN = JSON.stringify({ spacing: true, size: true, layout: true, look: true, visibility: true, more: true });
+
 let unmount: (() => void) | undefined;
+beforeEach(() => {
+  window.sessionStorage.setItem(SECTIONS, ALL_OPEN);
+});
 afterEach(() => {
+  window.sessionStorage.removeItem(SECTIONS);
   unmount?.();
   unmount = undefined;
   cleanup();
@@ -67,7 +74,7 @@ const choose = (g: string, option: string) => fireEvent.click(within(group(g)).g
 describe('built from the catalogue', () => {
   it('shows a control for every style key of the block, in the catalogue\'s order, grouped by name', async () => {
     await mount();
-    const keys = [...document.querySelectorAll('[data-testid^="style-"][data-testid]')].map(el => el.getAttribute('data-testid')!).filter(id => id !== 'style-tab' && !id.startsWith('style-group') && id !== 'style-layer');
+    const keys = [...document.querySelectorAll('[data-testid^="style-"][data-testid]')].map(el => el.getAttribute('data-testid')!).filter(id => id !== 'style-tab' && !/^style-(group|pair|count|errors|reset-all)|^style-layer$|-note$/.test(id));
     expect([...keys].sort()).toEqual(hero.styles!.map(k => `style-${k}`).sort());
     // inside a group the catalogue's order is kept
     const spacing = hero.styles!.filter(k => /^(padding|margin)|^gap$/.test(k));
@@ -116,15 +123,15 @@ describe('built from the catalogue', () => {
 describe('writes by kind and layer', () => {
   it('an enum writes the layer of the device: desktop base, tablet, mobile', async () => {
     const h = await mount();
-    choose('Padding top', 'lg');
-    expect(h.calls.at(-1)).toEqual(['base', 'paddingTop', 'lg']);
-    expect(h.block().style).toEqual({ base: { paddingTop: 'lg' } });
+    choose('Width', 'Wide');
+    expect(h.calls.at(-1)).toEqual(['base', 'width', 'wide']);
+    expect(h.block().style).toEqual({ base: { width: 'wide' } });
     act(() => h.setDevice('tablet'));
-    choose('Padding top', 'sm');
-    expect(h.calls.at(-1)).toEqual(['tablet', 'paddingTop', 'sm']);
+    choose('Width', 'Normal');
+    expect(h.calls.at(-1)).toEqual(['tablet', 'width', 'normal']);
     act(() => h.setDevice('mobile'));
-    choose('Padding top', 'xs');
-    expect(h.block().style).toEqual({ base: { paddingTop: 'lg' }, tablet: { paddingTop: 'sm' }, mobile: { paddingTop: 'xs' } });
+    choose('Width', 'Full');
+    expect(h.block().style).toEqual({ base: { width: 'wide' }, tablet: { width: 'normal' }, mobile: { width: 'full' } });
   });
 
   it('a long list of values is a select', async () => {
@@ -192,66 +199,251 @@ describe('writes by kind and layer', () => {
 });
 
 describe('inheritance and reset', () => {
-  const styled: BlockNode = { id: 'b1', type: 'hero', settings: {}, style: { base: { paddingTop: 'lg', marginTop: 'xs' }, tablet: { paddingTop: 'md' } } };
+  const styled: BlockNode = { id: 'b1', type: 'hero', settings: {}, style: { base: { width: 'wide', align: 'center' }, tablet: { width: 'normal' } } };
 
-  it('shows the inherited value muted with where it comes from, and no reset', async () => {
+  it('shows the inherited value outlined with where it comes from, and no reset', async () => {
     const h = await mount({}, styled, hero, 'mobile');
-    const row = screen.getByTestId('style-paddingTop');
+    const row = screen.getByTestId('style-width');
     expect(row.getAttribute('data-inherited')).toBe('true');
     expect(within(row).getByText('Inherited from Tablet')).toBeTruthy();
     expect(within(row).queryByRole('button', { name: /^Reset/ })).toBeNull();
-    expect(within(row).getByRole('radio', { name: 'md' }).getAttribute('data-inherited')).toBe('true');
-    expect(within(screen.getByTestId('style-marginTop')).getByText('Inherited from Desktop')).toBeTruthy();
-    expect(within(screen.getByTestId('style-width')).queryByText(/Inherited/)).toBeNull();
+    const chip = within(row).getByRole('radio', { name: 'Normal' });
+    expect(chip.getAttribute('data-inherited')).toBe('true');
+    expect(chip.getAttribute('aria-checked')).toBe('false');
+    expect(chip.className).toContain('border-dashed');
+    expect(chip.className).toContain('text-primary');
+    expect(chip.className).not.toContain('bg-primary');
+    expect(within(screen.getByTestId('style-align')).getByText('Inherited from Desktop')).toBeTruthy();
     expect(h.calls).toHaveLength(0);
+  });
+
+  it('fills the chip of an own value and shows no note', async () => {
+    await mount({}, styled, hero, 'tablet');
+    const row = screen.getByTestId('style-width');
+    const chip = within(row).getByRole('radio', { name: 'Normal' });
+    expect(chip.getAttribute('aria-checked')).toBe('true');
+    expect(chip.className).toContain('bg-primary');
+    expect(chip.className).toContain('text-on-primary');
+    expect(within(row).queryByText(/Inherited/)).toBeNull();
+  });
+
+  it('shows the default dimmed when nothing is set or inherited, and the hint "Default" when the key has none', async () => {
+    await mount({}, { id: 'b1', type: 'hero', settings: {} }, hero, 'desktop');
+    // shadow has a "none" value: the default
+    const none = within(screen.getByTestId('style-shadow')).getByRole('radio', { name: 'none' });
+    expect(none.getAttribute('data-default')).toBe('true');
+    expect(none.getAttribute('aria-checked')).toBe('false');
+    expect(none.className).toContain('opacity-70');
+    // width has no default value: no chip is selected
+    expect(within(screen.getByTestId('style-width')).getAllByRole('radio').some(r => r.hasAttribute('data-default') || r.getAttribute('aria-checked') === 'true')).toBe(false);
+    // a colour without a default value says "Default"
+    unmount?.();
+    const custom: Catalog['styles'] = { breakpoints: ['base'], keys: { tint: { abbr: 'ti', kind: 'color', values: ['red', 'blue'] }, level: { abbr: 'lv', kind: 'enum', values: ['a', 'b'], default: 'b' } as never } };
+    await mount({ styles: custom }, { id: 'b1', type: 'hero', settings: {} }, { ...hero, styles: ['tint', 'level'] });
+    expect(within(screen.getByTestId('style-tint')).getByText('Default')).toBeTruthy();
+    // the catalogue's own `default` wins
+    expect(within(screen.getByTestId('style-level')).getByRole('radio', { name: 'b' }).getAttribute('data-default')).toBe('true');
+  });
+
+  it('a colour with a default swatch shows it dimmed and no text line; a label wraps instead of truncating', async () => {
+    unmount?.();
+    const styles: Catalog['styles'] = { breakpoints: ['base'], keys: { tone: { abbr: 'to', kind: 'color', values: ['red', 'blue'], default: 'red' } as never } };
+    await mount({ styles }, { id: 'b1', type: 'hero', settings: {} }, { ...hero, styles: ['tone'] });
+    const row = screen.getByTestId('style-tone');
+    const red = within(row).getByRole('radio', { name: 'red' });
+    expect(red.getAttribute('data-default')).toBe('true');
+    expect(red.className).toContain('ring-primary/60');
+    expect(red.className).toContain('opacity-70');
+    expect(within(row).queryByText('Default')).toBeNull();
+    expect(within(row).queryByText(/^Default:/)).toBeNull();
+    const label = within(row).getByText('tone');
+    expect(label.className).not.toContain('truncate');
+    expect(label.className).toContain('leading-tight');
+    expect(label.getAttribute('title')).toBe('tone');
+  });
+
+  it('colour swatches: own = ring and check mark, inherited = dashed', async () => {
+    await mount({}, { id: 'b1', type: 'hero', settings: {}, style: { base: { background: 'primary', textColor: 'muted' }, tablet: { textColor: 'light' } } }, hero, 'tablet');
+    const own = within(group('Text colour')).getByRole('radio', { name: 'Light' });
+    expect(own.className).toContain('ring-2');
+    expect(own.querySelector('[data-check]')).toBeTruthy();
+    const inherited = within(group('Background')).getByRole('radio', { name: 'Primary' });
+    expect(inherited.className).toContain('border-dashed');
+    expect(inherited.querySelector('[data-check]')).toBeNull();
+    expect(own.className).toContain('h-6');
   });
 
   it('shows an own value normally with a Reset that removes it and cleans up empty objects', async () => {
     const h = await mount({}, styled, hero, 'tablet');
-    const row = screen.getByTestId('style-paddingTop');
+    const row = screen.getByTestId('style-width');
     expect(row.getAttribute('data-inherited')).toBeNull();
-    expect(within(row).queryByText(/Inherited/)).toBeNull();
-    fireEvent.click(screen.getByRole('button', { name: 'Reset Padding top' }));
-    expect(h.calls.at(-1)).toEqual(['tablet', 'paddingTop', undefined]);
-    expect(h.block().style).toEqual({ base: { paddingTop: 'lg', marginTop: 'xs' } });
-    expect(within(screen.getByTestId('style-paddingTop')).getByText('Inherited from Desktop')).toBeTruthy();
+    fireEvent.click(screen.getByRole('button', { name: 'Reset Width' }));
+    expect(h.calls.at(-1)).toEqual(['tablet', 'width', undefined]);
+    expect(h.block().style).toEqual({ base: { width: 'wide', align: 'center' } });
+    expect(within(screen.getByTestId('style-width')).getByText('Inherited from Desktop')).toBeTruthy();
     act(() => h.setDevice('desktop'));
-    fireEvent.click(screen.getByRole('button', { name: 'Reset Padding top' }));
-    fireEvent.click(screen.getByRole('button', { name: 'Reset Margin top' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Reset Width' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Reset Text alignment' }));
     expect('style' in h.block()).toBe(false);
+  });
+
+  it('Reset all clears every own key of the layer at once, only that layer, and is absent without overrides', async () => {
+    const calls: Array<[Layer, string[]]> = [];
+    const block: BlockNode = { id: 'b1', type: 'hero', settings: {}, style: { base: { width: 'wide', paddingTop: 'lg' }, tablet: { align: 'left' } } };
+    const h = await mount({ onResetKeys: (layer, keys) => calls.push([layer, keys]) }, block, hero, 'desktop');
+    fireEvent.click(screen.getByTestId('style-reset-all'));
+    expect(calls).toEqual([['base', ['paddingTop', 'width']]]);
+    act(() => h.setDevice('mobile'));
+    expect(screen.queryByTestId('style-reset-all')).toBeNull();
+  });
+
+  it('Reset all falls back to one change per key', async () => {
+    const h = await mount({}, { id: 'b1', type: 'hero', settings: {}, style: { base: { width: 'wide', align: 'center' } } });
+    fireEvent.click(screen.getByTestId('style-reset-all'));
+    expect('style' in h.block()).toBe(false);
+    expect(h.calls.map(c => c[1]).sort()).toEqual(['align', 'width']);
+    expect(screen.queryByTestId('style-reset-all')).toBeNull();
+  });
+});
+
+describe('the device context', () => {
+  it('says which screen is edited, with its icon, and that tablet and mobile override desktop', async () => {
+    const h = await mount();
+    const line = screen.getByTestId('style-layer');
+    expect(line.textContent).toBe('Editing: Desktop (applies to every screen)');
+    expect(line.querySelector('svg')?.getAttribute('data-device')).toBe('desktop');
+    act(() => h.setDevice('tablet'));
+    expect(screen.getByTestId('style-layer').textContent).toBe('Editing: Tablet (overrides the Desktop styles)');
+    expect(screen.getByTestId('style-layer').querySelector('svg')?.getAttribute('data-device')).toBe('tablet');
+    act(() => h.setDevice('mobile'));
+    expect(screen.getByTestId('style-layer').textContent).toBe('Editing: Mobile (overrides the Desktop styles)');
+  });
+});
+
+describe('sections', () => {
+  const closed = () => window.sessionStorage.removeItem(SECTIONS);
+  const toggle = (name: string) => screen.getByRole('button', { name: new RegExp(`^${name}`) });
+
+  it('opens Spacing and Look and closes the others by default', async () => {
+    closed();
+    await mount();
+    expect(toggle('Spacing').getAttribute('aria-expanded')).toBe('true');
+    expect(toggle('Look').getAttribute('aria-expanded')).toBe('true');
+    for (const name of ['Size', 'Layout', 'Visibility']) expect(toggle(name).getAttribute('aria-expanded')).toBe('false');
+    expect(screen.getByTestId('style-group-size').querySelector('[role="group"]')?.hasAttribute('hidden')).toBe(true);
+    expect(screen.queryByRole('radiogroup', { name: 'Width' })).toBeNull();
+    fireEvent.click(toggle('Size'));
+    expect(screen.getByRole('radiogroup', { name: 'Width' })).toBeTruthy();
+  });
+
+  it('opens a closed section that holds an override, and shows how many keys the layer changed', async () => {
+    closed();
+    await mount({}, { id: 'b1', type: 'hero', settings: {}, style: { base: { width: 'wide', paddingTop: 'lg', paddingX: 'sm' }, tablet: { align: 'left' } } });
+    expect(toggle('Size').getAttribute('aria-expanded')).toBe('true');
+    expect(toggle('Layout').getAttribute('aria-expanded')).toBe('false');
+    expect(screen.getByTestId('style-count-size').textContent).toContain('1');
+    expect(screen.getByTestId('style-count-spacing').textContent).toContain('2');
+    expect(screen.queryByTestId('style-count-look')).toBeNull();
+  });
+
+  it('remembers what the person opened and closed for the session', async () => {
+    closed();
+    await mount();
+    fireEvent.click(toggle('Layout'));
+    fireEvent.click(toggle('Spacing'));
+    expect(JSON.parse(window.sessionStorage.getItem(SECTIONS)!)).toEqual({ layout: true, spacing: false });
+    unmount?.();
+    await mount();
+    expect(toggle('Layout').getAttribute('aria-expanded')).toBe('true');
+    expect(toggle('Spacing').getAttribute('aria-expanded')).toBe('false');
+  });
+
+  it('keeps a section with an error open', async () => {
+    closed();
+    await mount({ errors: new Map([['base.align', 'Bad.']]) });
+    expect(toggle('Layout').getAttribute('aria-expanded')).toBe('true');
+  });
+});
+
+describe('pairs', () => {
+  it('shows paddingTop and paddingBottom side by side as "Padding Y", each its own key', async () => {
+    const h = await mount();
+    const pair = screen.getByTestId('style-pair-padding');
+    expect(within(pair).getByText('Padding Y')).toBeTruthy();
+    expect(within(pair).getByTestId('style-paddingTop')).toBeTruthy();
+    expect(within(pair).getByTestId('style-paddingBottom')).toBeTruthy();
+    expect(within(screen.getByTestId('style-pair-margin')).getByText('Margin Y')).toBeTruthy();
+    // paddingX stays a normal row
+    expect(screen.getByTestId('style-paddingX').closest('[data-testid^="style-pair"]')).toBeNull();
+    fireEvent.click(screen.getByRole('combobox', { name: 'Padding top' }));
+    fireEvent.click(await screen.findByRole('option', { name: 'lg' }));
+    fireEvent.click(screen.getByRole('combobox', { name: 'Padding bottom' }));
+    fireEvent.click(await screen.findByRole('option', { name: 'sm' }));
+    expect(h.calls).toEqual([['base', 'paddingTop', 'lg'], ['base', 'paddingBottom', 'sm']]);
+    expect(h.block().style).toEqual({ base: { paddingTop: 'lg', paddingBottom: 'sm' } });
+    // each half resets alone
+    fireEvent.click(screen.getByRole('button', { name: 'Reset Padding top' }));
+    expect(h.block().style).toEqual({ base: { paddingBottom: 'sm' } });
+  });
+
+  it('pairs any Top/Bottom couple of the catalogue, and leaves an unpaired Top alone', async () => {
+    const styles: Catalog['styles'] = {
+      breakpoints: ['base'],
+      keys: {
+        insetTop: { abbr: 'it', kind: 'enum', values: ['a', 'b'] },
+        insetBottom: { abbr: 'ib', kind: 'enum', values: ['a', 'b'] },
+        edgeTop: { abbr: 'et', kind: 'enum', values: ['a', 'b'] },
+      },
+    };
+    await mount({ styles }, { id: 'b1', type: 'hero', settings: {} }, { ...hero, styles: ['insetTop', 'edgeTop', 'insetBottom'] });
+    const pair = screen.getByTestId('style-pair-inset');
+    expect(within(pair).getByTestId('style-insetTop')).toBeTruthy();
+    expect(within(pair).getByTestId('style-insetBottom')).toBeTruthy();
+    expect(within(pair).getByText('Inset Y')).toBeTruthy();
+    expect(screen.queryByTestId('style-pair-edge')).toBeNull();
+    expect(screen.getByTestId('style-edgeTop').closest('[data-testid^="style-pair"]')).toBeNull();
+    expect(within(screen.getByTestId('style-edgeTop')).getByRole('radiogroup', { name: 'edgeTop' })).toBeTruthy();
+  });
+
+  it('shows the inherited or default value of a half as its placeholder, dimmed', async () => {
+    await mount({}, { id: 'b1', type: 'hero', settings: {}, style: { base: { paddingTop: 'lg' } } }, hero, 'tablet');
+    const top = screen.getByTestId('style-paddingTop');
+    expect(within(top).getByText('Inherited from Desktop')).toBeTruthy();
+    expect(top.querySelector('[data-select-state="inherited"]')).toBeTruthy();
+    expect(screen.getByTestId('style-paddingBottom').querySelector('[data-select-state="default"]')).toBeTruthy();
   });
 });
 
 describe('validation', () => {
   it('shows the message under the control of its path and lists the others on top', async () => {
-    await mount({ errors: new Map([['base.paddingTop', 'Not a padding.'], ['tablet.backgroundImage', 'Desktop only.'], ['tablet', 'Not an object.']]) });
-    const alert = within(screen.getByTestId('style-paddingTop')).getByRole('alert');
-    expect(alert.textContent).toBe('Not a padding.');
-    expect(group('Padding top').getAttribute('aria-describedby')).toBe(alert.id);
+    await mount({ errors: new Map([['base.width', 'Not a width.'], ['tablet.backgroundImage', 'Desktop only.'], ['tablet', 'Not an object.']]) });
+    const alert = within(screen.getByTestId('style-width')).getByRole('alert');
+    expect(alert.textContent).toBe('Not a width.');
+    expect(group('Width').getAttribute('aria-describedby')).toBe(alert.id);
     expect(within(screen.getByTestId('style-errors')).getAllByRole('listitem').map(li => li.textContent)).toEqual(['Desktop only.', 'Not an object.']);
   });
 });
 
 describe('read only and keyboard', () => {
   it('disables every control for a viewer', async () => {
-    const h = await mount({ disabled: true }, { id: 'b1', type: 'hero', settings: {}, style: { base: { paddingTop: 'lg', background: 'primary' } } });
-    for (const el of document.querySelectorAll('[data-testid^="style-"] button, [data-testid^="style-"] input')) expect((el as HTMLButtonElement).disabled).toBe(true);
-    fireEvent.click(within(group('Padding top')).getByRole('radio', { name: 'sm' }));
+    const h = await mount({ disabled: true }, { id: 'b1', type: 'hero', settings: {}, style: { base: { width: 'wide', paddingTop: 'lg', background: 'primary' } } });
+    for (const el of document.querySelectorAll('[data-testid^="style-"] button:not([aria-expanded]), [data-testid^="style-"] input')) expect((el as HTMLButtonElement).disabled).toBe(true);
+    fireEvent.click(within(group('Width')).getByRole('radio', { name: 'Narrow' }));
     expect(h.calls).toHaveLength(0);
   });
 
   it('moves and chooses with the arrow keys in a segmented control, one tab stop, every control labelled', async () => {
-    const h = await mount({}, { id: 'b1', type: 'hero', settings: {}, style: { base: { paddingTop: 'sm' } } });
-    const g = within(group('Padding top'));
+    const h = await mount({}, { id: 'b1', type: 'hero', settings: {}, style: { base: { width: 'normal' } } });
+    const g = within(group('Width'));
     const radios = g.getAllByRole('radio');
     expect(radios.filter(r => r.tabIndex === 0)).toHaveLength(1);
-    expect(g.getByRole('radio', { name: 'sm' }).tabIndex).toBe(0);
-    fireEvent.keyDown(g.getByRole('radio', { name: 'sm' }), { key: 'ArrowRight' });
-    expect(h.calls.at(-1)).toEqual(['base', 'paddingTop', 'md']);
-    fireEvent.keyDown(g.getByRole('radio', { name: 'md' }), { key: 'End' });
-    expect(h.calls.at(-1)).toEqual(['base', 'paddingTop', '2xl']);
-    fireEvent.keyDown(g.getByRole('radio', { name: '2xl' }), { key: 'Home' });
-    expect(h.calls.at(-1)).toEqual(['base', 'paddingTop', 'none']);
+    expect(g.getByRole('radio', { name: 'Normal' }).tabIndex).toBe(0);
+    fireEvent.keyDown(g.getByRole('radio', { name: 'Normal' }), { key: 'ArrowRight' });
+    expect(h.calls.at(-1)).toEqual(['base', 'width', 'wide']);
+    fireEvent.keyDown(g.getByRole('radio', { name: 'Wide' }), { key: 'End' });
+    expect(h.calls.at(-1)).toEqual(['base', 'width', 'full']);
+    fireEvent.keyDown(g.getByRole('radio', { name: 'Full' }), { key: 'Home' });
+    expect(h.calls.at(-1)).toEqual(['base', 'width', 'narrow']);
     // every control has a name
     for (const el of screen.getAllByRole('radiogroup')) expect(el.getAttribute('aria-labelledby')).toBeTruthy();
     for (const el of screen.getAllByRole('switch')) expect(el.getAttribute('aria-labelledby') || el.getAttribute('aria-label')).toBeTruthy();

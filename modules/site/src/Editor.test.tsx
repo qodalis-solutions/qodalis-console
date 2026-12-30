@@ -35,6 +35,10 @@ const frame = () => screen.getByTestId('preview-frame') as HTMLIFrameElement;
 const typeIn = (label: RegExp | string, value: string) => fireEvent.change(screen.getByLabelText(label), { target: { value } });
 const press = (el: Element, key: string, init: KeyboardEventInit = {}) => fireEvent.keyDown(el, { key, ...init });
 const button = (name: RegExp | string) => screen.getByRole('button', { name });
+const chooseMore = async (name: string) => {
+  fireEvent.click(button('More'));
+  fireEvent.click(await screen.findByRole('menuitem', { name }));
+};
 const radio = (name: RegExp | string) => screen.getByRole('radio', { name });
 /** The left column has two tabs; the one that is not showing is hidden. */
 const leftTab = (name: 'Layers' | 'Blocks') => fireEvent.click(screen.getByRole('tab', { name }));
@@ -140,10 +144,10 @@ describe('selection', () => {
     expect(click.defaultPrevented).toBe(true);
     expect(row(/^Rich text/).getAttribute('aria-selected')).toBe('true');
     expect(screen.getByRole('heading', { name: 'Rich text' })).toBeTruthy();
-    // the selection is drawn in the parent over the frame (nothing is put in the page), with the announcement and the breadcrumb
+    // the selection is drawn in the parent over the frame (nothing is put in the page), with the announcement and the path as the tag's name
     expect(screen.getByTestId('canvas-selection')).toBeTruthy();
     expect(screen.getByTestId('canvas-live').textContent).toBe('Selected: Rich text');
-    expect(within(screen.getByRole('navigation', { name: 'Block path' })).getByText('Rich text').getAttribute('aria-current')).toBe('true');
+    expect(screen.getByTestId('canvas-selection-tag').getAttribute('aria-label')).toContain('Rich text');
     // selecting from the outline moves the selection without loading the frame again
     const srcdoc = frame().srcdoc;
     select(/^Hero/);
@@ -154,9 +158,11 @@ describe('selection', () => {
   it('puts the page settings back with the Page settings button', async () => {
     await open();
     select(/^Hero/);
-    fireEvent.click(button('Page settings'));
+    await chooseMore('Page settings');
     expect(screen.getByRole('heading', { name: 'Page settings' })).toBeTruthy();
-    expect(button('Page settings').getAttribute('aria-pressed')).toBe('true');
+    fireEvent.click(button('More'));
+    expect((await screen.findByRole('menuitem', { name: 'Page settings' })).textContent).toContain('✓');
+    fireEvent.keyDown(screen.getByRole('menu'), { key: 'Escape' });
     select(/^Hero/);
     expect(screen.queryByRole('heading', { name: 'Page settings' })).toBeNull();
   });
@@ -212,14 +218,14 @@ describe('editing and preview', () => {
 
   it('sets the width of the frame from the device buttons', async () => {
     await open();
-    expect(frame().style.width).toBe('');
+    expect(frame().style.width).toBe('1280px');
     fireEvent.click(radio('Mobile 390'));
     expect(frame().style.width).toBe('390px');
     expect(radio('Mobile 390').getAttribute('aria-checked')).toBe('true');
     fireEvent.click(radio('Tablet 820'));
     expect(frame().style.width).toBe('820px');
-    fireEvent.click(radio('Full width'));
-    expect(frame().style.width).toBe('');
+    fireEvent.click(radio('Desktop 1280'));
+    expect(frame().style.width).toBe('1280px');
   });
 });
 
@@ -244,7 +250,7 @@ describe('blocks', () => {
     leftTab('Layers');
     // inside the section, after its columns block: one level deeper than the section's own row
     expect(rows().map(r => r.getAttribute('aria-level'))).toEqual(['1', '2', '3', '2']);
-    fireEvent.click(button('Page settings'));
+    await chooseMore('Page settings');
     // an unselected page adds at the end: select nothing by deleting the selection
     press(row(/^Spacer/), 'Delete');
     expect(rows()).toHaveLength(3);
@@ -313,7 +319,8 @@ describe('blocks', () => {
     await open({ pages: [nested({ document: { version: 1, blocks } })] });
     const order = () => labels().map(l => (l ?? '').split(': ')[1] ?? l);
     select(/^Rich text: BBB/);
-    fireEvent.click(button('Move up'));
+    fireEvent.click(button('More actions'));
+    fireEvent.click(await screen.findByRole('menuitem', { name: 'Move up' }));
     expect(order()).toEqual(['Section', 'BBB', 'AAA']);
     press(row(/^Rich text: BBB/), 'ArrowUp', { altKey: true });
     expect(order()).toEqual(['BBB', 'Section', 'AAA']);
@@ -349,7 +356,7 @@ describe('blocks', () => {
   it('shows the add-first-block state on an empty page', async () => {
     await renderSite(PATH, { pages: [page('p2', { document: { version: 1, blocks: [] } })] });
     expect(await screen.findByText('Add your first block')).toBeTruthy();
-    fireEvent.click(button('Choose a block'));
+    fireEvent.click(button('Add your first block'));
     expect(document.activeElement).toBe(screen.getByRole('searchbox', { name: 'Search blocks' }));
     fireEvent.click(button('Hero'));
     leftTab('Layers');
@@ -764,7 +771,7 @@ describe('a viewer without site:edit', () => {
     // the page can still be viewed on other widths and its revisions opened
     fireEvent.click(radio('Mobile 390'));
     expect(frame().style.width).toBe('390px');
-    fireEvent.click(button('Revisions'));
+    await chooseMore('Revisions');
     expect(await screen.findByRole('complementary', { name: 'Revisions' })).toBeTruthy();
     expect(screen.queryByRole('button', { name: /^Restore/ })).toBeNull();
   });
@@ -783,7 +790,7 @@ describe('on a phone', () => {
     expect(screen.getByRole('region', { name: 'Add block' })).toBeTruthy();
     // no device switch, zoom or full screen: the preview has the whole width
     expect(screen.queryByRole('radio', { name: 'Mobile 390' })).toBeNull();
-    expect(screen.queryByRole('combobox', { name: 'Zoom' })).toBeNull();
+    expect(screen.queryByRole('button', { name: 'Zoom' })).toBeNull();
     expect(screen.queryByRole('button', { name: 'Full screen' })).toBeNull();
 
     fireEvent.click(screen.getByRole('tab', { name: 'Preview' }));
@@ -812,7 +819,7 @@ describe('revisions', () => {
 
   it('lists the revisions and shows one', async () => {
     await open(revised({ override: snapshotOverride }));
-    fireEvent.click(button('Revisions'));
+    await chooseMore('Revisions');
     const panel = await screen.findByRole('complementary', { name: 'Revisions' });
     expect(within(panel).getAllByText(/^Revision \d$/)).toHaveLength(3);
     expect(within(panel).getByText('current')).toBeTruthy();
@@ -827,7 +834,7 @@ describe('revisions', () => {
 
   it('loads a revision into the draft as an edit that can be undone', async () => {
     const { fake } = await open(revised({ override: snapshotOverride }));
-    fireEvent.click(button('Revisions'));
+    await chooseMore('Revisions');
     const panel = await screen.findByRole('complementary', { name: 'Revisions' });
     fireEvent.click(within(panel).getByRole('button', { name: 'View revision 2' }));
     fireEvent.click(await within(panel).findByRole('button', { name: 'Load into the editor' }));
@@ -845,7 +852,7 @@ describe('revisions', () => {
 
   it('restores a revision on the server and reloads the page', async () => {
     const { site, fake } = await open(revised({ override: (m, route) => (m === 'POST' && route === '/pages/p2/revisions/2/restore' ? json(page('p2', { slug: 'about', path: '/about', title: 'Restored title', revision: 4 })) : undefined) }));
-    fireEvent.click(button('Revisions'));
+    await chooseMore('Revisions');
     const panel = await screen.findByRole('complementary', { name: 'Revisions' });
     fireEvent.click(within(panel).getByRole('button', { name: 'Restore revision 2' }));
     await waitFor(() => expect(notices(fake)).toContain('Restored revision 2'));
@@ -857,7 +864,7 @@ describe('revisions', () => {
   it('asks before a restore throws away unsaved changes', async () => {
     const { site } = await open(revised());
     typeIn(/^Title/, 'Unsaved');
-    fireEvent.click(button('Revisions'));
+    await chooseMore('Revisions');
     const panel = await screen.findByRole('complementary', { name: 'Revisions' });
     fireEvent.click(within(panel).getByRole('button', { name: 'Restore revision 2' }));
     expect(await screen.findByText('Restore revision 2?')).toBeTruthy();
@@ -868,7 +875,7 @@ describe('revisions', () => {
 
   it('pages the revisions through the query', async () => {
     const { fake, site } = await open({ pages: [page('p2', { slug: 'about', path: '/about', title: 'About', revision: 25 })] });
-    fireEvent.click(button('Revisions'));
+    await chooseMore('Revisions');
     const panel = await screen.findByRole('complementary', { name: 'Revisions' });
     await within(panel).findByText('Revision 25');
     fireEvent.click(within(panel).getByRole('button', { name: /Next/ }));
@@ -878,7 +885,7 @@ describe('revisions', () => {
 
   it('says what to do when there is nothing to show or the list fails', async () => {
     await open(revised({ override: (m, route) => (route === '/pages/p2/revisions' ? json({ error: 'No history' }, 500) : undefined) }));
-    fireEvent.click(button('Revisions'));
+    await chooseMore('Revisions');
     expect(await screen.findByText(/No history/)).toBeTruthy();
   });
 });

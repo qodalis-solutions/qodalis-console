@@ -38,7 +38,8 @@ const empty = new Map<string, Rect>();
 
 /**
  * The positions of the blocks of the preview frame in the parent window. The numbers are re-measured when the frame scrolls or
- * resizes (a ResizeObserver on the frame and on the page's root element), when images inside it load, when its document is
+ * resizes (a ResizeObserver on the frame, the element around it, and the page's root and body), while the device wrapper's width
+ * transition runs and ends, on a device or zoom change, when images inside it load, when its document is
  * replaced and after every render of the preview; nothing is put in the page.
  */
 export function useCanvasGeometry({ frame, wrapper, doc, scale = 1, renderKey }: Options): CanvasGeometry {
@@ -77,11 +78,18 @@ export function useCanvasGeometry({ frame, wrapper, doc, scale = 1, renderKey }:
     // the scroll area around the frame scrolls (a zoomed page wider than the stage): `scroll` does not bubble, so it is caught on the way down
     const holder = wrapper.current;
     holder?.addEventListener('scroll', later, true);
+    // the device wrapper animates its width: the page inside reflows and the frame moves while it runs, and again when it ends
+    holder?.addEventListener('transitionrun', later, true);
+    holder?.addEventListener('transitionend', later, true);
     let observer: ResizeObserver | null = null;
     if (typeof ResizeObserver === 'function') {
       observer = new ResizeObserver(later);
-      if (frame.current) observer.observe(frame.current);
+      const el = frame.current;
+      if (el) observer.observe(el);
+      // the element that clips and scales the frame (its width is what changes with a device)
+      if (el?.parentElement) observer.observe(el.parentElement);
       if (doc.documentElement) observer.observe(doc.documentElement);
+      if (doc.body) observer.observe(doc.body);
     }
     refresh();
     return () => {
@@ -90,10 +98,22 @@ export function useCanvasGeometry({ frame, wrapper, doc, scale = 1, renderKey }:
       doc.removeEventListener('load', later, true);
       window.removeEventListener('resize', later);
       holder?.removeEventListener('scroll', later, true);
+      holder?.removeEventListener('transitionrun', later, true);
+      holder?.removeEventListener('transitionend', later, true);
       observer?.disconnect();
       if (raf && typeof cancelAnimationFrame === 'function') cancelAnimationFrame(raf);
     };
   }, [doc, frame, wrapper]);
+
+  // A device or zoom change moves the frame after this render (its width animates): measure again once the layout has settled
+  useEffect(() => {
+    if (!doc) return;
+    if (typeof requestAnimationFrame !== 'function') return refresh();
+    const raf = requestAnimationFrame(() => refresh());
+    return () => {
+      if (typeof cancelAnimationFrame === 'function') cancelAnimationFrame(raf);
+    };
+  }, [doc, scale, renderKey]);
 
   // eslint-disable-next-line react-hooks/exhaustive-deps
   const rects = useMemo(() => collect(), [collect, tick, renderKey]);

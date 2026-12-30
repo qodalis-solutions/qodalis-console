@@ -32,7 +32,7 @@ const HTML = `
   <footer data-qs-part="f1"><div data-block-id="fb"><span id="ff" data-qs-field="text">Foot</span></div></footer>
   <div data-block-id="sh" data-qs-part="p9" class="qs-shared"><div data-block-id="si"><span id="sf" data-qs-field="text">Shared</span></div></div>`;
 
-function mount(opts: { selectedId?: string | null; readOnly?: boolean } = {}) {
+function mount(opts: { selectedId?: string | null; readOnly?: boolean; narrow?: boolean } = {}) {
   const frame = createRef<HTMLIFrameElement>();
   const actions: CanvasActions = {
     select: vi.fn(), selectPage: vi.fn(), edit: vi.fn(), remove: vi.fn(), duplicate: vi.fn(), moveBy: vi.fn(), toggleHide: vi.fn(), copy: vi.fn(), paste: vi.fn(), drop: vi.fn(), addAt: vi.fn(), setSettings: vi.fn(),
@@ -49,6 +49,7 @@ function mount(opts: { selectedId?: string | null; readOnly?: boolean } = {}) {
   const fdoc = frame.current!.contentDocument!;
   fdoc.body.innerHTML = HTML;
   fdoc.querySelectorAll<HTMLElement>('[data-qs-field]').forEach(el => (el.tabIndex = -1));
+  if (opts.narrow) fdoc.querySelectorAll('[data-block-id]').forEach(el => void (el.getBoundingClientRect = () => ({ left: 0, top: 100, width: 300, height: 100, right: 300, bottom: 200 }) as DOMRect));
   act(() => view.rerender(ui(fdoc, opts.selectedId ?? null)));
   return { actions, onEditing, fdoc, select: (id: string | null) => act(() => view.rerender(ui(fdoc, id))) };
 }
@@ -226,11 +227,18 @@ describe('in-place text editing', () => {
     expect(fdoc.querySelectorAll('[data-testid]').length).toBe(0);
   });
 
-  it('shows the hint of the toolbar for a block with text and not for one without', () => {
+  it('keeps the hint out of the toolbar: it is in the status line and the drag handle tooltip, for a block with text only', () => {
     const { select } = mount({ selectedId: 'h' });
-    expect(screen.getByTestId('canvas-inplace-hint').textContent).toBe('Double-click text to edit it');
-    select('x');
     expect(screen.queryByTestId('canvas-inplace-hint')).toBeNull();
+    expect(screen.getByTestId('canvas-live').textContent).toBe('Selected: Hero. Double-click text to edit it');
+    select('x');
+    expect(screen.getByTestId('canvas-live').textContent).not.toContain('Double-click');
+  });
+
+  it('says the same on a narrow block', () => {
+    mount({ selectedId: 'h', narrow: true });
+    expect(screen.queryByTestId('canvas-inplace-hint')).toBeNull();
+    expect(screen.getByTestId('canvas-live').textContent).toBe('Selected: Hero. Double-click text to edit it');
   });
 
   it('cannot edit when the editor is read-only', () => {

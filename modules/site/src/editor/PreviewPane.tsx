@@ -27,6 +27,8 @@ export interface PreviewPaneProps {
   device: Device;
   /** How big the page is drawn: a percentage of the device's width, or "fit" (default 100). The frame keeps the device's layout width and is scaled with a CSS transform. */
   zoom?: Zoom;
+  /** Told the scale the page is drawn at (what Fit came to), whenever it changes. */
+  onScale?: (scale: number) => void;
   /** The page's kind and collection (an item page is rendered with the first row of `data`). */
   pageInfo?: { kind: 'page' | 'item'; itemCollection: string | null };
   /** Sample rows by collection id: the lists and the item page are filled with them (the engine's own text for a collection without). */
@@ -71,6 +73,13 @@ function useInnerWidth(ref: React.RefObject<HTMLElement | null>, active: boolean
   return width;
 }
 
+/** The frame around the page: a phone and a tablet get rounded corners, a hairline and a soft shadow; the desktop only the hairline. */
+const FRAME: Record<Device, string> = {
+  mobile: 'rounded-[24px] shadow-lg ring-1 ring-border',
+  tablet: 'rounded-[16px] shadow-lg ring-1 ring-border',
+  desktop: 'rounded-sm ring-1 ring-border',
+};
+
 type Result = { html: string } | { error: string };
 
 /**
@@ -79,7 +88,7 @@ type Result = { html: string } | { error: string };
  * never in the page). The first render is the frame's `srcdoc`; later ones are morphed into the loaded document (nothing reloads:
  * the scroll, the hover and the handlers stay, the overlays are measured again).
  */
-export default function PreviewPane({ bundle, bundleError, onRetry, pageId, draft, path, pageInfo, data, header, device, zoom = 100, selectedId, scrollToSelected, canvas }: PreviewPaneProps) {
+export default function PreviewPane({ bundle, bundleError, onRetry, pageId, draft, path, pageInfo, data, header, device, zoom = 100, onScale, selectedId, scrollToSelected, canvas }: PreviewPaneProps) {
   const { t } = useI18n();
   const frame = useRef<HTMLIFrameElement>(null);
   const [frameDoc, setFrameDoc] = useState<Document | null>(null);
@@ -171,6 +180,14 @@ export default function PreviewPane({ bundle, bundleError, onRetry, pageId, draf
   const stage = useRef<HTMLDivElement>(null);
   const stageWidth = useInnerWidth(stage, !!bundle && zoom === 'fit');
   const scale = zoomScale(zoom, width, stageWidth);
+  useEffect(() => {
+    onScale?.(scale);
+  }, [scale, onScale]);
+
+  const percent = Math.round(scale * 100);
+  const widthLabel = width
+    ? (scale === 1 ? t('site.canvas.stage.width', { width: String(width) }) : t('site.canvas.stage.widthZoom', { width: String(width), zoom: percent }))
+    : (scale === 1 ? t('site.canvas.stage.full') : t('site.canvas.stage.fullZoom', { zoom: percent }));
 
   if (!bundle) {
     return bundleError ? (
@@ -210,12 +227,13 @@ export default function PreviewPane({ bundle, bundleError, onRetry, pageId, draf
         apiRef={canvas.apiRef}
         onEditing={onEditing}
       >
-        <div ref={stage} data-testid="preview-stage" className="min-h-0 flex-1 overflow-auto rounded-xl border border-border bg-control p-2">
-          {/* The sizer takes the room the scaled page takes (a transform does not), so the stage scrolls as far as the page goes */}
+        <div ref={stage} data-testid="preview-stage" className="min-h-0 flex-1 overflow-auto rounded-xl border border-border bg-background p-2">
+          {/* The sizer takes the room the scaled page takes (a transform does not), so the stage scrolls as far as the page goes; it carries the device frame */}
           <div
             data-testid="preview-sizer"
+            data-device-frame={device}
             style={{ width: width ? `${width * scale}px` : '100%', height: '100%' }}
-            className={`mx-auto min-h-[24rem] ${scale === 1 ? 'max-w-full' : ''}`}
+            className={`mx-auto min-h-[24rem] overflow-hidden transition-[width] duration-200 ease-out motion-reduce:transition-none ${!width && scale === 1 ? 'max-w-full' : ''} ${FRAME[device]}`}
           >
             <iframe
               ref={frame}
@@ -232,10 +250,11 @@ export default function PreviewPane({ bundle, bundleError, onRetry, pageId, draf
                 ...(scale === 1 ? {} : { height: `${100 / scale}%`, transform: `scale(${scale})`, transformOrigin: 'top left' }),
                 minHeight: `${24 / scale}rem`,
               }}
-              className={`block rounded bg-white shadow-sm ${scale === 1 ? `h-full max-w-full ${width ? '' : 'w-full'}` : 'max-w-none'}`}
+              className={`block bg-white ${scale === 1 ? `h-full ${width ? 'max-w-none' : 'w-full max-w-full'}` : 'max-w-none'}`}
             />
           </div>
         </div>
+        <p data-testid="preview-width-label" className="shrink-0 pt-1 text-center text-xs tabular-nums text-muted">{widthLabel}</p>
       </Canvas>
     </div>
   );

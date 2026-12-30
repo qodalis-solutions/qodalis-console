@@ -19,10 +19,12 @@ export interface AdvancedTabProps {
   onChange: (patch: Record<string, unknown>) => void;
   onHideOnChange: (hideOn: Array<'mobile' | 'tablet' | 'desktop'>) => void;
   disabled?: boolean;
+  /** The right panel shows the block's name and type above the tabs: no header of its own. */
+  hideHeader?: boolean;
 }
 
 /** The Advanced tab of the right panel: what is not content or look: the block's anchor, where it is hidden, its id and type. */
-export default function AdvancedTab({ siteId, block, definition, errors, page = ORDINARY_PAGE, onChange, onHideOnChange, disabled }: AdvancedTabProps) {
+export default function AdvancedTab({ siteId, block, definition, errors, page = ORDINARY_PAGE, onChange, onHideOnChange, disabled, hideHeader }: AdvancedTabProps) {
   const { t, blockTitle } = useI18n();
   const idBase = useId();
   const onChangeRef = useRef(onChange);
@@ -38,10 +40,12 @@ export default function AdvancedTab({ siteId, block, definition, errors, page = 
 
   return (
     <div className="space-y-4" data-testid="advanced-tab">
-      <header>
-        <h2 className="text-sm font-medium text-heading">{blockTitle(definition.type, definition.title)}</h2>
-        <p className="text-xs text-subtle">{t('site.canvas.right.advanced')}</p>
-      </header>
+      {!hideHeader && (
+        <header>
+          <h2 className="text-sm font-medium text-heading">{blockTitle(definition.type, definition.title)}</h2>
+          <p className="text-xs text-subtle">{t('site.canvas.right.advanced')}</p>
+        </header>
+      )}
       {fields.length > 0 && (
         <div role="group" aria-label={t('site.form.fields')} className="space-y-3">
           {fields.map(field => (

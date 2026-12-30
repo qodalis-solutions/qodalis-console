@@ -141,14 +141,14 @@ describe('hover', () => {
 });
 
 describe('selection', () => {
-  it('draws the outline at the block, announces it and shows a breadcrumb of its ancestors', () => {
+  it('draws the outline at the block, announces it and names its path in the tag', () => {
     mount({ selectedId: 'a' });
     const outline = screen.getByTestId('canvas-selection');
     expect([outline.style.left, outline.style.top, outline.style.width, outline.style.height]).toEqual(['0px', '100px', '400px', '200px']);
     expect(screen.getByTestId('canvas-live').textContent).toBe('Selected: Rich text');
-    const path = screen.getByRole('navigation', { name: 'Block path' });
-    expect(within(path).getAllByRole('button').map(b => b.textContent)).toEqual(['Page', 'Section', 'Columns']);
-    expect(within(path).getByText('Rich text').getAttribute('aria-current')).toBe('true');
+    // the breadcrumb is not in the toolbar: it is the name and tooltip of the tag
+    expect(screen.queryByRole('navigation', { name: 'Block path' })).toBeNull();
+    expect(screen.getByTestId('canvas-selection-tag').getAttribute('aria-label')).toBe('Page › Section › Columns › Rich text');
   });
 
   it('draws nothing when no block is selected and the toolbar flips inside a block at the top edge', () => {
@@ -157,19 +157,22 @@ describe('selection', () => {
     expect(screen.queryByRole('toolbar')).toBeNull();
     again({ selectedId: 'h' });
     expect(bar().getAttribute('data-placement')).toBe('inside');
+    // the block above touches z: no room above it, the bar sits inside its top edge, 4 px in from the top and right edges
     again({ selectedId: 'z' });
-    expect(bar().getAttribute('data-placement')).toBe('above');
-    // anchored at the right edge of the block
-    expect(bar().style.right).toBe('0px');
-    expect(bar().style.top).toBe('470px');
+    expect(bar().getAttribute('data-placement')).toBe('inside');
+    expect(bar().style.right).toBe('4px');
+    expect(bar().style.top).toBe('504px');
   });
 
-  it('selects a crumb, the page and the parent from the toolbar', () => {
+  it('goes above a block when the free space above it holds the bar, right aligned with the block', () => {
+    mount({ selectedId: 'z', rects: { ...RECTS, z: r(0, 560, 800, 100) } });
+    expect(bar().getAttribute('data-placement')).toBe('above');
+    expect(bar().style.right).toBe('0px');
+    expect(bar().style.top).toBe('522px');
+  });
+
+  it('selects the parent from the toolbar', () => {
     const { actions } = mount({ selectedId: 'a' });
-    fireEvent.click(within(screen.getByRole('navigation', { name: 'Block path' })).getByRole('button', { name: 'Section' }));
-    expect(actions.select).toHaveBeenCalledWith('s');
-    fireEvent.click(within(screen.getByRole('navigation', { name: 'Block path' })).getByRole('button', { name: 'Page' }));
-    expect(actions.selectPage).toHaveBeenCalledTimes(1);
     fireEvent.click(barButton('Select parent'));
     expect(actions.select).toHaveBeenLastCalledWith('c');
   });
@@ -205,14 +208,70 @@ describe('selection', () => {
       expect(button.getAttribute('aria-label') ?? button.textContent).toBeTruthy();
     }
     for (const name of ['Move up', 'Move down', 'Duplicate', 'Delete', 'Add block after', 'Select parent']) {
-      expect(barButton(name).getAttribute('title')).toBe(name);
+      expect(barButton(name).getAttribute('aria-label')).toBe(name);
       expect((barButton(name) as HTMLButtonElement).tabIndex).toBe(0);
     }
+    // the tooltip is the kit's: it opens with the keyboard focus
+    expect(screen.queryByRole('tooltip')).toBeNull();
+    act(() => barButton('Duplicate').focus());
+    expect(screen.getByRole('tooltip').textContent).toBe('Duplicate');
   });
 
-  it('shows only the breadcrumb and Select parent to a viewer who cannot edit', () => {
+  it('is one line of icon buttons at least 28 px square, the drag handle last', () => {
+    mount({ selectedId: 't' });
+    expect(bar().className).toContain('flex-nowrap');
+    expect(bar().className).toContain('whitespace-nowrap');
+    const buttons = within(bar()).getAllByRole('button').filter(b => !b.closest('nav'));
+    expect(buttons.map(b => b.getAttribute('aria-label'))).toEqual(['Select parent', 'Move up', 'Move down', 'Duplicate', 'Add block after', 'Delete', 'Drag to move']);
+    for (const b of buttons) expect(b.className).toContain('h-7 w-7');
+  });
+
+  it('is always the compact bar, with no breadcrumb and no hint, on a narrow block as on a wide one; the tag is the icon only on a narrow block', () => {
+    mount({ selectedId: 'z', rects: { ...RECTS, z: r(0, 500, 300, 100) } });
+    expect(screen.queryByRole('navigation', { name: 'Block path' })).toBeNull();
+    expect(screen.queryByTestId('canvas-inplace-hint')).toBeNull();
+    expect(screen.getByTestId('canvas-live').textContent).toBe('Selected: Rich text');
+    expect(within(bar()).getAllByRole('button')).toHaveLength(7);
+    expect(screen.getByTestId('canvas-selection-tag').textContent).toBe('');
+  });
+
+  it('names the block in the tag of the outline on a wide block, with the path as its tooltip', () => {
+    mount({ selectedId: 't' });
+    expect(screen.queryByRole('navigation', { name: 'Block path' })).toBeNull();
+    const tag = screen.getByTestId('canvas-selection-tag');
+    expect(tag.textContent).toBe('Rich text');
+    expect(tag.getAttribute('title')).toBe('Page › Section › Rich text');
+    expect(tag.className).toContain('bg-primary');
+    expect(tag.querySelector('svg[data-icon]')).toBeTruthy();
+  });
+
+  it('puts the bar below a block lower than 56 px, inside the stage', () => {
+    mount({ selectedId: 'z', rects: { ...RECTS, z: r(0, 500, 800, 30) } });
+    expect(bar().getAttribute('data-placement')).toBe('below');
+    expect(bar().style.top).toBe('534px');
+  });
+
+  it('draws the selection solid and 2 px, the hover dashed and 1 px, so they cannot be mistaken', () => {
+    const { fdoc, again } = mount({ selectedId: 'h' });
+    move(fdoc, 'z', 10, 550);
+    const hover = screen.getByTestId('canvas-hover');
+    const sel = screen.getByTestId('canvas-selection');
+    expect(sel.className).toContain('border-2');
+    expect(sel.className).toContain('border-solid');
+    expect(sel.className).not.toContain('border-dashed');
+    expect(hover.className).toContain('border-dashed');
+    expect(hover.className).toContain('border ');
+    expect(hover.className).not.toContain('border-2');
+    const chip = screen.getByTestId('canvas-hover-chip');
+    expect(chip.querySelector('svg[data-icon]')).toBeTruthy();
+    expect(chip.className).not.toContain('bg-primary');
+    expect(screen.getByTestId('canvas-selection-tag').className).toContain('bg-primary');
+    again({});
+  });
+
+  it('shows only Select parent to a viewer who cannot edit', () => {
     mount({ selectedId: 'a', readOnly: true });
-    expect(within(bar()).getAllByRole('button').map(b => b.getAttribute('aria-label') ?? b.textContent)).toEqual(['Page', 'Section', 'Columns', 'Select parent']);
+    expect(within(bar()).getAllByRole('button').map(b => b.getAttribute('aria-label') ?? b.textContent)).toEqual(['Select parent']);
     expect(screen.queryByTestId('canvas-drag-handle')).toBeNull();
   });
 });

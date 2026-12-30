@@ -1,13 +1,14 @@
 import { useCallback, useEffect, useMemo, useRef, useState, type KeyboardEvent as ReactKeyboardEvent, type MutableRefObject, type ReactNode, type RefObject } from 'react';
 import type { Catalog, PageDocument } from '@qodalis/site-engine';
-import { ContextMenu, MENU_SEPARATOR, type DropdownMenuItem } from '@qodalis/console-kit';
+import { ContextMenu, MENU_SEPARATOR, Tooltip, type DropdownMenuItem } from '@qodalis/console-kit';
+import { BlockIcon } from '../blockIcons';
 import { useI18n } from '../../i18n';
 import { DEVICES, findBlock, type Device, type FlatRow, type Target } from '../model';
 import { rowInfo, type DropPlan } from '../outlineModel';
 import { attachPreview, type PreviewAttachment } from '../previewAttach';
 import BlockPicker from './BlockPicker';
 import { arrowSelection, isNoop, planForSlot } from './canvasModel';
-import { clickTarget, gapNear, isVisible, pathTo, placeBar, type ClickWalk, type Point, type Rect, type Slot } from './geometry';
+import { clickTarget, freeAbove, gapNear, isVisible, NARROW_BLOCK, pathTo, placeBar, placeToolbar, type ClickWalk, type Point, type Rect, type Slot } from './geometry';
 import { useCanvasDrag, type DragSource } from './useCanvasDrag';
 import { useCanvasGeometry } from './useCanvasGeometry';
 import InPlaceOverlay from './InPlaceOverlay';
@@ -67,27 +68,35 @@ export interface CanvasProps {
 }
 
 const TYPING = 'input, textarea, select, [contenteditable]:not([contenteditable="false"]), [role="menu"], [data-canvas-popup]';
-const BAR_HEIGHT = 30;
+/** A bar button is 28 px square; the bar adds its padding and border. */
+const BAR_BUTTON = 28;
+const BAR_HEIGHT = BAR_BUTTON + 6;
 const CHIP_HEIGHT = 20;
+/** The width of a bar with `count` buttons (the bar is always the compact icon bar). */
+const barWidthOf = (count: number) => count * BAR_BUTTON + (count - 1) * 2 + 10;
 const GAP_PX = 14;
 const GAP_HIDE_MS = 300;
 type MenuEntry = DropdownMenuItem | typeof MENU_SEPARATOR;
 
 const sameSlot = (a: Slot | null, b: Slot | null) => (a === null ? b === null : !!b && a.parentId === b.parentId && a.index === b.index);
 
-function BarButton({ label, onClick, disabled, danger, children, ...rest }: { label: string; onClick?: () => void; disabled?: boolean; danger?: boolean; children: ReactNode } & Record<string, unknown>) {
+function BarButton({ label, tip, onClick, disabled, danger, children, ...rest }: { label: string; tip?: string; onClick?: () => void; disabled?: boolean; danger?: boolean; children: ReactNode } & Record<string, unknown>) {
   return (
-    <button
-      type="button"
-      aria-label={label}
-      title={label}
-      disabled={disabled}
-      onClick={onClick}
-      {...rest}
-      className={`inline-flex h-6 min-w-6 items-center justify-center rounded px-1 text-xs hover:bg-control-hover focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary disabled:cursor-not-allowed disabled:opacity-40 ${danger ? 'text-error' : 'text-text'}`}
-    >
-      <span aria-hidden>{children}</span>
-    </button>
+    <Tooltip content={() => tip ?? label}>
+      {describedBy => (
+        <button
+          type="button"
+          aria-label={label}
+          aria-describedby={describedBy}
+          disabled={disabled}
+          onClick={onClick}
+          {...rest}
+          className={`inline-flex h-7 w-7 shrink-0 items-center justify-center rounded text-sm hover:bg-control-hover focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary disabled:cursor-not-allowed disabled:opacity-40 ${danger ? 'text-error' : 'text-text'}`}
+        >
+          <span aria-hidden>{children}</span>
+        </button>
+      )}
+    </Tooltip>
   );
 }
 
@@ -392,7 +401,12 @@ export default function Canvas({ frame, frameDoc, renderKey, scale = 1, hoveredI
 
   // eslint-disable-next-line react-hooks/exhaustive-deps
   const hasText = useMemo(() => inplace.hasText(selectedId), [inplace.hasText, selectedId, geo.tick, frameDoc, readOnly, page]);
-  const bar = !inplace.active && selectedRect && found && isVisible(selectedRect, stage) ? placeBar(selectedRect, stage, BAR_HEIGHT, 'right') : null;
+  // A narrow block (a phone's) gets the name tag without its name (a block without a measured width is not narrow); the toolbar is always
+  // the compact icon bar: the path is the tag's tooltip and name, the in-place hint is in the status line and the drag handle's tooltip
+  const narrow = !!selectedRect && selectedRect.width > 0 && selectedRect.width < NARROW_BLOCK;
+  const barButtons = readOnly ? 1 : 7;
+  const bar = !inplace.active && selectedRect && found && isVisible(selectedRect, stage) ? placeToolbar(selectedRect, stage, BAR_HEIGHT, barWidthOf(barButtons), freeAbove(page, geo.rects, selectedId!, stage)) : null;
+  const tag = !inplace.active && selectedRect && found && isVisible(selectedRect, stage) ? placeBar(selectedRect, stage, CHIP_HEIGHT, 'left') : null;
   const chip = hoverRect && hoverBlock && isVisible(hoverRect, stage) ? placeBar(hoverRect, stage, CHIP_HEIGHT, 'left') : null;
   const crumbs = selectedId ? pathTo(page, selectedId) : [];
   const stageStyle = geo.viewport ? { left: geo.viewport.left, top: geo.viewport.top, width: geo.viewport.width, height: geo.viewport.height } : { display: 'none' };
@@ -448,20 +462,37 @@ export default function Canvas({ frame, frameDoc, renderKey, scale = 1, hoveredI
       className="relative flex min-h-0 flex-1 flex-col rounded-xl focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary"
     >
       <p id="site-canvas-hint" className="sr-only">{t('site.canvas.hint')}</p>
-      <div role="status" aria-live="polite" className="sr-only" data-testid="canvas-live">{found ? t('site.canvas.selected', { name: selectedName }) : ''}</div>
+      <div role="status" aria-live="polite" className="sr-only" data-testid="canvas-live">{found ? t('site.canvas.selected', { name: selectedName }) + (hasText && !readOnly ? `. ${t('site.canvas.inplace.hint')}` : '') : ''}</div>
       <div role="status" aria-live="polite" className="sr-only" data-testid="canvas-inplace-live">{inplace.active ? t(inplace.active.multiline ? 'site.canvas.inplace.editingMulti' : 'site.canvas.inplace.editing', { name: inplace.active.label }) : ''}</div>
       {children}
 
       <div data-testid="canvas-stage" style={{ position: 'absolute', overflow: 'hidden', pointerEvents: 'none', ...stageStyle }}>
         {chip && hoverRect && hoverBlock && (
           <>
-            <div data-testid="canvas-hover" style={{ position: 'absolute', left: hoverRect.left, top: hoverRect.top, width: hoverRect.width, height: hoverRect.height }} className="border border-dashed border-primary" />
-            <div data-testid="canvas-hover-chip" style={{ position: 'absolute', top: chip.top, left: chip.left }} className="rounded bg-primary px-1.5 text-[11px] leading-5 text-on-primary">{titleOf(hoverBlock.type)}</div>
+            {/* hover: a thin dashed outline and a quiet label */}
+            <div data-testid="canvas-hover" style={{ position: 'absolute', left: hoverRect.left, top: hoverRect.top, width: hoverRect.width, height: hoverRect.height }} className="border border-dashed border-primary/60" />
+            <div data-testid="canvas-hover-chip" style={{ position: 'absolute', top: chip.top, left: chip.left }} className="flex items-center gap-1 whitespace-nowrap rounded border border-border bg-surface px-1.5 text-[11px] leading-5 text-heading">
+              <BlockIcon type={hoverBlock.type} size={12} />
+              <span>{titleOf(hoverBlock.type)}</span>
+            </div>
           </>
         )}
 
         {selectedRect && found && (
-          <div data-testid="canvas-selection" style={{ position: 'absolute', left: selectedRect.left, top: selectedRect.top, width: selectedRect.width, height: selectedRect.height }} className={`border-2 border-primary ${inplace.active ? 'opacity-30' : ''}`} />
+          // selected: a solid 2 px outline with a name tag on its top-left corner
+          <div data-testid="canvas-selection" style={{ position: 'absolute', left: selectedRect.left, top: selectedRect.top, width: selectedRect.width, height: selectedRect.height }} className={`border-2 border-solid border-primary ${inplace.active ? 'opacity-30' : ''}`} />
+        )}
+        {tag && found && (
+          <div
+            data-testid="canvas-selection-tag"
+            title={[t('site.canvas.page'), ...crumbs.map(c => titleOf(c.type))].join(' › ')}
+            aria-label={[t('site.canvas.page'), ...crumbs.map(c => titleOf(c.type))].join(' › ')}
+            style={{ position: 'absolute', top: tag.top, left: tag.left }}
+            className="flex items-center gap-1 whitespace-nowrap rounded bg-primary px-1.5 text-[11px] font-medium leading-5 text-on-primary"
+          >
+            <BlockIcon type={found.block.type} size={12} />
+            {!narrow && <span>{selectedName}</span>}
+          </div>
         )}
 
         <InPlaceOverlay active={inplace.active} counter={inplace.counter} floating={inplace.floating} hoverEl={hoverField} scale={scale} tick={geo.tick} />
@@ -473,31 +504,19 @@ export default function Canvas({ frame, frameDoc, renderKey, scale = 1, hoveredI
             data-testid="canvas-bar"
             data-placement={bar.placement}
             style={{ position: 'absolute', top: bar.top, right: bar.right, pointerEvents: 'auto', maxWidth: '100%' }}
-            className="flex flex-wrap items-center gap-1 rounded-lg border border-border bg-popover px-1 py-0.5 shadow-lg"
+            className="flex flex-nowrap items-center gap-0.5 whitespace-nowrap rounded-lg border border-border bg-popover px-1 py-0.5 shadow-lg"
           >
-            <nav aria-label={t('site.canvas.path')} className="flex items-center gap-0.5 text-[11px] text-muted">
-              <button type="button" className="rounded px-1 hover:bg-control-hover focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary" onClick={() => actions.selectPage()}>{t('site.canvas.page')}</button>
-              {crumbs.map((block, i) => {
-                const last = i === crumbs.length - 1;
-                return (
-                  <span key={block.id} className="flex items-center gap-0.5">
-                    <span aria-hidden>›</span>
-                    {last ? (
-                      <span aria-current="true" className="px-1 font-medium text-heading">{titleOf(block.type)}</span>
-                    ) : (
-                      <button type="button" className="rounded px-1 hover:bg-control-hover focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary" onClick={() => actions.select(block.id)}>{titleOf(block.type)}</button>
-                    )}
-                  </span>
-                );
-              })}
-            </nav>
-            <span aria-hidden className="h-4 w-px bg-border" />
-            {hasText && <span data-testid="canvas-inplace-hint" className="px-1 text-[11px] text-muted">{t('site.canvas.inplace.hint')}</span>}
+            <BarButton label={t('site.canvas.selectParent')} onClick={() => selectParent(selectedId)}>↰</BarButton>
+            {!readOnly && <BarButton label={t('site.outline.moveUp')} disabled={info?.first} onClick={() => actions.moveBy(selectedId, -1)}>↑</BarButton>}
+            {!readOnly && <BarButton label={t('site.outline.moveDown')} disabled={info?.last} onClick={() => actions.moveBy(selectedId, 1)}>↓</BarButton>}
+            {!readOnly && <BarButton label={t('site.outline.duplicate')} onClick={() => actions.duplicate(selectedId)}>⧉</BarButton>}
+            {!readOnly && <BarButton label={t('site.canvas.addAfter')} onClick={() => openAfter()}>+</BarButton>}
+            {!readOnly && <BarButton label={t('site.outline.delete')} danger onClick={() => { actions.remove(selectedId); refocus(); }}>✕</BarButton>}
             {!readOnly && (
               <BarButton
                 label={t('site.canvas.drag')}
+                tip={hasText ? `${t('site.canvas.dragHint')}. ${t('site.canvas.inplace.hint')}` : t('site.canvas.dragHint')}
                 tabIndex={-1}
-                title={t('site.canvas.dragHint')}
                 data-testid="canvas-drag-handle"
                 onPointerDown={(e: React.PointerEvent<HTMLButtonElement>) => {
                   if (e.button !== 0) return;
@@ -513,12 +532,6 @@ export default function Canvas({ frame, frameDoc, renderKey, scale = 1, hoveredI
                 ⠿
               </BarButton>
             )}
-            {!readOnly && <BarButton label={t('site.outline.moveUp')} disabled={info?.first} onClick={() => actions.moveBy(selectedId, -1)}>↑</BarButton>}
-            {!readOnly && <BarButton label={t('site.outline.moveDown')} disabled={info?.last} onClick={() => actions.moveBy(selectedId, 1)}>↓</BarButton>}
-            {!readOnly && <BarButton label={t('site.outline.duplicate')} onClick={() => actions.duplicate(selectedId)}>⧉</BarButton>}
-            {!readOnly && <BarButton label={t('site.canvas.addAfter')} onClick={() => openAfter()}>+</BarButton>}
-            <BarButton label={t('site.canvas.selectParent')} onClick={() => selectParent(selectedId)}>↰</BarButton>
-            {!readOnly && <BarButton label={t('site.outline.delete')} danger onClick={() => { actions.remove(selectedId); refocus(); }}>✕</BarButton>}
           </div>
         )}
 

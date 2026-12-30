@@ -38,6 +38,8 @@ export interface PageFormProps {
   itemIssues?: readonly string[];
   onChange: (patch: Partial<Pick<PageDraft, 'title' | 'slug' | 'layout' | 'seo' | 'inSitemap'>>, key?: string) => void;
   disabled?: boolean;
+  /** The right panel shows "Page" above: no header of its own. */
+  hideHeader?: boolean;
 }
 
 function Field({ id, label, hint, error, counter, action, children }: { id: string; label: string; hint?: ReactNode; error?: string | null; counter?: ReactNode; action?: ReactNode; children: ReactNode }) {
@@ -57,7 +59,7 @@ function Field({ id, label, hint, error, counter, action, children }: { id: stri
 }
 
 /** The page's own settings: title, address, layout and SEO. Shown instead of a block's form while no block is selected. */
-export default function PageForm({ siteId, draft, home, neverPublished, live, savedSlug, titleError, slugError, serverErrors, seo, kind = 'page', itemCollection = null, path = '', itemIssues = [], onChange, disabled }: PageFormProps) {
+export default function PageForm({ siteId, draft, home, neverPublished, live, savedSlug, titleError, slugError, serverErrors, seo, kind = 'page', itemCollection = null, path = '', itemIssues = [], onChange, disabled, hideHeader }: PageFormProps) {
   const { t } = useI18n();
   const collections = useSiteData('collections', siteId);
   const item = kind === 'item';
@@ -76,10 +78,12 @@ export default function PageForm({ siteId, draft, home, neverPublished, live, sa
 
   return (
     <div className="space-y-4">
-      <header>
-        <h2 className="text-sm font-medium text-heading">{t('site.pageform.title')}</h2>
-        <p className="text-xs text-subtle">{t('site.pageform.subtitle')}</p>
-      </header>
+      {!hideHeader && (
+        <header>
+          <h2 className="text-sm font-medium text-heading">{t('site.pageform.title')}</h2>
+          <p className="text-xs text-subtle">{t('site.pageform.subtitle')}</p>
+        </header>
+      )}
 
       {item && (
         <div className="space-y-1 rounded-lg border border-border bg-control px-3 py-2 text-xs">
@@ -125,31 +129,35 @@ export default function PageForm({ siteId, draft, home, neverPublished, live, sa
         />
       </Field>
 
-      <fieldset className="space-y-3 border-t border-border pt-3">
-        <legend className="mb-1 text-xs font-medium text-heading">{t('site.pageform.seo')}</legend>
-        <p className="text-xs text-subtle">{t('site.pageform.seoHint')}</p>
+      <section role="group" aria-labelledby={id('seo')} data-testid="page-seo" className="space-y-4 border-t border-border pt-4">
+        <div className="space-y-1">
+          <h3 id={id('seo')} className="text-xs font-medium text-heading">{t('site.pageform.seo')}</h3>
+          <p className="text-xs text-subtle">{t('site.pageform.seoHint')}</p>
+        </div>
         <Field id={id('seoTitle')} label={t('site.pageform.seoTitle')} action={insertFrom ? <InsertField siteId={siteId} collection={insertFrom} target={seoTitleRef} value={draft.seo.title} name={t('site.pageform.seoTitle')} onInsert={next => setSeo({ title: next }, 'title')} /> : undefined} error={seo.title ? t('site.pageform.error.max', { max: SEO_TITLE_MAX }) : null} hint={countOf(draft.seo.title) > SEO_TITLE_ADVICE ? t('site.pageform.seoAdvice', { max: SEO_TITLE_ADVICE }) : null} counter={t('site.form.counter', { count: countOf(draft.seo.title), max: SEO_TITLE_ADVICE })}>
           <input ref={seoTitleRef} id={id('seoTitle')} className={INPUT} value={draft.seo.title} disabled={disabled} placeholder={draft.title} aria-invalid={seo.title || undefined} aria-describedby={described('seoTitle', seo.title, false)} onChange={e => setSeo({ title: e.target.value }, 'title')} />
         </Field>
         <Field id={id('seoDescription')} label={t('site.pageform.seoDescription')} action={insertFrom ? <InsertField siteId={siteId} collection={insertFrom} target={seoDescriptionRef} value={draft.seo.description} name={t('site.pageform.seoDescription')} onInsert={next => setSeo({ description: next }, 'description')} /> : undefined} error={seo.description ? t('site.pageform.error.max', { max: SEO_DESCRIPTION_MAX }) : null} hint={countOf(draft.seo.description) > SEO_DESCRIPTION_ADVICE ? t('site.pageform.seoAdvice', { max: SEO_DESCRIPTION_ADVICE }) : null} counter={t('site.form.counter', { count: countOf(draft.seo.description), max: SEO_DESCRIPTION_ADVICE })}>
           <textarea ref={seoDescriptionRef} id={id('seoDescription')} className={`${TEXTAREA} font-sans`} rows={3} value={draft.seo.description} disabled={disabled} aria-invalid={seo.description || undefined} aria-describedby={described('seoDescription', seo.description, false)} onChange={e => setSeo({ description: e.target.value }, 'description')} />
         </Field>
-        <div className="space-y-1 text-xs">
+        <Field id={id('og')} label={t('site.pageform.ogImage')} hint={t('site.pageform.ogImageHint')}>
           <MediaPicker
+            id={id('og')}
             siteId={siteId}
             label={t('site.pageform.ogImage')}
             value={draft.seo.ogImageMediaId}
             disabled={disabled}
+            compact
+            aria-describedby={`${id('og')}-hint`}
             onChange={mediaId => setSeo({ ogImageMediaId: mediaId }, 'og')}
           />
-          <p className="text-subtle">{t('site.pageform.ogImageHint')}</p>
-        </div>
+        </Field>
         <Field id={id('canonical')} label={t('site.pageform.canonical')} error={seo.canonicalUrl ? (countOf(draft.seo.canonicalUrl.trim()) > SEO_CANONICAL_MAX ? t('site.pageform.error.max', { max: SEO_CANONICAL_MAX }) : t('site.pageform.error.canonical')) : null} hint={t('site.pageform.canonicalHint')}>
           <input id={id('canonical')} className={INPUT} type="url" inputMode="url" value={draft.seo.canonicalUrl} disabled={disabled} placeholder="https://" aria-invalid={seo.canonicalUrl || undefined} aria-describedby={described('canonical', seo.canonicalUrl, true)} onChange={e => setSeo({ canonicalUrl: e.target.value }, 'canonical')} />
         </Field>
         <Switch label={t('site.pageform.noindex')} description={t('site.pageform.noindexHint')} checked={draft.seo.noindex} disabled={disabled} onChange={noindex => setSeo({ noindex }, 'noindex')} />
         <Switch label={t('site.pageform.sitemap')} description={t('site.pageform.sitemapHint')} checked={draft.inSitemap} disabled={disabled} onChange={inSitemap => onChange({ inSitemap }, 'page:sitemap')} />
-      </fieldset>
+      </section>
     </div>
   );
 }

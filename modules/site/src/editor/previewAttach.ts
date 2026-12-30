@@ -2,8 +2,8 @@ import { ancestorChain, type Point } from './canvas/geometry';
 
 /** The preview is rendered this long after the last edit. */
 export const PREVIEW_MS = 150;
-/** The width of the device frame in pixels (desktop: the whole column). */
-export const DEVICE_WIDTH: Record<'mobile' | 'tablet' | 'desktop', number | null> = { mobile: 390, tablet: 820, desktop: null };
+/** The layout width of the device frame in pixels (a wider stage shows it at 100%, a narrower one scales it with Fit). */
+export const DEVICE_WIDTH: Record<'mobile' | 'tablet' | 'desktop', number | null> = { mobile: 390, tablet: 820, desktop: 1280 };
 
 /** The pointer in the frame document's own coordinates (the viewport of the frame, before any scale). */
 export interface FramePointer extends Point {

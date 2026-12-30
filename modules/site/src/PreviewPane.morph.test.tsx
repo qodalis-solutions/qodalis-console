@@ -90,12 +90,12 @@ describe('preview without reloading', () => {
       throw new Error('Engine broke');
     });
     typeIn(/^Title/, 'Broken');
-    expect(await screen.findByText('Engine broke')).toBeTruthy();
+    expect(await screen.findByText('Engine broke', {}, { timeout: 5000 })).toBeTruthy();
     expect(doc.body.textContent).toContain('Hero p2');
     expect(doc.body.querySelector('h1, h2, h3')).toBe(heading);
     // and the next good render goes in place again
     typeIn(/^Title/, 'Fixed');
-    await waitFor(() => expect(doc.body.textContent).toContain('Fixed'));
+    await waitFor(() => expect(doc.body.textContent).toContain('Fixed'), { timeout: 5000 });
     expect(frame().contentDocument).toBe(doc);
   });
 

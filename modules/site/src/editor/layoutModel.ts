@@ -69,6 +69,16 @@ export function zoomScale(zoom: Zoom, deviceWidth: number | null, stageWidth: nu
 
 export const isZoom = (value: unknown): value is Zoom => ZOOMS.includes(value as Zoom);
 
+/** The zoom a device starts at (until the person chooses one): the desktop fits the stage, a phone and a tablet are at 100%. */
+export const defaultZoom = (device: 'mobile' | 'tablet' | 'desktop'): Zoom => (device === 'desktop' ? 'fit' : 100);
+
+/** A zoom kept in the session as text ("50", "fit"); null for anything else. */
+export function parseZoom(value: string | null): Zoom | null {
+  if (value === 'fit') return 'fit';
+  const n = Number(value);
+  return value !== null && isZoom(n) ? n : null;
+}
+
 // --- Save state
 
 export type SaveState = 'saved' | 'unsaved' | 'saving' | 'invalid';

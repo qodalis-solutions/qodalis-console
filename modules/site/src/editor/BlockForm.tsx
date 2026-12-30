@@ -23,10 +23,12 @@ export interface BlockFormProps {
   onChange: (patch: Record<string, unknown>) => void;
   /** Read-only viewer (no site:edit). */
   disabled?: boolean;
+  /** The right panel shows the block's name and type above the tabs: no header of its own. */
+  hideHeader?: boolean;
 }
 
 /** The content form of one block, generated from its catalogue entry (the anchor is in the Advanced tab, the look in Style). */
-export default function BlockForm({ siteId, block, definition, errors, issues, page = ORDINARY_PAGE, onChange, disabled }: BlockFormProps) {
+export default function BlockForm({ siteId, block, definition, errors, issues, page = ORDINARY_PAGE, onChange, disabled, hideHeader }: BlockFormProps) {
   const { t, blockTitle } = useI18n();
   const idBase = useId();
   const onChangeRef = useRef(onChange);
@@ -39,10 +41,12 @@ export default function BlockForm({ siteId, block, definition, errors, issues, p
 
   return (
     <div className="space-y-4">
-      <header>
-        <h2 className="text-sm font-medium text-heading">{blockTitle(definition.type, definition.title)}</h2>
-        <p className="text-xs text-subtle">{t(`site.form.category.${definition.category}`)}</p>
-      </header>
+      {!hideHeader && (
+        <header>
+          <h2 className="text-sm font-medium text-heading">{blockTitle(definition.type, definition.title)}</h2>
+          <p className="text-xs text-subtle">{t(`site.form.category.${definition.category}`)}</p>
+        </header>
+      )}
       {issues && issues.length > 0 && (
         <div role="alert" className="space-y-1 rounded-lg border border-error/40 bg-error/10 px-3 py-2 text-xs text-error">
           {issues.map(text => <p key={text} className="break-words">{text}</p>)}

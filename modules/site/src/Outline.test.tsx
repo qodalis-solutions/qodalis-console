@@ -268,17 +268,97 @@ describe('Outline', () => {
     expect(actions.remove).not.toHaveBeenCalled();
   });
 
-  it('offers the actions of the selected row only, and runs them', () => {
+  it('offers duplicate and delete inline on the selected row only, and the rest in its menu', async () => {
     const { actions } = mount(sample(), { selectedId: 'z', canPaste: true });
     expect(screen.getAllByRole('button', { name: 'Duplicate' })).toHaveLength(1);
     fireEvent.click(screen.getByRole('button', { name: 'Duplicate' }));
     expect(actions.duplicate).toHaveBeenCalledWith('z');
-    fireEvent.click(screen.getByRole('button', { name: 'Move up' }));
-    expect(actions.moveBy).toHaveBeenLastCalledWith('z', -1);
-    // the last block cannot go down
-    expect((screen.getByRole('button', { name: 'Move down' }) as HTMLButtonElement).disabled).toBe(true);
     fireEvent.click(screen.getByRole('button', { name: 'Delete' }));
     expect(actions.remove).toHaveBeenCalledWith('z');
+    // move up and down are in the menu; the last block cannot go down
+    expect(screen.queryByRole('button', { name: 'Move up' })).toBeNull();
+    fireEvent.click(screen.getByRole('button', { name: 'More actions' }));
+    expect((await screen.findByRole('menuitem', { name: 'Move down' })).getAttribute('aria-disabled')).toBe('true');
+    fireEvent.click(screen.getByRole('menuitem', { name: 'Move up' }));
+    expect(actions.moveBy).toHaveBeenLastCalledWith('z', -1);
+  });
+
+  it('keeps the menu complete: nest, add, copy, paste, select the parent and hide per device', async () => {
+    const { actions } = mount(sample(), { selectedId: 'b', canPaste: true });
+    fireEvent.click(screen.getByRole('button', { name: 'More actions' }));
+    const names = (await screen.findAllByRole('menuitem')).map(i => i.textContent);
+    expect(names).toEqual(['Move up', 'Move down', 'Nest into previous', 'Move out', 'Add block after', 'Copy', 'Paste', 'Duplicate', 'Select parent', 'Hide on Mobile', 'Hide on Tablet', 'Hide on Desktop', 'Delete']);
+    fireEvent.click(screen.getByRole('menuitem', { name: 'Select parent' }));
+    expect(actions.select).toHaveBeenLastCalledWith('c');
+    fireEvent.click(screen.getByRole('button', { name: 'More actions' }));
+    fireEvent.click(await screen.findByRole('menuitem', { name: 'Hide on Tablet' }));
+    expect(actions.toggleHide).toHaveBeenLastCalledWith('b', 'tablet');
+  });
+
+  it('says "add inside" for a container and has no parent to select at the top level', async () => {
+    mount(sample(), { selectedId: 's' });
+    fireEvent.click(screen.getByRole('button', { name: 'More actions' }));
+    expect(await screen.findByRole('menuitem', { name: 'Add block inside' })).toBeTruthy();
+    expect(screen.queryByRole('menuitem', { name: 'Select parent' })).toBeNull();
+  });
+
+  it('opens the same menu with Shift+F10, the ContextMenu key and a right click, on the row', async () => {
+    const { actions } = mount(sample(), { selectedId: 'z' });
+    const row = screen.getAllByRole('treeitem')[6];
+    fireEvent.keyDown(row, { key: 'F10', shiftKey: true });
+    expect(actions.select).toHaveBeenLastCalledWith('z');
+    expect(await screen.findByRole('menu', { name: 'Block menu' })).toBeTruthy();
+    expect(screen.getAllByRole('menuitem').map(i => i.textContent)).toContain('Move up');
+    fireEvent.keyDown(screen.getByRole('menu'), { key: 'Escape' });
+    expect(screen.queryByRole('menu')).toBeNull();
+    fireEvent.keyDown(row, { key: 'ContextMenu' });
+    fireEvent.click(await screen.findByRole('menuitem', { name: 'Copy' }));
+    expect(actions.copy).toHaveBeenCalledWith('z');
+    fireEvent.contextMenu(row);
+    expect(await screen.findByRole('menu', { name: 'Block menu' })).toBeTruthy();
+  });
+
+  it('does not insert anything when a row is selected: same rows, same height class, no action row', () => {
+    const { same } = mount(sample());
+    const before = screen.getAllByRole('treeitem').map(r => r.className.match(/\bh-8\b/)?.[0]);
+    same({ selectedId: 'a' });
+    const rows = screen.getAllByRole('treeitem');
+    expect(rows).toHaveLength(7);
+    expect(rows.map(r => r.className.match(/\bh-8\b/)?.[0])).toEqual(before);
+    expect(before.every(h => h === 'h-8')).toBe(true);
+    expect(screen.queryByRole('group', { name: /^Actions for/ })).toBeNull();
+    // the buttons are inside the row's own line
+    expect(within(rows[3]).getByRole('button', { name: 'Duplicate' })).toBeTruthy();
+    expect(within(rows[3]).getByRole('button', { name: 'More actions' })).toBeTruthy();
+  });
+
+  it('shows the inline buttons of the hovered row, with tooltips, and not those of the others', () => {
+    mount(sample(), { selectedId: 'z' });
+    const rows = screen.getAllByRole('treeitem');
+    expect(within(rows[0]).queryByRole('button', { name: 'Duplicate' })).toBeNull();
+    fireEvent.mouseEnter(rows[0]);
+    const dup = within(rows[0]).getByRole('button', { name: 'Duplicate' });
+    expect(dup.getAttribute('title')).toBe('Duplicate');
+    expect(within(rows[0]).getByRole('button', { name: 'Delete' }).getAttribute('title')).toBe('Delete');
+    expect(within(rows[0]).getByRole('button', { name: 'More actions' }).getAttribute('title')).toBeNull();
+    expect(within(rows[0]).getByRole('button', { name: /^Hide Hero on Desktop/ }).getAttribute('title')).toContain('Hide Hero');
+    fireEvent.mouseLeave(rows[0]);
+    expect(within(rows[0]).queryByRole('button', { name: 'Duplicate' })).toBeNull();
+  });
+
+  it('draws one indent guide per level above the row, an icon per block type and the selected bar', () => {
+    mount(sample(), { selectedId: 'a' });
+    const rows = screen.getAllByRole('treeitem');
+    expect(rows.map(r => r.querySelectorAll('[data-guide]').length)).toEqual([0, 0, 1, 2, 2, 1, 0]);
+    expect(rows.map(r => r.querySelector('svg[data-icon]')?.getAttribute('data-icon'))).toEqual(['hero', 'frame', 'columns', 'text', 'text', 'text', 'text']);
+    expect(rows.filter(r => r.querySelector('[data-testid="layer-bar"]')).map(r => r.getAttribute('data-row-id'))).toEqual(['a']);
+  });
+
+  it('leaves the keyboard on the row: the inline buttons are no tab stops', () => {
+    mount(sample(), { selectedId: 'z' });
+    const row = screen.getAllByRole('treeitem')[6];
+    for (const b of within(row).getAllByRole('button')) expect(b.tabIndex).toBe(-1);
+    expect(row.tabIndex).toBe(0);
   });
 
   it('has no drag handle and no editing actions in a read-only outline', () => {
@@ -291,8 +371,9 @@ describe('Outline', () => {
 
   it('shows what to do on an empty page', () => {
     const { actions } = mount(docOf());
-    expect(screen.getByText('Add your first block')).toBeTruthy();
-    fireEvent.click(screen.getByRole('button', { name: 'Choose a block' }));
+    expect(screen.getByText('This page has no blocks yet')).toBeTruthy();
+    expect(screen.queryByRole('tree')).toBeNull();
+    fireEvent.click(screen.getByRole('button', { name: 'Add your first block' }));
     expect(actions.addInside).toHaveBeenCalledWith('');
   });
 });

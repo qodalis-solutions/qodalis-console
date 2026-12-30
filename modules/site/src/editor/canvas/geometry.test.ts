@@ -1,7 +1,7 @@
 // @vitest-environment jsdom
 import { describe, expect, it } from 'vitest';
 import {
-  ancestorChain, clickTarget, collectRects, deepestAt, gapNear, insertionAt, isVisible, levelsAt, movedPast, nearestSlot, pathTo, placeBar, scaleRect, sideBySide, slotsOf,
+  ancestorChain, clickTarget, freeAbove, placeToolbar, collectRects, deepestAt, gapNear, insertionAt, isVisible, levelsAt, movedPast, nearestSlot, pathTo, placeBar, scaleRect, sideBySide, slotsOf,
   type Rect,
 } from './geometry';
 import { scrollStep } from './useCanvasDrag';
@@ -152,6 +152,53 @@ describe('the insertion point of a drop', () => {
   });
 });
 
+describe('the block toolbar placement', () => {
+  const stage = { width: 800, height: 600 };
+  const H = 34;
+  const W = 218;
+  const tree = () => docOf(box('a', 'section', [leaf('a1')]), box('b', 'section'), box('c', 'section'));
+  const map = (entries: Record<string, Rect>) => new Map(Object.entries(entries));
+
+  it('measures the free space to the nearest unrelated block above, to the stage top when there is none', () => {
+    const all = map({ a: r(0, 0, 800, 200), a1: r(0, 50, 800, 100), b: r(0, 300, 800, 100), c: r(0, 450, 800, 100) });
+    expect(freeAbove(tree(), all, 'b', stage)).toBe(100);
+    expect(freeAbove(tree(), all, 'a', stage)).toBe(0);
+    // a descendant of the selected block does not count; neither does an ancestor
+    expect(freeAbove(tree(), all, 'a1', stage)).toBe(50);
+    expect(freeAbove(tree(), map({ a: r(0, 120, 800, 100), b: r(0, 300, 800, 100) }), 'a', stage)).toBe(120);
+    // a block that does not overlap horizontally, or is out of view, does not count
+    expect(freeAbove(tree(), map({ b: r(0, 300, 100, 100), c: r(300, 280, 100, 10) }), 'b', stage)).toBe(300);
+    expect(freeAbove(tree(), map({ b: r(0, 300, 100, 100), a: r(0, -400, 100, 100) }), 'b', stage)).toBe(300);
+  });
+
+  it('goes above the block, right aligned, when the free space holds the bar and a 4 px gap', () => {
+    expect(placeToolbar(r(100, 200, 300, 100), stage, H, W, H + 4)).toEqual({ right: 400, top: 200 - H - 4, placement: 'above' });
+  });
+
+  it('goes inside the top edge with a 4 px inset when the space above is too small', () => {
+    expect(placeToolbar(r(100, 200, 300, 100), stage, H, W, H + 3)).toEqual({ right: 404, top: 204, placement: 'inside' });
+    // a block scrolled partly out at the top: the bar stays in view
+    expect(placeToolbar(r(0, -300, 1000, 500), stage, H, W, 0)).toEqual({ right: 4, top: 4, placement: 'inside' });
+  });
+
+  it('goes below a block shorter than 56 px', () => {
+    expect(placeToolbar(r(100, 200, 300, 55), stage, H, W, 500)).toEqual({ right: 400, top: 259, placement: 'below' });
+    // 56 px is tall enough to carry it
+    expect(placeToolbar(r(100, 200, 300, 56), stage, H, W, 500).placement).toBe('above');
+  });
+
+  it('never leaves the stage: the last block of the stage keeps its bar inside, a bar wider than the room slides in', () => {
+    const low = placeToolbar(r(100, 570, 300, 30), stage, H, W, 500);
+    expect(low.placement).toBe('inside');
+    expect(low.top).toBeLessThanOrEqual(stage.height - H);
+    expect(low.top).toBeGreaterThanOrEqual(0);
+    expect(placeToolbar(r(0, 300, 100, 100), stage, H, W, 500)).toEqual({ right: 800 - W, top: 262, placement: 'above' });
+    const wide = placeToolbar(r(-200, 300, 1300, 100), stage, H, W, 0);
+    expect(wide.right).toBe(4);
+    expect(wide.top).toBe(304);
+  });
+});
+
 describe('placing the toolbar and the chip', () => {
   const stage = { width: 800, height: 600 };
   it('goes above the block at its right edge', () => {
@@ -165,6 +212,12 @@ describe('placing the toolbar and the chip', () => {
   });
   it('anchors a chip at the left', () => {
     expect(placeBar(r(50, 100, 100, 50), stage, 20, 'left')).toEqual({ left: 50, top: 80, placement: 'above' });
+  });
+  it('keeps a bar of known width inside the stage on both sides', () => {
+    // a block whose right edge is 100 px from the left: a 230 px bar would leave the stage on the left
+    expect(placeBar(r(0, 200, 100, 100), stage, 34, 'right', { barWidth: 230 })).toEqual({ right: 570, top: 166, placement: 'above' });
+    // a left-anchored tag at the far right of the stage
+    expect(placeBar(r(780, 200, 100, 100), stage, 20, 'left', { barWidth: 60 })).toEqual({ left: 740, top: 180, placement: 'above' });
   });
   it('knows whether a block is in view', () => {
     expect(isVisible(r(0, 10, 10, 10), stage)).toBe(true);

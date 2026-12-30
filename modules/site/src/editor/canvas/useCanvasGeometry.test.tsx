@@ -60,3 +60,73 @@ describe('useCanvasGeometry with a scale', () => {
     expect(result.current.tick).toBeGreaterThan(before);
   });
 });
+
+describe('useCanvasGeometry re-measures when the layout changes', () => {
+  type Callback = () => void;
+  function stubObserver() {
+    const observed: Element[] = [];
+    const callbacks: Callback[] = [];
+    class FakeObserver {
+      constructor(cb: Callback) {
+        callbacks.push(cb);
+      }
+      observe(el: Element) {
+        observed.push(el);
+      }
+      disconnect() {}
+      unobserve() {}
+    }
+    vi.stubGlobal('ResizeObserver', FakeObserver);
+    return { observed, callbacks };
+  }
+  const settle = () => act(async () => void (await new Promise(done => setTimeout(done, 40))));
+
+  it('observes the frame, the element around it, and the page root and body', () => {
+    const stub = stubObserver();
+    const parent = document.createElement('div');
+    const frame = document.createElement('iframe');
+    parent.appendChild(frame);
+    document.body.appendChild(parent);
+    const frameRef = { current: frame };
+    const wrapperRef = { current: document.createElement('div') as HTMLElement | null };
+    const doc = frame.contentDocument!;
+    renderHook(() => useCanvasGeometry({ frame: frameRef, wrapper: wrapperRef, doc }));
+    expect(stub.observed).toEqual(expect.arrayContaining([frame, parent, doc.documentElement, doc.body]));
+  });
+
+  it('measures again when an observed size changes', async () => {
+    const stub = stubObserver();
+    const { result } = setup(1);
+    await settle();
+    const before = result.current.tick;
+    await act(async () => {
+      stub.callbacks.forEach(cb => cb());
+      await new Promise(done => setTimeout(done, 40));
+    });
+    expect(result.current.tick).toBeGreaterThan(before);
+  });
+
+  it('measures again when the device wrapper starts and ends its transition', async () => {
+    const { result, wrapper } = setup(1);
+    const area = document.createElement('div');
+    wrapper.appendChild(area);
+    await settle();
+    for (const type of ['transitionrun', 'transitionend']) {
+      const before = result.current.tick;
+      await act(async () => {
+        area.dispatchEvent(new Event(type, { bubbles: true }));
+        await new Promise(done => setTimeout(done, 40));
+      });
+      expect(result.current.tick).toBeGreaterThan(before);
+    }
+  });
+
+  it('measures again after a device or zoom change (new scale or render key)', async () => {
+    const { result, rerender } = setup(1);
+    await settle();
+    const before = result.current.tick;
+    act(() => rerender({ s: 0.5 }));
+    await settle();
+    expect(result.current.tick).toBeGreaterThan(before);
+  });
+});

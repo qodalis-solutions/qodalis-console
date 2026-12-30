@@ -143,3 +143,33 @@ export function groupKeys(keys: readonly string[], known: Record<string, StyleKe
   }
   return GROUPS.filter(g => by.has(g)).map(group => ({ group, keys: by.get(group)! }));
 }
+
+/** The value a key has while nothing sets it: the catalogue's `default` when it names one, else the value called `default`, `none`, `md` or `0`; undefined when none of these exist. */
+export function defaultValueOf(def: StyleKeyDefinition): string | undefined {
+  const values = def.values ?? [];
+  const named = (def as { default?: unknown }).default;
+  if (typeof named === 'string' && values.includes(named)) return named;
+  return ['default', 'none', 'md', '0'].find(v => values.includes(v));
+}
+
+/** A row of the Style tab: one key, or two related keys shown side by side (`paddingTop` and `paddingBottom`; presentation only, each is still its own key). */
+export type StyleRow = { kind: 'single'; key: string } | { kind: 'pair'; prefix: string; keys: [string, string] };
+
+/** Pairs the keys named `<prefix>Top` and `<prefix>Bottom` when both are in the list and both are enums; the pair takes the place of the first of them. */
+export function pairRows(keys: readonly string[], known: Record<string, StyleKeyDefinition>): StyleRow[] {
+  const rows: StyleRow[] = [];
+  const paired = new Set<string>();
+  for (const key of keys) {
+    if (paired.has(key)) continue;
+    const match = /^(.+)Top$/.exec(key);
+    const bottom = match ? `${match[1]}Bottom` : null;
+    if (match && bottom && keys.includes(bottom) && known[key]?.kind === 'enum' && known[bottom]?.kind === 'enum') {
+      paired.add(bottom);
+      rows.push({ kind: 'pair', prefix: match[1], keys: [key, bottom] });
+    } else rows.push({ kind: 'single', key });
+  }
+  return rows;
+}
+
+/** The keys among `keys` that the layer holds itself. */
+export const overriddenKeys = (block: BlockNode, layer: Layer, keys: readonly string[]): string[] => keys.filter(key => ownValue(block, layer, key) !== undefined);

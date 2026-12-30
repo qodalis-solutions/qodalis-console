@@ -135,7 +135,7 @@ export default {
   'library.title': 'Add block',
   'library.search': 'Search blocks',
   'library.searchPlaceholder': 'Search blocks ( / )',
-  'library.hint': 'A new block goes inside the selected container, else after the selected block, else at the end of the page.',
+  'library.hint': 'Goes inside the selected container, else after the selected block.',
   'library.noMatch': 'No block matches.',
   'library.disabled.limit': 'A page holds at most 300 blocks.',
   'library.disabled.not_allowed': '{name} cannot go there. Select another block or a container that accepts it.',
