@@ -1,7 +1,7 @@
 import { ApiError, createApi } from '../extension/defineExtension';
 import { responseErrorText } from '../components/errorText';
 import { pageOrSlice } from '../extension/localPage';
-import type { FsConflict, FsEntry, FsItemResult, FsListQuery, FsPage, FsRoot, FsUsage, FsFetch } from './types';
+import type { FsConflict, FsEntry, FsItemResult, FsListQuery, FsPage, FsRoot, FsUsage, FsFetch, FsUpload } from './types';
 
 /** The filesystem API of the server, the same on the three servers. */
 export const FS_API = '/api/qd/fs';
@@ -232,14 +232,17 @@ export async function fileUsage(fetch: FsFetch, paths: string[]): Promise<Map<st
  * each has its own result; `conflict` says what a name already taken does.
  */
 export async function uploadOne(
-  fetch: FsFetch, folder: string, file: File, options: { conflict?: FsConflict; relativePath?: string; signal?: AbortSignal } = {},
+  fetch: FsFetch, folder: string, file: File,
+  options: { conflict?: FsConflict; relativePath?: string; signal?: AbortSignal; upload?: FsUpload; onProgress?: (loaded: number, total: number) => void } = {},
 ): Promise<FsItemResult> {
   const form = new FormData();
   form.append('path', folder);
   form.append('conflict', options.conflict ?? 'fail');
   if (options.relativePath) form.append('relativePath', options.relativePath);
   form.append('file', file);
-  const res = await fetch(`${FS_API}/upload`, { method: 'POST', body: form, signal: options.signal });
+  const res = options.upload
+    ? await options.upload(`${FS_API}/upload`, form, { onProgress: options.onProgress, signal: options.signal })
+    : await fetch(`${FS_API}/upload`, { method: 'POST', body: form, signal: options.signal });
   if (!res.ok) throw await failure(res);
   const text = await res.text();
   let parsed: { items?: FsItemResult[] } | FsItemResult[] | FsItemResult | undefined;

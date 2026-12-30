@@ -67,3 +67,6 @@ export interface PickedFile {
 }
 
 export type FsFetch = (path: string, init?: RequestInit) => Promise<Response>;
+
+/** Sends a form with progress (the Console's `upload`, or `fetch` without progress): see `ConsoleExtensionContext.upload`. */
+export type FsUpload = (path: string, body: FormData, options?: { onProgress?: (loaded: number, total: number) => void; signal?: AbortSignal }) => Promise<Response>;

@@ -8,7 +8,7 @@ import { flattenEvent, useOptionalWebSocket } from '../../context/WebSocketConte
 import { useI18n } from '../../i18n';
 import { isConsolePluginsProvider } from '../../api/consoleCompat';
 import { extensionTitle } from '../../components/navItems';
-import { apiBase, extensionFetch } from './extensionFetch';
+import { apiBase, extensionFetch, extensionUpload } from './extensionFetch';
 import { createExtensionConfig, isMarketplaceExtension } from './extensionConfig';
 import { useDocumentTheme } from './useDocumentTheme';
 
@@ -97,6 +97,7 @@ export function useExtensionHost(extension: ConsoleExtensionInfo, path: string, 
       extension,
       apiBase: apiBase(),
       fetch: extensionFetch,
+      upload: extensionUpload,
       get user() { return deps.current.user; },
       get permissions() { return [...deps.current.permissions]; },
       hasPermission: permission => deps.current.hasPermission(permission),

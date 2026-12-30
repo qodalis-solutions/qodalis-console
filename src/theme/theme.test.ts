@@ -133,6 +133,8 @@ describe('components', () => {
     'modules/site/src/editor/previewAttach.ts': { literal: 'selection outline colour inside the previewed site' },
     'modules/site/src/themeView.ts': { literal: 'hex colour helpers of the site theme' },
     'modules/site/src/messages/en.theme.ts': { literal: 'example of a hex colour in a message' },
+    // The letterbox around a film is black whatever the scheme
+    'modules/filesystem/src/Preview.tsx': { utilities: ['bg-black'] },
     // A flow's id in test data is text, not a color
     'modules/flows/src/test/fixtures.ts': { utilities: ['from-file'] },
     // Status and label colors in test data are what the server sends, not colors in use

@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
-import { errorCode, uploadOne, validName, type FsConflict, type FsFetch } from '@qodalis/console-kit';
+import { errorCode, uploadOne, useFsUpload, validName, type FsConflict, type FsFetch } from '@qodalis/console-kit';
 
 export type UploadStatus = 'waiting' | 'active' | 'done' | 'failed' | 'skipped' | 'cancelled';
 
@@ -15,6 +15,8 @@ export interface UploadJob {
   message?: string;
   /** Where it was stored (a renamed file gets another name). */
   path?: string;
+  /** Bytes sent so far (with an `upload` from the Console; otherwise it jumps from 0 to the whole file). */
+  loaded?: number;
 }
 
 export interface DroppedFile {
@@ -38,6 +40,7 @@ const CONCURRENT = 3;
  * batch when they say so. A failure of one file never stops the others. `onSettled` runs when the queue empties.
  */
 export function useUploads(fetch: FsFetch, onSettled: (paths: string[]) => void, onProgress?: () => void) {
+  const sendForm = useFsUpload(fetch);
   const [jobs, setJobs] = useState<UploadJob[]>([]);
   const [prompt, setPrompt] = useState<ConflictPrompt | null>(null);
   const state = useRef({
@@ -82,7 +85,7 @@ export function useUploads(fetch: FsFetch, onSettled: (paths: string[]) => void,
           if (s.policy === 'skip') throw Object.assign(new Error('skip'), { skip: true });
           for (;;) {
             try {
-              const result = await uploadOne(fetch, job.folder, file, { conflict, relativePath: job.relativePath || undefined, signal: controller.signal });
+              const result = await uploadOne(fetch, job.folder, file, { conflict, relativePath: job.relativePath || undefined, signal: controller.signal, upload: sendForm, onProgress: loaded => patch(job.id, { loaded }) });
               const stored = result.path ?? `${job.folder.replace(/\/$/, '')}/${job.relativePath || file.name}`;
               s.stored.push(stored);
               patch(job.id, { status: 'done', path: stored });
@@ -114,7 +117,7 @@ export function useUploads(fetch: FsFetch, onSettled: (paths: string[]) => void,
         }
       })();
     }
-  }, [fetch, patch, ask]);
+  }, [fetch, sendForm, patch, ask]);
 
   const add = useCallback((dropped: readonly DroppedFile[], folder: string) => {
     if (dropped.length === 0) return;

@@ -1,6 +1,6 @@
 // @vitest-environment jsdom
 import { afterEach, describe, expect, it, vi } from 'vitest';
-import { render, screen, cleanup } from '@testing-library/react';
+import { render, screen, cleanup, waitFor } from '@testing-library/react';
 import { HostedCodeEditor, HostedDiffView } from './HostedCodeEditor';
 import { provideCodeEditorHost, type CodeEditorHost } from './host';
 
@@ -33,6 +33,19 @@ describe('the editor a module gets from the Console shell', () => {
     expect(handle.update).toHaveBeenLastCalledWith(expect.objectContaining({ value: '[]' }), { locale: 'en' });
     unmount();
     expect(handle.destroy).toHaveBeenCalled();
+  });
+
+  it('the shell\'s lazy host really mounts CodeMirror into the module\'s element (and the module itself never imports it)', async () => {
+    const { provideLazyCodeEditorHost } = await import('./provideHost');
+    if (!Range.prototype.getClientRects) {
+      Range.prototype.getClientRects = () => ({ length: 0, item: () => null, [Symbol.iterator]: [][Symbol.iterator] }) as unknown as DOMRectList;
+      Range.prototype.getBoundingClientRect = () => new DOMRect();
+    }
+    provideLazyCodeEditorHost();
+    const { container, unmount } = render(<HostedCodeEditor {...props} value='{"a": 1}' />);
+    await waitFor(() => expect(container.querySelector('.cm-editor')).toBeTruthy());
+    expect(container.querySelector('.cm-content')?.textContent).toContain('"a"');
+    unmount();
   });
 
   it('the comparison falls back to two read-only texts', () => {

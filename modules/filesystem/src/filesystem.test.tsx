@@ -25,9 +25,9 @@ const base = (): FakeFile[] => [
 
 let unmount: (() => void) | undefined;
 
-async function open(files: FakeFile[] = base(), options: { path?: string; permissions?: string[]; serverOptions?: Parameters<typeof fakeFileServer>[1] } = {}) {
+async function open(files: FakeFile[] = base(), options: { path?: string; permissions?: string[]; serverOptions?: Parameters<typeof fakeFileServer>[1]; upload?: Parameters<typeof fakeConsole>[1]['upload'] } = {}) {
   const server = fakeFileServer(files, options.serverOptions);
-  const fake = fakeConsole('filesystem', { server: server.fetch as never, path: options.path ?? '/', permissions: options.permissions });
+  const fake = fakeConsole('filesystem', { server: server.fetch as never, path: options.path ?? '/', permissions: options.permissions, upload: options.upload });
   unmount = await mountExtension(extension, fake.context);
   return { server, fake };
 }
@@ -290,6 +290,64 @@ describe('single-item actions', () => {
   });
 });
 
+describe('previews with download tickets', () => {
+  const MOVIE: FakeFile[] = [
+    { path: '/clip.mp4', type: 'file', content: new Uint8Array(10), size: 300 * 1024 * 1024, modified: DAY },
+    { path: '/photo.png', type: 'file', content: new Uint8Array(100), modified: DAY },
+  ];
+
+  it('loads a picture straight from the download route with the ticket, not through fetch', async () => {
+    const { server } = await open(MOVIE, { serverOptions: { tickets: true } });
+    await screen.findByText('photo.png');
+    await act(async () => fireEvent.click(screen.getAllByRole('button', { name: 'photo.png' })[0]));
+    const dialog = await screen.findByRole('dialog', { name: /photo\.png/ });
+    const img = await within(dialog).findByRole('img', { name: 'photo.png' });
+    expect(img.getAttribute('src')).toBe('/api/qd/fs/download?path=%2Fphoto.png&inline=1&ticket=tk-1');
+    expect(server.requests.filter(r => r.path === '/api/qd/fs/download').every(r => r.query.path !== '/photo.png' || r.query.ticket)).toBe(true);
+    // No whole-file request through fetch
+    expect(server.requests.some(r => r.path === '/api/qd/fs/download' && !r.query.ticket && r.query.path === '/photo.png')).toBe(false);
+  });
+
+  it('streams a film bigger than the old 100 MiB limit as a <video src>, and asks for one ticket only', async () => {
+    const { server } = await open(MOVIE, { serverOptions: { tickets: true } });
+    await screen.findByText('clip.mp4');
+    await act(async () => fireEvent.click(screen.getAllByRole('button', { name: 'clip.mp4' })[0]));
+    const dialog = await screen.findByRole('dialog', { name: /clip\.mp4/ });
+    await waitFor(() => expect(dialog.querySelector('video')?.getAttribute('src')).toContain('ticket=tk-1'));
+    expect(within(dialog).queryByText(/too large/i)).toBeNull();
+    expect(server.requests.filter(r => r.path === '/api/qd/fs/ticket')).toHaveLength(1);
+  });
+
+  it('renews the ticket when the video fails and carries on, once the page has one', async () => {
+    const { server } = await open(MOVIE, { serverOptions: { tickets: true } });
+    await screen.findByText('clip.mp4');
+    await act(async () => fireEvent.click(screen.getAllByRole('button', { name: 'clip.mp4' })[0]));
+    const dialog = await screen.findByRole('dialog', { name: /clip\.mp4/ });
+    await waitFor(() => expect(dialog.querySelector('video')).toBeTruthy());
+    await act(async () => fireEvent.error(dialog.querySelector('video')!));
+    await waitFor(() => expect(dialog.querySelector('video')?.getAttribute('src')).toContain('ticket=tk-2'));
+    expect(server.requests.filter(r => r.path === '/api/qd/fs/ticket')).toHaveLength(2);
+  });
+
+  it('on a server without the ticket route it falls back to the whole file through fetch', async () => {
+    const { server } = await open(MOVIE);
+    await screen.findByText('photo.png');
+    await act(async () => fireEvent.click(screen.getAllByRole('button', { name: 'photo.png' })[0]));
+    const dialog = await screen.findByRole('dialog', { name: /photo\.png/ });
+    const img = await within(dialog).findByRole('img', { name: 'photo.png' });
+    expect(img.getAttribute('src')).toMatch(/^blob:/);
+    expect(server.requests.some(r => r.path === '/api/qd/fs/download' && r.query.path === '/photo.png')).toBe(true);
+  });
+
+  it('keeps the old limit without tickets: a 300 MiB film offers Download', async () => {
+    await open(MOVIE);
+    await screen.findByText('clip.mp4');
+    await act(async () => fireEvent.click(screen.getAllByRole('button', { name: 'clip.mp4' })[0]));
+    const dialog = await screen.findByRole('dialog', { name: /clip\.mp4/ });
+    expect(await within(dialog).findByText(/Download it instead/)).toBeTruthy();
+  });
+});
+
 describe('previews', () => {
   it('shows an image through the download route with inline=1, as an <img>', async () => {
     const { server } = await open();
@@ -485,6 +543,29 @@ describe('uploads', () => {
     await waitFor(() => expect(within(panel).getByText('Uploads finished: 2')).toBeTruthy());
     expect(within(panel).getAllByText(/Done/).length).toBe(2);
     await waitFor(() => expect(screen.getAllByText('one.txt').length).toBeGreaterThan(1));
+  });
+
+  it('shows the bytes sent from the Console\'s upload and cancels the request when asked', async () => {
+    let aborted = false;
+    let progress: (loaded: number, total: number) => void = () => undefined;
+    const upload = (_path: string, _body: FormData, options?: { onProgress?: (l: number, t: number) => void; signal?: AbortSignal }) => new Promise<Response>((_resolve, reject) => {
+      progress = options?.onProgress ?? progress;
+      options?.onProgress?.(512, 1024);
+      options?.signal?.addEventListener('abort', () => { aborted = true; reject(new DOMException('Aborted', 'AbortError')); });
+    });
+    const { server } = await open(base(), { upload });
+    await screen.findByText('notes.txt');
+    await act(async () => { fireEvent.change(input(), { target: { files: [new File([new Uint8Array(1024)], 'big.dat')] } }); });
+    const panel = await screen.findByRole('region', { name: 'Uploads' });
+    const bar = await within(panel).findByRole('progressbar', { name: 'big.dat' });
+    await waitFor(() => expect(bar.getAttribute('aria-valuenow')).toBe('50'));
+    expect(within(panel).getByText(/512 B \/ 1 KB/)).toBeTruthy();
+    act(() => progress(768, 1024));
+    await waitFor(() => expect(bar.getAttribute('aria-valuenow')).toBe('75'));
+    await act(async () => fireEvent.click(within(panel).getByRole('button', { name: /Cancel upload of big\.dat|Cancel .*big\.dat/ })));
+    await waitFor(() => expect(aborted).toBe(true));
+    await waitFor(() => expect(within(panel).getByText(/Cancelled/)).toBeTruthy());
+    expect(server.has('/big.dat')).toBe(false);
   });
 
   it('asks what to do with a name that is taken, once for all with "do this for all"', async () => {

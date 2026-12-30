@@ -18,9 +18,9 @@ import { Thumbnail } from './Thumbnail';
 import { baseName, createDir, listRoots, normalizePath, parentOf, pathIn, statEntry, uploadOne } from './api';
 import { acceptSet, acceptsName, matchesKind, serverKind, type PickerKind } from './kinds';
 import messages from './messages';
-import { useFsFetch } from './useFsFetch';
+import { useFsFetch, useFsUpload } from './useFsFetch';
 import { useFsListing } from './useFsListing';
-import type { FsEntry, FsFetch, FsRoot, FsSort, PickedFile } from './types';
+import type { FsEntry, FsFetch, FsUpload, FsRoot, FsSort, PickedFile } from './types';
 
 export interface FilePickerProps {
   open: boolean;
@@ -40,6 +40,8 @@ export interface FilePickerProps {
   title?: string;
   /** The server's `fetch`; inside a Console extension the Console's is used. */
   fetch?: FsFetch;
+  /** Overrides how forms are sent (default: the Console's `upload` with the bytes sent, else `fetch`). */
+  upload?: FsUpload;
   /** Overrides the check of the `files:write` permission (for who may upload and create folders). */
   canWrite?: boolean;
 }
@@ -74,9 +76,11 @@ export function FilePicker(props: FilePickerProps) {
   return <PickerDialog {...props} />;
 }
 
-function PickerDialog({ onClose, onPick, kind = 'any', accept, multiple = false, startPath, value, title, fetch: override, canWrite }: FilePickerProps) {
+function PickerDialog({ onClose, onPick, kind = 'any', accept, multiple = false, startPath, value, title, fetch: override, upload: uploadOverride, canWrite }: FilePickerProps) {
   const { t, formatNumber, formatRelative } = useTranslations(messages);
   const fetch = useFsFetch(override);
+  const defaultUpload = useFsUpload(fetch, !!override);
+  const sendForm = uploadOverride ?? defaultUpload;
   const mayWrite = useCan('files:write', canWrite);
   const phone = useIsPhone();
   const [roots, setRoots] = useState<FsRoot[] | null>(null);
@@ -94,7 +98,8 @@ function PickerDialog({ onClose, onPick, kind = 'any', accept, multiple = false,
   const [creating, setCreating] = useState(false);
   const [foldersOpen, setFoldersOpen] = useState(false);
   const [dropping, setDropping] = useState(false);
-  const [upload, setUpload] = useState<{ total: number; done: number; failed: string[]; busy: boolean } | null>(null);
+  const [upload, setUpload] = useState<{ total: number; done: number; failed: string[]; busy: boolean; current?: { name: string; loaded: number; size: number } } | null>(null);
+  const cancelUpload = useRef<AbortController | null>(null);
   const [focusIndex, setFocusIndex] = useState(0);
   const cells = useRef<Array<HTMLElement | null>>([]);
   const dragDepth = useRef(0);
@@ -218,15 +223,26 @@ function PickerDialog({ onClose, onPick, kind = 'any', accept, multiple = false,
     const failed = refused.map(file => t('files.uploadTypeRefused', { name: file.name }));
     setUpload({ total: files.length, done: refused.length, failed, busy: todo.length > 0 });
     const added: string[] = [];
+    let cancelAll = false;
     for (const file of todo) {
       try {
         // A name that is taken is not an error here: the picker never overwrites a file, it keeps both
-        const result = await uploadOne(fetch, here, file, { conflict: 'rename' });
+        const controller = new AbortController();
+        cancelUpload.current = controller;
+        setUpload(prev => (prev ? { ...prev, current: { name: file.name, loaded: 0, size: file.size } } : prev));
+        const result = await uploadOne(fetch, here, file, {
+          conflict: 'rename', upload: sendForm, signal: controller.signal,
+          onProgress: (loaded, total) => setUpload(prev => (prev?.current ? { ...prev, current: { ...prev.current, loaded, size: total || file.size } } : prev)),
+        });
         added.push(result.path ?? pathIn(here, file.name));
       } catch (error) {
-        failed.push(t('files.uploadFailedItem', { name: file.name, message: error instanceof Error ? error.message : String(error) }));
+        const cancelled = cancelUpload.current?.signal.aborted;
+        failed.push(cancelled ? `${file.name}: ${t('files.uploadCancelled')}` : t('files.uploadFailedItem', { name: file.name, message: error instanceof Error ? error.message : String(error) }));
+        if (cancelled) cancelAll = true;
       }
-      setUpload(prev => (prev ? { ...prev, done: prev.done + 1, failed: [...failed] } : prev));
+      cancelUpload.current = null;
+      setUpload(prev => (prev ? { ...prev, done: prev.done + 1, failed: [...failed], current: undefined } : prev));
+      if (cancelAll) break;
     }
     setUpload(prev => (prev ? { ...prev, busy: false, done: files.length, failed } : prev));
     setRefreshKey(n => n + 1);
@@ -356,9 +372,24 @@ function PickerDialog({ onClose, onPick, kind = 'any', accept, multiple = false,
 
               {!writable && <p className="text-xs text-subtle">{t('files.readOnlyFolder')}</p>}
               {upload && (
-                <div role="status" aria-live="polite" className="text-xs rounded-lg border border-border bg-control/50 px-3 py-2 space-y-1">
+                <div role="status" aria-live="polite" className="text-xs rounded-lg border border-border bg-control px-3 py-2 space-y-1">
                   {upload.busy
-                    ? <p>{t('files.uploadingN', { done: upload.done, total: upload.total })}</p>
+                    ? (
+                      <>
+                        <div className="flex items-center justify-between gap-2">
+                          <p>{t('files.uploadingN', { done: upload.done, total: upload.total })}</p>
+                          <button type="button" onClick={() => cancelUpload.current?.abort()} className="text-muted hover:text-text underline">{t('files.uploadCancel')}</button>
+                        </div>
+                        {upload.current && (
+                          <div>
+                            <p className="truncate text-subtle">{upload.current.name} · {formatBytes(upload.current.loaded, formatNumber)} / {formatBytes(upload.current.size, formatNumber)}</p>
+                            <div className="h-1 mt-1 rounded bg-control overflow-hidden" role="progressbar" aria-label={upload.current.name} aria-valuemin={0} aria-valuemax={100} aria-valuenow={upload.current.size ? Math.round((upload.current.loaded / upload.current.size) * 100) : 0}>
+                              <div className="h-full bg-primary rounded" style={{ width: `${upload.current.size ? Math.min(100, (upload.current.loaded / upload.current.size) * 100) : 0}%` }} />
+                            </div>
+                          </div>
+                        )}
+                      </>
+                    )
                     : <p>{t('files.uploaded', { count: upload.total - upload.failed.length })}</p>}
                   {upload.failed.map((line, i) => <p key={i} className="text-error break-words">{line}</p>)}
                 </div>
@@ -404,7 +435,7 @@ function PickerDialog({ onClose, onPick, kind = 'any', accept, multiple = false,
                         >
                           <div className="aspect-[4/3] rounded-md overflow-hidden">
                             {isDir
-                              ? <div className="w-full h-full flex items-center justify-center bg-control/60"><FileIcon kind="directory" size={36} /></div>
+                              ? <div className="w-full h-full flex items-center justify-center bg-control"><FileIcon kind="directory" size={36} /></div>
                               : <Thumbnail entry={entry} fetch={fetch} className="w-full h-full" />}
                           </div>
                           <div className="mt-1.5 text-xs truncate text-text" title={entry.name}>{entry.name}</div>

@@ -120,6 +120,8 @@ export function fakeConsole(id: string, options: {
   config?: ConsoleExtensionConfig;
   /** `openSocket` fails with this (as when no ticket can be had); otherwise each call makes a {@link FakeSocket}. */
   socketError?: Error;
+  /** Replaces `context.upload` (default: sends the form through `server` and reports 0 then all bytes). */
+  upload?: ConsoleExtensionContext['upload'];
   /** The answer of `context.confirm` (default: confirmed). */
   confirm?: boolean;
 }) {
@@ -149,6 +151,12 @@ export function fakeConsole(id: string, options: {
       });
       return options.server(path, init);
     },
+    upload: options.upload ?? (async (path, body, uploadOptions) => {
+      uploadOptions?.onProgress?.(0, 1);
+      const answer = await context.fetch(path, { method: uploadOptions?.method ?? 'POST', body, signal: uploadOptions?.signal });
+      uploadOptions?.onProgress?.(1, 1);
+      return answer;
+    }),
     user: { id: '1', name: 'root' },
     permissions,
     hasPermission: p => permissions.includes('*') || permissions.includes(p),

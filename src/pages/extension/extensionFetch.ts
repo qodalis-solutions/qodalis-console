@@ -25,3 +25,48 @@ export async function extensionFetch(path: string, { quiet = false, ...init }: R
   }
   return res;
 }
+
+/**
+ * An extension's `upload`: `extensionFetch`'s URL, token and 401 handling over XHR, which is what reports the bytes sent.
+ * Resolves with the answer as a `Response` whatever its status; a network failure rejects with a `TypeError` like `fetch`,
+ * a cancelled one with an `AbortError`.
+ */
+export function extensionUpload(
+  path: string,
+  body: FormData,
+  { method = 'POST', onProgress, signal, quiet = false }: { method?: string; onProgress?: (loaded: number, total: number) => void; signal?: AbortSignal; quiet?: boolean } = {},
+): Promise<Response> {
+  const base = apiBase();
+  const url = /^https?:\/\//i.test(path) ? path : `${base}${path.startsWith('/') ? '' : '/'}${path}`;
+  const sameOrigin = new URL(url, base).origin === new URL(base).origin;
+  const token = sameOrigin ? getToken() : null;
+  return new Promise<Response>((resolve, reject) => {
+    if (signal?.aborted) return reject(new DOMException('Aborted', 'AbortError'));
+    const xhr = new XMLHttpRequest();
+    xhr.open(method, url);
+    xhr.responseType = 'arraybuffer';
+    xhr.setRequestHeader('Accept', 'application/json');
+    if (token) xhr.setRequestHeader('Authorization', `Bearer ${token}`);
+    if (onProgress) xhr.upload.onprogress = event => { if (event.lengthComputable) onProgress(event.loaded, event.total); };
+    const abort = () => xhr.abort();
+    signal?.addEventListener('abort', abort, { once: true });
+    const done = () => signal?.removeEventListener('abort', abort);
+    xhr.onload = () => {
+      done();
+      if (xhr.status === 401 && !quiet && token) {
+        clearToken();
+        navigation.toSignIn();
+      }
+      const headers = new Headers();
+      for (const line of xhr.getAllResponseHeaders().trim().split(/\r?\n/)) {
+        const at = line.indexOf(':');
+        if (at > 0) headers.append(line.slice(0, at).trim(), line.slice(at + 1).trim());
+      }
+      const noBody = xhr.status === 204 || xhr.status === 205 || xhr.status === 304;
+      resolve(new Response(noBody ? null : xhr.response, { status: xhr.status, statusText: xhr.statusText, headers }));
+    };
+    xhr.onerror = () => { done(); reject(new TypeError('Network request failed')); };
+    xhr.onabort = () => { done(); reject(new DOMException('Aborted', 'AbortError')); };
+    xhr.send(body);
+  });
+}

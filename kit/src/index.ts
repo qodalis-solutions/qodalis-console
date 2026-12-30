@@ -207,7 +207,7 @@ export {
 } from './files/api';
 export { kindOf, matchesKind, extensionOf, isEditableKind } from './files/kinds';
 export type { FileKindName, PickerKind } from './files/kinds';
-export type { FsEntry, FsRoot, FsUsage, FsKind, FsSort, FsListQuery, FsPage, FsItemResult, FsConflict, PickedFile, FsFetch } from './files/types';
+export type { FsEntry, FsRoot, FsUsage, FsKind, FsSort, FsListQuery, FsPage, FsItemResult, FsConflict, PickedFile, FsFetch, FsUpload } from './files/types';
 export { fileMessages } from './files/messages';
 export { FilePicker, rootOf } from './files/FilePicker';
 export type { FilePickerProps } from './files/FilePicker';
@@ -221,7 +221,8 @@ export { FileIcon } from './files/FileIcon';
 export { Thumbnail, hasThumbnail } from './files/Thumbnail';
 export { useFsListing } from './files/useFsListing';
 export type { FsListing } from './files/useFsListing';
-export { useFsFetch } from './files/useFsFetch';
+export { useFsFetch, useFsUpload } from './files/useFsFetch';
+export { useFileUrl, getTicket, ticketUrl } from './files/tickets';
 
 // Charts (SVG, sized to their container)
 export { default as LineChart } from './components/charts/LineChart';

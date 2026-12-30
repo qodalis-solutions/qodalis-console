@@ -27,6 +27,7 @@ const CHECKBOXES: Record<string, string> = {
   'modules/messaging/src/ui.tsx': 'SelectCheckbox: selecting table rows',
   'modules/reports/src/ui.tsx': 'SelectCheckbox: selecting table rows',
   'modules/docker/src/ui.tsx': 'SelectCheckbox: selecting table rows',
+  'modules/filesystem/src/ui.tsx': 'SelectCheckbox: selecting table rows',
   'modules/tasks/src/ListTab.tsx': 'selecting table rows',
 };
 

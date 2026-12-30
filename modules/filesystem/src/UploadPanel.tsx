@@ -67,9 +67,15 @@ export default function UploadPanel({ jobs, onCancel, onCancelAll, onClear }: { 
               <div className="min-w-0 flex-1">
                 <div className="truncate text-text" title={job.relativePath || job.name}>{job.relativePath || job.name}</div>
                 <div className={`truncate ${job.status === 'failed' ? 'text-error' : job.status === 'done' ? 'text-success' : 'text-subtle'}`}>
-                  {t(STATUS_KEY[job.status])}{job.status === 'failed' && job.message ? `: ${job.message}` : ''} · {formatBytes(job.size, formatNumber)}
+                  {t(STATUS_KEY[job.status])}{job.status === 'failed' && job.message ? `: ${job.message}` : ''} · {job.status === 'active' && job.loaded !== undefined ? `${formatBytes(job.loaded, formatNumber)} / ` : ''}{formatBytes(job.size, formatNumber)}
                 </div>
-                {job.status === 'active' && <div className="h-1 mt-1 rounded bg-control overflow-hidden" role="progressbar" aria-label={job.name}><div className="h-full w-1/3 bg-primary rounded motion-safe:animate-pulse" /></div>}
+                {job.status === 'active' && (
+                  <div className="h-1 mt-1 rounded bg-control overflow-hidden" role="progressbar" aria-label={job.name} aria-valuemin={0} aria-valuemax={100} aria-valuenow={job.loaded !== undefined && job.size ? Math.round((job.loaded / job.size) * 100) : undefined}>
+                    {job.loaded !== undefined && job.size
+                      ? <div className="h-full bg-primary rounded transition-[width]" style={{ width: `${Math.min(100, (job.loaded / job.size) * 100)}%` }} />
+                      : <div className="h-full w-1/3 bg-primary rounded motion-safe:animate-pulse" />}
+                  </div>
+                )}
               </div>
               {(job.status === 'waiting' || job.status === 'active') && <button type="button" onClick={() => onCancel(job.id)} aria-label={t('filesystem.cancelUpload', { name: job.name })} className="text-muted hover:text-text px-1">✕</button>}
             </li>

@@ -26,6 +26,8 @@ export interface FakeFileServerOptions {
   onChange?: (event: { type: 'fs:changed'; path: string; newPath?: string }) => void;
   /** An older server: no paging, no `roots`: `ls` answers `{ entries }`. */
   legacy?: boolean;
+  /** Serves `POST /ticket` (download tickets, a newer server); without it the route is a 404 like an older server's. */
+  tickets?: boolean;
 }
 
 const MIME: Record<string, string> = {
@@ -55,6 +57,7 @@ export function fakeFileServer(initial: FakeFile[] = [], options: FakeFileServer
   const files = new Map<string, Required<Pick<FakeFile, 'type'>> & FakeFile>();
   let clock = Date.parse('2026-12-01T10:00:00Z');
   let counter = 0;
+  let ticketCount = 0;
   const requests: Array<{ method: string; path: string; query: Record<string, string>; body?: unknown; headers: Record<string, string> }> = [];
 
   const stamp = () => new Date((clock += 60_000)).toISOString();
@@ -123,6 +126,12 @@ export function fakeFileServer(initial: FakeFile[] = [], options: FakeFileServer
     requests.push({ method, path: url.pathname, query: q, body, headers });
     const route = url.pathname.replace('/api/qd/fs', '');
     const target = norm(q.path ?? '/');
+
+    if (route === '/ticket') {
+      if (!options.tickets) return fail(404, 'not_found', 'no route /ticket');
+      if (method !== 'POST') return fail(405, 'method_not_allowed', 'POST only');
+      return json({ ticket: `tk-${++ticketCount}`, expiresIn: 300 });
+    }
 
     if (route === '/roots') return options.legacy ? fail(404, 'not_found', 'not found') : json({ items: roots });
 

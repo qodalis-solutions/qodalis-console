@@ -225,6 +225,24 @@ describe('FilePicker', () => {
       await waitFor(() => expect(screen.getByRole('option', { name: /cat \(2\)\.png/ }).getAttribute('aria-selected')).toBe('true'));
     });
 
+    it('shows the bytes sent of the file on its way and cancels it on request', async () => {
+      let aborted = false;
+      const upload = vi.fn((_path: string, _body: FormData, options?: { onProgress?: (l: number, t: number) => void; signal?: AbortSignal }) => new Promise<Response>((_resolve, reject) => {
+        options?.onProgress?.(1, 4);
+        options?.signal?.addEventListener('abort', () => { aborted = true; reject(new DOMException('Aborted', 'AbortError')); });
+      }));
+      mount({ startPath: '/pics', kind: 'any', upload });
+      await ready();
+      const input = within(dialog()).getByLabelText('Upload') as HTMLInputElement;
+      await act(async () => { fireEvent.change(input, { target: { files: [new File(['abcd'], 'cat.png', { type: 'image/png' })] } }); });
+      const bar = await screen.findByRole('progressbar', { name: 'cat.png' });
+      expect(bar.getAttribute('aria-valuenow')).toBe('25');
+      expect(screen.getByText(/1 B \/ 4 B/)).toBeTruthy();
+      await act(async () => fireEvent.click(screen.getByRole('button', { name: 'Cancel upload' })));
+      await waitFor(() => expect(aborted).toBe(true));
+      await waitFor(() => expect(screen.getByText('cat.png: Cancelled')).toBeTruthy());
+    });
+
     it('refuses a type outside the kind before sending anything', async () => {
       const { server } = mount({ startPath: '/pics', kind: 'image' });
       await ready();

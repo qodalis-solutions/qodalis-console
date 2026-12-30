@@ -11,7 +11,7 @@ function useHosted<P>(kind: 'mountEditor' | 'mountDiff', props: P): { ref: React
   const host = codeEditorHost();
   const handle = useRef<HostedHandle<P> | undefined>(undefined);
   const latest = useRef({ props, locale });
-  latest.current = { props, locale };
+  useEffect(() => { latest.current = { props, locale }; });
   useEffect(() => {
     if (!host || !ref.current) return;
     handle.current = (host[kind] as unknown as (e: HTMLElement, p: P, o: { locale: string }) => HostedHandle<P>)(ref.current, latest.current.props, { locale: latest.current.locale });

@@ -2,12 +2,12 @@ import { useEffect, useMemo, useRef, useState } from 'react';
 import ReactMarkdown, { type Components } from 'react-markdown';
 import remarkGfm from 'remark-gfm';
 import {
-  FS_API, FileEditor, Modal, Spinner, errorCode, fetchFileBlob, formatBytes, isEditableKind, kindOf, readText, useConfirm,
+  FS_API, FileEditor, Modal, Spinner, errorCode, fetchFileBlob, useFileUrl, formatBytes, isEditableKind, kindOf, readText, useConfirm,
   useTranslations, writeText, type FileEditorAdapter, type FsEntry, type FsFetch,
 } from '@qodalis/console-kit';
 import { messages } from './messages';
 
-/** Largest file loaded whole for a picture, a sound, a film or a PDF (the browser cannot stream a request that needs the sign-in). */
+/** Largest file loaded whole for a picture, a sound, a film or a PDF when the server has no download tickets (without one the browser cannot stream a request that needs the sign-in). */
 export const MEDIA_LIMIT = 100 * 1024 * 1024;
 const HEX_BYTES = 1024;
 
@@ -93,27 +93,49 @@ function Loading({ label }: { label: string }) {
 function MediaBody({ entry, fetch, fit, onDownload }: { entry: FsEntry; fetch: FsFetch; fit: boolean; onDownload: () => void }) {
   const { t } = useTranslations(messages);
   const kind = kindOf(entry);
-  const tooBig = entry.size > MEDIA_LIMIT;
-  const { value: blob, error, loading } = useLoaded(`${entry.path}|${entry.etag ?? entry.modified}`, async signal => {
-    if (tooBig) return undefined;
+  // A download ticket makes the file an element's `src`: the browser streams it (ranges) with no size limit. A server without
+  // tickets gets the file through fetch into a Blob, up to MEDIA_LIMIT.
+  const { url: ticketed, renew } = useFileUrl(fetch, entry.path);
+  const blobMode = ticketed === null;
+  const tooBig = blobMode && entry.size > MEDIA_LIMIT;
+  const { value: blob, error, loading } = useLoaded(`${entry.path}|${entry.etag ?? entry.modified}|${blobMode}`, async signal => {
+    if (!blobMode || tooBig) return undefined;
     const raw = await fetchFileBlob(fetch, entry.path, { inline: true, signal });
     // A picture is always shown as a picture, whatever the server called it: an SVG only ever runs as an <img>
     const type = entry.name.toLowerCase().endsWith('.svg') ? 'image/svg+xml' : raw.type || entry.mime || '';
     return new Blob([raw], { type });
   });
-  const url = useObjectUrl(blob);
+  const objectUrl = useObjectUrl(blob);
+  const url = typeof ticketed === 'string' ? ticketed : objectUrl;
+  const element = useRef<HTMLMediaElement | null>(null);
+  const resumeAt = useRef(0);
+  const retries = useRef(0);
+  // The ticket ran out while playing (or never worked): one fresh ticket, then the element carries on from where it was
+  const onFailed = () => {
+    if (typeof ticketed !== 'string' || retries.current >= 2) return;
+    retries.current++;
+    resumeAt.current = element.current?.currentTime ?? 0;
+    void renew();
+  };
+  const onLoadedMetadata = () => {
+    if (element.current && resumeAt.current > 0) {
+      element.current.currentTime = resumeAt.current;
+      void element.current.play().catch(() => undefined);
+      resumeAt.current = 0;
+    }
+  };
   if (tooBig) return <Note action={<button type="button" onClick={onDownload} className="px-3 py-1.5 text-xs bg-primary/20 hover:bg-primary/30 text-accent rounded-lg">{t('filesystem.download')}</button>}>{t('filesystem.tooLargeToShow', { size: formatBytes(entry.size), limit: formatBytes(MEDIA_LIMIT) })}</Note>;
-  if (loading) return <Loading label={t('filesystem.loadingFile')} />;
+  if (ticketed === undefined || (blobMode && loading)) return <Loading label={t('filesystem.loadingFile')} />;
   if (error || !url) return <Note>{t('filesystem.previewFailed')}</Note>;
   if (kind === 'image') {
     return (
       <div className={`w-full flex ${fit ? 'justify-center' : 'overflow-auto max-h-[60vh]'}`}>
-        <img src={url} alt={entry.name} className={fit ? 'max-w-full max-h-[60vh] object-contain' : 'max-w-none'} />
+        <img src={url} alt={entry.name} onError={onFailed} className={fit ? 'max-w-full max-h-[60vh] object-contain' : 'max-w-none'} />
       </div>
     );
   }
-  if (kind === 'video') return <video src={url} controls className="w-full max-h-[70vh] bg-black rounded-lg" aria-label={entry.name} />;
-  if (kind === 'audio') return <audio src={url} controls className="w-full" aria-label={entry.name} />;
+  if (kind === 'video') return <video ref={element as React.RefObject<HTMLVideoElement>} src={url} controls preload="metadata" onError={onFailed} onLoadedMetadata={onLoadedMetadata} className="w-full max-h-[70vh] bg-black rounded-lg" aria-label={entry.name} />;
+  if (kind === 'audio') return <audio ref={element as React.RefObject<HTMLAudioElement>} src={url} controls preload="metadata" onError={onFailed} onLoadedMetadata={onLoadedMetadata} className="w-full" aria-label={entry.name} />;
   return <object data={url} type="application/pdf" aria-label={entry.name} className="w-full h-[70vh] rounded-lg"><Note>{t('filesystem.previewFailed')}</Note></object>;
 }
 

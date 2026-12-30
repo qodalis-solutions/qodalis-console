@@ -115,6 +115,13 @@ export interface ConsoleExtensionContext {
      * `quiet` (an optional request the user may not be allowed: its 401 is just an answer).
      */
     fetch(path: string, init?: RequestInit & { quiet?: boolean }): Promise<Response>;
+    /**
+     * Sends a body (a `FormData` for an upload) with progress: the same credentials, base and 401 handling as `fetch`, over
+     * XHR so `onProgress` gets the bytes sent (`loaded` of `total`, from the request body). `signal` cancels it (the promise
+     * rejects with an `AbortError`). Optional: Consoles without it get the kit's fallback (`useUploader`), which has no
+     * progress; tests give a fake one (`fakeConsole`).
+     */
+    upload?(path: string, body: FormData, options?: { method?: string; onProgress?: (loaded: number, total: number) => void; signal?: AbortSignal; quiet?: boolean }): Promise<Response>;
     user: { id: string; name: string; email?: string };
     permissions: string[];
     /** Wildcard-aware, the same matcher the Console uses. */

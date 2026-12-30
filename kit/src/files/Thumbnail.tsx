@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from 'react';
 import { FileIcon } from './FileIcon';
 import { fetchFileBlob } from './api';
+import { useFileUrl } from './tickets';
 import { kindOf } from './kinds';
 import type { FsEntry, FsFetch } from './types';
 
@@ -53,10 +54,15 @@ export function Thumbnail({ entry, fetch, className = '', iconSize = 28 }: { ent
   // Without IntersectionObserver (old browsers, jsdom) the picture loads at once
   const [visible, setVisible] = useState(() => typeof IntersectionObserver === 'undefined');
   const wanted = hasThumbnail(entry);
-  const src = cache.get(key) ?? (loaded?.key === key ? loaded.url : null);
+  // With download tickets the browser loads (and lazy-loads) the picture itself; without them it goes through fetch into a Blob
+  const { url: ticketed, renew } = useFileUrl(fetch, wanted ? entry.path : null);
+  const [broken, setBroken] = useState<{ key: string; retried: boolean; failed: boolean } | null>(null);
+  const failedHere = broken?.key === key && broken.failed;
+  const direct = typeof ticketed === 'string' && !failedHere;
+  const src = direct ? ticketed : cache.get(key) ?? (loaded?.key === key ? loaded.url : null);
 
   useEffect(() => {
-    if (!wanted || src || visible || !host.current) return;
+    if (!wanted || src || visible || ticketed !== null || !host.current) return;
     const observer = new IntersectionObserver(found => {
       if (found.some(f => f.isIntersecting)) {
         setVisible(true);
@@ -65,10 +71,10 @@ export function Thumbnail({ entry, fetch, className = '', iconSize = 28 }: { ent
     }, { rootMargin: '200px' });
     observer.observe(host.current);
     return () => observer.disconnect();
-  }, [wanted, src, visible]);
+  }, [wanted, src, visible, ticketed]);
 
   useEffect(() => {
-    if (!wanted || !visible || cache.has(key)) return;
+    if (!wanted || !visible || ticketed !== null || cache.has(key)) return;
     let stale = false;
     const controller = new AbortController();
     schedule(() => (stale ? Promise.resolve(null) : fetchFileBlob(fetch, entry.path, { inline: true, signal: controller.signal }))).then(
@@ -84,12 +90,25 @@ export function Thumbnail({ entry, fetch, className = '', iconSize = 28 }: { ent
       stale = true;
       controller.abort();
     };
-  }, [wanted, visible, key, fetch, entry.path]);
+  }, [wanted, visible, key, fetch, entry.path, ticketed]);
 
   return (
-    <div ref={host} className={`flex items-center justify-center overflow-hidden bg-control/60 ${className}`}>
+    <div ref={host} className={`flex items-center justify-center overflow-hidden bg-control ${className}`}>
       {src
-        ? <img src={src} alt="" loading="lazy" draggable={false} className="w-full h-full object-cover" />
+        ? (
+          <img
+            src={src}
+            alt=""
+            loading="lazy"
+            draggable={false}
+            className="w-full h-full object-cover"
+            onError={direct ? () => {
+              // The ticket may have expired: one fresh one, then the icon
+              if (broken?.key === key && broken.retried) setBroken({ key, retried: true, failed: true });
+              else { setBroken({ key, retried: true, failed: false }); void renew(); }
+            } : undefined}
+          />
+        )
         : <FileIcon kind={kindOf(entry)} size={iconSize} />}
     </div>
   );

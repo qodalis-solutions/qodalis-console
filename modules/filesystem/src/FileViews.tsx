@@ -124,7 +124,7 @@ export function FileTable(props: ViewProps) {
                 onDoubleClick={() => props.onOpen(entry)}
                 onContextMenu={e => { e.preventDefault(); props.onContext(entry, { x: e.clientX, y: e.clientY }); }}
                 {...dragHandlers(entry, props)}
-                className={`group border-b border-border last:border-0 ${ROW_BASE} ${on ? 'bg-primary/10' : 'hover:bg-control/60'}`}
+                className={`group border-b border-border last:border-0 ${ROW_BASE} ${on ? 'bg-primary/10' : 'hover:bg-control'}`}
               >
                 <td className="pl-3 py-1.5">
                   <SelectCheckbox checked={on} onToggle={range => props.onToggle(entry, range)} label={t('filesystem.selectRow', { name: entry.name })} />
@@ -205,12 +205,12 @@ export function FileGrid(props: ViewProps) {
             onDoubleClick={() => props.onOpen(entry)}
             onContextMenu={e => { e.preventDefault(); props.onContext(entry, { x: e.clientX, y: e.clientY }); }}
             {...dragHandlers(entry, props)}
-            className={`group relative rounded-xl border p-2 bg-surface ${ROW_BASE} focus-visible:ring-inset ${on ? 'border-primary ring-1 ring-primary bg-primary/10' : 'border-border hover:border-border-strong hover:bg-control/50'}`}
+            className={`group relative rounded-xl border p-2 bg-surface ${ROW_BASE} focus-visible:ring-inset ${on ? 'border-primary ring-1 ring-primary bg-primary/10' : 'border-border hover:border-primary hover:bg-control'}`}
           >
             <button type="button" onClick={() => props.onOpen(entry)} aria-label={isFolder ? t('filesystem.openFolder', { name: entry.name }) : t('filesystem.preview', { name: entry.name })} className="block w-full rounded-lg overflow-hidden focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary">
               <div className="aspect-square w-full">
                 {isFolder
-                  ? <div className="w-full h-full flex items-center justify-center bg-control/50"><FileIcon kind="directory" size={44} /></div>
+                  ? <div className="w-full h-full flex items-center justify-center bg-control"><FileIcon kind="directory" size={44} /></div>
                   : <Thumbnail entry={entry} fetch={props.fetch} className="w-full h-full" iconSize={36} />}
               </div>
             </button>

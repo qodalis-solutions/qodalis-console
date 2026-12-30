@@ -63,7 +63,7 @@ export function FileInput({ value, onChange, fetch: override, id, name, label, d
               <li key={file.path} className="flex items-center gap-2.5 rounded-lg border border-border bg-field px-2 py-1.5">
                 {kindOf(entry) === 'image'
                   ? <Thumbnail entry={entry} fetch={fetch} className="w-10 h-10 rounded shrink-0" iconSize={18} />
-                  : <span className="w-10 h-10 flex items-center justify-center rounded bg-control/60 shrink-0"><FileIcon kind={kindOf(entry)} /></span>}
+                  : <span className="w-10 h-10 flex items-center justify-center rounded bg-control shrink-0"><FileIcon kind={kindOf(entry)} /></span>}
                 <span className="min-w-0 flex-1">
                   <span className="block truncate text-sm text-text" title={file.path}>{entry.name}</span>
                   <span className="block truncate text-[11px] text-subtle">{file.size ? `${formatBytes(file.size, formatNumber)} · ` : ''}{file.path}</span>
