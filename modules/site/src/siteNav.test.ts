@@ -14,7 +14,7 @@ describe('the site navigation', () => {
       ['design', ['theme', 'chrome', 'shared', 'templates']],
       ['automation', ['flows']],
       ['publishing', ['versions', 'redirects']],
-      ['settings', ['general', 'address', 'search', 'danger']],
+      ['settings', ['general', 'address', 'search', 'scripts', 'danger']],
     ]);
   });
 

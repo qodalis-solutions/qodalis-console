@@ -26,6 +26,7 @@ import FlowsTab from './FlowsTab';
 import GeneralSettings from './GeneralSettings';
 import AddressSettings from './AddressSettings';
 import SearchSettings from './SearchSettings';
+import ScriptsSettings from './ScriptsSettings';
 import DangerZone from './DangerZone';
 import DesignTab from './DesignTab';
 import PublishDialog from './PublishDialog';
@@ -167,6 +168,7 @@ export default function SitePanel({ siteId }: { siteId: string }) {
           {active === 'general' && <GeneralSettings {...props} />}
           {active === 'address' && <AddressSettings {...props} />}
           {active === 'search' && <SearchSettings {...props} />}
+          {active === 'scripts' && <ScriptsSettings {...props} />}
           {active === 'danger' && <DangerZone {...props} />}
         </div>
       </div>

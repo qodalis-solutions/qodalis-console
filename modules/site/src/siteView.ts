@@ -10,6 +10,8 @@ export interface Abilities {
   admin: boolean;
   /** Install, upload, download, remove and export themes (`site:themes`). */
   themes?: boolean;
+  /** Add, change and remove the site's scripts (`site:scripts`): code that runs in every visitor's browser. */
+  scripts?: boolean;
   /** The flows plugin is on the server and the viewer may read flows (set by the site page once it knows; absent: no). */
   flows?: boolean;
 }
@@ -23,6 +25,7 @@ export function abilities(hasPermission: (permission: string) => boolean): Abili
     forms: hasPermission('site:forms'),
     admin: hasPermission('site:admin'),
     themes: hasPermission('site:themes'),
+    scripts: hasPermission('site:scripts'),
   };
 }
 

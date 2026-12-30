@@ -7,7 +7,7 @@ export const NAV_GROUPS = [
   { id: 'design', items: ['theme', 'chrome', 'shared', 'templates'] },
   { id: 'automation', items: ['flows'] },
   { id: 'publishing', items: ['versions', 'redirects'] },
-  { id: 'settings', items: ['general', 'address', 'search', 'danger'] },
+  { id: 'settings', items: ['general', 'address', 'search', 'scripts', 'danger'] },
 ] as const;
 
 export type NavGroupId = (typeof NAV_GROUPS)[number]['id'];
@@ -31,6 +31,7 @@ const QUERY: Record<NavId, Record<string, string>> = {
   general: { tab: 'settings' },
   address: { tab: 'settings', section: 'address' },
   search: { tab: 'settings', section: 'search' },
+  scripts: { tab: 'settings', section: 'scripts' },
   danger: { tab: 'settings', section: 'danger' },
 };
 
@@ -46,7 +47,8 @@ export function navAllowed(id: NavId, can: Abilities): boolean {
 }
 
 /** Why an item that opens is read-only for the viewer (`design`: needs `site:design`, `admin`: needs `site:admin`), or null. */
-export function navReadOnlyReason(id: NavId, can: Abilities): 'design' | 'admin' | null {
+export function navReadOnlyReason(id: NavId, can: Abilities): 'design' | 'admin' | 'scripts' | null {
+  if (id === 'scripts' && !can.scripts) return 'scripts';
   if ((id === 'theme' || id === 'chrome' || id === 'shared' || id === 'templates' || id === 'general') && !can.design) return 'design';
   if ((id === 'address' || id === 'search') && !can.admin) return 'admin';
   return null;
@@ -64,7 +66,7 @@ export function navFromParams(params: URLSearchParams, can: Abilities): NavId {
   const section = params.get('section');
   let id: NavId = 'overview';
   if (tab === 'design') id = view === 'shared' || view === 'snippet' ? 'shared' : view === 'template' ? 'templates' : 'chrome';
-  else if (tab === 'settings') id = section === 'address' ? 'address' : section === 'search' ? 'search' : section === 'danger' ? 'danger' : 'general';
+  else if (tab === 'settings') id = section === 'address' ? 'address' : section === 'search' ? 'search' : section === 'scripts' ? 'scripts' : section === 'danger' ? 'danger' : 'general';
   else if (tab) id = (['pages', 'menus', 'media', 'forms', 'data', 'theme', 'versions', 'redirects', 'flows'] as const).find(x => x === tab) ?? 'overview';
   return navAllowed(id, can) ? id : 'overview';
 }

@@ -52,6 +52,9 @@ export interface Site {
   indexable: boolean;
   theme: ThemeTokens;
   /** The theme the site is on (`base`: the built-in look), its version and colour scheme (null: the theme's default). Absent on a server without themes. */
+  /** The scripts the owner added (at most 20) and the texts of the consent banner they need; absent on an older server. */
+  scripts?: import('@qodalis/site-engine').SiteScript[];
+  consent?: import('@qodalis/site-engine').SiteConsentTexts;
   themeId?: string;
   themeVersion?: string | null;
   themeScheme?: string | null;
