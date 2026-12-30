@@ -13,7 +13,7 @@
 <p>An approval card shows what will run, the real arguments (edit them as a form or as JSON), and a <strong>preview</strong> when the tool can show what the call would do (a plan, a diff, the rendered message). The preview is for you: it is never sent to the model. The buttons are:</p>
 <ul>
     <li><strong>Run</strong>: runs the call once, with the arguments as shown. If you edited them, the call runs with your version and the assistant is told.</li>
-    <li><strong>Run, don't ask again for this in this conversation</strong>: also allows that tool for the rest of the conversation. It is not offered for destructive calls, the shell or tools in <code ngNonBindable>alwaysAsk</code>.</li>
+    <li><strong>Run, don't ask again for this in this conversation</strong>: also allows that tool for the rest of the conversation. It is never offered for destructive calls or the shell. A tool in <code ngNonBindable>alwaysAsk</code> asks every time: "don't ask again" does not apply to it.</li>
     <li><strong>No</strong>: the assistant is told you declined, with the reason if you give one.</li>
 </ul>
 <p>An approval is bound to the exact arguments. Approvals and refusals are audited (<code ngNonBindable>ai.approval.approved</code>, <code ngNonBindable>ai.approval.denied</code>); the action itself is audited by its feature and marked as made through the assistant. Pending approvals survive a restart.</p>
