@@ -131,3 +131,14 @@ export function relativeDayFormat(locale: string): Intl.RelativeTimeFormat {
   }
   return format;
 }
+
+/** What the Console's page context says about a project (`usePageContext`): the key is its id. */
+export function projectPageContext(project: { key: string; name: string; archived: boolean; private: boolean }) {
+  return {
+    plugin: 'tasks',
+    kind: 'project',
+    id: project.key,
+    title: `${project.key} ${project.name}`,
+    data: { archived: project.archived, private: project.private },
+  };
+}

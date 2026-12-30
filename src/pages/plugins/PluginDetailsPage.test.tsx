@@ -3,6 +3,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { cleanup, fireEvent, render, screen, waitFor, within } from '@testing-library/react';
 import { MemoryRouter, Route, Routes, useLocation } from 'react-router';
 import PluginDetailsPage from './PluginDetailsPage';
+import { getPageContext } from '../extension/pageContextStore';
 import { I18nProvider } from '../../i18n';
 import { WebSocketProvider } from '../../context/WebSocketContext';
 import { setToken } from '../../api/client';
@@ -139,6 +140,16 @@ function renderAt(path: string, withSocket = false) {
 
 const location = () => screen.getByTestId('location').textContent;
 const sectionOf = async (title: string) => (await screen.findByRole('heading', { name: title })).closest('section') as HTMLElement;
+
+describe('PluginDetailsPage page context', () => {
+  it('publishes the plugin on screen for the assistant and clears it when the page closes', async () => {
+    const view = renderAt('/plugins/weather');
+    await screen.findByRole('heading', { name: 'Weather', level: 2 });
+    await waitFor(() => expect(getPageContext()).toMatchObject({ plugin: 'plugins', kind: 'plugin', id: 'weather', title: 'Weather', data: { kind: 'module', version: '1.2.0', enabled: true } }));
+    view.unmount();
+    expect(getPageContext()).toBeUndefined();
+  });
+});
 
 describe('PluginDetailsPage of a command module', () => {
   it('shows the header: icon, name, version, author, description and state', async () => {

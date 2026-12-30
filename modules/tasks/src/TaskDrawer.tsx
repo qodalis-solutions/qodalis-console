@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import {
-  ErrorState, FormField, Select, Skeleton, SubmitButton, maxLength, required, useApi, useConfirm, useConsole, useForm, useServerEvents,
+  ErrorState, FormField, Select, Skeleton, SubmitButton, maxLength, required, useApi, useConfirm, useConsole, useForm, usePageContext, useServerEvents,
 } from '@qodalis/console-kit';
 import {
   conflictTask, createTask, deleteTask, errorCode, errorMessage, errorStatus, getProject, getTask, listTasks, markMentionsRead, setWatching, updateTask, type UpdateTaskBody,
@@ -67,6 +67,13 @@ function DrawerBody({ taskRef }: { taskRef: string }) {
   // Reading a task writes nothing on the server: the mentions of the task the drawer opens are marked read here, once per open
   const markedRead = useRef(false);
   const loaded = task !== null;
+  usePageContext(task ? {
+    plugin: 'tasks',
+    kind: 'task',
+    id: task.ref,
+    title: `${task.ref} ${task.title}`,
+    data: { project: task.projectKey, priority: task.priority, status: task.status.name },
+  } : undefined);
   useEffect(() => {
     if (!loaded || markedRead.current) return;
     markedRead.current = true;

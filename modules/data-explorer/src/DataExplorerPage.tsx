@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useMemo, useReducer, useRef, useState } from 'react';
 import {
   ErrorBoundary, ErrorState, PageHeader, Select, ShortcutSheet, Skeleton, SkeletonGroup, detectSqlDialect, serverPluginMarketplaceHref,
-  tabId, useAsync, useConfirm, useConsole, useQueryParams, useShortcuts, type CodeEditorHandle, type SqlDialectName,
+  tabId, useAsync, useConfirm, useConsole, usePageContext, useQueryParams, useShortcuts, type CodeEditorHandle, type SqlDialectName,
 } from '@qodalis/console-kit';
 import {
   getDataExplorerSchema, getDataExplorerSources, getSourceTypes, listObjects,
@@ -278,6 +278,13 @@ function Explorer({ sources, refreshToken, manage, select, onSelected }: {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [select, sources]);
   const source = tab ? sources.find(s => s.name === tab.source) : undefined;
+  usePageContext(source && {
+    plugin: 'data-explorer',
+    kind: 'source',
+    id: source.name,
+    title: source.name,
+    data: { language: source.language, ...(source.dialect ? { dialect: source.dialect } : {}), ...(source.readOnly !== undefined ? { readOnly: source.readOnly } : {}) },
+  });
   const dialect: SqlDialectName = source && source.language.toLowerCase() === 'sql' ? detectSqlDialect(source) : 'standard';
   const completionSchema = useCompletionSchema(source, refreshToken);
 

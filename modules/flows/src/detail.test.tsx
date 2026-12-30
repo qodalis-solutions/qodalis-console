@@ -748,3 +748,18 @@ describe('the run detail', () => {
     });
   });
 });
+
+describe('the page context', () => {
+  it('publishes the flow on its page and the run when one is open, and clears them when the page closes', async () => {
+    await open('/id-big-orders?tab=runs&run=run-1', { runs: [FAILED], runSteps: { 'run-1': ROWS } });
+    await screen.findByRole('dialog', { name: 'Run run-1' });
+    // The run is the selection while its dialog is open
+    await waitFor(() => expect(fake.state.page).toMatchObject({ plugin: 'flows', kind: 'run', id: 'run-1', data: { status: 'failed', flowVersion: 2, error: 'command_failed' } }));
+    fireEvent.click(within(screen.getByRole('dialog')).getByRole('button', { name: /close/i }));
+    await waitFor(() => expect(fake.state.page).toMatchObject({ plugin: 'flows', kind: 'flow', id: 'id-big-orders', title: 'Tell sales about big orders', data: { name: 'big-orders', publishedVersion: 3, hasDraftChanges: false } }));
+    expect(fake.context.page().route).toBe('/x/flows/id-big-orders?tab=runs');
+    unmount?.();
+    unmount = undefined;
+    expect(fake.state.page).toBeUndefined();
+  });
+});

@@ -9,6 +9,7 @@ import AccountMenu from '../components/AccountMenu';
 import type { PanelReserve } from '../components/cliPanelPrefs';
 import CliPanelBoundary from '../components/CliPanelBoundary';
 import { useShowCliPanel } from '../components/useCanUseCliPanel';
+import { PanelButtons, PanelHost, PanelsProvider, usePanels } from '../components/ExtensionPanels';
 import RestartBanner from '../components/RestartBanner';
 import MaintenanceBanner from '../components/MaintenanceBanner';
 import IdentityErrorNotice from '../components/IdentityErrorNotice';
@@ -38,7 +39,9 @@ export default function ConsoleLayout() {
     <RestartProvider>
       <NotificationsProvider>
         <MenuBadgesProvider>
-          <Layout />
+          <PanelsProvider>
+            <Layout />
+          </PanelsProvider>
         </MenuBadgesProvider>
       </NotificationsProvider>
     </RestartProvider>
@@ -85,9 +88,14 @@ function FullLayout() {
   const showPanel = useShowCliPanel(location.pathname);
   const [reserve, setReserve] = useState<PanelReserve>({ side: 'bottom', px: 0 });
   // The panel is fixed to an edge: the page leaves that much room so it never covers content
-  const reserveStyle: CSSProperties | undefined = showPanel && reserve.px > 0
+  const cliReserve: CSSProperties | undefined = showPanel && reserve.px > 0
     ? { [`padding${reserve.side[0].toUpperCase()}${reserve.side.slice(1)}`]: reserve.px }
     : undefined;
+  // A side panel (the assistant) is a column at the right edge on a wide screen: the page leaves its width free. A phone shows it full screen.
+  const sidePanel = usePanels();
+  const reserveStyle: CSSProperties | undefined = desktop && sidePanel.open
+    ? { ...cliReserve, paddingRight: (typeof cliReserve?.paddingRight === 'number' ? cliReserve.paddingRight : 0) + sidePanel.width }
+    : cliReserve;
   const page = navItemFor(location.pathname, useVisibleNavItems({ includeHidden: true })) ?? navItemFor(location.pathname, navItems);
 
   return (
@@ -125,6 +133,7 @@ function FullLayout() {
                   <path d="m20 20-4-4" />
                 </svg>
               </button>
+              <PanelButtons compact />
               <NotificationBell compact />
               <AccountMenu compact />
             </div>
@@ -140,6 +149,7 @@ function FullLayout() {
         </main>
       </div>
       {!desktop && <NavDrawer open={menuOpen} onClose={closeMenu} returnFocusTo={menuButton} />}
+      <PanelHost desktop={desktop} />
       <CommandPalette />
       <IdentityErrorNotice />
       {showPanel && (

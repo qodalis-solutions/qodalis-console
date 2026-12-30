@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import { Badge, ErrorState, ExtensionLink, Modal, MonoPanel, SkeletonText, useApi, useAsync, useConfirm, useConsole, useLiveReload, Checkbox } from '@qodalis/console-kit';
+import { Badge, ErrorState, ExtensionLink, Modal, MonoPanel, SkeletonText, useApi, useAsync, useConfirm, useConsole, useLiveReload, usePageContext, Checkbox } from '@qodalis/console-kit';
 import { cancelRun, errorCode, errorMessage, getRun, listRunSteps, listTasks, retryRun, runFlow } from './api';
 import FlowGraph from './builder/FlowGraph';
 import { NONE } from './flowParts';
@@ -277,6 +277,13 @@ export default function RunDetail({ id, can, onClose, showFlowLink }: { id: stri
   }, [onServerEvent, id]);
 
   const data = run.data;
+  usePageContext(data ? {
+    plugin: 'flows',
+    kind: 'run',
+    id: data.id,
+    title: `${data.flowName} · ${data.id}`,
+    data: { flow: data.flowName, flowId: data.flowId, flowVersion: data.flowVersion, status: data.status, ...(data.error ? { error: data.error.code } : {}) },
+  } : undefined);
   const nodeName = useMemo(() => {
     const names = new Map((data?.definition.nodes ?? []).map(n => [n.id, n.name || n.id]));
     return (nodeId: string) => names.get(nodeId) ?? nodeId;

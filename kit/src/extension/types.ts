@@ -1,3 +1,5 @@
+import type { ComponentType } from 'react';
+
 /** An extension as the server lists it (`GET /api/v1/qd/console/extensions`, see docs/extensions.md). */
 export interface ConsoleExtensionInfo {
     id: string;
@@ -167,6 +169,35 @@ export interface ConsoleExtensionContext {
     /** The Console's version (e.g. `1.0.0-beta.33`). */
     consoleVersion: string;
     apiVersion: 1;
+    /**
+     * What is on screen: the Console's route (e.g. `/x/flows/runs/42`) and the item the page publishes with
+     * `usePageContext` (none while the page has no selection). The assistant sends it as the context of a message.
+     */
+    page(): { route: string; page?: PageContextValue };
+    /** Publishes (or, with `undefined`, clears) the page's selection; `usePageContext` calls it. Absent on Consoles before the assistant. */
+    setPage?(value: PageContextValue | undefined): void;
+}
+
+/** The item a page shows, as the assistant's context sees it: `kind` is the plugin's own word (`flow`, `run`, `report`, `task`). */
+export interface PageContextValue {
+    plugin: string;
+    kind: string;
+    id: string;
+    title: string;
+    data?: unknown;
+}
+
+/** A panel beside the pages (registered with `widgets: ["panel"]`): a button in the menu opens it. */
+export interface ConsolePanel {
+    label: string;
+    /** `label` by language (`{ de: '…' }`). */
+    labels?: Record<string, string>;
+    icon?: string;
+    /** `Mod+J`: toggles the panel. */
+    shortcut?: string;
+    component: ComponentType<{ context: ConsoleExtensionContext; onClose(): void }>;
+    /** A count on the button (e.g. approvals waiting); `undefined` or 0 shows nothing. */
+    badge?(context: ConsoleExtensionContext): Promise<number | undefined>;
 }
 
 /** Renders into `element` with the Console's context; returns a cleanup function, or nothing. */
@@ -294,4 +325,6 @@ export interface ConsoleExtension {
      * (registered with `widgets: ["config"]`).
      */
     configEditors?: Record<string, ConfigEditorMount>;
+    /** A panel beside the pages, opened from the menu (registered with `widgets: ["panel"]`). */
+    panel?: ConsolePanel;
 }

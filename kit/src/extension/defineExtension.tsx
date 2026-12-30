@@ -16,6 +16,7 @@ import type {
     ConsoleExtensionContext,
     ConsoleMount,
     ConsoleOverview,
+    ConsolePanel,
     OverviewCardSize,
     SocketParams,
 } from './types';
@@ -97,6 +98,8 @@ export interface ExtensionOptions {
      * in the marketplace's server plugins and the packages to add in code, instead of a failed request.
      */
     serverPlugin?: ServerPluginRequirement;
+    /** A panel beside the pages (register the module with `widgets: ["panel"]`). */
+    panel?: ConsolePanel;
 }
 
 /** A React config editor as a {@link ConfigEditorMount}: one root per entry, rendered again on every update. */
@@ -165,6 +168,7 @@ export function defineExtension(App: ComponentType, options: ExtensionOptions = 
             : {}),
         ...(options.palette ? { palette: options.palette } : {}),
         ...(options.menuBadge ? { menuBadge: options.menuBadge, ...(options.menuBadgeEvents ? { menuBadgeEvents: options.menuBadgeEvents } : {}) } : {}),
+        ...(options.panel ? { panel: options.panel } : {}),
         ...(options.configEditors
             ? { configEditors: Object.fromEntries(Object.entries(options.configEditors).map(([hint, Editor]) => [hint, mountConfigEditor(Editor)])) }
             : {}),

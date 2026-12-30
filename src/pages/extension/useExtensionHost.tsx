@@ -12,6 +12,7 @@ import { extensionTitle } from '../../components/navItems';
 import { apiBase, extensionFetch, extensionUpload } from './extensionFetch';
 import { createExtensionConfig, isMarketplaceExtension } from './extensionConfig';
 import { useDocumentTheme } from './useDocumentTheme';
+import { clearPageContext, consoleRoute, getPageContext, setPageContext } from './pageContextStore';
 
 interface Listeners {
   theme: Set<(theme: ConsoleTheme) => void>;
@@ -90,6 +91,8 @@ export function useExtensionHost(extension: ConsoleExtensionInfo, path: string, 
     });
   }, [extension, config, subscribeEvents]);
 
+  // Which context published the page's value (see pageContextStore)
+  const [owner] = useState(() => Symbol(extension.id));
   const context = useMemo((): ConsoleExtensionContext => {
     const subscribe = <K extends keyof Listeners>(kind: K) =>
       (listener: Listener<K>) => {
@@ -128,8 +131,13 @@ export function useExtensionHost(extension: ConsoleExtensionInfo, path: string, 
         }),
       consoleVersion: __CONSOLE_VERSION__,
       apiVersion: 1,
+      page: () => {
+        const page = getPageContext();
+        return { route: consoleRoute(), ...(page ? { page } : {}) };
+      },
+      setPage: value => (value ? setPageContext(owner, value) : clearPageContext(owner)),
     };
-  }, [extension, listeners, config]);
+  }, [extension, listeners, config, owner]);
 
   const overlays = (
     <>

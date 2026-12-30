@@ -1,5 +1,6 @@
 import { useEffect } from 'react';
-import { useStoredState } from '@qodalis/console-kit';
+import { usePageContext, useStoredState } from '@qodalis/console-kit';
+import { projectPageContext } from './taskView';
 import { useTasks } from './context';
 
 /** The project a tab shows: `?project=KEY` in the URL, else the last one used by this viewer, else the first one. */
@@ -16,6 +17,8 @@ export function useSelectedProject() {
   // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [key, fromUrl, projects]);
   useEffect(() => { if (key && key !== stored) setStored(key); }, [key, stored, setStored]);
+  const shown = key ? list.find(p => p.key === key) : undefined;
+  usePageContext(shown && projectPageContext(shown));
   return { key, set: (next: string) => setQuery({ project: next }) };
 }
 

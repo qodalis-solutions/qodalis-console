@@ -5,7 +5,7 @@
 import { useImperativeHandle, useRef } from 'react';
 import { act, fireEvent, screen, within } from '@testing-library/react';
 import type { CodeEditorProps } from './components/code/CodeEditor';
-import type { ConsoleExtension, ConsoleExtensionConfig, ConsoleExtensionContext, SocketParams } from './extension/types';
+import type { ConsoleExtension, ConsoleExtensionConfig, ConsoleExtensionContext, PageContextValue, SocketParams } from './extension/types';
 import { matchesEventPattern } from './hooks/liveReload';
 import { resetPermissionCatalog } from './hooks/usePermissionCatalog';
 
@@ -135,6 +135,8 @@ export function fakeConsole(id: string, options: {
     unsaved: false,
     /** The sockets the extension opened, oldest first. */
     sockets: [] as FakeSocket[],
+    /** What the page published with `usePageContext` (none after it unmounted). */
+    page: undefined as PageContextValue | undefined,
   };
   const eventListeners = new Set<{ pattern: string; listener: (event: Record<string, unknown>) => void }>();
   const pathListeners = new Set<(p: string) => void>();
@@ -196,6 +198,8 @@ export function fakeConsole(id: string, options: {
     },
     consoleVersion: 'test',
     apiVersion: 1,
+    page: () => ({ route: `/x/${id}${state.path === '/' ? '' : state.path}`, ...(state.page ? { page: state.page } : {}) }),
+    setPage: value => void (state.page = value),
   };
   /** New settings, as when someone saves them on the Config page. */
   const setConfig = (next: ConsoleExtensionConfig) => {

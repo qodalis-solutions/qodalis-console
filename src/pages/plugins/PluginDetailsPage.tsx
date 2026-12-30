@@ -1,5 +1,6 @@
 import { useEffect, useState, type ReactNode } from 'react';
 import { Link, useParams } from 'react-router';
+import { useConsolePageContext } from '../../hooks/useConsolePageContext';
 import type { ConsoleExtensionInfo } from '@qodalis/console-kit';
 import {
   ChipList, DataTable, EmptyState, ErrorState, Pagination, SkeletonPage, SkeletonTable, SkeletonText,
@@ -285,6 +286,14 @@ export default function PluginDetailsPage() {
     : undefined);
   const setupPlugin = (storePlugins.data ?? []).find(p =>
     setupUnfinished(p) && [id, pkg?.id, module?.id].some(known => known !== undefined && (p.package === known || p.name === known)));
+  const shown = module ?? pkg;
+  useConsolePageContext(shown && {
+    plugin: 'plugins',
+    kind: 'plugin',
+    id: shown.id,
+    title: shown.name,
+    data: { kind: module ? 'module' : 'package', version: shown.version, ...(module ? { enabled: module.enabled } : {}) },
+  });
   // The words a page or a config provider of this plugin is named with: the module's id, or the package's plugin
   const key = module ? pluginKey(module.id) : pkg ? packagePluginKey(pkg.id) : null;
   const pages = key ? extensions.filter(e => pluginKey(e.id) === key) : [];

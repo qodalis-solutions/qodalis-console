@@ -1,10 +1,10 @@
 import { useCallback, useEffect, useState } from 'react';
-import { ErrorState, ExtensionLink, FormField, Modal, SkeletonList, SubmitButton, maxLength, required, useApi, useConfirm, useConsole, useForm, useLiveReload, Switch } from '@qodalis/console-kit';
+import { ErrorState, ExtensionLink, FormField, Modal, SkeletonList, SubmitButton, maxLength, required, useApi, useConfirm, useConsole, useForm, useLiveReload, usePageContext, Switch } from '@qodalis/console-kit';
 import { archiveProject, deleteProject, errorCode, errorMessage, getProject, updateProject } from './api';
 import { useTasks } from './context';
 import { useI18n } from './i18n';
 import { LabelsEditor, MembersEditor, StatusesEditor } from './settingsParts';
-import { projectAbilities } from './taskView';
+import { projectAbilities, projectPageContext } from './taskView';
 import { BUTTON, DANGER_BUTTON, INPUT, Tabs } from './ui';
 import type { Project } from './types';
 
@@ -25,6 +25,8 @@ export default function ProjectSettings({ projectKey }: { projectKey: string }) 
   }, [api, projectKey]);
   useEffect(load, [load]);
   useLiveReload('task:project-changed', load, { delay: 800, filter: e => e.projectKey === projectKey });
+
+  usePageContext(project ? projectPageContext(project) : undefined);
 
   if (error && !project) return <ErrorState title={t('tasks.settings.loadFailed')} error={error} onRetry={load} />;
   if (!project) return <SkeletonList items={4} label={t('tasks.loading')} />;

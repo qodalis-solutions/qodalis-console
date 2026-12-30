@@ -14,6 +14,7 @@ import { NavEntryText } from './NavBadge';
 import NotificationBell from './NotificationBell';
 import Tooltip from './Tooltip';
 import { sidebarShortcutLabel, useSidebarCollapsed } from './sidebarPrefs';
+import { PanelButtons } from './ExtensionPanels';
 
 /**
  * The sidebar of wide screens (from `lg` up); smaller screens open the same navigation as a drawer (NavDrawer). It
@@ -67,6 +68,11 @@ export default function Sidebar() {
           </button>
         )}
         <NotificationBell />
+      </div>
+
+      {/* Side panels (the assistant) */}
+      <div className="shrink-0 px-2 pt-2 empty:hidden">
+        <PanelButtons />
       </div>
 
       {/* Nav */}

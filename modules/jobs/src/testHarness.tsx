@@ -1,6 +1,6 @@
 import { act } from '@testing-library/react';
 import { vi } from 'vitest';
-import type { ConsoleExtension, ConsoleExtensionContext } from '@qodalis/console-kit';
+import type { ConsoleExtension, ConsoleExtensionContext, PageContextValue } from '@qodalis/console-kit';
 import extension from './index';
 
 export const json = (body: unknown, status = 200) =>
@@ -42,6 +42,7 @@ export function createHarness(routes: Record<string, HarnessRoute> = {}, options
     return answer instanceof Response ? answer : json(answer);
   });
   let path = '/';
+  let published: PageContextValue | undefined;
   const pathListeners = new Set<(p: string) => void>();
   const eventListeners = new Map<string, Set<(e: Record<string, unknown>) => void>>();
   let host: HTMLDivElement | null = null;
@@ -78,6 +79,8 @@ export function createHarness(routes: Record<string, HarnessRoute> = {}, options
     confirm: async () => true,
     consoleVersion: 'test',
     apiVersion: 1,
+    page: () => ({ route: '/x/jobs', ...(published ? { page: published } : {}) }),
+    setPage: value => { published = value; },
   });
 
   return {
@@ -106,6 +109,8 @@ export function createHarness(routes: Record<string, HarnessRoute> = {}, options
       }
     },
     get path() { return path; },
+    /** What the page published with `usePageContext`. */
+    get published() { return published; },
     context,
   };
 }
