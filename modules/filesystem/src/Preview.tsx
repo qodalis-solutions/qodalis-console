@@ -24,7 +24,7 @@ const PROSE = [
   '[&_h1]:text-xl [&_h1]:font-semibold [&_h1]:text-heading [&_h1]:mt-4 [&_h1]:mb-2',
   '[&_h2]:text-lg [&_h2]:font-semibold [&_h2]:text-heading [&_h2]:mt-4 [&_h2]:mb-2',
   '[&_h3]:text-base [&_h3]:font-semibold [&_h3]:text-heading [&_h3]:mt-3 [&_h3]:mb-1',
-  '[&_p]:my-2 [&_ul]:list-disc [&_ul]:pl-5 [&_ol]:list-decimal [&_ol]:pl-5 [&_li]:my-0.5',
+  '[&_p]:my-2 [&_ul]:list-disc [&_ul]:pl-5 [&_ul]:my-2 [&_ol]:list-decimal [&_ol]:pl-5 [&_ol]:my-2 [&_li]:my-0.5 [&_table]:my-3',
   '[&_code]:font-mono [&_code]:text-xs [&_code]:bg-control [&_code]:px-1 [&_code]:rounded',
   '[&_pre]:bg-control [&_pre]:p-3 [&_pre]:rounded-lg [&_pre]:overflow-x-auto [&_pre_code]:bg-transparent [&_pre_code]:p-0',
   '[&_blockquote]:border-l-2 [&_blockquote]:border-border [&_blockquote]:pl-3 [&_blockquote]:text-muted',
@@ -90,10 +90,9 @@ function Loading({ label }: { label: string }) {
   return <div className="flex items-center justify-center gap-2 py-16 text-sm text-muted" role="status"><Spinner />{label}</div>;
 }
 
-function MediaBody({ entry, fetch, onDownload }: { entry: FsEntry; fetch: FsFetch; onDownload: () => void }) {
+function MediaBody({ entry, fetch, fit, onDownload }: { entry: FsEntry; fetch: FsFetch; fit: boolean; onDownload: () => void }) {
   const { t } = useTranslations(messages);
   const kind = kindOf(entry);
-  const [fit, setFit] = useState(true);
   const tooBig = entry.size > MEDIA_LIMIT;
   const { value: blob, error, loading } = useLoaded(`${entry.path}|${entry.etag ?? entry.modified}`, async signal => {
     if (tooBig) return undefined;
@@ -108,13 +107,8 @@ function MediaBody({ entry, fetch, onDownload }: { entry: FsEntry; fetch: FsFetc
   if (error || !url) return <Note>{t('filesystem.previewFailed')}</Note>;
   if (kind === 'image') {
     return (
-      <div className="flex flex-col items-center gap-2">
-        <div className={`w-full ${fit ? '' : 'overflow-auto max-h-[70vh]'} flex justify-center`}>
-          <img src={url} alt={entry.name} className={fit ? 'max-w-full max-h-[70vh] object-contain' : 'max-w-none'} />
-        </div>
-        <button type="button" onClick={() => setFit(f => !f)} aria-pressed={!fit} className="px-3 py-1 text-xs bg-control hover:bg-control-hover text-text rounded-lg">
-          {fit ? t('filesystem.actualSize') : t('filesystem.fitToWindow')}
-        </button>
+      <div className={`w-full flex ${fit ? 'justify-center' : 'overflow-auto max-h-[60vh]'}`}>
+        <img src={url} alt={entry.name} className={fit ? 'max-w-full max-h-[60vh] object-contain' : 'max-w-none'} />
       </div>
     );
   }
@@ -193,6 +187,7 @@ export default function Preview({ entry, siblings, fetch, canWrite, onClose, onS
   const [editing, setEditing] = useState(startEditing);
   const [dirty, setDirty] = useState(false);
   const [source, setSource] = useState(startEditing);
+  const [fit, setFit] = useState(true);
   const index = siblings.findIndex(s => s.path === entry.path);
   const previous = index > 0 ? siblings[index - 1] : undefined;
   const next = index >= 0 && index < siblings.length - 1 ? siblings[index + 1] : undefined;
@@ -219,7 +214,7 @@ export default function Preview({ entry, siblings, fetch, canWrite, onClose, onS
   const body = textual
     ? <TextBody entry={entry} fetch={fetch} canWrite={canWrite} editing={editing} onSaved={onChanged} onDirty={setDirty} />
     : kind === 'markdown' ? <MarkdownBody entry={entry} fetch={fetch} />
-    : kind === 'image' || kind === 'video' || kind === 'audio' || kind === 'pdf' ? <MediaBody entry={entry} fetch={fetch} onDownload={() => onDownload(entry)} />
+    : kind === 'image' || kind === 'video' || kind === 'audio' || kind === 'pdf' ? <MediaBody entry={entry} fetch={fetch} fit={fit} onDownload={() => onDownload(entry)} />
     : <HexBody entry={entry} fetch={fetch} />;
 
   const small = 'px-3 py-1.5 text-xs rounded-lg transition-colors';
@@ -233,6 +228,7 @@ export default function Preview({ entry, siblings, fetch, canWrite, onClose, onS
         size="full"
         actions={
           <>
+            {kind === 'image' && <button type="button" onClick={() => setFit(f => !f)} aria-pressed={!fit} className={`${small} bg-control hover:bg-control-hover text-text`}>{fit ? t('filesystem.actualSize') : t('filesystem.fitToWindow')}</button>}
             {(kind === 'markdown') && <button type="button" onClick={() => setSource(s => !s)} aria-pressed={source} className={`${small} bg-control hover:bg-control-hover text-text`}>{source ? t('filesystem.showRendered') : t('filesystem.showSource')}</button>}
             {canWrite && isEditableKind(kind) && !editing && <button type="button" onClick={() => { setEditing(true); setSource(true); }} className={`${small} bg-control hover:bg-control-hover text-text`}>{t('filesystem.edit')}</button>}
             {canWrite && editing && <button type="button" onClick={() => void leave(() => undefined)} className={`${small} bg-control hover:bg-control-hover text-text`}>{t('filesystem.stopEditing')}</button>}

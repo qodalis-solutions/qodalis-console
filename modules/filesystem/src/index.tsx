@@ -324,7 +324,9 @@ function FilesPage() {
       {header}
       <div className="flex min-h-[28rem]">
         {!phone && roots && (
-          <aside className="w-60 shrink-0 border-r border-border p-2 overflow-y-auto max-h-[calc(100vh-9rem)] sticky top-0" aria-label={t('filesystem.folders')}>{tree}</aside>
+          <aside className="w-60 shrink-0 border-r border-border self-stretch" aria-label={t('filesystem.folders')}>
+            <div className="p-2 overflow-y-auto max-h-[calc(100vh-9rem)] sticky top-0">{tree}</div>
+          </aside>
         )}
         <div className="flex-1 min-w-0 p-4 sm:p-6 space-y-3">
           <div className="bg-surface border border-border rounded-xl px-4 py-3 space-y-3">

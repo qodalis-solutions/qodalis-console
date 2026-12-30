@@ -137,7 +137,9 @@ export function FileTable(props: ViewProps) {
                         className={`block max-w-full truncate text-left text-sm rounded focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary ${isFolder ? 'text-accent font-medium' : 'text-text'} hover:underline`}>
                         {entry.name}
                       </button>
-                      {props.showFolder && <span className="block truncate text-[11px] text-subtle">{t('filesystem.inFolder', { folder: parentOf(entry.path) })}</span>}
+                      {props.showFolder
+                        ? <span className="block truncate text-[11px] text-subtle">{t('filesystem.inFolder', { folder: parentOf(entry.path) })}</span>
+                        : !isFolder && <span className="sm:hidden block text-[11px] text-subtle font-mono">{formatBytes(entry.size, formatNumber)}</span>}
                     </div>
                   </div>
                 </td>

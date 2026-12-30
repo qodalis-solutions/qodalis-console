@@ -60,7 +60,7 @@ describe('browsing', () => {
     expect(await screen.findByText('notes.txt')).toBeTruthy();
     const names = screen.getAllByRole('button').map(b => text(b)).filter(n => ['reports', 'archive', 'notes.txt'].includes(n));
     expect(names.indexOf('archive')).toBeLessThan(names.indexOf('notes.txt'));
-    expect(screen.getByText('2 KB')).toBeTruthy();
+    expect(screen.getAllByText('2 KB').length).toBeGreaterThan(0);
     await act(async () => fireEvent.click(screen.getAllByRole('button', { name: 'reports' })[0]));
     expect(fake.state.requests.length).toBeGreaterThan(0);
     expect(fake.context.path).toBe('/?path=%2Freports');
