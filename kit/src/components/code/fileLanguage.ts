@@ -1,5 +1,3 @@
-import type { Extension } from '@codemirror/state';
-
 /** The languages the editor loads on demand (each its own chunk, fetched when a file of that language opens). */
 export type LoadedLanguage = 'markdown' | 'html' | 'css' | 'javascript' | 'typescript' | 'xml' | 'python' | 'shell';
 
@@ -42,33 +40,4 @@ export function languageForFile(name: string, mime?: string): 'json' | 'yaml' | 
   if (type.includes('python')) return 'python';
   if (type.includes('shellscript') || type.includes('x-sh')) return 'shell';
   return 'text';
-}
-
-const loaded = new Map<LoadedLanguage, Promise<Extension>>();
-
-/** The CodeMirror extension of a language, fetched on first use (a failed fetch is not kept, the file then shows as plain text). */
-export function loadLanguage(language: LoadedLanguage): Promise<Extension> {
-  let found = loaded.get(language);
-  if (!found) {
-    found = importLanguage(language);
-    loaded.set(language, found);
-    found.catch(() => loaded.delete(language));
-  }
-  return found;
-}
-
-async function importLanguage(language: LoadedLanguage): Promise<Extension> {
-  switch (language) {
-    case 'markdown': return (await import('@codemirror/lang-markdown')).markdown();
-    case 'html': return (await import('@codemirror/lang-html')).html();
-    case 'css': return (await import('@codemirror/lang-css')).css();
-    case 'javascript': return (await import('@codemirror/lang-javascript')).javascript({ jsx: true });
-    case 'typescript': return (await import('@codemirror/lang-javascript')).javascript({ jsx: true, typescript: true });
-    case 'xml': return (await import('@codemirror/lang-xml')).xml();
-    case 'python': return (await import('@codemirror/lang-python')).python();
-    case 'shell': {
-      const [{ StreamLanguage }, { shell }] = await Promise.all([import('@codemirror/language'), import('@codemirror/legacy-modes/mode/shell')]);
-      return StreamLanguage.define(shell);
-    }
-  }
 }

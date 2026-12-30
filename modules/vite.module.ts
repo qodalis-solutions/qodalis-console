@@ -46,7 +46,9 @@ export function moduleConfig(extra: UserConfig = {}, dir = process.cwd()) {
  */
 export function moduleDefine(dir = process.cwd()): Record<string, string> {
   const pkg = JSON.parse(readFileSync(join(dir, 'package.json'), 'utf8'));
-  return { __QD_EXTENSION_IDS__: JSON.stringify(moduleExtensionIds(pkg)) };
+  // `__QD_HOSTED_EDITOR__`: the kit's code editor comes from the Console shell (see kit/src/components/code/host.ts), so
+  // CodeMirror is not bundled into the module
+  return { __QD_EXTENSION_IDS__: JSON.stringify(moduleExtensionIds(pkg)), __QD_HOSTED_EDITOR__: 'true' };
 }
 
 /**

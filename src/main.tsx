@@ -9,9 +9,13 @@ import { DEFAULT_THEME, applyConsoleTheme, fetchThemeDocument, resolveTheme } fr
 import { applyBranding, resolveBranding } from './branding';
 import { consumeFragmentToken, guardRestoredPages } from './api/signIn';
 import { copyStoredPreferences } from './upgrade/copyStoredPreferences';
+import { provideLazyCodeEditorHost } from '../kit/src/components/code/provideHost';
 
 // Derived from vite's `base` so the router can't drift from the deploy path.
 const basename = import.meta.env.BASE_URL.replace(/\/+$/, '');
+
+// The code editor for modules (CodeMirror, its own chunk, loaded when the first module mounts one)
+provideLazyCodeEditorHost();
 
 // Preferences stored under the names of Console 3.0 move to the new names once, before anything reads them
 copyStoredPreferences();

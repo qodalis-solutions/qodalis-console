@@ -1,5 +1,6 @@
-import { Suspense, lazy, useCallback, useEffect, useImperativeHandle, useRef, useState, type Ref } from 'react';
+import { useCallback, useEffect, useImperativeHandle, useRef, useState, type Ref } from 'react';
 import { CodeEditor } from '../components/code/LazyCodeEditor';
+import DiffView from './DiffView';
 import { languageForFile } from '../components/code/fileLanguage';
 import type { CodeEditorLanguage } from '../components/code/CodeEditor';
 import { ErrorState } from '../components/States';
@@ -13,7 +14,6 @@ import { errorCode } from './api';
 import messages from './messages';
 
 // The comparison (CodeMirror's merge view) is fetched only when a save finds a conflict
-const DiffView = lazy(() => import('./DiffView'));
 
 /** Where a {@link FileEditor} gets its text and puts it back; the file's `etag` travels with it so a save never overwrites a newer version unnoticed. */
 export interface FileEditorAdapter {
@@ -244,9 +244,7 @@ export function FileEditor({ adapter, name, mime, language, readOnly = false, wo
           {conflict.remote && (
             <>
               <div className="grid grid-cols-2 gap-2 text-xs font-medium text-muted"><span>{t('files.conflictServer')}</span><span>{t('files.conflictMine')}</span></div>
-              <Suspense fallback={<Spinner label={t('files.diffLoading')} />}>
-                <DiffView original={conflict.remote.content} modified={text} language={resolved} originalLabel={t('files.conflictServer')} modifiedLabel={t('files.conflictMine')} />
-              </Suspense>
+              <DiffView original={conflict.remote.content} modified={text} language={resolved} originalLabel={t('files.conflictServer')} modifiedLabel={t('files.conflictMine')} />
             </>
           )}
           <div className="flex flex-wrap gap-2 justify-end">

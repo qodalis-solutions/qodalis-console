@@ -4,7 +4,8 @@ import { act, cleanup, render } from '@testing-library/react';
 import { EditorView, runScopeHandlers } from '@codemirror/view';
 import { language as languageFacet } from '@codemirror/language';
 import CodeEditor, { type CodeEditorProps } from './CodeEditor';
-import { languageForFile, loadLanguage } from './fileLanguage';
+import { languageForFile } from './fileLanguage';
+import { loadLanguage } from './loadLanguage';
 
 if (!Range.prototype.getClientRects) {
   Range.prototype.getClientRects = () => ({ length: 0, item: () => null, [Symbol.iterator]: [][Symbol.iterator] }) as unknown as DOMRectList;

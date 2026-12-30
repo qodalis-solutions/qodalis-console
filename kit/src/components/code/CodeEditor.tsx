@@ -27,7 +27,8 @@ import { jsonLanguage } from './languages/json';
 import { mongoLanguage } from './languages/mongo';
 import { redisLanguage } from './languages/redis';
 import { completeAt, type SchemaNode } from './yamlCompletion';
-import { isLoadedLanguage, loadLanguage, type LoadedLanguage } from './fileLanguage';
+import { isLoadedLanguage, type LoadedLanguage } from './fileLanguage';
+import { loadLanguage } from './loadLanguage';
 
 /** A problem to underline (`errors`); line and column start at 1. */
 export interface CodeEditorError {
