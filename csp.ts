@@ -37,7 +37,8 @@ export const CSP_DIRECTIVES: Readonly<Record<string, readonly string[]>> = {
   'font-src': ["'self'"],
   'connect-src': ["'self'", ...PACKAGE_SOURCES],
   'worker-src': ["'self'"],
-  'frame-src': ["'none'"],
+  // the Console's own pages framed by a page of the Console (`?embed=1`: the site builder's flow editor); no other origin
+  'frame-src': ["'self'"],
   'object-src': ["'none'"],
   'base-uri': ["'self'"],
   'form-action': ["'self'"],

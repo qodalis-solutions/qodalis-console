@@ -24,6 +24,7 @@ import { DESKTOP_NAV_QUERY, useMediaQuery } from '../hooks/useMediaQuery';
 import { useI18n } from '../i18n';
 import { useSidebarShortcut } from '../components/sidebarPrefs';
 import { pageKey } from './pageKey';
+import { isEmbedded } from '@qodalis/console-kit';
 
 // The CLI (xterm.js and the engine) is a chunk of its own, loaded on the first page that shows the panel
 const ConsoleCliPanel = lazy(() => import('../components/ConsoleCliPanel'));
@@ -44,7 +45,24 @@ export default function ConsoleLayout() {
   );
 }
 
+/** A page opened as a frame of another page (`?embed=1`, same origin): the page alone, without the Console's own chrome. */
+function EmbeddedLayout() {
+  const location = useLocation();
+  const { generation } = useRestart();
+  return (
+    <main className="min-h-screen min-w-0 overflow-y-auto" data-testid="embedded-layout">
+      <ErrorBoundary key={`${pageKey(location.pathname)}#${generation}`} variant="page" resetKeys={[location.pathname]}>
+        <Outlet />
+      </ErrorBoundary>
+    </main>
+  );
+}
+
 function Layout() {
+  return isEmbedded() ? <EmbeddedLayout /> : <FullLayout />;
+}
+
+function FullLayout() {
   const location = useLocation();
   // Grows when the server came back from a restart: the page mounts again and loads its data anew
   const { generation } = useRestart();

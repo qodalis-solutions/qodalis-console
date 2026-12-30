@@ -150,6 +150,8 @@ export { copyText } from './clipboard';
 export { downloadBlob } from './download';
 export { default as ErrorBoundary } from './components/ErrorBoundary';
 export { default as Modal } from './components/Modal';
+export { EMBED_PARAM, consoleBase, embedUrl, isEmbedded, postToHost, readEmbedded, resetEmbedded } from './embed';
+export type { EmbedMessage } from './embed';
 export { ScaledPreview } from './components/ScaledPreview';
 export type { PreviewDevice, ScaledPreviewProps } from './components/ScaledPreview';
 export type { ModalProps, ModalSize } from './components/Modal';

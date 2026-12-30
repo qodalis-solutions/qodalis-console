@@ -27,7 +27,7 @@ function expectStrict(policy: string) {
   expect(directives['form-action']).toEqual(["'self'"]);
   expect(directives['base-uri']).toEqual(["'self'"]);
   expect(directives['object-src']).toEqual(["'none'"]);
-  expect(directives['frame-src']).toEqual(["'none'"]);
+  expect(directives['frame-src']).toEqual(["'self'"]);
   expect(policy).not.toContain("'unsafe-eval'");
   // Other origins only the read-only package hosts, https only, and no wildcard
   const origins = policy.match(/\b(?:https?|wss?):[^\s;]*/g) ?? [];
