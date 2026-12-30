@@ -3,7 +3,7 @@
 This document records all notable changes to `@qodalis/console` (before the rename `@qodalis/cli-server-dashboard`), Qodalis Console, the admin UI of the Qodalis CLI servers.
 This project adheres to [Semantic Versioning](https://semver.org/). Each version has a `## <version>` section; when the version reaches `main`, its section becomes the GitHub release notes (`tools/release-notes.js`).
 
-## Unreleased
+## 3.2.0
 
 - **Setup wizard for server plugins from the Plugin store.** A server plugin that needs setup (a required setting without a default, a `connection` or `secret` setting, or a `qodalis.setup` block) opens a wizard right after its install: Connections, Secrets, Settings (advanced ones behind "Show advanced"), Permissions and a Finish page with Restart server. The steps come from the server's plan (`GET /api/v1/qd/server/marketplace/installed/{name}/setup`); each Next saves its step (`PUT`), the server's errors show under the fields, Back keeps the answers. Skip setup, the close button and Escape skip it while it is pending. A required connection must be picked: the wizard starts it with the connection the server resolves (its default) as an explicit answer, and Next stays disabled while nothing is chosen (`none` counts when the setting is optional). A plugin that has to load once first shows an explanation and Restart server. A Console plugin installed together with its server plugin opens the server plugin's wizard after both installs.
 - **Plugins page:** a server plugin with unfinished setup shows "Setup not finished" and **Continue setup** on its card, on its page and in its details dialog on the Store tab; the Configure button of the needs-configuration hint becomes Continue setup while setup is unfinished.
