@@ -190,6 +190,50 @@ The Plugins page's Store tab switches between **Console plugins** and **Server p
   default, which a saved value overrides; no reset), `setting` ("Saved"); `required: true` entries are marked
   Required, or "Required: not set yet" without a value.
 
+### Setup wizard of a server plugin
+
+A server plugin installed from the plugin store that needs setup opens a **setup wizard** right after the install (spec
+`web-cli/docs/superpowers/specs/2026-12-30-plugin-setup-wizard-design.md`). Console plugins have none: their install
+dialog already shows their settings. The wizard is derived from the settings the plugin's package.json already declares
+(`qodalis.config.entries`), so every published plugin gets it without being republished. A plugin **needs setup** when
+a declared setting is `required` with an empty default, or has type `connection` or `secret` (or is `sensitive`), or
+the manifest has a `qodalis.setup` block with an `intro` or at least one permission. A plugin with none of these
+installs as before.
+
+```json
+"qodalis": {
+  "kind": "server",
+  "config": { "entries": [ ... ] },
+  "setup": {
+    "intro": "Weather needs an Open-Meteo region and a cache connection.",
+    "intros": { "ro": "..." },
+    "docs": "https://example.com/weather/setup",
+    "permissions": [{ "name": "weather:read", "description": "See the weather page", "groups": ["users"] }]
+  }
+}
+```
+
+- `intro` (at most 500 characters of plain text, `intros` per language) is shown on the first step, `docs` (an `https`
+  link) as "Setup guide". `permissions` (at most 20) are offered on the last step with the listed `groups` preselected;
+  a group the server does not have is dropped, and the step is left out without a users plugin or when the person
+  cannot grant. A malformed block is ignored.
+- The **server** turns the manifest into the steps, in this order, each left out when empty: Connections (`connection`
+  settings), Secrets (`secret` or `sensitive`), Settings (the others; `advanced` ones behind "Show advanced", grouped
+  by `group`, hidden by `visibleWhen` as on the Configuration tab), Permissions. A Finish page always closes it, with
+  Restart server for a server plugin. Authors shape the wizard with the settings' `group`, `advanced` and `visibleWhen`.
+- Routes (`plugins:install`, under `/api/v1/qd/server/marketplace`): `GET /installed/{name}/setup` (the plan and
+  state, 404 `no-setup` without setup), `PUT /installed/{name}/setup` (`{ values, grants, finish }`, a step at a time;
+  400 per-key errors as everywhere, 400 with the missing keys when `finish` is refused, 409 `vault-read-only`),
+  `POST /installed/{name}/setup/skip`. The install result and `GET /installed` carry `setup`: `pending`, `skipped` or
+  `done` (absent without setup).
+- Where it opens: after the install (and, for a Console plugin installed with its server plugin, after both
+  installs); from the Plugins page by **Continue setup** on a card (and the plugin's page) that shows "Setup not
+  finished" while `setup` is `pending` or `skipped`. Skip setup, the close button and Escape mark it `skipped` and the
+  plugin stays as it was (`needs-configuration`, with Configure). A plugin that has to load once before it can be set
+  up (`preload: false`) shows an explanation and Restart server instead of fields.
+- Secrets are typed or taken from a saved secret; the picker's **New secret…** saves a shared secret (name and value)
+  without leaving the wizard.
+
 ### Overview cards, attention items and palette entries
 
 A module registered with `widgets: ["overview"]` is loaded when the Overview opens; its `overview` export
