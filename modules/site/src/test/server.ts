@@ -74,6 +74,8 @@ export const DEFAULT_EXPLORER_SOURCES = [{ name: 'main', kind: 'sql', readOnly: 
 export const INFO_SERVER: SiteInfo = { engine: 1, engineVersion: '3.1.1', render: 'server', maxUploadBytes: 10 * 1024 * 1024, mediaTypes: ['image/png', 'image/jpeg', 'image/gif', 'image/webp', 'image/avif', 'application/pdf'] };
 
 export interface Options {
+  /** Host names the fake server does not accept (the address check says `host_not_allowed`). */
+  refusedHosts?: string[];
   sites?: Site[];
   pages?: Page[];
   media?: Media[];
@@ -453,7 +455,26 @@ export function siteServer(options: Options = {}) {
     }
     if (route === '/catalog') return json(catalog satisfies Catalog);
     if (route === '/stats') return json({ sites: state.sites.length, pages: state.pages.length, newSubmissions: state.submissions.filter(s => s.status === 'new').length });
-    if (route === '/sites' && method === 'GET') return json(pageOf(state.sites, query));
+    if (route === '/sites' && method === 'GET') {
+      const needle = String(query.get('q') ?? '').trim().toLowerCase();
+      return json(pageOf(needle ? state.sites.filter(s => [s.name, s.pathPrefix, ...s.hosts].some(x => x.toLowerCase().includes(needle))) : state.sites, query));
+    }
+    if (route === '/sites/address-check' && method === 'POST') {
+      const prefix = String(b.pathPrefix ?? '');
+      const hosts: string[] = Array.isArray(b.hosts) ? b.hosts : [];
+      const errors: Array<{ field: string; code: string; message: string }> = [];
+      if (prefix && !/^(\/[a-z0-9][a-z0-9-]{0,62}){1,3}$/.test(prefix)) errors.push({ field: 'pathPrefix', code: 'invalid', message: 'pathPrefix is not valid' });
+      else if (['api', 'ws', 'qd'].includes(prefix.split('/')[1])) errors.push({ field: 'pathPrefix', code: 'reserved_prefix', message: `pathPrefix cannot start with /${prefix.split('/')[1]}` });
+      const clash = errors.length ? undefined : state.sites.find(o => o.id !== b.siteId && o.pathPrefix === prefix && (o.hosts.length === 0 || hosts.length === 0 || o.hosts.some(h => hosts.includes(h))));
+      if (clash) errors.push({ field: 'pathPrefix', code: 'address_taken', message: `the site "${clash.name}" already has this address (path prefix and hosts)` });
+      const origin = 'http://localhost:3000';
+      const addresses = errors.length && !clash ? [] : (hosts.length ? hosts : ['localhost:3000']).map(host => {
+        const taken = clash && (clash.hosts.length === 0 || hosts.length === 0 || clash.hosts.includes(host)) ? clash : undefined;
+        const state2 = taken ? 'taken' : hosts.length && (options.refusedHosts ?? []).includes(host) ? 'host_not_allowed' : 'served';
+        return { url: `${hosts.length ? `https://${host}` : origin}${prefix || '/'}`, host, state: state2, ...(taken ? { takenBy: { id: taken.id, name: taken.name } } : {}) };
+      });
+      return json({ ok: errors.length === 0, addresses, errors });
+    }
     if (route === '/sites' && method === 'POST') {
       const created = site(nextId('s'), { ...b, title: b.title ?? b.name });
       state.sites.push(created);

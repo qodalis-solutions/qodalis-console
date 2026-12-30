@@ -27,24 +27,24 @@ export function DeleteDialog({ site, onClose, onDeleted }: { site: Pick<Site, 'i
   const { notify, navigate } = useConsole();
   const form = useForm({
     initial: { confirm: '' },
-    validate: v => ({ confirm: v.confirm === site.name ? null : t('site.settings.deleteMismatch', { name: site.name }) }),
+    validate: v => ({ confirm: v.confirm === site.name ? null : t('site.sites.delete.mismatch', { name: site.name }) }),
   });
   const remove = async () => {
     try {
       await deleteSite(api, site.id);
     } catch (err) {
-      notify(errorText(err), 'error');
-      throw err;
+      form.setSubmitError(`${t('site.sites.delete.failed')}: ${errorText(err)}`);
+      return;
     }
-    notify(t('site.settings.deleted', { name: site.name }), 'success');
+    notify(t('site.sites.delete.done', { name: site.name }), 'success');
     onClose();
     if (onDeleted) onDeleted();
     else navigate('/');
   };
   return (
-    <FormDialog onClose={onClose} title={t('site.settings.deleteTitle', { name: site.name })} form={form} onSubmit={remove} labels={{ confirm: t('site.settings.deleteConfirmLabel') }} submitLabel={t('site.settings.deleteSubmit')} cancelLabel={t('site.settings.deleteCancel')}>
-      <p className="text-sm text-muted">{t('site.settings.deleteMessage')}</p>
-      <FormField form={form} name="confirm" label={t('site.settings.deleteConfirmLabel')}>
+    <FormDialog onClose={onClose} title={t('site.sites.delete.title', { name: site.name })} form={form} onSubmit={remove} labels={{ confirm: t('site.sites.delete.confirmLabel') }} submitLabel={t('site.sites.delete.submit')} cancelLabel={t('site.settings.deleteCancel')}>
+      <p className="text-sm text-muted">{t('site.sites.delete.message')}</p>
+      <FormField form={form} name="confirm" label={t('site.sites.delete.confirmLabel')}>
         {p => <input {...p} className={INPUT} autoFocus autoComplete="off" spellCheck={false} />}
       </FormField>
     </FormDialog>

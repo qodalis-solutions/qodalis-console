@@ -3,7 +3,7 @@ import { afterEach, describe, expect, it } from 'vitest';
 import { fireEvent, screen, waitFor, within } from '@testing-library/react';
 import { json } from '@qodalis/console-kit/testing';
 import { renderSite, unmountSite } from './test/mount';
-import { site } from './test/server';
+import { page, site } from './test/server';
 
 afterEach(unmountSite);
 
@@ -12,30 +12,72 @@ const field = (name: RegExp) => screen.getByLabelText(name) as HTMLInputElement;
 const manySites = (n: number) => Array.from({ length: n }, (_, i) => site(`s${i + 1}`, { name: `Site ${i + 1}` }));
 
 describe('sites list', () => {
-  it('shows a card per site with its address, state, pages and language, and opens one', async () => {
+  it('shows a card per site: name, state, address as a link, pages, last publish and language; the card opens the site', async () => {
     const { fake } = await renderSite('/', {
       sites: [
-        site('s1', { name: 'Docs', pathPrefix: '/docs', url: '/docs', hosts: ['docs.example.com'], activeVersionId: 'v1', pageCount: 3, language: 'de' }),
+        site('s1', { name: 'Docs', pathPrefix: '/docs', url: '/docs', hosts: ['docs.example.com'], activeVersionId: 'v2', pageCount: 3, language: 'de' }),
         site('s2', { name: 'Root site', pageCount: 1 }),
       ],
     });
     const docs = await screen.findByRole('button', { name: 'Open Docs' });
-    expect(docs.textContent).toContain('/docs');
-    expect(docs.textContent).toContain('docs.example.com');
-    expect(docs.textContent).toContain('Live');
-    expect(docs.textContent).toContain('3 pages');
-    expect(docs.textContent).toContain('Language: de');
-    const root = screen.getByRole('button', { name: 'Open Root site' });
-    expect(root.textContent).toContain('This server root');
-    expect(root.textContent).toContain('Not published');
+    const card = docs.closest('li') as HTMLElement;
+    expect(card.textContent).toContain('Live');
+    expect(card.textContent).toContain('3 pages');
+    expect(card.textContent).toContain('Language: de');
+    await waitFor(() => expect(card.textContent).toMatch(/Last published/));
+    const link = within(card).getByRole('link', { name: /Open https:\/\/docs\.example\.com\/docs\/ in a new tab|Open https:\/\/docs\.example\.com\/docs/ }) as HTMLAnchorElement;
+    expect(link.getAttribute('href')).toBe('https://docs.example.com/docs/');
+    expect(link.target).toBe('_blank');
+    expect(link.rel).toContain('noopener');
+    const root = (await screen.findByRole('button', { name: 'Open Root site' })).closest('li') as HTMLElement;
+    expect(root.textContent).toContain('Never published');
     expect(root.textContent).toContain('1 page');
-    expect(root.textContent).toContain('Any host');
-    fireEvent.click(docs);
+    expect((within(root).getByRole('button', { name: 'Visit site' }) as HTMLButtonElement).disabled).toBe(true);
+    fireEvent.click(within(card).getByRole('button', { name: 'Manage' }));
     expect(fake.state.path).toBe('/s1');
   });
 
+  it('says Unpublished changes for a live site with changed pages', async () => {
+    await renderSite('/', { sites: [site('s1', { name: 'Docs', activeVersionId: 'v2', homePageId: 'p1' })], pages: [page('p1', { siteId: 's1', state: 'changed', slug: '', path: '/' })] });
+    const card = (await screen.findByRole('button', { name: 'Open Docs' })).closest('li') as HTMLElement;
+    await waitFor(() => expect(card.textContent).toContain('Unpublished changes'));
+  });
+
+  it('has Settings and Delete… in the ⋯ menu; Delete keeps its confirmation', async () => {
+    const { fake, site: server } = await renderSite('/', { sites: [site('s1', { name: 'Docs' })] });
+    const card = (await screen.findByRole('button', { name: 'Open Docs' })).closest('li') as HTMLElement;
+    expect(within(card).queryByRole('button', { name: /^Delete/ })).toBeNull();
+    fireEvent.click(within(card).getByRole('button', { name: 'More actions for Docs' }));
+    fireEvent.click(await screen.findByRole('menuitem', { name: 'Settings' }));
+    expect(fake.state.path).toBe('/s1?tab=settings');
+    fake.context.navigate('/');
+    const again = (await screen.findByRole('button', { name: 'Open Docs' })).closest('li') as HTMLElement;
+    fireEvent.click(within(again).getByRole('button', { name: 'More actions for Docs' }));
+    fireEvent.click(await screen.findByRole('menuitem', { name: 'Delete…' }));
+    const dialog = await screen.findByRole('dialog');
+    expect(within(dialog).getByText(/all its pages, versions, uploaded files, forms and submissions/)).toBeTruthy();
+    const submit = within(dialog).getByRole('button', { name: 'Delete site' }) as HTMLButtonElement;
+    expect(submit.disabled).toBe(true);
+    const input = within(dialog).getByLabelText('Type the site name to confirm');
+    fireEvent.change(input, { target: { value: 'docs' } });
+    expect(submit.disabled).toBe(true);
+    fireEvent.change(input, { target: { value: 'Docs' } });
+    await waitFor(() => expect(submit.disabled).toBe(false));
+    fireEvent.click(submit);
+    await waitFor(() => expect(posts(server, '/sites/s1', 'DELETE')).toHaveLength(1));
+    await waitFor(() => expect(screen.queryByRole('button', { name: 'Open Docs' })).toBeNull());
+  });
+
+  it('only offers Settings to a viewer without site:admin', async () => {
+    await renderSite('/', {}, ['site:read']);
+    const card = (await screen.findByRole('button', { name: 'Open Site s1' })).closest('li') as HTMLElement;
+    fireEvent.click(within(card).getByRole('button', { name: 'More actions for Site s1' }));
+    expect(await screen.findByRole('menuitem', { name: 'Settings' })).toBeTruthy();
+    expect(screen.queryByRole('menuitem', { name: 'Delete…' })).toBeNull();
+  });
+
   it('is paged by the server and keeps the page in the URL', async () => {
-    const { site: server, fake } = await renderSite('/', { sites: manySites(25) });
+    const { site: server } = await renderSite('/', { sites: manySites(25) });
     await screen.findByRole('button', { name: 'Open Site 1' });
     expect(screen.queryByRole('button', { name: 'Open Site 21' })).toBeNull();
     expect(server.calls.some(c => c.path.includes('/sites?') && c.path.includes('page=1'))).toBe(true);
@@ -44,7 +86,18 @@ describe('sites list', () => {
     expect(await screen.findByRole('button', { name: 'Open Site 21' })).toBeTruthy();
     expect(screen.queryByRole('button', { name: 'Open Site 1' })).toBeNull();
     expect(second.site.calls.some(c => c.path.includes('page=2'))).toBe(true);
-    void fake;
+  });
+
+  it('searches through q in the URL (the server filters) and says when nothing matches', async () => {
+    const { fake, site: server } = await renderSite('/', { sites: [site('s1', { name: 'Docs' }), site('s2', { name: 'Shop' })] });
+    await screen.findByRole('button', { name: 'Open Docs' });
+    fireEvent.change(screen.getByRole('searchbox', { name: 'Search sites' }), { target: { value: 'sho' } });
+    await waitFor(() => expect(fake.state.path).toContain('q=sho'));
+    await waitFor(() => expect(screen.queryByRole('button', { name: 'Open Docs' })).toBeNull());
+    expect(screen.getByRole('button', { name: 'Open Shop' })).toBeTruthy();
+    expect(server.calls.some(c => c.path.includes('q=sho'))).toBe(true);
+    fireEvent.change(screen.getByRole('searchbox', { name: 'Search sites' }), { target: { value: 'zzz' } });
+    expect(await screen.findByText('No site matches "zzz"')).toBeTruthy();
   });
 
   it('shows an explanation and New site when there are no sites', async () => {
@@ -68,118 +121,121 @@ describe('sites list', () => {
     expect(await screen.findByRole('button', { name: 'Open Site s1' })).toBeTruthy();
   });
 
-  it('hides New site and Delete from a viewer with site:read only', async () => {
+  it('hides New site from a viewer with site:read only', async () => {
     await renderSite('/', {}, ['site:read']);
     await screen.findByRole('button', { name: 'Open Site s1' });
     expect(screen.queryByRole('button', { name: 'New site' })).toBeNull();
-    expect(screen.queryByRole('button', { name: /^Delete/ })).toBeNull();
   });
 });
 
+const next = () => fireEvent.click(screen.getByRole('button', { name: 'Next' }));
+const openDialog = async (options: Parameters<typeof renderSite>[1] = {}) => {
+  const ctx = await renderSite('/', options);
+  await screen.findByRole('button', { name: 'Open Site s1' });
+  fireEvent.click(screen.getByRole('button', { name: 'New site' }));
+  await screen.findByRole('dialog');
+  return ctx;
+};
+const nextEnabled = () => !(screen.getByRole('button', { name: 'Next' }) as HTMLButtonElement).disabled;
+
 describe('new site', () => {
-  it('creates a site with a normalized prefix and hosts, then opens it', async () => {
-    const { site: server, fake } = await renderSite('/');
-    await screen.findByRole('button', { name: 'Open Site s1' });
-    fireEvent.click(screen.getByRole('button', { name: 'New site' }));
-    const submit = await screen.findByRole('button', { name: 'Create site' });
-    expect((submit as HTMLButtonElement).disabled).toBe(true);
+  it('goes through name, address, starter and summary, then creates the site with its starter and opens the Overview', async () => {
+    const { site: server, fake } = await openDialog();
+    expect(nextEnabled()).toBe(false);
     fireEvent.change(field(/^Name/), { target: { value: '  Help centre ' } });
-    fireEvent.change(field(/^Path prefix/), { target: { value: 'help/' } });
-    fireEvent.change(field(/^Hosts/), { target: { value: 'Help.Example.com, other.example.com\nHelp.example.com' } });
-    fireEvent.change(field(/^Language/), { target: { value: 'pt-BR' } });
-    await waitFor(() => expect((screen.getByRole('button', { name: 'Create site' }) as HTMLButtonElement).disabled).toBe(false));
+    await waitFor(() => expect(nextEnabled()).toBe(true));
+    next();
+    // The path is proposed from the name
+    const path = (await screen.findByLabelText('Path')) as HTMLInputElement;
+    expect(path.value).toBe('help-centre');
+    await waitFor(() => expect(screen.getByText(/^http:\/\/localhost:3000\/help-centre$/)).toBeTruthy(), { timeout: 2000 });
+    await waitFor(() => expect(nextEnabled()).toBe(true), { timeout: 2000 });
+    next();
+    expect(await screen.findByText('Landing page')).toBeTruthy();
+    fireEvent.click(screen.getByRole('radio', { name: /Business/ }));
+    next();
+    expect(screen.getByLabelText('Summary').textContent).toContain('Help centre');
+    expect(screen.getByLabelText('Summary').textContent).toContain('Business');
     fireEvent.click(screen.getByRole('button', { name: 'Create site' }));
     await waitFor(() => expect(posts(server, '/sites')).toHaveLength(1));
-    expect(posts(server, '/sites')[0].body).toEqual({ name: 'Help centre', pathPrefix: '/help', hosts: ['help.example.com', 'other.example.com'], language: 'pt-BR' });
-    await waitFor(() => expect(fake.state.path).toMatch(/^\/s\d+$/));
+    expect(posts(server, '/sites')[0].body).toEqual({ name: 'Help centre', pathPrefix: '/help-centre', hosts: [], language: 'en' });
+    await waitFor(() => expect(fake.state.path).toMatch(/^\/s\d+$/), { timeout: 3000 });
+    // The starter made its pages, a menu and the header and footer parts
+    expect(posts(server, '/pages').map(c => c.body.title)).toEqual(['Services', 'About', 'Contact']);
+    expect(posts(server, '/menus')).toHaveLength(1);
+    expect(posts(server, '/parts').map(c => c.body.kind)).toEqual(['header', 'footer']);
+    const update = server.calls.filter(c => c.method === 'PUT' && /\/sites\/s\d+$/.test(c.path));
+    expect(update.at(-1)?.body).toMatchObject({ header: expect.any(String), footer: expect.any(String) });
     expect(fake.state.notices.some(n => n.kind === 'success')).toBe(true);
   });
 
-  it('keeps Create site disabled for a bad prefix, bad hosts and a bad language', async () => {
-    await renderSite('/');
-    await screen.findByRole('button', { name: 'Open Site s1' });
-    fireEvent.click(screen.getByRole('button', { name: 'New site' }));
-    await screen.findByRole('button', { name: 'Create site' });
+  it('a blank site makes nothing besides the site', async () => {
+    const { site: server } = await openDialog({ sites: [site('s1', { name: 'Site s1', pathPrefix: '/x' })] });
+    fireEvent.change(field(/^Name/), { target: { value: 'Empty' } });
+    await waitFor(() => expect(nextEnabled()).toBe(true));
+    next();
+    await screen.findByLabelText('Path');
+    fireEvent.click(screen.getByRole('radio', { name: 'At the root of this server' }));
+    await waitFor(() => expect(nextEnabled()).toBe(true), { timeout: 2000 });
+    next();
+    fireEvent.click(await screen.findByRole('radio', { name: /Blank/ }));
+    next();
+    fireEvent.click(screen.getByRole('button', { name: 'Create site' }));
+    await waitFor(() => expect(posts(server, '/sites')).toHaveLength(1));
+    expect(posts(server, '/sites')[0].body).toMatchObject({ pathPrefix: '', hosts: [] });
+    await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull(), { timeout: 3000 });
+    expect(posts(server, '/pages')).toHaveLength(0);
+    expect(posts(server, '/parts')).toHaveLength(0);
+  });
+
+  it('keeps Next disabled for a bad path and shows what is wrong, also what the server refuses (a reserved or taken address)', async () => {
+    await openDialog({ sites: [site('s1', { name: 'Site s1', pathPrefix: '/docs' })] });
     fireEvent.change(field(/^Name/), { target: { value: 'X' } });
-    const enabled = () => !(screen.getByRole('button', { name: 'Create site' }) as HTMLButtonElement).disabled;
-    await waitFor(() => expect(enabled()).toBe(true));
-
-    for (const [label, bad, message] of [
-      [/^Path prefix/, '/Bad Prefix', /1 to 3 segments/],
-      [/^Path prefix/, '/api', /cannot be api, ws or qd/],
-      [/^Path prefix/, '/a/b/c/d', /At most 3 segments/],
-      [/^Hosts/, 'example.com:8080', /Host names only/],
-      [/^Language/, 'english', /language tag/],
-    ] as const) {
-      fireEvent.change(field(label), { target: { value: bad } });
-      fireEvent.blur(field(label));
-      await waitFor(() => expect(enabled()).toBe(false));
-      expect((await screen.findAllByText(message)).length).toBeGreaterThan(0);
-      fireEvent.change(field(label), { target: { value: label.source.includes('Language') ? 'en' : '' } });
-      await waitFor(() => expect(enabled()).toBe(true));
-    }
+    await waitFor(() => expect(nextEnabled()).toBe(true));
+    next();
+    const path = (await screen.findByLabelText('Path')) as HTMLInputElement;
+    fireEvent.change(path, { target: { value: 'Bad Path' } });
+    expect((await screen.findAllByText(/1 to 3 segments/)).length).toBeGreaterThan(0);
+    expect(nextEnabled()).toBe(false);
+    fireEvent.change(path, { target: { value: 'qd' } });
+    expect(await screen.findByText(/cannot be api, ws or qd/, undefined, { timeout: 2000 })).toBeTruthy();
+    expect(nextEnabled()).toBe(false);
+    fireEvent.change(path, { target: { value: 'docs' } });
+    expect(await screen.findByText('Another site already uses this address: Site s1.', undefined, { timeout: 2000 })).toBeTruthy();
+    expect(nextEnabled()).toBe(false);
+    fireEvent.change(path, { target: { value: 'fresh' } });
+    await waitFor(() => expect(nextEnabled()).toBe(true), { timeout: 2000 });
   });
 
-  it('shows an address_taken refusal under the prefix and keeps the dialog open', async () => {
-    const { site: server } = await renderSite('/', {
-      override: (method, route) => (method === 'POST' && route === '/sites' ? json({ error: 'taken', code: 'address_taken' }, 409) : undefined),
-    });
-    await screen.findByRole('button', { name: 'Open Site s1' });
-    fireEvent.click(screen.getByRole('button', { name: 'New site' }));
-    await screen.findByRole('button', { name: 'Create site' });
-    fireEvent.change(field(/^Name/), { target: { value: 'Dup' } });
-    fireEvent.change(field(/^Path prefix/), { target: { value: '/dup' } });
-    await waitFor(() => expect((screen.getByRole('button', { name: 'Create site' }) as HTMLButtonElement).disabled).toBe(false));
+  it('says what was created when the starter fails halfway, and opens the site', async () => {
+    const { fake } = await openDialog({ override: (method, route) => (method === 'POST' && route.endsWith('/menus') ? json({ error: 'menus are down' }, 500) : undefined) });
+    fireEvent.change(field(/^Name/), { target: { value: 'Half' } });
+    await waitFor(() => expect(nextEnabled()).toBe(true));
+    next();
+    await screen.findByLabelText('Path');
+    await waitFor(() => expect(nextEnabled()).toBe(true), { timeout: 2000 });
+    next();
+    fireEvent.click(await screen.findByRole('radio', { name: /Business/ }));
+    next();
     fireEvent.click(screen.getByRole('button', { name: 'Create site' }));
-    expect(await screen.findByText(/Another site already answers at this address/)).toBeTruthy();
-    expect(field(/^Path prefix/).getAttribute('aria-invalid')).toBe('true');
-    expect(posts(server, '/sites')).toHaveLength(1);
+    const dialog = await screen.findByRole('dialog', { name: /was created, but not all of it/ }, { timeout: 3000 });
+    expect(dialog.textContent).toContain('the main menu');
+    expect(dialog.textContent).toContain('the page /services');
+    fireEvent.click(within(dialog).getByRole('button', { name: 'Open the site' }));
+    await waitFor(() => expect(fake.state.path).toMatch(/^\/s\d+$/));
   });
 
-  it('maps a 400 with a field onto that field', async () => {
-    await renderSite('/', {
-      override: (method, route) => (method === 'POST' && route === '/sites' ? json({ error: 'Not a valid language', code: 'invalid', field: 'language' }, 400) : undefined),
-    });
-    await screen.findByRole('button', { name: 'Open Site s1' });
-    fireEvent.click(screen.getByRole('button', { name: 'New site' }));
-    await screen.findByRole('button', { name: 'Create site' });
-    fireEvent.change(field(/^Name/), { target: { value: 'Lang' } });
-    await waitFor(() => expect((screen.getByRole('button', { name: 'Create site' }) as HTMLButtonElement).disabled).toBe(false));
+  it('shows a refusal of the site itself and stays on the summary', async () => {
+    await openDialog({ override: (method, route) => (method === 'POST' && route === '/sites' ? json({ error: 'No more sites', code: 'invalid' }, 400) : undefined) });
+    fireEvent.change(field(/^Name/), { target: { value: 'Nope' } });
+    await waitFor(() => expect(nextEnabled()).toBe(true));
+    next();
+    await screen.findByLabelText('Path');
+    await waitFor(() => expect(nextEnabled()).toBe(true), { timeout: 2000 });
+    next();
+    next();
     fireEvent.click(screen.getByRole('button', { name: 'Create site' }));
-    expect(await screen.findByText('Not a valid language')).toBeTruthy();
-    expect(field(/^Language/).getAttribute('aria-invalid')).toBe('true');
-  });
-});
-
-describe('delete site', () => {
-  it('asks for the site name and says everything goes', async () => {
-    const { site: server } = await renderSite('/', { sites: [site('s1', { name: 'Docs' }), site('s2', { name: 'Blog' })] });
-    await screen.findByRole('button', { name: 'Open Docs' });
-    fireEvent.click(screen.getByRole('button', { name: 'Delete Docs' }));
-    const dialog = await screen.findByRole('dialog');
-    expect(within(dialog).getByText(/all its pages, versions, uploaded files, forms and submissions/)).toBeTruthy();
-    const submit = within(dialog).getByRole('button', { name: 'Delete site' }) as HTMLButtonElement;
-    expect(submit.disabled).toBe(true);
-    const input = within(dialog).getByLabelText('Type the site name to confirm');
-    fireEvent.change(input, { target: { value: 'docs' } });
-    expect(submit.disabled).toBe(true);
-    fireEvent.change(input, { target: { value: 'Docs' } });
-    await waitFor(() => expect(submit.disabled).toBe(false));
-    fireEvent.click(submit);
-    await waitFor(() => expect(posts(server, '/sites/s1', 'DELETE')).toHaveLength(1));
-    await waitFor(() => expect(screen.queryByRole('button', { name: 'Open Docs' })).toBeNull());
-    expect(screen.getByRole('button', { name: 'Open Blog' })).toBeTruthy();
-  });
-
-  it('shows the server refusal in the dialog', async () => {
-    await renderSite('/', { override: (method, route) => (method === 'DELETE' && route === '/sites/s1' ? json({ error: 'nope' }, 500) : undefined) });
-    await screen.findByRole('button', { name: 'Open Site s1' });
-    fireEvent.click(screen.getByRole('button', { name: 'Delete Site s1' }));
-    const dialog = await screen.findByRole('dialog');
-    fireEvent.change(within(dialog).getByLabelText('Type the site name to confirm'), { target: { value: 'Site s1' } });
-    await waitFor(() => expect((within(dialog).getByRole('button', { name: 'Delete site' }) as HTMLButtonElement).disabled).toBe(false));
-    fireEvent.click(within(dialog).getByRole('button', { name: 'Delete site' }));
-    expect(await within(dialog).findByText(/Could not delete the site/)).toBeTruthy();
-    expect(screen.getByRole('button', { name: 'Open Site s1' })).toBeTruthy();
+    expect(await screen.findByText(/No more sites/)).toBeTruthy();
+    expect(screen.getByRole('dialog')).toBeTruthy();
   });
 });
