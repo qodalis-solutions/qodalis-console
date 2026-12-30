@@ -149,7 +149,7 @@ function FullLayout() {
         </main>
       </div>
       {!desktop && <NavDrawer open={menuOpen} onClose={closeMenu} returnFocusTo={menuButton} />}
-      <PanelHost desktop={desktop} />
+      <PanelHost desktop={desktop} cliReserve={showPanel ? reserve : undefined} />
       <CommandPalette />
       <IdentityErrorNotice />
       {showPanel && (

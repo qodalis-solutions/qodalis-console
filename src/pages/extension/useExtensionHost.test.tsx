@@ -1,8 +1,8 @@
 // @vitest-environment jsdom
 import { afterEach, describe, expect, it, vi } from 'vitest';
-import { cleanup, renderHook } from '@testing-library/react';
-import { MemoryRouter } from 'react-router';
-import type { ReactNode } from 'react';
+import { act, cleanup, renderHook } from '@testing-library/react';
+import { MemoryRouter, useLocation } from 'react-router';
+import { useEffect, type ReactNode } from 'react';
 import { I18nProvider } from '../../i18n';
 import { useExtensionHost } from './useExtensionHost';
 import { clearPageContext, getPageContext } from './pageContextStore';
@@ -11,8 +11,17 @@ vi.mock('../../context/ExtensionsContext', () => ({
   useExtensions: () => ({ user: { id: '1', name: 'root' }, permissions: ['*'], hasPermission: () => true, extensions: [], loading: false }),
 }));
 
+const reloadPage = vi.fn();
+vi.mock('../../context/RestartContext', () => ({ useRestart: () => ({ reloadPage }) }));
+
+const routes: string[] = [];
+function Probe() {
+  const { pathname, search } = useLocation();
+  useEffect(() => { routes.push(pathname + search); }, [pathname, search]);
+  return null;
+}
 const wrapper = ({ children }: { children: ReactNode }) => (
-  <I18nProvider><MemoryRouter>{children}</MemoryRouter></I18nProvider>
+  <I18nProvider><MemoryRouter><Probe />{children}</MemoryRouter></I18nProvider>
 );
 const extension = { id: 'flows', title: 'Flows', entry: '/x.js' };
 const run = { plugin: 'flows', kind: 'run', id: '9', title: 'Run 9' };
@@ -43,5 +52,19 @@ describe('the context an extension gets: what is on screen', () => {
   it('gives the address of a Console route under the Console\'s base', () => {
     const { context } = renderHook(() => useExtensionHost(extension, '/'), { wrapper }).result.current;
     expect(context.hrefFor?.('/x/flows/runs/9')).toBe(`${import.meta.env.BASE_URL.replace(/\/+$/, '')}/x/flows/runs/9`);
+  });
+});
+
+describe('the context an extension gets: reloading the page', () => {
+  it('reloadPage asks the layout to show the page again (the assistant does after a change)', () => {
+    const { context } = renderHook(() => useExtensionHost({ ...extension, id: 'ai' }, '/'), { wrapper }).result.current;
+    context.reloadPage?.();
+    expect(reloadPage).toHaveBeenCalledTimes(1);
+  });
+
+  it('openRoute opens a Console page (not below the extension) in the page behind a panel', () => {
+    const { context } = renderHook(() => useExtensionHost({ ...extension, id: 'ai' }, '/'), { wrapper }).result.current;
+    act(() => context.openRoute?.('/x/flows/runs/9?tab=log'));
+    expect(routes.at(-1)).toBe('/x/flows/runs/9?tab=log');
   });
 });

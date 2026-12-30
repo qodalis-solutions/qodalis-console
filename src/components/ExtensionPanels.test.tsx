@@ -38,7 +38,16 @@ vi.mock('./CommandPalette', () => ({ default: () => null }));
 vi.mock('./NavDrawer', () => ({ default: () => null }));
 vi.mock('./RestartBanner', () => ({ default: () => null }));
 vi.mock('./IdentityErrorNotice', () => ({ default: () => null }));
-vi.mock('./ConsoleCliPanel', () => ({ default: () => null }));
+// The CLI panel is docked by the library at a viewport edge: the mock only reports the room it takes, as the real one does
+const cli = vi.hoisted(() => ({ reserve: { side: 'bottom', px: 0 } as { side: string; px: number } }));
+vi.mock('./ConsoleCliPanel', async () => {
+  const { useEffect } = await import('react');
+  function CliPanelMock({ onReserve }: { onReserve(r: { side: string; px: number }): void }) {
+    useEffect(() => onReserve(cli.reserve), [onReserve]);
+    return null;
+  }
+  return { default: CliPanelMock };
+});
 
 const PANEL = /^(Assistant|Assistent|Notes)$/;
 const badge = vi.fn(async () => 2);
@@ -48,6 +57,7 @@ beforeEach(() => {
   localStorage.setItem('qd_admin_locale', 'en');
   setToken('tok');
   desktop = true;
+  cli.reserve = { side: 'bottom', px: 0 };
   badge.mockClear();
   extensions = [
     { id: 'ask', title: 'Ask', entry: '/a.js', widgets: ['panel'] },
@@ -181,5 +191,24 @@ describe('the layout and a side panel', () => {
     expect((container.firstElementChild as HTMLElement).style.paddingRight).toBe('');
     // The phone's top bar has the button
     expect(within(container).getByRole('button', { name: 'Assistant, 2' })).toBeTruthy();
+  });
+
+  // B1's review: a CLI panel on the right edge (or bottom, or top) must not sit under the side panel
+  it.each([
+    ['right', 300, { right: '300px', top: '', bottom: '' }],
+    ['bottom', 360, { right: '', top: '', bottom: '360px' }],
+    ['top', 200, { right: '', top: '200px', bottom: '' }],
+    ['left', 480, { right: '', top: '', bottom: '' }],
+  ])('keeps clear of a CLI panel docked %s (%ipx)', async (side, px, edges) => {
+    cli.reserve = { side, px };
+    localStorage.setItem(PANEL_STATE_KEY, JSON.stringify({ open: 'ask', width: 500 }));
+    const { container } = bare();
+    const panel = await screen.findByRole('complementary', { name: PANEL });
+    await waitFor(() => expect(panel.style.right + panel.style.top + panel.style.bottom).toBe(edges.right + edges.top + edges.bottom));
+    expect({ right: panel.style.right, top: panel.style.top, bottom: panel.style.bottom }).toEqual(edges);
+    // The page leaves room for both: the CLI panel's side and the side panel's width
+    const padding = (container.firstElementChild as HTMLElement).style;
+    expect(padding.paddingRight).toBe(side === 'right' ? '800px' : '500px');
+    expect(panel.style.width).toBe('500px');
   });
 });

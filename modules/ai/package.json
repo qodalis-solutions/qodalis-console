@@ -1,0 +1,42 @@
+{
+  "name": "@qodalis/console-module-ai",
+  "version": "3.2.0",
+  "description": "The AI assistant of Qodalis Console, the web interface of a Qodalis server: a side panel on every page and a page with History and Usage. A Console extension the servers' ai plugins embed",
+  "license": "MIT",
+  "private": false,
+  "type": "module",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/qodalis-solutions/qodalis-console.git",
+    "directory": "modules/ai"
+  },
+  "keywords": [
+    "qodalis",
+    "qodalis-cli",
+    "qodalis-console",
+    "console",
+    "ai",
+    "assistant"
+  ],
+  "files": [
+    "dist"
+  ],
+  "exports": {
+    "./extension.js": "./dist/extension.js",
+    "./extension.css": "./dist/extension.css",
+    "./package.json": "./package.json"
+  },
+  "scripts": {
+    "build": "vite build"
+  },
+  "devDependencies": {
+    "@qodalis/console-kit": "3.2.0"
+  },
+  "qodalis": {
+    "serverPackages": {
+      "node": "@qodalis/server-plugin-ai",
+      "python": "qodalis-server-plugin-ai",
+      "dotnet": "Qodalis.Server.Plugin.Ai"
+    }
+  }
+}

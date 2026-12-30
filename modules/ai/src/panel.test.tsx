@@ -1,0 +1,439 @@
+// @vitest-environment jsdom
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { act, cleanup, fireEvent, render, screen, waitFor, within } from '@testing-library/react';
+import { fakeConsole, json } from '@qodalis/console-kit/testing';
+import type { ConsoleExtension } from '@qodalis/console-kit';
+import extension from './index';
+import { FakeAi } from './test/fakeAi';
+import type { StoredMessage } from './api';
+
+const panel = (extension as ConsoleExtension).panel!;
+const TURN = { turnId: 't1' };
+const CALL = { callId: 'k1', name: 't_change', title: 'Sets a value', args: { v: '1' }, class: 'change' };
+const APPROVAL = { id: 'a1', callId: 'k1', tool: 't_change', args: { v: '1' }, class: 'change', canGrant: true, status: 'pending', preview: [{ type: 'text', value: 'Will set 1' }] };
+
+let ai: FakeAi;
+let dashboard: ReturnType<typeof fakeConsole>;
+let closed: number;
+
+function mount(options: { permissions?: string[]; language?: string } = {}) {
+  dashboard = fakeConsole('ai', { server: ai.server, ...options });
+  const Panel = panel.component;
+  return render(<Panel context={dashboard.context} onClose={() => closed++} />);
+}
+const bodies = (method: string, match: RegExp) => dashboard.state.requests.filter(r => r.method === method && match.test(r.path));
+const streamOpen = async (n = 1) => waitFor(() => expect(ai.opened.length).toBeGreaterThanOrEqual(n));
+const textbox = () => screen.getByRole('textbox', { name: 'Message' }) as HTMLTextAreaElement;
+async function type(text: string) {
+  await screen.findByRole('textbox', { name: 'Message' });
+  fireEvent.change(textbox(), { target: { value: text } });
+}
+/** Types, sends, and waits until the stream is open and the turn has begun. */
+async function sendTurn(text = 'Hello') {
+  await type(text);
+  fireEvent.click(screen.getByRole('button', { name: 'Send' }));
+  await waitFor(() => expect(bodies('POST', /\/conversations\/c1\/messages$/)).toHaveLength(1));
+  await streamOpen();
+  await act(async () => ai.emit('turn', TURN));
+}
+const push = (type: string, data: unknown) => act(async () => ai.emit(type, data));
+
+/** A conversation the person left in the middle: a question and a change that waits for them. */
+function waitingConversation() {
+  ai.conversation({ id: 'c1', title: 'Invoice reminders', status: 'waiting_approval', lastSeq: 7 });
+  const messages: StoredMessage[] = [
+    { id: 'm0', conversationId: 'c1', index: 0, role: 'user', parts: [{ kind: 'text', text: 'Change it' }], createdAt: '' },
+    { id: 'm1', conversationId: 'c1', index: 1, role: 'assistant', parts: [{ kind: 'text', text: 'Let me' }, { kind: 'tool-call', callId: 'k1', name: 't_change', args: { v: '1' } }], createdAt: '' },
+  ];
+  ai.messages.c1 = messages;
+  ai.approvals.c1 = [{ id: 'a1', callId: 'k1', tool: 't_change', args: { v: '1' }, argsHash: 'h1', class: 'change', status: 'pending', preview: [{ type: 'text', value: 'Will set 1' }] }];
+  localStorage.setItem('qd_ai_conversation:1', 'c1');
+}
+
+beforeEach(() => {
+  ai = new FakeAi();
+  closed = 0;
+  localStorage.clear();
+});
+afterEach(() => {
+  cleanup();
+  vi.unstubAllGlobals();
+});
+
+describe('the panel: set up', () => {
+  it('says so when the assistant is not configured, with a Set up link only for ai:admin', async () => {
+    ai.status = { configured: false, canAdmin: false };
+    mount();
+    expect(await screen.findByText('The assistant is not set up on this server yet.')).toBeTruthy();
+    expect(screen.queryByRole('link', { name: 'Set up' })).toBeNull();
+    expect(screen.queryByRole('textbox', { name: 'Message' })).toBeNull();
+    cleanup();
+
+    ai.status = { configured: false, canAdmin: true };
+    mount();
+    const link = await screen.findByRole('link', { name: 'Set up' });
+    expect(link.getAttribute('href')).toBe('/qd/admin/plugins/ai');
+    fireEvent.click(link);
+    expect(dashboard.state.opened).toEqual(['/plugins/ai']);
+  });
+});
+
+describe('the panel: sending', () => {
+  it('posts the text with the page the person is on, and without it once the chip is removed', async () => {
+    mount();
+    // The page publishes after the panel is mounted too
+    dashboard.state.page = { plugin: 'flows', kind: 'flow', id: '7', title: 'Invoice reminders' };
+    await type('Hello');
+    expect(await screen.findByText('About: flow Invoice reminders')).toBeTruthy();
+    fireEvent.click(screen.getByRole('button', { name: 'Send' }));
+    await waitFor(() => expect(bodies('POST', /\/messages$/)).toHaveLength(1));
+    expect(bodies('POST', /\/conversations$/)).toHaveLength(1);
+    expect(bodies('POST', /\/messages$/)[0].body).toEqual({
+      text: 'Hello',
+      context: { route: '/x/ai', page: { plugin: 'flows', kind: 'flow', id: '7', title: 'Invoice reminders' } },
+    });
+    await streamOpen();
+    await push('turn', TURN);
+    await push('done', { status: 'completed' });
+
+    await type('Again');
+    fireEvent.click(screen.getByRole('button', { name: 'Remove context' }));
+    expect(screen.queryByText('About: flow Invoice reminders')).toBeNull();
+    fireEvent.click(screen.getByRole('button', { name: 'Send' }));
+    await waitFor(() => expect(bodies('POST', /\/messages$/)).toHaveLength(2));
+    expect(bodies('POST', /\/messages$/)[1].body).toEqual({ text: 'Again', context: { route: '/x/ai' } });
+  });
+
+  it('keeps Send disabled while the message is empty', async () => {
+    mount();
+    await screen.findByRole('textbox', { name: 'Message' });
+    const send = screen.getByRole('button', { name: 'Send' }) as HTMLButtonElement;
+    expect(send.disabled).toBe(true);
+    fireEvent.change(textbox(), { target: { value: '   ' } });
+    expect(send.disabled).toBe(true);
+    fireEvent.change(textbox(), { target: { value: 'Hi' } });
+    expect(send.disabled).toBe(false);
+  });
+
+  it('shows Stop only while a turn runs, and posts /stop', async () => {
+    mount();
+    await sendTurn();
+    const stop = await screen.findByRole('button', { name: 'Stop' });
+    expect(screen.queryByRole('button', { name: 'Send' })).toBeNull();
+    fireEvent.click(stop);
+    await waitFor(() => expect(bodies('POST', /\/conversations\/c1\/stop$/)).toHaveLength(1));
+    await push('done', { status: 'stopped' });
+    await waitFor(() => expect(screen.queryByRole('button', { name: 'Stop' })).toBeNull());
+    expect(screen.getByRole('button', { name: 'Send' })).toBeTruthy();
+  });
+
+  it('shows the answer as Markdown, and opens a link to a Console page behind the panel', async () => {
+    mount();
+    await sendTurn();
+    await push('text', { messageId: 'm1', delta: 'See [the run](/x/flows/runs/9) and **bold**' });
+    const link = await screen.findByRole('link', { name: 'the run' });
+    expect(link.getAttribute('href')).toBe('/qd/admin/x/flows/runs/9');
+    fireEvent.click(link);
+    expect(dashboard.state.opened).toEqual(['/x/flows/runs/9']);
+    expect(screen.getByText('bold').tagName).toBe('STRONG');
+  });
+
+  it('a turn that is already running (409 turn_running) shows the running state, not an error', async () => {
+    ai.overrides.set('POST /conversations/c1/messages', () => json({ error: 'turn_running', message: 'The conversation is already running a turn.' }, 409));
+    mount();
+    await type('Hi');
+    fireEvent.click(screen.getByRole('button', { name: 'Send' }));
+    expect(await screen.findByRole('button', { name: 'Stop' })).toBeTruthy();
+    expect(screen.queryByRole('alert')).toBeNull();
+  });
+
+  it('a restarting server (503 shutting_down, status restarting) says so and tries again', async () => {
+    ai.overrides.set('POST /conversations/c1/messages', () => json({ error: 'shutting_down', message: 'The server is restarting. Try again in a moment.' }, 503));
+    mount();
+    await type('Hi');
+    fireEvent.click(screen.getByRole('button', { name: 'Send' }));
+    expect(await screen.findByText('The server is restarting. The conversation goes on when it is back.')).toBeTruthy();
+    cleanup();
+    ai.overrides.clear();
+    ai.conversation({ id: 'c1', status: 'restarting', lastSeq: 3 });
+    ai.seq = 3;
+    localStorage.setItem('qd_ai_conversation:1', 'c1');
+    mount();
+    expect(await screen.findByText('The server is restarting. The conversation goes on when it is back.')).toBeTruthy();
+    await streamOpen();
+    await push('turn', TURN);
+    await waitFor(() => expect(screen.queryByText('The server is restarting. The conversation goes on when it is back.')).toBeNull());
+  });
+
+  it('shows what the server refused a message with', async () => {
+    ai.overrides.set('POST /conversations/c1/messages', () => json({ error: 'budget_user', message: 'Your daily budget is used up.' }, 429));
+    mount();
+    await type('Hi');
+    fireEvent.click(screen.getByRole('button', { name: 'Send' }));
+    expect((await screen.findByRole('alert')).textContent).toContain('Your daily budget is used up.');
+  });
+});
+
+describe('the panel: approvals', () => {
+  async function waitForCard() {
+    await sendTurn('Change it');
+    await push('tool-call', CALL);
+    await push('approval', APPROVAL);
+    await push('done', { status: 'waiting_approval' });
+    return screen.findByRole('group', { name: 'Approval: Sets a value' });
+  }
+
+  it('shows the arguments and the preview, and Run approves once', async () => {
+    mount();
+    const card = await waitForCard();
+    expect(within(card).getByText('Will set 1')).toBeTruthy();
+    expect(within(card).getByText('v')).toBeTruthy();
+    expect(within(card).getByText('1')).toBeTruthy();
+    fireEvent.click(within(card).getByRole('button', { name: 'Run' }));
+    await waitFor(() => expect(bodies('POST', /approvals\/a1$/)).toHaveLength(1));
+    expect(bodies('POST', /approvals\/a1$/)[0].body).toEqual({ decision: 'approve', scope: 'once' });
+  });
+
+  it('offers "don\'t ask again" only when the server says the call can be granted, and posts scope conversation', async () => {
+    mount();
+    const card = await waitForCard();
+    fireEvent.click(within(card).getByRole('button', { name: 'Run, don’t ask again for this in this conversation' }));
+    await waitFor(() => expect(bodies('POST', /approvals\/a1$/)).toHaveLength(1));
+    expect(bodies('POST', /approvals\/a1$/)[0].body).toEqual({ decision: 'approve', scope: 'conversation' });
+    cleanup();
+
+    ai = new FakeAi();
+    localStorage.clear();
+    mount();
+    await sendTurn('Install it');
+    await push('tool-call', { ...CALL, name: 'plugins_install', title: 'Installs a plugin', args: { name: 'x' } });
+    await push('approval', { ...APPROVAL, tool: 'plugins_install', args: { name: 'x' }, canGrant: false });
+    const second = await screen.findByRole('group', { name: 'Approval: Installs a plugin' });
+    expect(within(second).getByRole('button', { name: 'Run' })).toBeTruthy();
+    expect(within(second).queryByRole('button', { name: /don’t ask again/ })).toBeNull();
+  });
+
+  it('No denies with the reason that was typed', async () => {
+    mount();
+    const card = await waitForCard();
+    fireEvent.change(within(card).getByRole('textbox', { name: 'Reason (optional)' }), { target: { value: 'not now' } });
+    fireEvent.click(within(card).getByRole('button', { name: 'No' }));
+    await waitFor(() => expect(bodies('POST', /approvals\/a1$/)).toHaveLength(1));
+    expect(bodies('POST', /approvals\/a1$/)[0].body).toEqual({ decision: 'deny', reason: 'not now' });
+  });
+
+  it('editing an argument posts the edited arguments', async () => {
+    mount();
+    const card = await waitForCard();
+    fireEvent.click(within(card).getByRole('button', { name: 'Edit arguments' }));
+    fireEvent.change(within(card).getByRole('textbox', { name: 'v' }), { target: { value: '2' } });
+    fireEvent.click(within(card).getByRole('button', { name: 'Run' }));
+    await waitFor(() => expect(bodies('POST', /approvals\/a1$/)).toHaveLength(1));
+    expect(bodies('POST', /approvals\/a1$/)[0].body).toEqual({ decision: 'approve', scope: 'once', args: { v: '2' } });
+  });
+
+  it('keeps Run disabled while the edited arguments are not valid JSON', async () => {
+    mount();
+    await sendTurn('Change it');
+    await push('tool-call', { ...CALL, args: { items: [1] } });
+    await push('approval', { ...APPROVAL, args: { items: [1] } });
+    const card = await screen.findByRole('group', { name: 'Approval: Sets a value' });
+    fireEvent.click(within(card).getByRole('button', { name: 'Edit arguments' }));
+    fireEvent.change(within(card).getByRole('textbox', { name: 'items' }), { target: { value: '[1,' } });
+    expect((within(card).getByRole('button', { name: 'Run' }) as HTMLButtonElement).disabled).toBe(true);
+    fireEvent.change(within(card).getByRole('textbox', { name: 'items' }), { target: { value: '[1,2]' } });
+    expect((within(card).getByRole('button', { name: 'Run' }) as HTMLButtonElement).disabled).toBe(false);
+  });
+
+  it('a stale approval (409 approval_stale) reloads the conversation instead of showing an error', async () => {
+    ai.overrides.set('POST /conversations/c1/approvals/', () => json({ error: 'approval_stale', message: 'The approval was already decided.' }, 409));
+    mount();
+    const card = await waitForCard();
+    const before = bodies('GET', /\/conversations\/c1$/).length;
+    fireEvent.click(within(card).getByRole('button', { name: 'Run' }));
+    await waitFor(() => expect(bodies('GET', /\/conversations\/c1$/).length).toBe(before + 1));
+    expect(screen.queryByRole('alert')).toBeNull();
+  });
+
+  it('a shell approval shows the command and the folder in a code block, with no don\'t-ask-again button', async () => {
+    mount();
+    await sendTurn('List');
+    await push('tool-call', { callId: 'k1', name: 'shell_run', title: 'Runs a command', args: { command: 'ls -la', cwd: '/srv/app' }, class: 'destructive' });
+    await push('approval', { id: 'a1', callId: 'k1', tool: 'shell_run', args: { command: 'ls -la', cwd: '/srv/app' }, class: 'destructive', canGrant: false, status: 'pending' });
+    const card = await screen.findByRole('group', { name: 'Approval: Runs a command' });
+    const code = within(card).getByText(/ls -la/);
+    expect(code.closest('pre')).toBeTruthy();
+    expect(within(card).getByText('/srv/app')).toBeTruthy();
+    expect(within(card).getByText('Destructive')).toBeTruthy();
+    expect(within(card).queryByRole('button', { name: /don’t ask again/ })).toBeNull();
+  });
+
+  it('after a reload the waiting approval is on its call, sends its argsHash back and the stream continues after the last event', async () => {
+    waitingConversation();
+    mount();
+    const card = await screen.findByRole('group', { name: 'Approval: t_change' });
+    await streamOpen();
+    expect(ai.opened[0]).toBe('7');
+    // The conversation's list of approvals does not say canGrant: nothing is offered that the server did not allow
+    expect(within(card).queryByRole('button', { name: /don’t ask again/ })).toBeNull();
+    fireEvent.click(within(card).getByRole('button', { name: 'Run' }));
+    await waitFor(() => expect(bodies('POST', /approvals\/a1$/)).toHaveLength(1));
+    expect(bodies('POST', /approvals\/a1$/)[0].body).toEqual({ decision: 'approve', scope: 'once', argsHash: 'h1' });
+  });
+});
+
+describe('the panel: what a turn shows', () => {
+  it('shows a tool call as a collapsed row that opens to its arguments and result', async () => {
+    mount();
+    await sendTurn();
+    await push('tool-call', { callId: 'r1', name: 'flows_list', title: 'Lists the flows', args: { q: 'inv' }, class: 'read' });
+    const row = await screen.findByRole('button', { name: /Lists the flows/ });
+    expect(row.getAttribute('aria-expanded')).toBe('false');
+    expect(row.textContent).toContain('Running');
+    await push('tool-result', { callId: 'r1', isError: false, text: '3 flows', truncated: false, blocks: [{ type: 'text', value: 'three flows found' }] });
+    await waitFor(() => expect(screen.getByRole('button', { name: /Lists the flows/ }).textContent).toContain('Done'));
+    fireEvent.click(screen.getByRole('button', { name: /Lists the flows/ }));
+    expect(screen.getByRole('button', { name: /Lists the flows/ }).getAttribute('aria-expanded')).toBe('true');
+    expect(screen.getByText(/"q": "inv"/)).toBeTruthy();
+    expect(screen.getByText('three flows found')).toBeTruthy();
+  });
+
+  it('shows the reasoning row only when the model has the reasoning capability', async () => {
+    ai.status = { ...ai.status, assistant: { capabilities: { tools: true, reasoning: true } } };
+    mount();
+    await sendTurn();
+    await push('reasoning', { messageId: 'm1', delta: 'thinking it over' });
+    const row = await screen.findByRole('button', { name: 'Reasoning' });
+    expect(screen.queryByText('thinking it over')).toBeNull();
+    fireEvent.click(row);
+    expect(screen.getByText('thinking it over')).toBeTruthy();
+    cleanup();
+
+    ai = new FakeAi();
+    localStorage.clear();
+    mount();
+    await sendTurn();
+    await push('reasoning', { messageId: 'm1', delta: 'thinking it over' });
+    await push('text', { messageId: 'm1', delta: 'All set' });
+    await screen.findByText('All set');
+    expect(screen.queryByRole('button', { name: 'Reasoning' })).toBeNull();
+  });
+
+  it('asks the page to reload once after a change or destructive result, not after a read', async () => {
+    mount();
+    await sendTurn();
+    await push('tool-call', { callId: 'r1', name: 'flows_list', title: 'Lists', args: {}, class: 'read' });
+    await push('tool-result', { callId: 'r1', isError: false, text: 'ok', truncated: false });
+    await push('tool-call', CALL);
+    await push('tool-result', { callId: 'k1', isError: false, text: 'changed:1', truncated: false });
+    await waitFor(() => expect(dashboard.state.reloads).toBe(1));
+    await push('text', { messageId: 'm2', delta: 'All set' });
+    await screen.findByText('All set');
+    expect(dashboard.state.reloads).toBe(1);
+    await push('tool-call', { callId: 'k2', name: 't_delete', title: 'Deletes', args: { id: '1' }, class: 'destructive' });
+    await push('tool-result', { callId: 'k2', isError: false, text: 'deleted:1', truncated: false });
+    await waitFor(() => expect(dashboard.state.reloads).toBe(2));
+  });
+
+  it('does not reload for a change that failed, nor again for a conversation loaded from the store', async () => {
+    waitingConversation();
+    ai.approvals.c1 = [];
+    ai.messages.c1.push({ id: 'm2', conversationId: 'c1', index: 2, role: 'tool', parts: [], result: { callId: 'k1', text: 'changed:1', isError: false, truncated: false }, createdAt: '' });
+    mount();
+    await screen.findByRole('button', { name: /t_change/ });
+    expect(dashboard.state.reloads).toBe(0);
+    await streamOpen();
+    await push('tool-call', { callId: 'k3', name: 't_change', title: 'Sets', args: { v: '3' }, class: 'change' });
+    await push('tool-result', { callId: 'k3', isError: true, text: 'failed', truncated: false });
+    await act(async () => {});
+    expect(dashboard.state.reloads).toBe(0);
+  });
+
+  it('shows the budget left only under 20%', async () => {
+    ai.status = { ...ai.status, budget: { usedToday: 850, dailyLimit: 1000 } };
+    mount();
+    expect(await screen.findByText('15% of today’s budget left')).toBeTruthy();
+    cleanup();
+    ai.status = { ...ai.status, budget: { usedToday: 500, dailyLimit: 1000 } };
+    mount();
+    await screen.findByRole('textbox', { name: 'Message' });
+    expect(screen.queryByText(/budget left/)).toBeNull();
+    cleanup();
+    ai.status = { ...ai.status, budget: { usedToday: 5000, dailyLimit: 0 } };
+    mount();
+    await screen.findByRole('textbox', { name: 'Message' });
+    expect(screen.queryByText(/budget left/)).toBeNull();
+  });
+
+  it('shows an error that ended a turn and a limit, and offers Continue for an interrupted conversation', async () => {
+    mount();
+    await sendTurn();
+    await push('done', { status: 'error', code: 'provider_unavailable', message: 'The model could not be reached.' });
+    expect((await screen.findByRole('alert')).textContent).toContain('The model could not be reached.');
+    cleanup();
+
+    ai = new FakeAi();
+    ai.conversation({ id: 'c1', status: 'interrupted', lastSeq: 2 });
+    ai.messages.c1 = [{ id: 'm0', conversationId: 'c1', index: 0, role: 'user', parts: [{ kind: 'text', text: 'Go' }], createdAt: '' }];
+    localStorage.setItem('qd_ai_conversation:1', 'c1');
+    mount();
+    fireEvent.click(await screen.findByRole('button', { name: 'Continue' }));
+    await waitFor(() => expect(bodies('POST', /continue$/)).toHaveLength(1));
+  });
+});
+
+describe('the panel: attachments', () => {
+  it('hides Attach unless the model takes images or files', async () => {
+    mount();
+    await screen.findByRole('textbox', { name: 'Message' });
+    expect(screen.queryByLabelText('Attach a file')).toBeNull();
+    cleanup();
+    ai.status = { ...ai.status, assistant: { capabilities: { images: true } } };
+    mount();
+    expect(await screen.findByLabelText('Attach a file')).toBeTruthy();
+  });
+
+  it('sends an attached image as base64 with the message', async () => {
+    ai.status = { ...ai.status, assistant: { capabilities: { images: true } } };
+    mount();
+    const input = (await screen.findByLabelText('Attach a file')) as HTMLInputElement;
+    const file = new File([new Uint8Array([1, 2, 3])], 'chart.png', { type: 'image/png' });
+    await act(async () => {
+      fireEvent.change(input, { target: { files: [file] } });
+    });
+    expect(await screen.findByText('chart.png')).toBeTruthy();
+    await type('What is this?');
+    fireEvent.click(screen.getByRole('button', { name: 'Send' }));
+    await waitFor(() => expect(bodies('POST', /\/messages$/)).toHaveLength(1));
+    expect((bodies('POST', /\/messages$/)[0].body as { attachments: unknown }).attachments).toEqual([{ kind: 'image', name: 'chart.png', mediaType: 'image/png', data: 'AQID' }]);
+  });
+});
+
+describe('the panel: conversations and names', () => {
+  it('starts a new conversation and lists the recent ones', async () => {
+    ai.conversation({ id: 'c2', title: 'Old chat' });
+    ai.conversation({ id: 'c1', title: 'Invoice reminders' });
+    mount();
+    fireEvent.click(await screen.findByRole('button', { name: 'Recent conversations' }));
+    fireEvent.click(await screen.findByRole('button', { name: 'Old chat' }));
+    await waitFor(() => expect(localStorage.getItem('qd_ai_conversation:1')).toBe('c2'));
+    fireEvent.click(screen.getByRole('button', { name: 'New conversation' }));
+    expect(localStorage.getItem('qd_ai_conversation:1')).toBeNull();
+    expect(bodies('POST', /\/conversations$/)).toHaveLength(0);
+  });
+
+  it('never names a provider or a model, even to someone who may see them', async () => {
+    ai.status = { ...ai.status, canAdmin: true, providerType: 'anthropic', model: 'claude-sonnet-x', smallModel: 'claude-haiku-x' };
+    waitingConversation();
+    ai.conversations[0] = { ...ai.conversations[0], providerType: 'anthropic', model: 'claude-sonnet-x' } as never;
+    mount();
+    await screen.findByRole('group', { name: 'Approval: t_change' });
+    expect(document.body.textContent).not.toMatch(/anthropic|openai|ollama|claude|sonnet|haiku|gpt/i);
+  });
+
+  it('closes through the host (onClose is not called by the panel itself)', async () => {
+    mount();
+    await screen.findByRole('textbox', { name: 'Message' });
+    expect(closed).toBe(0);
+  });
+});

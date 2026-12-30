@@ -46,6 +46,8 @@ interface RestartState {
   dismiss: () => void;
   /** Grows each time the server came back: the layout shows the page again so it loads its data anew. */
   generation: number;
+  /** Shows the page again (it mounts anew and loads its data), as after a restart: a panel asks for it after the assistant changed something. */
+  reloadPage: () => void;
 }
 
 const NONE: RestartState = {
@@ -58,6 +60,7 @@ const NONE: RestartState = {
   dismissed: false,
   dismiss: () => {},
   generation: 0,
+  reloadPage: () => {},
 };
 
 const RestartContext = createContext<RestartState | null>(null);
@@ -239,6 +242,7 @@ export function RestartProvider({ children }: { children: ReactNode }) {
         setDismissedFor(signature);
       },
       generation,
+      reloadPage: () => setGeneration(g => g + 1),
     };
   }, [status, pending, permitted, canRestart, dismissedFor, signature, generation]);
 

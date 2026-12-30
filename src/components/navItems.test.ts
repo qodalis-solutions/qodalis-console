@@ -58,6 +58,12 @@ describe('withExtensions', () => {
     expect(withExtensions([], extensions, 'en', true).map(i => i.path)).toEqual(['/x/shown', '/x/hidden', '/x/explicit']);
   });
 
+  // Deliberate (the Assistant): a module with a panel keeps its page in the menu, History and Usage live there. A module that wants no entry says `menu: false`.
+  it('keeps the menu entry of a module that registered a panel', () => {
+    const extensions = [ext('ai', { widgets: ['panel', 'palette'], group: 'operations' }), ext('panelonly', { widgets: ['panel'], menu: false })];
+    expect(withExtensions([], extensions, 'en').map(i => i.path)).toEqual(['/x/ai']);
+  });
+
   it('puts extensions without a group, or with system or access, under settings', () => {
     const items = withExtensions([], [ext('n'), ext('s', { group: 'system' }), ext('acc', { group: 'access' })], 'en');
     expect(items.map(i => i.group)).toEqual(['settings', 'settings', 'settings']);
