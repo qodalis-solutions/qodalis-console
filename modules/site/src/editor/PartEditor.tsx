@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useMemo, useRef, useState, type KeyboardEvent, type ReactNode } from 'react';
 import { catalog as bundledCatalog, type Catalog, type CollectionInfo, type Refs, type SiteBundle } from '@qodalis/site-engine';
-import { EmptyState, ErrorState, SkeletonText, Tabs, tabId, useApi, useAsync, useConfirm, useConsole, useIsPhone } from '@qodalis/console-kit';
+import { EmptyState, ErrorState, SkeletonText, Tabs, tabId, useApi, useAsync, useConfirm, useConsole, useIsPhone, useSiteBuilderExtensions } from '@qodalis/console-kit';
 import { errorBody, getCatalog, getDraftBundle, getPart, getSite, type Part, type Site } from '../api';
 import { useI18n } from '../i18n';
 import { useErrorText } from '../errors';
@@ -10,6 +10,7 @@ import { abilities, designPath, type Abilities } from '../siteView';
 import { BUTTON, INPUT } from '../ui';
 import AdvancedTab from './AdvancedTab';
 import BlockForm from './BlockForm';
+import { applyBuilderExtensions } from './builderExtensions';
 import BlockLibrary from './BlockLibrary';
 import EditorToolbar from './EditorToolbar';
 import LeftTabs from './LeftTabs';
@@ -125,7 +126,7 @@ interface ShellProps {
   onReplaced: (part: Part) => void;
 }
 
-function PartShell({ site, part: initial, catalog, can, bundle, bundleError, refreshBundle, retryBundle, onBack, fromPage, onReplaced }: ShellProps) {
+function PartShell({ site, part: initial, catalog: serverCatalog, can, bundle, bundleError, refreshBundle, retryBundle, onBack, fromPage, onReplaced }: ShellProps) {
   const { t, blockTitle } = useI18n();
   const errorText = useErrorText();
   const api = useApi();
@@ -136,6 +137,8 @@ function PartShell({ site, part: initial, catalog, can, bundle, bundleError, ref
   // A header or footer is the site's design: it needs `site:design` as well as `site:edit`
   const denied = partDenied(can, kind);
   const readOnly = denied !== null;
+  const extensions = useSiteBuilderExtensions();
+  const { catalog, inspectors, packNames } = useMemo(() => applyBuilderExtensions(serverCatalog, extensions), [serverCatalog, extensions]);
   const editCatalog = useMemo(() => partCatalog(catalog, kind), [catalog, kind]);
 
   const media = useSiteData('media', site.id);
@@ -413,7 +416,7 @@ function PartShell({ site, part: initial, catalog, can, bundle, bundleError, ref
   );
   const library = readOnly ? null : (
     <div className="flex min-h-0 flex-1 flex-col">
-      <BlockLibrary catalog={editCatalog} doc={ed.doc} selectedId={ed.selectedId} onAdd={addBlock} pageKind="page" searchRef={searchRef} onDragStart={(type, x, y) => canvasApi.current?.startLibraryDrag(type, x, y)} />
+      <BlockLibrary catalog={editCatalog} packNames={packNames} doc={ed.doc} selectedId={ed.selectedId} onAdd={addBlock} pageKind="page" searchRef={searchRef} onDragStart={(type, x, y) => canvasApi.current?.startLibraryDrag(type, x, y)} />
     </div>
   );
   const leftOn: LeftTab = library ? leftTab : 'layers';
@@ -478,7 +481,7 @@ function PartShell({ site, part: initial, catalog, can, bundle, bundleError, ref
       />
       <div ref={formRef} role="tabpanel" aria-labelledby={tabId('edr', rightTab)} tabIndex={rightTab === 'style' ? 0 : undefined} className="pt-1 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary">
         {rightTab === 'content' && (
-          <BlockForm key={selected.block.id} siteId={site.id} block={selected.block} definition={definition} errors={ed.selectedErrors} issues={ed.selectedIssues} page={pageInfo} onChange={patch => ed.editSettings(selected.block.id, patch)} disabled={readOnly} hideHeader />
+          <BlockForm key={selected.block.id} siteId={site.id} block={selected.block} definition={definition} inspector={inspectors.get(selected.block.type)} errors={ed.selectedErrors} issues={ed.selectedIssues} page={pageInfo} onChange={patch => ed.editSettings(selected.block.id, patch)} disabled={readOnly} hideHeader />
         )}
         {rightTab === 'style' && (
           <StyleTab

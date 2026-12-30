@@ -1,5 +1,7 @@
 import { useCallback, useEffect, useId, useMemo, useRef } from 'react';
+import type { ComponentType } from 'react';
 import type { BlockDefinition } from '@qodalis/site-engine';
+import type { SiteBuilderInspectorProps } from '@qodalis/console-kit';
 import type { BlockNode } from '../api';
 import { useI18n } from '../i18n';
 import { isAdvancedField, messageOf } from './blockFormModel';
@@ -23,12 +25,14 @@ export interface BlockFormProps {
   onChange: (patch: Record<string, unknown>) => void;
   /** Read-only viewer (no site:edit). */
   disabled?: boolean;
+  /** A component from another plugin's Console module that replaces the generated fields of this block. */
+  inspector?: ComponentType<SiteBuilderInspectorProps>;
   /** The right panel shows the block's name and type above the tabs: no header of its own. */
   hideHeader?: boolean;
 }
 
 /** The content form of one block, generated from its catalogue entry (the anchor is in the Advanced tab, the look in Style). */
-export default function BlockForm({ siteId, block, definition, errors, issues, page = ORDINARY_PAGE, onChange, disabled, hideHeader }: BlockFormProps) {
+export default function BlockForm({ siteId, block, definition, errors, issues, page = ORDINARY_PAGE, onChange, disabled, hideHeader, inspector: Inspector }: BlockFormProps) {
   const { t, blockTitle } = useI18n();
   const idBase = useId();
   const onChangeRef = useRef(onChange);
@@ -52,6 +56,11 @@ export default function BlockForm({ siteId, block, definition, errors, issues, p
           {issues.map(text => <p key={text} className="break-words">{text}</p>)}
         </div>
       )}
+      {Inspector ? (
+        <div role="group" aria-label={t('site.form.fields')} data-custom-inspector>
+          <Inspector siteId={siteId} blockType={definition.type} settings={block.settings} onChange={onChange} disabled={disabled} />
+        </div>
+      ) : (
       <div role="group" aria-label={t('site.form.fields')} className="space-y-3">
         {definition.fields.filter(field => !isAdvancedField(field) && !field.deprecated).map(field => (
           <FieldControl
@@ -71,6 +80,7 @@ export default function BlockForm({ siteId, block, definition, errors, issues, p
           />
         ))}
       </div>
+      )}
     </div>
   );
 }

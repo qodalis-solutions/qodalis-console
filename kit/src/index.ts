@@ -47,6 +47,8 @@ export { NewSecretDialog } from './secrets/NewSecretDialog';
 export { SecretInput, secretEditPayload } from './secrets/SecretInput';
 export type { SecretEdit, SecretInputProps } from './secrets/SecretInput';
 export { ExtensionLink, useExtensionHref } from './extension/ExtensionLink';
+export { registerSiteBuilderExtension, getSiteBuilderExtensions, useSiteBuilderExtensions } from './extension/siteBuilder';
+export type { SiteBuilderBlock, SiteBuilderExtension, SiteBuilderField, SiteBuilderInspectorProps } from './extension/siteBuilder';
 export { MissingServerPlugin, RequireServerPlugin } from './extension/serverPlugin';
 export { PluginRequired, INSTALL_PLUGINS_PERMISSION } from './extension/PluginRequired';
 export type { PluginRequiredProps } from './extension/PluginRequired';

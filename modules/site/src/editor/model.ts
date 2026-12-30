@@ -220,10 +220,22 @@ export function addBlock(doc: PageDocument, catalog: Catalog, type: string, targ
   try {
     block = newBlock(type);
   } catch {
-    return { doc, id: '' };
+    // Not one of the engine's blocks: an own block of the site's theme or of a plugin's pack, made from its catalogue entry
+    const def = catalog.blocks.find(b => b.type === type);
+    if (!def) return { doc, id: '' };
+    block = blockOf(def);
   }
   block = reid(block, allIds(doc));
   return { doc: insertAt(doc, block, parentId, target.index), id: block.id };
+}
+
+/** A new block of an own block type: its fields' defaults as settings, no children yet when it is a container (`reid` gives it its id). */
+export function blockOf(def: Catalog['blocks'][number]): BlockNode {
+  const settings: Record<string, unknown> = {};
+  for (const f of def.fields) if (f.default !== undefined) settings[f.name] = structuredClone(f.default);
+  const block: BlockNode = { id: '', type: def.type, settings };
+  if (def.container) block.children = [];
+  return block;
 }
 
 /** Inserts an existing block (paste, duplicate); its ids (and its children's) are kept when unused in the document, else replaced. Returns the same document and id '' when not allowed. */

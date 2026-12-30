@@ -26,6 +26,8 @@ export interface BlockLibraryProps {
    * "Sections of this theme": the ready sections of the site's theme, each added as a shared block of the library (`onAdd` is told the section's id; the page editor brings it in).
    * Absent: the site is on the built-in look or has no sections.
    */
+  /** The names of the plugins' block packs for their groups (default: the pack id). */
+  packNames?: Readonly<Record<string, string>>;
   themeSections?: { themeName: string; sections: Array<{ id: string; title: string }>; busyId?: string | null; onAdd: (id: string) => void };
   saved?: {
     snippets: PartSummary[];
@@ -91,7 +93,7 @@ function neighbour(sizes: number[], s: number, i: number, key: string): [number,
  * tooltip, when it cannot go where the next block goes: inside the selected container, else after the selected block, else at
  * the end of the page.
  */
-export default function BlockLibrary({ catalog, doc, selectedId, onAdd, pageKind = 'page', searchRef, onDragStart, saved, themeSections }: BlockLibraryProps) {
+export default function BlockLibrary({ catalog, doc, selectedId, onAdd, pageKind = 'page', searchRef, onDragStart, saved, themeSections, packNames }: BlockLibraryProps) {
   const { t, tOr, blockTitle } = useI18n();
   const [query, setQuery] = useState('');
   const [recent, setRecent] = useState<string[]>(() => readList(() => localStorage, RECENT_KEY));
@@ -207,7 +209,7 @@ export default function BlockLibrary({ catalog, doc, selectedId, onAdd, pageKind
     ...(recentEntries.length > 0 ? [{ key: 'recent', title: t('site.canvas.library.recent'), list: recentEntries, recent: true }] : []),
     ...CATEGORIES.map(category => ({ key: category as string, title: t(`site.form.category.${category}`), list: shown.filter(e => !e.block.source && e.block.category === category), recent: false })).filter(s => s.list.length > 0),
     // The own blocks of the theme ("From the theme") and of each plugin's pack (named after the pack), after the engine's categories
-    ...ownGroups.map(group => ({ key: group.key, title: group.kind === 'theme' ? t('site.library.fromTheme') : t('site.library.fromPack', { name: group.id }), list: shown.filter(e => e.block.source?.kind === group.kind && e.block.source.id === group.id), recent: false })).filter(s => s.list.length > 0),
+    ...ownGroups.map(group => ({ key: group.key, title: group.kind === 'theme' ? t('site.library.fromTheme') : t('site.library.fromPack', { name: packNames?.[group.id] ?? group.id }), list: shown.filter(e => e.block.source?.kind === group.kind && e.block.source.id === group.id), recent: false })).filter(s => s.list.length > 0),
   ];
   const isOpen = (key: string) => key === 'recent' || searching || !folded.includes(key);
 

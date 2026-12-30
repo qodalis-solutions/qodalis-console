@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useMemo, useRef, useState, type KeyboardEvent, type ReactNode } from 'react';
 import { catalog as bundledCatalog, type Catalog, type CollectionInfo, type Refs, type SiteBundle } from '@qodalis/site-engine';
-import { EmptyState, ErrorState, SkeletonText, Tabs, tabId, useApi, useAsync, useConfirm, useConsole, useIsPhone } from '@qodalis/console-kit';
+import { EmptyState, ErrorState, SkeletonText, Tabs, tabId, useApi, useAsync, useConfirm, useConsole, useIsPhone, useSiteBuilderExtensions } from '@qodalis/console-kit';
 import { addFromTheme, getTheme } from '../themesApi';
 import { humanPageName } from '../themesView';
 import { createPart, errorBody, getCatalog, getDraftBundle, getPage, getPart, getSite, isCode, type Page, type PartKind, type PartSummary, type Site, type SiteInfo } from '../api';
@@ -14,6 +14,7 @@ import { abilities, editorPath, pageUrl, partEditorUrl, sitePath, type Abilities
 import { BUTTON } from '../ui';
 import AdvancedTab from './AdvancedTab';
 import BlockForm from './BlockForm';
+import { applyBuilderExtensions } from './builderExtensions';
 import BlockLibrary from './BlockLibrary';
 import LeftTabs from './LeftTabs';
 import EditorToolbar from './EditorToolbar';
@@ -135,7 +136,7 @@ interface ShellProps {
   onReplaced: (page: Page) => void;
 }
 
-function EditorShell({ site, info, page: initialPage, catalog, can, bundle, bundleError, refreshBundle, retryBundle, onReplaced }: ShellProps) {
+function EditorShell({ site, info, page: initialPage, catalog: serverCatalog, can, bundle, bundleError, refreshBundle, retryBundle, onReplaced }: ShellProps) {
   const { t, blockTitle } = useI18n();
   const errorText = useErrorText();
   const api = useApi();
@@ -167,6 +168,9 @@ function EditorShell({ site, info, page: initialPage, catalog, can, bundle, bund
     };
   }, [media.data, pages.data, forms.data, collections.data, collections.error, site.theme.palette]);
   const home = initialPage.id === site.homePageId;
+  // The blocks other plugins' Console modules registered, on top of what the server's catalogue has
+  const extensions = useSiteBuilderExtensions();
+  const { catalog, inspectors, packNames } = useMemo(() => applyBuilderExtensions(serverCatalog, extensions), [serverCatalog, extensions]);
   const ed = useEditor({ page: initialPage, catalog, refs, home, readOnly });
   const { page } = ed;
 
@@ -619,7 +623,7 @@ function EditorShell({ site, info, page: initialPage, catalog, can, bundle, bund
   );
   const library = readOnly ? null : (
     <div className="flex min-h-0 flex-1 flex-col">
-      <BlockLibrary catalog={catalog} doc={ed.doc} selectedId={ed.selectedId} onAdd={type => { addBlock(type); setDrawerOpen(false); }} pageKind={pageInfo.kind} searchRef={searchRef} onDragStart={(type, x, y) => { setDrawerOpen(false); canvasApi.current?.startLibraryDrag(type, x, y); }} themeSections={themeLoad.data && (themeLoad.data.manifest.sections ?? []).length > 0 ? { themeName: themeLoad.data.name, sections: (themeLoad.data.manifest.sections ?? []).map(id => ({ id, title: humanPageName(id) })), busyId: sectionBusy, onAdd: id => { void addThemeSection(id); setDrawerOpen(false); } } : undefined} saved={{ snippets: snippetParts.data ?? [], shared: sharedParts.data ?? [], loading: snippetParts.loading || sharedParts.loading, failed: !!(snippetParts.error || sharedParts.error), busyId: savedBusy, onAdd: part => { void addSaved(part); setDrawerOpen(false); } }} />
+      <BlockLibrary catalog={catalog} packNames={packNames} doc={ed.doc} selectedId={ed.selectedId} onAdd={type => { addBlock(type); setDrawerOpen(false); }} pageKind={pageInfo.kind} searchRef={searchRef} onDragStart={(type, x, y) => { setDrawerOpen(false); canvasApi.current?.startLibraryDrag(type, x, y); }} themeSections={themeLoad.data && (themeLoad.data.manifest.sections ?? []).length > 0 ? { themeName: themeLoad.data.name, sections: (themeLoad.data.manifest.sections ?? []).map(id => ({ id, title: humanPageName(id) })), busyId: sectionBusy, onAdd: id => { void addThemeSection(id); setDrawerOpen(false); } } : undefined} saved={{ snippets: snippetParts.data ?? [], shared: sharedParts.data ?? [], loading: snippetParts.loading || sharedParts.loading, failed: !!(snippetParts.error || sharedParts.error), busyId: savedBusy, onAdd: part => { void addSaved(part); setDrawerOpen(false); } }} />
     </div>
   );
   // The left column: Layers (the block tree) and Blocks (the library). Both stay mounted, so the tree keeps its place and the search its text.
@@ -692,6 +696,7 @@ function EditorShell({ site, info, page: initialPage, catalog, can, bundle, bund
             siteId={site.id}
             block={selected.block}
             definition={definition}
+            inspector={inspectors.get(selected.block.type)}
             errors={ed.selectedErrors}
             issues={ed.selectedIssues}
             page={pageInfo}

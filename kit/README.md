@@ -515,6 +515,30 @@ function StepSettings({ schema, onSave }: { schema: JsonSchemaSubset; onSave: (c
   which `custom()` accepts as a rule's result. Cron is five fields of digits, `*`, `/`, `,` and `-` (no names, `L`, `W`, `#`, `?`).
   Every text the form shows is in `kitMessages` (keys `schema…`).
 
+## Blocks for the site builder: `registerSiteBuilderExtension`
+
+A Console module can add blocks to the site builder (the Site page's editor) for a block pack its server plugin registered with the site plugin (`site.blocks`):
+
+```ts
+import { registerSiteBuilderExtension } from '@qodalis/console-kit';
+
+registerSiteBuilderExtension({
+  pack: 'weather', // the plugin id of the server's block pack
+  name: 'Weather', // its name in the block picker (default: the id)
+  blocks: [{
+    type: 'weather:forecast',
+    label: 'Weather',
+    group: 'Weather',
+    fields: [{ name: 'city', label: 'City', type: 'string', required: true }], // used when the server's definition has none
+    defaults: { units: 'metric' },
+    script: true, // the block runs a script on the published site: the builder says it does not run while editing
+    // Inspector: MyInspector, // optional: replaces the generated fields (props: siteId, blockType, settings, onChange, disabled)
+  }],
+});
+```
+
+The block is offered, under "From <name>", only on a site whose server has the pack (the site's catalogue has the block from that pack): registering never makes a block up. The registry lives on `globalThis`, so every module's own copy of the kit shares it. Registering a pack again replaces it; the function it returns removes it. `modules/weather` has an example.
+
 ## Tests
 
 `@qodalis/console-kit/testing` mounts a page with a fake context whose `fetch` answers from a function
