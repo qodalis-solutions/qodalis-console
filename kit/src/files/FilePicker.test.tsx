@@ -334,7 +334,7 @@ describe('FilePicker', () => {
   });
 
   it('shows the root of the location bar once: no separator right after a root named /', async () => {
-    mount({ start: '/pics' } as Partial<FilePickerProps>);
+    mount({ startPath: '/pics' });
     await ready();
     const nav = screen.getByRole('navigation', { name: 'Location' });
     expect(nav.textContent).not.toMatch(/\/\s*\/|\/\/\s*pics/);
