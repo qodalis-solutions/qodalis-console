@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
-import { CodeEditor, ErrorState, SkeletonTable, Switch } from '@qodalis/console-kit';
+import { CodeEditor, ErrorState, PRIMARY_BUTTON_CLASS, SkeletonTable, Switch } from '@qodalis/console-kit';
 import Badge from '../../components/Badge';
 import PageTabs, { type PageTab } from '../../components/PageTabs';
 import { useConfirm } from '../../components/useConfirm';
@@ -15,7 +15,7 @@ import {
 } from './errorPagesView';
 
 const BUTTON = 'px-3 py-1.5 text-xs rounded-lg bg-control hover:bg-control-hover text-text transition-colors disabled:opacity-50 focus:outline-none focus-visible:ring-2 focus-visible:ring-primary';
-const PRIMARY = 'px-3 py-1.5 text-xs rounded-lg bg-primary hover:bg-primary-hover text-on-primary transition-colors disabled:opacity-50 focus:outline-none focus-visible:ring-2 focus-visible:ring-primary';
+const PRIMARY = PRIMARY_BUTTON_CLASS;
 const TOKENS = ['{{path}}', '{{status}}', '{{serverName}}', '{{homeUrl}}'];
 
 const LABELS: Record<ErrorPageSetting, 'errorPages.kind404' | 'errorPages.kind403' | 'errorPages.kind500' | 'errorPages.kind503'> = {
