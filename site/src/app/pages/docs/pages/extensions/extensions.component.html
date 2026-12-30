@@ -235,7 +235,7 @@ export default &#123;
         <tr><td><code>entry</code></td><td>required: a root-relative path (<code>/...</code>, not <code>//</code>) or an <code>http(s)</code> URL; the Console loads only same-origin entries</td></tr>
         <tr><td><code>styles</code></td><td>optional, same rules as <code>entry</code>, at most 5</td></tr>
         <tr><td><code>version</code></td><td>optional, shown in the page's error panel</td></tr>
-        <tr><td><code>widgets</code></td><td>optional slots the module fills besides its page: <code>overview</code> (cards and "Needs attention" items on the Overview), <code>palette</code> (command palette entries), <code>menu</code> (a count next to the module's menu entry), <code>config</code> (inputs of the Configuration tab of System by <code>editor</code> hint); unknown slots are ignored</td></tr>
+        <tr><td><code>widgets</code></td><td>optional slots the module fills besides its page: <code>overview</code> (cards and "Needs attention" items on the Overview), <code>palette</code> (command palette entries), <code>menu</code> (a count next to the module's menu entry), <code>panel</code> (a side panel beside every page), <code>config</code> (inputs of the Configuration tab of System by <code>editor</code> hint); unknown slots are ignored</td></tr>
         <tr><td><code>search</code></td><td>optional path below the page ending where search text goes (<code>/?q=</code>): the command palette offers "Search &lt;title&gt; for …" and opens <code>/x/&lt;id&gt;&lt;search&gt;&lt;text&gt;</code></td></tr>
         <tr><td><code>source</code></td><td><code>marketplace</code> for a Console plugin installed from the Plugin store (admin plugin); absent for built-in extensions</td></tr>
         <tr><td><code>package</code></td><td>optional, the npm package of an extension from the Plugin store; the Console otherwise finds it by <code>id</code> in <code>GET /api/v1/qd/console/marketplace/installed</code></td></tr>
@@ -304,6 +304,9 @@ export default &#123;
     notify(message: string, kind?: 'success' | 'error' | 'info'): void;
     confirm(options: &#123; title: string; message?: string; confirmText?: string; danger?: boolean &#125;): Promise&lt;boolean&gt;;
     /** The Console's version, for compatibility checks. */
+    /** What is on screen: the Console's route and the item the page published with usePageContext. Always present. */
+    page(): &#123; route: string; page?: &#123; plugin: string; kind: string; id: string; title: string; data?: unknown &#125; &#125;;
+    /** Optional: setPage(value), hrefFor(route), reloadPage(), openRoute(route). */
     consoleVersion: string;
     /** The context API version (1); bumped only on breaking changes. */
     apiVersion: 1;
@@ -383,6 +386,15 @@ export default &#123;
   menuBadgeEvents: ['task:*', 'flow:task-*'],
 &#125;);</code></pre>
 </div>
+<h3 id="a-side-panel">A side panel and the page context</h3>
+<p>
+    With <code>widgets: ["panel"]</code> the extension's <code>panel</code> adds a button to the menu that opens a column beside every page (full screen on a phone; the open panel and its width are kept in the browser). The Console mounts a panel through <code>ConsolePanelMount</code> (<code>mount(element, context, onClose)</code>), the way it mounts a page: in a React root of the module's own React. <code>panel.component</code> is still accepted: <code>defineExtension(App, &#123; panel: &#123; label, icon, shortcut, component &#125; &#125;)</code> wraps a React component <code>(&#123; context, onClose &#125;)</code> in a <code>ConsolePanelMount</code>. <code>shortcut</code> (for example <code>Mod+J</code>) toggles it and <code>badge(context)</code> puts a count on the button. The Console moves focus into the panel, gives it back on close, and shows a failed start with "Retry".
+</p>
+<ul>
+    <li><code>context.page()</code> is always there: the route and the item the page on screen published. A page publishes it with the kit's <code>usePageContext(&#123; plugin, kind, id, title, data? &#125;)</code>, for example <code>&#123; plugin: 'flows', kind: 'flow', id &#125;</code>. It is cleared when the page unmounts.</li>
+    <li><code>context.reloadPage()</code>, <code>context.openRoute(route)</code> and <code>context.hrefFor(route)</code> are optional: refresh the page behind the panel after a change, open another Console page there, and link to one.</li>
+    <li><code>streamEvents(context, path, &#123; after?, signal, onEvent, onState? &#125;)</code> reads a server-sent event stream (<code>event:</code>, <code>id:</code> as <code>seq</code>, <code>data:</code> as JSON) with the Console's credentials. It ends when <code>signal</code> aborts or the server answers 401, 403 or 404, and after a dropped connection it opens the stream again with <code>after=&lt;last seq&gt;</code> without delivering a <code>seq</code> twice.</li>
+</ul>
 <h3 id="config-editors">Config editors</h3>
 <p>
     The Configuration tab picks each entry's input from its <code>type</code> (<code>string</code>, <code>number</code>, <code>boolean</code>, <code>string[]</code>, <code>enum</code>, <code>secret</code>, <code>json</code>, <code>duration</code>, <code>url</code>). An entry can ask for a richer one with an <code>editor</code> hint (<code>cron</code>, <code>origins</code>, <code>code</code>, ...): a module registered with <code>widgets: ["config"]</code> is loaded when the Configuration tab of System opens, and its <code>configEditors</code> export (<code>&#123; [hint]: mount &#125;</code>) renders every entry with that hint. <code>mount(element, props, context)</code> gets <code>&#123; entry, value, onChange, disabled, error? &#125;</code> and returns <code>&#123; update(props), unmount() &#125;</code>; the page calls <code>update</code> on every change. The value it reports goes through the entry's validation and the diff before saving, like any other input. A hint no module fills falls back to the type's input; secrets always use the secret input. Inside the Console, <code>registerConfigEditor(hint, Component)</code> (<code>src/pages/config/configEditors.ts</code>) does the same.

@@ -1,0 +1,33 @@
+<h1>Approvals, the shell and tools</h1>
+<p>Nothing the assistant does goes around the server's own checks: every call uses the same tools as the MCP endpoint, with the person's permissions, limits, masking and audit. On top of that, a call that changes something waits for the person.</p>
+<h2 id="approvals">Approvals</h2>
+<p>Each call has a <strong>class</strong>: <em>read</em> (changes nothing), <em>change</em> or <em>destructive</em> (deletes or cannot be undone). For each call the assistant decides, in this order:</p>
+<ol>
+    <li>A shell tool (except <code ngNonBindable>shell_read</code>): <strong>ask</strong>.</li>
+    <li>A destructive call: <strong>ask</strong>.</li>
+    <li>A tool in the setting <code ngNonBindable>alwaysAsk</code>: <strong>ask</strong>.</li>
+    <li>A read call: <strong>run</strong>.</li>
+    <li>A change that the person allowed for this conversation: <strong>run</strong>.</li>
+    <li>Anything else: <strong>ask</strong>.</li>
+</ol>
+<p>An approval card shows what will run, the real arguments (edit them as a form or as JSON), and a <strong>preview</strong> when the tool can show what the call would do (a plan, a diff, the rendered message). The preview is for you: it is never sent to the model. The buttons are:</p>
+<ul>
+    <li><strong>Run</strong>: runs the call once, with the arguments as shown. If you edited them, the call runs with your version and the assistant is told.</li>
+    <li><strong>Run, don't ask again for this in this conversation</strong>: also allows that tool for the rest of the conversation. It is not offered for destructive calls, the shell or tools in <code ngNonBindable>alwaysAsk</code>.</li>
+    <li><strong>No</strong>: the assistant is told you declined, with the reason if you give one.</li>
+</ul>
+<p>An approval is bound to the exact arguments. Approvals and refusals are audited (<code ngNonBindable>ai.approval.approved</code>, <code ngNonBindable>ai.approval.denied</code>); the action itself is audited by its feature and marked as made through the assistant. Pending approvals survive a restart.</p>
+<p>A data query is classified by statement: a <code ngNonBindable>SELECT</code> runs, an <code ngNonBindable>INSERT</code> or an <code ngNonBindable>UPDATE</code> with a condition asks, a <code ngNonBindable>DROP</code>, a <code ngNonBindable>DELETE</code> or <code ngNonBindable>UPDATE</code> without a <code ngNonBindable>WHERE</code> or several statements at once always ask.</p>
+<h2 id="shell">The shell</h2>
+<p>The assistant can run shell commands on the server only when <strong>all three</strong> hold: the server has its shell on, the person has <code ngNonBindable>shell:execute</code>, and the assistant's setting <code ngNonBindable>shell</code> is on. Every shell command asks for approval, shows the command line and working directory, and never joins "don't ask again". A command has no terminal and cannot read input; it ends after its timeout (60 seconds unless the assistant asks for another, up to the shell's maximum). The MCP endpoint offers the shell tools only with its option <code ngNonBindable>mcp.shell</code>.</p>
+<h2 id="admin">What the administrator controls</h2>
+<p><code ngNonBindable>tools</code> and <code ngNonBindable>exclude</code> choose the tools the assistant may use (a trailing <code ngNonBindable>*</code> matches a prefix), <code ngNonBindable>alwaysAsk</code> makes tools ask every time, <code ngNonBindable>shell</code> opens the shell. The budgets (<code ngNonBindable>dailyTokensPerUser</code>, <code ngNonBindable>monthlyTokens</code>) stop a turn before a model call when reached. None of these can be changed by the assistant.</p>
+<h2 id="authors">For plugin authors</h2>
+<p>Everything a plugin offers as a command or an MCP tool is also available to the assistant. Make it behave well:</p>
+<ul>
+    <li><strong>Mark commands.</strong> Set <code ngNonBindable>readOnly</code> on a command (and its sub-commands) that only lists, gets, searches or shows status, and <code ngNonBindable>destructive</code> on one that deletes or cannot be undone. Unmarked means <em>change</em>. A sub-command takes its parent's mark unless it sets its own; a command cannot be both.</li>
+    <li><strong>Classify tools.</strong> A tool with annotations gets its class from them (<code ngNonBindable>destructiveHint</code>, <code ngNonBindable>readOnlyHint</code>). A tool whose class depends on its arguments sets <code ngNonBindable>classify(args)</code> and answers <code ngNonBindable>read</code>, <code ngNonBindable>change</code> or <code ngNonBindable>destructive</code>.</li>
+    <li><strong>Add a preview.</strong> <code ngNonBindable>preview(args)</code> is a dry run that changes nothing and answers output blocks (text, table, key-value, code, diff, callout). It is shown on the approval card and never sent to the model.</li>
+    <li><strong>Keep secrets out of results.</strong> Secret values are removed from tool results before they are stored or sent, but a tool should never return one.</li>
+</ul>
+<p>The Console side (a panel that stays beside every page, page context, streamed events) is described in <a routerLink="/docs/extensions">extensions</a>.</p>
