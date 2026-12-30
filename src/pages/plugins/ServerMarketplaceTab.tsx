@@ -1,7 +1,7 @@
 import { useCallback, useState } from 'react';
 import { useSearchParams } from 'react-router';
 import { SearchBox, Badge, DEFAULT_PAGE_SIZE, EmptyState, ErrorState, Pagination } from '@qodalis/console-kit';
-import { PLUGINS_INSTALL_PERMISSION, getServerMarketplaceInfo, ownPlatform, searchServerPlugins } from '../../api/serverMarketplace';
+import { PLUGINS_INSTALL_PERMISSION, getInstalledServerPlugins, getServerMarketplaceInfo, ownPlatform, searchServerPlugins } from '../../api/serverMarketplace';
 import { useExtensions } from '../../context/ExtensionsContext';
 import { useApi } from '../../hooks/useApi';
 import { useI18n } from '../../i18n';
@@ -126,7 +126,10 @@ function ServerPluginList({ info, refreshRef }: { info: ServerMarketplaceInfo; r
   }, [query, page, pageSize, refreshRef]);
   const { data, loading, error, refetch, refresh } = useApi(fetcher, [fetcher]);
   useServerPluginsChanged(refresh);
-  const { run, busy, status } = useServerPluginActions(refresh);
+  // The installed list carries each plugin's setup state (the Store list does not): the details dialog shows Continue setup
+  const installedList = useApi(getInstalledServerPlugins, []);
+  const refreshAll = useCallback(() => { refresh(); installedList.refresh(); }, [refresh, installedList.refresh]);
+  const { run, busy, status, openSetup } = useServerPluginActions(refreshAll);
   const platformName = platformLabel(info.platform) || t('serverMarketplace.thisServer');
   const shown = data ? data.items.filter(p => matchesFilters(p, info.platform, byPlatform, byInstalled)) : [];
 
@@ -195,6 +198,9 @@ function ServerPluginList({ info, refreshRef }: { info: ServerMarketplaceInfo; r
           platform={ownPlatform(info, details)}
           initialPlatform={viewing}
           marketplaceUrl={info.marketplaceUrl}
+          installedRecord={(installedList.data ?? []).find(p => p.name === details.name && p.status !== 'removed')}
+          canSetup={canInstall && !viewing}
+          onSetup={() => { setDetails(null); openSetup({ name: details.name, title: details.title }); }}
           onClose={() => setDetails(null)}
         />
       )}
