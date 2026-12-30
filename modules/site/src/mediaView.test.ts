@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { altProblem, dimensions, isUsed, readImageSize, refusalOf, searchMedia, typeNames, uploadFailure } from './mediaView';
+import { altProblem, dimensions, filesLink, isUsed, readImageSize, refusalOf, searchMedia, typeNames, uploadFailure } from './mediaView';
 import { media } from './test/server';
 
 const info = { maxUploadBytes: 1000, mediaTypes: ['image/png', 'image/jpeg', 'application/pdf'] };
@@ -63,5 +63,13 @@ describe('helpers', () => {
   it('tolerates a browser that cannot read the size', async () => {
     expect(await readImageSize(new File(['x'], 'a.png', { type: 'image/png' }))).toBeNull();
     expect(await readImageSize(new File(['x'], 'a.pdf', { type: 'application/pdf' }))).toBeNull();
+  });
+});
+
+describe('filesLink', () => {
+  it('points the Files page at the folder with the file open, below the Console prefix', () => {
+    expect(filesLink('/qd/admin/x/site/s1', '/data/a b/c.png')).toBe('/qd/admin/x/filesystem?path=%2Fdata%2Fa%20b&open=%2Fdata%2Fa%20b%2Fc.png');
+    expect(filesLink('/x/site', '/c.png')).toBe('/x/filesystem?path=%2F&open=%2Fc.png');
+    expect(filesLink('/', '/data/c.png')).toBe('/x/filesystem?path=%2Fdata&open=%2Fdata%2Fc.png');
   });
 });

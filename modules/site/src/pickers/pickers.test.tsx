@@ -40,7 +40,6 @@ async function mount(ui: () => ReactNode, options: Options = {}, permissions: st
 }
 
 const requests = (site: ReturnType<typeof siteServer>, part: string) => site.calls.filter(c => c.method === 'GET' && c.path.includes(part)).length;
-const png = (name = 'new.png') => new File(['x'], name, { type: 'image/png' });
 
 describe('addressProblem', () => {
   it.each(['https://example.com', 'HTTP://x.org/a?b=c#d', 'mailto:a@b.c', 'tel:+123', '/about', '/', '#top', '/a/b'])('accepts %s', url => {

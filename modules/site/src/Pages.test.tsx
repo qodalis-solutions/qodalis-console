@@ -478,6 +478,20 @@ describe('publish dialog', () => {
     expect(calls(r, 'POST', '/sites/s1/publish')[0].body).toEqual({ publish: [], unpublish: [] });
   });
 
+  const published = [page('p1', { slug: '', path: '/', title: 'Home', state: 'published', publishedRevision: 1, publishedAt: '2026-12-30T10:00:00Z' })];
+
+  it('compares revisions when the version has one: an older version activated after later site changes does not tick the site-wide row by time', async () => {
+    // the version was created long after the site was saved (an older version made active again), but the site did not change since it
+    const r = await open({ pages: published, sites: [site('s1', { homePageId: 'p1', activeVersionId: 'v2', revision: 4, updatedAt: '2026-12-29T10:00:00Z' })], versions: [version('v2', 2, { active: true, createdAt: '2026-12-31T10:00:00Z', siteRevision: 4 })] });
+    expect(within(r.dialog).queryByRole('checkbox', { name: 'Site-wide changes: menus, theme, header and footer' })).toBeNull();
+    expect(within(r.dialog).getByRole('checkbox', { name: 'Rebuild the whole site' })).toBeTruthy();
+  });
+
+  it('ticks the site-wide row when the site revision is newer than the one the version recorded, whatever the times say', async () => {
+    const r = await open({ pages: published, sites: [site('s1', { homePageId: 'p1', activeVersionId: 'v2', revision: 5, updatedAt: '2026-12-29T10:00:00Z' })], versions: [version('v2', 2, { active: true, createdAt: '2026-12-31T10:00:00Z', siteRevision: 4 })] });
+    expect((within(r.dialog).getByRole('checkbox', { name: 'Site-wide changes: menus, theme, header and footer' }) as HTMLInputElement).checked).toBe(true);
+  });
+
   it('ticks the site-wide row, explained, when the site itself changed since the newest version, so nothing else has to be ticked', async () => {
     const r = await open({ pages: [page('p1', { slug: '', path: '/', title: 'Home', state: 'published', publishedRevision: 1, publishedAt: '2026-12-30T10:00:00Z' })], sites: [site('s1', { homePageId: 'p1', activeVersionId: 'v2', updatedAt: '2026-12-31T10:00:00Z' })], versions: [version('v2', 2, { active: true, createdAt: '2026-12-30T10:00:00Z' })] });
     const { dialog } = r;

@@ -3,7 +3,7 @@ import { createApi, ApiError } from '@qodalis/console-kit';
 import { json } from '@qodalis/console-kit/testing';
 import { buildSite } from '@qodalis/site-engine';
 import { isCode } from './api';
-import { publishSite } from './publish';
+import { publishSite, siteChangedSince } from './publish';
 import { INFO_SERVER, siteServer, type Options } from './test/server';
 
 const CLIENT = { ...INFO_SERVER, render: 'client' as const };
@@ -127,5 +127,18 @@ describe('publishSite on the client', () => {
     expect(isCode(err, 'invalid_document', 400)).toBe(true);
     expect(steps).toEqual(['bundle']);
     expect(calls).toHaveLength(1);
+  });
+});
+
+describe('siteChangedSince', () => {
+  const site = { revision: 5, updatedAt: '2026-12-29T00:00:00Z' };
+  it('compares the site revision with the one the version recorded', () => {
+    expect(siteChangedSince(site, { siteRevision: 4, createdAt: '2026-12-31T00:00:00Z' })).toBe(true);
+    expect(siteChangedSince(site, { siteRevision: 5, createdAt: '2026-12-01T00:00:00Z' })).toBe(false);
+    expect(siteChangedSince(site, { siteRevision: 0, createdAt: '2026-12-31T00:00:00Z' })).toBe(true);
+  });
+  it('falls back to the times for a version without a revision', () => {
+    expect(siteChangedSince(site, { createdAt: '2026-12-01T00:00:00Z' })).toBe(true);
+    expect(siteChangedSince(site, { createdAt: '2026-12-31T00:00:00Z' })).toBe(false);
   });
 });
