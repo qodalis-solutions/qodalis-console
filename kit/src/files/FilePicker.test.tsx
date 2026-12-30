@@ -332,4 +332,12 @@ describe('FilePicker', () => {
     fireEvent.click(within(tree).getByRole('treeitem', { name: 'Media' }));
     await waitFor(() => expect(names()).toEqual(['p.png, 4 B']));
   });
+
+  it('shows the root of the location bar once: no separator right after a root named /', async () => {
+    mount({ start: '/pics' } as Partial<FilePickerProps>);
+    await ready();
+    const nav = screen.getByRole('navigation', { name: 'Location' });
+    expect(nav.textContent).not.toMatch(/\/\s*\/|\/\/\s*pics/);
+    expect(within(nav).getAllByRole('button').map(b => b.textContent)).toContain('pics');
+  });
 });

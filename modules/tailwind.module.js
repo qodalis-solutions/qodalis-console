@@ -28,7 +28,7 @@ export function moduleTailwind(moduleUrl) {
   const pkg = JSON.parse(readFileSync(join(dir, 'package.json'), 'utf8'));
   return {
     presets: [kit],
-    content: ['./src/**/*.{ts,tsx}', '../../kit/src/components/**/*.tsx'],
+    content: ['./src/**/*.{ts,tsx}', '../../kit/src/components/**/*.tsx', '../../kit/src/files/**/*.tsx'],
     corePlugins: { preflight: false },
     important: extensionScope(moduleExtensionIds(pkg)),
   };

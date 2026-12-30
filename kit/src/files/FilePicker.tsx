@@ -322,7 +322,7 @@ function PickerDialog({ onClose, onPick, kind = 'any', accept, multiple = false,
                   )}
                   {crumbs.map((crumb, i) => (
                     <span key={crumb.path} className="inline-flex items-center gap-1">
-                      {i > 0 && <span aria-hidden className="text-subtle">/</span>}
+                      {i > 0 && crumbs[i - 1].label !== '/' && <span aria-hidden className="text-subtle">/</span>}
                       <button
                         type="button"
                         aria-current={i === crumbs.length - 1 ? 'location' : undefined}

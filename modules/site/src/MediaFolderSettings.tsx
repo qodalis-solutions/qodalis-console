@@ -90,7 +90,7 @@ export default function MediaFolderSettings({ site, canAdmin, onSaved }: { site:
   return (
     <Section title={t('site.files.folderSection')} description={t('site.files.folderDescription')} settings>
       <div className="space-y-2">
-        <p className="text-sm text-heading break-all" data-testid="media-folder">{site.mediaFolder || t('site.files.folderDefault')}</p>
+        <p className={`text-sm text-heading break-all ${site.mediaFolder ? 'font-mono' : ''}`} data-testid="media-folder">{site.mediaFolder || t('site.files.folderDefault')}</p>
         {!site.mediaFolder && <p className="text-xs text-muted">{t('site.files.folderDefaultHint')}</p>}
         {!canAdmin && <p role="note" className="text-xs text-muted">{t('site.files.folderAdminOnly')}</p>}
         {canAdmin && (

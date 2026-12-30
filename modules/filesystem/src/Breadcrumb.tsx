@@ -28,7 +28,7 @@ export default function Breadcrumb({ path, onNavigate }: Props) {
       </button>
       {segments.map((seg, idx) => (
         <span key={idx} className="flex items-center gap-1">
-          <span className="text-subtle">/</span>
+          {idx > 0 && <span className="text-subtle">/</span>}
           <button
             type="button"
             onClick={() => onNavigate(buildPath(idx))}

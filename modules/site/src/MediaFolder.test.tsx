@@ -35,6 +35,7 @@ describe('Settings → General → Media folder', () => {
   it('shows the folder as a path and changes it through the folder pick (site:admin)', async () => {
     const ctx = await open(undefined, { sites: [site('s1', { mediaFolder: '/data/old' })] });
     expect((await screen.findByTestId('media-folder')).textContent).toBe('/data/old');
+    expect(screen.getByTestId('media-folder').className).toContain('font-mono');
     fireEvent.click(within(card()).getByRole('button', { name: 'Change' }));
     const dialog = await screen.findByRole('dialog', { name: 'Choose a folder' });
     const use = within(dialog).getByRole('button', { name: 'Use this folder' }) as HTMLButtonElement;
