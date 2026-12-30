@@ -763,6 +763,58 @@ describe('Server plugin details', () => {
   });
 });
 
+describe('Server plugin details: unfinished setup', () => {
+  const SETUP_VIEW = {
+    name: 'weather', title: 'Weather', state: 'pending', intro: 'Weather needs a region.',
+    steps: [{ id: 'settings', keys: ['region'] }],
+    entries: [{ key: 'region', label: 'Region', description: '', type: 'string', value: '', default: '', source: 'default', mutable: true, requiresRestart: false, sensitive: false, required: true }],
+    missing: ['region'], applied: false, preload: true, restartRequired: true,
+  };
+  const open = async () => {
+    renderPage();
+    await sessionLoaded();
+    fireEvent.click((await findCard('Weather')).getByRole('button', { name: 'Details of Weather' }));
+    return within(await screen.findByRole('dialog'));
+  };
+  const market = { ...WEATHER, installed: { version: '1.0.0', source: 'marketplace' } };
+
+  beforeEach(() => { server.items = [market]; });
+
+  it.each(['pending', 'skipped'])('shows the badge and Continue setup when installed with setup %s; the button opens the wizard', async setup => {
+    server.installed = [{ ...INSTALLED[1], name: 'weather', title: 'Weather', setup }];
+    server.setup = () => json(SETUP_VIEW);
+    const dialog = await open();
+    expect(await dialog.findByText('Setup not finished')).toBeTruthy();
+    fireEvent.click(dialog.getByRole('button', { name: 'Continue the setup of Weather' }));
+    expect(await screen.findByRole('dialog', { name: 'Set up Weather' })).toBeTruthy();
+  });
+
+  it('shows neither when setup is done or absent, or the plugin is not installed', async () => {
+    for (const setup of ['done', undefined]) {
+      server.installed = [{ ...INSTALLED[1], name: 'weather', title: 'Weather', ...(setup ? { setup } : {}) }];
+      const dialog = await open();
+      await dialog.findByTestId('install-state');
+      expect(dialog.queryByText('Setup not finished')).toBeNull();
+      expect(dialog.queryByRole('button', { name: /Continue/ })).toBeNull();
+      cleanup();
+    }
+    server.items = [WEATHER];
+    server.installed = [];
+    const dialog = await open();
+    await screen.findByRole('dialog');
+    expect(dialog.queryByText('Setup not finished')).toBeNull();
+    expect(dialog.queryByRole('button', { name: /Continue/ })).toBeNull();
+  });
+
+  it('keeps the badge but drops the button without plugins:install', async () => {
+    server.permissions = ['admin:access'];
+    server.installed = [{ ...INSTALLED[1], name: 'weather', title: 'Weather', setup: 'pending' }];
+    const dialog = await open();
+    expect(await dialog.findByText('Setup not finished')).toBeTruthy();
+    expect(dialog.queryByRole('button', { name: /Continue/ })).toBeNull();
+  });
+});
+
 describe('Installed tab: server plugins from the marketplace', () => {
   beforeEach(() => {
     server.installed = INSTALLED;

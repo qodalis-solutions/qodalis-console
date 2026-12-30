@@ -1,9 +1,9 @@
 import { useCallback, useEffect, useState } from 'react';
-import { ChipList, ErrorState, Modal, Select, Spinner } from '@qodalis/console-kit';
-import { SERVER_PLATFORMS, getServerPlugin, installCommand } from '../../api/serverMarketplace';
+import { Badge, ChipList, ErrorState, Modal, Select, Spinner } from '@qodalis/console-kit';
+import { SERVER_PLATFORMS, getServerPlugin, installCommand, setupUnfinished } from '../../api/serverMarketplace';
 import { useApi } from '../../hooks/useApi';
 import { useI18n } from '../../i18n';
-import type { ServerPlatform, ServerPluginItem } from '../../types';
+import type { InstalledServerPlugin, ServerPlatform, ServerPluginItem } from '../../types';
 import { PublisherLine, Section, SettingsTable } from './MarketplaceDetails';
 import ModuleIconView from './ModuleIconView';
 import { BADGE_ROW, InstallStateBadges } from './InstallState';
@@ -123,13 +123,19 @@ function DependenciesOfVersion({ versions }: { versions: ServerPluginVersion[] }
  * A server plugin's details in a dialog: each platform's package with its versions (this server's marked), the install
  * command of each platform with a copy button, the settings the plugin declares, and the start of its readme.
  */
-export default function ServerPluginDetails({ plugin, platform, initialPlatform, marketplaceUrl, onClose }: {
+export default function ServerPluginDetails({ plugin, platform, initialPlatform, marketplaceUrl, installedRecord, canSetup, onSetup, onClose }: {
   plugin: ServerPluginItem;
   /** This server's platform. */
   platform: ServerPlatform | null;
   /** The tab to open on (the platform the list is filtered to); default this server's. */
   initialPlatform?: ServerPlatform | null;
   marketplaceUrl: string;
+  /** The plugin's record in the installed list (its setup state); absent when it is not installed here. */
+  installedRecord?: InstalledServerPlugin;
+  /** Whether the person may continue the setup (plugins:install). */
+  canSetup?: boolean;
+  /** Opens the setup wizard (Continue setup). */
+  onSetup?: () => void;
   onClose: () => void;
 }) {
   const { t } = useI18n();
@@ -169,6 +175,17 @@ export default function ServerPluginDetails({ plugin, platform, initialPlatform,
             )}
           </div>
         </div>
+        {installedRecord && setupUnfinished(installedRecord) && (
+          <div data-testid="setup-unfinished" className="flex flex-wrap items-center gap-3 rounded-xl border border-warning/30 bg-warning/[0.06] px-4 py-3">
+            <Badge variant="warning">{t('plugins.setupBadge')}</Badge>
+            {canSetup && onSetup && (
+              <button type="button" onClick={onSetup} aria-label={t('plugins.setupContinueOf', { title: plugin.title })}
+                className="px-3 py-1.5 text-xs rounded-lg transition-colors inline-flex items-center gap-1.5 bg-primary text-on-primary hover:bg-primary/90 focus:outline-none focus-visible:ring-2 focus-visible:ring-primary">
+                {t('plugins.setupContinue')}
+              </button>
+            )}
+          </div>
+        )}
         {!shown.autoInstall && !addedInCode(shown.installed) && <SetupNote plugin={shown} marketplaceUrl={marketplaceUrl} />}
 
         {loading && !data && <Spinner label={t('marketplace.loadingDetails')} />}
