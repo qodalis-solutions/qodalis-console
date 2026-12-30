@@ -4,8 +4,8 @@ import { ButtonGroup, Checkbox, type ButtonGroupItem, type DropdownMenuItem } fr
 export const BUTTON = 'px-3 py-1.5 text-xs bg-control enabled:hover:bg-control-hover text-text disabled:text-subtle rounded-lg transition-colors disabled:opacity-60 disabled:cursor-not-allowed focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary';
 export const PRIMARY_BUTTON = 'px-3 py-1.5 text-xs font-medium bg-primary enabled:hover:bg-primary-hover text-on-primary disabled:bg-control disabled:text-subtle rounded-lg transition-colors disabled:opacity-60 disabled:cursor-not-allowed focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary';
 export const INPUT = 'w-full px-3 py-1.5 text-sm bg-field border border-field-border rounded-lg text-text placeholder:text-subtle focus:outline-none focus:border-primary focus:ring-1 focus:ring-primary aria-[invalid=true]:border-error';
-/** Actions column of a table: as wide as its buttons, never shrunk and pinned to the right edge while the table scrolls. */
-export const ACTIONS_COL = 'w-px whitespace-nowrap sticky right-0 bg-surface-solid';
+/** Actions column of a table: as wide as its buttons, never shrunk and right-aligned. */
+export const ACTIONS_COL = 'w-px whitespace-nowrap text-right';
 export const TEXTAREA = `${INPUT} font-mono`;
 export const CARD = 'bg-surface border border-border rounded-xl';
 export const LINK = 'text-accent hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary rounded';
@@ -85,7 +85,7 @@ export function RowActions({ label, items, overflow = [] }: { label: string; ite
     ...items.map(item => ({ key: item.key, label: item.label, tone: item.tone === 'danger' ? ('danger' as const) : ('default' as const), disabled: item.disabled || item.loading, title: item.title, onSelect: () => item.onClick(noEvent) })),
     ...overflow,
   ];
-  return wide ? <ButtonGroup label={label} items={items} overflow={overflow} /> : <ButtonGroup label={label} items={[]} overflow={menu} />;
+  return <div className="flex h-8 items-center justify-end">{wide ? <ButtonGroup label={label} items={items} overflow={overflow} /> : <ButtonGroup label={label} items={[]} overflow={menu} />}</div>;
 }
 
 /** A checkbox of a selection column; `label` is its accessible name (e.g. "Select web"). */
