@@ -9,7 +9,7 @@ import ConsoleLayout from '../layouts/ConsoleLayout';
 import { PANEL_DEFAULT_WIDTH, PANEL_STATE_KEY, PanelHost, PanelsProvider } from './ExtensionPanels';
 import { AuthProvider } from '../context/AuthContext';
 import { ExtensionsProvider } from '../context/ExtensionsContext';
-import { I18nProvider } from '../i18n';
+import { I18nProvider, useI18n } from '../i18n';
 import { setToken } from '../api/client';
 
 const json = (body: unknown, status = 200) => new Response(JSON.stringify(body), { status, headers: { 'Content-Type': 'application/json' } });
@@ -186,6 +186,53 @@ describe('side panels', () => {
     fireEvent.click(await button('Assistant'));
     expect((await screen.findByRole('alert')).textContent).toMatch(/Assistant/);
     error.mockRestore();
+  });
+
+  it('is not mounted again when the language changes (typed text survives, one mount)', async () => {
+    const Switch = () => {
+      const { setLocale } = useI18n();
+      return <button onClick={() => setLocale('de')}>to German</button>;
+    };
+    render(shell(<><Switch /><Sidebar /><PanelHost desktop /></>));
+    fireEvent.click(await button('Assistant, 2'));
+    const box = (await screen.findByRole('textbox', { name: 'Message' })) as HTMLTextAreaElement;
+    fireEvent.change(box, { target: { value: 'half a sentence' } });
+    fireEvent.click(screen.getByRole('button', { name: 'to German' }));
+    await screen.findByRole('complementary', { name: 'Assistent' });
+    expect(mountedElements).toHaveLength(1);
+    expect((screen.getByRole('textbox', { name: 'Message' }) as HTMLTextAreaElement).value).toBe('half a sentence');
+  });
+
+  it('does not take focus when the open panel is restored on page load', async () => {
+    localStorage.setItem(PANEL_STATE_KEY, JSON.stringify({ open: 'ask', width: PANEL_DEFAULT_WIDTH }));
+    render(shell(<><input aria-label="Page field" /><Sidebar /><PanelHost desktop /></>));
+    const field = screen.getByRole('textbox', { name: 'Page field' });
+    field.focus();
+    await screen.findByTestId('body-ask');
+    await act(async () => { await new Promise(r => setTimeout(r, 50)); });
+    expect(document.activeElement).toBe(field);
+  });
+
+  it('does not take focus from a click elsewhere while it waits for the panel to draw', async () => {
+    let draw: () => void = () => {};
+    panels.ask = {
+      ...panels.ask,
+      mount(element) {
+        // draws late, as a module that loads data first
+        const timer = new Promise<void>(resolve => { draw = resolve; }).then(() => { element.innerHTML = '<textarea aria-label="Message"></textarea>'; });
+        void timer;
+        return () => {};
+      },
+    };
+    render(shell(<><input aria-label="Page field" /><Sidebar /><PanelHost desktop /></>));
+    fireEvent.click(await button('Assistant, 2'));
+    await waitFor(() => expect(mountedElements.length + 1).toBeGreaterThan(0));
+    const field = screen.getByRole('textbox', { name: 'Page field' });
+    await act(async () => { await new Promise(r => setTimeout(r, 20)); });
+    fireEvent.pointerDown(field);
+    field.focus();
+    await act(async () => { draw(); await new Promise(r => setTimeout(r, 50)); });
+    expect(document.activeElement).toBe(field);
   });
 
   it('moves focus into the panel when it opens and back to its button when it closes', async () => {

@@ -87,18 +87,28 @@ function mountPanel(Body: ConsolePanel['component']): ConsolePanelMount['mount']
             root.render(
                 <PanelRoot Body={Body} context={Object.create(context, { language: { value: language, enumerable: true }, theme: { value: theme, enumerable: true } })} onClose={onClose} />,
             );
-        const off = [
-            context.onLanguageChange((next) => {
-                language = next;
-                render();
-            }),
-            context.onThemeChange((next) => {
-                theme = next;
-                render();
-            }),
+        const off: Array<() => void> = [];
+        try {
+            off.push(
+                context.onLanguageChange((next) => {
+                    language = next;
+                    render();
+                }),
+            );
+            off.push(
+                context.onThemeChange((next) => {
+                    theme = next;
+                    render();
+                }),
+            );
             // Older Consoles have no settings (`config` is read live from the context)
-            context.onConfigChange?.(() => render()) ?? (() => {}),
-        ];
+            off.push(context.onConfigChange?.(() => render()) ?? (() => {}));
+        } catch (error) {
+            // A start that fails leaves no root and no listener behind
+            off.forEach((unsubscribe) => unsubscribe());
+            root.unmount();
+            throw error;
+        }
         render();
         return () => {
             off.forEach((unsubscribe) => unsubscribe());
