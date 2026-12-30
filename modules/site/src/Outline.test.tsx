@@ -19,7 +19,7 @@ const sample = (): PageDocument =>
   );
 
 function actionsMock(): OutlineActions & { [K in keyof OutlineActions]: ReturnType<typeof vi.fn> } {
-  return { select: vi.fn(), edit: vi.fn(), remove: vi.fn(), duplicate: vi.fn(), moveBy: vi.fn(), nest: vi.fn(), unnest: vi.fn(), toggleHide: vi.fn(), copy: vi.fn(), paste: vi.fn(), addInside: vi.fn(), drop: vi.fn() } as never;
+  return { select: vi.fn(), edit: vi.fn(), remove: vi.fn(), duplicate: vi.fn(), moveBy: vi.fn(), nest: vi.fn(), unnest: vi.fn(), toggleHide: vi.fn(), copy: vi.fn(), paste: vi.fn(), addInside: vi.fn(), drop: vi.fn(), hover: vi.fn() } as never;
 }
 
 function mount(doc: PageDocument, props: Partial<React.ComponentProps<typeof Outline>> = {}) {
@@ -31,6 +31,112 @@ function mount(doc: PageDocument, props: Partial<React.ComponentProps<typeof Out
   const view = render(node(doc, rows));
   return { actions, view, again: (d: PageDocument, p: Partial<React.ComponentProps<typeof Outline>> = {}) => view.rerender(node(d, flatten(d), p)), same: (p: Partial<React.ComponentProps<typeof Outline>>) => view.rerender(node(doc, rows, p)) };
 }
+
+describe('the layers: folds, the eye and the hover link', () => {
+  const names = () => screen.getAllByRole('treeitem').map(r => r.getAttribute('data-row-id'));
+
+  it('lists the children of a folded block no more, and says which blocks can be folded', () => {
+    mount(sample(), { collapsed: new Set(['s']) });
+    expect(names()).toEqual(['h', 's', 'z']);
+    const items = screen.getAllByRole('treeitem');
+    expect(items[1].getAttribute('aria-expanded')).toBe('false');
+    expect(items[0].getAttribute('aria-expanded')).toBeNull();
+    expect(screen.getByRole('button', { name: 'Expand Section' })).toBeTruthy();
+  });
+
+  it('folds and unfolds from the chevron without selecting the row', () => {
+    const onToggle = vi.fn();
+    const { actions } = mount(sample(), { onToggleCollapse: onToggle });
+    expect(screen.getAllByRole('treeitem')[1].getAttribute('aria-expanded')).toBe('true');
+    fireEvent.click(screen.getByRole('button', { name: 'Collapse Section' }));
+    expect(onToggle).toHaveBeenCalledWith('s', true);
+    expect(actions.select).not.toHaveBeenCalled();
+  });
+
+  it('folds with ArrowLeft, unfolds with ArrowRight, and moves to the parent or the first child', () => {
+    const onToggle = vi.fn();
+    const { actions, same } = mount(sample(), { selectedId: 's', onToggleCollapse: onToggle });
+    const row = (id: string) => screen.getAllByRole('treeitem').find(r => r.getAttribute('data-row-id') === id)!;
+    fireEvent.keyDown(row('s'), { key: 'ArrowLeft' });
+    expect(onToggle).toHaveBeenLastCalledWith('s', true);
+    // open: ArrowRight goes into the block
+    fireEvent.keyDown(row('s'), { key: 'ArrowRight' });
+    expect(actions.select).toHaveBeenLastCalledWith('c');
+    // a leaf goes to its parent
+    fireEvent.keyDown(row('a'), { key: 'ArrowLeft' });
+    expect(actions.select).toHaveBeenLastCalledWith('c');
+    same({ selectedId: 's', collapsed: new Set(['s']), onToggleCollapse: onToggle });
+    fireEvent.keyDown(row('s'), { key: 'ArrowRight' });
+    expect(onToggle).toHaveBeenLastCalledWith('s', false);
+  });
+
+  it('walks only the rows that are listed', () => {
+    const { actions } = mount(sample(), { selectedId: 's', collapsed: new Set(['s']) });
+    const row = screen.getAllByRole('treeitem')[1];
+    fireEvent.keyDown(row, { key: 'ArrowDown' });
+    expect(actions.select).toHaveBeenLastCalledWith('z');
+    fireEvent.keyDown(row, { key: 'End' });
+    expect(actions.select).toHaveBeenLastCalledWith('z');
+  });
+
+  it('keeps the tab stop on a listed row when the selected block is folded away', () => {
+    mount(sample(), { selectedId: 'a', collapsed: new Set(['s']) });
+    const items = screen.getAllByRole('treeitem');
+    expect(items.map(r => r.tabIndex)).toEqual([0, -1, -1]);
+  });
+
+  it('has an eye per row for the device chosen in the top bar', () => {
+    const { actions, same } = mount(sample(), { device: 'tablet' });
+    fireEvent.click(screen.getAllByRole('button', { name: 'Hide Hero on Tablet' })[0]);
+    expect(actions.toggleHide).toHaveBeenCalledWith('h', 'tablet');
+    expect(actions.select).not.toHaveBeenCalled();
+    same({ device: 'mobile' });
+    expect(screen.getByRole('button', { name: 'Hide Hero on Mobile' })).toBeTruthy();
+  });
+
+  it('shows the eye closed for a block hidden on that device only', () => {
+    const doc = docOf({ ...leaf('x', 'hero', { title: 'T' }), hideOn: ['mobile'] }, leaf('y'));
+    const { actions } = mount(doc, { device: 'mobile' });
+    const eye = screen.getByRole('button', { name: 'Show Hero on Mobile' });
+    expect(screen.getByRole('button', { name: 'Hide Rich text on Mobile' })).toBeTruthy();
+    fireEvent.click(eye);
+    expect(actions.toggleHide).toHaveBeenCalledWith('x', 'mobile');
+    // on another device the same block is shown
+    cleanup();
+    mount(doc, { device: 'desktop' });
+    expect(screen.getByRole('button', { name: 'Hide Hero on Desktop' })).toBeTruthy();
+  });
+
+  it('has no eye for a viewer', () => {
+    mount(sample(), { readOnly: true });
+    expect(screen.queryByRole('button', { name: /^Hide / })).toBeNull();
+  });
+
+  it('tells the canvas which row the pointer is on, and marks the row the canvas has the pointer on', () => {
+    const { actions, same } = mount(sample());
+    const row = screen.getAllByRole('treeitem')[0];
+    fireEvent.mouseEnter(row);
+    expect(actions.hover).toHaveBeenLastCalledWith('h');
+    fireEvent.mouseLeave(row);
+    expect(actions.hover).toHaveBeenLastCalledWith(null);
+    expect(row.getAttribute('data-hovered')).toBeNull();
+    same({ hoveredId: 'z' });
+    const items = screen.getAllByRole('treeitem');
+    expect(items[6].getAttribute('data-hovered')).toBe('true');
+    expect(items.filter(r => r.getAttribute('data-hovered'))).toHaveLength(1);
+  });
+
+  it('brings a selected row into view', () => {
+    const into = vi.fn();
+    Element.prototype.scrollIntoView = into;
+    const { same } = mount(sample());
+    expect(into).not.toHaveBeenCalled();
+    same({ selectedId: 'b' });
+    expect(into).toHaveBeenCalledWith({ block: 'nearest' });
+    // eslint-disable-next-line @typescript-eslint/no-explicit-any
+    delete (Element.prototype as any).scrollIntoView;
+  });
+});
 
 describe('outline model', () => {
   it('summarises a block by its first filled text setting, without markdown marks', () => {

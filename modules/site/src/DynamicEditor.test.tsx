@@ -37,12 +37,14 @@ const labelOf = (text: string) => screen.getByText(text, { selector: 'label' });
 describe('block library', () => {
   it('hides the data text and data image blocks on an ordinary page and offers them on an item page', async () => {
     await open('p2');
+    fireEvent.click(screen.getByRole('tab', { name: 'Blocks' }));
     const library = within(screen.getByRole('region', { name: 'Add block' }));
     expect(library.getByRole('button', { name: 'Data list' })).toBeTruthy();
     expect(library.queryByRole('button', { name: 'Data text' })).toBeNull();
     expect(library.queryByRole('button', { name: 'Data image' })).toBeNull();
     unmountSite();
     await open('pi');
+    fireEvent.click(screen.getByRole('tab', { name: 'Blocks' }));
     const item = within(screen.getByRole('region', { name: 'Add block' }));
     expect(item.getByRole('button', { name: 'Data text' })).toBeTruthy();
     expect(item.getByRole('button', { name: 'Data image' })).toBeTruthy();

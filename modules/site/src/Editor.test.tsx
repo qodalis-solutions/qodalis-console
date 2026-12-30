@@ -35,6 +35,9 @@ const frame = () => screen.getByTestId('preview-frame') as HTMLIFrameElement;
 const typeIn = (label: RegExp | string, value: string) => fireEvent.change(screen.getByLabelText(label), { target: { value } });
 const press = (el: Element, key: string, init: KeyboardEventInit = {}) => fireEvent.keyDown(el, { key, ...init });
 const button = (name: RegExp | string) => screen.getByRole('button', { name });
+const radio = (name: RegExp | string) => screen.getByRole('radio', { name });
+/** The left column has two tabs; the one that is not showing is hidden. */
+const leftTab = (name: 'Layers' | 'Blocks') => fireEvent.click(screen.getByRole('tab', { name }));
 const calls = (site: Awaited<ReturnType<typeof open>>['site'], method: string, suffix: string) => site.calls.filter(c => c.method === method && c.path.endsWith(suffix));
 const notices = (fake: Awaited<ReturnType<typeof open>>['fake']) => fake.state.notices.map(n => n.message);
 interface PageBody {
@@ -70,6 +73,10 @@ describe('loading', () => {
   it('shows the outline, the preview, the block library and the page settings in three columns', async () => {
     await open();
     expect(labels()).toEqual(['Hero: Hero p2', 'Rich text: Text p2']);
+    // the left column shows the layers; the library is one tab away
+    expect(screen.getByRole('tab', { name: 'Layers' }).getAttribute('aria-selected')).toBe('true');
+    expect(screen.queryByRole('region', { name: 'Add block' })).toBeNull();
+    leftTab('Blocks');
     expect(screen.getByRole('region', { name: 'Add block' })).toBeTruthy();
     expect(frame().getAttribute('sandbox')).toBe('allow-same-origin');
     await waitFor(() => expect(frame().srcdoc).toContain('Hero p2'));
@@ -99,6 +106,7 @@ describe('loading', () => {
   it('works with the engine catalogue when the server cannot give one', async () => {
     await open({ override: (m, route) => (route === '/catalog' ? json({ error: 'nope' }, 500) : undefined) });
     expect(rows()).toHaveLength(2);
+    leftTab('Blocks');
     expect(screen.getByRole('button', { name: 'Cards' })).toBeTruthy();
   });
 
@@ -205,12 +213,12 @@ describe('editing and preview', () => {
   it('sets the width of the frame from the device buttons', async () => {
     await open();
     expect(frame().style.width).toBe('');
-    fireEvent.click(button('Mobile 390'));
+    fireEvent.click(radio('Mobile 390'));
     expect(frame().style.width).toBe('390px');
-    expect(button('Mobile 390').getAttribute('aria-pressed')).toBe('true');
-    fireEvent.click(button('Tablet 820'));
+    expect(radio('Mobile 390').getAttribute('aria-checked')).toBe('true');
+    fireEvent.click(radio('Tablet 820'));
     expect(frame().style.width).toBe('820px');
-    fireEvent.click(button('Full width'));
+    fireEvent.click(radio('Full width'));
     expect(frame().style.width).toBe('');
   });
 });
@@ -219,7 +227,9 @@ describe('blocks', () => {
   it('adds a block after the selected one, selects it and focuses its first field', async () => {
     await open();
     select(/^Hero/);
+    leftTab('Blocks');
     fireEvent.click(button('Cards'));
+    leftTab('Layers');
     expect(labels().map(l => l?.split(':')[0])).toEqual(['Hero', 'Cards', 'Rich text']);
     expect(row(/^Cards/).getAttribute('aria-selected')).toBe('true');
     await waitFor(() => expect(document.activeElement).toBe(screen.getByLabelText(/^Title/)));
@@ -229,7 +239,9 @@ describe('blocks', () => {
   it('adds inside a selected container and at the end of the page without a selection', async () => {
     await open({ pages: [nested()] });
     select(/^Section/);
+    leftTab('Blocks');
     fireEvent.click(button('Spacer'));
+    leftTab('Layers');
     // inside the section, after its columns block: one level deeper than the section's own row
     expect(rows().map(r => r.getAttribute('aria-level'))).toEqual(['1', '2', '3', '2']);
     fireEvent.click(button('Page settings'));
@@ -241,6 +253,7 @@ describe('blocks', () => {
   it('disables a block that cannot go where the next one would, and says why', async () => {
     await open({ pages: [nested()] });
     select(/^Rich text/);
+    leftTab('Blocks');
     const section = button('Section') as HTMLButtonElement;
     expect(section.disabled).toBe(true);
     expect(section.title).toMatch(/cannot go there/);
@@ -251,6 +264,7 @@ describe('blocks', () => {
   it('disables every block at the limit of 300', async () => {
     const blocks = Array.from({ length: 300 }, (_, i) => leaf(`b${i}`, 'richText', { body: `Block ${i}` }));
     await open({ pages: [page('p2', { document: { version: 1, blocks } })] });
+    leftTab('Blocks');
     expect((button('Spacer') as HTMLButtonElement).disabled).toBe(true);
     expect((button('Spacer') as HTMLButtonElement).title).toMatch(/at most 300/);
   });
@@ -259,15 +273,19 @@ describe('blocks', () => {
     await open();
     select(/^Hero/);
     press(row(/^Hero/), '/');
+    // the key switches to the Blocks tab and focuses its search
+    expect(screen.getByRole('tab', { name: 'Blocks' }).getAttribute('aria-selected')).toBe('true');
     expect(document.activeElement).toBe(screen.getByRole('searchbox', { name: 'Search blocks' }));
     fireEvent.change(document.activeElement!, { target: { value: 'faq' } });
     expect(screen.queryByRole('button', { name: 'Cards' })).toBeNull();
     press(document.activeElement!, 'Enter');
+    leftTab('Layers');
     expect(labels().map(l => l?.split(':')[0])).toEqual(['Hero', 'FAQ', 'Rich text']);
   });
 
   it('shows a message when no block matches the search', async () => {
     await open();
+    leftTab('Blocks');
     fireEvent.change(screen.getByRole('searchbox', { name: 'Search blocks' }), { target: { value: 'zzz' } });
     expect(screen.getByText('No block matches.')).toBeTruthy();
   });
@@ -334,6 +352,7 @@ describe('blocks', () => {
     fireEvent.click(button('Choose a block'));
     expect(document.activeElement).toBe(screen.getByRole('searchbox', { name: 'Search blocks' }));
     fireEvent.click(button('Hero'));
+    leftTab('Layers');
     expect(rows()).toHaveLength(1);
   });
 });
@@ -731,6 +750,8 @@ describe('a viewer without site:edit', () => {
     await open({}, ['site:read']);
     expect(screen.getByText('You can look at this page but not change it.')).toBeTruthy();
     for (const name of ['Save', 'Save and publish', 'Undo', 'Redo']) expect(screen.queryByRole('button', { name })).toBeNull();
+    // a viewer has no library and no tabs for it
+    expect(screen.queryByRole('tab', { name: 'Blocks' })).toBeNull();
     expect(screen.queryByRole('region', { name: 'Add block' })).toBeNull();
     expect(screen.queryByRole('button', { name: /^Drag/ })).toBeNull();
     expect(screen.getByLabelText<HTMLInputElement>(/^Title/).disabled).toBe(true);
@@ -741,7 +762,7 @@ describe('a viewer without site:edit', () => {
     press(row(/^Hero/), 'Delete');
     expect(rows()).toHaveLength(2);
     // the page can still be viewed on other widths and its revisions opened
-    fireEvent.click(button('Mobile 390'));
+    fireEvent.click(radio('Mobile 390'));
     expect(frame().style.width).toBe('390px');
     fireEvent.click(button('Revisions'));
     expect(await screen.findByRole('complementary', { name: 'Revisions' })).toBeTruthy();
@@ -756,9 +777,14 @@ describe('on a phone', () => {
     expect(screen.getByRole('tablist', { name: 'Editor areas' })).toBeTruthy();
     expect(screen.getByRole('tab', { name: 'Outline' }).getAttribute('aria-selected')).toBe('true');
     expect(screen.queryByTestId('preview-frame')).toBeNull();
+    // the layers and the library are the two tabs of the same area
+    expect(screen.getByRole('tab', { name: 'Layers' })).toBeTruthy();
+    leftTab('Blocks');
     expect(screen.getByRole('region', { name: 'Add block' })).toBeTruthy();
-    // no device buttons: the preview has the whole width
-    expect(screen.queryByRole('button', { name: 'Mobile 390' })).toBeNull();
+    // no device switch, zoom or full screen: the preview has the whole width
+    expect(screen.queryByRole('radio', { name: 'Mobile 390' })).toBeNull();
+    expect(screen.queryByRole('combobox', { name: 'Zoom' })).toBeNull();
+    expect(screen.queryByRole('button', { name: 'Full screen' })).toBeNull();
 
     fireEvent.click(screen.getByRole('tab', { name: 'Preview' }));
     expect(await screen.findByTestId('preview-frame')).toBeTruthy();
@@ -770,6 +796,7 @@ describe('on a phone', () => {
 
     // choosing a block goes to its settings
     fireEvent.click(screen.getByRole('tab', { name: 'Outline' }));
+    leftTab('Layers');
     fireEvent.doubleClick(row(/^Hero/));
     expect(screen.getByRole('tab', { name: 'Settings' }).getAttribute('aria-selected')).toBe('true');
     expect(screen.getByRole('heading', { name: 'Hero' })).toBeTruthy();

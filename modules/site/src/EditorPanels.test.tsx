@@ -1,0 +1,618 @@
+// @vitest-environment jsdom
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { act, fireEvent, screen, waitFor, within } from '@testing-library/react';
+import { ALL, renderSite, unmountSite } from './test/mount';
+import { page, type Options } from './test/server';
+
+beforeEach(() => {
+  localStorage.clear();
+  sessionStorage.clear();
+});
+afterEach(() => {
+  unmountSite();
+  vi.unstubAllGlobals();
+  vi.useRealTimers();
+  document.body.style.overflow = '';
+  sessionStorage.clear();
+});
+
+const PATH = '/s1/pages/p2';
+const open = async (options: Options = {}, permissions = ALL) => {
+  const ctx = await renderSite(PATH, options, permissions);
+  await screen.findByRole('tree', { name: 'Outline' });
+  return ctx;
+};
+const rows = () => screen.queryAllByRole('treeitem');
+const row = (name: RegExp | string) => screen.getByRole('treeitem', { name });
+const select = (name: RegExp | string) => fireEvent.click(row(name));
+const frame = () => screen.getByTestId('preview-frame') as HTMLIFrameElement;
+const button = (name: RegExp | string) => screen.getByRole('button', { name });
+const tab = (name: string) => screen.getByRole('tab', { name });
+const radio = (name: string) => screen.getByRole('radio', { name });
+const press = (el: Element, key: string, init: KeyboardEventInit = {}) => fireEvent.keyDown(el, { key, ...init });
+const root = () => screen.getByTestId('editor-root');
+const phoneMedia = () => vi.stubGlobal('matchMedia', (query: string) => ({ matches: query.includes('max-width: 639px'), media: query, addEventListener() {}, removeEventListener() {}, addListener() {}, removeListener() {}, onchange: null, dispatchEvent: () => false }));
+
+/** section sec holding a columns block col holding a text txt, then a text after. */
+const nested = () =>
+  page('p2', {
+    slug: 'about',
+    path: '/about',
+    title: 'About',
+    document: {
+      version: 1,
+      blocks: [
+        { id: 'sec', type: 'section', settings: {}, children: [{ id: 'col', type: 'columns', settings: {}, children: [{ id: 'txt', type: 'richText', settings: { body: 'Deep text' } }] }] },
+        { id: 'after', type: 'richText', settings: { body: 'After' } },
+      ],
+    },
+  });
+
+type Rects = Record<string, { left: number; top: number; width: number; height: number }>;
+/** Fills the frame's own document (a srcdoc is not loaded in jsdom), gives its blocks fixed rectangles and the frame a place on screen, then fires `load`. */
+function loadFrame(html: string, rects: Rects = {}) {
+  const f = frame();
+  f.getBoundingClientRect = () => ({ left: 0, top: 0, width: 800, height: 600, right: 800, bottom: 600 }) as DOMRect;
+  const doc = f.contentDocument!;
+  doc.body.innerHTML = html;
+  doc.querySelectorAll('[data-block-id]').forEach(el => {
+    const r = rects[el.getAttribute('data-block-id')!];
+    if (r) el.getBoundingClientRect = () => ({ ...r, right: r.left + r.width, bottom: r.top + r.height }) as DOMRect;
+  });
+  fireEvent.load(f);
+  return doc;
+}
+const moveIn = (doc: Document, id: string) =>
+  act(() => void doc.querySelector(`[data-block-id="${id}"]`)!.dispatchEvent(new MouseEvent('pointermove', { bubbles: true, clientX: 10, clientY: 10 })));
+const clickIn = (doc: Document, id: string) => act(() => void doc.querySelector(`[data-block-id="${id}"]`)!.dispatchEvent(new MouseEvent('click', { bubbles: true, cancelable: true })));
+
+describe('the left column', () => {
+  it('has the tabs Layers and Blocks with one tab stop, and the arrow keys change the tab', async () => {
+    await open();
+    expect(screen.getByRole('tablist', { name: 'Layers and blocks' })).toBeTruthy();
+    expect(tab('Layers').getAttribute('aria-selected')).toBe('true');
+    expect(tab('Layers').tabIndex).toBe(0);
+    expect(tab('Blocks').tabIndex).toBe(-1);
+    expect(screen.getByRole('tabpanel', { name: 'Layers' })).toBeTruthy();
+    tab('Layers').focus();
+    press(tab('Layers'), 'ArrowRight');
+    expect(tab('Blocks').getAttribute('aria-selected')).toBe('true');
+    expect(screen.getByRole('tabpanel', { name: 'Blocks' })).toBeTruthy();
+    // the other tab is not on screen, and not in the reading order
+    expect(screen.queryByRole('tree')).toBeNull();
+    expect(screen.getByRole('region', { name: 'Add block' })).toBeTruthy();
+    press(tab('Blocks'), 'ArrowLeft');
+    expect(screen.getByRole('tree', { name: 'Outline' })).toBeTruthy();
+  });
+
+  it('keeps the search text and the tree when the tab changes', async () => {
+    await open();
+    fireEvent.click(tab('Blocks'));
+    fireEvent.change(screen.getByRole('searchbox', { name: 'Search blocks' }), { target: { value: 'faq' } });
+    fireEvent.click(tab('Layers'));
+    select(/^Rich text/);
+    fireEvent.click(tab('Blocks'));
+    expect((screen.getByRole('searchbox', { name: 'Search blocks' }) as HTMLInputElement).value).toBe('faq');
+    fireEvent.click(tab('Layers'));
+    expect(row(/^Rich text/).getAttribute('aria-selected')).toBe('true');
+  });
+
+  it('switches to Blocks and focuses the search on / from the tree, the canvas and the form, but not while typing', async () => {
+    await open();
+    select(/^Hero/);
+    press(row(/^Hero/), '/');
+    expect(tab('Blocks').getAttribute('aria-selected')).toBe('true');
+    expect(document.activeElement).toBe(screen.getByRole('searchbox', { name: 'Search blocks' }));
+    // from the canvas
+    fireEvent.click(tab('Layers'));
+    press(screen.getByRole('group', { name: 'Page canvas' }), '/');
+    expect(tab('Blocks').getAttribute('aria-selected')).toBe('true');
+    expect(document.activeElement).toBe(screen.getByRole('searchbox', { name: 'Search blocks' }));
+    // typing a slash in a field is a slash
+    fireEvent.click(tab('Layers'));
+    press(screen.getByLabelText(/^Title/), '/');
+    expect(tab('Layers').getAttribute('aria-selected')).toBe('true');
+  });
+
+  it('opens Blocks with the search focused from "Add inside" and from the empty state', async () => {
+    await open({ pages: [nested()] });
+    select(/^Section/);
+    fireEvent.click(button('More actions'));
+    fireEvent.click(await screen.findByRole('menuitem', { name: 'Add block inside' }));
+    expect(tab('Blocks').getAttribute('aria-selected')).toBe('true');
+    expect(document.activeElement).toBe(screen.getByRole('searchbox', { name: 'Search blocks' }));
+  });
+
+  it('gives a viewer the layers alone, without tabs', async () => {
+    await open({}, ['site:read']);
+    expect(screen.queryByRole('tablist', { name: 'Layers and blocks' })).toBeNull();
+    expect(screen.getByRole('tree', { name: 'Outline' })).toBeTruthy();
+  });
+});
+
+describe('the layers', () => {
+  it('folds and unfolds a container, and keeps the fold while the page is open', async () => {
+    await open({ pages: [nested()] });
+    expect(rows()).toHaveLength(4);
+    fireEvent.click(button('Collapse Section'));
+    expect(rows().map(r => r.getAttribute('data-row-id'))).toEqual(['sec', 'after']);
+    expect(row(/^Section/).getAttribute('aria-expanded')).toBe('false');
+    // another block, another tab: the fold stays
+    select(/^Rich text/);
+    fireEvent.click(tab('Blocks'));
+    fireEvent.click(tab('Layers'));
+    expect(rows()).toHaveLength(2);
+    fireEvent.click(button('Expand Section'));
+    expect(rows()).toHaveLength(4);
+  });
+
+  it('opens the folds around a block that is selected in the page', async () => {
+    await open({ pages: [nested()] });
+    fireEvent.click(button('Collapse Section'));
+    expect(rows()).toHaveLength(2);
+    const doc = loadFrame('<div data-block-id="sec"><div data-block-id="col"><p data-block-id="txt">Deep text</p></div></div><p data-block-id="after">After</p>');
+    clickIn(doc, 'txt');
+    expect(rows().map(r => r.getAttribute('data-row-id'))).toEqual(['sec', 'col', 'txt', 'after']);
+    expect(row(/^Rich text: Deep/).getAttribute('aria-selected')).toBe('true');
+    expect(row(/^Section/).getAttribute('aria-expanded')).toBe('true');
+  });
+
+  it('opens the fold of a container a new block goes into', async () => {
+    await open({ pages: [nested()] });
+    select(/^Section/);
+    fireEvent.click(button('Collapse Section'));
+    expect(rows()).toHaveLength(2);
+    fireEvent.click(tab('Blocks'));
+    fireEvent.click(button('Spacer'));
+    fireEvent.click(tab('Layers'));
+    expect(rows()).toHaveLength(5);
+    expect(row(/^Spacer/).getAttribute('aria-selected')).toBe('true');
+  });
+
+  it('hides a block on the device chosen in the top bar with the eye, and shows it again', async () => {
+    await open();
+    expect(button('Hide Hero on Desktop')).toBeTruthy();
+    fireEvent.click(radio('Tablet 820'));
+    fireEvent.click(button('Hide Hero on Tablet'));
+    expect(within(row(/^Hero/)).getByRole('img', { name: 'Hidden on Tablet' })).toBeTruthy();
+    expect(button('Show Hero on Tablet')).toBeTruthy();
+    // the block is still shown on the other widths
+    expect(button('Hide Rich text on Tablet')).toBeTruthy();
+    fireEvent.click(radio('Mobile 390'));
+    expect(button('Hide Hero on Mobile')).toBeTruthy();
+    fireEvent.click(radio('Tablet 820'));
+    fireEvent.click(button('Show Hero on Tablet'));
+    expect(within(row(/^Hero/)).queryByRole('img', { name: /^Hidden on/ })).toBeNull();
+    // one undo step per toggle
+    fireEvent.click(button('Undo'));
+    expect(within(row(/^Hero/)).getByRole('img', { name: 'Hidden on Tablet' })).toBeTruthy();
+  });
+
+  it('shows the hover outline on the canvas for the row the pointer is on, and the row for the block the pointer is on in the page', async () => {
+    await open();
+    const doc = loadFrame('<div data-block-id="p2-h">Hero</div><div data-block-id="p2-t">Text</div>', { 'p2-h': { left: 0, top: 0, width: 800, height: 100 }, 'p2-t': { left: 0, top: 100, width: 800, height: 80 } });
+    expect(screen.queryByTestId('canvas-hover')).toBeNull();
+    fireEvent.mouseEnter(row(/^Rich text/));
+    expect(screen.getByTestId('canvas-hover').style.top).toBe('100px');
+    expect(screen.getByTestId('canvas-hover-chip').textContent).toBe('Rich text');
+    fireEvent.mouseLeave(row(/^Rich text/));
+    expect(screen.queryByTestId('canvas-hover')).toBeNull();
+    // the other way
+    expect(row(/^Hero/).getAttribute('data-hovered')).toBeNull();
+    moveIn(doc, 'p2-h');
+    expect(row(/^Hero/).getAttribute('data-hovered')).toBe('true');
+    expect(row(/^Rich text/).getAttribute('data-hovered')).toBeNull();
+  });
+});
+
+describe('the right panel', () => {
+  it('shows the page settings without tabs while no block is selected', async () => {
+    await open();
+    expect(screen.getByRole('heading', { name: 'Page settings' })).toBeTruthy();
+    expect(screen.queryByRole('tablist', { name: 'Block settings' })).toBeNull();
+  });
+
+  it('shows Content, Style and Advanced for a selected block, on Content first', async () => {
+    await open();
+    select(/^Hero/);
+    expect(within(screen.getByRole('tablist', { name: 'Block settings' })).getAllByRole('tab').map(t => t.textContent)).toEqual(['Content', 'Style', 'Advanced']);
+    expect(tab('Content').getAttribute('aria-selected')).toBe('true');
+    const panel = screen.getByRole('tabpanel', { name: 'Content' });
+    expect(within(panel).getByLabelText(/^Title/)).toBeTruthy();
+    expect(within(panel).getByRole('heading', { name: 'Hero' })).toBeTruthy();
+  });
+
+  it('moves between the tabs with the arrow keys, Home and End, with one tab stop', async () => {
+    await open();
+    select(/^Hero/);
+    expect([tab('Content'), tab('Style'), tab('Advanced')].map(t => t.tabIndex)).toEqual([0, -1, -1]);
+    tab('Content').focus();
+    press(tab('Content'), 'ArrowRight');
+    expect(tab('Style').getAttribute('aria-selected')).toBe('true');
+    expect(document.activeElement).toBe(tab('Style'));
+    expect([tab('Content'), tab('Style'), tab('Advanced')].map(t => t.tabIndex)).toEqual([-1, 0, -1]);
+    press(tab('Style'), 'End');
+    expect(tab('Advanced').getAttribute('aria-selected')).toBe('true');
+    press(tab('Advanced'), 'ArrowRight');
+    expect(tab('Content').getAttribute('aria-selected')).toBe('true');
+    press(tab('Content'), 'ArrowLeft');
+    expect(tab('Advanced').getAttribute('aria-selected')).toBe('true');
+    press(tab('Advanced'), 'Home');
+    expect(tab('Content').getAttribute('aria-selected')).toBe('true');
+  });
+
+  it('has a Style tab that says the controls come with the next engine update, named after the block', async () => {
+    await open();
+    select(/^Hero/);
+    fireEvent.click(tab('Style'));
+    const panel = screen.getByRole('tabpanel', { name: 'Style' });
+    expect(within(panel).getByRole('heading', { name: 'Hero' })).toBeTruthy();
+    expect(within(panel).getByText('Style controls arrive with the next engine update')).toBeTruthy();
+    // an empty panel is still a place the keyboard can reach
+    expect(panel.tabIndex).toBe(0);
+    select(/^Rich text/);
+    expect(within(screen.getByRole('tabpanel', { name: 'Style' })).getByRole('heading', { name: 'Rich text' })).toBeTruthy();
+  });
+
+  it('moves the anchor out of Content into Advanced, with the same control', async () => {
+    const { site } = await open({ pages: [nested()] });
+    select(/^Section/);
+    expect(within(screen.getByRole('tabpanel', { name: 'Content' })).queryByLabelText(/^Anchor/)).toBeNull();
+    fireEvent.click(tab('Advanced'));
+    const panel = screen.getByRole('tabpanel', { name: 'Advanced' });
+    const anchor = within(panel).getByLabelText(/^Anchor/) as HTMLInputElement;
+    fireEvent.change(anchor, { target: { value: 'Not Valid' } });
+    expect((await within(panel).findByRole('alert')).textContent).toContain('lowercase letters');
+    fireEvent.change(anchor, { target: { value: 'team' } });
+    expect(within(panel).queryByRole('alert')).toBeNull();
+    fireEvent.click(button('Save'));
+    await waitFor(() => expect(site.calls.some(c => c.method === 'PUT' && c.path.endsWith('/pages/p2'))).toBe(true));
+    const body = site.calls.find(c => c.method === 'PUT' && c.path.endsWith('/pages/p2'))!.body as { document: { blocks: Array<{ settings: Record<string, unknown> }> } };
+    expect(body.document.blocks[0].settings.anchor).toBe('team');
+  });
+
+  it('moves the visibility checkboxes into Advanced', async () => {
+    await open();
+    select(/^Hero/);
+    expect(within(screen.getByRole('tabpanel', { name: 'Content' })).queryByRole('checkbox')).toBeNull();
+    fireEvent.click(tab('Advanced'));
+    const panel = screen.getByRole('tabpanel', { name: 'Advanced' });
+    expect(within(panel).getByRole('heading', { name: 'Visibility' })).toBeTruthy();
+    fireEvent.click(within(panel).getByRole('checkbox', { name: 'Mobile' }));
+    expect(within(row(/^Hero/)).getByRole('img', { name: 'Hidden on Mobile' })).toBeTruthy();
+    fireEvent.click(within(panel).getByRole('checkbox', { name: 'Desktop' }));
+    expect(within(row(/^Hero/)).getByRole('img', { name: 'Hidden on Mobile, Desktop' })).toBeTruthy();
+  });
+
+  it('shows the block id and type in Advanced, read only', async () => {
+    await open();
+    select(/^Hero/);
+    fireEvent.click(tab('Advanced'));
+    expect(screen.getByTestId('block-id').textContent).toBe('p2-h');
+    expect(screen.getByTestId('block-type').textContent).toBe('hero');
+    expect(within(screen.getByTestId('advanced-tab')).queryAllByRole('textbox').filter(e => (e as HTMLInputElement).value === 'p2-h')).toHaveLength(0);
+  });
+
+  it('keeps the last tab when the selection changes, and for the rest of the session', async () => {
+    await open();
+    select(/^Hero/);
+    fireEvent.click(tab('Advanced'));
+    select(/^Rich text/);
+    expect(tab('Advanced').getAttribute('aria-selected')).toBe('true');
+    expect(screen.getByTestId('block-id').textContent).toBe('p2-t');
+    // the page settings in between do not forget it
+    fireEvent.click(button('Page settings'));
+    expect(screen.queryByRole('tablist', { name: 'Block settings' })).toBeNull();
+    select(/^Hero/);
+    expect(tab('Advanced').getAttribute('aria-selected')).toBe('true');
+    expect(sessionStorage.getItem('site.editor.rightTab')).toBe('advanced');
+    // another editor of the session starts on it
+    unmountSite();
+    await open();
+    select(/^Hero/);
+    expect(tab('Advanced').getAttribute('aria-selected')).toBe('true');
+  });
+
+  it('goes to the Content tab when a block is opened for editing, and puts the focus in it', async () => {
+    await open();
+    select(/^Hero/);
+    fireEvent.click(tab('Style'));
+    press(row(/^Rich text/), 'Enter');
+    expect(tab('Content').getAttribute('aria-selected')).toBe('true');
+    await waitFor(() => expect(screen.getByRole('tabpanel', { name: 'Content' }).contains(document.activeElement)).toBe(true));
+  });
+
+  it('keeps the tabs in the Settings area of a phone', async () => {
+    phoneMedia();
+    await open();
+    fireEvent.click(screen.getByRole('tab', { name: 'Settings' }));
+    expect(screen.queryByRole('tablist', { name: 'Block settings' })).toBeNull();
+    fireEvent.click(screen.getByRole('tab', { name: 'Outline' }));
+    fireEvent.doubleClick(row(/^Hero/));
+    expect(screen.getByRole('tab', { name: 'Settings' }).getAttribute('aria-selected')).toBe('true');
+    const strip = screen.getByRole('tablist', { name: 'Block settings' });
+    expect(within(strip).getAllByRole('tab')).toHaveLength(3);
+    fireEvent.click(within(strip).getByRole('tab', { name: 'Advanced' }));
+    expect(screen.getByTestId('block-type').textContent).toBe('hero');
+  });
+});
+
+describe('the top bar', () => {
+  it('has the device widths as a radio group with one tab stop and the arrow keys', async () => {
+    await open();
+    expect(screen.getByRole('radiogroup', { name: 'Preview width' })).toBeTruthy();
+    expect(['Mobile 390', 'Tablet 820', 'Full width'].map(n => radio(n).getAttribute('aria-checked'))).toEqual(['false', 'false', 'true']);
+    expect(['Mobile 390', 'Tablet 820', 'Full width'].map(n => radio(n).tabIndex)).toEqual([-1, -1, 0]);
+    radio('Full width').focus();
+    press(radio('Full width'), 'ArrowRight');
+    expect(radio('Mobile 390').getAttribute('aria-checked')).toBe('true');
+    expect(document.activeElement).toBe(radio('Mobile 390'));
+    expect(frame().style.width).toBe('390px');
+    press(radio('Mobile 390'), 'ArrowRight');
+    expect(radio('Tablet 820').getAttribute('aria-checked')).toBe('true');
+    press(radio('Tablet 820'), 'ArrowLeft');
+    expect(radio('Mobile 390').getAttribute('aria-checked')).toBe('true');
+    press(radio('Mobile 390'), 'End');
+    expect(radio('Full width').getAttribute('aria-checked')).toBe('true');
+    press(radio('Full width'), 'Home');
+    expect(radio('Mobile 390').getAttribute('aria-checked')).toBe('true');
+  });
+
+  it('scales the frame with a transform and keeps the device width as its layout width', async () => {
+    await open();
+    fireEvent.click(radio('Tablet 820'));
+    const zoom = screen.getByRole('combobox', { name: 'Zoom' }) as HTMLSelectElement;
+    expect([...zoom.options].map(o => o.textContent)).toEqual(['50%', '75%', '100%', 'Fit']);
+    expect(zoom.value).toBe('100');
+    expect(frame().style.transform).toBe('');
+    fireEvent.change(zoom, { target: { value: '50' } });
+    expect(frame().style.width).toBe('820px');
+    expect(frame().style.transform).toBe('scale(0.5)');
+    expect(frame().style.transformOrigin).toBe('top left');
+    expect(frame().dataset.scale).toBe('0.5');
+    // the box that the page takes up is the scaled one, so the stage scrolls as far as the page goes
+    expect(screen.getByTestId('preview-sizer').style.width).toBe('410px');
+    fireEvent.change(zoom, { target: { value: '75' } });
+    expect(screen.getByTestId('preview-sizer').style.width).toBe('615px');
+    fireEvent.change(zoom, { target: { value: '100' } });
+    expect(frame().style.transform).toBe('');
+    expect(frame().style.width).toBe('820px');
+  });
+
+  it('lays the full-width page out wider by the inverse of the zoom, so it still fills the stage', async () => {
+    await open();
+    fireEvent.change(screen.getByRole('combobox', { name: 'Zoom' }), { target: { value: '50' } });
+    expect(frame().style.width).toBe('200%');
+    expect(frame().style.height).toBe('200%');
+    expect(screen.getByTestId('preview-sizer').style.width).toBe('100%');
+  });
+
+  it('draws the selection and the hover over the scaled page', async () => {
+    await open();
+    fireEvent.change(screen.getByRole('combobox', { name: 'Zoom' }), { target: { value: '50' } });
+    // the frame is 400 pixels wide on screen: the page is laid out 800 wide
+    const doc = loadFrame('<div data-block-id="p2-h">Hero</div><div data-block-id="p2-t">Text</div>', { 'p2-h': { left: 0, top: 0, width: 800, height: 200 }, 'p2-t': { left: 0, top: 200, width: 800, height: 100 } });
+    frame().getBoundingClientRect = () => ({ left: 0, top: 0, width: 400, height: 300, right: 400, bottom: 300 }) as DOMRect;
+    fireEvent.load(frame());
+    clickIn(doc, 'p2-t');
+    const sel = screen.getByTestId('canvas-selection');
+    expect([sel.style.left, sel.style.top, sel.style.width, sel.style.height]).toEqual(['0px', '100px', '400px', '50px']);
+    moveIn(doc, 'p2-h');
+    const hover = screen.getByTestId('canvas-hover');
+    expect([hover.style.width, hover.style.height]).toEqual(['400px', '100px']);
+  });
+
+  describe('Fit', () => {
+    const observers: Array<() => void> = [];
+    beforeEach(() => {
+      observers.length = 0;
+      vi.stubGlobal('ResizeObserver', class {
+        constructor(private cb: (entries: unknown[]) => void) {
+          observers.push(() => this.cb([]));
+        }
+        observe() {}
+        unobserve() {}
+        disconnect() {}
+      });
+    });
+    const stage = () => screen.getByTestId('preview-stage');
+    const setWidth = (width: number) => Object.defineProperty(stage(), 'clientWidth', { value: width, configurable: true });
+
+    it('computes the scale from the width of the stage and the device, never above 100%, and follows a resize', async () => {
+      await open();
+      setWidth(516);
+      fireEvent.click(radio('Tablet 820'));
+      fireEvent.change(screen.getByRole('combobox', { name: 'Zoom' }), { target: { value: 'fit' } });
+      // 516 less the stage's padding of 16 is 500 for a page 820 wide
+      expect(frame().dataset.scale).toBe('0.61');
+      expect(frame().style.transform).toBe('scale(0.61)');
+      expect(frame().style.width).toBe('820px');
+      setWidth(336);
+      act(() => observers.forEach(fire => fire()));
+      expect(frame().dataset.scale).toBe('0.39');
+      // a stage wider than the device: 100%
+      setWidth(1016);
+      act(() => observers.forEach(fire => fire()));
+      expect(frame().dataset.scale).toBe('1');
+      expect(frame().style.transform).toBe('');
+      // another device fits again
+      setWidth(316);
+      act(() => observers.forEach(fire => fire()));
+      fireEvent.click(radio('Mobile 390'));
+      expect(frame().dataset.scale).toBe('0.769');
+    });
+
+    it('stays at 100% for the full-width device', async () => {
+      await open();
+      setWidth(516);
+      fireEvent.change(screen.getByRole('combobox', { name: 'Zoom' }), { target: { value: 'fit' } });
+      expect(frame().dataset.scale).toBe('1');
+    });
+  });
+
+  it('has undo and redo buttons that are off until there is something to undo or redo', async () => {
+    await open();
+    const undo = () => button('Undo') as HTMLButtonElement;
+    const redo = () => button('Redo') as HTMLButtonElement;
+    expect([undo().disabled, redo().disabled]).toEqual([true, true]);
+    select(/^Hero/);
+    fireEvent.change(screen.getByLabelText(/^Title/), { target: { value: 'Changed' } });
+    expect([undo().disabled, redo().disabled]).toEqual([false, true]);
+    expect(undo().title).toBe('Undo (Ctrl+Z)');
+    fireEvent.click(undo());
+    expect([undo().disabled, redo().disabled]).toEqual([true, false]);
+    expect(redo().title).toBe('Redo (Ctrl+Shift+Z)');
+    fireEvent.click(redo());
+    expect([undo().disabled, redo().disabled]).toEqual([false, true]);
+  });
+
+  describe('the save state', () => {
+    const chip = () => screen.getByRole('status', { name: 'Save status' });
+
+    it('says Saved while nothing changed, Unsaved changes after an edit and Saved again after a save', async () => {
+      await open();
+      expect(chip().textContent).toBe('Saved');
+      expect(chip().dataset.state).toBe('saved');
+      fireEvent.change(screen.getByLabelText(/^Title/), { target: { value: 'Changed' } });
+      expect(chip().textContent).toBe('Unsaved changes');
+      expect(chip().dataset.state).toBe('unsaved');
+      fireEvent.click(button('Save'));
+      await waitFor(() => expect(chip().textContent).toBe('Saved'));
+    });
+
+    it('says Saving… while the server has not answered', async () => {
+      let release!: () => void;
+      const gate = new Promise<void>(done => {
+        release = done;
+      });
+      await open({ override: async (method, route) => (method === 'PUT' && route === '/pages/p2' ? (await gate, undefined) : undefined) });
+      fireEvent.change(screen.getByLabelText(/^Title/), { target: { value: 'Changed' } });
+      fireEvent.click(button('Save'));
+      await waitFor(() => expect(chip().textContent).toBe('Saving…'));
+      expect(chip().dataset.state).toBe('saving');
+      release();
+      await waitFor(() => expect(chip().textContent).toBe('Saved'));
+    });
+
+    it('says Fix errors first, with the reason as its title, while the page has errors', async () => {
+      await open();
+      fireEvent.change(screen.getByLabelText(/^Title/), { target: { value: '' } });
+      await waitFor(() => expect(chip().textContent).toBe('Fix errors first'));
+      expect(chip().dataset.state).toBe('invalid');
+      expect(chip().title).toBe('Fix the marked errors first');
+      fireEvent.change(screen.getByLabelText(/^Title/), { target: { value: 'Back' } });
+      await waitFor(() => expect(chip().textContent).toBe('Unsaved changes'));
+    });
+
+    it('shows nothing about saving to a viewer', async () => {
+      await open({}, ['site:read']);
+      expect(screen.queryByRole('status', { name: 'Save status' })).toBeNull();
+    });
+  });
+});
+
+describe('full screen', () => {
+  const toggle = () => button('Full screen');
+  const exit = () => button('Exit full screen');
+
+  it('covers the whole window above the Console, with the exit button focused and the page behind not scrolling', async () => {
+    await open();
+    document.body.style.overflow = 'auto';
+    expect(root().dataset.fullscreen).toBeUndefined();
+    expect(root().className).not.toContain('fixed');
+    fireEvent.click(toggle());
+    expect(root().dataset.fullscreen).toBe('true');
+    expect(root().className).toContain('fixed inset-0');
+    // above the Console's header (z-20), sidebar and drawer (z-40), below its dialogs (z-50) and menus (z-60)
+    expect(root().className).toContain('z-[45]');
+    expect(document.activeElement).toBe(exit());
+    expect(screen.queryByRole('button', { name: 'Full screen' })).toBeNull();
+    expect(document.body.style.overflow).toBe('hidden');
+    fireEvent.click(exit());
+    expect(root().dataset.fullscreen).toBeUndefined();
+    expect(document.body.style.overflow).toBe('auto');
+    expect(document.activeElement).toBe(toggle());
+  });
+
+  it('leaves with Escape when no menu or dialog is open, and gives the focus back to the toggle', async () => {
+    await open();
+    fireEvent.click(toggle());
+    press(row(/^Hero/), 'Escape');
+    expect(root().dataset.fullscreen).toBeUndefined();
+    expect(document.activeElement).toBe(toggle());
+  });
+
+  it('lets Escape close a menu first and leaves on the next one', async () => {
+    await open();
+    fireEvent.click(toggle());
+    select(/^Hero/);
+    fireEvent.click(button('More actions'));
+    const item = await screen.findByRole('menuitem', { name: 'Copy' });
+    press(item, 'Escape');
+    await waitFor(() => expect(screen.queryByRole('menu')).toBeNull());
+    expect(root().dataset.fullscreen).toBe('true');
+    press(row(/^Hero/), 'Escape');
+    expect(root().dataset.fullscreen).toBeUndefined();
+  });
+
+  it('does not leave on Escape pressed inside a dialog', async () => {
+    await open();
+    fireEvent.click(toggle());
+    fireEvent.change(screen.getByLabelText(/^Title/), { target: { value: 'Changed' } });
+    fireEvent.click(button('Back to pages'));
+    const dialog = await screen.findByRole('dialog');
+    // the dialog is a portal on the body, over the editor: its backdrop is above the editor's layer
+    expect(dialog.parentElement!.className).toContain('z-50');
+    expect(root().className).toContain('z-[45]');
+    press(dialog, 'Escape');
+    await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull());
+    expect(root().dataset.fullscreen).toBe('true');
+  });
+
+  it('toggles with Ctrl+Shift+F and Cmd+Shift+F, but not while typing in a field', async () => {
+    await open();
+    select(/^Hero/);
+    press(screen.getByLabelText(/^Title/), 'F', { ctrlKey: true, shiftKey: true });
+    expect(root().dataset.fullscreen).toBeUndefined();
+    press(row(/^Hero/), 'F', { ctrlKey: true, shiftKey: true });
+    expect(root().dataset.fullscreen).toBe('true');
+    expect(document.activeElement).toBe(exit());
+    const event = new KeyboardEvent('keydown', { key: 'F', metaKey: true, shiftKey: true, bubbles: true, cancelable: true });
+    act(() => void row(/^Hero/).dispatchEvent(event));
+    expect(event.defaultPrevented).toBe(true);
+    expect(root().dataset.fullscreen).toBeUndefined();
+    expect(document.activeElement).toBe(toggle());
+  });
+
+  it('gives the page scroll back when the editor goes away while full screen', async () => {
+    await open();
+    document.body.style.overflow = 'scroll';
+    fireEvent.click(toggle());
+    expect(document.body.style.overflow).toBe('hidden');
+    unmountSite();
+    expect(document.body.style.overflow).toBe('scroll');
+  });
+
+  it('is remembered for the session only, and does not take the focus when it comes back', async () => {
+    await open();
+    fireEvent.click(toggle());
+    expect(sessionStorage.getItem('site.editor.fullscreen')).toBe('1');
+    expect(localStorage.length).toBe(0);
+    unmountSite();
+    await open();
+    expect(root().dataset.fullscreen).toBe('true');
+    expect(document.activeElement).not.toBe(exit());
+    fireEvent.click(exit());
+    expect(sessionStorage.getItem('site.editor.fullscreen')).toBeNull();
+  });
+
+  it('is not offered on a phone, whatever the session says', async () => {
+    phoneMedia();
+    sessionStorage.setItem('site.editor.fullscreen', '1');
+    await open();
+    expect(root().dataset.fullscreen).toBeUndefined();
+    expect(screen.queryByRole('button', { name: 'Full screen' })).toBeNull();
+    expect(screen.queryByRole('button', { name: 'Exit full screen' })).toBeNull();
+    expect(document.body.style.overflow).not.toBe('hidden');
+  });
+});

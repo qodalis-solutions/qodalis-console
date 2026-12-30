@@ -9,9 +9,11 @@ import { publishSite } from '../publish';
 import { useSiteData } from '../pickers/data';
 import { abilities, pageUrl, sitePath, type Abilities } from '../siteView';
 import { BUTTON } from '../ui';
+import AdvancedTab from './AdvancedTab';
 import BlockForm from './BlockForm';
 import BlockLibrary from './BlockLibrary';
 import EditorToolbar from './EditorToolbar';
+import { reveal, readSession, saveState, toggled, writeSession, type Zoom } from './layoutModel';
 import { findBlock, type Device } from './model';
 import Outline, { type OutlineActions } from './Outline';
 import PageForm from './PageForm';
@@ -20,6 +22,7 @@ import PreviewPane from './PreviewPane';
 import type { CanvasActions, CanvasApi } from './canvas/Canvas';
 import { collectionsUsed, previewData, useSampleRows } from './sampleRows';
 import RevisionsPanel from './RevisionsPanel';
+import StyleTab from './StyleTab';
 import { useEditor } from './useEditor';
 import { useSavePage } from './useSavePage';
 
@@ -96,6 +99,13 @@ function Notice({ tone = 'info', children, action }: { tone?: 'info' | 'warning'
   );
 }
 
+/** Elements that answer Escape themselves (an open menu, list or dialog): Escape then does not leave full screen. */
+const OVERLAY = '[role="menu"], [role="listbox"], [role="dialog"], [data-canvas-popup], [role="combobox"][aria-expanded="true"], button[aria-haspopup][aria-expanded="true"]';
+const RIGHT_TAB_KEY = 'site.editor.rightTab';
+const FULLSCREEN_KEY = 'site.editor.fullscreen';
+type LeftTab = 'layers' | 'blocks';
+type RightTab = 'content' | 'style' | 'advanced';
+
 const TYPING = 'input, textarea, select, [contenteditable]:not([contenteditable="false"])';
 const FIRST_CONTROL = 'input:not([type="hidden"]):not(:disabled), textarea:not(:disabled), select:not(:disabled), button:not(:disabled)';
 
@@ -148,6 +158,37 @@ function EditorShell({ site, info, page: initialPage, catalog, can, bundle, bund
   const { page } = ed;
 
   const [device, setDevice] = useState<Device>('desktop');
+  const [zoom, setZoom] = useState<Zoom>(100);
+  const [leftTab, setLeftTab] = useState<LeftTab>('layers');
+  // The right tab is the person's habit: it stays when the selection changes and for the rest of the browser session
+  const [rightTab, setRightTab] = useState<RightTab>(() => {
+    const saved = readSession(RIGHT_TAB_KEY);
+    return saved === 'style' || saved === 'advanced' ? saved : 'content';
+  });
+  const chooseRightTab = useCallback((next: RightTab) => {
+    setRightTab(next);
+    writeSession(RIGHT_TAB_KEY, next);
+  }, []);
+  const [collapsed, setCollapsed] = useState<ReadonlySet<string>>(() => new Set());
+  const [layerHover, setLayerHover] = useState<string | null>(null);
+  const [canvasHover, setCanvasHover] = useState<string | null>(null);
+  const [searchTick, setSearchTick] = useState(0);
+  const [fullscreenOn, setFullscreenOn] = useState(() => readSession(FULLSCREEN_KEY) === '1');
+  const fullscreen = fullscreenOn && !phone;
+  const toggleEl = useRef<HTMLButtonElement | null>(null);
+  const exitEl = useRef<HTMLButtonElement | null>(null);
+  const setToggleEl = useCallback((el: HTMLButtonElement | null) => {
+    toggleEl.current = el;
+  }, []);
+  const setExitEl = useCallback((el: HTMLButtonElement | null) => {
+    exitEl.current = el;
+  }, []);
+  const focusAfter = useRef<'exit' | 'toggle' | null>(null);
+  const setFullscreen = useCallback((on: boolean) => {
+    focusAfter.current = on ? 'exit' : 'toggle';
+    setFullscreenOn(on);
+    writeSession(FULLSCREEN_KEY, on ? '1' : null);
+  }, []);
   const [settingsOn, setSettingsOn] = useState(false);
   const [tab, setTab] = useState<PhoneTab>('outline');
   const [revisionsOpen, setRevisionsOpen] = useState(false);
@@ -190,6 +231,7 @@ function EditorShell({ site, info, page: initialPage, catalog, can, bundle, bund
     onBlockError: id => {
       showBlock(id);
       setTab('settings');
+      setRightTab('content');
     },
   });
 
@@ -218,6 +260,40 @@ function EditorShell({ site, info, page: initialPage, catalog, can, bundle, bund
     formRef.current?.querySelector<HTMLElement>(FIRST_CONTROL)?.focus();
   }, [formTick]);
 
+  // The search of the library takes the focus once its tab is showing
+  useEffect(() => {
+    if (searchTick === 0) return;
+    searchRef.current?.focus();
+  }, [searchTick]);
+  const focusSearch = useCallback(() => {
+    setLeftTab('blocks');
+    setSearchTick(n => n + 1);
+  }, []);
+
+  // Full screen: the page behind does not scroll, the focus follows the button that is on screen
+  useEffect(() => {
+    if (!fullscreen) return;
+    const before = document.body.style.overflow;
+    document.body.style.overflow = 'hidden';
+    return () => {
+      document.body.style.overflow = before;
+    };
+  }, [fullscreen]);
+  useEffect(() => {
+    const target = focusAfter.current;
+    focusAfter.current = null;
+    if (target === 'exit') exitEl.current?.focus();
+    else if (target === 'toggle') toggleEl.current?.focus();
+  }, [fullscreenOn]);
+
+  // The layers: the selected block is never inside a fold (the selection comes from the canvas, a new block, undo)
+  const [revealedFor, setRevealedFor] = useState<string | null>(null);
+  if (ed.selectedId !== revealedFor) {
+    setRevealedFor(ed.selectedId);
+    if (ed.selectedId) setCollapsed(c => reveal(c, ed.doc, ed.selectedId!));
+  }
+  const foldRow = useCallback((id: string, fold: boolean) => setCollapsed(c => toggled(c, id, fold)), []);
+
   const { select, remove, duplicate, moveBy, nest, unnest, toggleHide, copy, paste, drop, add, addAt } = ed;
   const actions = useMemo<OutlineActions>(() => ({
     select: id => {
@@ -228,6 +304,7 @@ function EditorShell({ site, info, page: initialPage, catalog, can, bundle, bund
       select(id);
       setSettingsOn(false);
       setTab('settings');
+      chooseRightTab('content');
       focusForm();
     },
     remove,
@@ -251,10 +328,11 @@ function EditorShell({ site, info, page: initialPage, catalog, can, bundle, bund
         setSettingsOn(false);
       }
       setTab('outline');
-      searchRef.current?.focus();
+      focusSearch();
     },
     drop,
-  }), [select, remove, duplicate, moveBy, nest, unnest, toggleHide, copy, paste, drop, notify, t]);
+    hover: setLayerHover,
+  }), [select, remove, duplicate, moveBy, nest, unnest, toggleHide, copy, paste, drop, notify, t, chooseRightTab, focusSearch]);
 
   // The canvas: the same actions, with the selection coming from the preview (the form shows at once on a phone)
   const canvasApi = useRef<CanvasApi | null>(null);
@@ -286,6 +364,7 @@ function EditorShell({ site, info, page: initialPage, catalog, can, bundle, bund
     if (!id) return;
     setSettingsOn(false);
     setTab('settings');
+    chooseRightTab('content');
     focusForm();
   };
 
@@ -326,6 +405,18 @@ function EditorShell({ site, info, page: initialPage, catalog, can, bundle, bund
     const mod = e.metaKey || e.ctrlKey;
     const key = e.key.toLowerCase();
     const typing = !!el.closest(TYPING);
+    if (e.key === 'Escape' && fullscreen && !e.defaultPrevented && !el.closest(OVERLAY)) {
+      e.preventDefault();
+      setFullscreen(false);
+      return;
+    }
+    if (mod && e.shiftKey && key === 'f' && !phone) {
+      if (!typing) {
+        e.preventDefault();
+        setFullscreen(!fullscreen);
+      }
+      return;
+    }
     if (mod && key === 's') {
       e.preventDefault();
       if (!saveOff && !readOnly) void save();
@@ -347,7 +438,7 @@ function EditorShell({ site, info, page: initialPage, catalog, can, bundle, bund
     } else if (!mod && !e.altKey && e.key === '/') {
       e.preventDefault();
       setTab('outline');
-      searchRef.current?.focus();
+      focusSearch();
     }
   };
 
@@ -359,20 +450,56 @@ function EditorShell({ site, info, page: initialPage, catalog, can, bundle, bund
   const titleError = ed.errors.title;
   const slugError = ed.errors.slug;
 
-  const outline = (
+  const layers = (
     <div className="flex min-h-0 flex-1 flex-col gap-2">
       <div className="flex items-center justify-between gap-2">
         <h3 className="text-xs font-medium text-heading">{t('site.outline.title')}</h3>
         <span className="text-xs text-subtle">{t('site.outline.count', { count: ed.rows.length })}</span>
       </div>
       <div className="min-h-0 flex-1 overflow-y-auto pr-1">
-        <Outline doc={ed.doc} rows={ed.rows} catalog={catalog} selectedId={ed.selectedId} errored={ed.errored} readOnly={readOnly} canPaste={ed.clipboardCount > 0} actions={actions} />
+        <Outline
+          doc={ed.doc}
+          rows={ed.rows}
+          catalog={catalog}
+          selectedId={ed.selectedId}
+          errored={ed.errored}
+          readOnly={readOnly}
+          canPaste={ed.clipboardCount > 0}
+          actions={actions}
+          collapsed={collapsed}
+          onToggleCollapse={foldRow}
+          hoveredId={canvasHover}
+          device={device}
+        />
       </div>
     </div>
   );
   const library = readOnly ? null : (
-    <div className="flex max-h-[45%] min-h-[11rem] shrink-0 flex-col border-t border-border pt-3 max-lg:max-h-none">
+    <div className="flex min-h-0 flex-1 flex-col">
       <BlockLibrary catalog={catalog} doc={ed.doc} selectedId={ed.selectedId} onAdd={addBlock} pageKind={pageInfo.kind} searchRef={searchRef} onDragStart={(type, x, y) => canvasApi.current?.startLibraryDrag(type, x, y)} />
+    </div>
+  );
+  // The left column: Layers (the block tree) and Blocks (the library). Both stay mounted, so the tree keeps its place and the search its text.
+  const leftOn: LeftTab = library ? leftTab : 'layers';
+  const left = (
+    <div className="flex min-h-0 flex-1 flex-col gap-2">
+      {library && (
+        <Tabs
+          idPrefix="edl"
+          label={t('site.canvas.left.label')}
+          active={leftOn}
+          onChange={id => setLeftTab(id as LeftTab)}
+          tabs={[{ id: 'layers', label: t('site.canvas.left.layers') }, { id: 'blocks', label: t('site.canvas.left.blocks') }]}
+        />
+      )}
+      <div role={library ? 'tabpanel' : undefined} aria-labelledby={library ? tabId('edl', 'layers') : undefined} hidden={leftOn !== 'layers'} className="min-h-0 flex-1 flex-col data-[on=true]:flex" data-on={leftOn === 'layers'}>
+        {layers}
+      </div>
+      {library && (
+        <div role="tabpanel" aria-labelledby={tabId('edl', 'blocks')} hidden={leftOn !== 'blocks'} className="min-h-0 flex-1 flex-col data-[on=true]:flex" data-on={leftOn === 'blocks'}>
+          {library}
+        </div>
+      )}
     </div>
   );
   const preview = (
@@ -387,14 +514,57 @@ function EditorShell({ site, info, page: initialPage, catalog, can, bundle, bund
       draft={ed.draft}
       path={page.path}
       device={phone ? 'desktop' : device}
+      zoom={phone ? 100 : zoom}
       selectedId={ed.selectedId}
       scrollToSelected={ed.selectedFrom === 'outline'}
-      canvas={{ doc: ed.doc, catalog, rows: ed.rows, readOnly, canPaste: ed.clipboardCount > 0, actions: canvasActions, apiRef: canvasApi }}
+      canvas={{ doc: ed.doc, catalog, rows: ed.rows, readOnly, canPaste: ed.clipboardCount > 0, actions: canvasActions, apiRef: canvasApi, hoveredId: layerHover, onHover: setCanvasHover }}
     />
   );
+  const blockForm = selected && definition ? (
+    <div className="flex min-h-0 flex-col gap-3">
+      <Tabs
+        idPrefix="edr"
+        label={t('site.canvas.right.label')}
+        active={rightTab}
+        onChange={id => chooseRightTab(id as RightTab)}
+        tabs={[{ id: 'content', label: t('site.canvas.right.content') }, { id: 'style', label: t('site.canvas.right.style') }, { id: 'advanced', label: t('site.canvas.right.advanced') }]}
+      />
+      <div ref={formRef} role="tabpanel" aria-labelledby={tabId('edr', rightTab)} tabIndex={rightTab === 'style' ? 0 : undefined} className="min-h-0 flex-1 overflow-y-auto pr-1 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary">
+        {rightTab === 'content' && (
+          <BlockForm
+            key={selected.block.id}
+            siteId={site.id}
+            block={selected.block}
+            definition={definition}
+            errors={ed.selectedErrors}
+            issues={ed.selectedIssues}
+            page={pageInfo}
+            onChange={patch => ed.editSettings(selected.block.id, patch)}
+            disabled={readOnly}
+          />
+        )}
+        {rightTab === 'style' && (
+          <StyleTab key={selected.block.id} block={selected.block} definition={definition} device={device} onChange={patch => ed.editSettings(selected.block.id, patch)} />
+        )}
+        {rightTab === 'advanced' && (
+          <AdvancedTab
+            key={selected.block.id}
+            siteId={site.id}
+            block={selected.block}
+            definition={definition}
+            errors={ed.selectedErrors}
+            page={pageInfo}
+            onChange={patch => ed.editSettings(selected.block.id, patch)}
+            onHideOnChange={hideOn => ed.setHideOn(selected.block.id, hideOn)}
+            disabled={readOnly}
+          />
+        )}
+      </div>
+    </div>
+  ) : null;
   const side = (
-    <div ref={formRef} className="min-h-0 overflow-y-auto pr-1">
-      {showPage ? (
+    showPage ? (
+      <div ref={formRef} className="min-h-0 overflow-y-auto pr-1">
         <div className="space-y-3">
           {!selected && !readOnly && <p className="rounded-lg border border-border bg-control px-3 py-2 text-xs text-muted">{t('site.editor.selectHint')}</p>}
           <PageForm
@@ -416,27 +586,18 @@ function EditorShell({ site, info, page: initialPage, catalog, can, bundle, bund
             disabled={readOnly}
           />
         </div>
-      ) : selected && definition ? (
-        <BlockForm
-          key={selected.block.id}
-          siteId={site.id}
-          block={selected.block}
-          definition={definition}
-          errors={ed.selectedErrors}
-          issues={ed.selectedIssues}
-          page={pageInfo}
-          onChange={patch => ed.editSettings(selected.block.id, patch)}
-          onHideOnChange={hideOn => ed.setHideOn(selected.block.id, hideOn)}
-          disabled={readOnly}
-        />
-      ) : selected ? (
-        <Notice tone="warning">{t('site.editor.unknownBlock', { type: selected.block.type })}</Notice>
-      ) : null}
-    </div>
+      </div>
+    ) : blockForm ?? (selected ? <Notice tone="warning">{t('site.editor.unknownBlock', { type: selected.block.type })}</Notice> : null)
   );
 
   return (
-    <div className="flex flex-col gap-3 p-4 sm:p-6 lg:h-dvh lg:pb-14" onKeyDown={onKeyDown}>
+    <div
+      data-testid="editor-root"
+      data-fullscreen={fullscreen || undefined}
+      // Above the Console's header and sidebar (z-20, the drawer z-40), below its dialogs (z-50) and menus (z-60)
+      className={`flex flex-col gap-3 ${fullscreen ? 'fixed inset-0 z-[45] h-dvh overflow-auto overscroll-contain bg-background p-3' : 'p-4 sm:p-6 lg:h-dvh lg:pb-14'}`}
+      onKeyDown={onKeyDown}
+    >
       <EditorToolbar
         title={ed.draft.title}
         state={page.state}
@@ -446,6 +607,11 @@ function EditorShell({ site, info, page: initialPage, catalog, can, bundle, bund
         canRedo={ed.canRedo}
         device={device}
         showDevices={!phone}
+        zoom={zoom}
+        fullscreen={fullscreen}
+        toggleButton={setToggleEl}
+        exitButton={setExitEl}
+        saveState={saveState({ saving, dirty: ed.dirty, invalid: ed.invalid })}
         settingsOn={showPage}
         canPublish={can.publish}
         saving={saving}
@@ -456,6 +622,8 @@ function EditorShell({ site, info, page: initialPage, catalog, can, bundle, bund
         onUndo={ed.undo}
         onRedo={ed.redo}
         onDevice={setDevice}
+        onZoom={setZoom}
+        onFullscreen={setFullscreen}
         onSettings={() => {
           if (settingsOn || !selected) {
             setSettingsOn(false);
@@ -493,14 +661,14 @@ function EditorShell({ site, info, page: initialPage, catalog, can, bundle, bund
             tabs={[{ id: 'outline', label: t('site.editor.tab.outline') }, { id: 'preview', label: t('site.editor.tab.preview') }, { id: 'settings', label: t('site.editor.tab.settings') }]}
           />
           <div role="tabpanel" aria-labelledby={tabId('ed', tab)} className="flex min-h-0 flex-1 flex-col gap-3">
-            {tab === 'outline' && <>{outline}{library}</>}
+            {tab === 'outline' && left}
             {tab === 'preview' && preview}
             {tab === 'settings' && side}
           </div>
         </div>
       ) : (
         <div className="grid gap-3 lg:min-h-0 lg:flex-1 lg:grid-cols-[18rem_minmax(0,1fr)_22rem] lg:grid-rows-[minmax(0,1fr)]">
-          <section aria-label={t('site.editor.outlineArea')} className="flex min-h-0 flex-col gap-3">{outline}{library}</section>
+          <section aria-label={t('site.editor.outlineArea')} className="flex min-h-0 flex-col gap-3">{left}</section>
           <section aria-label={t('site.editor.previewArea')} className="min-h-0 min-w-0">{preview}</section>
           <section aria-label={t('site.editor.settingsArea')} className="min-h-0 min-w-0">{side}</section>
         </div>

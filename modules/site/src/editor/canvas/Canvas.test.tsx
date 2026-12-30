@@ -39,6 +39,9 @@ interface Options {
   readOnly?: boolean;
   canPaste?: boolean;
   pageKind?: 'page' | 'item';
+  scale?: number;
+  hoveredId?: string | null;
+  onHover?: (id: string | null) => void;
 }
 
 /** The canvas over a real jsdom iframe whose document is filled and whose elements report fixed rectangles. */
@@ -53,6 +56,9 @@ function mount(options: Options = {}) {
       <Canvas
         frame={frame}
         frameDoc={frameDoc}
+        scale={o.scale}
+        hoveredId={o.hoveredId}
+        onHover={o.onHover}
         page={o.doc ?? doc}
         catalog={catalog}
         rows={flatten(o.doc ?? doc)}
@@ -740,6 +746,58 @@ describe('dragging a block from the library', () => {
     fireEvent(window, new MouseEvent('pointerup', { bubbles: true }));
     fireEvent.click(hero);
     expect(onAdd).not.toHaveBeenCalled();
+  });
+});
+
+describe('the zoom', () => {
+  const style = (testId: string) => {
+    const e = screen.getByTestId(testId);
+    return [e.style.left, e.style.top, e.style.width, e.style.height];
+  };
+
+  it('multiplies the rectangle of every block by the scale', () => {
+    // the frame is 800 wide on screen after the transform: the page is laid out 1600 wide
+    mount({ selectedId: 'c', scale: 0.5, rects: { ...RECTS, c: r(0, 200, 1600, 400) } });
+    expect(style('canvas-selection')).toEqual(['0px', '100px', '800px', '200px']);
+  });
+
+  it('draws the hover outline at the scaled rectangle', () => {
+    const { fdoc } = mount({ scale: 0.5, rects: { ...RECTS, a: r(0, 200, 800, 400) } });
+    move(fdoc, 'a', 10, 10);
+    expect(style('canvas-hover')).toEqual(['0px', '100px', '400px', '200px']);
+  });
+
+  it('measures again when the scale changes', () => {
+    const m = mount({ selectedId: 'h', scale: 1 });
+    expect(style('canvas-selection')).toEqual(['0px', '0px', '800px', '100px']);
+    m.again({ scale: 0.5 });
+    expect(style('canvas-selection')).toEqual(['0px', '0px', '400px', '50px']);
+  });
+});
+
+describe('the hover link with the layers', () => {
+  it('draws the hover outline and the chip for a block hovered elsewhere', () => {
+    mount({ hoveredId: 'z' });
+    expect(screen.getByTestId('canvas-hover')).toBeTruthy();
+    expect(screen.getByTestId('canvas-hover-chip').textContent).toBe('Rich text');
+  });
+
+  it('draws nothing for the selected block, for a block that is not in the page and for none', () => {
+    const m = mount({ hoveredId: 'z', selectedId: 'z' });
+    expect(screen.queryByTestId('canvas-hover')).toBeNull();
+    m.again({ hoveredId: 'nope', selectedId: null });
+    expect(screen.queryByTestId('canvas-hover')).toBeNull();
+    m.again({ hoveredId: null });
+    expect(screen.queryByTestId('canvas-hover')).toBeNull();
+  });
+
+  it('reports the block under the pointer in the page, and none when it leaves', () => {
+    const onHover = vi.fn();
+    const { fdoc } = mount({ onHover });
+    move(fdoc, 'z', 10, 510);
+    expect(onHover).toHaveBeenLastCalledWith('z');
+    act(() => void fdoc.documentElement.dispatchEvent(new MouseEvent('pointerleave')));
+    expect(onHover).toHaveBeenLastCalledWith(null);
   });
 });
 

@@ -41,6 +41,10 @@ export interface CanvasProps {
   renderKey?: unknown;
   /** The frame is shown at this scale (the zoom). */
   scale?: number;
+  /** A block the pointer is over elsewhere (a row of the layers): it gets the hover outline too. */
+  hoveredId?: string | null;
+  /** The block the pointer is over in the page (`null`: none), for the layers to highlight. */
+  onHover?: (id: string | null) => void;
   page: PageDocument;
   catalog: Catalog;
   rows: FlatRow[];
@@ -87,7 +91,7 @@ function BarButton({ label, onClick, disabled, danger, children, ...rest }: { la
  * drop indicator of a drag. It is also the keyboard surface: a `role="group"` that takes the focus, with the arrow keys, Delete and the
  * Ctrl/Cmd shortcuts (keys pressed inside the frame are forwarded to it).
  */
-export default function Canvas({ frame, frameDoc, renderKey, scale = 1, page, catalog, rows, selectedId, scrollToSelected, pageKind, readOnly, canPaste, actions, apiRef, children }: CanvasProps) {
+export default function Canvas({ frame, frameDoc, renderKey, scale = 1, hoveredId = null, onHover, page, catalog, rows, selectedId, scrollToSelected, pageKind, readOnly, canPaste, actions, apiRef, children }: CanvasProps) {
   const { t, blockTitle } = useI18n();
   const wrapper = useRef<HTMLDivElement>(null);
   const geo = useCanvasGeometry({ frame, wrapper, doc: frameDoc, scale, renderKey });
@@ -101,6 +105,15 @@ export default function Canvas({ frame, frameDoc, renderKey, scale = 1, page, ca
   const gapTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
   const walk = useRef<ClickWalk | null>(null);
   const attached = useRef<PreviewAttachment | null>(null);
+
+  const onHoverRef = useRef(onHover);
+  useEffect(() => {
+    onHoverRef.current = onHover;
+  });
+  useEffect(() => {
+    onHoverRef.current?.(hover);
+  }, [hover]);
+  useEffect(() => () => onHoverRef.current?.(null), []);
 
   const rootRect = useMemo<Rect | null>(() => (geo.viewport ? { left: 0, top: 0, width: geo.viewport.width, height: geo.viewport.height } : null), [geo.viewport]);
 
@@ -315,8 +328,9 @@ export default function Canvas({ frame, frameDoc, renderKey, scale = 1, page, ca
   // --- Overlay pieces
   const stage = geo.viewport ? { width: geo.viewport.width, height: geo.viewport.height } : { width: 0, height: 0 };
   const selectedRect = selectedId ? geo.rects.get(selectedId) : undefined;
-  const hoverRect = hover && hover !== selectedId && !drag.drag ? geo.rects.get(hover) : undefined;
-  const hoverBlock = hover ? findBlock(page, hover)?.block : undefined;
+  const shownHover = hover ?? hoveredId;
+  const hoverRect = shownHover && shownHover !== selectedId && !drag.drag ? geo.rects.get(shownHover) : undefined;
+  const hoverBlock = shownHover ? findBlock(page, shownHover)?.block : undefined;
   const selectedName = found ? titleOf(found.block.type) : '';
 
   const bar = selectedRect && found && isVisible(selectedRect, stage) ? placeBar(selectedRect, stage, BAR_HEIGHT, 'right') : null;

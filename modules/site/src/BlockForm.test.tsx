@@ -6,6 +6,7 @@ import { fakeConsole, mountExtension, chooseOption } from '@qodalis/console-kit/
 import { defineExtension, type ConsoleExtension } from '@qodalis/console-kit';
 import { catalog, type BlockDefinition, type Field } from '@qodalis/site-engine';
 import type { BlockNode } from './api';
+import AdvancedTab from './editor/AdvancedTab';
 import BlockForm, { type BlockFormProps } from './editor/BlockForm';
 
 vi.mock('./pickers/MediaPicker', () => ({
@@ -42,32 +43,36 @@ interface Harness {
 }
 
 /** Mounts BlockForm inside a tiny extension (the kit's hooks need the extension context); the form's state lives in the host so typing works. */
-async function mountForm(fields: Field[], settings: Record<string, unknown> = {}, props: Partial<BlockFormProps> = {}, type = 'probe'): Promise<Harness> {
+async function mountForm(fields: Field[], settings: Record<string, unknown> = {}, props: Partial<BlockFormProps> = {}, type = 'probe', tab: 'content' | 'advanced' = 'content'): Promise<Harness> {
   const harness: Harness = { changes: [], hide: [], settings: () => ({}) };
   const definition: BlockDefinition = { type, title: 'Probe', category: 'content', fields };
   function Host() {
     const [block, setBlock] = useState<BlockNode>({ id: 'b1', type, settings });
     harness.settings = () => block.settings;
-    return (
-      <BlockForm
-        siteId="s1"
-        block={block}
-        definition={definition}
-        onChange={patch => {
-          harness.changes.push(patch);
-          setBlock(b => {
-            const next = { ...b.settings, ...patch };
-            for (const k of Object.keys(patch)) if (patch[k] === undefined) delete next[k];
-            return { ...b, settings: next };
-          });
-        }}
-        onHideOnChange={h => {
-          harness.hide.push(h);
-          setBlock(b => ({ ...b, hideOn: h }));
-        }}
-        {...props}
-      />
-    );
+    const onChange = (patch: Record<string, unknown>) => {
+      harness.changes.push(patch);
+      setBlock(b => {
+        const next = { ...b.settings, ...patch };
+        for (const k of Object.keys(patch)) if (patch[k] === undefined) delete next[k];
+        return { ...b, settings: next };
+      });
+    };
+    if (tab === 'advanced') {
+      return (
+        <AdvancedTab
+          siteId="s1"
+          block={block}
+          definition={definition}
+          onChange={onChange}
+          onHideOnChange={h => {
+            harness.hide.push(h);
+            setBlock(b => ({ ...b, hideOn: h }));
+          }}
+          {...props}
+        />
+      );
+    }
+    return <BlockForm siteId="s1" block={block} definition={definition} onChange={onChange} {...props} />;
   }
   const fake = fakeConsole('site', { server: () => new Response('{}'), permissions: ['*'] });
   unmount = await mountExtension(defineExtension(Host) as ConsoleExtension, fake.context);
@@ -106,7 +111,7 @@ describe('string', () => {
   });
 
   it('validates an anchor locally and with a hint', async () => {
-    await mountForm([{ name: 'anchor', label: 'Anchor', type: 'anchor' } as unknown as Field]);
+    await mountForm([{ name: 'anchor', label: 'Anchor', type: 'anchor' } as unknown as Field], {}, {}, 'probe', 'advanced');
     expect(screen.getByText(/used as #link target/)).toBeTruthy();
     type('Anchor', 'Not Valid');
     expect((await screen.findByRole('alert')).textContent).toContain('lowercase letters');
@@ -295,11 +300,17 @@ describe('errors, disabled and visibility', () => {
     await mountForm([str('title'), { name: 'on', label: 'On', type: 'boolean' }], {}, { disabled: true });
     expect(input('title').disabled).toBe(true);
     expect((screen.getByRole('switch') as HTMLButtonElement).disabled).toBe(true);
+    // the visibility checkboxes are in the Advanced tab
+    expect(screen.queryAllByRole('checkbox')).toHaveLength(0);
+  });
+
+  it('disables the visibility checkboxes of the Advanced tab', async () => {
+    await mountForm([], {}, { disabled: true }, 'probe', 'advanced');
     for (const box of screen.getAllByRole('checkbox')) expect((box as HTMLInputElement).disabled || box.getAttribute('aria-disabled') === 'true').toBe(true);
   });
 
   it('toggles hide-on devices', async () => {
-    const h = await mountForm([]);
+    const h = await mountForm([], {}, {}, 'probe', 'advanced');
     expect(screen.getByRole('heading', { name: 'Probe' })).toBeTruthy();
     fireEvent.click(screen.getByRole('checkbox', { name: 'Mobile' }));
     expect(h.hide.at(-1)).toEqual(['mobile']);
@@ -316,12 +327,14 @@ describe('the whole catalogue', () => {
       const block: BlockNode = { id: 'b', type: definition.type, settings: {} };
       const fake = fakeConsole('site', { server: () => new Response('{}'), permissions: ['*'] });
       unmount = await mountExtension(
-        defineExtension(() => <BlockForm siteId="s1" block={block} definition={definition} onChange={() => {}} onHideOnChange={() => {}} />) as ConsoleExtension,
+        defineExtension(() => <BlockForm siteId="s1" block={block} definition={definition} onChange={() => {}} />) as ConsoleExtension,
         fake.context,
       );
       expect(screen.getByRole('heading', { level: 2 }).textContent).toBeTruthy();
       for (const field of definition.fields) {
-        if (field.type === 'list') expect(screen.getByRole('group', { name: new RegExp(field.label.replace(/[()]/g, '.')) })).toBeTruthy();
+        // the anchor is in the Advanced tab
+        if (field.type === 'anchor') expect(screen.queryByLabelText(new RegExp(`^${field.label}`))).toBeNull();
+        else if (field.type === 'list') expect(screen.getByRole('group', { name: new RegExp(field.label.replace(/[()]/g, '.')) })).toBeTruthy();
         else if (field.type === 'boolean') expect(screen.getAllByRole('switch').length).toBeGreaterThan(0);
         else expect(screen.getAllByText(new RegExp(`^${field.label.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}`)).length).toBeGreaterThan(0);
       }

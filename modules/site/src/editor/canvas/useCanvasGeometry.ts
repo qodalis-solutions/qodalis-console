@@ -28,7 +28,7 @@ interface Options {
   /** The element the overlay is positioned in (the frame's viewport is measured relative to it). */
   wrapper: RefObject<HTMLElement | null>;
   doc: Document | null;
-  /** The frame is shown scaled by this factor (CSS transform); 1 until the zoom control exists. */
+  /** The frame is shown scaled by this factor (CSS transform: the zoom); every rectangle is multiplied by it. */
   scale?: number;
   /** Anything that changes what the page looks like (the rendered html, the device): measured again after a render. */
   renderKey?: unknown;
@@ -74,6 +74,9 @@ export function useCanvasGeometry({ frame, wrapper, doc, scale = 1, renderKey }:
     win?.addEventListener('resize', later);
     doc.addEventListener('load', later, true);
     window.addEventListener('resize', later);
+    // the scroll area around the frame scrolls (a zoomed page wider than the stage): `scroll` does not bubble, so it is caught on the way down
+    const holder = wrapper.current;
+    holder?.addEventListener('scroll', later, true);
     let observer: ResizeObserver | null = null;
     if (typeof ResizeObserver === 'function') {
       observer = new ResizeObserver(later);
@@ -86,10 +89,11 @@ export function useCanvasGeometry({ frame, wrapper, doc, scale = 1, renderKey }:
       win?.removeEventListener('resize', later);
       doc.removeEventListener('load', later, true);
       window.removeEventListener('resize', later);
+      holder?.removeEventListener('scroll', later, true);
       observer?.disconnect();
       if (raf && typeof cancelAnimationFrame === 'function') cancelAnimationFrame(raf);
     };
-  }, [doc, frame]);
+  }, [doc, frame, wrapper]);
 
   // eslint-disable-next-line react-hooks/exhaustive-deps
   const rects = useMemo(() => collect(), [collect, tick, renderKey]);

@@ -8,6 +8,7 @@ import { ButtonGroup, EmptyState, type DropdownMenuItem } from '@qodalis/console
 import { useI18n } from '../i18n';
 import { BUTTON } from '../ui';
 import { DEVICES, type Device, type FlatRow } from './model';
+import { visibleRows } from './layoutModel';
 import { planDrop, rowInfo, summaryOf, type DropPlan, type DropZone, type RowInfo } from './outlineModel';
 
 /** What the outline does to the blocks; every function is stable (the rows are memoised). */
@@ -26,6 +27,8 @@ export interface OutlineActions {
   /** Puts the focus in the block library with `id` selected (the new block goes inside it). */
   addInside: (id: string) => void;
   drop: (activeId: string, plan: DropPlan) => void;
+  /** The pointer is over the row of this block (`null`: it left): the canvas shows the block's hover outline. */
+  hover?: (id: string | null) => void;
 }
 
 export interface OutlineProps {
@@ -38,9 +41,18 @@ export interface OutlineProps {
   readOnly: boolean;
   canPaste: boolean;
   actions: OutlineActions;
+  /** The folded blocks (their children are not listed). */
+  collapsed?: ReadonlySet<string>;
+  onToggleCollapse?: (id: string, fold: boolean) => void;
+  /** The block the pointer is over in the canvas: its row is highlighted. */
+  hoveredId?: string | null;
+  /** The device chosen in the top bar: the eye of a row hides the block on it. */
+  device?: Device;
   /** Called every time a row renders (tests count them). */
   onRowRender?: (id: string) => void;
 }
+
+const NONE: ReadonlySet<string> = new Set();
 
 interface RowProps {
   id: string;
@@ -54,6 +66,15 @@ interface RowProps {
   errored: boolean;
   readOnly: boolean;
   canPaste: boolean;
+  /** A container with blocks inside: it can be folded. */
+  foldable: boolean;
+  folded: boolean;
+  /** The block is hidden on the device chosen in the top bar. */
+  hiddenHere: boolean;
+  device: Device;
+  /** The pointer is over the block in the canvas. */
+  linked: boolean;
+  onToggle?: (id: string, fold: boolean) => void;
   /** The drop indicator when this row is under the dragged block. */
   drop: { zone: DropZone; valid: boolean } | null;
   info: RowInfo | null;
@@ -62,7 +83,15 @@ interface RowProps {
 }
 
 
-const Row = memo(function Row({ id, title, summary, depth, container, hidden, selected, focusable, errored, readOnly, canPaste, drop, info, actions, onRender }: RowProps) {
+const Eye = ({ off }: { off: boolean }) => (
+  <svg aria-hidden width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+    <path d="M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7S2 12 2 12z" />
+    <circle cx="12" cy="12" r="3" />
+    {off && <path d="M3 3l18 18" />}
+  </svg>
+);
+
+const Row = memo(function Row({ id, title, summary, depth, container, hidden, selected, focusable, errored, readOnly, canPaste, foldable, folded, hiddenHere, device, linked, onToggle, drop, info, actions, onRender }: RowProps) {
   const { t } = useI18n();
   onRender?.(id);
   const { attributes, listeners, setNodeRef: setDragRef, setActivatorNodeRef, isDragging } = useDraggable({ id, disabled: readOnly });
@@ -115,10 +144,14 @@ const Row = memo(function Row({ id, title, summary, depth, container, hidden, se
       role="treeitem"
       aria-level={depth}
       aria-selected={selected}
+      aria-expanded={foldable ? !folded : undefined}
       aria-label={label}
       aria-invalid={errored || undefined}
       tabIndex={focusable ? 0 : -1}
       data-row-id={id}
+      data-hovered={linked || undefined}
+      onMouseEnter={() => actions.hover?.(id)}
+      onMouseLeave={() => actions.hover?.(null)}
       onClick={e => {
         if ((e.target as HTMLElement).closest('button, [role="menu"]')) return;
         actions.select(id);
@@ -127,7 +160,7 @@ const Row = memo(function Row({ id, title, summary, depth, container, hidden, se
         if (!(e.target as HTMLElement).closest('button')) actions.edit(id);
       }}
       style={{ paddingLeft: `${(depth - 1) * 16 + 4}px` }}
-      className={`relative rounded-lg text-sm outline-none focus-visible:ring-2 focus-visible:ring-primary ${selected ? 'bg-primary/10' : 'hover:bg-control-hover'} ${isDragging ? 'opacity-40' : ''} ${drop?.zone === 'inside' ? (drop.valid ? 'ring-2 ring-primary' : 'ring-2 ring-error') : ''}`}
+      className={`relative rounded-lg text-sm outline-none focus-visible:ring-2 focus-visible:ring-primary ${selected ? 'bg-primary/10' : linked ? 'bg-control-hover' : 'hover:bg-control-hover'} ${linked && !selected ? 'ring-1 ring-primary/50' : ''} ${isDragging ? 'opacity-40' : ''} ${drop?.zone === 'inside' ? (drop.valid ? 'ring-2 ring-primary' : 'ring-2 ring-error') : ''}`}
     >
       {drop && drop.zone !== 'inside' && <span aria-hidden className={`pointer-events-none absolute left-1 right-1 h-0.5 rounded ${line} ${drop.zone === 'before' ? 'top-0' : 'bottom-0'}`} />}
       <div className="flex min-h-9 items-center gap-1 pr-1">
@@ -145,7 +178,20 @@ const Row = memo(function Row({ id, title, summary, depth, container, hidden, se
             <span aria-hidden>⠿</span>
           </button>
         )}
-        <span className="min-w-0 flex-1 truncate">
+        {foldable ? (
+          <button
+            type="button"
+            tabIndex={-1}
+            aria-label={folded ? t('site.canvas.layers.expand', { name: title }) : t('site.canvas.layers.collapse', { name: title })}
+            onClick={() => onToggle?.(id, !folded)}
+            className="shrink-0 rounded px-0.5 text-subtle hover:text-text focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary"
+          >
+            <span aria-hidden className={`inline-block text-[10px] transition-transform motion-reduce:transition-none ${folded ? '' : 'rotate-90'}`}>▶</span>
+          </button>
+        ) : (
+          <span aria-hidden className="w-3 shrink-0" />
+        )}
+        <span className={`min-w-0 flex-1 truncate ${hiddenHere ? 'opacity-60' : ''}`}>
           <span className={`font-medium ${selected ? 'text-heading' : 'text-text'}`}>{title}</span>
           {summary && <span className="ml-2 text-xs text-muted">{summary}</span>}
         </span>
@@ -153,6 +199,17 @@ const Row = memo(function Row({ id, title, summary, depth, container, hidden, se
           <span className="shrink-0 text-xs text-subtle" title={t('site.outline.hiddenOn', { devices: hiddenOn.map(d => t(`site.form.device.${d}`)).join(', ') })} role="img" aria-label={t('site.outline.hiddenOn', { devices: hiddenOn.map(d => t(`site.form.device.${d}`)).join(', ') })}>
             <span aria-hidden>⊘</span>
           </span>
+        )}
+        {!readOnly && (
+          <button
+            type="button"
+            tabIndex={-1}
+            aria-label={hiddenHere ? t('site.canvas.layers.show', { name: title, device: t(`site.form.device.${device}`) }) : t('site.canvas.layers.hide', { name: title, device: t(`site.form.device.${device}`) })}
+            onClick={() => actions.toggleHide(id, device)}
+            className={`shrink-0 rounded px-0.5 hover:text-text focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary ${hiddenHere ? 'text-warning' : 'text-subtle'}`}
+          >
+            <Eye off={hiddenHere} />
+          </button>
         )}
         {errored && <span role="img" aria-label={t('site.outline.hasErrors')} title={t('site.outline.hasErrors')} className="h-2 w-2 shrink-0 rounded-full bg-error" />}
       </div>
@@ -173,7 +230,7 @@ const collisions: CollisionDetection = args => {
  * The block tree of the page: one row per block (indented by depth), roving tabindex (`role="tree"`), selection by click or the
  * arrow keys, Enter for the block's form, Delete, Alt+Up/Down to move, drag and drop to reorder and to nest.
  */
-function Outline({ doc, rows, catalog, selectedId, errored, readOnly, canPaste, actions, onRowRender }: OutlineProps) {
+function Outline({ doc, rows: allRows, catalog, selectedId, errored, readOnly, canPaste, actions, collapsed = NONE, onToggleCollapse, hoveredId = null, device = 'desktop', onRowRender }: OutlineProps) {
   const { t, blockTitle } = useI18n();
   const tree = useRef<HTMLDivElement>(null);
   const [focusTick, setFocusTick] = useState(0);
@@ -188,12 +245,13 @@ function Outline({ doc, rows, catalog, selectedId, errored, readOnly, canPaste, 
   }, [catalog, t]);
   const containers = useMemo(() => new Set(catalog.blocks.filter(b => b.container).map(b => b.type)), [catalog]);
   const info = useMemo(() => (selectedId ? rowInfo(doc, catalog, selectedId) : null), [doc, catalog, selectedId]);
-  const rowById = useMemo(() => new Map(rows.map(r => [r.block.id, r])), [rows]);
+  const rows = useMemo(() => visibleRows(allRows, collapsed), [allRows, collapsed]);
+  const rowById = useMemo(() => new Map(allRows.map(r => [r.block.id, r])), [allRows]);
   const nameOf = (id: string) => {
     const row = rowById.get(id);
     return row ? (titles.get(row.block.type) ?? row.block.type) : id;
   };
-  const focusId = selectedId ?? rows[0]?.block.id ?? null;
+  const focusId = selectedId && rows.some(r => r.block.id === selectedId) ? selectedId : (rows[0]?.block.id ?? null);
 
   // The selected row keeps the focus after a keyboard action (a moved or deleted row is re-rendered in a new place)
   useEffect(() => {
@@ -204,6 +262,11 @@ function Outline({ doc, rows, catalog, selectedId, errored, readOnly, canPaste, 
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [focusTick]);
   const refocus = () => setFocusTick(n => n + 1);
+  // A block selected elsewhere (the canvas, a new block) is brought into view in the list
+  useEffect(() => {
+    if (!selectedId) return;
+    tree.current?.querySelector<HTMLElement>(`[data-row-id="${selectedId}"]`)?.scrollIntoView?.({ block: 'nearest' });
+  }, [selectedId]);
 
   const onKeyDown = (e: KeyboardEvent<HTMLDivElement>) => {
     const target = e.target as HTMLElement;
@@ -232,6 +295,27 @@ function Outline({ doc, rows, catalog, selectedId, errored, readOnly, canPaste, 
       if (next) {
         refocus();
         actions.select(next.block.id);
+      }
+    } else if (e.key === 'ArrowRight' || e.key === 'ArrowLeft') {
+      const row = rows[index];
+      const foldable = !!row?.block.children?.length && containers.has(row.block.type);
+      const folded = collapsed.has(id);
+      if (e.key === 'ArrowRight') {
+        if (foldable && folded) {
+          e.preventDefault();
+          onToggleCollapse?.(id, false);
+        } else if (foldable) {
+          e.preventDefault();
+          refocus();
+          actions.select(row.block.children![0].id);
+        }
+      } else if (foldable && !folded) {
+        e.preventDefault();
+        onToggleCollapse?.(id, true);
+      } else if (row?.parentId) {
+        e.preventDefault();
+        refocus();
+        actions.select(row.parentId);
       }
     } else if (e.key === 'Enter') {
       e.preventDefault();
@@ -295,6 +379,7 @@ function Outline({ doc, rows, catalog, selectedId, errored, readOnly, canPaste, 
         {rows.map(row => {
           const { block } = row;
           const selected = block.id === selectedId;
+          const foldable = !!block.children?.length && containers.has(block.type);
           return (
             <Row
               key={block.id}
@@ -309,6 +394,12 @@ function Outline({ doc, rows, catalog, selectedId, errored, readOnly, canPaste, 
               errored={errored.has(block.id)}
               readOnly={readOnly}
               canPaste={canPaste}
+              foldable={foldable}
+              folded={foldable && collapsed.has(block.id)}
+              hiddenHere={!!block.hideOn?.includes(device)}
+              device={device}
+              linked={hoveredId === block.id}
+              onToggle={onToggleCollapse}
               drop={plan?.overId === block.id ? { zone: plan.zone, valid: plan.valid } : null}
               info={selected ? info : null}
               actions={actions}
