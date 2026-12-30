@@ -148,6 +148,27 @@
     <li><strong>Installed tab</strong>: the plugin store's server plugins (listed once, not again among the host's packages) with a Store badge, their status (loaded, runs after a restart, failed with the error of the last start, skipped, removed, needs configuration with the <code>missing</code> settings and Configure, which opens the <code>settings</code> provider), Update and Remove. Plugins added in code (<code>GET /plugins/installed</code> with <code>source: "code"</code>) show needs-configuration and Configure too; packages with <code>source: "marketplace"</code> are listed only in the plugin store section. <code>server:plugins-changed</code> reloads both lists.</li>
     <li><strong>Configuration tab</strong>: an entry's <code>origin</code> is shown: <code>code</code> ("Set in code", or "From code" next to the store's kind: the default, which a saved value overrides; no reset), <code>setting</code> ("Saved"); <code>required: true</code> entries are marked Required, or "Required: not set yet" without a value.</li>
 </ul>
+<h3 id="setup-wizard-of-a-server-plugin">Setup wizard of a server plugin</h3>
+<p>
+    A server plugin installed from the plugin store that needs setup opens a <strong>setup wizard</strong> right after the install. Console plugins have none: their install dialog already shows their settings. The wizard is derived from the settings the plugin's package.json already declares (<code>qodalis.config.entries</code>), so every published plugin gets it without being republished. A plugin <strong>needs setup</strong> when a declared setting is <code>required</code> with an empty default, or has type <code>connection</code> or <code>secret</code> (or is <code>sensitive</code>), or the manifest has a <code>qodalis.setup</code> block with an <code>intro</code> or at least one permission. A plugin with none of these installs as before.
+</p>
+<pre><code>"qodalis": &#123;
+  "kind": "server",
+  "config": &#123; "entries": [ ... ] &#125;,
+  "setup": &#123;
+    "intro": "Weather needs an Open-Meteo region and a cache connection.",
+    "intros": &#123; "ro": "..." &#125;,
+    "docs": "https://example.com/weather/setup",
+    "permissions": [&#123; "name": "weather:read", "description": "See the weather page", "groups": ["users"] &#125;]
+  &#125;
+&#125;</code></pre>
+<ul>
+    <li><code>intro</code> (at most 500 characters of plain text, <code>intros</code> per language) is shown on the first step, <code>docs</code> (an <code>https</code> link) as "Setup guide". <code>permissions</code> (at most 20) are offered on the last step with the listed <code>groups</code> preselected; a group the server does not have is dropped, and the step is left out without a users plugin or when the person cannot grant. A malformed block is ignored.</li>
+    <li>The <strong>server</strong> turns the manifest into the steps, in this order, each left out when empty: Connections (<code>connection</code> settings), Secrets (<code>secret</code> or <code>sensitive</code>), Settings (the others; <code>advanced</code> ones behind "Show advanced", grouped by <code>group</code>, hidden by <code>visibleWhen</code> as on the Configuration tab), Permissions. A Finish page always closes it, with Restart server for a server plugin. Authors shape the wizard with the settings' <code>group</code>, <code>advanced</code> and <code>visibleWhen</code>.</li>
+    <li>Routes (<code>plugins:install</code>, under <code>/api/v1/qd/server/marketplace</code>): <code>GET /installed/&#123;name&#125;/setup</code> (the plan and state, 404 <code>no-setup</code> without setup), <code>PUT /installed/&#123;name&#125;/setup</code> (<code>&#123; values, grants, finish &#125;</code>, a step at a time; 400 per-key errors as everywhere, 400 with the missing keys when <code>finish</code> is refused, 409 <code>vault-read-only</code>), <code>POST /installed/&#123;name&#125;/setup/skip</code>. The install result and <code>GET /installed</code> carry <code>setup</code>: <code>pending</code>, <code>skipped</code> or <code>done</code> (absent without setup).</li>
+    <li>Where it opens: after the install (and, for a Console plugin installed with its server plugin, after both installs); from the Plugins page by <strong>Continue setup</strong> on a card (and the plugin's page) that shows "Setup not finished" while <code>setup</code> is <code>pending</code> or <code>skipped</code>. Skip setup, the close button and Escape mark it <code>skipped</code> and the plugin stays as it was (<code>needs-configuration</code>, with Configure). A plugin that has to load once before it can be set up (<code>preload: false</code>) shows an explanation and Restart server instead of fields.</li>
+    <li>Secrets are typed or taken from a saved secret; the picker's <strong>New secret…</strong> saves a shared secret (name and value) without leaving the wizard.</li>
+</ul>
 <h3 id="overview-cards-attention-items-and-palette-entries">Overview cards, attention items and palette entries</h3>
 <p>
     A module registered with <code>widgets: ["overview"]</code> is loaded when the Overview opens; its <code>overview</code> export adds:
