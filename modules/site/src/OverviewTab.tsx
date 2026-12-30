@@ -141,12 +141,12 @@ export default function OverviewTab({ site, can, status, open, publish, go }: Ta
         <h3 className="text-sm font-medium text-heading">{t('site.overview.numbers')}</h3>
         <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-3">
           <NumberCard icon="pages" label={t('site.overview.pages')} value={status.pages ? status.pages.length : site.pageCount} sub={status.pages ? t('site.overview.publishedPages', { count: published }) : null} onOpen={() => open('pages')} />
-          <NumberCard icon="media" label={t('site.overview.media')} value={media.data ? media.data.total : null} sub={t('site.overview.mediaHint')} onOpen={() => open('media')} />
+          <NumberCard icon="media" label={t('site.overview.media')} value={media.data ? media.data.total : media.error ? '–' : null} sub={t('site.overview.mediaHint')} onOpen={() => open('media')} />
           {showForms && (
             <NumberCard
               icon="forms"
               label={t('site.overview.forms')}
-              value={forms.data ? forms.data.length : null}
+              value={forms.data ? forms.data.length : forms.error ? '–' : null}
               sub={forms.data ? t('site.overview.newSubmissions', { count: forms.data.reduce((sum, f) => sum + f.newCount, 0) }) : null}
               onOpen={() => open('forms')}
             />
@@ -228,7 +228,7 @@ function NextSteps({ steps, canPublish, className, onGo, onHide }: { steps: Next
   );
 }
 
-function NumberCard({ icon, label, value, sub, onOpen }: { icon: IconName; label: string; value: number | null; sub: string | null; onOpen: () => void }) {
+function NumberCard({ icon, label, value, sub, onOpen }: { icon: IconName; label: string; value: number | string | null; sub: string | null; onOpen: () => void }) {
   return (
     <button type="button" onClick={onOpen} className={`${CARD} flex items-center gap-3 p-4 text-left transition-colors hover:bg-control-hover focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary`}>
       <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-lg bg-control text-muted"><Icon name={icon} className="h-5 w-5" /></span>
