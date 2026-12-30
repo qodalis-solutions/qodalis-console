@@ -94,9 +94,12 @@ export function addRow(list: unknown, itemFields: readonly AnyField[]): Row[] {
   return [...asList(list), newRow(itemFields)];
 }
 
-/** The first problem the browser can see (the editor's validation is the authority); null when fine. */
-export function localErrors(field: AnyField, value: unknown): LocalError | null {
-  if (isEmptyValue(field, value)) return field.required && field.type !== 'boolean' ? { key: 'form.error.required' } : null;
+/**
+ * The first problem the browser can see (the editor's validation is the authority); null when fine. `required` is whether the
+ * field must be filled in now (default: the catalogue's `required`; a `requiredWhen` field passes what `isRequiredIn` says).
+ */
+export function localErrors(field: AnyField, value: unknown, required: boolean = !!field.required): LocalError | null {
+  if (isEmptyValue(field, value)) return required && field.type !== 'boolean' ? { key: 'form.error.required' } : null;
   switch (field.type) {
     case 'string': case 'text': case 'markdown': case 'anchor': {
       if (typeof value !== 'string') return null;

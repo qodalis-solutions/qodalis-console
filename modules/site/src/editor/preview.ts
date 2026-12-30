@@ -1,11 +1,11 @@
-import { renderPreview, type BundlePage, type SiteBundle, type ThemeTokens } from '@qodalis/site-engine';
+import { renderPreview, type BundlePage, type DataRow, type SiteBundle, type ThemeTokens } from '@qodalis/site-engine';
 import type { PageDraft } from './draft';
 
 /**
  * The draft bundle with the page `page.id` replaced by the editor's draft (its path is kept; a page that is not in the bundle,
  * e.g. a new draft, is added at `pagePath`, default `/<slug>`); every other page is untouched.
  */
-export function previewBundle(draftBundle: SiteBundle, page: { id: string } & PageDraft, pagePath?: string): SiteBundle {
+export function previewBundle(draftBundle: SiteBundle, page: { id: string; kind?: 'page' | 'item'; itemCollection?: string | null } & PageDraft, pagePath?: string): SiteBundle {
   const existing = draftBundle.pages.find(p => p.id === page.id);
   const next: BundlePage = {
     id: page.id,
@@ -16,15 +16,21 @@ export function previewBundle(draftBundle: SiteBundle, page: { id: string } & Pa
     seo: { ...page.seo },
     inSitemap: page.inSitemap,
     updatedAt: existing?.updatedAt ?? new Date().toISOString(),
+    // An item page keeps its kind (the bundle may predate it, e.g. a page that was just added)
+    ...((page.kind ?? existing?.kind) === 'item' ? { kind: 'item' as const, itemCollection: page.itemCollection ?? existing?.itemCollection ?? null } : {}),
   };
   const pages = existing ? draftBundle.pages.map(p => (p.id === page.id ? next : p)) : [...draftBundle.pages, next];
   return { ...draftBundle, pages };
 }
 
-/** The page's preview document, or the reason it cannot be rendered. */
-export function previewHtml(bundle: SiteBundle, pageId: string): { html: string } | { error: string } {
+/**
+ * The page's preview document, or the reason it cannot be rendered. `data` is the sample rows by collection id: the page's lists
+ * are filled with them and an item page shows the first row of its collection (the engine says "not available" for a collection
+ * without rows here).
+ */
+export function previewHtml(bundle: SiteBundle, pageId: string, data?: Record<string, DataRow[]>): { html: string } | { error: string } {
   try {
-    return { html: renderPreview(bundle, pageId) };
+    return { html: data ? renderPreview(bundle, pageId, { data }) : renderPreview(bundle, pageId) };
   } catch (err) {
     return { error: err instanceof Error ? err.message : String(err) };
   }

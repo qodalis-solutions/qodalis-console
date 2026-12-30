@@ -19,14 +19,15 @@ export function summaryOf(block: BlockNode): string {
 }
 
 export type AddWhere = 'inside' | 'after' | 'end';
-export type AddPlan = { target: Target; where: AddWhere } | { problem: 'limit' | 'not_allowed' };
+export type AddPlan = { target: Target; where: AddWhere } | { problem: 'limit' | 'not_allowed' | 'item_only' };
 
 /**
- * Where a new block of `type` goes: inside the selected block when it is a container that accepts it (at its end), else right after
+ * Where a new block of `type` goes (a block that only exists on item pages goes nowhere on an ordinary page): inside the selected block when it is a container that accepts it (at its end), else right after
  * the selected block when its parent accepts it, with nothing selected at the end of the page.
  */
-export function addTarget(doc: PageDocument, catalog: Catalog, selectedId: string | null, type: string): AddPlan {
+export function addTarget(doc: PageDocument, catalog: Catalog, selectedId: string | null, type: string, pageKind: 'page' | 'item' = 'page'): AddPlan {
   if (countBlocks(doc) + 1 > MAX_BLOCKS) return { problem: 'limit' };
+  if (pageKind !== 'item' && catalog.blocks.find(b => b.type === type)?.itemPageOnly) return { problem: 'item_only' };
   const found = selectedId ? findBlock(doc, selectedId) : undefined;
   if (!found) return canDrop(doc, catalog, { type }, null) ? { target: { parentId: null }, where: 'end' } : { problem: 'not_allowed' };
   const container = catalog.blocks.find(b => b.type === found.block.type)?.container;

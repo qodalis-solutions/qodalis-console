@@ -5,10 +5,12 @@ import {
   useApi, useAsync, useConfirm, useConsole, useForm, type DropdownMenuItem, type TreeNode,
 } from '@qodalis/console-kit';
 import {
-  PAGE_LAYOUTS, PAGE_STATES, createPage, deletePage, duplicatePage, getAllPages, getPage, isCode, movePage, updatePage,
-  type PageLayout, type PageState, type PageSummary,
+  PAGE_LAYOUTS, PAGE_STATES, createPage, deletePage, duplicatePage, getAllDataCollections, errorBody, getAllPages, getPage, isCode, movePage, updatePage,
+  type DataCollection, type PageKind, type PageLayout, type PageState, type PageSummary,
 } from './api';
-import { buildPageTree, filterPages, isFiltering, parentChoices, parentIds, reservedSlug, stateTone, validSlug, type PageNode } from './pagesView';
+import {
+  buildPageTree, displayPath, filterPages, isFiltering, isItemPage, itemPageUnder, itemPattern, parentChoices, parentIds, reservedSlug, stateTone, validSlug, type PageNode,
+} from './pagesView';
 import { useI18n } from './i18n';
 import { hasField, useErrorText } from './errors';
 import PublishDialog from './PublishDialog';
@@ -47,6 +49,10 @@ export default function PagesTab({ site, info, can, params, go, reloadSite }: Ta
   const [menu, setMenu] = useState<{ page: PageSummary; point: { x: number; y: number } } | null>(null);
 
   const pages = useMemo(() => pagesLoad.data ?? [], [pagesLoad.data]);
+  const hasItemPages = pages.some(isItemPage);
+  // the labels of the collections of the item pages (the id is shown while they load or when they cannot be read)
+  const collectionsLoad = useAsync(() => (hasItemPages ? getAllDataCollections(api, site.id) : Promise.resolve([] as DataCollection[])), [api, site.id, hasItemPages]);
+  const collectionLabels = useMemo(() => new Map((collectionsLoad.data ?? []).map(c => [c.id, c.label])), [collectionsLoad.data]);
   const filtering = isFiltering({ q, state });
   const expanded = open ?? parentIds(pages);
   const selectedPage = pages.find(p => p.id === selected);
@@ -120,7 +126,7 @@ export default function PagesTab({ site, info, can, params, go, reloadSite }: Ta
       if (page.state === 'draft' || page.state === 'changed') more.push({ key: 'publish', label: t('site.pages.publish'), onSelect: () => setDialog({ kind: 'publish', initialPageId: page.id }) });
       if (page.state === 'published' || page.state === 'changed') more.push({ key: 'unpublish', label: t('site.pages.unpublish'), onSelect: () => unpublish(page) });
     }
-    if (live && page.state !== 'draft') {
+    if (live && page.state !== 'draft' && !isItemPage(page)) {
       more.push({ key: 'view', label: t('site.pages.view'), onSelect: () => void window.open(pageUrl(site, page), '_blank', 'noopener,noreferrer') });
     }
     if (can.edit) {
@@ -132,17 +138,24 @@ export default function PagesTab({ site, info, can, params, go, reloadSite }: Ta
   const toNode = (page: PageSummary, children: TreeNode[] | undefined): TreeNode => ({
     id: page.id,
     label: page.title || t('site.pages.home'),
-    detail: `${page.path} · ${t('site.pages.updated', { date: formatDate(page.updatedAt) })}`,
-    badge: <StateBadge state={page.state} />,
+    detail: [displayPath(page), isItemPage(page) && page.itemCollection ? collectionLabels.get(page.itemCollection) ?? page.itemCollection : null, t('site.pages.updated', { date: formatDate(page.updatedAt) })]
+      .filter(Boolean)
+      .join(' · '),
+    badge: (
+      <span className="inline-flex items-center gap-1.5">
+        {isItemPage(page) && <Badge variant="info">{t('site.pages.itemBadge')}</Badge>}
+        <StateBadge state={page.state} />
+      </span>
+    ),
     children,
     data: page,
   });
   const nodes: TreeNode[] = useMemo(() => {
     const convert = (node: PageNode): TreeNode => toNode(node.page, node.children.length > 0 ? node.children.map(convert) : undefined);
     return filtering ? filterPages(pages, { q, state }).map(p => toNode(p, undefined)) : buildPageTree(pages, site.homePageId).map(convert);
-    // toNode only depends on the translations
+    // toNode only depends on the translations and the collection labels
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [pages, filtering, q, state, site.homePageId, t]);
+  }, [pages, filtering, q, state, site.homePageId, t, collectionLabels]);
 
   const pageOf = (node: TreeNode) => node.data as PageSummary;
   const menuActions = menu ? actionsOf(menu.page) : null;
@@ -208,8 +221,9 @@ export default function PagesTab({ site, info, can, params, go, reloadSite }: Ta
           {selectedPage && (
             <div role="region" aria-label={t('site.pages.selected')} className="flex flex-wrap items-center gap-x-4 gap-y-1 text-xs text-muted">
               <span className="text-heading font-medium">{selectedPage.title}</span>
-              <span className="font-mono">{selectedPage.path}</span>
-              {live && selectedPage.state !== 'draft' && (
+              <span className="font-mono">{displayPath(selectedPage)}</span>
+              {isItemPage(selectedPage) && <span>{t('site.pages.itemOf', { collection: selectedPage.itemCollection ? collectionLabels.get(selectedPage.itemCollection) ?? selectedPage.itemCollection : '' })}</span>}
+              {live && selectedPage.state !== 'draft' && !isItemPage(selectedPage) && (
                 <a className={LINK} href={pageUrl(site, selectedPage)} target="_blank" rel="noopener noreferrer">{t('site.pages.view')}</a>
               )}
             </div>
@@ -303,6 +317,8 @@ type AddForm = {
   slug: string;
   parentId: string;
   layout: string;
+  kind: PageKind;
+  itemCollection: string;
 };
 
 function AddPageDialog({ site, pages, onClose, onCreated }: { site: TabProps['site']; pages: PageSummary[]; onClose: () => void; onCreated: (page: PageSummary) => void }) {
@@ -310,15 +326,30 @@ function AddPageDialog({ site, pages, onClose, onCreated }: { site: TabProps['si
   const errorText = useErrorText();
   const api = useApi();
   const choices = useMemo(() => parentChoices(pages, site.homePageId), [pages, site.homePageId]);
+  const collections = useAsync(() => getAllDataCollections(api, site.id), [api, site.id]);
+  // the collections an item page can show: the site may use them and each row has a key
+  const itemCollections = useMemo(() => (collections.data ?? []).filter(c => c.allowed && !!c.keyField), [collections.data]);
+  const parentOf = (parentId: string) => (parentId === ROOT ? null : parentId);
   const form = useForm<AddForm>({
-    initial: { template: 'blank', title: '', slug: '', parentId: ROOT, layout: 'default' },
+    initial: { template: 'blank', title: '', slug: '', parentId: ROOT, layout: 'default', kind: 'page', itemCollection: '' },
     rules: {
       title: [required(), maxLength(200)],
       slug: custom<string, AddForm>((value, values) => slugProblem(t, value.trim(), values.parentId === ROOT)),
+      parentId: custom<string, AddForm>((value, values) => (values.kind === 'item' && itemPageUnder(pages, parentOf(value)) ? t('site.errors.item_page_exists') : null)),
+      itemCollection: custom<string, AddForm>((value, values) => (values.kind === 'item' && value === '' ? t('site.pages.add.collectionRequired') : null)),
     },
   });
-  const labels = { title: t('site.pages.add.pageTitle'), slug: t('site.pages.add.slug'), parentId: t('site.pages.add.parent'), layout: t('site.pages.add.layout') };
-  const template = templates.find(x => x.id === form.values.template) ?? templates[0];
+  const labels = {
+    title: t('site.pages.add.pageTitle'),
+    slug: t('site.pages.add.slug'),
+    parentId: t('site.pages.add.parent'),
+    layout: t('site.pages.add.layout'),
+    itemCollection: t('site.pages.add.collection'),
+  };
+  const item = form.values.kind === 'item';
+  const template = templates.find(x => x.id === (item ? 'blank' : form.values.template)) ?? templates[0];
+  const parentTaken = item && !!itemPageUnder(pages, parentOf(form.values.parentId));
+  const itemDisabled = collections.loading || itemCollections.length === 0;
 
   const save = async (values: AddForm) => {
     try {
@@ -326,26 +357,50 @@ function AddPageDialog({ site, pages, onClose, onCreated }: { site: TabProps['si
       const page = await createPage(api, site.id, {
         title: values.title.trim(),
         ...(slug ? { slug } : {}),
-        parentId: values.parentId === ROOT ? null : values.parentId,
+        parentId: parentOf(values.parentId),
         layout: values.layout as PageLayout,
+        kind: values.kind,
+        ...(values.kind === 'item' ? { itemCollection: values.itemCollection } : {}),
         document: template.document,
       });
       onCreated(page);
     } catch (err) {
       if (isCode(err, 'slug_taken', 409)) return void form.setServerError('slug', t('site.pages.error.slugTaken'));
-      if (hasField(err)) throw err;
+      if (hasField(err) && ['title', 'slug', 'layout'].includes(errorBody(err)?.field ?? '')) throw err;
       return void form.setSubmitError(errorText(err));
     }
   };
 
+  const parentOption = (id: string, label: string, description: string | undefined, level = 1) => {
+    const taken = item && !!itemPageUnder(pages, parentOf(id));
+    return { value: id, label: `${'– '.repeat(level - 1)}${label}`, description: taken ? t('site.pages.itemExists') : description, disabled: taken };
+  };
+
   return (
     <FormDialog onClose={onClose} size="lg" title={t('site.pages.add.title')} form={form} onSubmit={save} labels={labels} submitLabel={t('site.pages.add.submit')}>
-      <TemplatePicker value={form.values.template} onChange={id => form.setValue('template', id)} />
+      <KindPicker
+        value={form.values.kind}
+        onChange={kind => form.setValue('kind', kind)}
+        itemDisabled={itemDisabled}
+        itemNote={collections.loading ? t('site.pages.add.kindLoading') : itemCollections.length === 0 ? t('site.pages.add.kindNoCollections') : undefined}
+      />
+      {item ? (
+        <SelectField
+          form={form}
+          name="itemCollection"
+          label={labels.itemCollection}
+          required
+          options={itemCollections.map(c => ({ value: c.id, label: c.label, description: c.source }))}
+          hint={t('site.pages.add.collectionHint')}
+        />
+      ) : (
+        <TemplatePicker value={form.values.template} onChange={id => form.setValue('template', id)} />
+      )}
       <FormField form={form} name="title" label={labels.title} required>
         {p => <input {...p} className={INPUT} autoFocus autoComplete="off" />}
       </FormField>
       <div className="grid gap-3 sm:grid-cols-2">
-        <FormField form={form} name="slug" label={labels.slug} hint={t('site.pages.add.slugHint')}>
+        <FormField form={form} name="slug" label={labels.slug} hint={item ? t('site.pages.add.slugHintItem') : t('site.pages.add.slugHint')}>
           {p => <input {...p} className={`${INPUT} font-mono`} autoComplete="off" spellCheck={false} />}
         </FormField>
         <SelectField form={form} name="layout" label={labels.layout} options={PAGE_LAYOUTS.map(l => ({ value: l, label: t(`site.pages.layout.${l}`) }))} />
@@ -354,9 +409,44 @@ function AddPageDialog({ site, pages, onClose, onCreated }: { site: TabProps['si
         form={form}
         name="parentId"
         label={labels.parentId}
-        options={[{ value: ROOT, label: t('site.pages.add.topLevel') }, ...choices.map(c => ({ value: c.page.id, label: `${'– '.repeat(c.level - 1)}${c.page.title}`, description: c.page.path }))]}
+        options={[parentOption(ROOT, t('site.pages.add.topLevel'), undefined), ...choices.map(c => parentOption(c.page.id, c.page.title, c.page.path, c.level))]}
+        hint={parentTaken ? t('site.errors.item_page_exists') : undefined}
       />
+      {item && (
+        <p className="text-xs text-muted" data-testid="item-address">
+          {t('site.pages.add.itemAddress', { pattern: itemPattern(pages, parentOf(form.values.parentId)) })}
+        </p>
+      )}
     </FormDialog>
+  );
+}
+
+/** Ordinary page or item page (one page for every row of a collection), as two radio cards. */
+function KindPicker({ value, onChange, itemDisabled, itemNote }: { value: PageKind; onChange: (kind: PageKind) => void; itemDisabled: boolean; itemNote?: string }) {
+  const { t } = useI18n();
+  const kinds: PageKind[] = ['page', 'item'];
+  return (
+    <fieldset className="space-y-1">
+      <legend className="text-xs text-muted mb-1">{t('site.pages.add.kind')}</legend>
+      <div role="radiogroup" aria-label={t('site.pages.add.kind')} className="grid gap-2 sm:grid-cols-2">
+        {kinds.map(kind => {
+          const disabled = kind === 'item' && itemDisabled;
+          return (
+            <label
+              key={kind}
+              className={`flex flex-col gap-0.5 p-2.5 rounded-lg border transition-colors focus-within:ring-2 focus-within:ring-primary ${disabled ? 'opacity-60 cursor-not-allowed border-border bg-control' : 'cursor-pointer'} ${value === kind ? 'border-primary bg-primary/10' : disabled ? '' : 'border-border bg-control hover:bg-control-hover'}`}
+            >
+              <span className="flex items-center gap-2 text-sm text-heading font-medium">
+                <input type="radio" name="kind" value={kind} checked={value === kind} disabled={disabled} onChange={() => onChange(kind)} className="accent-primary" />
+                {t(`site.pages.add.kind.${kind}`)}
+              </span>
+              <span className="text-xs text-muted pl-6">{t(`site.pages.add.kind.${kind}.hint`)}</span>
+              {kind === 'item' && itemNote && <span className="text-xs text-subtle pl-6">{itemNote}</span>}
+            </label>
+          );
+        })}
+      </div>
+    </fieldset>
   );
 }
 
@@ -436,6 +526,7 @@ type MoveForm = {
 
 function MoveDialog({ page, pages, homeId, onClose, onDone }: { page: PageSummary; pages: PageSummary[]; homeId: string; onClose: () => void; onDone: () => void }) {
   const { t } = useI18n();
+  const errorText = useErrorText();
   const api = useApi();
   const choices = useMemo(() => parentChoices(pages, homeId, page), [pages, homeId, page]);
   const form = useForm<MoveForm>({
@@ -443,9 +534,18 @@ function MoveDialog({ page, pages, homeId, onClose, onDone }: { page: PageSummar
     rules: { position: [required(), integer({ min: 1 })] },
   });
   const labels = { parentId: t('site.pages.move.parent'), position: t('site.pages.move.position') };
+  const item = isItemPage(page);
+  // an item page cannot go where another one already is (a parent holds one)
+  const taken = (id: string) => item && !!itemPageUnder(pages, id === ROOT ? null : id, page.id);
+  const option = (id: string, label: string, description: string | undefined) => ({ value: id, label, description: taken(id) ? t('site.pages.itemExists') : description, disabled: taken(id) });
 
   const save = async (values: MoveForm) => {
-    await movePage(api, page.id, values.parentId === ROOT ? null : values.parentId, Number(values.position) - 1);
+    try {
+      await movePage(api, page.id, values.parentId === ROOT ? null : values.parentId, Number(values.position) - 1);
+    } catch (err) {
+      if (isCode(err, 'item_page_exists', 409) || isCode(err, 'invalid_parent')) return void form.setServerError('parentId', errorText(err));
+      throw err;
+    }
     onDone();
   };
 
@@ -455,8 +555,8 @@ function MoveDialog({ page, pages, homeId, onClose, onDone }: { page: PageSummar
         form={form}
         name="parentId"
         label={labels.parentId}
-        options={[{ value: ROOT, label: t('site.pages.add.topLevel') }, ...choices.map(c => ({ value: c.page.id, label: `${'– '.repeat(c.level - 1)}${c.page.title}`, description: c.page.path }))]}
-        hint={choices.length === 0 ? t('site.pages.move.noParents') : undefined}
+        options={[option(ROOT, t('site.pages.add.topLevel'), undefined), ...choices.map(c => option(c.page.id, `${'– '.repeat(c.level - 1)}${c.page.title}`, c.page.path))]}
+        hint={item ? t('site.pages.move.itemHint') : choices.length === 0 ? t('site.pages.move.noParents') : undefined}
       />
       <FormField form={form} name="position" label={labels.position} hint={t('site.pages.move.positionHint')}>
         {p => <input {...p} className={INPUT} inputMode="numeric" autoComplete="off" />}

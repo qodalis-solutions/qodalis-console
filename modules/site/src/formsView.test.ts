@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { blankField, cellText, editField, emptyFormValues, fieldProblems, formInputFrom, formProblems, formValuesFrom, moveItem, retentionProblem, slugName, submissionKeys, textProblem, toFormField, type EditField } from './formsView';
+import { blankField, cellText, editField, emptyFormValues, fieldProblems, formInputFrom, formProblems, formValuesFrom, moveItem, prunePublicFields, publicFieldsProblem, retentionProblem, slugName, submissionKeys, textProblem, toFormField, type EditField } from './formsView';
 
 const field = (extra: Partial<EditField> = {}): EditField => ({ ...blankField(), name: 'email', label: 'Email', ...extra });
 
@@ -103,7 +103,7 @@ describe('the API shape', () => {
   });
 
   it('round trips a form', () => {
-    const api = { id: 'f', siteId: 's', name: 'Contact', fields: [{ name: 'topic', label: 'Topic', type: 'select' as const, required: true, options: ['a', 'b'] }], submitLabel: 'Send', successMessage: 'Thanks', errorMessage: 'Oops', consentLabel: null, notify: true, retentionDays: 30, updatedAt: '', submissionCount: 0, newCount: 0 };
+    const api = { id: 'f', siteId: 's', name: 'Contact', fields: [{ name: 'topic', label: 'Topic', type: 'select' as const, required: true, options: ['a', 'b'] }], submitLabel: 'Send', successMessage: 'Thanks', errorMessage: 'Oops', consentLabel: null, notify: true, retentionDays: 30, publicFields: [] as string[], updatedAt: '', submissionCount: 0, newCount: 0 };
     const values = formValuesFrom(api);
     expect(values.consentLabel).toBe('');
     expect(values.retentionDays).toBe('30');
@@ -128,5 +128,28 @@ describe('lists and submissions', () => {
   it('lists the form fields then the keys of fields that are gone, without the consent', () => {
     const keys = submissionKeys({ fields: [{ name: 'a', label: 'A', type: 'text', required: false }] }, [{ id: '1', formId: 'f', createdAt: '', pagePath: '/', status: 'new', data: { a: '1', old: '2', _consent: true } }]);
     expect(keys).toEqual([{ name: 'a', label: 'A' }, { name: 'old', label: 'old' }]);
+  });
+});
+
+describe('public fields', () => {
+  it('starts empty and comes from the form', () => {
+    expect(emptyFormValues().publicFields).toEqual([]);
+    expect(formValuesFrom({ ...{ id: 'f', siteId: 's', name: 'C', fields: [], submitLabel: 'S', successMessage: 'a', errorMessage: 'b', consentLabel: null, notify: false, retentionDays: 0, updatedAt: '', submissionCount: 0, newCount: 0 }, publicFields: ['a'] }).publicFields).toEqual(['a']);
+  });
+
+  it('keeps only the names of existing fields, once, in the order of the fields', () => {
+    const fields = [field({ name: 'b' }), field({ name: 'a' }), field({ name: '' })];
+    expect(prunePublicFields(['a', 'zzz', 'b', 'a', ''], fields)).toEqual(['b', 'a']);
+    expect(formInputFrom({ ...emptyFormValues(), name: 'C', fields: [field({ name: 'a' })], publicFields: ['a', 'gone'] }).publicFields).toEqual(['a']);
+  });
+
+  it('refuses names of unknown fields and more than 30', () => {
+    expect(publicFieldsProblem(['a'], [field({ name: 'a' })])).toBeNull();
+    expect(publicFieldsProblem(['x'], [field({ name: 'a' })])).toBe('unknown');
+    const many = Array.from({ length: 31 }, (_, i) => field({ name: `f${i}` }));
+    expect(publicFieldsProblem(many.map(f => f.name), many)).toBe('count');
+    const valid = { ...emptyFormValues(), name: 'C', fields: [field()], successMessage: 'a', errorMessage: 'b' };
+    expect(formProblems(valid)).toEqual([]);
+    expect(formProblems({ ...valid, publicFields: ['nope'] })).toContain('publicFields');
   });
 });

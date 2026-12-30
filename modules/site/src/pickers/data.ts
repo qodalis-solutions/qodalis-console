@@ -1,15 +1,17 @@
 import { useCallback, useEffect, useState } from 'react';
 import { useApi, useConsole } from '@qodalis/console-kit';
-import { getAllForms, getAllMedia, getAllPages, type Form, type Media, type PageSummary } from '../api';
+import { getAllDataCollections, getAllForms, getAllMedia, getAllPages, type DataCollection, type Form, type Media, type PageSummary } from '../api';
 
-/** What the pickers list: every media file, page and form of one site. */
+/** What the pickers list: every media file, page and form of one site, and the collections it may use. */
 export interface SiteData {
   media: Media[];
   pages: PageSummary[];
   forms: Form[];
+  /** The collections the site may use (the server's `allowed` ones). */
+  collections: DataCollection[];
 }
 export type SiteDataKind = keyof SiteData;
-const KINDS: SiteDataKind[] = ['media', 'pages', 'forms'];
+const KINDS: SiteDataKind[] = ['media', 'pages', 'forms', 'collections'];
 
 /** How long a loaded list is reused before the next picker asks again. */
 export const TTL_MS = 10_000;
@@ -83,7 +85,7 @@ interface Settled<K extends SiteDataKind> {
   error: unknown;
 }
 
-/** Every media file, page or form of the site, shared between the pickers on screen (10 s cache, one request at a time). */
+/** Every media file, page, form or allowed collection of the site, shared between the pickers on screen (10 s cache, one request at a time). */
 export function useSiteData<K extends SiteDataKind>(kind: K, siteId: string): SiteDataState<K> {
   const api = useApi();
   const { fetch } = useConsole();
@@ -102,7 +104,13 @@ export function useSiteData<K extends SiteDataKind>(kind: K, siteId: string): Si
 
   useEffect(() => {
     let live = true;
-    const loader = (kind === 'media' ? () => getAllMedia(api, siteId) : kind === 'pages' ? () => getAllPages(api, siteId) : () => getAllForms(api, siteId)) as Loader<K>;
+    const loaders: { [P in SiteDataKind]: Loader<P> } = {
+      media: () => getAllMedia(api, siteId),
+      pages: () => getAllPages(api, siteId),
+      forms: () => getAllForms(api, siteId),
+      collections: async () => (await getAllDataCollections(api, siteId)).filter(c => c.allowed),
+    };
+    const loader = loaders[kind] as Loader<K>;
     load(kind, siteId, fetch, loader).then(
       data => live && setSettled({ base, key: current, data, error: null }),
       error => live && setSettled(prev => ({ base, key: current, data: prev?.base === base ? prev.data : null, error })),

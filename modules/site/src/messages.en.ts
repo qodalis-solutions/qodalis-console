@@ -11,7 +11,9 @@ import settings from './messages/en.settings';
 import editor from './messages/en.editor';
 import errors from './messages/en.errors';
 import blocks from './messages/en.blocks';
+import dynamic from './messages/en.dynamic';
+import data from './messages/en.data';
 
 /** The Site page's texts, English (the source language: the other languages are in messages.<code>.ts). One file per area under messages/. */
-const en = { ...common, ...sites, ...pages, ...menus, ...media, ...forms, ...theme, ...versions, ...redirects, ...settings, ...editor, ...errors, ...blocks };
+const en = { ...common, ...sites, ...pages, ...menus, ...media, ...forms, ...theme, ...versions, ...redirects, ...settings, ...editor, ...errors, ...blocks, ...data, ...dynamic };
 export default en;

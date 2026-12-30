@@ -7,7 +7,9 @@ import { useErrorText } from './errors';
 import type { TabProps } from './SitePanel';
 import { ACTIONS_COL, BUTTON, MobileMeta, RowActions, Toolbar, Trunc } from './ui';
 
-const VARIANT = { new: 'info', read: 'neutral', spam: 'warning' } as const;
+const VARIANT = { new: 'info', read: 'neutral', spam: 'warning', approved: 'success' } as const;
+/** The statuses a person sets by hand (an entry is approved with Approve, which needs public fields). */
+const MARKS = SUBMISSION_STATUSES.filter(s => s !== 'approved');
 
 /** The submissions of one form (`?tab=forms&form=<id>`, `site:forms`): a status filter, the fields as columns, a detail panel, mark and delete, CSV export. */
 export default function SubmissionsView({ go, params, formId }: TabProps & { formId: string }) {
@@ -84,8 +86,18 @@ export default function SubmissionsView({ go, params, formId }: TabProps & { for
   const no = t('site.submissions.no');
   const statusLabel = (s: SubmissionStatus) => t(`site.submissions.status.${s}`);
   const statusBadge = (s: Submission) => <Badge variant={VARIANT[s.status]}>{statusLabel(s.status)}</Badge>;
-  const others = (s: Submission) => SUBMISSION_STATUSES.filter(x => x !== s.status);
-  const markLabel = (x: SubmissionStatus) => t(`site.submissions.mark.${x}`);
+  const others = (s: Submission) => MARKS.filter(x => x !== s.status);
+  const markLabel = (x: Exclude<SubmissionStatus, 'approved'>) => t(`site.submissions.mark.${x}`);
+  const publicFields = form.publicFields ?? [];
+  const isPublic = publicFields.length > 0;
+  /** Approve (only when the form has public fields) or Unapprove (an approved entry goes back to read). */
+  const approval = (s: Submission) =>
+    s.status === 'approved'
+      ? { label: t('site.submissions.unapprove'), next: 'read' as const }
+      : isPublic
+        ? { label: t('site.submissions.approve'), next: 'approved' as const }
+        : null;
+  const publicLabels = publicFields.map(n => form.fields.find(f => f.name === n)?.label ?? n).join(', ');
 
   return (
     <div className="space-y-3">
@@ -104,6 +116,7 @@ export default function SubmissionsView({ go, params, formId }: TabProps & { for
           <button type="button" className={BUTTON} disabled={busy} onClick={() => void exportCsv()}>{t('site.submissions.export')}</button>
         </div>
       </Toolbar>
+      <p className="text-xs text-muted" data-testid="public-note">{isPublic ? t('site.submissions.publicNote', { fields: publicLabels }) : t('site.submissions.noPublicFields')}</p>
       <DataTable
         data={list.data.items}
         keyExtractor={s => s.id}
@@ -147,6 +160,7 @@ export default function SubmissionsView({ go, params, formId }: TabProps & { for
                 ]}
                 overflow={[
                   ...others(s).slice(1).map(x => ({ key: `mark:${x}`, label: markLabel(x), disabled: busy, onSelect: () => void mark(s, x) })),
+                  ...(approval(s) ? [{ key: 'approval', label: approval(s)!.label, disabled: busy, onSelect: () => void mark(s, approval(s)!.next) }] : []),
                   { key: 'rm', label: t('site.submissions.delete'), tone: 'danger' as const, onSelect: () => remove(s) },
                 ]}
               />
@@ -163,6 +177,7 @@ export default function SubmissionsView({ go, params, formId }: TabProps & { for
         actions={
           open && (
             <>
+              {approval(open) && <button type="button" className={BUTTON} disabled={busy} onClick={() => void mark(open, approval(open)!.next)}>{approval(open)!.label}</button>}
               {others(open).map(x => <button key={x} type="button" className={BUTTON} disabled={busy} onClick={() => void mark(open, x)}>{markLabel(x)}</button>)}
               <button type="button" className={BUTTON} onClick={() => remove(open)}>{t('site.submissions.delete')}</button>
             </>

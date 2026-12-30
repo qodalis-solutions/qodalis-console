@@ -46,6 +46,8 @@ export type FormValues = {
   consentLabel: string;
   notify: boolean;
   retentionDays: string;
+  /** Names of the form's fields shown publicly once an entry is approved. */
+  publicFields: string[];
 };
 
 export const blankField = (): EditField => ({ key: newKey(), name: '', label: '', type: 'text', required: false, maxLength: '', placeholder: '', options: '' });
@@ -62,7 +64,7 @@ export const toEditField = (field: FormField): EditField => ({
 });
 
 export function emptyFormValues(): FormValues {
-  return { name: '', fields: [blankField()], submitLabel: 'Send', successMessage: '', errorMessage: '', consentLabel: '', notify: false, retentionDays: '0' };
+  return { name: '', fields: [blankField()], submitLabel: 'Send', successMessage: '', errorMessage: '', consentLabel: '', notify: false, retentionDays: '0', publicFields: [] };
 }
 
 export const formValuesFrom = (form: Form): FormValues => ({
@@ -74,7 +76,25 @@ export const formValuesFrom = (form: Form): FormValues => ({
   consentLabel: form.consentLabel ?? '',
   notify: form.notify,
   retentionDays: String(form.retentionDays),
+  publicFields: [...(form.publicFields ?? [])],
 });
+
+/** The most fields a form can show publicly. */
+export const MAX_PUBLIC_FIELDS = 30;
+
+/** The public fields that still name a field of the form, once each, in the order of the form's fields. */
+export const prunePublicFields = (publicFields: readonly string[], fields: readonly Pick<EditField, 'name'>[]): string[] => {
+  const names = new Set(fields.map(f => f.name).filter(Boolean));
+  const wanted = new Set(publicFields);
+  return [...names].filter(n => wanted.has(n));
+};
+
+/** Whether `publicFields` is a short list of names of existing fields (the Save rule: a field removed or renamed is dropped before). */
+export const publicFieldsProblem = (publicFields: readonly string[], fields: readonly Pick<EditField, 'name'>[]): 'count' | 'unknown' | null => {
+  if (publicFields.length > MAX_PUBLIC_FIELDS) return 'count';
+  const names = new Set(fields.map(f => f.name));
+  return publicFields.some(n => !names.has(n)) ? 'unknown' : null;
+};
 
 /** The option lines of a select, trimmed, without blank lines. */
 export const optionLines = (text: string) => text.split('\n').map(line => line.trim()).filter(Boolean);
@@ -102,6 +122,7 @@ export const formInputFrom = (v: FormValues): FormInput => ({
   consentLabel: v.consentLabel.trim() === '' ? null : v.consentLabel.trim(),
   notify: v.notify,
   retentionDays: Number(v.retentionDays),
+  publicFields: prunePublicFields(v.publicFields, v.fields),
 });
 
 /** A field name from its label: `Your e-mail` -> `your_e_mail` (a letter first, at most 40 characters). */
@@ -164,7 +185,7 @@ export function retentionProblem(text: string): 'required' | 'range' | null {
   return Number.isInteger(n) && n >= 0 && n <= MAX_RETENTION_DAYS ? null : 'range';
 }
 
-export type FormProblem = 'name' | 'fields' | 'count' | 'submitLabel' | 'successMessage' | 'errorMessage' | 'consentLabel' | 'retention';
+export type FormProblem = 'name' | 'fields' | 'count' | 'submitLabel' | 'successMessage' | 'errorMessage' | 'consentLabel' | 'retention' | 'publicFields';
 /** Which parts of the form stop a save (empty: valid). */
 export function formProblems(v: FormValues): FormProblem[] {
   const out: FormProblem[] = [];
@@ -176,6 +197,7 @@ export function formProblems(v: FormValues): FormProblem[] {
   if (textProblem(v.errorMessage, MAX_TEXT)) out.push('errorMessage');
   if (textProblem(v.consentLabel, MAX_CONSENT, true)) out.push('consentLabel');
   if (retentionProblem(v.retentionDays)) out.push('retention');
+  if (publicFieldsProblem(v.publicFields, v.fields)) out.push('publicFields');
   return out;
 }
 

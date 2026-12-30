@@ -9,6 +9,7 @@ import PagesTab from './PagesTab';
 import MenusTab from './MenusTab';
 import MediaTab from './MediaTab';
 import FormsTab from './FormsTab';
+import DataTab from './DataTab';
 import ThemeTab from './ThemeTab';
 import VersionsTab from './VersionsTab';
 import RedirectsTab from './RedirectsTab';
@@ -57,7 +58,7 @@ export default function SitePanel({ siteId }: { siteId: string }) {
   const wanted = params.get('tab');
   const tab: TabId = tabs.find(id => id === wanted) ?? 'pages';
   const props: TabProps = { site: site.data, info: info.data, can, params, go, reloadSite: site.refresh };
-  const switchTab = (id: string) => go({ tab: id === 'pages' ? undefined : id, page: undefined, size: undefined, q: undefined, state: undefined, form: undefined, status: undefined });
+  const switchTab = (id: string) => go({ tab: id === 'pages' ? undefined : id, page: undefined, size: undefined, colpage: undefined, colsize: undefined, dspage: undefined, dssize: undefined, q: undefined, state: undefined, form: undefined, status: undefined });
 
   return (
     <>
@@ -73,6 +74,7 @@ export default function SitePanel({ siteId }: { siteId: string }) {
           {tab === 'menus' && <MenusTab {...props} />}
           {tab === 'media' && <MediaTab {...props} />}
           {tab === 'forms' && <FormsTab {...props} />}
+          {tab === 'data' && <DataTab {...props} />}
           {tab === 'theme' && <ThemeTab {...props} />}
           {tab === 'versions' && <VersionsTab {...props} />}
           {tab === 'redirects' && <RedirectsTab {...props} />}

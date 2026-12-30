@@ -8,14 +8,34 @@ export const ERROR_CODES = [
   'conflict', 'stale', 'in_use', 'has_children', 'published', 'render_on_client', 'address_taken', 'slug_taken', 'home_not_published', 'path_conflict',
   'too_many_pages', 'reserved_slug', 'home_page', 'invalid_parent', 'too_deep', 'path_too_long', 'active_version', 'unknown_media', 'unknown_page',
   'invalid_link', 'invalid_theme', 'too_large', 'unsupported_type', 'too_many_requests', 'invalid_build',
+  'item_page_exists', 'unknown_collection', 'not_an_item_collection', 'collection_not_allowed', 'source_unavailable', 'no_data_explorer', 'unknown_source',
+  'query_failed', 'unknown_field', 'multiple_paged_lists', 'item_block_outside_item_page',
 ] as const;
+
+/** The codes whose field message from the server says more than the friendly text (it names the theme value or the database's own refusal). */
+const SERVER_TEXT_CODES = ['invalid_theme', 'query_failed'];
+
+const listed = (code: string | undefined): code is string => !!code && (ERROR_CODES as readonly string[]).includes(code);
+
+/**
+ * The code to explain: the refusal's own, or for `invalid_document` (the server's check of a page document, with
+ * `errors: [{ path, code, message }]`) the code of the first of those errors when it has a text of its own.
+ */
+export function friendlyCode(err: unknown): string | undefined {
+  const body = errorBody(err);
+  if (body?.code === 'invalid_document') {
+    const first = body.errors?.[0]?.code;
+    return listed(first) ? first : undefined;
+  }
+  return listed(body?.code) ? body?.code : undefined;
+}
 
 /** The text of a failed call: a friendly, translated one for the codes above, else the server's own message. */
 export function useErrorText(): (err: unknown) => string {
   const { t } = useI18n();
   return useCallback(err => {
-    const code = errorBody(err)?.code;
-    return code && (ERROR_CODES as readonly string[]).includes(code) ? t(`site.errors.${code}` as Parameters<typeof t>[0]) : errorText(err);
+    const code = friendlyCode(err);
+    return code ? t(`site.errors.${code}` as Parameters<typeof t>[0]) : errorText(err);
   }, [t]);
 }
 
@@ -26,7 +46,7 @@ export const hasField = (err: unknown) => !!errorBody(err)?.field;
 export function useFieldErrorText(): (err: unknown) => string {
   const friendly = useErrorText();
   return useCallback(err => {
-    const body = errorBody(err);
-    return body?.code && body.code !== 'invalid_theme' && (ERROR_CODES as readonly string[]).includes(body.code) ? friendly(err) : body?.error ?? friendly(err);
+    const code = friendlyCode(err);
+    return code && !SERVER_TEXT_CODES.includes(code) ? friendly(err) : errorBody(err)?.error ?? friendly(err);
   }, [friendly]);
 }

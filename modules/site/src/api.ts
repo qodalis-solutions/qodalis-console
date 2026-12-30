@@ -1,5 +1,5 @@
 import { fetchAllPages, ApiError, responseErrorText, type ConsoleExtensionContext, type ExtensionApi } from '@qodalis/console-kit';
-import type { BlockNode, FormField, LinkValue, MenuItem, PageDocument, SiteBundle, SiteFile, ThemeTokens } from '@qodalis/site-engine';
+import type { BlockNode, CollectionFieldType, DataRow, FormField, LinkValue, MenuItem, PageDocument, SiteBundle, SiteFile, ThemeTokens } from '@qodalis/site-engine';
 
 /**
  * The site plugin's admin API (`/api/v1/qd/site`, contract: web-cli docs/superpowers/specs/2026-12-30-site-builder-design.md,
@@ -9,7 +9,7 @@ export const API = '/api/v1/qd/site';
 export const enc = encodeURIComponent;
 export type Fetch = ConsoleExtensionContext['fetch'];
 
-export type { BlockNode, LinkValue, MenuItem, PageDocument, ThemeTokens, FormField };
+export type { BlockNode, LinkValue, MenuItem, PageDocument, ThemeTokens, FormField, CollectionFieldType, DataRow };
 
 export interface Paged<T> {
   items: T[];
@@ -48,6 +48,8 @@ export interface Site {
   indexable: boolean;
   theme: ThemeTokens;
   homePageId: string;
+  /** The collections (`<source>/<collection>`) the site may show; changed with `site:admin`. */
+  dataCollections: string[];
   activeVersionId: string | null;
   revision: number;
   createdAt: string;
@@ -57,7 +59,7 @@ export interface Site {
   url: string;
 }
 
-/** The body of PUT /sites/{id} (`pathPrefix`, `hosts`, `baseUrl`, `indexable` need `site:admin`; the rest `site:design`). */
+/** The body of PUT /sites/{id} (`pathPrefix`, `hosts`, `baseUrl`, `indexable`, `dataCollections` need `site:admin`; the rest `site:design`). */
 export type SiteInput = Partial<Omit<Site, 'id' | 'homePageId' | 'activeVersionId' | 'revision' | 'createdAt' | 'updatedAt' | 'pageCount' | 'url'>>;
 /** The body of POST /sites. */
 export interface SiteCreate {
@@ -73,6 +75,8 @@ export type PageState = 'draft' | 'published' | 'changed';
 export type PageLayout = 'default' | 'narrow' | 'landing';
 export const PAGE_LAYOUTS: PageLayout[] = ['default', 'narrow', 'landing'];
 export const PAGE_STATES: PageState[] = ['draft', 'published', 'changed'];
+/** `item`: served once per row of `itemCollection`, at `<parent path>/<key>` (its `path` is `<parent path>/[key]`). */
+export type PageKind = 'page' | 'item';
 
 export interface PageSummary {
   id: string;
@@ -86,6 +90,9 @@ export interface PageSummary {
   position: number;
   layout: PageLayout;
   state: PageState;
+  kind: PageKind;
+  /** `<source>/<collection>` of an item page, else null. */
+  itemCollection: string | null;
   publishedAt: string | null;
   updatedAt: string;
   updatedBy: string | null;
@@ -118,6 +125,8 @@ export interface PageInput {
   document?: PageDocument;
   seo?: PageSeo;
   inSitemap?: boolean;
+  kind?: PageKind;
+  itemCollection?: string | null;
   revision: number;
 }
 /** The body of POST /sites/{id}/pages. */
@@ -126,6 +135,8 @@ export interface PageCreate {
   slug?: string;
   parentId?: string | null;
   layout?: PageLayout;
+  kind?: PageKind;
+  itemCollection?: string | null;
   document?: PageDocument;
   /** A template id (`blank`, `landing`, ...) when no `document` is sent. */
   template?: string;
@@ -173,14 +184,16 @@ export interface Form {
   notify: boolean;
   /** 0 = keep. */
   retentionDays: number;
+  /** Names of fields shown publicly (the form is then the collection `forms/<id in lower case>` of approved submissions); at most 30. */
+  publicFields: string[];
   updatedAt: string;
   submissionCount: number;
   newCount: number;
 }
-export type FormInput = Omit<Form, 'id' | 'siteId' | 'updatedAt' | 'submissionCount' | 'newCount'>;
+export type FormInput = Omit<Form, 'id' | 'siteId' | 'updatedAt' | 'submissionCount' | 'newCount' | 'publicFields'> & { publicFields?: string[] };
 
-export type SubmissionStatus = 'new' | 'read' | 'spam';
-export const SUBMISSION_STATUSES: SubmissionStatus[] = ['new', 'read', 'spam'];
+export type SubmissionStatus = 'new' | 'read' | 'spam' | 'approved';
+export const SUBMISSION_STATUSES: SubmissionStatus[] = ['new', 'read', 'spam', 'approved'];
 export interface Submission {
   id: string;
   formId: string;
@@ -357,6 +370,81 @@ export async function uploadMedia(fetch: Fetch, siteId: string, file: File, alt:
 export const getRedirects = (api: ExtensionApi, siteId: string, p: Paging = {}) => api.get<Paged<Redirect>>(`${API}/sites/${enc(siteId)}/redirects${qs({ page: p.page, size: p.size })}`);
 export const createRedirect = (api: ExtensionApi, siteId: string, input: { fromPath: string; toPath: string }) => api.post<Redirect>(`${API}/sites/${enc(siteId)}/redirects`, input);
 export const deleteRedirect = (api: ExtensionApi, id: string) => api.del<void>(`${API}/redirects/${enc(id)}`);
+
+export interface CollectionFieldInfo {
+  name: string;
+  label: string;
+  type: CollectionFieldType;
+}
+/** A collection the server offers a site (`GET /sites/{id}/data/collections`); `id` is `<source>/<collection>`. */
+export interface DataCollection {
+  id: string;
+  source: string;
+  collection: string;
+  label: string;
+  keyField: string | null;
+  fields: CollectionFieldInfo[];
+  /** The site may use it (in its `dataCollections`, or a form of the site itself). */
+  allowed: boolean;
+}
+export const getDataCollections = (api: ExtensionApi, siteId: string, p: Paging = {}) =>
+  api.get<Paged<DataCollection>>(`${API}/sites/${enc(siteId)}/data/collections${qs({ page: p.page, size: p.size })}`);
+export const getAllDataCollections = (api: ExtensionApi, siteId: string) => fetchAllPages(q => getDataCollections(api, siteId, q), 20);
+
+export interface SampleRows {
+  collection: string;
+  keyField: string | null;
+  fields: CollectionFieldInfo[];
+  rows: DataRow[];
+}
+/** A preview of the rows of an allowed collection (`limit` 1..50, default 20). 400 `collection_not_allowed`, 503 `source_unavailable`. */
+export const getSampleRows = (api: ExtensionApi, siteId: string, collection: string, limit?: number) =>
+  api.post<SampleRows>(`${API}/sites/${enc(siteId)}/data/rows`, limit === undefined ? { collection } : { collection, limit });
+
+/** A data set: a query on a data explorer source, offered as the collection `datasets/<id>` (`site:admin`; 409 `no_data_explorer` without the explorer). */
+export interface Dataset {
+  id: string;
+  name: string;
+  source: string;
+  query: string;
+  keyField: string | null;
+  fields: CollectionFieldInfo[];
+  /** `datasets/<id>` */
+  collection: string;
+  createdAt: string;
+  updatedAt: string;
+}
+/** The body of POST /datasets (with `id`) and PUT /datasets/{id} (what is not sent is kept; `label` of a field defaults to its name). */
+export interface DatasetInput {
+  id?: string;
+  name?: string;
+  source?: string;
+  query?: string;
+  keyField?: string | null;
+  fields?: Array<{ name: string; label?: string; type: CollectionFieldType }>;
+}
+export interface DatasetTestResult {
+  columns: string[];
+  /** The first 20 rows by column name, values made JSON safe. */
+  rows: Array<Record<string, unknown>>;
+}
+export const getDatasets = (api: ExtensionApi, p: Paging = {}) => api.get<Paged<Dataset>>(`${API}/datasets${qs({ page: p.page, size: p.size })}`);
+export const getDataset = (api: ExtensionApi, id: string) => api.get<Dataset>(`${API}/datasets/${enc(id)}`);
+export const createDataset = (api: ExtensionApi, input: DatasetInput & { id: string }) => api.post<Dataset>(`${API}/datasets`, input);
+export const updateDataset = (api: ExtensionApi, id: string, input: DatasetInput) => api.put<Dataset>(`${API}/datasets/${enc(id)}`, input);
+export const deleteDataset = (api: ExtensionApi, id: string) => api.del<void>(`${API}/datasets/${enc(id)}`);
+/** Runs the query for its columns and first rows. 400 `unknown_source` (field `source`) or `query_failed` (field `query`). */
+export const testDataset = (api: ExtensionApi, input: { source: string; query: string }) => api.post<DatasetTestResult>(`${API}/datasets/test`, input);
+
+/** A source of the data explorer, for the data set's source picker (the site plugin has no route for it). */
+export interface DataExplorerSourceInfo {
+  name: string;
+  /** `sql`, `document`, ... (what the data explorer says; may be absent on older servers). */
+  kind?: string;
+  readOnly?: boolean;
+  description: string;
+}
+export const getDataExplorerSources = (api: ExtensionApi) => api.get<DataExplorerSourceInfo[]>('/api/qd/data-explorer/sources');
 
 /** The error body of a refusal: `{ error, code, field?, errors?, usage? }`; `code` is `conflict`, `stale`, `in_use`, `invalid_document`, ... */
 export interface SiteErrorBody {

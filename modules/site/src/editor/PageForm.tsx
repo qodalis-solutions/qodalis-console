@@ -1,9 +1,12 @@
-import { useId, type ReactNode } from 'react';
+import { useId, useRef, type ReactNode } from 'react';
 import { Select, Switch } from '@qodalis/console-kit';
 import { PAGE_LAYOUTS, type PageLayout } from '../api';
 import { useI18n } from '../i18n';
 import { INPUT, TEXTAREA } from '../ui';
 import MediaPicker from '../pickers/MediaPicker';
+import { itemAddress } from '../pickers/linkRules';
+import { useSiteData } from '../pickers/data';
+import InsertField from './InsertField';
 import { SLUG_MAX, TITLE_MAX, type PageDraft } from './draft';
 import { SEO_CANONICAL_MAX, SEO_DESCRIPTION_ADVICE, SEO_DESCRIPTION_MAX, SEO_TITLE_ADVICE, SEO_TITLE_MAX, countOf, type SeoProblems } from './pageFormModel';
 
@@ -25,16 +28,27 @@ export interface PageFormProps {
   /** What the server refused, by field (`title`, `slug`). */
   serverErrors: Record<string, string>;
   seo: SeoProblems;
+  /** `item`: served once per row of `itemCollection`; the page is only told here (the collection is chosen when the page is added). */
+  kind?: 'page' | 'item';
+  /** `<source>/<collection>` of an item page. */
+  itemCollection?: string | null;
+  /** The page's path (an item page's is `<parent>/[key]`). */
+  path?: string;
+  /** What the engine says about the collection of the item page. */
+  itemIssues?: readonly string[];
   onChange: (patch: Partial<Pick<PageDraft, 'title' | 'slug' | 'layout' | 'seo' | 'inSitemap'>>, key?: string) => void;
   disabled?: boolean;
 }
 
-function Field({ id, label, hint, error, counter, children }: { id: string; label: string; hint?: ReactNode; error?: string | null; counter?: ReactNode; children: ReactNode }) {
+function Field({ id, label, hint, error, counter, action, children }: { id: string; label: string; hint?: ReactNode; error?: string | null; counter?: ReactNode; action?: ReactNode; children: ReactNode }) {
   return (
     <div className="space-y-1 text-xs">
       <div className="flex items-baseline justify-between gap-2">
         <label htmlFor={id} className="block text-muted">{label}</label>
-        {counter && <span className="text-subtle tabular-nums">{counter}</span>}
+        <span className="flex items-baseline gap-2">
+          {action}
+          {counter && <span className="text-subtle tabular-nums">{counter}</span>}
+        </span>
       </div>
       {children}
       {error ? <p id={`${id}-error`} role="alert" className="break-words text-error">{error}</p> : hint ? <p id={`${id}-hint`} className="text-subtle">{hint}</p> : null}
@@ -43,8 +57,14 @@ function Field({ id, label, hint, error, counter, children }: { id: string; labe
 }
 
 /** The page's own settings: title, address, layout and SEO. Shown instead of a block's form while no block is selected. */
-export default function PageForm({ siteId, draft, home, neverPublished, live, savedSlug, titleError, slugError, serverErrors, seo, onChange, disabled }: PageFormProps) {
+export default function PageForm({ siteId, draft, home, neverPublished, live, savedSlug, titleError, slugError, serverErrors, seo, kind = 'page', itemCollection = null, path = '', itemIssues = [], onChange, disabled }: PageFormProps) {
   const { t } = useI18n();
+  const collections = useSiteData('collections', siteId);
+  const item = kind === 'item';
+  const collectionLabel = item && itemCollection ? collections.data?.find(c => c.id === itemCollection)?.label ?? itemCollection : '';
+  const insertFrom = item && itemCollection && !disabled ? itemCollection : null;
+  const seoTitleRef = useRef<HTMLInputElement>(null);
+  const seoDescriptionRef = useRef<HTMLTextAreaElement>(null);
   const base = useId();
   const id = (name: string) => `${base}-${name}`;
   const described = (name: string, error: boolean, hint: boolean) => (error ? `${id(name)}-error` : hint ? `${id(name)}-hint` : undefined);
@@ -60,6 +80,14 @@ export default function PageForm({ siteId, draft, home, neverPublished, live, sa
         <h2 className="text-sm font-medium text-heading">{t('site.pageform.title')}</h2>
         <p className="text-xs text-subtle">{t('site.pageform.subtitle')}</p>
       </header>
+
+      {item && (
+        <div className="space-y-1 rounded-lg border border-border bg-control px-3 py-2 text-xs">
+          <p className="text-text">{t('site.pageform.item', { collection: collectionLabel, address: itemAddress(path) })}</p>
+          <p className="text-subtle">{t('site.pageform.itemHint')}</p>
+          {itemIssues.map(text => <p key={text} role="alert" className="break-words text-error">{text}</p>)}
+        </div>
+      )}
 
       <Field id={id('title')} label={`${t('site.pageform.name')} *`} error={titleText} counter={t('site.form.counter', { count: countOf(draft.title), max: TITLE_MAX })}>
         <input id={id('title')} className={INPUT} value={draft.title} disabled={disabled} aria-required="true" aria-invalid={!!titleText || undefined} aria-describedby={described('title', !!titleText, false)} onChange={e => onChange({ title: e.target.value }, 'page:title')} />
@@ -100,11 +128,11 @@ export default function PageForm({ siteId, draft, home, neverPublished, live, sa
       <fieldset className="space-y-3 border-t border-border pt-3">
         <legend className="mb-1 text-xs font-medium text-heading">{t('site.pageform.seo')}</legend>
         <p className="text-xs text-subtle">{t('site.pageform.seoHint')}</p>
-        <Field id={id('seoTitle')} label={t('site.pageform.seoTitle')} error={seo.title ? t('site.pageform.error.max', { max: SEO_TITLE_MAX }) : null} hint={countOf(draft.seo.title) > SEO_TITLE_ADVICE ? t('site.pageform.seoAdvice', { max: SEO_TITLE_ADVICE }) : null} counter={t('site.form.counter', { count: countOf(draft.seo.title), max: SEO_TITLE_ADVICE })}>
-          <input id={id('seoTitle')} className={INPUT} value={draft.seo.title} disabled={disabled} placeholder={draft.title} aria-invalid={seo.title || undefined} aria-describedby={described('seoTitle', seo.title, false)} onChange={e => setSeo({ title: e.target.value }, 'title')} />
+        <Field id={id('seoTitle')} label={t('site.pageform.seoTitle')} action={insertFrom ? <InsertField siteId={siteId} collection={insertFrom} target={seoTitleRef} value={draft.seo.title} name={t('site.pageform.seoTitle')} onInsert={next => setSeo({ title: next }, 'title')} /> : undefined} error={seo.title ? t('site.pageform.error.max', { max: SEO_TITLE_MAX }) : null} hint={countOf(draft.seo.title) > SEO_TITLE_ADVICE ? t('site.pageform.seoAdvice', { max: SEO_TITLE_ADVICE }) : null} counter={t('site.form.counter', { count: countOf(draft.seo.title), max: SEO_TITLE_ADVICE })}>
+          <input ref={seoTitleRef} id={id('seoTitle')} className={INPUT} value={draft.seo.title} disabled={disabled} placeholder={draft.title} aria-invalid={seo.title || undefined} aria-describedby={described('seoTitle', seo.title, false)} onChange={e => setSeo({ title: e.target.value }, 'title')} />
         </Field>
-        <Field id={id('seoDescription')} label={t('site.pageform.seoDescription')} error={seo.description ? t('site.pageform.error.max', { max: SEO_DESCRIPTION_MAX }) : null} hint={countOf(draft.seo.description) > SEO_DESCRIPTION_ADVICE ? t('site.pageform.seoAdvice', { max: SEO_DESCRIPTION_ADVICE }) : null} counter={t('site.form.counter', { count: countOf(draft.seo.description), max: SEO_DESCRIPTION_ADVICE })}>
-          <textarea id={id('seoDescription')} className={`${TEXTAREA} font-sans`} rows={3} value={draft.seo.description} disabled={disabled} aria-invalid={seo.description || undefined} aria-describedby={described('seoDescription', seo.description, false)} onChange={e => setSeo({ description: e.target.value }, 'description')} />
+        <Field id={id('seoDescription')} label={t('site.pageform.seoDescription')} action={insertFrom ? <InsertField siteId={siteId} collection={insertFrom} target={seoDescriptionRef} value={draft.seo.description} name={t('site.pageform.seoDescription')} onInsert={next => setSeo({ description: next }, 'description')} /> : undefined} error={seo.description ? t('site.pageform.error.max', { max: SEO_DESCRIPTION_MAX }) : null} hint={countOf(draft.seo.description) > SEO_DESCRIPTION_ADVICE ? t('site.pageform.seoAdvice', { max: SEO_DESCRIPTION_ADVICE }) : null} counter={t('site.form.counter', { count: countOf(draft.seo.description), max: SEO_DESCRIPTION_ADVICE })}>
+          <textarea ref={seoDescriptionRef} id={id('seoDescription')} className={`${TEXTAREA} font-sans`} rows={3} value={draft.seo.description} disabled={disabled} aria-invalid={seo.description || undefined} aria-describedby={described('seoDescription', seo.description, false)} onChange={e => setSeo({ description: e.target.value }, 'description')} />
         </Field>
         <div className="space-y-1 text-xs">
           <MediaPicker

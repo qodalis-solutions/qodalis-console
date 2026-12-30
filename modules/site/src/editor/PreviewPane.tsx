@@ -1,5 +1,5 @@
-import { useCallback, useEffect, useRef, useState } from 'react';
-import type { SiteBundle } from '@qodalis/site-engine';
+import { useCallback, useEffect, useRef, useState, type ReactNode } from 'react';
+import type { DataRow, SiteBundle } from '@qodalis/site-engine';
 import { ErrorState, SkeletonText } from '@qodalis/console-kit';
 import { useI18n } from '../i18n';
 import { BUTTON } from '../ui';
@@ -19,6 +19,12 @@ export interface PreviewPaneProps {
   /** The page's address when it is not in the bundle yet. */
   path?: string;
   device: Device;
+  /** The page's kind and collection (an item page is rendered with the first row of `data`). */
+  pageInfo?: { kind: 'page' | 'item'; itemCollection: string | null };
+  /** Sample rows by collection id: the lists and the item page are filled with them (the engine's own text for a collection without). */
+  data?: Record<string, DataRow[]>;
+  /** What goes above the page: the sample data's status, the row switcher and "Refresh data". */
+  header?: ReactNode;
   selectedId: string | null;
   /** Bring the selected block into view (the selection came from the outline). */
   scrollToSelected: boolean;
@@ -32,7 +38,7 @@ type Result = { html: string } | { error: string };
  * rendered 150 ms after the last edit. A click on a block selects it; the selection is outlined in the frame without rendering
  * it again, and the scroll position survives a render.
  */
-export default function PreviewPane({ bundle, bundleError, onRetry, pageId, draft, path, device, selectedId, scrollToSelected, onSelect }: PreviewPaneProps) {
+export default function PreviewPane({ bundle, bundleError, onRetry, pageId, draft, path, pageInfo, data, header, device, selectedId, scrollToSelected, onSelect }: PreviewPaneProps) {
   const { t } = useI18n();
   const frame = useRef<HTMLIFrameElement>(null);
   const attached = useRef<PreviewAttachment | null>(null);
@@ -42,7 +48,7 @@ export default function PreviewPane({ bundle, bundleError, onRetry, pageId, draf
     latest.current = { selectedId, scrollToSelected, onSelect };
   });
 
-  const render = useCallback((): Result | null => (bundle ? previewHtml(previewBundle(bundle, { id: pageId, ...draft }, path), pageId) : null), [bundle, pageId, draft, path]);
+  const render = useCallback((): Result | null => (bundle ? previewHtml(previewBundle(bundle, { id: pageId, ...draft, ...pageInfo }, path), pageId, data) : null), [bundle, pageId, draft, path, pageInfo, data]);
   // A render that failed keeps the last good page on screen, under the notice
   const [view, setView] = useState<{ html: string; error: string | null }>(() => {
     const first = render();
@@ -94,6 +100,7 @@ export default function PreviewPane({ bundle, bundleError, onRetry, pageId, draf
   }
   return (
     <div className="flex h-full min-h-[24rem] flex-col gap-2">
+      {header}
       {view.error && (
         <div role="alert" className="rounded-lg border border-error/40 bg-error/10 px-3 py-2 text-xs text-error">
           <div className="font-medium">{t('site.preview.failed')}</div>

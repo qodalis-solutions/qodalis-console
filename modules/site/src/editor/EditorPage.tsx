@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useMemo, useRef, useState, type KeyboardEvent, type ReactNode } from 'react';
-import { catalog as bundledCatalog, type Catalog, type Refs, type SiteBundle } from '@qodalis/site-engine';
+import { catalog as bundledCatalog, type Catalog, type CollectionInfo, type Refs, type SiteBundle } from '@qodalis/site-engine';
 import { EmptyState, ErrorState, SkeletonText, Tabs, tabId, useApi, useAsync, useConfirm, useConsole, useIsPhone } from '@qodalis/console-kit';
 import { errorBody, getCatalog, getDraftBundle, getPage, getSite, isCode, type Page, type Site, type SiteInfo } from '../api';
 import { useSiteInfo } from '../hooks';
@@ -15,7 +15,9 @@ import EditorToolbar from './EditorToolbar';
 import { findBlock, type Device } from './model';
 import Outline, { type OutlineActions } from './Outline';
 import PageForm from './PageForm';
+import PreviewDataBar from './PreviewDataBar';
 import PreviewPane from './PreviewPane';
+import { collectionsUsed, previewData, useSampleRows } from './sampleRows';
 import RevisionsPanel from './RevisionsPanel';
 import { useEditor } from './useEditor';
 import { useSavePage } from './useSavePage';
@@ -124,10 +126,22 @@ function EditorShell({ site, info, page: initialPage, catalog, can, bundle, bund
   const media = useSiteData('media', site.id);
   const pages = useSiteData('pages', site.id);
   const forms = useSiteData('forms', site.id);
-  const refs = useMemo<Refs | undefined>(
-    () => (media.data && pages.data && forms.data ? { mediaIds: media.data.map(m => m.id), pageIds: pages.data.map(p => p.id), formIds: forms.data.map(f => f.id) } : undefined),
-    [media.data, pages.data, forms.data],
-  );
+  const collections = useSiteData('collections', site.id);
+  // The collections the site may use (and the item pages of them) are what the engine checks the data blocks against; a server
+  // that cannot list them leaves them unchecked here (the server checks on save)
+  const refs = useMemo<Refs | undefined>(() => {
+    if (!media.data || !pages.data || !forms.data || !(collections.data || collections.error)) return undefined;
+    const known: Record<string, CollectionInfo> | undefined = collections.data
+      ? Object.fromEntries(collections.data.map(c => [c.id, { label: c.label, keyField: c.keyField, fields: c.fields }]))
+      : undefined;
+    return {
+      mediaIds: media.data.map(m => m.id),
+      pageIds: pages.data.map(p => p.id),
+      formIds: forms.data.map(f => f.id),
+      ...(known ? { collections: known } : {}),
+      itemPages: Object.fromEntries(pages.data.filter(p => p.kind === 'item' && p.itemCollection).map(p => [p.id, p.itemCollection as string])),
+    };
+  }, [media.data, pages.data, forms.data, collections.data, collections.error]);
   const home = initialPage.id === site.homePageId;
   const ed = useEditor({ page: initialPage, catalog, refs, home, readOnly });
   const { page } = ed;
@@ -142,12 +156,23 @@ function EditorShell({ site, info, page: initialPage, catalog, can, bundle, bund
   const formRef = useRef<HTMLDivElement>(null);
 
   // The media the pickers list belong in the preview at once (the bundle was read earlier)
-  const previewData = useMemo<SiteBundle | null>(() => {
+  const previewBundleData = useMemo<SiteBundle | null>(() => {
     if (!bundle) return null;
-    if (!media.data) return bundle;
-    const fromList = Object.fromEntries(media.data.map(m => [m.id, { url: m.url, alt: m.alt, width: m.width, height: m.height, contentType: m.contentType }]));
-    return { ...bundle, media: { ...bundle.media, ...fromList } };
-  }, [bundle, media.data]);
+    if (!media.data && !collections.data) return bundle;
+    const fromList = Object.fromEntries((media.data ?? []).map(m => [m.id, { url: m.url, alt: m.alt, width: m.width, height: m.height, contentType: m.contentType }]));
+    // The collections the site may use belong in the bundle too (the one just allowed, or chosen in a list)
+    const allowed = Object.fromEntries((collections.data ?? []).map(c => [c.id, { label: c.label, keyField: c.keyField, fields: c.fields }]));
+    return { ...bundle, media: { ...bundle.media, ...fromList }, collections: { ...allowed, ...bundle.collections } };
+  }, [bundle, media.data, collections.data]);
+
+  // Sample rows for every collection the page shows; an item page previews with the chosen row
+  const pageInfo = useMemo(() => ({ id: page.id, kind: page.kind ?? 'page', itemCollection: page.itemCollection ?? null }), [page.id, page.kind, page.itemCollection]);
+  const used = useMemo(() => collectionsUsed(ed.doc, pageInfo), [ed.doc, pageInfo]);
+  const sample = useSampleRows(site.id, used);
+  const [rowIndex, setRowIndex] = useState(0);
+  const itemCount = pageInfo.itemCollection ? sample.entries[pageInfo.itemCollection]?.rows.length ?? 0 : 0;
+  const row = Math.min(rowIndex, Math.max(itemCount - 1, 0));
+  const sampleData = useMemo(() => previewData(sample.entries, used, pageInfo.kind === 'item' ? pageInfo.itemCollection : null, row), [sample.entries, used, pageInfo, row]);
 
   const showBlock = useCallback((id: string) => {
     ed.select(id);
@@ -321,12 +346,15 @@ function EditorShell({ site, info, page: initialPage, catalog, can, bundle, bund
   );
   const library = readOnly ? null : (
     <div className="flex max-h-[45%] min-h-[11rem] shrink-0 flex-col border-t border-border pt-3 max-lg:max-h-none">
-      <BlockLibrary catalog={catalog} doc={ed.doc} selectedId={ed.selectedId} onAdd={addBlock} searchRef={searchRef} />
+      <BlockLibrary catalog={catalog} doc={ed.doc} selectedId={ed.selectedId} onAdd={addBlock} pageKind={pageInfo.kind} searchRef={searchRef} />
     </div>
   );
   const preview = (
     <PreviewPane
-      bundle={previewData}
+      bundle={previewBundleData}
+      pageInfo={pageInfo}
+      data={sampleData}
+      header={<PreviewDataBar used={used} sample={sample} itemCollection={pageInfo.kind === 'item' ? pageInfo.itemCollection : null} rowIndex={row} onRow={setRowIndex} />}
       bundleError={bundleError}
       onRetry={retryBundle}
       pageId={page.id}
@@ -358,6 +386,10 @@ function EditorShell({ site, info, page: initialPage, catalog, can, bundle, bund
             slugError={slugError}
             serverErrors={ed.serverFields}
             seo={ed.seo}
+            kind={pageInfo.kind}
+            itemCollection={pageInfo.itemCollection}
+            path={page.path}
+            itemIssues={ed.itemIssues}
             onChange={ed.editDraft}
             disabled={readOnly}
           />
@@ -369,6 +401,8 @@ function EditorShell({ site, info, page: initialPage, catalog, can, bundle, bund
           block={selected.block}
           definition={definition}
           errors={ed.selectedErrors}
+          issues={ed.selectedIssues}
+          page={pageInfo}
           onChange={patch => ed.editSettings(selected.block.id, patch)}
           onHideOnChange={hideOn => ed.setHideOn(selected.block.id, hideOn)}
           disabled={readOnly}

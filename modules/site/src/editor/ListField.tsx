@@ -4,6 +4,7 @@ import { SortableContext, arrayMove, sortableKeyboardCoordinates, useSortable, v
 import { useI18n } from '../i18n';
 import { BUTTON, CARD } from '../ui';
 import FieldControl from './FieldControl';
+import { rowFieldHidden, type FieldEnv } from './fieldEnv';
 import { DEFAULT_MAX_ITEMS, addRow, duplicateRow, moveRow, removeRow, setRow, type AnyField } from './fieldValue';
 
 type Row = Record<string, unknown>;
@@ -19,6 +20,9 @@ export interface ListFieldProps {
   errors?: ReadonlyMap<string, string>;
   onChange: (name: string, value: unknown) => void;
   disabled?: boolean;
+  /** The block's settings and page (see FieldControl); the rows' fields read them, never the row's. */
+  env?: FieldEnv;
+  insertFrom?: string | null;
 }
 
 let counter = 0;
@@ -36,6 +40,9 @@ interface RowCardProps {
   path: string;
   labelPath: string;
   titleField: string | undefined;
+  listName: string;
+  env?: FieldEnv;
+  insertFrom?: string | null;
   errors?: ReadonlyMap<string, string>;
   open: boolean;
   disabled?: boolean;
@@ -91,7 +98,7 @@ const RowCard = memo(function RowCard(p: RowCardProps) {
       </div>
       <div id={bodyId} hidden={!p.open} className="space-y-3 border-t border-border p-3">
         {p.open &&
-          p.itemFields.map(f => {
+          p.itemFields.filter(f => !(p.env && rowFieldHidden(p.env.blockType, p.listName, f.name, p.row))).map(f => {
             const fieldPath = `${rowPath}.${f.name}`;
             return (
               <FieldControl
@@ -106,6 +113,8 @@ const RowCard = memo(function RowCard(p: RowCardProps) {
                 errors={f.type === 'list' ? p.errors : undefined}
                 onChange={change}
                 disabled={p.disabled}
+                env={p.env}
+                insertFrom={p.insertFrom}
               />
             );
           })}
@@ -115,7 +124,7 @@ const RowCard = memo(function RowCard(p: RowCardProps) {
 });
 
 /** A list field: rows of `itemFields`, each a collapsible card (move, duplicate, remove, drag), 'Add' up to `maxItems`. */
-function ListField({ siteId, idBase, path, labelPath, field, label, value, errors, onChange, disabled }: ListFieldProps) {
+function ListField({ siteId, idBase, path, labelPath, field, label, value, errors, onChange, disabled, env, insertFrom }: ListFieldProps) {
   const { t } = useI18n();
   const rows = Array.isArray(value) ? (value as Row[]) : [];
   const itemFields = (field.itemFields ?? []) as AnyField[];
@@ -198,6 +207,9 @@ function ListField({ siteId, idBase, path, labelPath, field, label, value, error
                     path={path}
                     labelPath={labelPath}
                     titleField={field.itemLabel}
+                    listName={field.name}
+                    env={env}
+                    insertFrom={insertFrom}
                     errors={errors}
                     open={open[key] ?? rows.length <= 2}
                     disabled={disabled}

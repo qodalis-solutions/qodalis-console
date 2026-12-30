@@ -3,7 +3,7 @@ import { Badge, FormDialog, FormField, Spinner, maxLength, useApi, useConsole, u
 import { isCode, type PageSummary, type Site, type SiteInfo, type SiteVersion } from './api';
 import { hasField, useErrorText } from './errors';
 import { useI18n } from './i18n';
-import { initialSelection, publishPlan, requestOf, toggleSelection, type Selection } from './pagesView';
+import { displayPath, initialSelection, isItemPage, publishPlan, requestOf, toggleSelection, type Selection } from './pagesView';
 import { publishSite, type PublishStep } from './publish';
 import { Check, TEXTAREA } from './ui';
 
@@ -85,7 +85,8 @@ export default function PublishDialog({ site, info, pages, onClose, onPublished,
           <ul className="max-h-48 overflow-y-auto space-y-0.5">
             {plan.publish.map(page => (
               <li key={page.id} className="flex items-center gap-2">
-                <Check label={`${page.title} (${page.path})`} checked={selection.publish.has(page.id)} onChange={on => toggle('publish', page.id, on)} />
+                <Check label={`${page.title} (${displayPath(page)})`} checked={selection.publish.has(page.id)} onChange={on => toggle('publish', page.id, on)} />
+                {isItemPage(page) && <Badge variant="info">{t('site.pages.itemBadge')}</Badge>}
                 <Badge variant={page.state === 'changed' ? 'warning' : 'neutral'}>{page.state === 'changed' ? t('site.publish.changedBadge') : t('site.publish.draftBadge')}</Badge>
               </li>
             ))}
@@ -102,8 +103,9 @@ export default function PublishDialog({ site, info, pages, onClose, onPublished,
         ) : (
           <ul className="max-h-48 overflow-y-auto space-y-0.5 mt-1">
             {plan.live.map(page => (
-              <li key={page.id}>
-                <Check label={`${page.title} (${page.path})`} checked={selection.unpublish.has(page.id)} onChange={on => toggle('unpublish', page.id, on)} />
+              <li key={page.id} className="flex items-center gap-2">
+                <Check label={`${page.title} (${displayPath(page)})`} checked={selection.unpublish.has(page.id)} onChange={on => toggle('unpublish', page.id, on)} />
+                {isItemPage(page) && <Badge variant="info">{t('site.pages.itemBadge')}</Badge>}
               </li>
             ))}
           </ul>

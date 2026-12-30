@@ -68,6 +68,29 @@ export function subtreeHeight(pages: readonly PageSummary[], id: string): number
   return below.length === 0 ? 0 : 1 + Math.max(...below.map(p => subtreeHeight(pages, p.id)));
 }
 
+export const isItemPage = (page: Pick<PageSummary, 'kind'>) => page.kind === 'item';
+
+/** The suffix of an item page's key in its path and in the address pattern shown to people. */
+const KEY_SEGMENT = /\/\[key\]$/;
+export const KEY_PATTERN = '<key>';
+
+/**
+ * What a visitor sees for a page: its path, or for an item page the address pattern `<parent path>/<key>`
+ * (the server's path is `<parent path>/[key]`).
+ */
+export const displayPath = (page: Pick<PageSummary, 'kind' | 'path'>) =>
+  isItemPage(page) ? `${page.path.replace(KEY_SEGMENT, '')}/${KEY_PATTERN}` : page.path;
+
+/** The address pattern of an item page under `parentId` (null: the top level). */
+export const itemPattern = (pages: readonly PageSummary[], parentId: string | null) => {
+  const parent = parentId ? pages.find(p => p.id === parentId) : undefined;
+  return `${parent && parent.path !== '/' ? parent.path : ''}/${KEY_PATTERN}`;
+};
+
+/** The item page under `parentId` (null: the top level), other than `exceptId`: a parent holds at most one. */
+export const itemPageUnder = (pages: readonly PageSummary[], parentId: string | null, exceptId?: string) =>
+  pages.find(p => isItemPage(p) && (p.parentId || null) === (parentId || null) && p.id !== exceptId);
+
 export interface ParentChoice {
   page: PageSummary;
   /** The page's own level (top level = 1). */
@@ -76,12 +99,13 @@ export interface ParentChoice {
 
 /**
  * The pages a page can go under: not the home page (it is never a parent), not the moved page or anything below it,
- * and not a page so deep that the moved page and its subpages would pass level 4. `moving` is absent when adding.
+ * not an item page (it has no subpages), and not a page so deep that the moved page and its subpages would pass level 4.
+ * `moving` is absent when adding.
  */
 export function parentChoices(pages: readonly PageSummary[], homeId: string, moving?: PageSummary): ParentChoice[] {
   const blocked = moving ? descendantIds(pages, moving.id) : new Set<string>();
   const height = moving ? subtreeHeight(pages, moving.id) : 0;
-  return flattenTree(buildPageTree(pages, homeId)).filter(({ page, level }) => page.id !== homeId && !blocked.has(page.id) && level + 1 + height <= MAX_LEVEL);
+  return flattenTree(buildPageTree(pages, homeId)).filter(({ page, level }) => page.id !== homeId && !isItemPage(page) && !blocked.has(page.id) && level + 1 + height <= MAX_LEVEL);
 }
 
 /** The number of siblings a page would have under `parentId` (the page itself not counted). */
@@ -99,7 +123,7 @@ export const isFiltering = (filter: PageFilter) => !!(filter.q?.trim() || filter
 export function filterPages(pages: readonly PageSummary[], filter: PageFilter): PageSummary[] {
   const q = filter.q?.trim().toLowerCase() ?? '';
   return pages
-    .filter(p => (!filter.state || p.state === filter.state) && (!q || p.title.toLowerCase().includes(q) || p.path.toLowerCase().includes(q)))
+    .filter(p => (!filter.state || p.state === filter.state) && (!q || p.title.toLowerCase().includes(q) || p.path.toLowerCase().includes(q) || displayPath(p).toLowerCase().includes(q)))
     .sort((a, b) => a.path.localeCompare(b.path));
 }
 

@@ -23,3 +23,6 @@ export function addressProblem(url: string): AddressProblem | null {
   if (!ok) return 'invalid';
   return [...url].length > MAX_ADDRESS ? 'long' : null;
 }
+
+/** The address pattern of an item page: its path is `<parent>/[key]`, its rows are at `<parent>/<key>`. */
+export const itemAddress = (path: string): string => path.replace(/\[key\]$/, '<key>');

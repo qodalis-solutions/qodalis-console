@@ -21,7 +21,7 @@ export function abilities(hasPermission: (permission: string) => boolean): Abili
   };
 }
 
-export const TABS = ['pages', 'menus', 'media', 'forms', 'theme', 'versions', 'redirects', 'settings'] as const;
+export const TABS = ['pages', 'menus', 'media', 'forms', 'data', 'theme', 'versions', 'redirects', 'settings'] as const;
 export type TabId = (typeof TABS)[number];
 
 /** The tabs the viewer sees: Forms (submissions) needs `site:forms` or `site:edit`; Theme and Settings are read-only without `site:design`. */

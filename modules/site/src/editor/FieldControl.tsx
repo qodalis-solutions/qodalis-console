@@ -1,12 +1,17 @@
-import { memo, useState, type ReactNode } from 'react';
+import { memo, useMemo, useRef, useState, type ReactNode, type RefObject } from 'react';
 import { Select, Switch } from '@qodalis/console-kit';
 import { useI18n } from '../i18n';
 import { INPUT, TEXTAREA } from '../ui';
 import MediaPicker from '../pickers/MediaPicker';
 import LinkPicker from '../pickers/LinkPicker';
 import FormPicker from '../pickers/FormPicker';
-import type { LinkValue } from '../api';
+import CollectionPicker from '../pickers/CollectionPicker';
+import DataFieldPicker from '../pickers/DataFieldPicker';
+import ItemPagePicker from '../pickers/ItemPagePicker';
+import type { CollectionFieldType, LinkValue } from '../api';
 import ListField from './ListField';
+import InsertField from './InsertField';
+import { collectionOf, isItemPageField, isRequiredIn, listCollection, takesTokens, type FieldEnv } from './fieldEnv';
 import { codePointLength, defaultFor, localErrors, maxLengthOf, type AnyField } from './fieldValue';
 
 export interface FieldControlProps {
@@ -25,6 +30,10 @@ export interface FieldControlProps {
   errors?: ReadonlyMap<string, string>;
   onChange: (name: string, value: unknown) => void;
   disabled?: boolean;
+  /** The block's settings and page: given to the fields that read them (`datafield`, `requiredWhen`, the item page link), else undefined. */
+  env?: FieldEnv;
+  /** On an item page: its collection, whose fields the "Insert field" menu of the text settings offers. */
+  insertFrom?: string | null;
 }
 
 const nothing = (v: string) => (v === '' ? undefined : v);
@@ -62,8 +71,11 @@ function NumberInput({ id, value, field, onValue, disabled, aria }: { id: string
   );
 }
 
-function FieldControl({ siteId, idBase, path, labelPath, field, value, error, errors, onChange, disabled }: FieldControlProps) {
+function FieldControl({ siteId, idBase, path, labelPath, field: declared, value, error, errors, onChange, disabled, env, insertFrom }: FieldControlProps) {
   const { t, fieldLabel, optionLabel } = useI18n();
+  const required = isRequiredIn(declared, env);
+  const field = useMemo(() => (required === !!declared.required ? declared : { ...declared, required }), [declared, required]);
+  const targetRef = useRef<HTMLInputElement | HTMLTextAreaElement | null>(null);
   const [touched, setTouched] = useState(false);
   const id = `${idBase}-${path}`;
   const label = fieldLabel(labelPath, field.label);
@@ -71,7 +83,7 @@ function FieldControl({ siteId, idBase, path, labelPath, field, value, error, er
   const text = typeof value === 'string' ? value : '';
   const length = codePointLength(text);
 
-  const local = localErrors(field, value);
+  const local = localErrors(field, value, required);
   const localText = local && (local.key !== 'form.error.required' || touched) ? (t as (k: string, p?: Record<string, unknown>) => string)(`site.${local.key}`, local.params) : undefined;
   const message = error ?? localText;
 
@@ -90,10 +102,10 @@ function FieldControl({ siteId, idBase, path, labelPath, field, value, error, er
   let ownLabel = false;
   switch (field.type) {
     case 'text':
-      control = <textarea {...aria} id={id} rows={3} className={`${INPUT} resize-y`} value={text} disabled={disabled} onChange={e => set(nothing(e.target.value))} />;
+      control = <textarea {...aria} ref={targetRef as RefObject<HTMLTextAreaElement>} id={id} rows={3} className={`${INPUT} resize-y`} value={text} disabled={disabled} onChange={e => set(nothing(e.target.value))} />;
       break;
     case 'markdown':
-      control = <textarea {...aria} id={id} rows={8} spellCheck={false} className={`${TEXTAREA} resize-y`} value={text} disabled={disabled} onChange={e => set(nothing(e.target.value))} />;
+      control = <textarea {...aria} ref={targetRef as RefObject<HTMLTextAreaElement>} id={id} rows={8} spellCheck={false} className={`${TEXTAREA} resize-y`} value={text} disabled={disabled} onChange={e => set(nothing(e.target.value))} />;
       break;
     case 'number':
       control = <NumberInput id={id} value={value} field={field} disabled={disabled} aria={aria} onValue={set} />;
@@ -141,7 +153,9 @@ function FieldControl({ siteId, idBase, path, labelPath, field, value, error, er
       );
       break;
     case 'link':
-      control = (
+      control = env && isItemPageField(env.blockType, field.name) ? (
+        <ItemPagePicker siteId={siteId} id={id} label={label} disabled={disabled} required={required} collection={listCollection(env)} parentId={env.page.kind === 'page' ? env.page.id ?? null : null} linking={env.settings.linkTo === 'item'} value={(value as LinkValue | undefined) ?? null} onChange={v => set(v ?? undefined)} aria-invalid={aria['aria-invalid']} aria-describedby={aria['aria-describedby']} />
+      ) : (
         <LinkPicker siteId={siteId} id={id} label={label} disabled={disabled} value={(value as LinkValue | undefined) ?? null} onChange={v => set(v ?? undefined)} aria-invalid={aria['aria-invalid']} aria-describedby={aria['aria-describedby']} />
       );
       break;
@@ -150,15 +164,37 @@ function FieldControl({ siteId, idBase, path, labelPath, field, value, error, er
         <FormPicker siteId={siteId} id={id} label={label} disabled={disabled} value={typeof value === 'string' ? value : null} onChange={v => set(v ?? undefined)} aria-invalid={aria['aria-invalid']} aria-describedby={aria['aria-describedby']} />
       );
       break;
+    case 'collection':
+      control = (
+        <CollectionPicker siteId={siteId} id={id} label={label} disabled={disabled} required={required} value={typeof value === 'string' ? value : null} onChange={v => set(v ?? undefined)} aria-invalid={aria['aria-invalid']} aria-describedby={aria['aria-describedby']} />
+      );
+      break;
+    case 'datafield':
+      control = (
+        <DataFieldPicker
+          siteId={siteId}
+          id={id}
+          label={label}
+          disabled={disabled}
+          required={required}
+          collection={collectionOf(field, env)}
+          fieldTypes={field.fieldTypes as readonly CollectionFieldType[] | undefined}
+          value={typeof value === 'string' ? value : null}
+          invalid={message !== undefined}
+          aria-describedby={aria['aria-describedby']}
+          onChange={v => set(v ?? undefined)}
+        />
+      );
+      break;
     case 'list':
       ownLabel = true;
       control = (
-        <ListField siteId={siteId} idBase={idBase} path={path} labelPath={labelPath} field={field} label={label} value={value} errors={errors} onChange={onChange} disabled={disabled} />
+        <ListField siteId={siteId} idBase={idBase} path={path} labelPath={labelPath} field={field} label={label} value={value} errors={errors} onChange={onChange} disabled={disabled} env={env} insertFrom={insertFrom} />
       );
       break;
     default:
       // string, anchor and any type a newer engine adds: a plain text input
-      control = <input {...aria} id={id} type="text" autoComplete="off" className={INPUT} value={text} disabled={disabled} onChange={e => set(nothing(e.target.value))} />;
+      control = <input {...aria} ref={targetRef as RefObject<HTMLInputElement>} id={id} type="text" autoComplete="off" className={INPUT} value={text} disabled={disabled} onChange={e => set(nothing(e.target.value))} />;
   }
 
   const counter = max !== undefined && isText ? (
@@ -166,13 +202,26 @@ function FieldControl({ siteId, idBase, path, labelPath, field, value, error, er
   ) : null;
   const hintText = field.type === 'markdown' ? t('site.form.markdownHint') : field.type === 'anchor' || (field.type === 'string' && field.name === 'anchor' && field.pattern) ? t('site.form.anchorHint') : null;
 
+  const canInsert = !!insertFrom && !disabled && takesTokens(field);
   return (
     <div className="text-xs space-y-1">
       {!ownLabel && (
-        <label htmlFor={id} className="block text-muted">
-          {label}
-          {field.required ? <span aria-hidden> *</span> : null}
-        </label>
+        <div className="flex items-baseline justify-between gap-2">
+          <label htmlFor={id} className="block text-muted">
+            {label}
+            {field.required ? <span aria-hidden> *</span> : null}
+          </label>
+          {canInsert && (
+            <InsertField
+              siteId={siteId}
+              collection={insertFrom}
+              target={targetRef}
+              value={text}
+              name={label}
+              onInsert={next => set(nothing(next))}
+            />
+          )}
+        </div>
       )}
       <div onBlur={() => setTouched(true)}>{control}</div>
       {hasHint && (

@@ -1,4 +1,4 @@
-import { normalizeDocument, validateDocument, type Catalog, type PageDocument, type Refs, type ValidationError } from '@qodalis/site-engine';
+import { normalizeDocument, validateDocument, type Catalog, type PageContext, type PageDocument, type Refs, type ValidationError } from '@qodalis/site-engine';
 import type { Page, PageInput, PageLayout, PageSeo } from '../api';
 
 /** What the editor changes of a page. */
@@ -46,7 +46,7 @@ export interface DraftErrors {
  * What stops a save. The title and slug errors are codes (the UI words them); `home: false` makes an empty slug an error
  * (only the home page has one).
  */
-export function draftErrors(draft: PageDraft, catalog: Catalog, refs?: Refs, options: { home?: boolean } = {}): DraftErrors {
+export function draftErrors(draft: PageDraft, catalog: Catalog, refs?: Refs, options: { home?: boolean; /** The page's kind and collection (the engine's 4th argument): absent, an ordinary page. */ page?: PageContext } = {}): DraftErrors {
   let title: string | null = null;
   if (!draft.title.trim()) title = 'required';
   else if ([...draft.title].length > TITLE_MAX) title = 'too_long';
@@ -54,7 +54,7 @@ export function draftErrors(draft: PageDraft, catalog: Catalog, refs?: Refs, opt
   if (draft.slug === '') {
     if (options.home === false) slug = 'required';
   } else if (!SLUG.test(draft.slug)) slug = 'invalid_slug';
-  return { title, slug, document: validateDocument(normalizeDocument(draft.document, catalog), catalog, refs) };
+  return { title, slug, document: validateDocument(normalizeDocument(draft.document, catalog), catalog, refs, options.page) };
 }
 
 export const hasDraftErrors = (errors: DraftErrors): boolean => !!errors.title || !!errors.slug || errors.document.length > 0;

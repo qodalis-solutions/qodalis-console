@@ -1,10 +1,11 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import { normalizeDocument, type BlockNode, type Catalog, type PageDocument, type Refs, type ValidationError } from '@qodalis/site-engine';
+import { normalizeDocument, type BlockNode, type Catalog, type PageContext, type PageDocument, type Refs, type ValidationError } from '@qodalis/site-engine';
 import type { Page, RevisionSnapshot } from '../api';
 import { clearClipboard, copyBlocks, pasteBlocks, readClipboard } from './clipboard';
 import { draftErrors, draftOf, hasDraftErrors, slugFromTitle, toInput, type DraftErrors, type PageDraft } from './draft';
 import { createHistory, isDirty, push, redo as redoHistory, undo as undoHistory, type History } from './history';
-import { blockIdsWithErrors, fieldErrors, groupByBlock } from './issues';
+import { useI18n } from '../i18n';
+import { blockIdsWithErrors, blockIssues, fieldErrors, groupByBlock, issueText, pageIssues } from './issues';
 import {
   DEVICES, addBlock, duplicateBlock, findBlock, flatten, moveBy as moveByModel, nestBlock, nextSelectionAfterRemove, removeBlock, toggleHide as toggleHideModel, unnestBlock,
   updateSettings, type Device, type FlatRow,
@@ -45,7 +46,11 @@ export function effectiveSlug(draft: PageDraft, home: boolean, neverPublished: b
  * operations (every one goes through the pure model and the history) and the clipboard.
  */
 export function useEditor({ page: initialPage, catalog, refs, home, readOnly }: EditorOptions) {
+  const { t } = useI18n();
   const [page, setPage] = useState(initialPage);
+  // What the engine needs to know about the page (an item page has blocks and tokens of its collection)
+  const pageContext = useMemo<PageContext>(() => ({ kind: page.kind ?? 'page', itemCollection: page.itemCollection ?? null }), [page.kind, page.itemCollection]);
+  const wording = useMemo(() => issueText(t as unknown as (key: string) => string), [t]);
   const [history, setHistory] = useState<History<PageDraft>>(() => createHistory(draftOf(initialPage)));
   const hRef = useRef(history);
   const readOnlyRef = useRef(readOnly);
@@ -82,8 +87,8 @@ export function useEditor({ page: initialPage, catalog, refs, home, readOnly }: 
 
   // --- Validation, debounced
   const compute = useCallback(
-    (d: PageDraft): DraftErrors => draftErrors({ ...d, slug: effectiveSlug(d, home, neverPublished) }, catalog, refs, { home }),
-    [catalog, refs, home, neverPublished],
+    (d: PageDraft): DraftErrors => draftErrors({ ...d, slug: effectiveSlug(d, home, neverPublished) }, catalog, refs, { home, page: pageContext }),
+    [catalog, refs, home, neverPublished, pageContext],
   );
   const [errors, setErrors] = useState<DraftErrors>(() => compute(draft));
   const checked = useRef({ draft, refs, catalog });
@@ -104,7 +109,11 @@ export function useEditor({ page: initialPage, catalog, refs, home, readOnly }: 
   }, [errors.document, serverDoc]);
   const grouped = useMemo(() => groupByBlock(docErrors), [docErrors]);
   const errored = useMemo(() => blockIdsWithErrors(docErrors), [docErrors]);
-  const selectedErrors = useMemo(() => (current ? fieldErrors(grouped.get(current) ?? [], current) : new Map<string, string>()), [grouped, current]);
+  const selectedErrors = useMemo(() => (current ? fieldErrors(grouped.get(current) ?? [], current, wording) : new Map<string, string>()), [grouped, current, wording]);
+  /** Problems of the selected block itself (an item block on an ordinary page, ...). */
+  const selectedIssues = useMemo(() => (current ? blockIssues(grouped.get(current) ?? [], current, wording) : []), [grouped, current, wording]);
+  /** Problems of the page's own collection. */
+  const itemIssues = useMemo(() => pageIssues(docErrors, wording), [docErrors, wording]);
   const seo = seoProblems(draft.seo);
   const invalid = hasDraftErrors({ ...errors, document: docErrors }) || seoProblems.any(seo) || Object.keys(serverFields).length > 0;
 
@@ -145,14 +154,14 @@ export function useEditor({ page: initialPage, catalog, refs, home, readOnly }: 
   const toggleHide = useCallback((id: string, device: Device) => editDoc(d => toggleHideModel(d, id, device)), [editDoc]);
   const add = useCallback((type: string): string => {
     if (readOnlyRef.current) return '';
-    const plan = addTarget(docNow(), catalog, selRef.current, type);
+    const plan = addTarget(docNow(), catalog, selRef.current, type, pageContext.kind);
     if ('problem' in plan) return '';
     const result = addBlock(docNow(), catalog, type, plan.target);
     if (!result.id) return '';
     editDoc(() => result.doc);
     select(result.id);
     return result.id;
-  }, [catalog, editDoc, select]);
+  }, [catalog, editDoc, select, pageContext.kind]);
   const remove = useCallback((id: string) => {
     if (readOnlyRef.current) return;
     const before = docNow();
@@ -262,7 +271,7 @@ export function useEditor({ page: initialPage, catalog, refs, home, readOnly }: 
   return {
     page, setPage, draft, doc, rows, history, dirty, canUndo: history.canUndo, canRedo: history.canRedo, neverPublished,
     selectedId: current, selectedFrom, select,
-    errors, docErrors, grouped, errored, selectedErrors, seo, invalid, validateNow,
+    errors, docErrors, grouped, errored, selectedErrors, selectedIssues, itemIssues, pageContext, seo, invalid, validateNow,
     serverFields, setServerDoc, setServerFields,
     getDraft: () => hRef.current.present,
     edit, editDoc, editSettings, setHideOn, toggleHide, add, remove, duplicate, moveBy, nest, unnest, drop, editDraft, loadSnapshot, undo, redo,

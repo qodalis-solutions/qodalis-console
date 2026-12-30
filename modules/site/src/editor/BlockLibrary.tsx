@@ -10,6 +10,8 @@ export interface BlockLibraryProps {
   selectedId: string | null;
   /** Adds a block of this type where `addTarget` says. */
   onAdd: (type: string) => void;
+  /** The page's kind: the blocks that only exist on item pages (`data-text`, `data-image`) are not offered on an ordinary page. */
+  pageKind?: 'page' | 'item';
   searchRef?: Ref<HTMLInputElement>;
 }
 
@@ -18,19 +20,19 @@ export interface BlockLibraryProps {
  * the reason in its title, when it cannot go where the next block goes: inside the selected container, else after the selected
  * block, else at the end of the page.
  */
-export default function BlockLibrary({ catalog, doc, selectedId, onAdd, searchRef }: BlockLibraryProps) {
+export default function BlockLibrary({ catalog, doc, selectedId, onAdd, pageKind = 'page', searchRef }: BlockLibraryProps) {
   const { t, blockTitle } = useI18n();
   const [query, setQuery] = useState('');
 
   const entries = useMemo(() => {
-    return catalog.blocks.map(block => {
-      const plan = addTarget(doc, catalog, selectedId, block.type);
+    return catalog.blocks.filter(block => pageKind === 'item' || !block.itemPageOnly).map(block => {
+      const plan = addTarget(doc, catalog, selectedId, block.type, pageKind);
       const problem = 'problem' in plan ? plan.problem : null;
       return { block, title: blockTitle(block.type, block.title), problem };
     });
     // blockTitle is re-created every render; the language decides
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [catalog, doc, selectedId, t]);
+  }, [catalog, doc, selectedId, pageKind, t]);
   const text = query.trim().toLowerCase();
   const shown = text ? entries.filter(e => e.title.toLowerCase().includes(text) || e.block.type.toLowerCase().includes(text)) : entries;
 

@@ -118,7 +118,8 @@ describe('add page', () => {
     await screen.findByRole('tree');
     fireEvent.click(screen.getByRole('button', { name: 'Add page' }));
     const dialog = await screen.findByRole('dialog');
-    expect(within(dialog).getAllByRole('radio')).toHaveLength(templates.length);
+    expect(dialog.querySelectorAll('input[name="template"]')).toHaveLength(templates.length);
+    expect((dialog.querySelector('input[name="kind"][value="page"]') as HTMLInputElement).checked).toBe(true);
     expect((within(dialog).getByRole('radio', { name: new RegExp(templates[0].name) }) as HTMLInputElement).checked).toBe(true);
     const landing = templates.find(x => x.id === 'pricing')!;
     fireEvent.click(within(dialog).getByRole('radio', { name: new RegExp(landing.name) }));
@@ -130,7 +131,7 @@ describe('add page', () => {
     await waitFor(() => expect(enabled('Add page')).toBe(true));
     fireEvent.click(within(dialog).getByRole('button', { name: 'Add page' }));
     await waitFor(() => expect(calls(r, 'POST', '/sites/s1/pages')).toHaveLength(1));
-    expect(calls(r, 'POST', '/sites/s1/pages')[0].body).toEqual({ title: 'Our plans', slug: 'plans', parentId: 'p2', layout: 'landing', document: landing.document });
+    expect(calls(r, 'POST', '/sites/s1/pages')[0].body).toEqual({ title: 'Our plans', slug: 'plans', parentId: 'p2', layout: 'landing', kind: 'page', document: landing.document });
     await waitFor(() => expect(r.fake.state.path).toMatch(/^\/s1\/pages\/p\d+$/));
   });
 

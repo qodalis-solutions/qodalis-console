@@ -6,7 +6,7 @@ import {
 import { createForm, deleteForm, errorBody, getForms, isCode, updateForm, type Form, type Usage } from './api';
 import {
   FIELD_TYPES, LENGTH_TYPES, MAX_FIELDS, MAX_FIELD_LENGTH, MAX_CONSENT, MAX_LABEL, MAX_NAME, MAX_OPTION, MAX_PLACEHOLDER, MAX_SUBMIT_LABEL, MAX_OPTIONS, MAX_RETENTION_DAYS, MAX_TEXT, blankField, editField, emptyFormValues, fieldProblems,
-  formInputFrom, formValuesFrom, moveItem, retentionProblem, textProblem, type EditField, type FieldProblems, type FormValues,
+  MAX_PUBLIC_FIELDS, formInputFrom, formValuesFrom, moveItem, prunePublicFields, publicFieldsProblem, retentionProblem, textProblem, type EditField, type FieldProblems, type FormValues,
 } from './formsView';
 import { useI18n, type Translate } from './i18n';
 import { useErrorText } from './errors';
@@ -89,6 +89,7 @@ function FormList({ site, can, go }: TabProps) {
                 ) : (
                   <Trunc text={f.name} className="font-medium text-heading" max="max-w-[16rem] xl:max-w-[26rem]" />
                 )}
+                {(f.publicFields ?? []).length > 0 && <Badge variant="info">{t('site.forms.public.badge')}</Badge>}
                 <MobileMeta>
                   <span>{t('site.forms.fieldCount', { count: f.fields.length })}</span>
                   <span>{t('site.forms.submissionCount', { count: f.submissionCount })}</span>
@@ -182,11 +183,20 @@ function FormEditor({ siteId, target, readOnly, onClose, onSaved }: { siteId: st
       errorMessage: custom<string, FormValues>(v => (textProblem(v, MAX_TEXT) ? t('site.forms.invalid') : null)),
       consentLabel: custom<string, FormValues>(v => (textProblem(v, MAX_CONSENT, true) ? t('site.forms.invalid') : null)),
       retentionDays: custom<string, FormValues>(v => (retentionProblem(v) ? t('site.forms.retentionRange', { max: MAX_RETENTION_DAYS }) : null)),
+      publicFields: custom<string[], FormValues>((names, values) => (publicFieldsProblem(names, values.fields) ? t('site.forms.public.invalid', { max: MAX_PUBLIC_FIELDS }) : null)),
     },
   });
   const v = form.values;
   const problems = fieldProblems(v.fields);
-  const setFields = (next: EditField[]) => form.setValue('fields', next);
+  // a field that was removed or renamed leaves the public fields
+  const setFields = (next: EditField[]) => {
+    form.setValue('fields', next);
+    const kept = prunePublicFields(v.publicFields, next);
+    if (kept.length !== v.publicFields.length) form.setValue('publicFields', kept);
+  };
+  const publicChoices = v.fields.filter((f, i) => f.name !== '' && v.fields.findIndex(x => x.name === f.name) === i);
+  const togglePublic = (name: string, on: boolean) =>
+    form.setValue('publicFields', prunePublicFields(on ? [...v.publicFields, name] : v.publicFields.filter(n => n !== name), v.fields));
   const labels = {
     name: t('site.forms.name'),
     fields: t('site.forms.fields'),
@@ -195,6 +205,7 @@ function FormEditor({ siteId, target, readOnly, onClose, onSaved }: { siteId: st
     errorMessage: t('site.forms.errorMessage'),
     consentLabel: t('site.forms.consentLabel'),
     retentionDays: t('site.forms.retention'),
+    publicFields: t('site.forms.public.title'),
   };
 
   const save = async (values: FormValues) => {
@@ -277,6 +288,24 @@ function FormEditor({ siteId, target, readOnly, onClose, onSaved }: { siteId: st
           <input {...form.field('consentLabel')} className={INPUT} autoComplete="off" aria-describedby={`${form.fieldId('consentLabel')}-hint`} />
           {text('consentLabel', MAX_CONSENT, true) ?? <p id={`${form.fieldId('consentLabel')}-hint`} className="text-subtle">{t('site.forms.consentHint')}</p>}
         </div>
+        <fieldset className="space-y-1.5 rounded-xl border border-border p-3" aria-describedby={`${form.fieldId('publicFields')}-hint`}>
+          <legend className="px-1 text-xs font-medium text-heading">{t('site.forms.public.title')}</legend>
+          <p id={`${form.fieldId('publicFields')}-hint`} className="text-xs text-muted">{t('site.forms.public.hint')}</p>
+          <p className="text-xs text-subtle">{t('site.forms.public.note')}</p>
+          {publicChoices.length === 0 ? (
+            <p className="text-xs text-subtle">{t('site.forms.public.noFields')}</p>
+          ) : (
+            <ul aria-label={t('site.forms.public.title')} className="grid gap-x-4 sm:grid-cols-2">
+              {publicChoices.map(f => (
+                <li key={f.key}>
+                  <Check label={f.label.trim() ? `${f.label.trim()} (${f.name})` : f.name} checked={v.publicFields.includes(f.name)} disabled={readOnly} onChange={on => togglePublic(f.name, on)} />
+                </li>
+              ))}
+            </ul>
+          )}
+          {v.publicFields.length > 0 && <p className="text-xs text-muted">{t('site.forms.public.collection', { collection: `forms/${editing ? editing.id.toLowerCase() : '<id>'}` })}</p>}
+          {publicFieldsProblem(v.publicFields, v.fields) && <p role="alert" className="text-xs text-error">{t('site.forms.public.invalid', { max: MAX_PUBLIC_FIELDS })}</p>}
+        </fieldset>
         <Switch label={t('site.forms.notify')} description={t('site.forms.notifyHint')} checked={v.notify} disabled={readOnly} onChange={on => form.setValue('notify', on)} />
       </fieldset>
     </FormDialog>

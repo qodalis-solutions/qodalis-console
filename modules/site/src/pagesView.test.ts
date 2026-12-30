@@ -1,9 +1,9 @@
 import { describe, expect, it } from 'vitest';
 import type { PageSummary } from './api';
-import { buildPageTree, descendantIds, filterPages, flattenTree, initialSelection, parentChoices, publishPlan, requestOf, reservedSlug, subtreeHeight, toggleSelection, validSlug } from './pagesView';
+import { buildPageTree, descendantIds, displayPath, itemPageUnder, itemPattern, isItemPage, filterPages, flattenTree, initialSelection, parentChoices, publishPlan, requestOf, reservedSlug, subtreeHeight, toggleSelection, validSlug } from './pagesView';
 
 const p = (id: string, parentId: string, extra: Partial<PageSummary> = {}): PageSummary => ({
-  id, siteId: 's', parentId, slug: id, path: `/${id}`, title: id.toUpperCase(), position: 0, layout: 'default', state: 'draft', publishedAt: null, updatedAt: '', updatedBy: null, childCount: 0, ...extra,
+  id, siteId: 's', parentId, slug: id, path: `/${id}`, title: id.toUpperCase(), position: 0, layout: 'default', state: 'draft', publishedAt: null, updatedAt: '', updatedBy: null, childCount: 0, kind: 'page', itemCollection: null, ...extra,
 });
 
 const pages = [
@@ -95,5 +95,37 @@ describe('publish plan', () => {
   it('builds the request in page order', () => {
     const s = toggleSelection(initialSelection(plan), 'unpublish', 'a1', true);
     expect(requestOf(plan, s)).toEqual({ publish: ['a', 'a11', 'b', 'b1'], unpublish: ['a1'] });
+  });
+});
+
+describe('item pages', () => {
+  const item = (id: string, parentId: string, path: string) => p(id, parentId, { path, kind: 'item', itemCollection: 'content/articles' });
+  const list = [...pages, item('i1', 'a', '/a/[key]'), item('i2', '', '/[key]')];
+
+  it('shows the address pattern instead of the raw path', () => {
+    expect(isItemPage(list[6])).toBe(true);
+    expect(displayPath(list[6])).toBe('/a/<key>');
+    expect(displayPath(list[7])).toBe('/<key>');
+    expect(displayPath(pages[1])).toBe('/b');
+    expect(itemPattern(list, 'a')).toBe('/a/<key>');
+    expect(itemPattern(list, null)).toBe('/<key>');
+    expect(itemPattern(list, 'a1')).toBe('/a/a1/<key>');
+  });
+
+  it('finds the item page of a parent, except one', () => {
+    expect(itemPageUnder(list, 'a')?.id).toBe('i1');
+    expect(itemPageUnder(list, null)?.id).toBe('i2');
+    expect(itemPageUnder(list, 'b')).toBeUndefined();
+    expect(itemPageUnder(list, 'a', 'i1')).toBeUndefined();
+  });
+
+  it('never offers an item page as a parent', () => {
+    expect(parentChoices(list, 'home').map(c => c.page.id)).not.toContain('i1');
+    expect(parentChoices(list, 'home', list[1]).map(c => c.page.id)).not.toContain('i2');
+  });
+
+  it('matches a search on the pattern', () => {
+    expect(filterPages(list, { q: 'a/<key>' }).map(x => x.id)).toEqual(['i1']);
+    expect(filterPages(list, { q: '[key]' }).map(x => x.id)).toEqual(['i2', 'i1']);
   });
 });

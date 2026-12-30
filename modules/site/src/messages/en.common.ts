@@ -8,6 +8,7 @@ export default {
   'tab.menus': 'Menus',
   'tab.media': 'Media',
   'tab.forms': 'Forms',
+  'tab.data': 'Data',
   'tab.theme': 'Theme',
   'tab.versions': 'Versions',
   'tab.redirects': 'Redirects',

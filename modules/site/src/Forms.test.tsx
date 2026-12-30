@@ -116,6 +116,7 @@ describe('Form editor', () => {
       consentLabel: null,
       notify: false,
       retentionDays: 0,
+      publicFields: [],
     });
     await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull());
     expect(await screen.findByText('Contact')).toBeTruthy();
