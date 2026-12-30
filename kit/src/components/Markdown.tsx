@@ -1,7 +1,6 @@
 import { useMemo, type ComponentProps } from 'react';
 import ReactMarkdown, { type Components } from 'react-markdown';
 import remarkGfm from 'remark-gfm';
-import { consoleHref } from './consoleHref';
 
 const isHttpUrl = (value: unknown): value is string => typeof value === 'string' && /^https?:\/\//i.test(value);
 /** A path inside the Console (`/x/flows/runs/1`); `//host` is another site. */
@@ -24,8 +23,12 @@ const STYLE = [
 
 export interface MarkdownProps {
     children: string;
-    /** Opens a link that points inside the Console (`/x/flows/runs/1`); without it such a link is shown as plain text. */
+    /**
+     * Opens a link that points inside the Console (`/x/flows/runs/1`). Without it such a link is shown as plain text.
+     */
     onNavigate?(path: string): void;
+    /** The address of an internal link (under the Console's base, as `context.hrefFor` gives it); used with `onNavigate`. */
+    hrefFor?(path: string): string;
     /** Further remark plugins (`remark-gfm` is always on). */
     remarkPlugins?: PluggableList;
     /** Added to the wrapper. */
@@ -33,11 +36,12 @@ export interface MarkdownProps {
 }
 
 /**
- * Markdown as readers see it: GFM (tables, task lists, strikethrough), code, links. An external link opens in a new tab,
- * an internal one through `onNavigate` (its `href` is under the Console's base address; without `onNavigate` it is plain text); raw HTML is shown as text, never parsed into the page; an image shows as a link
- * with its alt text (the Console's CSP loads no images from other hosts).
+ * Markdown as readers see it: GFM (tables, task lists, strikethrough), code, links. An external link opens in a new
+ * tab; an internal one goes through `onNavigate` (its `href` comes from `hrefFor`) and without `onNavigate` is plain
+ * text. Raw HTML is shown as text, never parsed into the page; an image shows as a link with its alt text (the
+ * Console's CSP loads no images from other hosts).
  */
-export function Markdown({ children, onNavigate, remarkPlugins, className }: MarkdownProps) {
+export function Markdown({ children, onNavigate, hrefFor, remarkPlugins, className }: MarkdownProps) {
     const components = useMemo<Components>(
         () => ({
             a: ({ href, title, children: label }) => {
@@ -51,7 +55,7 @@ export function Markdown({ children, onNavigate, remarkPlugins, className }: Mar
                 if (isInternalPath(href) && onNavigate) {
                     return (
                         <a
-                            href={consoleHref(href)}
+                            href={hrefFor ? hrefFor(href) : href}
                             title={title}
                             onClick={(e) => {
                                 if (e.defaultPrevented || e.button !== 0 || e.metaKey || e.ctrlKey || e.shiftKey || e.altKey) return;
@@ -79,7 +83,7 @@ export function Markdown({ children, onNavigate, remarkPlugins, className }: Mar
                 </div>
             ),
         }),
-        [onNavigate],
+        [onNavigate, hrefFor],
     );
     const plugins = useMemo(() => [...BASE_REMARK, ...(remarkPlugins ?? [])], [remarkPlugins]);
     return (

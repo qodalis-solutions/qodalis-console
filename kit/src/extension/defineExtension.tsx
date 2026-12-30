@@ -21,7 +21,8 @@ import type {
     SocketParams,
 } from './types';
 
-const ExtensionContext = createContext<ConsoleExtensionContext | null>(null);
+/** The context a mounted extension reads (exported for the tests of hooks that read it). */
+export const ExtensionContext = createContext<ConsoleExtensionContext | null>(null);
 
 /**
  * Marks the element the Console gave this module and its overlays with the id this bundle's CSS is scoped to, so the

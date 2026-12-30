@@ -176,6 +176,11 @@ export interface ConsoleExtensionContext {
     page(): { route: string; page?: PageContextValue };
     /** Publishes (or, with `undefined`, clears) the page's selection; `usePageContext` calls it. Absent on Consoles before the assistant. */
     setPage?(value: PageContextValue | undefined): void;
+    /**
+     * The address of a Console route (`/x/flows/runs/9`) under the base the Console is served at (`/qd/admin`), for a
+     * link the browser can open in a new tab. Absent on Consoles before the assistant: the route is the address.
+     */
+    hrefFor?(route: string): string;
 }
 
 /** The item a page shows, as the assistant's context sees it: `kind` is the plugin's own word (`flow`, `run`, `report`, `task`). */

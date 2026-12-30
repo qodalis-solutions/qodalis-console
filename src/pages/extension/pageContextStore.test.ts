@@ -1,5 +1,5 @@
 import { beforeEach, describe, expect, it } from 'vitest';
-import { clearPageContext, consoleRoute, getPageContext, setPageContext } from './pageContextStore';
+import { clearPageContext, consoleHref, consoleRoute, getPageContext, setPageContext } from './pageContextStore';
 
 const a = Symbol('a');
 const b = Symbol('b');
@@ -24,5 +24,11 @@ describe('the page context store', () => {
     expect(consoleRoute({ pathname: '/qd/admin', search: '' }, '/qd/admin/')).toBe('/');
     expect(consoleRoute({ pathname: '/qd/administrator', search: '' }, '/qd/admin/')).toBe('/qd/administrator');
     expect(consoleRoute({ pathname: '/plugins/weather', search: '' }, '/')).toBe('/plugins/weather');
+  });
+
+  it('puts a route under the base the Console is served at', () => {
+    expect(consoleHref('/x/flows/runs/9', '/qd/admin/')).toBe('/qd/admin/x/flows/runs/9');
+    expect(consoleHref('/x/flows/runs/9', '/xadmin/')).toBe('/xadmin/x/flows/runs/9');
+    expect(consoleHref('/x/flows/runs/9', '/')).toBe('/x/flows/runs/9');
   });
 });
