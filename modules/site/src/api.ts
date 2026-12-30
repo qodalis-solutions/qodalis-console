@@ -292,8 +292,15 @@ export const getInfo = (api: ExtensionApi) => api.get<SiteInfo>(`${API}/info`);
 export const getCatalog = (api: ExtensionApi) => api.get<import('@qodalis/site-engine').Catalog>(`${API}/catalog`);
 export const getStats = (api: ExtensionApi) => api.get<SiteStats>(`${API}/stats`);
 
-export const getSites = (api: ExtensionApi, p: Paging = {}) => api.get<Paged<Site>>(`${API}/sites${qs({ page: p.page, size: p.size })}`);
+export const getSites = (api: ExtensionApi, p: Paging & { q?: string } = {}) => api.get<Paged<Site>>(`${API}/sites${qs({ q: p.q, page: p.page, size: p.size })}`);
 export const getAllSites = (api: ExtensionApi) => fetchAllPages(q => getSites(api, q));
+/** The answer of POST /sites/address-check: every address the values give with its state, and the problems (`field`: `pathPrefix` or `hosts`). */
+export interface AddressCheck {
+  ok: boolean;
+  addresses: Array<{ url: string; host: string; state: 'served' | 'host_not_allowed' | 'taken'; takenBy?: { id: string; name: string } }>;
+  errors: Array<{ field: string; code: string; message: string }>;
+}
+export const checkAddress = (api: ExtensionApi, body: { siteId?: string; pathPrefix: string; hosts: string[] }) => api.post<AddressCheck>(`${API}/sites/address-check`, body);
 export const getSite = (api: ExtensionApi, id: string) => api.get<Site>(`${API}/sites/${enc(id)}`);
 export const createSite = (api: ExtensionApi, input: SiteCreate) => api.post<Site>(`${API}/sites`, input);
 export const updateSite = (api: ExtensionApi, id: string, input: SiteInput) => api.put<Site>(`${API}/sites/${enc(id)}`, input);

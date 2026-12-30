@@ -1,4 +1,4 @@
-import { useMemo, useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import { templates, type PageTemplate } from '@qodalis/site-engine';
 import {
   Badge, ContextMenu, EmptyState, ErrorState, FormDialog, FormField, SearchBox, Select, SelectField, SkeletonText, Tree, custom, integer, maxLength, required,
@@ -16,7 +16,9 @@ import { hasField, useErrorText } from './errors';
 import { useSiteData } from './pickers/data';
 import PublishDialog from './PublishDialog';
 import { publishSite } from './publish';
-import { editorPath, isLive, pageUrl } from './siteView';
+import { editorPath, isLive } from './siteView';
+import { pageHref } from './addressView';
+import { relativeTime } from './timeView';
 import type { TabProps } from './SitePanel';
 import { BUTTON, INPUT, LINK, PRIMARY_BUTTON, RowActions, Toolbar } from './ui';
 
@@ -35,7 +37,7 @@ type Dialog =
  * move, duplicate, delete, publish and unpublish.
  */
 export default function PagesTab({ site, info, can, params, go, reloadSite }: TabProps) {
-  const { t, formatDate } = useI18n();
+  const { t, formatDate, locale } = useI18n();
   const errorText = useErrorText();
   const api = useApi();
   const { navigate, notify } = useConsole();
@@ -44,7 +46,13 @@ export default function PagesTab({ site, info, can, params, go, reloadSite }: Ta
   const stateParam = params.get('state') ?? '';
   const state = (PAGE_STATES as string[]).includes(stateParam) ? (stateParam as PageState) : '';
   const pagesLoad = useAsync(() => getAllPages(api, site.id), [api, site.id]);
-  const [dialog, setDialog] = useState<Dialog | null>(null);
+  // `?new=1` (from the Overview's "Add page") opens the dialog once; the key is dropped at once so a reload does not open it again
+  const [dialog, setDialog] = useState<Dialog | null>(() => (can.edit && params.get('new') === '1' ? { kind: 'add' } : null));
+  useEffect(() => {
+    if (params.get('new')) go({ new: undefined });
+    // only on mount
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
   const [selected, setSelected] = useState<string | undefined>(undefined);
   const [open, setOpen] = useState<Set<string> | null>(null);
   const [menu, setMenu] = useState<{ page: PageSummary; point: { x: number; y: number } } | null>(null);
@@ -128,7 +136,7 @@ export default function PagesTab({ site, info, can, params, go, reloadSite }: Ta
       if (page.state === 'published' || page.state === 'changed') more.push({ key: 'unpublish', label: t('site.pages.unpublish'), onSelect: () => unpublish(page) });
     }
     if (live && page.state !== 'draft' && !isItemPage(page)) {
-      more.push({ key: 'view', label: t('site.pages.view'), onSelect: () => void window.open(pageUrl(site, page), '_blank', 'noopener,noreferrer') });
+      more.push({ key: 'view', label: t('site.pages.view'), onSelect: () => void window.open(pageHref(site, page.path, window.location.origin), '_blank', 'noopener,noreferrer') });
     }
     if (can.edit) {
       more.push({ key: 'delete', label: t('site.pages.delete'), tone: 'danger', onSelect: () => remove(page), disabled: home, title: home ? t('site.pages.homeLocked') : undefined });
@@ -136,21 +144,39 @@ export default function PagesTab({ site, info, can, params, go, reloadSite }: Ta
     return { primary: { key: 'edit', label: t('site.pages.edit'), onSelect: () => openEditor(page) }, more };
   };
 
-  const toNode = (page: PageSummary, children: TreeNode[] | undefined): TreeNode => ({
-    id: page.id,
-    label: page.title || t('site.pages.home'),
-    detail: [displayPath(page), isItemPage(page) && page.itemCollection ? collectionLabels.get(page.itemCollection) ?? page.itemCollection : null, t('site.pages.updated', { date: formatDate(page.updatedAt) })]
-      .filter(Boolean)
-      .join(' · '),
-    badge: (
-      <span className="inline-flex items-center gap-1.5">
-        {isItemPage(page) && <Badge variant="info">{t('site.pages.itemBadge')}</Badge>}
-        <StateBadge state={page.state} />
-      </span>
-    ),
-    children,
-    data: page,
-  });
+  const toNode = (page: PageSummary, children: TreeNode[] | undefined): TreeNode => {
+    const home = page.id === site.homePageId;
+    const visible = isLive(site) && page.state !== 'draft' && !isItemPage(page);
+    const when = relativeTime(page.updatedAt, Date.now(), locale);
+    return {
+      id: page.id,
+      label: page.title || t('site.pages.home'),
+      icon: home ? <span aria-hidden="true" title={t('site.pages.homeIcon')}>⌂</span> : undefined,
+      detail: [isItemPage(page) && page.itemCollection ? collectionLabels.get(page.itemCollection) ?? page.itemCollection : null, visible ? null : displayPath(page)].filter(Boolean).join(' · ') || undefined,
+      badge: (
+        <span className="inline-flex flex-wrap items-center justify-end gap-x-2 gap-y-1">
+          {home && <Badge variant="info">{t('site.pages.homeBadge')}</Badge>}
+          {isItemPage(page) && <Badge variant="info">{t('site.pages.itemBadge')}</Badge>}
+          {visible && (
+            <a
+              href={pageHref(site, page.path, window.location.origin)}
+              target="_blank"
+              rel="noopener noreferrer"
+              onClick={e => e.stopPropagation()}
+              aria-label={t('site.pages.openPage', { title: page.title || t('site.pages.home') })}
+              className={`${LINK} text-xs font-mono`}
+            >
+              {displayPath(page)}
+            </a>
+          )}
+          <time dateTime={page.updatedAt} title={formatDate(page.updatedAt)} className="text-xs text-subtle">{when ?? formatDate(page.updatedAt)}</time>
+          <StateBadge state={page.state} />
+        </span>
+      ),
+      children,
+      data: page,
+    };
+  };
   const nodes: TreeNode[] = useMemo(() => {
     const convert = (node: PageNode): TreeNode => toNode(node.page, node.children.length > 0 ? node.children.map(convert) : undefined);
     return filtering ? filterPages(pages, { q, state }).map(p => toNode(p, undefined)) : buildPageTree(pages, site.homePageId).map(convert);
@@ -225,7 +251,7 @@ export default function PagesTab({ site, info, can, params, go, reloadSite }: Ta
               <span className="font-mono">{displayPath(selectedPage)}</span>
               {isItemPage(selectedPage) && <span>{t('site.pages.itemOf', { collection: selectedPage.itemCollection ? collectionLabels.get(selectedPage.itemCollection) ?? selectedPage.itemCollection : '' })}</span>}
               {live && selectedPage.state !== 'draft' && !isItemPage(selectedPage) && (
-                <a className={LINK} href={pageUrl(site, selectedPage)} target="_blank" rel="noopener noreferrer">{t('site.pages.view')}</a>
+                <a className={LINK} href={pageHref(site, selectedPage.path, window.location.origin)} target="_blank" rel="noopener noreferrer">{t('site.pages.view')}</a>
               )}
             </div>
           )}
@@ -297,11 +323,16 @@ export default function PagesTab({ site, info, can, params, go, reloadSite }: Ta
 
 function StateBadge({ state }: { state: PageState }) {
   const { t } = useI18n();
-  return (
-    <span title={state === 'changed' ? t('site.pages.stateHint.changed') : undefined}>
-      <Badge variant={stateTone(state)}>{t(`site.pages.state.${state}`)}</Badge>
-    </span>
-  );
+  // A page with changes since it was published is Published, with a second badge that says the live copy is older
+  if (state === 'changed') {
+    return (
+      <span className="inline-flex flex-wrap items-center gap-1">
+        <Badge variant="success">{t('site.pages.state.published')}</Badge>
+        <span title={t('site.pages.stateHint.changed')}><Badge variant="warning">{t('site.pages.unpublishedChanges')}</Badge></span>
+      </span>
+    );
+  }
+  return <Badge variant={stateTone(state)}>{t(`site.pages.state.${state}`)}</Badge>;
 }
 
 type Translate = ReturnType<typeof useI18n>['t'];

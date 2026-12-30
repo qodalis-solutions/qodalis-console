@@ -40,7 +40,7 @@ const kind = (dialog: HTMLElement, value: string) => dialog.querySelector(`input
 
 describe('duplicating item pages', () => {
   it('disables Duplicate for an item page, with the reason, and keeps it for an ordinary page', async () => {
-    const r = await renderSite('/s1', setup());
+    const r = await renderSite('/s1?tab=pages', setup());
     const itemMenu = await menuOf('Post');
     const item = within(itemMenu).getByRole('menuitem', { name: 'Duplicate' });
     expect(item.getAttribute('aria-disabled') === 'true' || (item as HTMLButtonElement).disabled).toBe(true);
@@ -52,7 +52,7 @@ describe('duplicating item pages', () => {
 
 describe('the page tree with item pages', () => {
   it('marks an item page with its address pattern and the label of its collection', async () => {
-    await renderSite('/s1', setup());
+    await renderSite('/s1?tab=pages', setup());
     const row = await screen.findByRole('treeitem', { name: /Post/ });
     expect(row.textContent).toContain('/blog/<key>');
     expect(row.textContent).not.toContain('[key]');
@@ -62,13 +62,13 @@ describe('the page tree with item pages', () => {
   });
 
   it('finds an item page by its pattern', async () => {
-    await renderSite('/s1?q=blog/<key>', setup());
+    await renderSite('/s1?tab=pages&q=blog/<key>', setup());
     await screen.findByRole('tree', { name: 'Matching pages' });
     expect(screen.getAllByRole('treeitem').map(n => n.textContent)).toEqual([expect.stringContaining('Post')]);
   });
 
   it('does not offer "View on the site" for an item page (it has no single address)', async () => {
-    await renderSite('/s1', setup({ sites: [liveSite({ activeVersionId: 'v1' })], versions: [version('v1', 1)] }));
+    await renderSite('/s1?tab=pages', setup({ sites: [liveSite({ activeVersionId: 'v1' })], versions: [version('v1', 1)] }));
     await screen.findByRole('tree');
     const menu = await menuOf('Post');
     expect(within(menu).queryByRole('menuitem', { name: 'View on the site' })).toBeNull();
@@ -77,7 +77,7 @@ describe('the page tree with item pages', () => {
 
 describe('add an item page', () => {
   it('offers the kinds, takes the collection and shows the address pattern under the parent', async () => {
-    const r = await renderSite('/s1', setup({ pages: withItems().filter(p => p.id !== 'p4') }));
+    const r = await renderSite('/s1?tab=pages', setup({ pages: withItems().filter(p => p.id !== 'p4') }));
     await screen.findByRole('tree');
     fireEvent.click(screen.getByRole('button', { name: 'Add page' }));
     const dialog = await screen.findByRole('dialog');
@@ -105,7 +105,7 @@ describe('add an item page', () => {
   });
 
   it('needs a collection before Add page is enabled', async () => {
-    await renderSite('/s1', setup({ pages: withItems().filter(p => p.id !== 'p4') }));
+    await renderSite('/s1?tab=pages', setup({ pages: withItems().filter(p => p.id !== 'p4') }));
     await screen.findByRole('tree');
     fireEvent.click(screen.getByRole('button', { name: 'Add page' }));
     const dialog = await screen.findByRole('dialog');
@@ -118,7 +118,7 @@ describe('add an item page', () => {
   });
 
   it('explains when no collection can have item pages (none allowed on the Data tab)', async () => {
-    await renderSite('/s1', setup({ sites: [liveSite({ dataCollections: [] })] }));
+    await renderSite('/s1?tab=pages', setup({ sites: [liveSite({ dataCollections: [] })] }));
     await screen.findByRole('tree');
     fireEvent.click(screen.getByRole('button', { name: 'Add page' }));
     const dialog = await screen.findByRole('dialog');
@@ -128,7 +128,7 @@ describe('add an item page', () => {
   });
 
   it('refuses a parent that already has an item page: the option is disabled and Add page stays off', async () => {
-    await renderSite('/s1', setup());
+    await renderSite('/s1?tab=pages', setup());
     await screen.findByRole('tree');
     fireEvent.click(screen.getByRole('button', { name: 'Add page' }));
     const dialog = await screen.findByRole('dialog');
@@ -147,7 +147,7 @@ describe('add an item page', () => {
   });
 
   it('blocks the top level when it already has an item page', async () => {
-    await renderSite('/s1', setup({ pages: [...withItems(), page('p5', { path: '/[key]', slug: 'entry', title: 'Entry', kind: 'item', itemCollection: 'content/articles' })] }));
+    await renderSite('/s1?tab=pages', setup({ pages: [...withItems(), page('p5', { path: '/[key]', slug: 'entry', title: 'Entry', kind: 'item', itemCollection: 'content/articles' })] }));
     await screen.findByRole('tree');
     fireEvent.click(screen.getByRole('button', { name: 'Add page' }));
     const dialog = await screen.findByRole('dialog');
@@ -160,7 +160,7 @@ describe('add an item page', () => {
   });
 
   it('does not list an item page as a parent', async () => {
-    await renderSite('/s1', setup());
+    await renderSite('/s1?tab=pages', setup());
     await screen.findByRole('tree');
     fireEvent.click(screen.getByRole('button', { name: 'Add page' }));
     await screen.findByRole('dialog');
@@ -170,7 +170,7 @@ describe('add an item page', () => {
   });
 
   it('shows the friendly text of the first error of an invalid document', async () => {
-    await renderSite('/s1', setup({
+    await renderSite('/s1?tab=pages', setup({
       pages: withItems().filter(p => p.id !== 'p4'),
       override: (method, route) => (method === 'POST' && route === '/sites/s1/pages'
         ? json({ error: 'the document is not valid', code: 'invalid_document', field: 'document', errors: [{ path: 'itemCollection', code: 'unknown_collection', message: 'raw' }] }, 400)
@@ -193,7 +193,7 @@ describe('move with item pages', () => {
   const two = (): Page[] => [...withItems(), page('p5', { path: '/about/[key]', slug: 'entry', title: 'Entry', parentId: 'p2', kind: 'item', itemCollection: 'content/articles' }), page('p6', { path: '/news', slug: 'news', title: 'News', position: 3 })];
 
   it('never offers an item page as the new parent', async () => {
-    await renderSite('/s1', setup({ pages: two() }));
+    await renderSite('/s1?tab=pages', setup({ pages: two() }));
     await screen.findByRole('tree');
     await choose('News', 'Move');
     await screen.findByRole('dialog');
@@ -203,7 +203,7 @@ describe('move with item pages', () => {
   });
 
   it('disables the parents that already have an item page when moving an item page, and says why', async () => {
-    await renderSite('/s1', setup({ pages: two() }));
+    await renderSite('/s1?tab=pages', setup({ pages: two() }));
     await screen.findByRole('tree');
     await choose('Post', 'Move');
     const dialog = await screen.findByRole('dialog');
@@ -217,7 +217,7 @@ describe('move with item pages', () => {
   });
 
   it('moves an item page under a free parent', async () => {
-    const r = await renderSite('/s1', setup({ pages: two() }));
+    const r = await renderSite('/s1?tab=pages', setup({ pages: two() }));
     await screen.findByRole('tree');
     await choose('Post', 'Move');
     await screen.findByRole('dialog');
@@ -229,7 +229,7 @@ describe('move with item pages', () => {
   });
 
   it('shows the friendly text of a 409 item_page_exists', async () => {
-    await renderSite('/s1', setup({
+    await renderSite('/s1?tab=pages', setup({
       pages: two(),
       override: (method, route) => (method === 'POST' && route === '/pages/p4/move' ? json({ error: 'this place already has an item page', code: 'item_page_exists', field: 'parentId' }, 409) : undefined),
     }));
@@ -245,7 +245,7 @@ describe('move with item pages', () => {
 
 describe('the publish dialog with item pages', () => {
   it('lists an item page with its pattern and a badge, never the raw [key] path', async () => {
-    await renderSite('/s1', setup());
+    await renderSite('/s1?tab=pages', setup());
     await screen.findByRole('tree');
     fireEvent.click(screen.getByRole('button', { name: 'Publish site…' }));
     const dialog = await screen.findByRole('dialog');

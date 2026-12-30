@@ -195,7 +195,7 @@ describe('page templates', () => {
 
   it('starts a new page from a saved template: the template\'s document is the new page\'s', async () => {
     const doc = { version: 1, blocks: [{ id: 'x1', type: 'richText', settings: { body: 'From the template' } }] };
-    const ctx = await renderSite('/s1', { parts: [part('t1', { kind: 'template', name: 'Landing copy', document: doc as never })] });
+    const ctx = await renderSite('/s1?tab=pages', { parts: [part('t1', { kind: 'template', name: 'Landing copy', document: doc as never })] });
     fireEvent.click(await screen.findByRole('button', { name: 'Add page' }));
     const d = await dialog();
     fireEvent.click(await within(d).findByRole('radio', { name: /Landing copy/ }));

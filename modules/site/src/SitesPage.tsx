@@ -1,14 +1,18 @@
 import { useState } from 'react';
 import {
-  Badge, EmptyState, ErrorState, FormDialog, FormField, PageHeader, Pagination, SkeletonText, custom, maxLength, required,
-  useApi, useAsync, useClampPage, useConsole, useForm, useQueryPaging,
+  DropdownMenu, EmptyState, ErrorState, PageHeader, Pagination, SearchBox, SkeletonText,
+  useApi, useAsync, useClampPage, useConsole, useQueryPaging, useQueryParams, type DropdownMenuItem,
 } from '@qodalis/console-kit';
-import { createSite, deleteSite, getSites, getStats, isCode, errorBody, type Site } from './api';
+import { getPages, getSites, getStats, getVersions, type Site } from './api';
 import { useI18n } from './i18n';
-import { hasField, useErrorText } from './errors';
 import { abilities, sitePath } from './siteView';
-import { hostsProblem, normalizePrefix, parseHosts, prefixProblem, siteAddress, validLanguage } from './sitesView';
-import { BUTTON, CARD, INPUT, PRIMARY_BUTTON, TEXTAREA } from './ui';
+import { navPath } from './siteNav';
+import { siteState, visitUrl } from './addressView';
+import { relativeTime } from './timeView';
+import { DeleteDialog } from './DangerZone';
+import NewSiteDialog from './NewSiteDialog';
+import { StateBadge } from './SitePanel';
+import { BUTTON, CARD, LINK, PRIMARY_BUTTON } from './ui';
 
 /** The sites (`/`): a card each with its address and state, "New site", delete (both `site:admin`). */
 export default function SitesPage() {
@@ -17,7 +21,9 @@ export default function SitesPage() {
   const { hasPermission, navigate, notify } = useConsole();
   const can = abilities(hasPermission);
   const paging = useQueryPaging();
-  const list = useAsync(() => getSites(api, { page: paging.page + 1, size: paging.pageSize }), [api, paging.page, paging.pageSize]);
+  const [query, setQuery] = useQueryParams();
+  const q = query.get('q') ?? '';
+  const list = useAsync(() => getSites(api, { q, page: paging.page + 1, size: paging.pageSize }), [api, q, paging.page, paging.pageSize]);
   useClampPage(paging, list.data?.total);
   const stats = useAsync(() => getStats(api), [api]);
   const [creating, setCreating] = useState(false);
@@ -47,6 +53,11 @@ export default function SitesPage() {
           <SkeletonText lines={4} label={t('site.sites.loading')} />
         ) : !list.data ? (
           <ErrorState title={t('site.sites.loadFailed')} error={list.error} onRetry={list.refetch} />
+        ) : sites.length === 0 && q ? (
+          <>
+            <SearchBox value={q} onApply={v => setQuery(prev => { const next = new URLSearchParams(prev); next.delete('page'); if (v) next.set('q', v); else next.delete('q'); return next; })} label={t('site.sites.search')} />
+            <EmptyState message={t('site.sites.noMatch', { q })} />
+          </>
         ) : sites.length === 0 ? (
           <EmptyState
             message={t('site.sites.empty')}
@@ -55,9 +66,10 @@ export default function SitesPage() {
           />
         ) : (
           <>
+            <SearchBox value={q} onApply={v => setQuery(prev => { const next = new URLSearchParams(prev); next.delete('page'); if (v) next.set('q', v); else next.delete('q'); return next; })} label={t('site.sites.search')} />
             <ul aria-label={t('site.sites.list')} className="grid gap-3 sm:grid-cols-2 xl:grid-cols-3">
               {sites.map(site => (
-                <SiteCard key={site.id} site={site} canDelete={can.admin} onOpen={() => navigate(sitePath(site.id))} onDelete={() => setDeleting(site)} />
+                <SiteCard key={site.id} site={site} canAdmin={can.admin} onOpen={() => navigate(sitePath(site.id))} onSettings={() => navigate(navPath(site.id, 'general'))} onDelete={() => setDeleting(site)} />
               ))}
             </ul>
             <Pagination page={paging.page} pageSize={paging.pageSize} total={list.data.total} onPage={paging.setPage} onPageSize={paging.setPageSize} sizes={paging.sizes} />
@@ -65,7 +77,7 @@ export default function SitesPage() {
         )}
       </div>
       {creating && (
-        <CreateSiteDialog
+        <NewSiteDialog
           onClose={() => setCreating(false)}
           onCreated={site => {
             setCreating(false);
@@ -75,11 +87,10 @@ export default function SitesPage() {
         />
       )}
       {deleting && (
-        <DeleteSiteDialog
+        <DeleteDialog
           site={deleting}
           onClose={() => setDeleting(null)}
           onDeleted={() => {
-            notify(t('site.sites.delete.done', { name: deleting.name }), 'success');
             setDeleting(null);
             void list.refresh();
           }}
@@ -89,132 +100,55 @@ export default function SitesPage() {
   );
 }
 
-function SiteCard({ site, canDelete, onOpen, onDelete }: { site: Site; canDelete: boolean; onOpen: () => void; onDelete: () => void }) {
-  const { t } = useI18n();
+/** One site: its state, public address (a link), pages, last publish and language; the card opens the site, "Visit" opens it in a new tab, "⋯" has Settings and Delete. */
+function SiteCard({ site, canAdmin, onOpen, onSettings, onDelete }: { site: Site; canAdmin: boolean; onOpen: () => void; onSettings: () => void; onDelete: () => void }) {
+  const { t, formatDate, locale } = useI18n();
+  const api = useApi();
   const live = site.activeVersionId !== null;
-  const address = siteAddress(site);
+  const origin = typeof window === 'undefined' ? '' : window.location.origin;
+  const address = visitUrl(site, origin);
+  // The newest version (when it was published) and the pages changed since: two small reads per card
+  const version = useAsync(() => (live ? getVersions(api, site.id, { page: 1, size: 1 }) : Promise.resolve(null)), [api, site.id, site.activeVersionId]);
+  const changed = useAsync(() => (live ? getPages(api, site.id, { state: 'changed', page: 1, size: 1 }) : Promise.resolve(null)), [api, site.id, site.activeVersionId, site.revision]);
+  const state = siteState(site, changed.data?.total ?? 0);
+  const newest = version.data?.items[0];
+  const when = newest ? relativeTime(newest.createdAt, Date.now(), locale) ?? formatDate(newest.createdAt) : null;
+  const menu: DropdownMenuItem[] = [
+    { key: 'settings', label: t('site.sites.settings'), onSelect: onSettings },
+    ...(canAdmin ? [{ key: 'delete', label: t('site.sites.deleteItem'), tone: 'danger' as const, onSelect: onDelete }] : []),
+  ];
   return (
     <li className={`${CARD} flex flex-col`}>
-      <button
-        type="button"
-        onClick={onOpen}
-        aria-label={t('site.sites.open', { name: site.name })}
-        className="flex-1 text-left p-4 space-y-2 rounded-xl hover:bg-control-hover focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary"
-      >
+      <div className="relative flex-1 p-4 space-y-2 rounded-t-xl hover:bg-control-hover">
         <div className="flex items-start justify-between gap-2">
-          <span className="text-sm font-medium text-heading break-words min-w-0">{site.name}</span>
-          <Badge variant={live ? 'success' : 'neutral'} dot>{live ? t('site.sites.live') : t('site.sites.notPublished')}</Badge>
+          <button
+            type="button"
+            onClick={onOpen}
+            aria-label={t('site.sites.open', { name: site.name })}
+            className="text-left text-sm font-medium text-heading break-words min-w-0 after:absolute after:inset-0 after:content-[''] focus-visible:outline-none focus-visible:after:ring-2 focus-visible:after:ring-primary after:rounded-t-xl"
+          >
+            {site.name}
+          </button>
+          <StateBadge state={state} />
         </div>
-        <div className="text-xs text-text font-mono break-all">{address ?? t('site.sites.root')}</div>
-        <div className="text-xs text-muted break-words">{site.hosts.length > 0 ? t('site.sites.hosts', { hosts: site.hosts.join(', ') }) : t('site.sites.anyHost')}</div>
+        <div className="relative z-10 text-xs">
+          <a href={address} target="_blank" rel="noopener noreferrer" className={`${LINK} font-mono break-all`} aria-label={t('site.header.openAddress', { address })}>{address}</a>
+        </div>
         <div className="flex flex-wrap items-center gap-x-3 gap-y-1 text-xs text-muted">
           <span>{t('site.sites.pages', { count: site.pageCount })}</span>
+          <span>{newest ? t('site.sites.lastPublished', { when: when ?? '' }) : live ? '…' : t('site.sites.neverPublished')}</span>
           <span>{t('site.sites.language', { language: site.language })}</span>
         </div>
-      </button>
-      {canDelete && (
-        <div role="group" aria-label={t('site.sites.actionsFor', { name: site.name })} className="flex justify-end px-3 pb-3">
-          <button type="button" className={`${BUTTON} text-error`} aria-label={t('site.sites.deleteAria', { name: site.name })} onClick={onDelete}>{t('site.sites.delete')}</button>
-        </div>
-      )}
+      </div>
+      <div role="group" aria-label={t('site.sites.actionsFor', { name: site.name })} className="flex flex-wrap items-center justify-end gap-2 px-3 pb-3">
+        <button type="button" className={PRIMARY_BUTTON} onClick={onOpen}>{t('site.sites.manage')}</button>
+        {live ? (
+          <a href={address} target="_blank" rel="noopener noreferrer" className={BUTTON}>{t('site.header.visit')}</a>
+        ) : (
+          <button type="button" className={BUTTON} disabled title={t('site.header.visitNever')}>{t('site.header.visit')}</button>
+        )}
+        <DropdownMenu items={menu} label={t('site.sites.moreFor', { name: site.name })} align="end" buttonClassName={BUTTON}>⋯</DropdownMenu>
+      </div>
     </li>
-  );
-}
-
-type CreateForm = {
-  name: string;
-  pathPrefix: string;
-  hosts: string;
-  language: string;
-};
-
-function CreateSiteDialog({ onClose, onCreated }: { onClose: () => void; onCreated: (site: Site) => void }) {
-  const { t } = useI18n();
-  const errorText = useErrorText();
-  const api = useApi();
-  const form = useForm<CreateForm>({
-    initial: { name: '', pathPrefix: '', hosts: '', language: 'en' },
-    rules: {
-      name: [required(), maxLength(200)],
-      pathPrefix: custom<string, CreateForm>(value => {
-        const problem = prefixProblem(value);
-        return problem && t(`site.sites.error.prefix${problem === 'format' ? 'Format' : problem === 'segments' ? 'Segments' : 'Reserved'}`);
-      }),
-      hosts: custom<string, CreateForm>(value => {
-        const problem = hostsProblem(value);
-        return problem && t(problem === 'count' ? 'site.sites.error.hostsCount' : 'site.sites.error.hostsFormat');
-      }),
-      language: [required(), custom<string, CreateForm>(value => (validLanguage(value) ? null : t('site.sites.error.language')))],
-    },
-  });
-  const labels = { name: t('site.sites.create.name'), pathPrefix: t('site.sites.create.prefix'), hosts: t('site.sites.create.hosts'), language: t('site.sites.create.language') };
-
-  const save = async (values: CreateForm) => {
-    try {
-      const site = await createSite(api, {
-        name: values.name.trim(),
-        pathPrefix: normalizePrefix(values.pathPrefix),
-        hosts: parseHosts(values.hosts),
-        language: values.language.trim(),
-      });
-      onCreated(site);
-    } catch (err) {
-      if (isCode(err, 'address_taken', 409)) {
-        const field = errorBody(err)?.field;
-        form.setServerError(field === 'hosts' ? 'hosts' : 'pathPrefix', t('site.sites.error.addressTaken'));
-        return;
-      }
-      if (hasField(err)) throw err;
-      return void form.setSubmitError(errorText(err));
-    }
-  };
-
-  return (
-    <FormDialog onClose={onClose} title={t('site.sites.create.title')} form={form} onSubmit={save} labels={labels} submitLabel={t('site.sites.create.submit')}>
-      <FormField form={form} name="name" label={labels.name} hint={t('site.sites.create.nameHint')} required>
-        {p => <input {...p} className={INPUT} autoFocus autoComplete="off" />}
-      </FormField>
-      <FormField form={form} name="pathPrefix" label={labels.pathPrefix} hint={t('site.sites.create.prefixHint')}>
-        {p => <input {...p} className={`${INPUT} font-mono`} placeholder={t('site.sites.create.prefixPlaceholder')} autoComplete="off" spellCheck={false} />}
-      </FormField>
-      <FormField form={form} name="hosts" label={labels.hosts} hint={t('site.sites.create.hostsHint')}>
-        {p => <textarea {...p} className={TEXTAREA} rows={2} spellCheck={false} />}
-      </FormField>
-      <FormField form={form} name="language" label={labels.language} hint={t('site.sites.create.languageHint')} required>
-        {p => <input {...p} className={INPUT} autoComplete="off" spellCheck={false} />}
-      </FormField>
-    </FormDialog>
-  );
-}
-
-type DeleteForm = {
-  name: string;
-};
-
-/** Deleting a site removes everything it owns: the person types its name. */
-function DeleteSiteDialog({ site, onClose, onDeleted }: { site: Site; onClose: () => void; onDeleted: () => void }) {
-  const { t } = useI18n();
-  const errorText = useErrorText();
-  const api = useApi();
-  const form = useForm<DeleteForm>({
-    initial: { name: '' },
-    rules: { name: [required(), custom<string, DeleteForm>(value => (value.trim() === site.name ? null : t('site.sites.delete.mismatch', { name: site.name })))] },
-  });
-  const save = async () => {
-    try {
-      await deleteSite(api, site.id);
-    } catch (err) {
-      form.setSubmitError(`${t('site.sites.delete.failed')}: ${errorText(err)}`);
-      return;
-    }
-    onDeleted();
-  };
-  return (
-    <FormDialog onClose={onClose} title={t('site.sites.delete.title', { name: site.name })} form={form} onSubmit={save} labels={{ name: t('site.sites.delete.confirmLabel') }} submitLabel={t('site.sites.delete.submit')}>
-      <p className="text-sm text-text">{t('site.sites.delete.message')}</p>
-      <FormField form={form} name="name" label={t('site.sites.delete.confirmLabel')}>
-        {p => <input {...p} className={INPUT} autoFocus autoComplete="off" placeholder={site.name} />}
-      </FormField>
-    </FormDialog>
   );
 }

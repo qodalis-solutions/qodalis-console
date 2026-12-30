@@ -16,7 +16,8 @@ import data from './messages/en.data';
 import canvas from './messages/en.canvas';
 import engine4 from './messages/en.engine4';
 import design from './messages/en.design';
+import admin from './messages/en.admin';
 
 /** The Site page's texts, English (the source language: the other languages are in messages.<code>.ts). One file per area under messages/. */
-const en = { ...common, ...sites, ...pages, ...menus, ...media, ...forms, ...theme, ...versions, ...redirects, ...settings, ...editor, ...errors, ...blocks, ...data, ...dynamic, ...canvas, ...engine4, ...design };
+const en = { ...common, ...sites, ...pages, ...menus, ...media, ...forms, ...theme, ...versions, ...redirects, ...settings, ...editor, ...errors, ...blocks, ...data, ...dynamic, ...canvas, ...engine4, ...design, ...admin };
 export default en;

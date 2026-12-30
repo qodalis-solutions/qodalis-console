@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { addressChanges, addressFormFrom, formatHosts, parseHosts, siteChanges, siteFormFrom, tooLong, validateBaseUrl, validateHosts, validateLanguage, validatePrefix } from './settingsView';
+import { addressChanges, formatHosts, parseHosts, siteChanges, siteFormFrom, titleOf, tooLong, usesBuiltInChrome, validateBaseUrl, validateHosts, validateLanguage, validatePrefix } from './settingsView';
 import { site } from './test/server';
 
 describe('validatePrefix', () => {
@@ -57,18 +57,33 @@ describe('validateBaseUrl and validateLanguage', () => {
 });
 
 describe('changes', () => {
-  const s = site('s1', { hosts: ['a.com'], headerMenuId: 'mn1' });
+  const s = site('s1', { hosts: ['a.com'], headerMenuId: 'mn1', name: 'Docs', title: 'Docs' });
   it('sends nothing when nothing changed', () => {
     expect(siteChanges(s, siteFormFrom(s))).toEqual({});
-    expect(addressChanges(s, addressFormFrom(s))).toEqual({});
+    expect(addressChanges(s, { pathPrefix: s.pathPrefix, hosts: s.hosts }, s.baseUrl)).toEqual({});
   });
-  it('sends only the changed fields of the site section', () => {
-    const values = { ...siteFormFrom(s), title: ' New ', headerMenuId: '', logoMediaId: 'm1' };
-    expect(siteChanges(s, values)).toEqual({ title: 'New', headerMenuId: null, logoMediaId: 'm1' });
+  it('sends only the changed fields of the General section', () => {
+    const values = { ...siteFormFrom(s), description: ' New ', headerMenuId: '', logoMediaId: 'm1' };
+    expect(siteChanges(s, values)).toEqual({ description: 'New', headerMenuId: null, logoMediaId: 'm1' });
   });
-  it('sends only the changed fields of the address section, hosts as a list', () => {
-    const values = { ...addressFormFrom(s), hosts: 'A.com\nb.com', indexable: false };
-    expect(addressChanges(s, values)).toEqual({ hosts: ['a.com', 'b.com'], indexable: false });
-    expect(addressChanges(s, { ...addressFormFrom(s), pathPrefix: '/blog', baseUrl: 'https://x.io' })).toEqual({ pathPrefix: '/blog', baseUrl: 'https://x.io' });
+  it('the title is the name unless the override is filled; both are sent', () => {
+    expect(titleOf({ name: ' Docs ', titleOverride: '' })).toBe('Docs');
+    expect(titleOf({ name: 'Docs', titleOverride: ' Docs | Qodalis ' })).toBe('Docs | Qodalis');
+    // renaming a site whose title followed its name renames the title too
+    expect(siteChanges(s, { ...siteFormFrom(s), name: 'Manual' })).toEqual({ name: 'Manual', title: 'Manual' });
+    // a site whose title differs shows the override filled; clearing it sends the name
+    const own = site('s2', { name: 'Docs', title: 'Docs | Qodalis' });
+    expect(siteFormFrom(own).titleOverride).toBe('Docs | Qodalis');
+    expect(siteChanges(own, { ...siteFormFrom(own), titleOverride: '' })).toEqual({ title: 'Docs' });
+    expect(siteFormFrom(s).titleOverride).toBe('');
+  });
+  it('the built-in header and footer matter while one of them is the built-in', () => {
+    expect(usesBuiltInChrome({ header: null, footer: 'p2' })).toBe(true);
+    expect(usesBuiltInChrome({ header: 'p1', footer: null })).toBe(true);
+    expect(usesBuiltInChrome({ header: 'p1', footer: 'p2' })).toBe(false);
+  });
+  it('sends only the changed fields of the Address section, hosts as a list', () => {
+    expect(addressChanges(s, { pathPrefix: s.pathPrefix, hosts: ['a.com', 'b.com'] }, s.baseUrl)).toEqual({ hosts: ['a.com', 'b.com'] });
+    expect(addressChanges(s, { pathPrefix: '/blog', hosts: s.hosts }, ' https://x.io ')).toEqual({ pathPrefix: '/blog', baseUrl: 'https://x.io' });
   });
 });

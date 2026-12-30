@@ -4,13 +4,14 @@ import {
   useApi, useAsync, useClampPage, useConfirm, useConsole, useQueryPaging,
 } from '@qodalis/console-kit';
 import {
-  PART_KINDS, createPart, deletePart, duplicatePart, errorBody, getPartUsage, getParts, isCode, isChromeKind, updatePart, updateSite,
+  createPart, deletePart, duplicatePart, errorBody, getPartUsage, getParts, isCode, isChromeKind, updatePart, updateSite,
   type PartKind, type PartSummary, type PartUsage,
 } from './api';
 import { useErrorText } from './errors';
 import { useI18n } from './i18n';
 import { invalidateSiteData } from './pickers/data';
-import { DEFAULT_VIEW, isSiteDefault, partDenied, siteFieldOf, usageTotal, viewOf } from './partsView';
+import { isSiteDefault, partDenied, siteFieldOf, usageTotal } from './partsView';
+import { DESIGN_KINDS, designKind, navPatch } from './siteNav';
 import PartNameDialog from './PartNameDialog';
 import PartUsageList from './PartUsageList';
 import { partEditorUrl } from './siteView';
@@ -27,23 +28,26 @@ const invalidateParts = (siteId: string, kind: PartKind) => {
 };
 
 /**
- * The Design tab (`?tab=design&view=<kind>`): the site's headers, footers, shared blocks, saved blocks (snippets) and page templates,
+ * The Design sections (`?tab=design&view=<kind>`): Header & footer (two lists), Reusable blocks (shared and saved) and Page templates,
  * one paginated list per kind (`page`, `size`, `q` in the URL). A part opens in the part editor (`partEditorUrl`).
  */
-export default function DesignTab(props: TabProps) {
+export default function DesignTab(props: TabProps & { area: keyof typeof DESIGN_KINDS }) {
   const { t } = useI18n();
-  const { go, params } = props;
-  const view = viewOf(params.get('view'));
+  const { go, params, area } = props;
+  const kinds = DESIGN_KINDS[area] as readonly PartKind[];
+  const view = designKind(area, params.get('view')) as PartKind;
   return (
     <div className="space-y-4">
-      <Tabs
-        tabs={PART_KINDS.map(kind => ({ id: kind, label: t(`site.design.view.${kind}`) }))}
-        active={view}
-        onChange={id => go({ view: id === DEFAULT_VIEW ? undefined : id, q: undefined })}
-        label={t('site.design.views')}
-        idPrefix="design"
-      />
-      <div role="tabpanel" aria-labelledby={tabId('design', view)}>
+      {kinds.length > 1 && (
+        <Tabs
+          tabs={kinds.map(kind => ({ id: kind, label: t(`site.design.view.${kind}`) }))}
+          active={view}
+          onChange={id => go({ ...navPatch(area), view: id, q: undefined })}
+          label={t('site.design.views')}
+          idPrefix="design"
+        />
+      )}
+      <div role={kinds.length > 1 ? 'tabpanel' : undefined} aria-labelledby={kinds.length > 1 ? tabId('design', view) : undefined}>
         <PartList key={view} {...props} kind={view} />
       </div>
     </div>

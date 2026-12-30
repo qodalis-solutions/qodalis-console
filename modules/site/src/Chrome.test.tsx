@@ -90,56 +90,22 @@ describe('the page settings: Header and Footer', () => {
   });
 });
 
-describe('the site settings: default Header and Footer', () => {
-  const open = (permissions?: string[], options: Options = {}) => renderSite('/s1?tab=settings', { parts: parts(), ...options }, permissions);
-
-  it('offers Built-in and the parts of that kind, and sends the choice with the revision', async () => {
-    const ctx = await open(undefined, { sites: [site('s1', { homePageId: 'p1', revision: 5 })] });
+describe('the site settings: the default Header and Footer live in Design', () => {
+  it('has no default header or footer in General; the built-in box is shown while one is built-in and leads to Design', async () => {
+    const ctx = await renderSite('/s1?tab=settings', { parts: parts(), sites: [site('s1', { homePageId: 'p1', header: 'h1', footer: null })] });
     await screen.findByDisplayValue('Title s1');
-    await waitFor(() => expect(screen.getByRole('combobox', { name: 'Default header' }).textContent).toContain('Built-in'));
-    const trigger = screen.getByRole('combobox', { name: 'Default header' });
-    fireEvent.click(trigger);
-    const list = document.getElementById(trigger.getAttribute('aria-controls') ?? '') as HTMLElement;
-    expect(within(list).getAllByRole('option').map(o => o.textContent)).toEqual(['Built-in', 'Main header', 'Slim header']);
-    fireEvent.keyDown(trigger, { key: 'Escape' });
-    await chooseOption('Default header', 'Slim header');
-    await chooseOption('Default footer', 'Main footer');
-    const save = within(screen.getByRole('region', { name: 'Site' })).getByRole('button', { name: 'Save' });
-    fireEvent.click(save);
-    await waitFor(() => expect(calls(ctx, 'PUT', '/sites/s1')).toHaveLength(1));
-    expect(calls(ctx, 'PUT', '/sites/s1')[0].body).toEqual({ header: 'h2', footer: 'f1', revision: 5 });
-    await waitFor(() => expect(ctx.site.state.sites[0]).toMatchObject({ header: 'h2', footer: 'f1' }));
-  });
-
-  it('goes back to the built-in one with null, and sends no revision for other changes', async () => {
-    const ctx = await open(undefined, { sites: [site('s1', { homePageId: 'p1', header: 'h1' })] });
-    await screen.findByDisplayValue('Title s1');
-    await waitFor(() => expect(selectedText('Default header')).toEqual(['Main header']));
-    await chooseOption('Default header', 'Built-in');
-    fireEvent.click(within(screen.getByRole('region', { name: 'Site' })).getByRole('button', { name: 'Save' }));
-    await waitFor(() => expect(calls(ctx, 'PUT', '/sites/s1')).toHaveLength(1));
-    expect(calls(ctx, 'PUT', '/sites/s1')[0].body).toEqual({ header: null, revision: 1 });
-  });
-
-  it('shows a part that is gone as "Missing part"', async () => {
-    await open(undefined, { sites: [site('s1', { homePageId: 'p1', footer: 'gone' })] });
-    await waitFor(() => expect(selectedText('Default footer')).toEqual(['Missing part']));
-  });
-
-  it('is disabled with the reason without site:design, and links to the Design tab', async () => {
-    await open(['site:read', 'site:edit']);
-    await screen.findByDisplayValue('Title s1');
-    expect((screen.getByRole('combobox', { name: 'Default header' }) as HTMLButtonElement).disabled).toBe(true);
-    expect((screen.getByRole('combobox', { name: 'Default footer' }) as HTMLButtonElement).disabled).toBe(true);
-    expect(screen.getAllByText('Changing the header and footer needs the design permission.')).toHaveLength(2);
-  });
-
-  it('has an "Edit in Design" link to the Design tab', async () => {
-    const ctx = await open();
-    await screen.findByDisplayValue('Title s1');
-    fireEvent.click(screen.getByRole('button', { name: 'Edit in Design' }));
+    expect(screen.queryByRole('combobox', { name: 'Default header' })).toBeNull();
+    expect(screen.queryByRole('combobox', { name: 'Default footer' })).toBeNull();
+    expect(screen.getByRole('region', { name: 'Built-in header and footer' })).toBeTruthy();
+    fireEvent.click(screen.getByRole('button', { name: 'Design your own header' }));
     expect(ctx.fake.state.path).toBe('/s1?tab=design&view=header');
     expect(await screen.findByRole('tab', { name: 'Header' })).toBeTruthy();
+  });
+
+  it('hides the built-in box when the site has its own header and footer', async () => {
+    await renderSite('/s1?tab=settings', { parts: parts(), sites: [site('s1', { homePageId: 'p1', header: 'h1', footer: 'f1' })] });
+    await screen.findByDisplayValue('Title s1');
+    expect(screen.queryByRole('region', { name: 'Built-in header and footer' })).toBeNull();
   });
 });
 
@@ -148,7 +114,7 @@ describe('build warnings', () => {
   const many = (n: number) => Array.from({ length: n }, (_, i) => `Warning number ${i + 1}`);
 
   const publish = async (options: Options) => {
-    const ctx = await renderSite('/s1', options);
+    const ctx = await renderSite('/s1?tab=pages', options);
     await screen.findByRole('tree');
     fireEvent.click(screen.getByRole('button', { name: 'Publish site…' }));
     const d = await screen.findByRole('dialog');

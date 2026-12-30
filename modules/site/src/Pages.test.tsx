@@ -40,33 +40,34 @@ async function choose(title: string, action: string) {
 
 describe('tree', () => {
   it('shows the home page first, nested pages under their parent and a state badge each', async () => {
-    await renderSite('/s1', setup());
+    await renderSite('/s1?tab=pages', setup());
     await screen.findByRole('tree', { name: 'Pages' });
-    expect(screen.getAllByRole('treeitem').map(n => n.textContent?.split('/')[0].replace(/(Draft|Published|Changed)$/, ''))).toEqual(['Home', 'About', 'Team', 'Blog', 'Pricing'].map(s => s));
+    expect(screen.getAllByRole('treeitem').map(n => /^(Home|About|Team|Blog|Pricing)/.exec((n.textContent ?? '').replace('⌂', ''))?.[0])).toEqual(['Home', 'About', 'Team', 'Blog', 'Pricing']);
     expect(item(/^Team/).getAttribute('aria-level')).toBe('2');
     expect(item(/^About/).getAttribute('aria-level')).toBe('1');
     expect(item(/^About/).getAttribute('aria-expanded')).toBe('true');
     expect(item(/^Blog/).textContent).toContain('Published');
-    expect(item(/^Pricing/).textContent).toContain('Changed');
+    expect(item(/^Pricing/).textContent).toContain('Published');
+    expect(item(/^Pricing/).textContent).toContain('Unpublished changes');
     expect(item(/^Home/).textContent).toContain('Draft');
     expect(item(/^Home/).textContent).toContain('/');
   });
 
   it('collapses a parent', async () => {
-    await renderSite('/s1', setup());
+    await renderSite('/s1?tab=pages', setup());
     await screen.findByRole('tree');
     fireEvent.keyDown(item(/^About/), { key: 'ArrowLeft' });
     await waitFor(() => expect(screen.queryByRole('treeitem', { name: /^Team/ })).toBeNull());
   });
 
   it('says so when a site only has its home page', async () => {
-    await renderSite('/s1', { pages: [nested()[0]], sites: [liveSite()] });
+    await renderSite('/s1?tab=pages', { pages: [nested()[0]], sites: [liveSite()] });
     expect(await screen.findByText(/only has its home page/)).toBeTruthy();
   });
 
   it('shows a load failure with Retry', async () => {
     let fail = true;
-    await renderSite('/s1', { ...setup(), override: (method, route) => (fail && method === 'GET' && route === '/sites/s1/pages' ? json({ error: 'boom' }, 500) : undefined) });
+    await renderSite('/s1?tab=pages', { ...setup(), override: (method, route) => (fail && method === 'GET' && route === '/sites/s1/pages' ? json({ error: 'boom' }, 500) : undefined) });
     expect(await screen.findByText('Could not load the pages')).toBeTruthy();
     fail = false;
     fireEvent.click(screen.getByRole('button', { name: /Retry/ }));
@@ -75,7 +76,7 @@ describe('tree', () => {
 
   it('loads every page of the site, in pages of 100', async () => {
     const many = Array.from({ length: 130 }, (_, i) => page(`m${i}`, { path: `/m${i}`, slug: `m${i}`, title: `Many ${i}`, position: i }));
-    const r = await renderSite('/s1', { pages: [nested()[0], ...many], sites: [liveSite()] });
+    const r = await renderSite('/s1?tab=pages', { pages: [nested()[0], ...many], sites: [liveSite()] });
     await screen.findByRole('tree');
     await waitFor(() => expect(screen.getAllByRole('treeitem')).toHaveLength(131));
     expect(calls(r, 'GET', '/sites/s1/pages').length).toBeGreaterThanOrEqual(2);
@@ -84,21 +85,21 @@ describe('tree', () => {
 
 describe('search and filter', () => {
   it('filters by state through the URL and shows the matches flat with their path', async () => {
-    const { fake } = await renderSite('/s1?state=published', setup());
+    const { fake } = await renderSite('/s1?tab=pages&state=published', setup());
     await screen.findByRole('tree', { name: 'Matching pages' });
     expect(screen.getAllByRole('treeitem')).toHaveLength(1);
     expect(item(/^Blog/).getAttribute('aria-level')).toBe('1');
     expect(item(/^Blog/).textContent).toContain('/blog');
     fireEvent.click(screen.getByRole('button', { name: 'Clear filters' }));
-    await waitFor(() => expect(fake.state.path).toBe('/s1'));
+    await waitFor(() => expect(fake.state.path).toBe('/s1?tab=pages'));
     expect(await screen.findByRole('tree', { name: 'Pages' })).toBeTruthy();
   });
 
   it('sets the state filter and the search (after typing stops) in the URL', async () => {
-    const { fake } = await renderSite('/s1', setup());
+    const { fake } = await renderSite('/s1?tab=pages', setup());
     await screen.findByRole('tree');
     await chooseOption('State', 'Changed');
-    await waitFor(() => expect(fake.state.path).toBe('/s1?state=changed'));
+    await waitFor(() => expect(fake.state.path).toBe('/s1?tab=pages&state=changed'));
     expect((await screen.findAllByRole('treeitem')).map(n => n.textContent)).toEqual([expect.stringContaining('Pricing')]);
     fireEvent.change(screen.getByRole('searchbox', { name: 'Search pages' }), { target: { value: 'tea' } });
     await waitFor(() => expect(fake.state.path).toContain('q=tea'));
@@ -106,7 +107,7 @@ describe('search and filter', () => {
   });
 
   it('matches the title and the path', async () => {
-    await renderSite('/s1?q=about', setup());
+    await renderSite('/s1?tab=pages&q=about', setup());
     await screen.findByRole('tree', { name: 'Matching pages' });
     expect(screen.getAllByRole('treeitem').map(n => n.textContent)).toEqual([expect.stringContaining('About'), expect.stringContaining('Team')]);
   });
@@ -114,7 +115,7 @@ describe('search and filter', () => {
 
 describe('add page', () => {
   it('creates a page from a template with its document, under a parent, then opens the editor', async () => {
-    const r = await renderSite('/s1', setup());
+    const r = await renderSite('/s1?tab=pages', setup());
     await screen.findByRole('tree');
     fireEvent.click(screen.getByRole('button', { name: 'Add page' }));
     const dialog = await screen.findByRole('dialog');
@@ -137,7 +138,7 @@ describe('add page', () => {
 
   it('leaves the address out when empty and offers no page below level 4 or the home page as parent', async () => {
     const deep = [...nested(), page('p6', { path: '/about/team/x', slug: 'x', title: 'Level three', parentId: 'p4', position: 0 }), page('p7', { path: '/about/team/x/y', slug: 'y', title: 'Level four', parentId: 'p6', position: 0 })];
-    const r = await renderSite('/s1', { pages: deep, sites: [liveSite()] });
+    const r = await renderSite('/s1?tab=pages', { pages: deep, sites: [liveSite()] });
     await screen.findByRole('tree');
     fireEvent.click(screen.getByRole('button', { name: 'Add page' }));
     await screen.findByRole('dialog');
@@ -157,7 +158,7 @@ describe('add page', () => {
   });
 
   it('keeps Add page disabled for a bad address, a server name at the top level and an empty title', async () => {
-    await renderSite('/s1', setup());
+    await renderSite('/s1?tab=pages', setup());
     await screen.findByRole('tree');
     fireEvent.click(screen.getByRole('button', { name: 'Add page' }));
     await screen.findByRole('dialog');
@@ -174,7 +175,7 @@ describe('add page', () => {
   });
 
   it('is not offered without site:edit', async () => {
-    await renderSite('/s1', setup(), ['site:read']);
+    await renderSite('/s1?tab=pages', setup(), ['site:read']);
     await screen.findByRole('tree');
     expect(screen.queryByRole('button', { name: 'Add page' })).toBeNull();
   });
@@ -182,23 +183,23 @@ describe('add page', () => {
 
 describe('page actions', () => {
   it('opens the editor from Enter, a double click and the Edit button', async () => {
-    const { fake } = await renderSite('/s1', setup());
+    const { fake } = await renderSite('/s1?tab=pages', setup());
     await screen.findByRole('tree');
     const about = item(/^About/);
     about.focus();
     fireEvent.keyDown(about, { key: 'Enter' });
     expect(fake.state.path).toBe('/s1/pages/p2');
-    fake.context.navigate('/s1');
+    fake.context.navigate('/s1?tab=pages');
     await waitFor(() => expect(screen.queryByRole('tree')).not.toBeNull());
     fireEvent.doubleClick(await screen.findByRole('treeitem', { name: /^Blog/ }));
     expect(fake.state.path).toBe('/s1/pages/p3');
-    fake.context.navigate('/s1');
+    fake.context.navigate('/s1?tab=pages');
     fireEvent.click(await screen.findByRole('button', { name: 'Edit Pricing' }));
     expect(fake.state.path).toBe('/s1/pages/p5');
   });
 
   it('opens the actions with Shift+F10', async () => {
-    await renderSite('/s1', setup());
+    await renderSite('/s1?tab=pages', setup());
     await screen.findByRole('tree');
     fireEvent.keyDown(item(/^About/), { key: 'F10', shiftKey: true });
     const menu = await screen.findByRole('menu', { name: 'Actions for About' });
@@ -207,7 +208,7 @@ describe('page actions', () => {
   });
 
   it('renames: loads the page for its revision, sends title, slug and revision', async () => {
-    const r = await renderSite('/s1', setup());
+    const r = await renderSite('/s1?tab=pages', setup());
     await screen.findByRole('tree');
     await choose('About', 'Rename');
     const dialog = await screen.findByRole('dialog');
@@ -223,7 +224,7 @@ describe('page actions', () => {
   });
 
   it('rejects a bad slug when renaming and has no slug field for the home page', async () => {
-    await renderSite('/s1', setup());
+    await renderSite('/s1?tab=pages', setup());
     await screen.findByRole('tree');
     await choose('About', 'Rename');
     await screen.findByRole('dialog');
@@ -237,7 +238,7 @@ describe('page actions', () => {
   });
 
   it('explains a rename conflict, reloads and closes the dialog', async () => {
-    const r = await renderSite('/s1', { ...setup(), override: (method, route) => (method === 'PUT' && route === '/pages/p2' ? json({ error: 'changed', code: 'conflict' }, 409) : undefined) });
+    const r = await renderSite('/s1?tab=pages', { ...setup(), override: (method, route) => (method === 'PUT' && route === '/pages/p2' ? json({ error: 'changed', code: 'conflict' }, 409) : undefined) });
     await screen.findByRole('tree');
     await choose('About', 'Rename');
     await screen.findByRole('dialog');
@@ -251,7 +252,7 @@ describe('page actions', () => {
   });
 
   it('moves a page under another, with its position', async () => {
-    const r = await renderSite('/s1', setup());
+    const r = await renderSite('/s1?tab=pages', setup());
     await screen.findByRole('tree');
     await choose('Blog', 'Move');
     const dialog = await screen.findByRole('dialog');
@@ -265,7 +266,7 @@ describe('page actions', () => {
   });
 
   it('does not offer the page itself or its subpages as the new parent', async () => {
-    await renderSite('/s1', setup());
+    await renderSite('/s1?tab=pages', setup());
     await screen.findByRole('tree');
     await choose('About', 'Move');
     await screen.findByRole('dialog');
@@ -278,7 +279,7 @@ describe('page actions', () => {
   });
 
   it('disables Move and Delete for the home page, with the reason', async () => {
-    await renderSite('/s1', setup());
+    await renderSite('/s1?tab=pages', setup());
     await screen.findByRole('tree');
     const menu = await menuOf('Home');
     for (const name of ['Move', 'Delete']) {
@@ -289,7 +290,7 @@ describe('page actions', () => {
   });
 
   it('duplicates a page and selects the copy', async () => {
-    const r = await renderSite('/s1', setup());
+    const r = await renderSite('/s1?tab=pages', setup());
     await screen.findByRole('tree');
     await choose('Blog', 'Duplicate');
     await waitFor(() => expect(calls(r, 'POST', '/pages/p3/duplicate')).toHaveLength(1));
@@ -298,7 +299,7 @@ describe('page actions', () => {
   });
 
   it('deletes a draft page after confirming', async () => {
-    const r = await renderSite('/s1', setup());
+    const r = await renderSite('/s1?tab=pages', setup());
     await screen.findByRole('tree');
     await choose('Pricing', 'Delete');
     const dialog = await screen.findByRole('dialog');
@@ -307,7 +308,7 @@ describe('page actions', () => {
   });
 
   it('explains a delete refused because of subpages or publication', async () => {
-    await renderSite('/s1', setup());
+    await renderSite('/s1?tab=pages', setup());
     await screen.findByRole('tree');
     await choose('About', 'Delete');
     let dialog = await screen.findByRole('dialog');
@@ -324,7 +325,7 @@ describe('page actions', () => {
 
   it('shows a friendly text for a refused duplicate and the server text for an unknown code', async () => {
     const answers = { code: 'too_many_pages', error: 'too many' };
-    const r = await renderSite('/s1', { ...setup(), override: (m, route) => (m === 'POST' && route === '/pages/p3/duplicate' ? json({ error: answers.error, code: answers.code }, 409) : undefined) });
+    const r = await renderSite('/s1?tab=pages', { ...setup(), override: (m, route) => (m === 'POST' && route === '/pages/p3/duplicate' ? json({ error: answers.error, code: answers.code }, 409) : undefined) });
     await screen.findByRole('tree');
     await choose('Blog', 'Duplicate');
     await waitFor(() => expect(r.fake.state.notices.some(n => n.message === 'Could not duplicate the page: A site can have at most 2000 pages.')).toBe(true));
@@ -334,7 +335,7 @@ describe('page actions', () => {
   });
 
   it('unpublishes one page with a new version', async () => {
-    const r = await renderSite('/s1', setup());
+    const r = await renderSite('/s1?tab=pages', setup());
     await screen.findByRole('tree');
     await choose('Blog', 'Unpublish');
     const dialog = await screen.findByRole('dialog');
@@ -345,12 +346,12 @@ describe('page actions', () => {
   });
 
   it('links to a published page on the live site, in a new tab', async () => {
-    await renderSite('/s1', setup());
+    await renderSite('/s1?tab=pages', setup());
     await screen.findByRole('tree');
     fireEvent.click(item(/^Blog/));
     const region = await screen.findByRole('region', { name: 'Selected page' });
     const link = within(region).getByRole('link', { name: 'View on the site' }) as HTMLAnchorElement;
-    expect(link.getAttribute('href')).toBe('/blog');
+    expect(link.getAttribute('href')).toBe(`${window.location.origin}/blog`);
     expect(link.target).toBe('_blank');
     expect(link.rel).toContain('noopener');
     fireEvent.click(item(/^About/));
@@ -358,7 +359,7 @@ describe('page actions', () => {
   });
 
   it('has no link to the site before the first publish', async () => {
-    await renderSite('/s1', { pages: nested(), sites: [site('s1', { homePageId: 'p1' })] });
+    await renderSite('/s1?tab=pages', { pages: nested(), sites: [site('s1', { homePageId: 'p1' })] });
     await screen.findByRole('tree');
     fireEvent.click(item(/^Blog/));
     await screen.findByRole('region', { name: 'Selected page' });
@@ -370,7 +371,7 @@ describe('page actions', () => {
 
 describe('permissions', () => {
   it('gives a reader only Edit (no menu actions, no Publish site)', async () => {
-    await renderSite('/s1', setup(), ['site:read']);
+    await renderSite('/s1?tab=pages', setup(), ['site:read']);
     await screen.findByRole('tree');
     expect(screen.queryByRole('button', { name: 'Publish site…' })).toBeNull();
     const group = screen.getByRole('group', { name: 'Actions for About' });
@@ -383,7 +384,7 @@ describe('permissions', () => {
   });
 
   it('gives an editor without site:publish no Publish, Unpublish or Publish site', async () => {
-    await renderSite('/s1', setup(), ['site:read', 'site:edit']);
+    await renderSite('/s1?tab=pages', setup(), ['site:read', 'site:edit']);
     await screen.findByRole('tree');
     expect(screen.queryByRole('button', { name: 'Publish site…' })).toBeNull();
     const menu = await menuOf('Blog');
@@ -394,7 +395,7 @@ describe('permissions', () => {
 
 describe('publish dialog', () => {
   const open = async (r: Options = setup(), permissions?: string[]) => {
-    const rendered = await renderSite('/s1', r, permissions);
+    const rendered = await renderSite('/s1?tab=pages', r, permissions);
     await screen.findByRole('tree');
     fireEvent.click(screen.getByRole('button', { name: 'Publish site…' }));
     const dialog = await screen.findByRole('dialog');
@@ -452,7 +453,7 @@ describe('publish dialog', () => {
   });
 
   it('opened from one page selects only that page', async () => {
-    const r = await renderSite('/s1', setup());
+    const r = await renderSite('/s1?tab=pages', setup());
     await screen.findByRole('tree');
     await choose('About', 'Publish');
     const dialog = await screen.findByRole('dialog');
@@ -485,7 +486,7 @@ describe('publish dialog', () => {
   });
 
   it('on a server that cannot render, builds in the browser and uploads', async () => {
-    const r = await renderSite('/s1', { ...setup(), info: { render: 'client' }, versions: [version('v2', 2, { active: true })] });
+    const r = await renderSite('/s1?tab=pages', { ...setup(), info: { render: 'client' }, versions: [version('v2', 2, { active: true })] });
     await screen.findByRole('tree');
     fireEvent.click(screen.getByRole('button', { name: 'Publish site…' }));
     const dialog = await screen.findByRole('dialog');

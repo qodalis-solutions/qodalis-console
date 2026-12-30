@@ -19,13 +19,14 @@ const make = (id: string, kind: PartKind, name = `Part ${id}`, extra = {}) => pa
 const type = (d: HTMLElement, value: string) => fireEvent.change(within(d).getByLabelText(/^Name/), { target: { value } });
 
 describe('Design tab: the lists', () => {
-  it('is a tab between Theme and Versions with the five areas, Header first', async () => {
+  it('has three Design items in the navigation (Header & footer, Reusable blocks, Page templates); Header & footer has the lists Header and Footer, Header first', async () => {
     await open('/s1?tab=design', { parts: [] });
-    expect(screen.getAllByRole('tab').map(t => t.textContent)).toEqual([
-      'Pages', 'Menus', 'Media', 'Forms', 'Data', 'Theme', 'Design', 'Versions', 'Redirects', 'Settings',
-      'Header', 'Footer', 'Shared blocks', 'Saved blocks', 'Page templates',
+    const nav = screen.getByRole('navigation', { name: 'Site sections' });
+    expect(within(nav).getAllByRole('button').map(b => b.textContent)).toEqual([
+      'Overview', 'Pages', 'Menus', 'Media', 'Forms', 'Data', 'Theme', 'Header & footer', 'Reusable blocks', 'Page templates', 'Versions', 'Redirects', 'General', 'Address', 'Search engines', 'Danger zone',
     ]);
-    expect(screen.getByRole('tab', { name: 'Design' }).getAttribute('aria-selected')).toBe('true');
+    expect(within(nav).getByRole('button', { name: 'Header & footer' }).getAttribute('aria-current')).toBe('page');
+    expect(screen.getAllByRole('tab').map(t => t.textContent)).toEqual(['Header', 'Footer']);
     expect(screen.getByRole('tab', { name: 'Header' }).getAttribute('aria-selected')).toBe('true');
   });
 
@@ -66,7 +67,7 @@ describe('Design tab: the lists', () => {
     await waitFor(() => expect(ctx.site.calls.some(c => c.path.includes('/parts?') && c.path.includes('q=BETA'))).toBe(true));
     await waitFor(() => expect(names()).toEqual(['Beta card']));
     expect(ctx.fake.state.path).toContain('q=BETA');
-    fireEvent.click(screen.getByRole('tab', { name: 'Page templates' }));
+    fireEvent.click(within(screen.getByRole('navigation', { name: 'Site sections' })).getByRole('button', { name: 'Page templates' }));
     await screen.findByText('Alpha page');
     expect(ctx.fake.state.path).not.toContain('q=');
     expect(names()).toEqual(['Alpha page']);
@@ -354,7 +355,7 @@ describe('Design tab: permissions', () => {
       expect(button(name).getAttribute('title'), name).toBe(reason);
     }
     expect(button('Open Main header').disabled).toBe(false);
-    fireEvent.click(screen.getByRole('tab', { name: 'Shared blocks' }));
+    fireEvent.click(within(screen.getByRole('navigation', { name: 'Site sections' })).getByRole('button', { name: 'Reusable blocks' }));
     await screen.findByText('Promo');
     expect(button('New shared block').disabled).toBe(false);
     for (const name of ['Rename Promo', 'Duplicate Promo', 'Delete Promo']) expect(button(name).disabled, name).toBe(false);

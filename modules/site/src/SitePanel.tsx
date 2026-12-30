@@ -1,10 +1,15 @@
-import { useMemo } from 'react';
-import { ErrorState, PageHeader, SkeletonText, useApi, useAsync, useConsole } from '@qodalis/console-kit';
+import { useMemo, useState } from 'react';
+import { Badge, ErrorState, SkeletonText, copyText, useApi, useAsync, useConsole } from '@qodalis/console-kit';
 import { getSite, type Site, type SiteInfo } from './api';
 import { useGo, useSiteInfo, type Go } from './hooks';
 import { useI18n } from './i18n';
-import { abilities, visibleTabs, type Abilities, type TabId } from './siteView';
-import { BUTTON, Tabs } from './ui';
+import { abilities, type Abilities } from './siteView';
+import { navFromParams, navPatch, type NavId } from './siteNav';
+import { siteState, visitUrl, type SiteState } from './addressView';
+import { useSiteStatus, type SiteStatus } from './useSiteStatus';
+import { BUTTON, LINK, PRIMARY_BUTTON } from './ui';
+import SiteNav from './SiteNavigation';
+import OverviewTab from './OverviewTab';
 import PagesTab from './PagesTab';
 import MenusTab from './MenusTab';
 import MediaTab from './MediaTab';
@@ -13,33 +18,53 @@ import DataTab from './DataTab';
 import ThemeTab from './ThemeTab';
 import VersionsTab from './VersionsTab';
 import RedirectsTab from './RedirectsTab';
-import SettingsTab from './SettingsTab';
+import GeneralSettings from './GeneralSettings';
+import AddressSettings from './AddressSettings';
+import SearchSettings from './SearchSettings';
+import DangerZone from './DangerZone';
 import DesignTab from './DesignTab';
+import PublishDialog from './PublishDialog';
 
-/** What every tab gets: the loaded site (`reloadSite` after a change that shows in its header, e.g. the active version), the plugin's info, the viewer's abilities and the page's query. */
+/** What every section gets: the loaded site (`reloadSite` after a change that shows in its header, e.g. the active version), the plugin's info, the viewer's abilities and the page's query. */
 export interface TabProps {
   site: Site;
   info: SiteInfo;
   can: Abilities;
   params: URLSearchParams;
   go: Go;
+  /** Reloads the site, its pages and its newest version (the header and the Overview show them). */
   reloadSite: () => void;
+  /** The pages and the newest version of the site. */
+  status: SiteStatus;
+  /** Opens the section `id` of the site. */
+  open: (id: NavId) => void;
+  /** Opens the publish dialog. */
+  publish: () => void;
 }
 
-/** One site (`/<site>?tab=`): its header and the tabs. */
+const origin = () => (typeof window === 'undefined' ? '' : window.location.origin);
+
+export function StateBadge({ state }: { state: SiteState }) {
+  const { t } = useI18n();
+  return <Badge variant={state === 'live' ? 'success' : state === 'changes' ? 'warning' : 'neutral'} dot>{t(`site.state.${state}`)}</Badge>;
+}
+
+/** One site (`/<site>?tab=…`): its header (name, state, address, Visit, Publish) and its sections in a grouped navigation. */
 export default function SitePanel({ siteId }: { siteId: string }) {
   const { t } = useI18n();
   const api = useApi();
-  const { hasPermission, navigate } = useConsole();
+  const { hasPermission, navigate, notify } = useConsole();
   const can = useMemo(() => abilities(hasPermission), [hasPermission]);
   const [params, go] = useGo();
   const site = useAsync(() => getSite(api, siteId), [api, siteId]);
   const info = useSiteInfo();
+  const status = useSiteStatus(siteId);
+  const [publishing, setPublishing] = useState(false);
 
   if (site.error) {
     return (
       <>
-        <PageHeader title={t('site.title')} />
+        <div className="px-4 sm:px-6 py-4 border-b border-border"><h2 className="text-lg font-semibold text-heading">{t('site.title')}</h2></div>
         <div className="p-4 sm:p-6">
           <ErrorState error={site.error} onRetry={site.refresh} />
           <button type="button" className={`${BUTTON} mt-3`} onClick={() => navigate('/')}>{t('site.back')}</button>
@@ -50,39 +75,99 @@ export default function SitePanel({ siteId }: { siteId: string }) {
   if (!site.data || !info.data) {
     return (
       <>
-        <PageHeader title={t('site.title')} />
+        <div className="px-4 sm:px-6 py-4 border-b border-border"><h2 className="text-lg font-semibold text-heading">{t('site.title')}</h2></div>
         <div className="p-4 sm:p-6">{info.error ? <ErrorState error={info.error} onRetry={info.refresh} /> : <SkeletonText lines={4} label={t('site.loading')} />}</div>
       </>
     );
   }
-  const tabs = visibleTabs(can);
-  const wanted = params.get('tab');
-  const tab: TabId = tabs.find(id => id === wanted) ?? 'pages';
-  const props: TabProps = { site: site.data, info: info.data, can, params, go, reloadSite: site.refresh };
-  const switchTab = (id: string) => go({ tab: id === 'pages' ? undefined : id, page: undefined, size: undefined, colpage: undefined, colsize: undefined, dspage: undefined, dssize: undefined, q: undefined, view: undefined, state: undefined, form: undefined, status: undefined });
+  const current = site.data;
+  const active = navFromParams(params, can);
+  const state = siteState(current, status.changed.length);
+  const live = current.activeVersionId !== null;
+  const address = visitUrl(current, origin());
+  const reload = () => {
+    void site.refresh();
+    status.refresh();
+  };
+  const open = (id: NavId) => go(navPatch(id));
+  const props: TabProps = { site: current, info: info.data, can, params, go, reloadSite: reload, status, open, publish: () => setPublishing(true) };
+  const copy = async () => {
+    const ok = await copyText(address);
+    notify(ok ? t('site.header.copied') : t('site.header.copyFailed'), ok ? 'success' : 'error');
+  };
 
   return (
     <>
-      <PageHeader
-        title={site.data.name}
-        subtitle={site.data.url || '/'}
-        actions={<button type="button" className={BUTTON} onClick={() => navigate('/')}>{t('site.back')}</button>}
-      />
-      <Tabs tabs={tabs.map(id => ({ id, label: t(`site.tab.${id}`) }))} active={tab} label={site.data.name} onChange={switchTab} />
-      <div className="p-4 sm:p-6 space-y-4">
-        <div role="tabpanel" aria-labelledby={`tab-${tab}`}>
-          {tab === 'pages' && <PagesTab {...props} />}
-          {tab === 'menus' && <MenusTab {...props} />}
-          {tab === 'media' && <MediaTab {...props} />}
-          {tab === 'forms' && <FormsTab {...props} />}
-          {tab === 'data' && <DataTab {...props} />}
-          {tab === 'theme' && <ThemeTab {...props} />}
-          {tab === 'design' && <DesignTab {...props} />}
-          {tab === 'versions' && <VersionsTab {...props} />}
-          {tab === 'redirects' && <RedirectsTab {...props} />}
-          {tab === 'settings' && <SettingsTab {...props} />}
+      <header className="px-4 sm:px-6 py-4 border-b border-border space-y-2">
+        <nav aria-label={t('site.header.breadcrumb')} className="text-xs text-muted">
+          <ol className="flex items-center gap-1.5">
+            <li><button type="button" className={LINK} onClick={() => navigate('/')}>{t('site.header.sites')}</button></li>
+            <li aria-hidden="true">/</li>
+            <li aria-current="page" className="text-text truncate">{current.name}</li>
+          </ol>
+        </nav>
+        <div className="flex flex-wrap items-center justify-between gap-x-4 gap-y-2">
+          <div className="min-w-0 space-y-1">
+            <div className="flex flex-wrap items-center gap-2">
+              <h2 className="text-lg font-semibold text-heading break-words">{current.name}</h2>
+              <StateBadge state={state} />
+            </div>
+            <div className="flex flex-wrap items-center gap-x-2 gap-y-1 text-xs text-subtle">
+              <a href={address} target="_blank" rel="noopener noreferrer" className={`${LINK} font-mono break-all`} aria-label={t('site.header.openAddress', { address })}>{address}</a>
+              <button type="button" className={`${LINK} text-muted`} onClick={() => void copy()}>{t('site.header.copy')}</button>
+              {status.changed.length > 0 && <span className="text-warning">{t('site.header.changes', { count: status.changed.length })}</span>}
+            </div>
+          </div>
+          <div className="flex flex-wrap items-center gap-2">
+            {live ? (
+              <a href={address} target="_blank" rel="noopener noreferrer" className={BUTTON}>{t('site.header.visit')}</a>
+            ) : (
+              <button type="button" className={BUTTON} disabled title={t('site.header.visitNever')}>{t('site.header.visit')}</button>
+            )}
+            <button
+              type="button"
+              className={`${PRIMARY_BUTTON} inline-flex items-center gap-1.5`}
+              disabled={!can.publish || status.pages === null}
+              title={can.publish ? undefined : t('site.header.needsPublish')}
+              onClick={() => setPublishing(true)}
+            >
+              {t('site.header.publish')}
+              {status.changed.length > 0 && <span role="img" aria-label={t('site.header.dot')} className="w-1.5 h-1.5 rounded-full bg-current" />}
+            </button>
+          </div>
         </div>
+      </header>
+      <div className="flex flex-col min-[900px]:flex-row">
+        <SiteNav active={active} can={can} onOpen={open} label={t('site.nav.label')} />
+        <section className="flex-1 min-w-0 p-4 sm:p-6 space-y-4" aria-label={t(`site.nav.${active}`)}>
+          {active === 'overview' && <OverviewTab {...props} />}
+          {active === 'pages' && <PagesTab {...props} />}
+          {active === 'menus' && <MenusTab {...props} />}
+          {active === 'media' && <MediaTab {...props} />}
+          {active === 'forms' && <FormsTab {...props} />}
+          {active === 'data' && <DataTab {...props} />}
+          {active === 'theme' && <ThemeTab {...props} />}
+          {(active === 'chrome' || active === 'shared' || active === 'templates') && <DesignTab {...props} area={active} />}
+          {active === 'versions' && <VersionsTab {...props} />}
+          {active === 'redirects' && <RedirectsTab {...props} />}
+          {active === 'general' && <GeneralSettings {...props} />}
+          {active === 'address' && <AddressSettings {...props} />}
+          {active === 'search' && <SearchSettings {...props} />}
+          {active === 'danger' && <DangerZone {...props} />}
+        </section>
       </div>
+      {publishing && status.pages && (
+        <PublishDialog
+          site={current}
+          info={info.data}
+          pages={status.pages}
+          onClose={() => setPublishing(false)}
+          onPublished={() => {
+            setPublishing(false);
+            reload();
+          }}
+        />
+      )}
     </>
   );
 }

@@ -3,6 +3,15 @@ import type { Site, SiteInput } from './api';
 /** The Console's languages first, then other common ones (BCP-47 codes). */
 export const CONSOLE_LANGUAGES = ['en', 'de', 'es', 'fr', 'it', 'ja', 'ko', 'pt', 'ro', 'ru', 'zh'];
 export const OTHER_LANGUAGES = ['ar', 'bg', 'cs', 'da', 'el', 'fi', 'he', 'hi', 'hr', 'hu', 'id', 'nb', 'nl', 'pl', 'sk', 'sv', 'th', 'tr', 'uk', 'vi'];
+/** The language's name in the viewer's language, with its code. */
+export function languageLabel(code: string): string {
+  try {
+    const name = new Intl.DisplayNames(undefined, { type: 'language' }).of(code);
+    return name && name !== code ? `${name} (${code})` : code;
+  } catch {
+    return code;
+  }
+}
 export const LANGUAGE_PATTERN = /^[a-z]{2,3}(-[A-Za-z0-9]{2,8})*$/;
 export const MAX_HOSTS = 20;
 
@@ -53,10 +62,10 @@ export function validateBaseUrl(value: string): SettingsProblem | null {
 
 export const validateLanguage = (value: string): SettingsProblem | null => (LANGUAGE_PATTERN.test(value.trim()) ? null : 'languageInvalid');
 
-/** The Site section's values (the ids of the pictures and menus are '' for none). */
+/** The General section's values (the ids of the pictures and menus are '' for none). `titleOverride` is the optional title for the browser tab and search results ('' = the name). */
 export type SiteForm = {
   name: string;
-  title: string;
+  titleOverride: string;
   description: string;
   language: string;
   logoMediaId: string | null;
@@ -64,21 +73,11 @@ export type SiteForm = {
   headerMenuId: string;
   footerMenuId: string;
   footerText: string;
-  /** The ids of the default header and footer parts ('' for the built-in ones). */
-  header: string;
-  footer: string;
-};
-/** The Address section's values (`hosts` one per line). */
-export type AddressForm = {
-  pathPrefix: string;
-  hosts: string;
-  baseUrl: string;
-  indexable: boolean;
 };
 
 export const siteFormFrom = (site: Site): SiteForm => ({
   name: site.name,
-  title: site.title,
+  titleOverride: site.title !== site.name ? site.title : '',
   description: site.description,
   language: site.language,
   logoMediaId: site.logoMediaId,
@@ -86,37 +85,36 @@ export const siteFormFrom = (site: Site): SiteForm => ({
   headerMenuId: site.headerMenuId ?? '',
   footerMenuId: site.footerMenuId ?? '',
   footerText: site.footerText,
-  header: site.header ?? '',
-  footer: site.footer ?? '',
 });
-export const addressFormFrom = (site: Site): AddressForm => ({ pathPrefix: site.pathPrefix, hosts: formatHosts(site.hosts), baseUrl: site.baseUrl, indexable: site.indexable });
 
-/** The fields of the Site section that differ from the site (what a save sends: `site:design` fields only). */
+/** The title the server gets: the override, else the name (the server keeps both fields). */
+export const titleOf = (values: Pick<SiteForm, 'name' | 'titleOverride'>): string => values.titleOverride.trim() || values.name.trim();
+
+/** Whether the site shows the built-in header or footer (no part chosen as its default): then the header menu, footer menu and footer text matter. */
+export const usesBuiltInChrome = (site: Pick<Site, 'header' | 'footer'>): boolean => site.header === null || site.footer === null;
+
+/** The fields of the General section that differ from the site (what a save sends: `site:design` fields only). */
 export function siteChanges(site: Site, values: SiteForm): SiteInput {
   const out: SiteInput = {};
-  const text = (key: 'name' | 'title' | 'description' | 'language' | 'footerText') => {
+  const text = (key: 'name' | 'description' | 'language' | 'footerText') => {
     const next = values[key].trim();
     if (next !== site[key]) out[key] = next;
   };
-  (['name', 'title', 'description', 'language', 'footerText'] as const).forEach(text);
+  (['name', 'description', 'language', 'footerText'] as const).forEach(text);
+  const title = titleOf(values);
+  if (title !== site.title) out.title = title;
   if (values.logoMediaId !== site.logoMediaId) out.logoMediaId = values.logoMediaId;
   if (values.faviconMediaId !== site.faviconMediaId) out.faviconMediaId = values.faviconMediaId;
   if (values.headerMenuId !== (site.headerMenuId ?? '')) out.headerMenuId = values.headerMenuId || null;
   if (values.footerMenuId !== (site.footerMenuId ?? '')) out.footerMenuId = values.footerMenuId || null;
-  if (values.header !== (site.header ?? '')) out.header = values.header || null;
-  if (values.footer !== (site.footer ?? '')) out.footer = values.footer || null;
-  // Changing the chrome is checked against the revision the form was loaded at (409 `conflict` when someone changed the site)
-  if ('header' in out || 'footer' in out) out.revision = site.revision;
   return out;
 }
 
-/** The fields of the Address section that differ from the site (`site:admin` fields only). */
-export function addressChanges(site: Site, values: AddressForm): SiteInput {
+/** The fields of the Address section that differ from the site (`site:admin` fields only): the address of the control, and the public address ('' = derived). */
+export function addressChanges(site: Site, address: { pathPrefix: string; hosts: string[] }, baseUrl: string): SiteInput {
   const out: SiteInput = {};
-  if (values.pathPrefix.trim() !== site.pathPrefix) out.pathPrefix = values.pathPrefix.trim();
-  const hosts = parseHosts(values.hosts);
-  if (hosts.join('\n') !== site.hosts.join('\n')) out.hosts = hosts;
-  if (values.baseUrl.trim() !== site.baseUrl) out.baseUrl = values.baseUrl.trim();
-  if (values.indexable !== site.indexable) out.indexable = values.indexable;
+  if (address.pathPrefix !== site.pathPrefix) out.pathPrefix = address.pathPrefix;
+  if (address.hosts.join('\n') !== site.hosts.join('\n')) out.hosts = address.hosts;
+  if (baseUrl.trim() !== site.baseUrl) out.baseUrl = baseUrl.trim();
   return out;
 }

@@ -7,7 +7,7 @@ export const RESERVED_PREFIXES = ['api', 'ws', 'qd'];
 export const MAX_PREFIX_SEGMENTS = 3;
 export const MAX_HOSTS = 20;
 /** A lowercase host name without a port (`www.example.com`). */
-const HOST = /^[a-z0-9]([a-z0-9-]*[a-z0-9])?(\.[a-z0-9]([a-z0-9-]*[a-z0-9])?)*$/;
+export const HOST = /^[a-z0-9]([a-z0-9-]*[a-z0-9])?(\.[a-z0-9]([a-z0-9-]*[a-z0-9])?)*$/;
 /** A BCP-47 language tag (`en`, `pt-BR`, `zh-Hant`). */
 const LANGUAGE = /^[A-Za-z]{2,3}(-[A-Za-z0-9]{2,8})*$/;
 
