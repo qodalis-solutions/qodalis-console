@@ -5,7 +5,7 @@ import { isCode, type PageSummary, type Site, type SiteInfo, type SiteVersion } 
 import { hasField, useErrorText } from './errors';
 import { useI18n } from './i18n';
 import { displayPath, initialSelection, isItemPage, publishPlan, requestOf, toggleSelection, type Selection } from './pagesView';
-import { publishSite, type PublishStep } from './publish';
+import { publishSite, siteChangedSince, type PublishStep } from './publish';
 import { BUTTON, Check, TEXTAREA } from './ui';
 import { Collapsible } from './uiParts';
 
@@ -38,7 +38,7 @@ export default function PublishDialog({ site, info, pages, version, onClose, onP
   /** The version just published when its build had warnings: they are shown before the dialog closes. */
   const [done, setDone] = useState<SiteVersion | null>(null);
   /** Menus, theme, header and footer and the other settings live in the site: saved after the newest version, the live site does not show them yet. */
-  const siteChanged = !!version && site.updatedAt > version.createdAt;
+  const siteChanged = !!version && siteChangedSince(site, version);
   const [moreOpen, setMoreOpen] = useState(false);
   const form = useForm<PublishForm>({
     initial: { note: '', again: siteChanged },

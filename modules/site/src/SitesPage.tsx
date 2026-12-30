@@ -129,7 +129,7 @@ export default function SitesPage() {
 function Mark({ site }: { site: Site }) {
   const files = useSiteData('media', site.id);
   const icon = files.data?.find(m => m.id === site.faviconMediaId);
-  if (icon && isImageType(icon.contentType)) return <img src={icon.url} alt="" className="h-14 w-14 rounded-xl bg-white/90 object-contain p-2 shadow" />;
+  if (icon && isImageType(icon.mime)) return <img src={icon.url} alt="" className="h-14 w-14 rounded-xl bg-white/90 object-contain p-2 shadow" />;
   return <Initial site={site} />;
 }
 

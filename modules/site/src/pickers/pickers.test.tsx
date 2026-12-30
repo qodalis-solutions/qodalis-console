@@ -224,7 +224,7 @@ describe('MediaPicker', () => {
   });
 
   it('marks the current file, searches by name and alt text, and removes the choice', async () => {
-    await mount(() => <Host initial="m1" />, { media: [media('m1', { fileName: 'logo.png', alt: 'Blue logo' }), media('m2', { fileName: 'team.png', alt: 'The crew' })] });
+    await mount(() => <Host initial="m1" />, { media: [media('m1', { name: 'logo.png', alt: 'Blue logo' }), media('m2', { name: 'team.png', alt: 'The crew' })] });
     const dialog = await open();
     await within(dialog).findByRole('list', { name: 'Files' });
     expect(within(dialog).getByRole('button', { name: /logo\.png/ }).getAttribute('aria-pressed')).toBe('true');
@@ -240,7 +240,7 @@ describe('MediaPicker', () => {
   });
 
   it('offers only images unless imagesOnly is false', async () => {
-    const files = [media('m1'), media('m2', { fileName: 'brochure.pdf', contentType: 'application/pdf', width: null, height: null, alt: '' })];
+    const files = [media('m1'), media('m2', { name: 'brochure.pdf', mime: 'application/pdf', width: null, height: null, alt: '' })];
     await mount(() => <Host />, { media: files });
     let dialog = await open();
     await within(dialog).findByRole('list', { name: 'Files' });
@@ -303,7 +303,7 @@ describe('the shared lists', () => {
     expect(requests(site, '/media?')).toBe(1);
     expect(requests(site, '/forms?')).toBe(1);
 
-    site.state.media.push(media('m9', { fileName: 'fresh.png' }));
+    site.state.media.push(media('m9', { name: 'fresh.png' }));
     act(() => invalidateSiteData('s1', 'media'));
     await waitFor(() => expect(requests(site, '/media?')).toBe(2));
     expect(requests(site, '/forms?')).toBe(1);

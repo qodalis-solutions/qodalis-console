@@ -40,6 +40,8 @@ export interface Site {
   language: string;
   title: string;
   description: string;
+  /** The folder of Files where uploads made from the site go; '' is the default (`<first writable root>/site-media/<site>`). Changed with `site:admin`. */
+  mediaFolder: string;
   logoMediaId: string | null;
   faviconMediaId: string | null;
   headerMenuId: string | null;
@@ -63,7 +65,7 @@ export interface Site {
   url: string;
 }
 
-/** The body of PUT /sites/{id} (`pathPrefix`, `hosts`, `baseUrl`, `indexable`, `dataCollections` need `site:admin`; the rest, `header` and `footer` included, `site:design`). `revision` is optional: a stale one is 409 `conflict`. */
+/** The body of PUT /sites/{id} (`pathPrefix`, `hosts`, `baseUrl`, `indexable`, `dataCollections`, `mediaFolder` need `site:admin`; the rest, `header` and `footer` included, `site:design`). `revision` is optional: a stale one is 409 `conflict`. */
 export type SiteInput = Partial<Omit<Site, 'id' | 'homePageId' | 'activeVersionId' | 'revision' | 'createdAt' | 'updatedAt' | 'pageCount' | 'url'>> & { revision?: number };
 /** The body of POST /sites. */
 export interface SiteCreate {
@@ -171,6 +173,8 @@ export interface SiteVersion {
   fileCount: number;
   note: string;
   active: boolean;
+  /** The site's `revision` when the version was created (absent on versions of an older server). */
+  siteRevision?: number;
   routes: Array<{ pageId: string; path: string }>;
   /** What the build skipped or replaced: plain text (never markup), at most 100 lines of 500 characters; `[]` for a version of before parts. */
   warnings: string[];
@@ -215,16 +219,24 @@ export interface Submission {
   status: SubmissionStatus;
 }
 
+/** `ok`; `changed`: the file was replaced in Files (the item is refreshed); `missing`: gone, moved outside the roots or no longer acceptable. */
+export type MediaStatus = 'ok' | 'changed' | 'missing';
+
+/** A media item: a link from the site to a file of Files (removing it never deletes the file). */
 export interface Media {
   id: string;
   siteId: string;
-  fileName: string;
-  contentType: string;
+  /** The file's path in Files. */
+  path: string;
+  name: string;
+  mime: string;
+  etag: string;
+  status: MediaStatus;
   size: number;
   width: number | null;
   height: number | null;
   alt: string;
-  /** `/api/qd/site/public/media/<id>/<fileName>` */
+  /** `/api/qd/site/public/media/<id>/<name>` */
   url: string;
   createdAt: string;
   createdBy: string | null;
@@ -397,6 +409,9 @@ export const getMedia = (api: ExtensionApi, siteId: string, q: Paging & { q?: st
   api.get<Paged<Media>>(`${API}/sites/${enc(siteId)}/media${qs({ q: q.q, page: q.page, size: q.size })}`);
 /** Every media file of the site (for the pickers; pages of 100, at most 20 pages). */
 export const getAllMedia = (api: ExtensionApi, siteId: string) => fetchAllPages(q => getMedia(api, siteId, q), 20);
+/** Links an existing file of Files (idempotent per site and path: the same file gives the same item). `alt` is required the first time for an image. */
+export const linkMedia = (api: ExtensionApi, siteId: string, input: { path: string; alt?: string; width?: number; height?: number }) =>
+  api.post<Media>(`${API}/sites/${enc(siteId)}/media`, input);
 export const updateMedia = (api: ExtensionApi, id: string, input: { alt: string }) => api.put<Media>(`${API}/media/${enc(id)}`, input);
 export const deleteMedia = (api: ExtensionApi, id: string) => api.del<void>(`${API}/media/${enc(id)}`);
 export const getMediaUsage = (api: ExtensionApi, id: string) => api.get<Usage>(`${API}/media/${enc(id)}/usage`);

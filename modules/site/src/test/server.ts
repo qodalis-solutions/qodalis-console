@@ -8,7 +8,7 @@ export interface Call { method: string; path: string; body?: unknown }
 export const NOW = '2026-12-30T10:00:00Z';
 
 export const site = (id: string, extra: Partial<Site> = {}): Site => ({
-  id, name: `Site ${id}`, pathPrefix: '', hosts: [], baseUrl: '', language: 'en', title: `Title ${id}`, description: '', logoMediaId: null, faviconMediaId: null,
+  id, name: `Site ${id}`, pathPrefix: '', hosts: [], baseUrl: '', language: 'en', title: `Title ${id}`, description: '', mediaFolder: '', logoMediaId: null, faviconMediaId: null,
   headerMenuId: null, footerMenuId: null, footerText: '', indexable: true, theme: defaultTheme, header: null, footer: null, homePageId: `${id}-home`, dataCollections: [], activeVersionId: null, revision: 1,
   createdAt: NOW, updatedAt: NOW, pageCount: 1, url: '/', ...extra,
 });
@@ -21,7 +21,7 @@ export const page = (id: string, extra: Partial<Page> = {}): Page => ({
 });
 
 export const media = (id: string, extra: Partial<Media> = {}): Media => ({
-  id, siteId: 's1', fileName: `${id}.png`, contentType: 'image/png', size: 2048, width: 640, height: 480, alt: `Alt ${id}`, url: `/api/qd/site/public/media/${id}/${id}.png`, createdAt: NOW, createdBy: 'admin', ...extra,
+  id, siteId: 's1', path: `/media/${id}.png`, name: `${id}.png`, mime: 'image/png', etag: `e-${id}`, status: 'ok', size: 2048, width: 640, height: 480, alt: `Alt ${id}`, url: `/api/qd/site/public/media/${id}/${id}.png`, createdAt: NOW, createdBy: 'admin', ...extra,
 });
 
 export const menu = (id: string, extra: Partial<Menu> = {}): Menu => ({ id, siteId: 's1', name: `Menu ${id}`, items: [{ label: 'Home', link: { type: 'url', url: '/' } }], updatedAt: NOW, ...extra });
@@ -183,7 +183,7 @@ export function siteServer(options: Options = {}) {
       collections: Object.fromEntries(collectionsOf(siteId).map(c => [c.id, { label: c.label, keyField: c.keyField, fields: c.fields }])),
       menus: state.menus.filter(m => m.siteId === siteId).map(m => ({ id: m.id, name: m.name, items: m.items })),
       forms: state.forms.filter(f => f.siteId === siteId).map(f => ({ id: f.id, action: `/api/qd/site/public/forms/${f.id}`, fields: f.fields, submitLabel: f.submitLabel, successMessage: f.successMessage, errorMessage: f.errorMessage, consentLabel: f.consentLabel })),
-      media: Object.fromEntries(state.media.filter(m => m.siteId === siteId).map(m => [m.id, { url: m.url, alt: m.alt, width: m.width, height: m.height, contentType: m.contentType }])),
+      media: Object.fromEntries(state.media.filter(m => m.siteId === siteId).map(m => [m.id, { url: m.url, alt: m.alt, width: m.width, height: m.height, contentType: m.mime }])),
     };
   };
 
@@ -709,12 +709,12 @@ export function siteServer(options: Options = {}) {
     if ((m = route.match(/^\/sites\/([^/]+)\/media$/))) {
       if (method === 'GET') {
         const q = query.get('q')?.toLowerCase();
-        return json(pageOf(state.media.filter(x => x.siteId === m![1] && (!q || x.fileName.toLowerCase().includes(q) || x.alt.toLowerCase().includes(q))), query));
+        return json(pageOf(state.media.filter(x => x.siteId === m![1] && (!q || x.name.toLowerCase().includes(q) || x.alt.toLowerCase().includes(q))), query));
       }
       if (method === 'POST') {
         const data = init?.body as FormData;
         const file = data.get('file') as File;
-        const created = media(nextId('m'), { siteId: m[1], fileName: file.name, contentType: file.type, size: file.size, alt: String(data.get('alt') ?? ''), width: data.get('width') ? Number(data.get('width')) : null, height: data.get('height') ? Number(data.get('height')) : null });
+        const created = media(nextId('m'), { siteId: m[1], name: file.name, mime: file.type, size: file.size, alt: String(data.get('alt') ?? ''), width: data.get('width') ? Number(data.get('width')) : null, height: data.get('height') ? Number(data.get('height')) : null });
         state.media.push(created);
         return json(created, 201);
       }

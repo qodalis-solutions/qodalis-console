@@ -35,7 +35,7 @@ const PAGE = 48;
 
 /** A thumbnail of an uploaded file (the file icon for a PDF). */
 export function MediaThumb({ media, className = 'h-12 w-12' }: { media: Media; className?: string }) {
-  return isImageType(media.contentType)
+  return isImageType(media.mime)
     ? <img src={media.url} alt="" loading="lazy" className={`${className} shrink-0 rounded-lg object-cover bg-control`} />
     : <FileIcon className={className} />;
 }
@@ -52,7 +52,7 @@ export default function MediaPicker({ siteId, value, onChange, label, id, disabl
   const current = value ? files.data?.find(m => m.id === value) : undefined;
   const describedBy = [aria['aria-describedby'], value ? valueId : undefined].filter(Boolean).join(' ') || undefined;
 
-  const summary = !value ? t('site.picker.media.none') : current ? current.fileName : files.data ? t('site.picker.media.missing') : t('site.picker.media.loading');
+  const summary = !value ? t('site.picker.media.none') : current ? current.name : files.data ? t('site.picker.media.missing') : t('site.picker.media.loading');
   const dialog = open && (
     <PickerDialog
       siteId={siteId}
@@ -73,7 +73,7 @@ export default function MediaPicker({ siteId, value, onChange, label, id, disabl
       <>
         <div className={`flex items-center gap-3 rounded-lg border bg-field p-2 ${aria['aria-invalid'] ? 'border-error' : 'border-field-border'}`}>
           <span className="flex h-16 w-16 shrink-0 items-center justify-center overflow-hidden rounded-lg border border-border bg-control text-subtle">
-            {current && isImageType(current.contentType) ? <img src={current.url} alt="" className="h-full w-full object-contain" /> : <Icon name="image" className="h-6 w-6" />}
+            {current && isImageType(current.mime) ? <img src={current.url} alt="" className="h-full w-full object-contain" /> : <Icon name="image" className="h-6 w-6" />}
           </span>
           <span className="min-w-0 flex-1">
             <span id={valueId} className={`block truncate text-sm ${missing ? 'text-error' : value ? 'text-heading' : 'text-subtle'}`}>{summary}</span>
@@ -111,7 +111,7 @@ export default function MediaPicker({ siteId, value, onChange, label, id, disabl
         </span>
         <span aria-hidden className="text-xs text-muted shrink-0">{value ? t('site.picker.media.change') : t('site.picker.media.choose')}</span>
       </button>
-      {value && <span id={valueId} className="sr-only">{current ? `${current.fileName}${current.alt ? `, ${current.alt}` : ''}` : summary}</span>}
+      {value && <span id={valueId} className="sr-only">{current ? `${current.name}${current.alt ? `, ${current.alt}` : ''}` : summary}</span>}
       {dialog}
     </>
   );
@@ -137,7 +137,7 @@ export function PickerDialog({ siteId, label, value, imagesOnly, list, onClose, 
   const grid = useRef<HTMLUListElement>(null);
   const uploaded = useRef<string | null>(null);
 
-  const candidates = useMemo(() => newestFirst((list.data ?? []).filter(m => !imagesOnly || isImageType(m.contentType))), [list.data, imagesOnly]);
+  const candidates = useMemo(() => newestFirst((list.data ?? []).filter(m => !imagesOnly || isImageType(m.mime))), [list.data, imagesOnly]);
   const matches = useMemo(() => searchMedia(candidates, query), [candidates, query]);
   const mediaTypes = (info.data?.mediaTypes ?? []).filter(type => !imagesOnly || type.startsWith('image/'));
 
@@ -203,12 +203,12 @@ export function PickerDialog({ siteId, label, value, imagesOnly, list, onClose, 
                       <button
                         type="button"
                         aria-pressed={selected}
-                        aria-label={m.alt ? `${m.fileName}, ${m.alt}` : m.fileName}
+                        aria-label={m.alt ? `${m.name}, ${m.alt}` : m.name}
                         onClick={() => onPick(m.id)}
                         className={`w-full rounded-lg border p-1.5 text-left transition-colors hover:bg-control-hover focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary ${selected ? 'border-primary bg-primary/10' : 'border-border'}`}
                       >
                         <MediaThumb media={m} className="h-24 w-full" />
-                        <span className="mt-1 block truncate text-xs text-heading">{m.fileName}</span>
+                        <span className="mt-1 block truncate text-xs text-heading">{m.name}</span>
                       </button>
                     </li>
                   );

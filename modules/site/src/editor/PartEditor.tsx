@@ -194,7 +194,7 @@ function PartShell({ site, part: initial, catalog, can, bundle, bundleError, ref
   const previewData = useMemo<SiteBundle | null>(() => {
     if (!bundle) return null;
     if (!media.data && !collections.data) return bundle;
-    const fromList = Object.fromEntries((media.data ?? []).map(m => [m.id, { url: m.url, alt: m.alt, width: m.width, height: m.height, contentType: m.contentType }]));
+    const fromList = Object.fromEntries((media.data ?? []).map(m => [m.id, { url: m.url, alt: m.alt, width: m.width, height: m.height, contentType: m.mime }]));
     const allowed = Object.fromEntries((collections.data ?? []).map(c => [c.id, { label: c.label, keyField: c.keyField, fields: c.fields }]));
     return { ...bundle, media: { ...bundle.media, ...fromList }, collections: { ...allowed, ...bundle.collections } };
   }, [bundle, media.data, collections.data]);

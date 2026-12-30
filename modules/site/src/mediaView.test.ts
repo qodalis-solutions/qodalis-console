@@ -55,7 +55,7 @@ describe('helpers', () => {
   });
 
   it('searches the name and the alt text, in the browser', () => {
-    const files = [media('a', { fileName: 'Logo.png', alt: 'Blue' }), media('b', { fileName: 'team.png', alt: 'The LOGO crew' }), media('c', { fileName: 'x.png', alt: '' })];
+    const files = [media('a', { name: 'Logo.png', alt: 'Blue' }), media('b', { name: 'team.png', alt: 'The LOGO crew' }), media('c', { name: 'x.png', alt: '' })];
     expect(searchMedia(files, 'logo').map(m => m.id)).toEqual(['a', 'b']);
     expect(searchMedia(files, '  ')).toHaveLength(3);
   });

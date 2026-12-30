@@ -3,7 +3,7 @@ import { afterEach, describe, expect, it, vi } from 'vitest';
 import { act, cleanup, render, screen } from '@testing-library/react';
 import { MediaPickerHost, pickMedia } from './pickMedia';
 
-vi.mock('../pickers/data', () => ({ useSiteData: () => ({ data: [{ id: 'm1', fileName: 'one.png' }, { id: 'm2', fileName: 'two.png' }] }) }));
+vi.mock('../pickers/data', () => ({ useSiteData: () => ({ data: [{ id: 'm1', name: 'one.png' }, { id: 'm2', name: 'two.png' }] }) }));
 vi.mock('../pickers/MediaPicker', () => ({
   PickerDialog: (p: { imagesOnly: boolean; onClose: () => void; onPick: (id: string | null) => void }) => (
     <div role="dialog" data-images={String(p.imagesOnly)}>
@@ -30,7 +30,7 @@ describe('pickMedia', () => {
     });
     expect(screen.getByRole('dialog').getAttribute('data-images')).toBe('true');
     act(() => screen.getByText('choose two').click());
-    await expect(result).resolves.toEqual({ id: 'm2', fileName: 'two.png' });
+    await expect(result).resolves.toEqual({ id: 'm2', name: 'two.png' });
     expect(screen.queryByRole('dialog')).toBeNull();
   });
 

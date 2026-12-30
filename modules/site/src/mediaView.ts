@@ -3,8 +3,8 @@ import { errorBody } from './api';
 
 export const MAX_ALT = 500;
 
-export const isImageType = (contentType: string) => contentType.startsWith('image/');
-export const isPdfType = (contentType: string) => contentType === 'application/pdf';
+export const isImageType = (mime: string) => mime.startsWith('image/');
+export const isPdfType = (mime: string) => mime === 'application/pdf';
 
 /** Why a file is not sent: SVG is never accepted, then the type must be in the server's list and the size within its limit. */
 export type Refusal = { code: 'svg' } | { code: 'type'; type: string } | { code: 'size'; size: number; max: number };
@@ -20,8 +20,8 @@ export function refusalOf(file: Pick<File, 'type' | 'name' | 'size'>, info: Pick
 }
 
 /** The alt text rule: images need 1 to 500 characters (code points) once trimmed; other files have none. */
-export function altProblem(alt: string, contentType: string): 'required' | 'long' | null {
-  if (!isImageType(contentType)) return null;
+export function altProblem(alt: string, mime: string): 'required' | 'long' | null {
+  if (!isImageType(mime)) return null;
   const text = alt.trim();
   if (text === '') return 'required';
   return [...text].length > MAX_ALT ? 'long' : null;
@@ -91,7 +91,7 @@ export const isUsed = (usage: Usage) => usage.pages.length > 0 || usage.siteFiel
 /** The files that match a search text in their name or alt text (the pickers search in the browser). */
 export function searchMedia(files: readonly Media[], text: string): Media[] {
   const q = text.trim().toLowerCase();
-  return q ? files.filter(m => m.fileName.toLowerCase().includes(q) || m.alt.toLowerCase().includes(q)) : [...files];
+  return q ? files.filter(m => m.name.toLowerCase().includes(q) || m.alt.toLowerCase().includes(q)) : [...files];
 }
 
 /** Newest first. */

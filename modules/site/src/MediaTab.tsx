@@ -81,12 +81,12 @@ export default function MediaTab({ site, info, can, params, go }: TabProps) {
               <button
                 type="button"
                 onClick={() => setOpen(m)}
-                aria-label={t('site.media.open', { name: m.fileName })}
+                aria-label={t('site.media.open', { name: m.name })}
                 className="w-full rounded-xl border border-border bg-surface p-2 text-left transition-colors hover:bg-control-hover focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary"
               >
                 <MediaThumb media={m} className="h-28 w-full" />
-                <span className="mt-1.5 block truncate text-sm text-heading" title={m.fileName}>{m.fileName}</span>
-                <span className="block truncate text-xs text-muted">{[formatBytes(m.size), dimensions(m), isPdfType(m.contentType) ? 'PDF' : ''].filter(Boolean).join(' · ')}</span>
+                <span className="mt-1.5 block truncate text-sm text-heading" title={m.name}>{m.name}</span>
+                <span className="block truncate text-xs text-muted">{[formatBytes(m.size), dimensions(m), isPdfType(m.mime) ? 'PDF' : ''].filter(Boolean).join(' · ')}</span>
               </button>
             </li>
           ))}
@@ -139,10 +139,10 @@ function MediaDetail({ media, siteId, canEdit, onClose, onChanged, onDeleted }: 
   const { confirm, dialog } = useConfirm();
   const usage = useAsync(() => getMediaUsage(api, media.id), [api, media.id]);
   const [blocked, setBlocked] = useState<Usage | null>(null);
-  const image = isImageType(media.contentType);
+  const image = isImageType(media.mime);
   const form = useForm<{ alt: string }>({
     initial: { alt: media.alt },
-    rules: { alt: custom<string>(alt => (altProblem(alt, media.contentType) ? t('site.media.altInvalid', { max: MAX_ALT }) : null)) },
+    rules: { alt: custom<string>(alt => (altProblem(alt, media.mime) ? t('site.media.altInvalid', { max: MAX_ALT }) : null)) },
   });
 
   const copy = async () => {
@@ -158,14 +158,14 @@ function MediaDetail({ media, siteId, canEdit, onClose, onChanged, onDeleted }: 
 
   const remove = () =>
     void confirm({
-      title: t('site.media.deleteTitle', { name: media.fileName }),
+      title: t('site.media.deleteTitle', { name: media.name }),
       message: t('site.media.deleteMessage'),
       confirmLabel: t('site.media.delete'),
       tone: 'danger',
       onConfirm: async () => {
         try {
           await deleteMedia(api, media.id);
-          notify(t('site.media.deleted', { name: media.fileName }), 'success');
+          notify(t('site.media.deleted', { name: media.name }), 'success');
           onDeleted();
         } catch (err) {
           const found = isCode(err, 'in_use', 409) ? errorBody(err)?.usage : undefined;
@@ -181,7 +181,7 @@ function MediaDetail({ media, siteId, canEdit, onClose, onChanged, onDeleted }: 
 
   const shownUsage = blocked ?? usage.data;
   return (
-    <SidePanel open onClose={onClose} width="lg" title={media.fileName} actions={canEdit ? <button type="button" className={BUTTON} onClick={remove}>{t('site.media.delete')}</button> : undefined}>
+    <SidePanel open onClose={onClose} width="lg" title={media.name} actions={canEdit ? <button type="button" className={BUTTON} onClick={remove}>{t('site.media.delete')}</button> : undefined}>
       <div className="space-y-4">
         <div className="flex justify-center rounded-xl border border-border bg-control p-2">
           {image ? <img src={media.url} alt={media.alt} className="max-h-72 max-w-full rounded object-contain" /> : (
@@ -192,7 +192,7 @@ function MediaDetail({ media, siteId, canEdit, onClose, onChanged, onDeleted }: 
           )}
         </div>
         <dl className="grid grid-cols-[auto_1fr] gap-x-4 gap-y-1 text-xs">
-          <dt className="text-muted">{t('site.media.type')}</dt><dd>{typeNames([media.contentType])}</dd>
+          <dt className="text-muted">{t('site.media.type')}</dt><dd>{typeNames([media.mime])}</dd>
           <dt className="text-muted">{t('site.media.size')}</dt><dd>{formatBytes(media.size)}</dd>
           {dimensions(media) && (<><dt className="text-muted">{t('site.media.dimensions')}</dt><dd>{dimensions(media)}</dd></>)}
           <dt className="text-muted">{t('site.media.uploaded')}</dt><dd><RelTime iso={media.createdAt} className="" />{media.createdBy ? ` · ${media.createdBy}` : ''}</dd>

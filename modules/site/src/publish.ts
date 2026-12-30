@@ -1,6 +1,6 @@
 import type { ExtensionApi } from '@qodalis/console-kit';
 import { buildSite } from '@qodalis/site-engine';
-import { getBundle, isCode, publishOnServer, uploadBuild, type PublishRequest, type SiteInfo, type SiteVersion } from './api';
+import { getBundle, isCode, publishOnServer, uploadBuild, type PublishRequest, type Site, type SiteInfo, type SiteVersion } from './api';
 
 export type PublishStep = 'bundle' | 'build' | 'upload';
 export interface PublishOptions {
@@ -36,3 +36,10 @@ export async function publishSite(
     return run();
   }
 }
+
+/**
+ * Whether the site's own settings (menus, theme, header and footer, ...) changed after a version was created: by the revision the version
+ * recorded (right after activating an older version too), else, for a version without one, by the times.
+ */
+export const siteChangedSince = (site: Pick<Site, 'revision' | 'updatedAt'>, version: Pick<SiteVersion, 'siteRevision' | 'createdAt'>): boolean =>
+  typeof version.siteRevision === 'number' ? site.revision > version.siteRevision : site.updatedAt > version.createdAt;

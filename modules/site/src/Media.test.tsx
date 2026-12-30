@@ -26,7 +26,7 @@ const gridButton = (name: RegExp | string) => screen.findByRole('button', { name
 
 describe('Media grid', () => {
   it('lists the files with size and dimensions, and a PDF with a file icon', async () => {
-    await open(undefined, { media: [media('m1', { size: 2048 }), media('m2', { fileName: 'guide.pdf', contentType: 'application/pdf', width: null, height: null, alt: '', size: 5 * 1024 * 1024 })] });
+    await open(undefined, { media: [media('m1', { size: 2048 }), media('m2', { name: 'guide.pdf', mime: 'application/pdf', width: null, height: null, alt: '', size: 5 * 1024 * 1024 })] });
     const first = await gridButton('m1.png');
     expect(first.textContent).toContain('2 KB');
     expect(first.textContent).toContain('640 × 480');
@@ -37,7 +37,7 @@ describe('Media grid', () => {
   });
 
   it('searches through the query after typing stops', async () => {
-    const ctx = await open(undefined, { media: [media('m1', { fileName: 'logo.png' }), media('m2', { fileName: 'team.png' })] }, '/s1?tab=media&q=');
+    const ctx = await open(undefined, { media: [media('m1', { name: 'logo.png' }), media('m2', { name: 'team.png' })] }, '/s1?tab=media&q=');
     await gridButton('logo.png');
     fireEvent.change(screen.getByRole('searchbox', { name: 'Search files' }), { target: { value: 'team' } });
     await waitFor(() => expect(ctx.site.calls.some(c => c.path.includes('/media?') && c.path.includes('q=team'))).toBe(true));
@@ -53,7 +53,7 @@ describe('Media grid', () => {
   });
 
   it('pages through the files (24 a page) with the page in the URL', async () => {
-    const files = Array.from({ length: 30 }, (_, i) => media(`m${i + 1}`, { fileName: `file${i + 1}.png` }));
+    const files = Array.from({ length: 30 }, (_, i) => media(`m${i + 1}`, { name: `file${i + 1}.png` }));
     const ctx = await open(undefined, { media: files });
     await gridButton('file1.png');
     expect(within(screen.getByRole('list', { name: 'Files' })).getAllByRole('listitem')).toHaveLength(24);

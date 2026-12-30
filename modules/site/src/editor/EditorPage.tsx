@@ -240,7 +240,7 @@ function EditorShell({ site, info, page: initialPage, catalog, can, bundle, bund
   const previewBundleData = useMemo<SiteBundle | null>(() => {
     if (!bundle) return null;
     if (!media.data && !collections.data) return bundle;
-    const fromList = Object.fromEntries((media.data ?? []).map(m => [m.id, { url: m.url, alt: m.alt, width: m.width, height: m.height, contentType: m.contentType }]));
+    const fromList = Object.fromEntries((media.data ?? []).map(m => [m.id, { url: m.url, alt: m.alt, width: m.width, height: m.height, contentType: m.mime }]));
     // The collections the site may use belong in the bundle too (the one just allowed, or chosen in a list)
     const allowed = Object.fromEntries((collections.data ?? []).map(c => [c.id, { label: c.label, keyField: c.keyField, fields: c.fields }]));
     return { ...bundle, media: { ...bundle.media, ...fromList }, collections: { ...allowed, ...bundle.collections } };
