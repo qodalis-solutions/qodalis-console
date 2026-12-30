@@ -57,7 +57,7 @@ export default {
   'actions.use': 'Use this',
   'actions.edit': 'Change what happens',
   'actions.saveEdit': 'Save',
-  'actions.detached': 'This was changed in the flow editor, so it can only be changed there now.',
+  'actions.detached': 'Edited in the flow editor: it can only be changed there now.',
   'actions.choose': 'Choose what happens',
   'actions.change': 'Change what happens',
   'actions.editShort': 'Edit',

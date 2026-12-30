@@ -1,8 +1,10 @@
 import { useState } from 'react';
 import { Badge, Switch, useApi, useConfirm, useConsole } from '@qodalis/console-kit';
-import { deleteAction, setActionEnabled, type Automation } from './actionsApi';
-import { deleteFlow, setFlowEnabled } from './flowsApi';
+import { automationKey, deleteAutomation, setActionEnabled, type Automation } from './actionsApi';
+import { setFlowEnabled } from './flowsApi';
 import RecipeDialog from './RecipeDialog';
+import { sentenceText, thenText, whenParts } from './sentenceView';
+import { Icon, type IconName } from './icons';
 import FlowEditorDialog, { useFlowEditorAvailable } from './FlowEditorDialog';
 import { useErrorText } from './errors';
 import { flowEditorLink, goTo, runState } from './flowsView';
@@ -14,9 +16,16 @@ import type { RecipeEdit } from './RecipeDialog';
 
 /** "When <when> → <then>": one automation as the sentence the Flows tab and the form editor show. */
 export function useSentence() {
-  const { t } = useI18n();
-  return (a: Automation) => t('site.automations.sentence', { when: a.when.label, then: a.then.text });
+  const { t, locale } = useI18n();
+  const weekday = (n: number) => new Intl.DateTimeFormat(locale, { weekday: 'long' }).format(new Date(Date.UTC(2024, 0, 7 + n)));
+  const when = (a: Automation) => whenParts(a, t as never, weekday);
+  /** The whole sentence as plain text (a label that names the row). */
+  const text = (a: Automation) => sentenceText(a, t as never, weekday);
+  return Object.assign(text, { when, then: thenText });
 }
+
+/** What a recipe-made row shows beside its sentence. */
+const RECIPE_ICON: Record<string, IconName> = { 'email-me': 'mail', 'notify-me': 'bell', 'create-task': 'check', 'call-url': 'external', 'run-flow': 'flows', 'add-row': 'data' };
 
 /**
  * The things a site does as a table of sentences, each with an on/off switch, the count of the last 7 days, the last run and its state (a failed one says why and links to the run), Edit and Remove.
@@ -67,8 +76,7 @@ export default function AutomationsTable({ siteId, rows, canEdit, canPublish, co
       confirmLabel: t('site.scripts.remove'),
       tone: 'danger',
       onConfirm: async () => {
-        if (a.kind === 'action' && a.when.actionId) await deleteAction(api, siteId, a.when.actionId, !!a.recipe);
-        else await deleteFlow(api, a.flow.id);
+        await deleteAutomation(api, siteId, automationKey(a));
         notify(t('site.automations.removed'), 'success');
         onChanged();
       },
@@ -86,7 +94,13 @@ export default function AutomationsTable({ siteId, rows, canEdit, canPublish, co
             header: t('site.automations.what'),
             render: a => (
               <NameCell meta={<><span>{t('site.automations.last7', { count: a.stats.last7Days })}</span></>}>
-                <span className="text-sm text-heading" data-testid="automation-sentence">{sentence(a)}</span>
+                <div className="flex min-w-0 items-start gap-2" data-testid="automation-sentence">
+                  {a.recipe && <Icon name={RECIPE_ICON[a.recipe.id] ?? 'flows'} className="mt-0.5 h-4 w-4 shrink-0 text-primary" />}
+                  <div className="min-w-0">
+                    <p className="text-sm text-heading" data-testid="automation-when">{sentence.when(a).map((p, i) => (p.strong ? <strong key={i} className="font-medium">{p.text}</strong> : <span key={i}>{p.text}</span>))}</p>
+                    <p className="text-xs text-muted" data-testid="automation-then">→ {sentence.then(a)}</p>
+                  </div>
+                </div>
               </NameCell>
             ),
           },

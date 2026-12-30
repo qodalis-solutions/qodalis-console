@@ -8,6 +8,7 @@ import { useI18n } from './i18n';
 import { Icon } from './icons';
 import { ThemeImage } from './themeImage';
 import ThemeNotices from './ThemeNotices';
+import ThemeScriptNote from './ThemeScriptNote';
 import { applyTheme, getTheme, type ThemeApplied } from './themesApi';
 import { BUTTON, CARD } from './ui';
 
@@ -93,6 +94,7 @@ export default function CurrentTheme({ site, canDesign, canExport = false, reloa
           {!done.undone && <button type="button" className={BUTTON} onClick={() => void undo()}>{t('site.themes.change.undo')}</button>}
         </div>
       )}
+      <ThemeScriptNote site={site} />
       {problem && <p role="alert" className="text-sm text-error">{problem}</p>}
       {changing && (
         <ChangeThemeDialog

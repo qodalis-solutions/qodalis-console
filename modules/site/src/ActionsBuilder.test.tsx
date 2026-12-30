@@ -119,6 +119,11 @@ describe('deleting the last button that uses an action', () => {
     const dialog = await screen.findByRole('dialog');
     expect(dialog.textContent).toContain('Email sales');
     fireEvent.click(within(dialog).getByRole('button', { name: 'Remove it' }));
+    // the server refuses while a saved page still has the button: nothing is deleted before the page is saved
+    await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull());
+    expect(calls.some(c => c.method === 'DELETE')).toBe(false);
+    await waitFor(() => expect((screen.getByRole('button', { name: 'Save' }) as HTMLButtonElement).disabled).toBe(false));
+    fireEvent.click(screen.getByRole('button', { name: 'Save' }));
     await waitFor(() => expect(calls.some(c => c.method === 'DELETE' && c.route.endsWith('/actions/a1'))).toBe(true));
   });
 

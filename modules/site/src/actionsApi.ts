@@ -103,3 +103,7 @@ export const getAutomations = (api: ExtensionApi, siteId: string, p: { page?: nu
 
 /** Every flow the person may pick for "Run one of my flows" (the flows plugin's own list). */
 export const getFlowsToPick = (api: ExtensionApi, p: { page?: number; size?: number; q?: string } = {}) => api.get<Paged<SiteFlow>>(`${FLOWS_API}${qs({ page: p.page, size: p.size, q: p.q })}`);
+
+/** Removes what an automation row is: `action:<actionId>` (the action, and with a recipe-made flow its flow) or `flow:<flowId>` (a recipe-made flow of this site). */
+export const automationKey = (a: Pick<Automation, 'kind' | 'when' | 'flow'>) => (a.kind === 'action' && a.when.actionId ? `action:${a.when.actionId}` : `flow:${a.flow.id}`);
+export const deleteAutomation = (api: ExtensionApi, siteId: string, key: string) => api.del<void>(`${API}/sites/${enc(siteId)}/automations/${enc(key)}`);

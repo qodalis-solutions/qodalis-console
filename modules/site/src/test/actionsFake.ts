@@ -57,6 +57,10 @@ export function actionsOverride(fake: ActionsFake) {
       if (!found) return json({ error: 'not found', code: 'not_found' }, 404);
       return json(method === 'PUT' ? { ...found, ...(body as object) } : found);
     }
+    if ((m = route.match(/^\/sites\/[^/]+\/automations\/([^/]+)$/)) && method === 'DELETE') {
+      log(method, route, body);
+      return new Response(null, { status: 204 });
+    }
     if (/^\/sites\/[^/]+\/automations$/.test(route) && method === 'GET') {
       let list = fake.automations ?? [];
       if (query.get('formId')) list = list.filter(a => a.when.formId === query.get('formId'));

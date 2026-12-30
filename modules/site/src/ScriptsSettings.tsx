@@ -7,6 +7,7 @@ import { useI18n, type MessageKey } from './i18n';
 import { Icon } from './icons';
 import { Screen, SectionHeader, ListTable, NameCell } from './layout';
 import ScriptDialog from './ScriptDialog';
+import ThemeScriptNote from './ThemeScriptNote';
 import { getScriptPresets } from './scriptsApi';
 import { MAX_SITE_SCRIPTS, needsConsentTexts, newScript, pagesSummary } from './scriptsView';
 import type { TabProps } from './SitePanel';
@@ -77,6 +78,7 @@ export default function ScriptsSettings({ site, can, reloadSite }: TabProps) {
           <SectionHeader title={t('site.nav.scripts')} description={t('site.scripts.hint')} />
           {editable && <button type="button" className={PRIMARY_BUTTON} disabled={scripts.length >= MAX_SITE_SCRIPTS} title={scripts.length >= MAX_SITE_SCRIPTS ? t('site.scripts.limit', { max: MAX_SITE_SCRIPTS }) : undefined} onClick={() => setAdding(true)}>{t('site.scripts.add')}</button>}
         </div>
+        <ThemeScriptNote site={site} />
         {!editable && <p role="note" data-testid="scripts-readonly" className="rounded-lg bg-warning/10 px-3 py-2 text-xs text-warning">{t('site.scripts.readOnly')}</p>}
         <ListTable
           data={scripts}

@@ -1,6 +1,6 @@
 import { useState } from 'react';
 import { Badge, EmptyState, ErrorState, Pagination, Select, SidePanel, SkeletonTable, downloadBlob, useApi, useAsync, useClampPage, useConfirm, useConsole, useQueryPaging } from '@qodalis/console-kit';
-import { API, SUBMISSION_STATUSES, deleteSubmission, enc, exportSubmissions, getSubmissions, setSubmissionStatus, updateSubmissionValues, type Form, type Submission, type SubmissionStatus } from './api';
+import { API, SUBMISSION_STATUSES, deleteSubmission, enc, exportSubmissions, getSubmissions, setSubmissionStatus, setSubmissionsStatus, updateSubmissionValues, type Form, type Submission, type SubmissionStatus } from './api';
 import { cellText, slugName, submissionKeys } from './formsView';
 import { useI18n } from './i18n';
 import { useErrorText } from './errors';
@@ -13,7 +13,7 @@ const VARIANT = { new: 'info', read: 'neutral', spam: 'warning', approved: 'succ
 const MARKS = SUBMISSION_STATUSES.filter(s => s !== 'approved' && s !== 'rejected') as Array<Exclude<SubmissionStatus, 'approved' | 'rejected'>>;
 
 /** The submissions of one form (`?tab=forms&form=<id>`, `site:forms`): a status filter, the fields as columns, a detail panel, mark and delete, CSV export. */
-export default function SubmissionsView({ go, params, formId, can }: TabProps & { formId: string }) {
+export default function SubmissionsView({ go, params, formId, can, site }: TabProps & { formId: string }) {
   const { t, formatDate } = useI18n();
   const errorText = useErrorText();
   const api = useApi();
@@ -45,18 +45,11 @@ export default function SubmissionsView({ go, params, formId, can }: TabProps & 
 
   const markMany = async (ids: string[], next: SubmissionStatus) => {
     setBusy(true);
-    let failed = 0;
-    for (const id of ids) {
-      try {
-        await setSubmissionStatus(api, id, next);
-      } catch (err) {
-        failed++;
-        if (failed === 1) notify(errorText(err), 'error');
-      }
-    }
+    const result = await setSubmissionsStatus(api, site.id, formId, ids, next);
     setBusy(false);
     setPicked(new Set());
-    if (failed < ids.length) notify(t('site.submissions.bulkDone', { count: ids.length - failed }), 'success');
+    if (result.error !== undefined) notify(errorText(result.error), 'error');
+    if (result.done > 0) notify(t('site.submissions.bulkDone', { count: result.done }), 'success');
     void list.refresh();
   };
 

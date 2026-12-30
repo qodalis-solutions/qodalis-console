@@ -9,7 +9,7 @@ import { afterOf, fieldProblem, paramsOf, paramsText, successOf, unmetNeeds, typ
 import { useErrorText } from './errors';
 import { flowEditorLink } from './flowsView';
 import FlowEditorDialog, { useFlowEditorAvailable } from './FlowEditorDialog';
-import { isCode } from './api';
+import { errorBody, isCode } from './api';
 import { useI18n, type MessageKey } from './i18n';
 import { Icon } from './icons';
 import { INPUT, TEXTAREA } from './ui';
@@ -68,6 +68,8 @@ export default function RecipeDialog({ siteId, target, edit, onDone, onClose }: 
 function RecipeCard({ recipe, onPick }: { recipe: Recipe; onPick: () => void }) {
   const { t, tOr } = useI18n();
   const unmet = unmetNeeds(recipe);
+  // a recipe the server lists but cannot run yet (nothing to install or allow): a card that says so, not an error
+  const comingSoon = recipe.id === 'add-row' && unmet.length > 0;
   const label = tOr(`site.actions.recipe.${recipe.id}`, recipe.label);
   return (
     <li className="flex flex-col">
@@ -81,7 +83,8 @@ function RecipeCard({ recipe, onPick }: { recipe: Recipe; onPick: () => void }) 
         <span className="flex items-center gap-2 text-sm font-medium text-heading"><Icon name="flows" className="h-4 w-4 text-primary" />{label}</span>
         <span className="text-xs text-muted">{tOr(`site.actions.recipe.${recipe.id}.hint`, recipe.description)}</span>
       </button>
-      {unmet.map(n => (
+      {comingSoon && <p className="mt-1 px-1 text-xs text-muted" data-need="soon">{t('site.actions.comingSoon')}</p>}
+      {!comingSoon && unmet.map(n => (
         <div key={n.plugin} className="mt-1 px-1" data-need={n.plugin}>
           {!n.installed
             ? <PluginRequired compact plugin={n.plugin} name={tOr(`site.actions.plugin.${n.plugin}`, n.plugin)} state="missing" text={n.hint ?? t('site.actions.needsPlugin', { plugin: n.plugin })} />
@@ -102,6 +105,8 @@ function RecipeForm({ siteId, target, recipe, edit, onBack, onDone, onClose }: {
   const button = target.kind === 'button';
   const pages = useAsync(() => (button ? getAllPages(api, siteId) : Promise.resolve([])), [api, siteId, button]);
   const after = afterOf(edit?.success);
+  // what the server said about one field (invalid_params, unknown_flow), shown under it until it is changed
+  const [serverProblems, setServerProblems] = useState<Record<string, string>>({});
   const form = useForm<RecipeValues>({
     initial: { params: paramsText(recipe, edit?.params), confirm: edit?.confirm ?? '', afterKind: after.kind, afterText: after.text, afterPage: after.pageId },
     rules: {
@@ -115,7 +120,11 @@ function RecipeForm({ siteId, target, recipe, edit, onBack, onDone, onClose }: {
     },
   });
   const v = form.values;
-  const setParam = (name: string, value: string) => { form.setValue('params', { ...v.params, [name]: value }); form.touch('params'); };
+  const setParam = (name: string, value: string) => {
+    form.setValue('params', { ...v.params, [name]: value });
+    form.touch('params');
+    setServerProblems(prev => (name in prev ? Object.fromEntries(Object.entries(prev).filter(([k]) => k !== name)) : prev));
+  };
   const title = edit ? t('site.actions.edit') : tOr(`site.actions.recipe.${recipe.id}`, recipe.label);
 
   const save = async (values: RecipeValues) => {
@@ -131,6 +140,17 @@ function RecipeForm({ siteId, target, recipe, edit, onBack, onDone, onClose }: {
       onDone(await createFromRecipe(api, siteId, { recipe: recipe.id, params, target, ...(values.confirm.trim() ? { confirm: values.confirm.trim() } : {}), ...(success ? { success } : {}) }));
     } catch (err) {
       if (isCode(err, 'recipe_detached', 409)) return void form.setSubmitError(t('site.actions.detached'));
+      const body = errorBody(err) as { errors?: Array<{ field?: string; message?: string }>; needs?: Array<{ hint?: string; plugin?: string }> } | null;
+      if (isCode(err, 'invalid_params', 400) && Array.isArray(body?.errors)) {
+        setServerProblems(Object.fromEntries(body!.errors!.filter(e => e.field).map(e => [e.field!, e.message ?? ''])));
+        return void form.setSubmitError(t('site.actions.fixFields'));
+      }
+      if (isCode(err, 'unknown_flow', 400)) {
+        const field = recipe.fields.find(f => f.type === 'flow')?.name;
+        if (field) setServerProblems({ [field]: t('site.actions.unknownFlow') });
+        return void form.setSubmitError(t('site.actions.unknownFlow'));
+      }
+      if (isCode(err, 'recipe_needs', 409)) return void form.setSubmitError(`${t('site.actions.needsUnmet')} ${(body?.needs ?? []).map(n => n.hint ?? n.plugin).filter(Boolean).join(' ')}`.trim());
       form.setSubmitError(errorText(err));
     }
   };
@@ -147,7 +167,7 @@ function RecipeForm({ siteId, target, recipe, edit, onBack, onDone, onClose }: {
       leading={onBack ? <button type="button" className="px-3 py-1.5 text-xs bg-control hover:bg-control-hover rounded-lg" onClick={onBack}>{t('site.new.back')}</button> : undefined}
     >
       <p className="text-xs text-muted">{tOr(`site.actions.recipe.${recipe.id}.hint`, recipe.description)}</p>
-      {recipe.fields.map(f => <RecipeFieldControl key={f.name} recipeId={recipe.id} field={f} value={v.params[f.name] ?? ''} onChange={value => setParam(f.name, value)} problem={form.submitted || form.touched.has('params') ? fieldProblem(f, v.params[f.name] ?? '') : null} />)}
+      {recipe.fields.map(f => <RecipeFieldControl key={f.name} recipeId={recipe.id} field={f} value={v.params[f.name] ?? ''} onChange={value => setParam(f.name, value)} problem={form.submitted || form.touched.has('params') ? fieldProblem(f, v.params[f.name] ?? '') : null} serverProblem={serverProblems[f.name]} />)}
       {button && (
         <fieldset className="space-y-3 border-t border-border pt-3">
           <FormField form={form} name="confirm" label={t('site.actions.ask')} hint={t('site.actions.askHint')}>{p => <input {...p} className={INPUT} placeholder={t('site.actions.askPlaceholder')} autoComplete="off" />}</FormField>
@@ -175,7 +195,7 @@ function RecipeForm({ siteId, target, recipe, edit, onBack, onDone, onClose }: {
   );
 }
 
-function RecipeFieldControl({ recipeId, field, value, onChange, problem }: { recipeId: string; field: RecipeField; value: string; onChange: (v: string) => void; problem: ReturnType<typeof fieldProblem> }) {
+function RecipeFieldControl({ recipeId, field, value, onChange, problem, serverProblem }: { recipeId: string; field: RecipeField; value: string; onChange: (v: string) => void; problem: ReturnType<typeof fieldProblem>; serverProblem?: string }) {
   const { t, tOr } = useI18n();
   const api = useApi();
   const label = tOr(`site.actions.field.${recipeId}.${field.name}`, field.label);
@@ -228,6 +248,7 @@ function RecipeFieldControl({ recipeId, field, value, onChange, problem }: { rec
       {control}
       {help && <p className="text-subtle">{help}</p>}
       {problem && <p role="alert" className="text-error">{t(`site.actions.field.${problem}` as MessageKey, { name: label })}</p>}
+      {!problem && serverProblem && <p role="alert" className="text-error">{serverProblem}</p>}
     </div>
   );
 }

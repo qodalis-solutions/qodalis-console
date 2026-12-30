@@ -28,11 +28,11 @@ describe('savedFlowOf', () => {
 
 describe('the Flows tab: Edit of a flow that is not a recipe opens the editor over the page', () => {
   const open = (flows: object | null = { items: [] }) =>
-    renderSite('/s1?tab=flows', { flows: flows ?? undefined, override: actionsOverride({ automations: [automation('x1', { kind: 'event', recipe: null, editable: 'flow', flow: { id: 'n7', name: 'custom', title: 'My own flow' }, when: { kind: 'event', label: 'The site is published' }, then: { text: 'My own flow' }, usedBy: [] })], actions: [action('a1')] }) }, FLOWS);
+    renderSite('/s1?tab=flows', { flows: flows ?? undefined, override: actionsOverride({ automations: [automation('x1', { kind: 'event', recipe: null, editable: 'flow', flow: { id: 'n7', name: 'custom', title: 'My own flow' }, when: { kind: 'event', label: 'The site is published', event: 'site:published' }, then: { text: 'My own flow' }, usedBy: [] })], actions: [action('a1')] }) }, FLOWS);
 
   it('frames /x/flows/<id>/edit?embed=1, ignores other windows and closes on Done', async () => {
     await open();
-    const row = ((await screen.findAllByText(/^When The site is published/))[0]).closest('tr') as HTMLElement;
+    const row = ((await screen.findAllByText('When the site is published'))[0]).closest('tr') as HTMLElement;
     fireEvent.click(within(row).getByRole('button', { name: 'Edit' }));
     const frame = (await screen.findByTitle('Flow editor')) as HTMLIFrameElement;
     expect(frame.getAttribute('src')).toBe('/x/flows/n7/edit?embed=1');

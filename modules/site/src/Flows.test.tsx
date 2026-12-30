@@ -61,17 +61,27 @@ describe('the flows plugin is optional: the screens offer it', () => {
   });
 });
 
+/** The row whose "when" line reads `text` (the line is made of the plain words and the emphasised names). */
+const rowWhen = async (text: string) => {
+  const line = await waitFor(() => {
+    const found = screen.getAllByTestId('automation-when').find(e => e.textContent === text);
+    if (!found) throw new Error(`no row says "${text}"`);
+    return found;
+  });
+  return line.closest('tr') as HTMLElement;
+};
+
 describe('the flows of the site: a table of sentences', () => {
   const rows = [
-    automation('a1', { when: { kind: 'action', label: '“Request a callback” on Pricing is pressed', actionId: 'a1', pageId: 'p1', pageTitle: 'Pricing' }, then: { text: 'email sales@example.com' }, stats: { last7Days: 4, lastAt: '2026-12-30T09:00:00Z', lastRun: { id: 'r1', status: 'failed', error: 'SMTP refused' } } }),
-    automation('f1', { kind: 'form', recipe: null, editable: 'flow', enabled: false, flow: { id: 'fx', name: 'flow-x', title: 'Mail me' }, when: { kind: 'form', label: 'someone submits “Contact”', formId: 'form1' }, then: { text: 'Mail me' }, stats: { last7Days: 0, lastAt: null, lastRun: null } }),
+    automation('a1', { when: { kind: 'action', label: 'Request a callback', actionId: 'a1', pageId: 'p1', pageTitle: 'Pricing' }, then: { text: 'email sales@example.com' }, stats: { last7Days: 4, lastAt: '2026-12-30T09:00:00Z', lastRun: { id: 'r1', status: 'failed', error: 'SMTP refused' } } }),
+    automation('f1', { kind: 'form', recipe: null, editable: 'flow', enabled: false, flow: { id: 'fx', name: 'flow-x', title: 'Mail me' }, when: { kind: 'form', label: 'someone submits “Contact”', formId: 'form1', formName: 'Contact' }, then: { text: 'Mail me' }, stats: { last7Days: 0, lastAt: null, lastRun: null } }),
   ];
   const openRows = (extra: Partial<Parameters<typeof actionsOverride>[0]> = {}, permissions = FLOWS_PERMISSIONS, path = '/s1?tab=flows') => {
     const fake = { automations: rows, calls: [] as Array<{ method: string; route: string; body?: unknown }>, ...extra };
     return open({ flows: { items: [] }, override: actionsOverride(fake) }, permissions, path).then(ctx => ({ ...ctx, calls: fake.calls }));
   };
 
-  const callbackRow = async () => (await screen.findByText('When “Request a callback” on Pricing is pressed → email sales@example.com')).closest('tr') as HTMLElement;
+  const callbackRow = () => rowWhen('When the button Request a callback on Pricing is pressed');
 
   it('explains what the page is for, and invites to add the first one from a page or a form', async () => {
     await openRows({ automations: [] });
@@ -81,14 +91,14 @@ describe('the flows of the site: a table of sentences', () => {
 
   it('writes each as a sentence with the count of the last 7 days, the last run with its state and why a run failed', async () => {
     await openRows();
-    const sentence = await screen.findByText('When “Request a callback” on Pricing is pressed → email sales@example.com');
-    const row = sentence.closest('tr') as HTMLElement;
+    const row = await callbackRow();
+    expect(within(row).getByText('→ email sales@example.com')).toBeTruthy();
     expect(within(row).getByText('4')).toBeTruthy();
     expect(within(row).getByText('Failed')).toBeTruthy();
     expect(within(row).getByText(/SMTP refused/)).toBeTruthy();
     fireEvent.click(within(row).getByRole('button', { name: 'See the run' }));
     expect(pushed).toEqual(['/x/flows/f1/runs/r1']);
-    const form = (await screen.findByText('When someone submits “Contact” → Mail me')).closest('tr') as HTMLElement;
+    const form = await rowWhen('When the form Contact is submitted');
     expect(within(form).getByText('Never run')).toBeTruthy();
     expect(within(form).getByRole('switch').getAttribute('aria-checked')).toBe('false');
   });
@@ -110,7 +120,7 @@ describe('the flows of the site: a table of sentences', () => {
     fireEvent.change(to, { target: { value: 'new@example.com' } });
     fireEvent.click(within(dialog).getByRole('button', { name: 'Save' }));
     await waitFor(() => expect(calls.some(c => c.method === 'PUT' && c.route.endsWith('/actions/a1/recipe') && JSON.stringify(c.body) === JSON.stringify({ params: { to: 'new@example.com', subject: 'A button was pressed' } }))).toBe(true));
-    const other = (await screen.findByText('When someone submits “Contact” → Mail me')).closest('tr') as HTMLElement;
+    const other = await rowWhen('When the form Contact is submitted');
     fireEvent.click(within(other).getByRole('button', { name: 'Edit' }));
     // the flow editor opens over the page (a frame of the Flows page), not as a new page
     expect((await screen.findByTitle('Flow editor')).getAttribute('src')).toBe('/x/flows/fx/edit?embed=1');
@@ -124,16 +134,16 @@ describe('the flows of the site: a table of sentences', () => {
     const dialog = await screen.findByRole('dialog');
     expect(dialog.textContent).toContain('1 buttons');
     fireEvent.click(within(dialog).getByRole('button', { name: 'Remove' }));
-    await waitFor(() => expect(calls.some(c => c.method === 'DELETE' && c.route.endsWith('/actions/a1') )).toBe(true));
+    await waitFor(() => expect(calls.some(c => c.method === 'DELETE' && c.route.endsWith('/automations/action%3Aa1'))).toBe(true));
   });
 
   it('pages the table, the page in the address', async () => {
-    const many = Array.from({ length: 25 }, (_, i) => automation(`m${i + 1}`, { when: { kind: 'event', label: `thing ${i + 1} happens` }, then: { text: 'do it' }, editable: 'flow', kind: 'event' }));
+    const many = Array.from({ length: 25 }, (_, i) => automation(`m${i + 1}`, { when: { kind: 'event', label: `Thing ${i + 1} happens` }, then: { text: 'do it' }, editable: 'flow', kind: 'event' }));
     const ctx = await openRows({ automations: many }, FLOWS_PERMISSIONS, '/s1?tab=flows&size=20');
-    await screen.findByText('When thing 1 happens → do it');
-    expect(screen.queryByText('When thing 21 happens → do it')).toBeNull();
+    await rowWhen('Thing 1 happens');
+    expect(screen.queryByText('Thing 21 happens')).toBeNull();
     fireEvent.click(screen.getByRole('button', { name: 'Next' }));
-    expect(await screen.findByText('When thing 21 happens → do it')).toBeTruthy();
+    expect(await rowWhen('Thing 21 happens')).toBeTruthy();
     expect(ctx.fake.state.path).toContain('page=2');
   });
 
@@ -269,9 +279,9 @@ describe('Forms → a form: After someone submits', () => {
   };
 
   it('lists what happens after this form is submitted, as sentences, asking only this form’s automations', async () => {
-    const { calls } = await openForm({ automations: [automation('x', { kind: 'form', recipe: null, editable: 'flow', when: { kind: 'form', label: 'someone submits “Contact”', formId: 'f1' }, then: { text: 'email me' } }), automation('y', { kind: 'form', recipe: null, editable: 'flow', when: { kind: 'form', label: 'someone submits “Other”', formId: 'f9' }, then: { text: 'nothing' } })] });
+    const { calls } = await openForm({ automations: [automation('x', { kind: 'form', recipe: null, editable: 'flow', when: { kind: 'form', label: 'someone submits “Contact”', formId: 'f1', formName: 'Contact' }, then: { text: 'email me' } }), automation('y', { kind: 'form', recipe: null, editable: 'flow', when: { kind: 'form', label: 'someone submits “Other”', formId: 'f9', formName: 'Other' }, then: { text: 'nothing' } })] });
     const section = await screen.findByRole('region', { name: 'After someone submits' });
-    expect(await within(section).findByText('When someone submits “Contact” → email me')).toBeTruthy();
+    expect((await within(section).findAllByTestId('automation-when')).map(e => e.textContent)).toEqual(['When the form Contact is submitted']);
     expect(within(section).queryByText(/Other/)).toBeNull();
     expect(calls).toEqual([]);
   });

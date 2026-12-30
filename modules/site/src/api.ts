@@ -55,6 +55,8 @@ export interface Site {
   /** The scripts the owner added (at most 20) and the texts of the consent banner they need; absent on an older server. */
   scripts?: import('@qodalis/site-engine').SiteScript[];
   consent?: import('@qodalis/site-engine').SiteConsentTexts;
+  /** Whether the theme's own script runs on the site and, when not, why: `policy` (the server's `themeScripts` setting), `site_scripts` (the site has its own scripts and the theme is not trusted), `none` (the theme has no script). Absent on an older server. */
+  themeScripts?: { runs: boolean; reason: 'none' | 'policy' | 'site_scripts' | null };
   themeId?: string;
   themeVersion?: string | null;
   themeScheme?: string | null;
@@ -422,6 +424,30 @@ export const getSubmissions = (api: ExtensionApi, formId: string, q: Paging & { 
 export const setSubmissionStatus = (api: ExtensionApi, id: string, status: SubmissionStatus) => api.patch<Submission>(`${API}/submissions/${enc(id)}`, { status });
 /** Sets the fields a form declares `setByFlow` (`site:forms`); the answer is the submission. */
 export const updateSubmissionValues = (api: ExtensionApi, id: string, values: Record<string, string>) => api.put<Submission>(`${API}/submissions/${enc(id)}/values`, { values });
+/**
+ * Sets the status of several submissions: the server's one call (`POST /sites/{id}/forms/{formId}/submissions/status { ids, status }`) when it has it, else one `PATCH` each (an older server answers 404 or 405).
+ * Returns how many were set.
+ */
+export async function setSubmissionsStatus(api: ExtensionApi, siteId: string, formId: string, ids: string[], status: SubmissionStatus): Promise<{ done: number; failed: number; error?: unknown }> {
+  try {
+    await api.post<unknown>(`${API}/sites/${enc(siteId)}/forms/${enc(formId)}/submissions/status`, { ids, status });
+    return { done: ids.length, failed: 0 };
+  } catch (err) {
+    const status404 = errorBody(err)?.status;
+    if (status404 !== 404 && status404 !== 405) return { done: 0, failed: ids.length, error: err };
+  }
+  let done = 0;
+  let error: unknown;
+  for (const id of ids) {
+    try {
+      await setSubmissionStatus(api, id, status);
+      done++;
+    } catch (err) {
+      error ??= err;
+    }
+  }
+  return { done, failed: ids.length - done, error };
+}
 export const deleteSubmission = (api: ExtensionApi, id: string) => api.del<void>(`${API}/submissions/${enc(id)}`);
 /** The submissions as CSV (`site:forms`). */
 export async function exportSubmissions(fetch: Fetch, formId: string): Promise<Blob> {
