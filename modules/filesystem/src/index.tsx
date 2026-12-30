@@ -1,424 +1,439 @@
 import './styles.css';
-import { useEffect, useRef, useState } from 'react';
+import { useCallback, useEffect, useRef, useState, type DragEvent, type KeyboardEvent } from 'react';
 import {
-  SearchBox,
-  ButtonGroup,
-  ConfirmDialog,
-  DataTable,
-  DeleteIcon,
-  DownloadIcon,
-  ErrorState,
-  FormDialog,
-  FormField,
-  MonoPanel,
-  PageHeader,
-  Pagination,
-  Skeleton,
-  SkeletonTable,
-  SkeletonText,
-  defineExtension,
-  required,
-  useApi,
-  useClampPage,
-  useConsole,
-  useForm,
-  useLiveReload,
-  useQueryPaging,
-  useQueryParams,
-  useTranslations,
+  ContextMenu, EmptyState, ErrorState, FolderTree, MENU_SEPARATOR, Modal, NewFolderDialog, PageHeader, Pagination, SearchBox, Select, SkeletonTable, Switch,
+  DropdownMenu, baseName, createFolder, defineExtension, errorCode, fetchFileBlob, listRoots, normalizePath, parentOf, pathIn, rootOf, statEntry,
+  transferFiles, useCan, useClampPage, useConfirm, useConsole, useFsListing, useIsPhone, useLiveReload, useQueryPaging, useTranslations, zipEntries,
+  type DropdownMenuItem, type FsEntry, type FsRoot, type FsSort, type MenuEntry,
 } from '@qodalis/console-kit';
-import { createDir, deleteEntry, downloadFile, listDir, pathIn, readFile, uploadFile, type FsEntry } from './api';
 import Breadcrumb from './Breadcrumb';
+import Details from './Details';
+import { DeleteDialog, DestinationDialog, NewFileDialog, RenameDialog } from './Dialogs';
+import { DRAG_TYPE, FileGrid, FileTable, type ViewProps } from './FileViews';
 import { fsChangeAffects } from './fsChanges';
+import { folderOf, useFilesLocation } from './location';
 import { messages } from './messages';
+import Preview from './Preview';
 import { SERVER_PLUGIN } from './serverPlugin';
+import UploadPanel, { ConflictDialog } from './UploadPanel';
+import { filesFromDrop, filesFromInput, useUploads } from './uploads';
 
-/** The folder in the extension's path (`/?path=/reports`); the root without one. */
-export function folderOf(path: string): string {
-  const query = path.split('#')[0].split('?')[1] ?? '';
-  return new URLSearchParams(query).get('path') || '/';
+export { folderOf };
+
+type Notice = { tone: 'info' | 'error'; text: string };
+type Menu = { entry: FsEntry; point: { x: number; y: number } };
+type Destination = { action: 'move' | 'copy'; paths: string[] };
+
+const SMALL = 'px-3 py-1.5 text-xs rounded-lg transition-colors disabled:opacity-50 disabled:cursor-not-allowed focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary';
+const NEUTRAL = `${SMALL} bg-control hover:bg-control-hover text-text`;
+const PRIMARY = `${SMALL} bg-primary/20 hover:bg-primary/30 text-accent`;
+
+function saveBlob(blob: Blob, name: string) {
+  const url = URL.createObjectURL(blob);
+  const a = document.createElement('a');
+  a.href = url;
+  a.download = name;
+  a.click();
+  setTimeout(() => URL.revokeObjectURL(url), 1000);
 }
 
-/** The "New folder" dialog: a name, Create disabled while it is blank. Mounted per opening, so it starts empty. */
-function NewFolderDialog({ onClose, onCreate }: { onClose: () => void; onCreate: (name: string) => Promise<void> }) {
-  const { t } = useTranslations(messages);
-  const form = useForm({ initial: { name: '' }, rules: { name: required() } });
-  return (
-    <FormDialog
-      onClose={onClose}
-      title={t('filesystem.newFolder')}
-      form={form}
-      onSubmit={({ name }) => onCreate(name)}
-      labels={{ name: t('filesystem.folderName') }}
-      submitLabel={t('filesystem.create')}
-      cancelLabel={t('filesystem.cancel')}
-    >
-      <FormField form={form} name="name" label={<span className="sr-only">{t('filesystem.folderName')}</span>}>
-        {p => (
-          <input
-            {...p}
-            type="text"
-            placeholder={t('filesystem.folderName')}
-            autoFocus
-            className="w-full px-3 py-2 text-sm bg-field border border-field-border rounded-lg text-text placeholder-subtle focus:outline-none focus:border-primary focus:ring-1 focus:ring-primary"
-          />
-        )}
-      </FormField>
-    </FormDialog>
-  );
-}
-
-/** The server's files: browse folders, read, upload, download, create folders and delete. */
-function FilesystemPage() {
-  const { t, formatNumber, formatRelative } = useTranslations(messages);
-  const api = useApi();
-  const { path, navigate: navigateTo, fetch } = useConsole();
-
-  function formatSize(bytes: number): string {
-    if (bytes === 0) return '—';
-    const units: Array<[string, number, number]> = [['GB', 1024 ** 3, 2], ['MB', 1024 ** 2, 1], ['KB', 1024, 1]];
-    for (const [unit, size, digits] of units) {
-      if (bytes >= size) {
-        return `${formatNumber(bytes / size, { minimumFractionDigits: digits, maximumFractionDigits: digits })} ${unit}`;
-      }
-    }
-    return `${formatNumber(bytes)} B`;
-  }
-
-  // The folder lives in the URL: reloading or sharing keeps it, and Back returns to the previous folder
-  const currentPath = folderOf(path);
-  const setCurrentPath = (folder: string) => navigateTo(folder === '/' ? '/' : `/?path=${encodeURIComponent(folder)}`);
-  const [entries, setEntries] = useState<FsEntry[]>([]);
-  const [total, setTotal] = useState<number | undefined>(undefined);
-  // The page and the name filter live in the URL beside the folder (`?path=/reports&q=rates&page=2&size=50`)
-  const paging = useQueryPaging();
-  const [params, setParams] = useQueryParams();
-  const q = params.get('q') ?? '';
-  const applyQ = (value: string) =>
-    setParams(prev => {
-      const out = new URLSearchParams(prev);
-      out.delete('page');
-      if (value) out.set('q', value);
-      else out.delete('q');
-      return out;
-    });
-  const queryRef = useRef({ page: paging.page + 1, size: paging.pageSize, q });
+/** The entry of a path that is not in the open page (a link to a preview, a file just created). */
+function useEntryOf(fetch: Parameters<typeof statEntry>[0], path: string, rows: readonly FsEntry[]): FsEntry | undefined {
+  const [fetched, setFetched] = useState<FsEntry | null>(null);
+  const inRows = path ? rows.find(r => r.path === path) : undefined;
   useEffect(() => {
-    queryRef.current = { page: paging.page + 1, size: paging.pageSize, q };
-  });
-  const [loadingDir, setLoadingDir] = useState(false);
-  const [dirError, setDirError] = useState<string | null>(null);
-  // Retry after a failed listing lists the folder again
+    if (!path || inRows) return;
+    let stale = false;
+    statEntry(fetch, path).then(entry => { if (!stale) setFetched(entry); }, () => { if (!stale) setFetched(null); });
+    return () => { stale = true; };
+  }, [fetch, path, inRows]);
+  return inRows ?? (fetched?.path === path ? fetched : undefined);
+}
+
+/** The server's files: folders and files in a table or a grid, previews, editing, uploads, moves, copies and deletes. */
+function FilesPage() {
+  const { t, formatNumber } = useTranslations(messages);
+  const { fetch } = useConsole();
+  const phone = useIsPhone();
+  const permission = useCan('files:write');
+  const { confirm, dialog: confirmDialog } = useConfirm();
+  const { loc, patch, setView, setFolder } = useFilesLocation();
+  const paging = useQueryPaging();
+
+  const [roots, setRoots] = useState<FsRoot[] | null>(null);
+  const [rootsError, setRootsError] = useState<unknown>(null);
   const [attempt, setAttempt] = useState(0);
-
-  const [fileContent, setFileContent] = useState<string[] | null>(null);
-  const [fileTitle, setFileTitle] = useState('');
-  const [fileLoading, setFileLoading] = useState(false);
-
-  const [createDirOpen, setCreateDirOpen] = useState(false);
-
-  const [deleteTarget, setDeleteTarget] = useState<FsEntry | null>(null);
-  const [deleting, setDeleting] = useState(false);
-  const [deleteError, setDeleteError] = useState<string | null>(null);
-
-  const fileInputRef = useRef<HTMLInputElement>(null);
-  const [pendingFile, setPendingFile] = useState<File | null>(null);
-  const [uploading, setUploading] = useState(false);
-  const [uploadError, setUploadError] = useState<string | null>(null);
-
-  // Latest file preview request: a slower earlier read must not replace it
-  const fileRequestRef = useRef(0);
-  // Latest directory listing request, and the folder currently shown: a refresh
-  // after an action must list the folder the user is in now, not the one the
-  // action started in.
-  const dirRequestRef = useRef(0);
-  const currentPathRef = useRef(currentPath);
-
-  // Another folder: show it loading, without the previous folder's error or preview
-  const [shownPath, setShownPath] = useState<string | null>(null);
-  if (shownPath !== currentPath) {
-    setShownPath(currentPath);
-    setLoadingDir(true);
-    setDirError(null);
-    setFileContent(null);
-    setFileLoading(false);
-  }
-
-  // Fetch directory listing when path changes
   useEffect(() => {
     let stale = false;
-    currentPathRef.current = currentPath;
-    dirRequestRef.current++; // drop a refresh still loading for the previous directory
-    fileRequestRef.current++; // drop a preview still loading for the previous directory
-    listDir(api, currentPath, { page: paging.page + 1, size: paging.pageSize, q })
-      .then(data => { if (!stale) { setEntries(data.items); setTotal(data.total); } })
-      // '' = failed without a server message (shown as the translated generic text)
-      .catch(err => { if (!stale) setDirError(err instanceof Error ? err.message : ''); })
-      .finally(() => { if (!stale) setLoadingDir(false); });
+    listRoots(fetch).then(r => { if (!stale) { setRoots(r); setRootsError(null); } }, e => { if (!stale) setRootsError(e); });
     return () => { stale = true; };
-  }, [api, currentPath, attempt, paging.page, paging.pageSize, q]);
-  useClampPage(paging, total);
+  }, [fetch, attempt]);
 
-  async function refreshCurrentDir() {
-    const path = currentPathRef.current;
-    const request = ++dirRequestRef.current;
-    const data = await listDir(api, path, queryRef.current);
-    if (request === dirRequestRef.current && path === currentPathRef.current) { setEntries(data.items); setTotal(data.total); }
+  const root = roots ? rootOf(roots, loc.folder) : undefined;
+  const canWrite = permission && root?.writable !== false;
+
+  // Listing
+  const [refreshKey, setRefreshKey] = useState(0);
+  const [treeKey, setTreeKey] = useState(0);
+  const refresh = useCallback(() => { setRefreshKey(k => k + 1); setTreeKey(k => k + 1); }, []);
+  const listing = useFsListing(fetch, loc.folder, {
+    page: paging.page + 1, size: paging.pageSize, q: loc.q, sort: loc.sort, dir: loc.dir, kind: loc.kind, hidden: loc.hidden,
+  }, { search: loc.deep, refreshKey });
+  const rows = listing.items;
+  useClampPage(paging, listing.initial || listing.loading ? undefined : listing.total);
+  const folderRef = useRef(loc.folder);
+  useEffect(() => { folderRef.current = loc.folder; });
+  // Changed by someone else (another tab, the terminal, MCP): list again, keeping the rows until the answer
+  useLiveReload('fs:changed', refresh, { filter: event => fsChangeAffects(folderRef.current, event) });
+
+  // Selection (cleared when the rows change under it: another folder, filter, page or order)
+  const [selection, setSelection] = useState<ReadonlySet<string>>(new Set());
+  const rowsKey = `${loc.folder}|${loc.q}|${loc.deep}|${loc.kind}|${loc.hidden}|${loc.sort}|${loc.dir}|${paging.page}|${paging.pageSize}`;
+  const [seenKey, setSeenKey] = useState(rowsKey);
+  if (seenKey !== rowsKey) { setSeenKey(rowsKey); setSelection(new Set()); }
+  const anchor = useRef<string | null>(null);
+  const [focusedPath, setFocusedPath] = useState<string | undefined>();
+  const selected = rows.filter(r => selection.has(r.path));
+  const targets = (entry: FsEntry) => (selection.has(entry.path) ? selected : [entry]);
+
+  function toggle(entry: FsEntry, range: boolean) {
+    // The anchor is read now: the updater runs later, after it moved to this entry
+    const anchorPath = anchor.current;
+    setSelection(prev => {
+      const next = new Set(prev);
+      const from = anchorPath ? rows.findIndex(r => r.path === anchorPath) : -1;
+      const to = rows.findIndex(r => r.path === entry.path);
+      if (range && from >= 0 && to >= 0) {
+        for (const r of rows.slice(Math.min(from, to), Math.max(from, to) + 1)) next.add(r.path);
+      } else if (next.has(entry.path)) next.delete(entry.path);
+      else next.add(entry.path);
+      return next;
+    });
+    anchor.current = entry.path;
   }
+  const toggleAll = () => setSelection(prev => (rows.length > 0 && rows.every(r => prev.has(r.path)) ? new Set() : new Set(rows.map(r => r.path))));
 
-  // Changed by someone else (another tab, the terminal, MCP): list the folder again, keeping the rows until then
-  useLiveReload('fs:changed', async () => {
-    const path = currentPathRef.current;
-    const request = ++dirRequestRef.current;
+  // Dialogs and panels
+  const [notice, setNotice] = useState<Notice | null>(null);
+  const [menu, setMenu] = useState<Menu | null>(null);
+  const [rename, setRename] = useState<FsEntry | null>(null);
+  const [destination, setDestination] = useState<Destination | null>(null);
+  const [removal, setRemoval] = useState<FsEntry[] | null>(null);
+  const [newFolder, setNewFolder] = useState(false);
+  const [newFile, setNewFile] = useState(false);
+  const [created, setCreated] = useState<string | null>(null);
+  const [details, setDetails] = useState<FsEntry | null>(null);
+  const [drawer, setDrawer] = useState(false);
+  const [reveal, setReveal] = useState<string | undefined>();
+  const [dropping, setDropping] = useState(false);
+
+  const previewEntry = useEntryOf(fetch, loc.open, rows);
+
+  // Uploads
+  const uploads = useUploads(fetch, refresh, undefined);
+  const fileInput = useRef<HTMLInputElement>(null);
+  const folderInput = useRef<HTMLInputElement>(null);
+  useEffect(() => { folderInput.current?.setAttribute('webkitdirectory', ''); }, []);
+  const [uploadFolder, setUploadFolder] = useState(loc.folder);
+  const startUpload = (folder: string) => { setUploadFolder(folder); fileInput.current?.click(); };
+
+  async function download(entries: readonly FsEntry[]) {
     try {
-      const data = await listDir(api, path, queryRef.current);
-      if (request !== dirRequestRef.current || path !== currentPathRef.current) return;
-      setEntries(data.items);
-      setTotal(data.total);
-      setDirError(null);
-    } catch (err) {
-      // The folder itself was deleted or moved
-      if (request === dirRequestRef.current && path === currentPathRef.current) setDirError(err instanceof Error ? err.message : '');
+      if (entries.length === 1 && entries[0].type === 'file') saveBlob(await fetchFileBlob(fetch, entries[0].path), entries[0].name);
+      else saveBlob(await zipEntries(fetch, entries.map(e => e.path), entries.length === 1 ? `${entries[0].name}.zip` : undefined), entries.length === 1 ? `${entries[0].name}.zip` : 'files.zip');
+    } catch (e) {
+      setNotice({ tone: 'error', text: t('filesystem.downloadFailed', { message: e instanceof Error ? e.message : '' }) });
     }
-  }, { filter: event => fsChangeAffects(currentPathRef.current, event) });
-
-  function navigate(folder: string) {
-    setCurrentPath(folder);
   }
 
-  async function handleEntryClick(entry: FsEntry) {
-    if (entry.type === 'directory') {
-      navigate(entry.path);
-    } else {
-      const request = ++fileRequestRef.current;
-      setFileLoading(true);
-      setFileContent(null);
-      setFileTitle(entry.name);
-      try {
-        const content = await readFile(api, entry.path);
-        if (request !== fileRequestRef.current) return;
-        setFileContent(typeof content === 'string' ? content.split('\n') : [JSON.stringify(content)]);
-      } catch (err) {
-        if (request !== fileRequestRef.current) return;
-        setFileContent([t('filesystem.readError', { message: err instanceof Error ? err.message : t('filesystem.unknownError') })]);
-      } finally {
-        if (request === fileRequestRef.current) setFileLoading(false);
+  async function runTransfer(action: 'move' | 'copy', paths: string[], to: string) {
+    let results = await transferFiles(fetch, action, paths, to);
+    const exists = results.filter(r => r.code === 'exists').map(r => r.from ?? '');
+    if (exists.length > 0 && await confirm({
+      title: t('filesystem.replaceTitle'), tone: 'danger', confirmLabel: t('filesystem.replace'),
+      message: t('filesystem.replaceMessage', { count: formatNumber(exists.length), names: exists.map(baseName).slice(0, 5).join(', ') }),
+    })) {
+      const again = await transferFiles(fetch, action, exists, to, true);
+      results = [...results.filter(r => r.code !== 'exists'), ...again];
+    }
+    const failed = results.filter(r => r.error || r.code);
+    const ok = results.length - failed.length;
+    setNotice(failed.length > 0
+      ? { tone: 'error', text: t('filesystem.transferFailed', { count: formatNumber(failed.length), reason: failed[0].error ?? failed[0].code ?? '' }) }
+      : { tone: 'info', text: t(action === 'move' ? 'filesystem.movedCount' : 'filesystem.copiedCount', { count: formatNumber(ok) }) });
+    setSelection(new Set());
+    refresh();
+  }
+
+  function openEntry(entry: FsEntry) {
+    if (entry.type === 'directory') setFolder(entry.path);
+    else patch({ open: entry.path }, { keepPage: true });
+  }
+
+  const menuFor = (entry: FsEntry): DropdownMenuItem[] => {
+    const group = targets(entry);
+    const many = group.length > 1;
+    const isFolder = entry.type === 'directory';
+    const items: DropdownMenuItem[] = [
+      { key: 'open', label: isFolder ? t('filesystem.open') : t('filesystem.preview', { name: entry.name }), onSelect: () => openEntry(entry) },
+      { key: 'download', label: many || isFolder ? t('filesystem.downloadZip') : t('filesystem.download'), onSelect: () => void download(group) },
+      { key: 'details', label: t('filesystem.details'), disabled: many, onSelect: () => setDetails(entry) },
+      { key: 'reveal', label: t('filesystem.reveal'), onSelect: () => { setReveal(isFolder ? entry.path : parentOf(entry.path)); if (phone) setDrawer(true); else if (loc.deep && loc.q) setFolder(parentOf(entry.path)); } },
+    ];
+    if (canWrite) {
+      items.push(
+        { key: 'rename', label: t('filesystem.rename'), disabled: many, onSelect: () => setRename(entry) },
+        { key: 'move', label: many ? t('filesystem.moveMany', { count: formatNumber(group.length) }) : t('filesystem.moveTo'), onSelect: () => setDestination({ action: 'move', paths: group.map(g => g.path) }) },
+        { key: 'copy', label: many ? t('filesystem.copyMany', { count: formatNumber(group.length) }) : t('filesystem.copyTo'), onSelect: () => setDestination({ action: 'copy', paths: group.map(g => g.path) }) },
+        { key: 'delete', label: many ? t('filesystem.deleteMany', { count: formatNumber(group.length) }) : t('filesystem.delete'), tone: 'danger', onSelect: () => setRemoval(group) },
+      );
+    }
+    return items;
+  };
+  const withSeparators = (items: DropdownMenuItem[]): MenuEntry[] => {
+    const out: MenuEntry[] = [];
+    items.forEach((item, i) => {
+      if (['rename', 'delete'].includes(item.key) && i > 0 && (item.key === 'rename' || items[i - 1].tone !== 'danger')) {
+        if (item.key === 'rename' || item.key === 'delete') out.push(MENU_SEPARATOR);
       }
+      out.push(item);
+    });
+    return out.filter((entry, i, all) => !(entry === MENU_SEPARATOR && all[i - 1] === MENU_SEPARATOR));
+  };
+
+  function onKey(entry: FsEntry, e: KeyboardEvent): boolean {
+    if (e.key === 'Enter') { openEntry(entry); return true; }
+    if (e.key === ' ') { toggle(entry, e.shiftKey); return true; }
+    if (e.key === 'F2' && canWrite) { setRename(entry); return true; }
+    if (e.key === 'Delete' && canWrite) { setRemoval(targets(entry)); return true; }
+    if (e.key === 'ContextMenu' || (e.key === 'F10' && e.shiftKey)) {
+      const box = (e.currentTarget as HTMLElement).getBoundingClientRect();
+      setMenu({ entry, point: { x: box.left + 24, y: box.bottom - 8 } });
+      return true;
     }
+    return false;
   }
 
-  async function handleUpload() {
-    const file = pendingFile;
-    if (!file || uploading) return;
-    setUploading(true);
-    setUploadError(null);
-    try {
-      await uploadFile(fetch, currentPath, file);
-      await refreshCurrentDir();
-      setPendingFile(null);
-      if (fileInputRef.current) fileInputRef.current.value = '';
-    } catch (err) {
-      setUploadError(err instanceof Error ? err.message : t('filesystem.uploadFailed'));
-    } finally {
-      setUploading(false);
-    }
+  function onDragStart(entry: FsEntry, e: DragEvent) {
+    const paths = targets(entry).map(x => x.path);
+    e.dataTransfer.setData(DRAG_TYPE, JSON.stringify(paths));
+    e.dataTransfer.setData('text/plain', paths.join('\n'));
+    e.dataTransfer.effectAllowed = 'copyMove';
   }
-
-  async function handleCreateDir(name: string) {
-    await createDir(api, pathIn(currentPath, name));
-    await refreshCurrentDir();
-    setCreateDirOpen(false);
+  function dropOn(folderPath: string, e: DragEvent) {
+    let dragged: string[];
+    try { dragged = JSON.parse(e.dataTransfer.getData(DRAG_TYPE)) as string[]; } catch { return; }
+    const paths = dragged.filter(p => p !== folderPath && !folderPath.startsWith(`${p}/`) && parentOf(p) !== folderPath);
+    if (paths.length === 0) return;
+    void runTransfer(e.altKey ? 'copy' : 'move', paths, folderPath).catch(err => setNotice({ tone: 'error', text: err instanceof Error ? err.message : t('filesystem.actionFailed') }));
   }
+  const treeFolderAt = (e: DragEvent): string | null => {
+    const item = (e.target as HTMLElement).closest('[role="treeitem"]');
+    return item?.querySelector<HTMLElement>('[data-fs-path]')?.dataset.fsPath ?? null;
+  };
 
-  async function handleDelete() {
-    if (!deleteTarget) return;
-    setDeleting(true);
-    setDeleteError(null);
-    try {
-      await deleteEntry(api, deleteTarget.path);
-      await refreshCurrentDir();
-      setDeleteTarget(null);
-      if (fileTitle === deleteTarget.name) setFileContent(null);
-    } catch (err) {
-      setDeleteError(err instanceof Error ? err.message : t('filesystem.deleteFailed'));
-    } finally {
-      setDeleting(false);
-    }
-  }
-
-  async function handleDownload(filePath: string, filename: string) {
-    try {
-      const blob = await downloadFile(fetch, filePath);
-      const url = URL.createObjectURL(blob);
-      const a = document.createElement('a');
-      a.href = url;
-      a.download = filename;
-      a.click();
-      URL.revokeObjectURL(url);
-    } catch {
-      // Download failed silently
-    }
-  }
-
-  const columns = [
-    {
-      key: 'name',
-      header: t('filesystem.colName'),
-      render: (entry: FsEntry) => (
-        <div className="flex items-center gap-2">
-          <span className="text-base" role="img" aria-label={entry.type === 'directory' ? t('filesystem.folder') : t('filesystem.file')}>{entry.type === 'directory' ? '📁' : '📄'}</span>
-          <span className={`text-sm ${entry.type === 'directory' ? 'text-accent font-medium' : 'text-text'}`}>
-            {entry.name}
-          </span>
-        </div>
-      ),
+  // Files dropped from the computer anywhere on the page go into the open folder
+  const dragCount = useRef(0);
+  const externalDrag = (e: DragEvent) => e.dataTransfer.types.includes('Files');
+  const pageDrag = canWrite ? {
+    onDragEnter: (e: DragEvent) => { if (externalDrag(e)) { dragCount.current++; setDropping(true); } },
+    onDragOver: (e: DragEvent) => { if (externalDrag(e)) { e.preventDefault(); e.dataTransfer.dropEffect = 'copy'; } },
+    onDragLeave: (e: DragEvent) => { if (externalDrag(e) && --dragCount.current <= 0) { dragCount.current = 0; setDropping(false); } },
+    onDrop: (e: DragEvent) => {
+      if (!externalDrag(e)) return;
+      e.preventDefault();
+      dragCount.current = 0;
+      setDropping(false);
+      void filesFromDrop(e.dataTransfer).then(files => uploads.add(files, loc.folder));
     },
-    {
-      key: 'size',
-      header: t('filesystem.colSize'),
-      render: (entry: FsEntry) => (
-        <span className="text-xs text-muted font-mono">
-          {entry.type === 'directory' ? '—' : formatSize(entry.size)}
-        </span>
-      ),
-    },
-    {
-      key: 'modified',
-      header: t('filesystem.colModified'),
-      render: (entry: FsEntry) => (
-        <span className="text-xs text-muted">{formatRelative(entry.modified)}</span>
-      ),
-    },
-    {
-      key: 'actions',
-      header: '',
-      render: (entry: FsEntry) => (
-        <div className="flex justify-end" onClick={e => e.stopPropagation()}>
-          <ButtonGroup
-            label={t('filesystem.rowActions', { name: entry.name })}
-            labels="xl"
+  } : {};
+
+  const showFolder = loc.deep && !!loc.q;
+  const sortValue = loc.sort;
+  const view: ViewProps = {
+    rows, fetch, selection, sort: loc.sort, dir: loc.dir,
+    onSort: (s: FsSort) => patch(s === loc.sort ? { dir: loc.dir === 'asc' ? 'desc' : 'asc' } : { sort: s, dir: 'asc' }),
+    onOpen: openEntry, onToggle: toggle, onToggleAll: toggleAll,
+    onContext: (entry, point) => setMenu({ entry, point }),
+    menuFor, showFolder, canMove: canWrite, onDragStart, onDropOnFolder: (folder, e) => dropOn(folder.path, e),
+    stale: listing.loading && !listing.initial, focusedPath, onFocusPath: setFocusedPath, onKey,
+  };
+
+  const writeHint = root && !canWrite ? <span className="text-xs text-subtle px-2 py-0.5 rounded-full border border-border" title={permission ? t('filesystem.readOnlyRoot') : t('filesystem.readOnlyPermission')}>{t('filesystem.readOnly')}</span> : null;
+  const sortOptions = (['name', 'size', 'modified', 'type'] as const).map(value => ({ value, label: t(`filesystem.sort_${value}` as 'filesystem.sort_name') }));
+  const kindOptions = (['all', 'directory', 'image', 'video', 'audio', 'document', 'font'] as const).map(value => ({ value, label: t(`filesystem.kind_${value}` as 'filesystem.kind_all') }));
+
+  const tree = roots && (
+    <div
+      onDragOver={canWrite ? (e => { const f = treeFolderAt(e); if (f && e.dataTransfer.types.includes(DRAG_TYPE)) { e.preventDefault(); e.dataTransfer.dropEffect = e.altKey ? 'copy' : 'move'; } }) : undefined}
+      onDrop={canWrite ? (e => { const f = treeFolderAt(e); if (f && e.dataTransfer.types.includes(DRAG_TYPE)) { e.preventDefault(); e.stopPropagation(); dropOn(f, e); } }) : undefined}
+    >
+      <FolderTree
+        fetch={fetch} roots={roots} selected={loc.folder} reveal={reveal ?? loc.folder} refreshKey={treeKey} label={t('filesystem.folders')}
+        onSelect={path => { setFolder(path); setDrawer(false); }}
+        onContextMenu={(path, point) => setMenu({ point, entry: { name: baseName(path), path, type: 'directory', size: 0, modified: '' } })}
+      />
+    </div>
+  );
+
+  const header = (
+    <PageHeader
+      title={t('filesystem.title')}
+      subtitle={t('filesystem.subtitle')}
+      actions={canWrite ? (
+        <>
+          <button type="button" className={NEUTRAL} onClick={() => setNewFolder(true)}>{t('filesystem.newFolder')}</button>
+          <button type="button" className={NEUTRAL} onClick={() => setNewFile(true)}>{t('filesystem.newFile')}</button>
+          <DropdownMenu
+            label={t('filesystem.upload')}
+            align="end"
+            buttonClassName={PRIMARY}
             items={[
-              ...(entry.type === 'file' ? [{
-                key: 'download', label: t('filesystem.download'), icon: <DownloadIcon />, tone: 'primary' as const,
-                onClick: () => handleDownload(entry.path, entry.name),
-              }] : []),
-              { key: 'delete', label: t('filesystem.delete'), icon: <DeleteIcon />, tone: 'danger', onClick: () => setDeleteTarget(entry) },
+              { key: 'files', label: t('filesystem.uploadFiles'), onSelect: () => startUpload(loc.folder) },
+              { key: 'folder', label: t('filesystem.uploadFolder'), onSelect: () => { setUploadFolder(loc.folder); folderInput.current?.click(); } },
             ]}
-          />
-        </div>
-      ),
-    },
-  ];
+          >{t('filesystem.upload')} ▾</DropdownMenu>
+        </>
+      ) : undefined}
+    />
+  );
 
-  // The file name is rendered in its own styled span inside the translated sentence.
-  const [confirmBefore, confirmAfter = ''] = t('filesystem.confirmDelete').split('{name}');
+  let content: React.ReactNode;
+  if (rootsError) content = <ErrorState title={t('filesystem.listFailed')} error={rootsError} onRetry={() => setAttempt(n => n + 1)} />;
+  else if (!roots || listing.initial) content = <SkeletonTable rows={8} columns={4} label={t('filesystem.loading')} />;
+  else if (listing.error) {
+    const gone = errorCode(listing.error) === 'not_found' || (listing.error as { status?: number }).status === 404;
+    content = <ErrorState title={gone ? t('filesystem.folderGone') : t('filesystem.listFailed')} error={listing.error} onRetry={gone ? () => setFolder('/') : listing.reload} />;
+  } else if (rows.length === 0) {
+    content = (
+      <EmptyState
+        message={loc.q ? t('filesystem.noMatches', { query: loc.q }) : loc.kind !== 'all' ? t('filesystem.noneOfKind') : t('filesystem.emptyFolder')}
+        detail={canWrite && !loc.q ? t('filesystem.emptyHint') : undefined}
+        action={canWrite && !loc.q ? <button type="button" className={PRIMARY} onClick={() => startUpload(loc.folder)}>{t('filesystem.uploadFiles')}</button> : undefined}
+      />
+    );
+  } else content = (
+    <>
+      {listing.truncated && <p className="text-xs text-warning mb-2" role="note">{t('filesystem.searchTruncated')}</p>}
+      {loc.view === 'grid' ? <FileGrid {...view} /> : <FileTable {...view} />}
+    </>
+  );
 
   return (
-    <div>
-      <PageHeader
-        title={t('filesystem.title')}
-        subtitle={t('filesystem.subtitle')}
-        actions={
-          <div className="flex items-center gap-2">
-            <input
-              ref={fileInputRef}
-              type="file"
-              aria-label={t('filesystem.upload')}
-              disabled={uploading}
-              className="max-w-[12rem] text-xs text-muted file:mr-2 file:px-2 file:py-1 file:text-xs file:rounded-lg file:border-0 file:bg-control file:text-text"
-              onChange={e => { setPendingFile(e.target.files?.[0] ?? null); setUploadError(null); }}
-            />
-            <button
-              onClick={() => void handleUpload()}
-              disabled={uploading || !pendingFile}
-              className="px-3 py-1.5 text-xs bg-primary/20 hover:bg-primary/30 text-accent rounded-lg transition-colors disabled:opacity-50"
-            >
-              {uploading ? t('filesystem.uploading') : t('filesystem.upload')}
-            </button>
-            <button
-              onClick={() => setCreateDirOpen(true)}
-              className="px-3 py-1.5 text-xs bg-control hover:bg-control-hover text-text rounded-lg transition-colors"
-            >
-              {t('filesystem.newFolder')}
-            </button>
+    <div {...pageDrag} onKeyDown={e => { if (e.key === 'Escape' && selection.size > 0 && !(e.target as HTMLElement).closest('[role="dialog"],[role="menu"]')) setSelection(new Set()); }}>
+      {header}
+      <div className="flex min-h-[28rem]">
+        {!phone && roots && (
+          <aside className="w-60 shrink-0 border-r border-border p-2 overflow-y-auto max-h-[calc(100vh-9rem)] sticky top-0" aria-label={t('filesystem.folders')}>{tree}</aside>
+        )}
+        <div className="flex-1 min-w-0 p-4 sm:p-6 space-y-3">
+          <div className="bg-surface border border-border rounded-xl px-4 py-3 space-y-3">
+            <div className="flex flex-wrap items-center gap-2">
+              {phone && <button type="button" className={NEUTRAL} onClick={() => setDrawer(true)}>{t('filesystem.folders')}</button>}
+              <div className="min-w-0 flex-1"><Breadcrumb path={loc.folder} onNavigate={setFolder} /></div>
+              {writeHint}
+            </div>
+            <div className="flex flex-wrap items-center gap-x-3 gap-y-2">
+              <SearchBox value={loc.q} onApply={q => patch({ q })} label={t('filesystem.search')} className="w-full sm:w-64" />
+              <Switch checked={loc.deep} onChange={deep => patch({ deep })} label={t('filesystem.subfolders')} className="text-xs" />
+              <Select label={t('filesystem.kind')} size="sm" width="auto" options={kindOptions} value={loc.kind} onChange={kind => patch({ kind })} />
+              <Switch checked={loc.hidden} onChange={hidden => patch({ hidden })} label={t('filesystem.hidden')} className="text-xs" />
+              <div className="ml-auto flex items-center gap-2">
+                {loc.view === 'grid' && (
+                  <>
+                    <Select label={t('filesystem.sortBy')} size="sm" width="auto" options={sortOptions} value={sortValue} onChange={sort => patch({ sort })} />
+                    <button type="button" className={NEUTRAL} onClick={() => patch({ dir: loc.dir === 'asc' ? 'desc' : 'asc' })} aria-label={loc.dir === 'asc' ? t('filesystem.sortAsc') : t('filesystem.sortDesc')} title={loc.dir === 'asc' ? t('filesystem.sortAsc') : t('filesystem.sortDesc')}>{loc.dir === 'asc' ? '↑' : '↓'}</button>
+                  </>
+                )}
+                <div role="group" aria-label={t('filesystem.view')} className="inline-flex rounded-lg overflow-hidden border border-border">
+                  {(['table', 'grid'] as const).map(v => (
+                    <button key={v} type="button" aria-pressed={loc.view === v} onClick={() => setView(v)} className={`px-2.5 py-1.5 text-xs ${loc.view === v ? 'bg-primary/20 text-accent' : 'bg-control text-text hover:bg-control-hover'} focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-primary`}>
+                      {t(v === 'table' ? 'filesystem.viewTable' : 'filesystem.viewGrid')}
+                    </button>
+                  ))}
+                </div>
+              </div>
+            </div>
           </div>
-        }
-      />
 
-      <div className="p-4 sm:p-6 space-y-4">
-        <div className="bg-surface border border-border rounded-xl px-4 py-3 flex flex-wrap items-center justify-between gap-3">
-          <Breadcrumb path={currentPath} onNavigate={navigate} />
-          <SearchBox value={q} onApply={applyQ} label={t('filesystem.search')} />
+          {notice && (
+            <div role={notice.tone === 'error' ? 'alert' : 'status'} className={`flex items-start gap-2 text-sm p-3 rounded-lg border ${notice.tone === 'error' ? 'text-error bg-error/10 border-error/20' : 'text-text bg-surface border-border'}`}>
+              <span className="flex-1">{notice.text}</span>
+              <button type="button" onClick={() => setNotice(null)} aria-label={t('filesystem.dismiss')} className="text-muted hover:text-text">✕</button>
+            </div>
+          )}
+
+          {selection.size > 0 && (
+            <div role="region" aria-label={t('filesystem.selectionBar')} className="flex flex-wrap items-center gap-2 px-3 py-2 rounded-xl bg-primary/10 border border-primary/30">
+              <span className="text-sm text-heading font-medium mr-auto" aria-live="polite">{t('filesystem.selected', { count: formatNumber(selection.size) })}</span>
+              <button type="button" className={NEUTRAL} onClick={() => void download(selected)}>{selected.length === 1 && selected[0].type === 'file' ? t('filesystem.download') : t('filesystem.downloadZip')}</button>
+              {canWrite && <button type="button" className={NEUTRAL} onClick={() => setDestination({ action: 'move', paths: selected.map(s => s.path) })}>{t('filesystem.moveTo')}</button>}
+              {canWrite && <button type="button" className={NEUTRAL} onClick={() => setDestination({ action: 'copy', paths: selected.map(s => s.path) })}>{t('filesystem.copyTo')}</button>}
+              {canWrite && <button type="button" className={`${SMALL} bg-error/20 hover:bg-error/30 text-error`} onClick={() => setRemoval(selected)}>{t('filesystem.delete')}</button>}
+              <button type="button" className={NEUTRAL} onClick={() => setSelection(new Set())}>{t('filesystem.clearSelection')}</button>
+            </div>
+          )}
+
+          {content}
+          {roots && !listing.error && <Pagination page={paging.page} pageSize={paging.pageSize} total={listing.total} onPage={paging.setPage} onPageSize={paging.setPageSize} sizes={paging.sizes} />}
         </div>
-
-        {uploadError && (
-          <div className="text-error text-sm p-3 bg-error/10 border border-error/20 rounded-lg">
-            {t('filesystem.uploadError', { message: uploadError })}
-          </div>
-        )}
-
-        {loadingDir && <SkeletonTable rows={6} columns={columns.length} label={t('filesystem.loading')} />}
-        {dirError !== null && (
-          <ErrorState
-            title={dirError ? undefined : t('filesystem.listFailed')}
-            error={dirError || undefined}
-            onRetry={() => { setLoadingDir(true); setDirError(null); setAttempt(n => n + 1); }}
-          />
-        )}
-
-        {!loadingDir && dirError === null && (
-          <>
-            <DataTable
-              columns={columns}
-              data={entries}
-              keyExtractor={entry => entry.path}
-              onRowClick={handleEntryClick}
-            />
-            <Pagination page={paging.page} pageSize={paging.pageSize} total={total ?? entries.length} onPage={paging.setPage} onPageSize={paging.setPageSize} sizes={paging.sizes} />
-          </>
-        )}
-
-        {/* File Content Viewer */}
-        {fileLoading && (
-          <div className="bg-surface border border-border rounded-xl overflow-hidden">
-            <div className="px-4 py-3.5 border-b border-border"><Skeleton className="h-3.5 w-40" /></div>
-            <SkeletonText lines={6} label={t('filesystem.loadingFile')} className="p-4" />
-          </div>
-        )}
-        {fileContent !== null && !fileLoading && (
-          <MonoPanel
-            title={fileLoading ? t('filesystem.loading') : fileTitle}
-            lines={fileLoading ? [t('filesystem.loadingFile')] : (fileContent ?? [])}
-            maxLines={1000}
-          />
-        )}
       </div>
 
-      {/* Create Directory Modal */}
-      {createDirOpen && <NewFolderDialog onClose={() => setCreateDirOpen(false)} onCreate={handleCreateDir} />}
+      {dropping && canWrite && (
+        <div className="pointer-events-none fixed inset-0 z-40 bg-primary/10 border-4 border-dashed border-primary/60 flex items-center justify-center" aria-hidden>
+          <span className="px-4 py-2 rounded-xl bg-popover text-heading text-sm shadow-xl">{t('filesystem.dropHere', { folder: loc.folder })}</span>
+        </div>
+      )}
 
-      {/* Delete Confirmation Modal */}
-      <ConfirmDialog
-        open={!!deleteTarget}
-        tone="danger"
-        title={t('filesystem.confirmDeleteTitle')}
-        message={
-          <p>
-            {confirmBefore}
-            <span className="font-mono text-heading">{deleteTarget?.name}</span>
-            {confirmAfter}
-            {deleteTarget?.type === 'directory' && ` ${t('filesystem.deleteDirNote')}`}
-          </p>
-        }
-        confirmLabel={t('filesystem.delete')}
-        busyLabel={t('filesystem.deleting')}
-        busy={deleting}
-        error={deleteError}
-        onConfirm={handleDelete}
-        onCancel={() => { setDeleteTarget(null); setDeleteError(null); }}
-      />
+      <input ref={fileInput} type="file" multiple hidden aria-label={t('filesystem.uploadFiles')} onChange={e => { uploads.add(filesFromInput(e.target.files), uploadFolder); e.target.value = ''; }} />
+      <input ref={folderInput} type="file" multiple hidden aria-label={t('filesystem.uploadFolder')} onChange={e => { uploads.add(filesFromInput(e.target.files), uploadFolder); e.target.value = ''; }} />
+      <UploadPanel jobs={uploads.jobs} onCancel={uploads.cancel} onCancelAll={uploads.cancelAll} onClear={uploads.clearFinished} />
+      {uploads.prompt && <ConflictDialog prompt={uploads.prompt} />}
+
+      <ContextMenu open={menu !== null} point={menu?.point ?? null} items={menu ? withSeparators(menuFor(menu.entry)) : []} onClose={() => setMenu(null)} label={menu ? t('filesystem.rowActions', { name: menu.entry.name }) : ''} />
+
+      {phone && drawer && roots && (
+        <Modal open onClose={() => setDrawer(false)} title={t('filesystem.folders')} size="md">{tree}</Modal>
+      )}
+
+      {previewEntry && previewEntry.type === 'file' && (
+        <Preview
+          key={previewEntry.path === created ? `new-${previewEntry.path}` : undefined}
+          entry={previewEntry}
+          siblings={rows.filter(r => r.type === 'file')}
+          fetch={fetch}
+          canWrite={canWrite}
+          startEditing={created === previewEntry.path}
+          onClose={() => { setCreated(null); patch({ open: null }, { keepPage: true }); }}
+          onSelect={entry => patch({ open: entry.path }, { keepPage: true })}
+          onDownload={entry => void download([entry])}
+          onChanged={refresh}
+        />
+      )}
+      {details && <Details entry={details} fetch={fetch} onClose={() => setDetails(null)} />}
+
+      {newFolder && <NewFolderDialog onClose={() => setNewFolder(false)} onCreate={async name => { await createFolder(fetch, pathIn(loc.folder, name)); setNewFolder(false); refresh(); }} />}
+      {newFile && (
+        <NewFileDialog fetch={fetch} folder={loc.folder} onClose={() => setNewFile(false)} onDone={path => { setNewFile(false); setCreated(path); refresh(); patch({ open: path }, { keepPage: true }); }} />
+      )}
+      {rename && <RenameDialog fetch={fetch} path={rename.path} name={rename.name} onClose={() => setRename(null)} onDone={() => { setRename(null); setSelection(new Set()); refresh(); }} />}
+      {destination && roots && (
+        <DestinationDialog
+          fetch={fetch} roots={roots} action={destination.action} paths={destination.paths} start={loc.folder}
+          onClose={() => setDestination(null)}
+          onChoose={async folder => { await runTransfer(destination.action, destination.paths, normalizePath(folder)); setDestination(null); }}
+        />
+      )}
+      {removal && (
+        <DeleteDialog
+          fetch={fetch} paths={removal.map(r => r.path)} names={removal.map(r => r.name)} hasFolder={removal.some(r => r.type === 'directory')}
+          onClose={() => setRemoval(null)}
+          onDone={deleted => { if (deleted.length > 0) { setSelection(new Set()); refresh(); if (deleted.includes(loc.open)) patch({ open: null }, { keepPage: true }); } }}
+        />
+      )}
+      {confirmDialog}
     </div>
   );
 }
 
-export default defineExtension(FilesystemPage, { serverPlugin: SERVER_PLUGIN });
+export default defineExtension(FilesPage, { serverPlugin: SERVER_PLUGIN });

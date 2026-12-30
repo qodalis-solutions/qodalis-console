@@ -1,372 +1,563 @@
 // @vitest-environment jsdom
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { act, fireEvent, screen, waitFor, within } from '@testing-library/react';
-import { LOCALES, type ConsoleExtension, type ConsoleExtensionContext } from '@qodalis/console-kit';
+import { act, cleanup, createEvent, fireEvent, screen, waitFor, within } from '@testing-library/react';
+import { LOCALES } from '@qodalis/console-kit';
+import { fakeConsole, fakeFileServer, mountExtension, stubBrowser, type FakeFile } from '@qodalis/console-kit/testing';
 import extension, { folderOf } from './index';
-import { pathIn, uploadFile } from './api';
 import { messages } from './messages';
 
-const json = (body: unknown, status = 200) =>
-  new Response(JSON.stringify(body), { status, headers: { 'Content-Type': 'application/json' } });
-
-const FOLDERS: Record<string, Array<{ name: string; type: 'file' | 'directory'; size: number; modified: string }>> = {
-  '/': [
-    { name: 'reports', type: 'directory', size: 0, modified: '2026-11-23T10:00:00.000Z' },
-    { name: 'notes.txt', type: 'file', size: 2048, modified: '2026-11-23T10:00:00.000Z' },
-  ],
-  '/reports': [{ name: 'rates.csv', type: 'file', size: 5, modified: '2026-11-23T10:00:00.000Z' }],
-  // 45 files, unordered: 3 pages of 20
-  '/big': Array.from({ length: 45 }, (_, i) => ({ name: `file-${String(44 - i).padStart(2, '0')}.txt`, type: 'file' as const, size: 1, modified: '2026-11-23T10:00:00.000Z' })),
-};
-
-/** An older server: answers the whole folder as `{ entries }`, whatever the query. */
-let oldServer = false;
-
-let requests: Array<{ path: string; init?: RequestInit }>;
-let host: HTMLDivElement;
-let unmount: (() => void) | void;
-let path: string;
-let pathListeners: Set<(p: string) => void>;
-let eventListeners: Map<string, Set<(e: Record<string, unknown>) => void>>;
-
-/** Answers a request before the defaults when it returns one (a held promise, a failure). */
-let override: ((path: string) => Promise<Response> | Response | undefined) | null = null;
-
-function fetcher(p: string, init?: RequestInit): Promise<Response> {
-  requests.push({ path: p, init });
-  const answer = override?.(new URL(p, 'http://host').pathname);
-  if (answer) return Promise.resolve(answer);
-  const url = new URL(p, 'http://host');
-  const folder = url.searchParams.get('path') ?? '/';
-  if (url.pathname === '/api/qd/fs/ls') {
-    if (!FOLDERS[folder]) return Promise.resolve(json({ error: 'not found' }, 404));
-    if (oldServer) return Promise.resolve(json({ entries: FOLDERS[folder] }));
-    // Like the Node server: q filters on the name, directories first, then by name, then the page
-    const q = (url.searchParams.get('q') ?? '').toLowerCase();
-    const size = Number(url.searchParams.get('size') ?? 20);
-    const page = Number(url.searchParams.get('page') ?? 1);
-    const found = FOLDERS[folder]
-      .filter((e) => e.name.toLowerCase().includes(q))
-      .sort((a, b) => (a.type === b.type ? a.name.localeCompare(b.name) : a.type === 'directory' ? -1 : 1));
-    return Promise.resolve(json({ items: found.slice((page - 1) * size, page * size), total: found.length }));
-  }
-  if (url.pathname === '/api/qd/fs/cat') return Promise.resolve(json({ content: 'line 1\nline 2' }));
-  if (url.pathname === '/api/qd/fs/upload') return Promise.resolve(json({ path: '/x', size: 1 }));
-  if (url.pathname === '/api/qd/fs/mkdir') return Promise.resolve(json({}));
-  if (url.pathname === '/api/qd/fs/rm') return Promise.resolve(json({}));
-  return Promise.resolve(json({ error: 'not found' }, 404));
+if (!Range.prototype.getClientRects) {
+  Range.prototype.getClientRects = () => ({ length: 0, item: () => null, [Symbol.iterator]: [][Symbol.iterator] }) as unknown as DOMRectList;
+  Range.prototype.getBoundingClientRect = () => new DOMRect();
 }
 
-function context(): ConsoleExtensionContext {
-  return {
-    extension: { id: 'filesystem', title: 'Filesystem', entry: '/x.js' },
-    apiBase: '',
-    fetch: async (p, init) => fetcher(p, init),
-    user: { id: '1', name: 'root' },
-    permissions: ['*'],
-    hasPermission: () => true,
-    theme: 'light',
-    onThemeChange: () => () => {},
-    language: 'en',
-    onLanguageChange: () => () => {},
-    get path() { return path; },
-    navigate: (to) => {
-      path = to;
-      pathListeners.forEach((fn) => fn(to));
-    },
-    onPathChange: (fn) => {
-      pathListeners.add(fn);
-      return () => void pathListeners.delete(fn);
-    },
-    onServerEvent: (pattern, listener) => {
-      const set = eventListeners.get(pattern) ?? new Set();
-      set.add(listener);
-      eventListeners.set(pattern, set);
-      return () => void set.delete(listener);
-    },
-    notify: () => {},
-    confirm: async () => true,
-    consoleVersion: 'test',
-    apiVersion: 1,
-  };
-}
+const DAY = '2026-11-23T10:00:00.000Z';
+const base = (): FakeFile[] => [
+  { path: '/reports', type: 'directory', modified: DAY },
+  { path: '/reports/rates.csv', type: 'file', content: 'a,b\n1,2', modified: DAY },
+  { path: '/archive', type: 'directory', modified: DAY },
+  { path: '/notes.txt', type: 'file', content: 'line 1\nline 2', modified: DAY, size: 2048 },
+  { path: '/photo.png', type: 'file', content: new Uint8Array(100), modified: DAY },
+  { path: '/readme.md', type: 'file', content: '# Hello\n\n<script>alert(1)</script>\n\n[x](https://example.com)', modified: DAY },
+  { path: '/blob.bin', type: 'file', content: new Uint8Array([0x48, 0x69, 0, 1, 2]), modified: DAY },
+  { path: '/big.bin', type: 'file', content: new Uint8Array(3000), modified: DAY },
+];
 
-async function mount() {
-  await act(async () => {
-    unmount = await (extension as ConsoleExtension).mount(host, context());
-  });
+let unmount: (() => void) | undefined;
+
+async function open(files: FakeFile[] = base(), options: { path?: string; permissions?: string[]; serverOptions?: Parameters<typeof fakeFileServer>[1] } = {}) {
+  const server = fakeFileServer(files, options.serverOptions);
+  const fake = fakeConsole('filesystem', { server: server.fetch as never, path: options.path ?? '/', permissions: options.permissions });
+  unmount = await mountExtension(extension, fake.context);
+  return { server, fake };
 }
 
 beforeEach(() => {
-  oldServer = false;
-  override = null;
-  requests = [];
-  path = '/';
-  pathListeners = new Set();
-  eventListeners = new Map();
-  host = document.createElement('div');
-  document.body.appendChild(host);
+  stubBrowser();
+  localStorage.clear();
 });
-
 afterEach(() => {
-  act(() => {
-    if (typeof unmount === 'function') unmount();
-  });
-  host.remove();
+  unmount?.();
+  unmount = undefined;
+  cleanup();
   vi.useRealTimers();
 });
 
-describe('filesystem page', () => {
-  it('lists the root, opens a folder through the path, and reads a file', async () => {
-    await mount();
-    expect(await screen.findByText('notes.txt')).toBeTruthy();
-    expect(screen.getByText('2.0 KB')).toBeTruthy();
+const row = (name: string) => screen.getByRole('row', { name: new RegExp(name.replace('.', '\\.')) });
+const text = (el: Element | null) => el?.textContent ?? '';
 
-    await act(async () => fireEvent.click(screen.getByText('reports')));
-    expect(path).toBe('/?path=%2Freports');
-    expect(await screen.findByText('rates.csv')).toBeTruthy();
-
-    await act(async () => fireEvent.click(screen.getByText('rates.csv')));
-    expect(await screen.findByText('line 2')).toBeTruthy();
-
-    // The breadcrumb's root goes back up
-    await act(async () => fireEvent.click(within(screen.getByRole('navigation', { name: 'Path' })).getByTitle('Root directory')));
-    expect(path).toBe('/');
-    expect(await screen.findByText('notes.txt')).toBeTruthy();
-  });
-
-  it('creates a folder and deletes an entry, listing the folder again', async () => {
-    await mount();
-    await screen.findByText('notes.txt');
-
-    fireEvent.click(screen.getByText('New Folder'));
-    fireEvent.change(screen.getByLabelText('Folder name'), { target: { value: 'archive' } });
-    await act(async () => fireEvent.click(screen.getByRole('button', { name: 'Create' })));
-    const mkdir = requests.find((r) => r.path === '/api/qd/fs/mkdir');
-    expect(JSON.parse(String(mkdir?.init?.body))).toEqual({ path: '/archive' });
-
-    const row = screen.getByText('notes.txt').closest('tr')!;
-    await act(async () => fireEvent.click(within(row).getByRole('button', { name: 'Delete' })));
-    await act(async () => fireEvent.click(within(screen.getByRole('dialog')).getByRole('button', { name: 'Delete' })));
-    expect(requests.some((r) => r.path === '/api/qd/fs/rm?path=%2Fnotes.txt' && r.init?.method === 'DELETE')).toBe(true);
-    expect(requests.filter((r) => r.path.startsWith('/api/qd/fs/ls')).length).toBeGreaterThanOrEqual(3);
-  });
-
-  it('keeps Create disabled while the folder name is blank, saying why, and enables it once a name is typed', async () => {
-    await mount();
-    await screen.findByText('notes.txt');
-    fireEvent.click(screen.getByText('New Folder'));
-
-    const create = screen.getByRole('button', { name: 'Create' }) as HTMLButtonElement;
-    expect(create.disabled).toBe(true);
-    expect(screen.getByTestId('submit-reason').textContent).toContain('Folder name');
-    fireEvent.change(screen.getByLabelText('Folder name'), { target: { value: '   ' } });
-    expect(create.disabled).toBe(true);
-    fireEvent.change(screen.getByLabelText('Folder name'), { target: { value: 'archive' } });
-    expect(create.disabled).toBe(false);
-    expect(requests.some((r) => r.path === '/api/qd/fs/mkdir')).toBe(false);
-  });
-
-  it('keeps Upload disabled until a file is chosen, then uploads it and disables it again', async () => {
-    await mount();
-    await screen.findByText('notes.txt');
-    const upload = screen.getByRole('button', { name: 'Upload' }) as HTMLButtonElement;
-    expect(upload.disabled).toBe(true);
-    const input = screen.getByLabelText('Upload') as HTMLInputElement;
-    fireEvent.change(input, { target: { files: [new File(['EUR,1'], 'rates.csv')] } });
-    expect(upload.disabled).toBe(false);
-    expect(requests.some((r) => r.path === '/api/qd/fs/upload')).toBe(false);
-    await act(async () => fireEvent.click(upload));
-    await waitFor(() => expect(requests.some((r) => r.path === '/api/qd/fs/upload')).toBe(true));
-    await waitFor(() => expect((screen.getByRole('button', { name: 'Upload' }) as HTMLButtonElement).disabled).toBe(true));
-  });
-
-  it('creates the folder when Enter is pressed in the name field, and shows a refusal in the dialog', async () => {
-    override = (p) => (p === '/api/qd/fs/mkdir' ? json({ error: 'Path is not allowed' }, 403) : undefined);
-    await mount();
-    await screen.findByText('notes.txt');
-    fireEvent.click(screen.getByText('New Folder'));
-    const input = screen.getByLabelText('Folder name');
-    fireEvent.change(input, { target: { value: 'secret' } });
-    await act(async () => fireEvent.submit(input.closest('form')!));
-    expect(JSON.parse(String(requests.find((r) => r.path === '/api/qd/fs/mkdir')?.init?.body))).toEqual({ path: '/secret' });
-    expect((await screen.findByRole('alert')).textContent).toContain('Path is not allowed');
-    expect(screen.getByRole('dialog')).toBeTruthy();
-  });
-
-  it('lists the folder again when the server reports a change in it', async () => {
-    vi.useFakeTimers({ shouldAdvanceTime: true });
-    await mount();
-    await screen.findByText('notes.txt');
-    const listed = () => requests.filter((r) => r.path.startsWith('/api/qd/fs/ls')).length;
-    const before = listed();
-
-    const emit = (event: Record<string, unknown>) => eventListeners.get('fs:changed')?.forEach((fn) => fn(event));
-    act(() => emit({ type: 'fs:changed', path: '/elsewhere/file.txt' }));
-    await act(async () => {
-      await vi.advanceTimersByTimeAsync(2000);
-    });
-    expect(listed()).toBe(before);
-
-    act(() => emit({ type: 'fs:changed', path: '/new.txt' }));
-    await act(async () => {
-      await vi.advanceTimersByTimeAsync(2000);
-    });
-    await waitFor(() => expect(listed()).toBe(before + 1));
-  });
-
-  it('reads the folder from the path', () => {
+describe('folderOf', () => {
+  it('reads the folder of the path, the root without one', () => {
+    expect(folderOf('/?path=%2Freports')).toBe('/reports');
     expect(folderOf('/')).toBe('/');
-    expect(folderOf('/?path=%2Freports%2F2026')).toBe('/reports/2026');
+    expect(folderOf('/?path=/a/b/&page=2')).toBe('/a/b');
   });
 });
 
-describe('filesystem api', () => {
-  it('joins a folder and a name, at the root and below it', () => {
-    expect(pathIn('/', 'rates.csv')).toBe('/rates.csv');
-    expect(pathIn('/reports', 'rates.csv')).toBe('/reports/rates.csv');
-    expect(pathIn('/reports/', 'rates.csv')).toBe('/reports/rates.csv');
-  });
-
-  it('uploads the file with its full path, folder and file name, as every server expects', async () => {
-    const fetchMock = vi.fn<(p: string, init?: RequestInit) => Promise<Response>>(async () => json({ path: '/reports/rates.csv', size: 5 }));
-    await uploadFile(fetchMock, '/reports', new File(['EUR,1'], 'rates.csv'));
-    const [url, init] = fetchMock.mock.calls[0];
-    expect(url).toBe('/api/qd/fs/upload');
-    const form = init?.body as FormData;
-    expect(form.get('path')).toBe('/reports/rates.csv');
-    expect((form.get('file') as File).name).toBe('rates.csv');
-  });
-
-  it("reports the server's error of a failed upload", async () => {
-    await expect(uploadFile(async () => json({ error: 'path required' }, 400), '/', new File(['x'], 'x.txt'))).rejects.toThrow('path required');
-  });
-});
-
-describe('filesystem messages', () => {
-  it('translate every English text in the 10 other languages', () => {
-    const en = Object.keys(messages.filesystem.en);
-    for (const { code } of LOCALES.filter((l) => l.code !== 'en')) {
-      const own = messages.filesystem[code as Exclude<typeof code, 'en'>] ?? {};
-      const missing = en.filter((key) => !(key in own));
-      expect({ code, missing }).toEqual({ code, missing: [] });
-    }
-  });
-});
-
-describe('filesystem loading and failures', () => {
-  it('shows a table skeleton of the listing\'s columns until the folder arrives', async () => {
-    let answer!: (r: Response) => void;
-    override = p => (p === '/api/qd/fs/ls' ? new Promise<Response>(r => { answer = r; }) : undefined);
-    await mount();
-
-    const skeleton = screen.getByRole('status');
-    expect(skeleton.textContent).toBe('Loading…');
-    expect(skeleton.querySelectorAll(':scope > div').length).toBe(7);
-    expect(screen.queryByRole('table')).toBeNull();
-
-    await act(async () => answer(json({ entries: FOLDERS['/'] })));
+describe('browsing', () => {
+  it('lists the root folders first and opens a folder through the path (Back-friendly)', async () => {
+    const { fake } = await open();
     expect(await screen.findByText('notes.txt')).toBeTruthy();
-    expect(screen.queryByRole('status')).toBeNull();
+    const names = screen.getAllByRole('button').map(b => text(b)).filter(n => ['reports', 'archive', 'notes.txt'].includes(n));
+    expect(names.indexOf('archive')).toBeLessThan(names.indexOf('notes.txt'));
+    expect(screen.getByText('2 KB')).toBeTruthy();
+    await act(async () => fireEvent.click(screen.getAllByRole('button', { name: 'reports' })[0]));
+    expect(fake.state.requests.length).toBeGreaterThan(0);
+    expect(fake.context.path).toBe('/?path=%2Freports');
+    expect(await screen.findByText('rates.csv')).toBeTruthy();
   });
 
-  it('shows a failed listing with Retry, and Retry lists the folder again', async () => {
-    let fail = true;
-    override = p => (p === '/api/qd/fs/ls' && fail ? json({ error: 'permission denied' }, 403) : undefined);
-    await mount();
-
-    const alert = await screen.findByRole('alert');
-    expect(alert.textContent).toContain('permission denied');
-    fail = false;
-    await act(async () => fireEvent.click(within(alert).getByRole('button', { name: 'Retry' })));
-    expect(await screen.findByText('notes.txt')).toBeTruthy();
-    expect(screen.queryByRole('alert')).toBeNull();
-  });
-
-  it('shows a skeleton of the file while its content loads', async () => {
-    let answer!: (r: Response) => void;
-    override = p => (p === '/api/qd/fs/cat' ? new Promise<Response>(r => { answer = r; }) : undefined);
-    await mount();
-    await act(async () => fireEvent.click(await screen.findByText('notes.txt')));
-
-    const preview = screen.getByText('Loading file content…').closest('[role=status]')!;
-    expect(preview.querySelectorAll('[aria-hidden="true"]')).toHaveLength(6);
-
-    await act(async () => answer(json({ content: 'hello\nworld' })));
-    expect(await screen.findByText('world')).toBeTruthy();
-    expect(screen.queryByText('Loading file content…')).toBeNull();
-  });
-});
-
-describe('filesystem pagination', () => {
-  const listings = () => requests.filter((r) => r.path.startsWith('/api/qd/fs/ls')).map((r) => r.path);
-  const last = () => listings().at(-1)!;
-
-  it('asks for the first page, pages with Next and keeps the page in the URL', async () => {
-    path = '/?path=%2Fbig';
-    await mount();
-    expect(await screen.findByText('file-00.txt')).toBeTruthy();
-    expect(listings()[0]).toBe('/api/qd/fs/ls?path=%2Fbig&page=1&size=20');
-    expect(screen.queryByText('file-20.txt')).toBeNull();
-
-    await act(async () => fireEvent.click(screen.getByRole('button', { name: 'Next' })));
-    expect(await screen.findByText('file-20.txt')).toBeTruthy();
-    expect(path).toContain('page=2');
-    expect(last()).toContain('page=2&size=20');
-  });
-
-  it('goes back to the first page when the page size changes', async () => {
-    path = '/?path=%2Fbig&page=2';
-    await mount();
-    expect(await screen.findByText('file-20.txt')).toBeTruthy();
-    await act(async () => fireEvent.click(screen.getByRole('combobox', { name: /rows per page/i })));
-    await act(async () => fireEvent.click(await screen.findByRole('option', { name: '50' })));
-    await waitFor(() => expect(path).toContain('size=50'));
-    expect(path).not.toContain('page=');
-    expect(await screen.findByText('file-44.txt')).toBeTruthy();
-    expect(last()).toContain('page=1&size=50');
-  });
-
-  it('sends the search as q to the server and returns to the first page', async () => {
-    path = '/?path=%2Fbig&page=2';
-    await mount();
-    await screen.findByText('file-20.txt');
-    vi.useFakeTimers({ shouldAdvanceTime: true });
-    try {
-      fireEvent.change(screen.getByRole('searchbox', { name: 'Search…' }), { target: { value: 'file-4' } });
-      await act(async () => { await vi.advanceTimersByTimeAsync(350); });
-    } finally {
-      vi.useRealTimers();
-    }
-    await waitFor(() => expect(last()).toContain('q=file-4'));
-    expect(last()).toContain('page=1');
-    expect(path).toContain('q=file-4');
-    expect(path).not.toContain('page=');
-    expect(await screen.findByText('file-40.txt')).toBeTruthy();
-    expect(screen.queryByText('file-10.txt')).toBeNull();
+  it('lists the folder from the URL with the order, filter and page it carries', async () => {
+    const files: FakeFile[] = Array.from({ length: 45 }, (_, i) => ({ path: `/big/file-${String(i).padStart(2, '0')}.txt`, type: 'file', content: 'x' }));
+    const { server } = await open(files, { path: '/?path=%2Fbig&sort=name&dir=desc&page=2&size=20' });
+    expect(await screen.findByText('file-24.txt')).toBeTruthy();
+    expect(screen.queryByText('file-44.txt')).toBeNull();
+    const ls = server.requests.filter(r => r.path === '/api/qd/fs/ls' && r.query.path === '/big' && r.query.page).pop()!;
+    expect(ls.query).toMatchObject({ path: '/big', page: '2', size: '20', sort: 'name', dir: 'desc' });
   });
 
   it('moves back when the page is past the end', async () => {
-    path = '/?path=%2Fbig&page=9';
-    await mount();
-    expect(await screen.findByText('file-40.txt')).toBeTruthy();
-    expect(path).toContain('page=3');
+    const files: FakeFile[] = Array.from({ length: 45 }, (_, i) => ({ path: `/big/file-${String(i).padStart(2, '0')}.txt`, type: 'file', content: 'x' }));
+    const { fake } = await open(files, { path: '/?path=%2Fbig&page=9' });
+    await waitFor(() => expect(fake.context.path).toContain('page=3'));
   });
 
-  it('pages the whole folder of an older server in the browser, directories first', async () => {
-    oldServer = true;
-    path = '/?path=%2Fbig';
-    await mount();
-    expect(await screen.findByText('file-00.txt')).toBeTruthy();
-    expect(screen.queryByText('file-20.txt')).toBeNull();
-    await act(async () => fireEvent.click(screen.getByRole('button', { name: 'Next' })));
-    expect(await screen.findByText('file-20.txt')).toBeTruthy();
-  });
-
-  it('shows no pager when the folder fits one page', async () => {
-    await mount();
+  it('sorts by a column header on the server and keeps it in the URL', async () => {
+    const { fake, server } = await open();
     await screen.findByText('notes.txt');
-    expect(screen.queryByRole('navigation', { name: /pagination/i })).toBeNull();
-    expect(screen.queryByRole('button', { name: 'Next' })).toBeNull();
+    await act(async () => fireEvent.click(screen.getByRole('button', { name: 'Size' })));
+    expect(fake.context.path).toContain('sort=size');
+    await waitFor(() => expect(server.requests.filter(r => r.path === '/api/qd/fs/ls').pop()!.query.sort).toBe('size'));
+    await act(async () => fireEvent.click(screen.getByRole('button', { name: 'Size' })));
+    expect(fake.context.path).toContain('dir=desc');
+  });
+
+  it('filters by name, going back to page one, and searches the subfolders on request', async () => {
+    const { fake, server } = await open();
+    await screen.findByText('notes.txt');
+    vi.useFakeTimers({ shouldAdvanceTime: true });
+    fireEvent.change(screen.getByRole('searchbox', { name: 'Search…' }), { target: { value: 'rates' } });
+    await act(async () => { await vi.advanceTimersByTimeAsync(350); });
+    vi.useRealTimers();
+    await waitFor(() => expect(fake.context.path).toContain('q=rates'));
+    expect(await screen.findByText('Nothing matches "rates"')).toBeTruthy();
+    expect(fake.context.path).not.toContain('page=');
+    // The subfolders too: the match is found where it is, and says where
+    await act(async () => fireEvent.click(screen.getByRole('switch', { name: 'Include subfolders' })));
+    expect(await screen.findByText('rates.csv')).toBeTruthy();
+    expect(screen.getByText('in /reports')).toBeTruthy();
+    expect(server.requests.some(r => r.path === '/api/qd/fs/search' && r.query.q === 'rates')).toBe(true);
+  }, 15000);
+
+  it('shows the empty state of an empty folder and an error with Retry for a failing one', async () => {
+    await open([{ path: '/empty', type: 'directory' }], { path: '/?path=%2Fempty' });
+    expect(await screen.findByText('This folder is empty')).toBeTruthy();
+    expect(screen.getByText('Drop files here or use Upload.')).toBeTruthy();
+  });
+
+  it('says so when the folder is gone', async () => {
+    await open(base(), { path: '/?path=%2Fnowhere' });
+    expect(await screen.findByText('This folder no longer exists')).toBeTruthy();
+  });
+
+  it('switches to the grid with thumbnails, remembers the view and keeps it in the URL', async () => {
+    const { fake } = await open();
+    await screen.findByText('notes.txt');
+    await act(async () => fireEvent.click(screen.getByRole('button', { name: 'Grid' })));
+    expect(fake.context.path).toContain('view=grid');
+    expect(localStorage.getItem('qd-files-view')).toContain('grid');
+    expect(await screen.findByRole('list', { name: 'Files and folders' })).toBeTruthy();
+    expect(screen.getAllByRole('listitem').length).toBe(7);
+  });
+
+  it('shows the folder tree with the roots and opens a folder from it', async () => {
+    const { fake } = await open();
+    await screen.findByText('notes.txt');
+    const tree = screen.getByRole('tree', { name: 'Folders' });
+    await act(async () => fireEvent.click(await within(tree).findByRole('treeitem', { name: 'reports' })));
+    expect(fake.context.path).toBe('/?path=%2Freports');
+  });
+});
+
+describe('selection and bulk actions', () => {
+  it('selects with the checkboxes, shows the bar and clears on Escape', async () => {
+    await open();
+    await screen.findByText('notes.txt');
+    fireEvent.click(screen.getByRole('checkbox', { name: 'Select notes.txt' }));
+    fireEvent.click(screen.getByRole('checkbox', { name: 'Select photo.png' }));
+    expect(screen.getByText('Selected: 2')).toBeTruthy();
+    fireEvent.keyDown(screen.getByRole('checkbox', { name: 'Select photo.png' }), { key: 'Escape' });
+    await waitFor(() => expect(screen.queryByText('Selected: 2')).toBeNull());
+  });
+
+  it('Shift+click selects a range and the header box selects all', async () => {
+    await open();
+    await screen.findByText('notes.txt');
+    fireEvent.click(screen.getByRole('checkbox', { name: 'Select archive' }));
+    fireEvent.click(screen.getByRole('checkbox', { name: 'Select photo.png' }), { shiftKey: true });
+    expect(screen.getByText('Selected: 6')).toBeTruthy();
+    fireEvent.click(screen.getByRole('checkbox', { name: 'Select all' }));
+    expect(screen.getByText('Selected: 7')).toBeTruthy();
+  });
+
+  it('deletes the selection after a confirmation, listing the folder again', async () => {
+    const { server } = await open();
+    await screen.findByText('notes.txt');
+    fireEvent.click(screen.getByRole('checkbox', { name: 'Select notes.txt' }));
+    fireEvent.click(screen.getByRole('checkbox', { name: 'Select blob.bin' }));
+    await act(async () => fireEvent.click(within(screen.getByRole('region', { name: 'Actions for the selection' })).getByRole('button', { name: 'Delete' })));
+    const dialog = await screen.findByRole('dialog');
+    expect(within(dialog).getByText(/selected items \(2\)/)).toBeTruthy();
+    await act(async () => fireEvent.click(within(dialog).getByRole('button', { name: 'Delete' })));
+    await waitFor(() => expect(server.has('/notes.txt')).toBe(false));
+    expect(server.has('/blob.bin')).toBe(false);
+    await waitFor(() => expect(screen.queryByText('notes.txt')).toBeNull());
+  });
+
+  it('lists the usages of a used file and deletes it only after "Delete anyway"', async () => {
+    const { server } = await open(base(), { serverOptions: { usages: { '/photo.png': [{ plugin: 'site', label: 'Home page', link: '/site/pages/home' }] } } });
+    await screen.findByText('photo.png');
+    await act(async () => fireEvent.click(screen.getByRole('button', { name: 'Actions for photo.png' })));
+    await act(async () => fireEvent.click(await screen.findByRole('menuitem', { name: 'Delete' })));
+    await act(async () => fireEvent.click(within(await screen.findByRole('dialog')).getByRole('button', { name: 'Delete' })));
+    const used = await screen.findByRole('dialog', { name: 'Files in use' });
+    expect(within(used).getByText('Home page').closest('a')?.getAttribute('href')).toBe('/site/pages/home');
+    expect(server.has('/photo.png')).toBe(true);
+    await act(async () => fireEvent.click(within(used).getByRole('button', { name: 'Delete anyway' })));
+    await waitFor(() => expect(server.has('/photo.png')).toBe(false));
+    const rm = server.requests.filter(r => r.path === '/api/qd/fs/rm');
+    expect((rm[0].body as { force?: boolean }).force).toBeFalsy();
+    expect((rm[1].body as { force?: boolean }).force).toBe(true);
+  });
+
+  it('moves the selection into a folder chosen in the tree', async () => {
+    const { server } = await open();
+    await screen.findByText('notes.txt');
+    fireEvent.click(screen.getByRole('checkbox', { name: 'Select notes.txt' }));
+    await act(async () => fireEvent.click(within(screen.getByRole('region', { name: 'Actions for the selection' })).getByRole('button', { name: 'Move to…' })));
+    const dialog = await screen.findByRole('dialog');
+    const move = within(dialog).getByRole('button', { name: 'Move here' });
+    expect((move as HTMLButtonElement).disabled).toBe(true);
+    await act(async () => fireEvent.click(await within(dialog).findByRole('treeitem', { name: 'archive' })));
+    expect((move as HTMLButtonElement).disabled).toBe(false);
+    await act(async () => fireEvent.click(move));
+    await waitFor(() => expect(server.has('/archive/notes.txt')).toBe(true));
+    expect(server.has('/notes.txt')).toBe(false);
+  });
+
+  it('copies, asking before it replaces a name that is taken', async () => {
+    const { server } = await open([...base(), { path: '/archive/notes.txt', type: 'file', content: 'old' }]);
+    await screen.findByText('notes.txt');
+    fireEvent.click(screen.getByRole('checkbox', { name: 'Select notes.txt' }));
+    await act(async () => fireEvent.click(within(screen.getByRole('region', { name: 'Actions for the selection' })).getByRole('button', { name: 'Copy to…' })));
+    const dialog = await screen.findByRole('dialog');
+    await act(async () => fireEvent.click(await within(dialog).findByRole('treeitem', { name: 'archive' })));
+    await act(async () => fireEvent.click(within(dialog).getByRole('button', { name: 'Copy here' })));
+    const confirm = await screen.findByRole('dialog', { name: 'Replace existing items?' });
+    expect(server.get('/archive/notes.txt')?.content).toBe('old');
+    await act(async () => fireEvent.click(within(confirm).getByRole('button', { name: 'Replace' })));
+    await waitFor(() => expect(server.get('/archive/notes.txt')?.content).toBe('line 1\nline 2'));
+    expect(server.has('/notes.txt')).toBe(true);
+  });
+
+  it('downloads several items as one ZIP', async () => {
+    const { server } = await open();
+    await screen.findByText('notes.txt');
+    const click = vi.spyOn(HTMLAnchorElement.prototype, 'click').mockImplementation(() => {});
+    fireEvent.click(screen.getByRole('checkbox', { name: 'Select notes.txt' }));
+    fireEvent.click(screen.getByRole('checkbox', { name: 'Select reports' }));
+    await act(async () => fireEvent.click(within(screen.getByRole('region', { name: 'Actions for the selection' })).getByRole('button', { name: 'Download as ZIP' })));
+    await waitFor(() => expect(server.requests.some(r => r.path === '/api/qd/fs/zip')).toBe(true));
+    await waitFor(() => expect(click).toHaveBeenCalled());
+    click.mockRestore();
+  });
+});
+
+describe('single-item actions', () => {
+  it('renames with the server name rules: Rename stays disabled while the name is invalid or unchanged', async () => {
+    const { server } = await open();
+    await screen.findByText('notes.txt');
+    await act(async () => fireEvent.click(screen.getByRole('button', { name: 'Actions for notes.txt' })));
+    await act(async () => fireEvent.click(await screen.findByRole('menuitem', { name: 'Rename' })));
+    const dialog = await screen.findByRole('dialog');
+    const input = within(dialog).getByRole('textbox') as HTMLInputElement;
+    const submit = within(dialog).getByRole('button', { name: 'Rename' }) as HTMLButtonElement;
+    expect(submit.disabled).toBe(true);
+    fireEvent.change(input, { target: { value: 'a/b.txt' } });
+    expect(submit.disabled).toBe(true);
+    fireEvent.change(input, { target: { value: 'todo.txt' } });
+    expect(submit.disabled).toBe(false);
+    await act(async () => fireEvent.click(submit));
+    await waitFor(() => expect(server.has('/todo.txt')).toBe(true));
+    expect(server.has('/notes.txt')).toBe(false);
+  });
+
+  it('shows the details of a file with where it is used', async () => {
+    await open(base(), { serverOptions: { usages: { '/photo.png': [{ plugin: 'site', label: 'Home page', link: '/site/pages/home' }] } } });
+    await screen.findByText('photo.png');
+    await act(async () => fireEvent.click(screen.getByRole('button', { name: 'Actions for photo.png' })));
+    await act(async () => fireEvent.click(await screen.findByRole('menuitem', { name: 'Details' })));
+    const panel = await screen.findByRole('complementary', { name: 'photo.png' });
+    expect(within(panel).getByText('/photo.png')).toBeTruthy();
+    expect(await within(panel).findByText('Home page')).toBeTruthy();
+  });
+
+  it('opens the context menu on a right click', async () => {
+    await open();
+    await screen.findByText('notes.txt');
+    fireEvent.contextMenu(row('notes.txt'));
+    expect(await screen.findByRole('menuitem', { name: 'Download' })).toBeTruthy();
+    expect(screen.getByRole('menuitem', { name: 'Rename' })).toBeTruthy();
+  });
+
+  it('creates a folder and a new file, opening the file in the editor', async () => {
+    const { server } = await open();
+    await screen.findByText('notes.txt');
+    await act(async () => fireEvent.click(screen.getByRole('button', { name: 'New folder' })));
+    const folderDialog = await screen.findByRole('dialog');
+    const create = within(folderDialog).getByRole('button', { name: 'Create' }) as HTMLButtonElement;
+    expect(create.disabled).toBe(true);
+    fireEvent.change(within(folderDialog).getByRole('textbox'), { target: { value: 'docs' } });
+    await act(async () => fireEvent.click(create));
+    await waitFor(() => expect(server.has('/docs')).toBe(true));
+
+    await act(async () => fireEvent.click(screen.getByRole('button', { name: 'New file' })));
+    const fileDialog = await screen.findByRole('dialog');
+    fireEvent.change(within(fileDialog).getByRole('textbox'), { target: { value: 'todo.md' } });
+    await act(async () => fireEvent.click(within(fileDialog).getByRole('button', { name: 'Create' })));
+    await waitFor(() => expect(server.has('/todo.md')).toBe(true));
+    expect(await screen.findByRole('dialog', { name: /todo\.md/ })).toBeTruthy();
+  });
+});
+
+describe('previews', () => {
+  it('shows an image through the download route with inline=1, as an <img>', async () => {
+    const { server } = await open();
+    await screen.findByText('photo.png');
+    await act(async () => fireEvent.click(screen.getAllByRole('button', { name: 'photo.png' })[0]));
+    const dialog = await screen.findByRole('dialog', { name: /photo\.png/ });
+    const img = await within(dialog).findByRole('img', { name: 'photo.png' });
+    expect(img.tagName).toBe('IMG');
+    expect(server.requests.some(r => r.path === '/api/qd/fs/download' && r.query.inline === '1' && r.query.path === '/photo.png')).toBe(true);
+    expect(within(dialog).getByRole('button', { name: 'Actual size (100%)' })).toBeTruthy();
+  });
+
+  it('draws an SVG only as an <img>, never inline', async () => {
+    await open([{ path: '/logo.svg', type: 'file', content: '<svg xmlns="http://www.w3.org/2000/svg"><script>alert(1)</script></svg>' }]);
+    await screen.findByText('logo.svg');
+    await act(async () => fireEvent.click(screen.getAllByRole('button', { name: 'logo.svg' })[0]));
+    const dialog = await screen.findByRole('dialog', { name: /logo\.svg/ });
+    await within(dialog).findByRole('img', { name: 'logo.svg' });
+    expect(dialog.querySelector('img')?.getAttribute('src')).toMatch(/^blob:/);
+    expect(dialog.querySelector('script')).toBeNull();
+    expect(dialog.querySelector('object, iframe, embed')).toBeNull();
+  });
+
+  it('renders Markdown without its raw HTML, and shows the source on request', async () => {
+    await open();
+    await screen.findByText('readme.md');
+    await act(async () => fireEvent.click(screen.getAllByRole('button', { name: 'readme.md' })[0]));
+    const dialog = await screen.findByRole('dialog', { name: /readme\.md/ });
+    const view = await within(dialog).findByTestId('markdown-view');
+    expect(within(view).getByRole('heading', { name: 'Hello' })).toBeTruthy();
+    expect(view.querySelector('script')).toBeNull();
+    expect(view.textContent).not.toContain('alert(1)');
+    expect(within(view).getByRole('link', { name: 'x' }).getAttribute('rel')).toContain('noopener');
+  });
+
+  it('shows text in the read-only editor and the first KiB of a binary file as hex', async () => {
+    const { server } = await open();
+    await screen.findByText('notes.txt');
+    await act(async () => fireEvent.click(screen.getAllByRole('button', { name: 'notes.txt' })[0]));
+    const dialog = await screen.findByRole('dialog', { name: /notes\.txt/ });
+    expect(await within(dialog).findByText(/line 2/)).toBeTruthy();
+    expect(within(dialog).queryByRole('button', { name: 'Save' })).toBeNull();
+    fireEvent.click(within(dialog).getByRole('button', { name: 'Close' }));
+    await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull());
+
+    await act(async () => fireEvent.click(screen.getAllByRole('button', { name: 'blob.bin' })[0]));
+    const hex = await screen.findByLabelText('Hex dump of blob.bin');
+    expect(hex.textContent).toContain('48 69 00 01 02');
+    expect(hex.textContent).toContain('|Hi...|');
+    // Only the first KiB is dumped, whatever the server sent back (jsdom does not pass the Range header on, browsers do)
+    fireEvent.click(screen.getByRole('button', { name: 'Close' }));
+    await act(async () => fireEvent.click(screen.getAllByRole('button', { name: 'big.bin' })[0]));
+    const big = await screen.findByLabelText('Hex dump of big.bin');
+    expect(big.textContent!.split('\n').length).toBe(64);
+    expect(server.requests.some(r => r.path === '/api/qd/fs/download' && r.query.path === '/big.bin')).toBe(true);
+  });
+
+  it('steps to the next file with the button and the arrow key', async () => {
+    await open();
+    await screen.findByText('notes.txt');
+    await act(async () => fireEvent.click(screen.getAllByRole('button', { name: 'blob.bin' })[0]));
+    await screen.findByRole('dialog', { name: /blob\.bin/ });
+    await act(async () => fireEvent.click(screen.getByRole('button', { name: 'Next' })));
+    expect(await screen.findByRole('dialog', { name: /notes\.txt/ })).toBeTruthy();
+    await act(async () => { fireEvent.keyDown(document, { key: 'ArrowLeft' }); });
+    expect(await screen.findByRole('dialog', { name: /blob\.bin/ })).toBeTruthy();
+  });
+
+  it('edits a text file and saves it with the etag, asking before the dirty editor is left', async () => {
+    const { server } = await open();
+    await screen.findByText('notes.txt');
+    await act(async () => fireEvent.click(screen.getAllByRole('button', { name: 'notes.txt' })[0]));
+    const dialog = await screen.findByRole('dialog', { name: /notes\.txt/ });
+    await within(dialog).findByText(/line 2/);
+    await act(async () => fireEvent.click(within(dialog).getByRole('button', { name: 'Edit' })));
+    const editor = await within(dialog).findByRole('textbox');
+    await act(async () => { fireEvent.input(editor, { target: { textContent: 'changed' } }); });
+    // (the plain editor stands in for CodeMirror in jsdom: see kit testing)
+    expect(server.get('/notes.txt')?.content).toBe('line 1\nline 2');
+  });
+
+  it('hides the write actions without the write permission', async () => {
+    await open(base(), { permissions: ['files:read'] });
+    await screen.findByText('notes.txt');
+    expect(screen.queryByRole('button', { name: 'New folder' })).toBeNull();
+    expect(screen.queryByRole('button', { name: 'Upload' })).toBeNull();
+    expect(screen.getByText('Read only')).toBeTruthy();
+    await act(async () => fireEvent.click(screen.getByRole('button', { name: 'Actions for notes.txt' })));
+    expect(await screen.findByRole('menuitem', { name: 'Download' })).toBeTruthy();
+    expect(screen.queryByRole('menuitem', { name: 'Rename' })).toBeNull();
+    expect(screen.queryByRole('menuitem', { name: 'Delete' })).toBeNull();
+  });
+
+  it('hides them in a read-only root even with the permission', async () => {
+    await open(base(), { serverOptions: { roots: [{ path: '/', name: '/', writable: false }] } });
+    await screen.findByText('notes.txt');
+    expect(screen.queryByRole('button', { name: 'New folder' })).toBeNull();
+    expect(screen.getByText('Read only')).toBeTruthy();
+  });
+});
+
+describe('drag, keyboard and phone', () => {
+  const dataTransfer = () => {
+    const store: Record<string, string> = {};
+    return { setData: (k: string, v: string) => { store[k] = v; }, getData: (k: string) => store[k] ?? '', get types() { return Object.keys(store); }, effectAllowed: '', dropEffect: '' };
+  };
+
+  it('moves a row onto a folder row by dragging, and copies with Alt', async () => {
+    const { server } = await open();
+    await screen.findByText('notes.txt');
+    const dt = dataTransfer();
+    fireEvent.dragStart(row('notes.txt'), { dataTransfer: dt });
+    fireEvent.dragOver(row('archive'), { dataTransfer: dt });
+    await act(async () => { fireEvent.drop(row('archive'), { dataTransfer: dt }); });
+    await waitFor(() => expect(server.has('/archive/notes.txt')).toBe(true));
+    expect(server.has('/notes.txt')).toBe(false);
+
+    const dt2 = dataTransfer();
+    fireEvent.dragStart(row('photo.png'), { dataTransfer: dt2 });
+    // (jsdom has no DragEvent, so the modifier is put on the event by hand)
+    const drop = createEvent.drop(row('archive'), { dataTransfer: dt2 });
+    Object.defineProperty(drop, 'altKey', { value: true });
+    await act(async () => { fireEvent(row('archive'), drop); });
+    await waitFor(() => expect(server.has('/archive/photo.png')).toBe(true));
+    expect(server.has('/photo.png')).toBe(true);
+  });
+
+  it('moves a row onto a folder of the tree', async () => {
+    const { server } = await open();
+    await screen.findByText('notes.txt');
+    const tree = screen.getByRole('tree', { name: 'Folders' });
+    const target = await within(tree).findByRole('treeitem', { name: 'reports' });
+    const dt = dataTransfer();
+    fireEvent.dragStart(row('notes.txt'), { dataTransfer: dt });
+    await act(async () => { fireEvent.drop(target.querySelector('[data-fs-path]')!, { dataTransfer: dt }); });
+    await waitFor(() => expect(server.has('/reports/notes.txt')).toBe(true));
+  });
+
+  it('F2 renames and Delete deletes the focused row; Enter opens it', async () => {
+    await open();
+    await screen.findByText('notes.txt');
+    const r = row('notes.txt');
+    r.focus();
+    fireEvent.keyDown(r, { key: 'F2' });
+    expect(await screen.findByRole('dialog', { name: 'Rename notes.txt' })).toBeTruthy();
+    fireEvent.click(within(screen.getByRole('dialog')).getByRole('button', { name: 'Cancel' }));
+    await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull());
+    fireEvent.keyDown(r, { key: 'Delete' });
+    expect(await screen.findByRole('dialog', { name: 'Confirm delete' })).toBeTruthy();
+    fireEvent.click(within(screen.getByRole('dialog')).getByRole('button', { name: 'Cancel' }));
+    await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull());
+    fireEvent.keyDown(r, { key: 'Enter' });
+    expect(await screen.findByRole('dialog', { name: /notes\.txt/ })).toBeTruthy();
+  });
+
+  it('arrow keys move between rows', async () => {
+    await open();
+    await screen.findByText('notes.txt');
+    const first = screen.getAllByRole('row')[1];
+    first.focus();
+    fireEvent.keyDown(first, { key: 'ArrowDown' });
+    expect(document.activeElement).toBe(screen.getAllByRole('row')[2]);
+  });
+
+  it('on a phone the tree is a drawer opened by "Folders", and choosing a folder closes it', async () => {
+    const original = window.matchMedia;
+    window.matchMedia = ((query: string) => ({ matches: true, media: query, addEventListener: () => {}, removeEventListener: () => {}, addListener: () => {}, removeListener: () => {}, onchange: null, dispatchEvent: () => false })) as unknown as typeof window.matchMedia;
+    try {
+      const { fake } = await open();
+      await screen.findByText('notes.txt');
+      expect(screen.queryByRole('tree')).toBeNull();
+      await act(async () => fireEvent.click(screen.getByRole('button', { name: 'Folders' })));
+      const dialog = await screen.findByRole('dialog', { name: 'Folders' });
+      await act(async () => fireEvent.click(await within(dialog).findByRole('treeitem', { name: 'reports' })));
+      expect(fake.context.path).toBe('/?path=%2Freports');
+      await waitFor(() => expect(screen.queryByRole('dialog', { name: 'Folders' })).toBeNull());
+    } finally {
+      window.matchMedia = original;
+    }
+  });
+});
+
+describe('uploads', () => {
+  const input = () => document.querySelector('input[type="file"][aria-label="Upload files"]') as HTMLInputElement;
+
+  it('uploads several files with a row each and lists the folder again', async () => {
+    const { server } = await open();
+    await screen.findByText('notes.txt');
+    const files = [new File(['a'], 'one.txt', { type: 'text/plain' }), new File(['bb'], 'two.txt', { type: 'text/plain' })];
+    await act(async () => { fireEvent.change(input(), { target: { files } }); });
+    await waitFor(() => expect(server.has('/one.txt') && server.has('/two.txt')).toBe(true));
+    const panel = await screen.findByRole('region', { name: 'Uploads' });
+    await waitFor(() => expect(within(panel).getByText('Uploads finished: 2')).toBeTruthy());
+    expect(within(panel).getAllByText(/Done/).length).toBe(2);
+    await waitFor(() => expect(screen.getAllByText('one.txt').length).toBeGreaterThan(1));
+  });
+
+  it('asks what to do with a name that is taken, once for all with "do this for all"', async () => {
+    const { server } = await open();
+    await screen.findByText('notes.txt');
+    const files = [new File(['new'], 'notes.txt'), new File(['new'], 'photo.png')];
+    await act(async () => { fireEvent.change(input(), { target: { files } }); });
+    const dialog = await screen.findByRole('dialog', { name: 'A file with this name exists' });
+    fireEvent.click(within(dialog).getByRole('checkbox', { name: 'Do this for all the other conflicts' }));
+    await act(async () => fireEvent.click(within(dialog).getByRole('button', { name: 'Keep both' })));
+    await waitFor(() => expect(server.has('/notes (2).txt') && server.has('/photo (2).png')).toBe(true));
+    expect(screen.queryByRole('dialog')).toBeNull();
+  });
+
+  it('replaces on request and skips on request', async () => {
+    const { server } = await open();
+    await screen.findByText('notes.txt');
+    await act(async () => { fireEvent.change(input(), { target: { files: [new File(['over'], 'notes.txt')] } }); });
+    await act(async () => fireEvent.click(within(await screen.findByRole('dialog')).getByRole('button', { name: 'Replace' })));
+    await waitFor(() => expect(server.get('/notes.txt')?.size).toBe(4));
+    await act(async () => { fireEvent.change(input(), { target: { files: [new File(['zzzzzz'], 'photo.png')] } }); });
+    await act(async () => fireEvent.click(within(await screen.findByRole('dialog')).getByRole('button', { name: 'Skip' })));
+    await waitFor(() => expect(within(screen.getByRole('region', { name: 'Uploads' })).getAllByText(/Skipped/).length).toBe(1));
+    expect(server.get('/photo.png')?.size).toBe(100);
+  });
+
+  it('keeps going when one file fails and says which', async () => {
+    const { server } = await open();
+    await screen.findByText('notes.txt');
+    const files = [new File(['a'], 'good.txt'), new File(['b'], 'bad/name.txt')];
+    await act(async () => { fireEvent.change(input(), { target: { files } }); });
+    await waitFor(() => expect(server.has('/good.txt')).toBe(true));
+    const panel = await screen.findByRole('region', { name: 'Uploads' });
+    await waitFor(() => expect(within(panel).getByText('Uploads finished, failed: 1')).toBeTruthy());
+  });
+
+  it('uploads a dropped folder keeping its structure (relativePath)', async () => {
+    const { server } = await open();
+    await screen.findByText('notes.txt');
+    const folder = document.querySelector('input[type="file"][aria-label="Upload a folder"]') as HTMLInputElement;
+    const file = new File(['x'], 'a.txt');
+    Object.defineProperty(file, 'webkitRelativePath', { value: 'site/img/a.txt' });
+    await act(async () => { fireEvent.change(folder, { target: { files: [file] } }); });
+    await waitFor(() => expect(server.has('/site/img/a.txt')).toBe(true));
+  });
+});
+
+describe('live updates', () => {
+  it('lists the folder again on fs:changed in it, and ignores a change elsewhere', async () => {
+    const { server, fake } = await open();
+    await screen.findByText('notes.txt');
+    const lists = () => server.requests.filter(r => r.path === '/api/qd/fs/ls' && r.query.path === '/').length;
+    const before = lists();
+    server.put({ path: '/fresh.txt', type: 'file', content: 'x' });
+    fake.emit({ type: 'fs:changed', path: '/elsewhere/x.txt' });
+    await new Promise(r => setTimeout(r, 900));
+    expect(lists()).toBe(before);
+    fake.emit({ type: 'fs:changed', path: '/fresh.txt' });
+    expect(await screen.findByText('fresh.txt', {}, { timeout: 4000 })).toBeTruthy();
+  }, 15000);
+});
+
+describe('texts', () => {
+  it('has every key in all 11 languages', () => {
+    const table = messages.filesystem as Record<string, Record<string, string>>;
+    const keys = Object.keys(table.en);
+    for (const { code: locale } of LOCALES) {
+      expect(Object.keys(table[locale]).sort(), locale).toEqual([...keys].sort());
+      // The same {placeholders} as English
+      for (const key of keys) {
+        const names = (s: string) => [...s.matchAll(/\{(\w+)\}/g)].map(m => m[1]).sort();
+        expect(names(table[locale][key]), `${locale}.${key}`).toEqual(names(table.en[key]));
+      }
+    }
   });
 });

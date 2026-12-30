@@ -17,6 +17,9 @@ export async function failure(res: Response): Promise<ApiError> {
   } catch {
     // not JSON: an HTML or text page
   }
+  // A per-item answer (`{ items: [{ error, code }] }`, as `move` and `upload` give) is the failure of its first item
+  const first = (body as { items?: Array<{ error?: string; code?: string }> } | undefined)?.items?.[0];
+  if (first && (first.error || first.code)) return new ApiError(res.status, first.error ?? first.code ?? res.statusText, first);
   return new ApiError(res.status, responseErrorText(res.status, res.statusText, text), body);
 }
 
@@ -184,20 +187,16 @@ export function renameEntry(fetch: FsFetch, path: string, name: string): Promise
   return createApi(fetch).post<{ path: string }>(`${FS_API}/rename`, { path, name });
 }
 
-/** `POST /move` and `POST /copy`: a result per item. */
+/** `POST /move` and `POST /copy`: a result per item (a refused item is in its result, whatever the HTTP status of the answer). */
 export async function transfer(fetch: FsFetch, action: 'move' | 'copy', from: string[], to: string, overwrite = false): Promise<FsItemResult[]> {
-  const answer = await createApi(fetch).post<{ items?: FsItemResult[] } | FsItemResult[]>(`${FS_API}/${action}`, { from, to, ...(overwrite ? { overwrite: true } : {}) });
-  return Array.isArray(answer) ? answer : answer?.items ?? [];
+  const res = await fetch(`${FS_API}/${action}`, {
+    method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ from, to, ...(overwrite ? { overwrite: true } : {}) }),
+  });
+  return itemResults(res, from);
 }
 
-/**
- * `POST /rm` for several paths with a result each. A used file (or a folder with one inside) without `force` is answered with
- * `code: 'in_use'` and its `usages` in that item's result.
- */
-export async function removeEntries(fetch: FsFetch, paths: string[], options: { recursive?: boolean; force?: boolean } = {}): Promise<FsItemResult[]> {
-  const res = await fetch(`${FS_API}/rm`, {
-    method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ paths, ...options }),
-  });
+/** The per-item results of an answer (`{ items }` or a bare list); an answer without them that failed is thrown. */
+async function itemResults(res: Response, paths: string[]): Promise<FsItemResult[]> {
   const text = await res.text();
   let parsed: unknown;
   try {
@@ -209,6 +208,17 @@ export async function removeEntries(fetch: FsFetch, paths: string[], options: { 
   if (items) return items;
   if (!res.ok) throw new ApiError(res.status, responseErrorText(res.status, res.statusText, text), parsed);
   return paths.map(from => ({ from }));
+}
+
+/**
+ * `POST /rm` for several paths with a result each. A used file (or a folder with one inside) without `force` is answered with
+ * `code: 'in_use'` and its `usages` in that item's result.
+ */
+export async function removeEntries(fetch: FsFetch, paths: string[], options: { recursive?: boolean; force?: boolean } = {}): Promise<FsItemResult[]> {
+  const res = await fetch(`${FS_API}/rm`, {
+    method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ paths, ...options }),
+  });
+  return itemResults(res, paths);
 }
 
 /** `POST /usage`: where each path is used. */

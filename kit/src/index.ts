@@ -125,7 +125,7 @@ export type { SortState, SortValue } from './components/sortRows';
 export { PAGE_SIZES, API_PAGE_SIZES, DEFAULT_PAGE_SIZE, parsePageSize, pageCount, clampPage, pageRange, pageSlice } from './components/paging';
 export { default as Pagination } from './components/Pagination';
 export { default as DropdownMenu, MENU_SEPARATOR } from './components/DropdownMenu';
-export type { DropdownMenuItem } from './components/DropdownMenu';
+export type { DropdownMenuItem, MenuEntry } from './components/DropdownMenu';
 export { default as ContextMenu } from './components/ContextMenu';
 export type { ContextMenuProps } from './components/ContextMenu';
 export { default as Tabs, tabId } from './components/Tabs';

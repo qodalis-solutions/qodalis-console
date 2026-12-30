@@ -191,10 +191,9 @@ export function fakeFileServer(initial: FakeFile[] = [], options: FakeFileServer
       const results = from.map(src => {
         const source = norm(src);
         if (!files.has(source)) return { from: src, error: 'not found', code: 'not_found' };
-        let name = base(source);
+        const name = base(source);
         if (route === '/move' && (norm(to) === source || norm(to).startsWith(`${source}/`))) return { from: src, error: 'invalid target', code: 'invalid_target' };
-        if (files.has(join(to, name)) && route === '/move' && !overwrite) return { from: src, error: 'exists', code: 'exists' };
-        if (route === '/copy' && !overwrite) name = freeName(to, name);
+        if (files.has(join(to, name)) && !overwrite) return { from: src, error: 'exists', code: 'exists' };
         const dest = join(to, name);
         if (route === '/move') moveTree(source, dest);
         else for (const f of under(source).concat(files.get(source)!)) put({ ...f, path: dest + f.path.slice(source.length), etag: undefined });
@@ -236,7 +235,13 @@ export function fakeFileServer(initial: FakeFile[] = [], options: FakeFileServer
         if (conflict === 'fail') return json({ items: [{ error: 'exists', code: 'exists' }] }, 409);
         if (conflict === 'rename') name = freeName(dest, name);
       }
-      const bytes = new Uint8Array(await new Response(file).arrayBuffer());
+      const bytes = await new Promise<Uint8Array>((resolve, reject) => {
+        // FileReader works for the Files of jsdom too, where `Response(file)` reads "[object File]"
+        const reader = new FileReader();
+        reader.onload = () => resolve(new Uint8Array(reader.result as ArrayBuffer));
+        reader.onerror = () => reject(reader.error);
+        reader.readAsArrayBuffer(file);
+      });
       put({ path: join(dest, name), type: 'file', content: bytes, mime: file.type || undefined });
       changed(join(dest, name));
       return json({ items: [{ path: join(dest, name) }] });
