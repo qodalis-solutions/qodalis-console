@@ -1,6 +1,6 @@
 <h1 align="center">Qodalis Console</h1>
 
-<p align="center">The web interface of a Qodalis server (Node.js, .NET or Python): jobs, flows, logs, events, files, data sources, users and API tokens, a terminal on the server, and a page for every plugin. By Qodalis.</p>
+<p align="center">The web interface of a Qodalis server (Node.js, .NET or Python): jobs, flows, logs, events, files, data sources, users and API tokens, a terminal on the server, and a page for every plugin. By Qodalis Solutions.</p>
 
 <div align="center">
 
@@ -16,7 +16,7 @@
 
 </div>
 
-**Qodalis** is a platform for building and running the back office of an application or a site: a server you extend with plugins, a web Console to operate it, and a command line for everything the Console does. The server (Node.js, .NET or Python, the same API on all three) runs inside your application or on its own. **Qodalis Console** is the web interface of a server. **Qodalis CLI** is the terminal, which you can embed in Angular, React, Vue or plain TypeScript and where every server feature is also a command. It all runs on your own machines: on premise, in your cloud account, or in a container next to your app.
+**Qodalis Console** is the web interface of a Qodalis server. The server (Node.js, .NET or Python, the same API on all three) runs inside your application or on its own, and you extend it with plugins. **Qodalis CLI** is a separate product by Qodalis Solutions: the terminal, which you can embed in Angular, React, Vue or plain TypeScript and where every server feature is also a command. It all runs on your own machines: on premise, in your cloud account, or in a container next to your app.
 
 **This repository is the Console**: the React app that each server's admin plugin serves at `/qd/admin`. It has a page for every plugin, with permissions per person and group.
 
@@ -124,7 +124,7 @@ All packages of this repository share one version and are published together.
 | [`@qodalis/server-portal`](https://www.npmjs.com/package/@qodalis/server-portal) | The developer portal (guides and an API reference) that the servers' portal plugin serves ([`portal/`](portal/README.md)). |
 | `@qodalis/console-module-<name>` | The Console pages the servers' plugins embed, one package per page in [`modules/`](modules): `audit`, `content`, `data-explorer`, `databases`, `docker`, `filesystem`, `flows`, `jobs`, `messaging`, `reports`, `tasks`, `tokens`, `users` and `weather`. |
 
-The Console is one part of the Qodalis repositories:
+The Console is one of the Qodalis Solutions repositories:
 
 | Repository | Role |
 | --- | --- |
