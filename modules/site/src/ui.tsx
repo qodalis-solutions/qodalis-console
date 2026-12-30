@@ -85,7 +85,7 @@ export function RowActions({ label, items, overflow = [] }: { label: string; ite
     ...items.map(item => ({ key: item.key, label: item.label, tone: item.tone === 'danger' ? ('danger' as const) : ('default' as const), disabled: item.disabled || item.loading, title: item.title, onSelect: () => item.onClick(noEvent) })),
     ...overflow,
   ];
-  return <div className="flex h-8 items-center justify-end">{wide ? <ButtonGroup label={label} items={items} overflow={overflow} /> : <ButtonGroup label={label} items={[]} overflow={menu} />}</div>;
+  return <div className="flex h-8 items-center justify-end">{wide ? <ButtonGroup label={label} items={items} overflow={overflow} /> : <ButtonGroup label={label} items={[]} overflow={menu} ghost />}</div>;
 }
 
 /** A checkbox of a selection column; `label` is its accessible name (e.g. "Select web"). */

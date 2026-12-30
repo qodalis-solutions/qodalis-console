@@ -100,3 +100,16 @@ describe('ButtonGroup', () => {
     expect(screen.getByRole('button', { name: 'Stop' }).className).toContain('text-error');
   });
 });
+
+describe('ButtonGroup ghost', () => {
+  it('draws the "⋯" button 32px with no frame or background, and a 44px touch area', () => {
+    render(<ButtonGroup label="Actions" items={[]} overflow={[{ key: 'a', label: 'A', onSelect: () => {} }]} ghost />);
+    const group = screen.getByRole('group', { name: 'Actions' });
+    expect(group.className).not.toContain('border');
+    const more = within(group).getByRole('button', { name: 'More actions' });
+    expect(more.className).toContain('h-8');
+    expect(more.className).toContain('w-8');
+    expect(more.className).toContain('after:-inset-1.5');
+    expect(more.className).not.toContain('bg-control ');
+  });
+});

@@ -185,9 +185,9 @@ export default function Tree({ nodes, expanded, onToggle, onActivate, onContextM
         {rows.map((row, index) => {
           const { node } = row;
           return (
-            <div key={node.id}>
+            <div key={node.id} className={list ? 'border-b border-border last:border-b-0' : undefined}>
               <div
-                className={`group flex items-center hover:bg-control-hover ${list ? 'min-h-[52px] border-b border-border px-2 last:border-b-0' : 'rounded-md'} ${selected === node.id ? 'bg-control-hover text-heading' : ''}`}
+                className={`group flex items-center hover:bg-control-hover ${list ? 'min-h-[52px] px-4' : 'rounded-md'} ${selected === node.id ? 'bg-control-hover text-heading' : ''}`}
               >
                 <div
                   ref={el => { if (el) refs.current.set(node.id, el); else refs.current.delete(node.id); }}
@@ -209,7 +209,7 @@ export default function Tree({ nodes, expanded, onToggle, onActivate, onContextM
                     e.preventDefault();
                     onContextMenu(node, { x: e.clientX, y: e.clientY });
                   }}
-                  style={{ paddingLeft: (row.level - 1) * INDENT + 4 }}
+                  style={{ paddingLeft: (row.level - 1) * INDENT + (list ? 0 : 4) }}
                   className={`flex flex-1 min-w-0 items-center gap-1.5 ${list ? 'min-h-[52px]' : 'min-h-8'} pr-2 rounded-md cursor-default select-none focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary ${node.columns ? 'flex-wrap py-1 sm:flex-nowrap sm:py-0' : ''}`}
                 >
                   <span
@@ -228,8 +228,8 @@ export default function Tree({ nodes, expanded, onToggle, onActivate, onContextM
                   {node.icon && <span aria-hidden className="inline-flex shrink-0 text-muted">{node.icon}</span>}
                   <span className={`truncate ${node.columns ? 'min-w-0' : ''}`}>{node.label}</span>
                   {node.badge}
-                  {node.detail && <span className="ml-1 text-xs text-subtle truncate">{node.detail}</span>}
-                  {node.columns && <span className="flex w-full min-w-0 shrink-0 items-center gap-3 pl-6 sm:ml-auto sm:w-auto sm:pl-0">{node.columns}</span>}
+                  {node.detail && <span className={`ml-1 text-xs text-subtle truncate ${list && node.columns ? 'hidden sm:inline' : ''}`}>{node.detail}</span>}
+                  {node.columns && <span className="flex w-full min-w-0 shrink-0 items-center gap-3 pl-[26px] sm:ml-auto sm:w-auto sm:pl-0">{node.columns}</span>}
                 </div>
                 {renderActions && (
                   <span

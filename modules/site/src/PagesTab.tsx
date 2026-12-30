@@ -178,6 +178,7 @@ export default function PagesTab({ site, info, can, params, go, reloadSite, stat
             ) : (
               <span className="text-xs font-mono text-muted">{displayPath(page)}</span>
             )}
+            {isItemPage(page) && page.itemCollection && <span className="ml-2 text-xs text-subtle sm:hidden">{collectionLabels.get(page.itemCollection) ?? page.itemCollection}</span>}
           </span>
           <span className="hidden w-28 shrink-0 sm:inline-flex"><StateBadge state={page.state} /></span>
           <time dateTime={page.updatedAt} title={formatDate(page.updatedAt)} className="shrink-0 text-right text-xs text-subtle sm:w-24">{when ?? formatDate(page.updatedAt)}</time>
@@ -223,8 +224,8 @@ export default function PagesTab({ site, info, can, params, go, reloadSite, stat
       ) : (
         <>
           <div className="overflow-hidden rounded-xl border border-border bg-surface">
-            <div aria-hidden="true" className="hidden h-10 items-center border-b border-border px-2 text-xs font-medium uppercase tracking-wide text-subtle sm:flex">
-              <span className="min-w-0 flex-1 pl-[30px]">{t('site.canvas.page')}</span>
+            <div aria-hidden="true" className="hidden h-10 items-center border-b border-border px-4 text-xs font-medium uppercase tracking-wide text-subtle sm:flex">
+              <span className="min-w-0 flex-1 pl-[26px]">{t('site.canvas.page')}</span>
               <span className="flex shrink-0 items-center gap-3 pr-2">
                 <span className="w-56">{t('site.pages.add.slug')}</span>
                 <span className="w-28">{t('site.pages.filter.state')}</span>
