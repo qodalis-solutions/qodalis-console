@@ -1,0 +1,20 @@
+// Site features (ro): form moderation and flow fields.
+export default {
+  'submissions.status.rejected': "Respinsă",
+  'submissions.status.done': "Rezolvată",
+  'submissions.mark.done': "Marchează ca rezolvată",
+  'submissions.reject': "Respinge",
+  'submissions.markAs': "Marchează ca…",
+  'submissions.selectAll': "Selectează tot pe această pagină",
+  'submissions.select': "Selectează trimiterea din {date}",
+  'submissions.selected': "{count} selectate",
+  'submissions.bulkDone': "{count} trimiteri actualizate",
+  'submissions.flowValues': "Completat de un flux",
+  'submissions.flowValuesHint': "Un flux scrie aceste valori; le poți corecta aici.",
+  'submissions.saveValues': "Salvează valorile",
+  'submissions.valuesSaved': "Valori salvate",
+  'forms.moderation': "Verifică intrările înainte să apară",
+  'forms.moderationHint': "Activat: o intrare apare pe site doar după ce o aprobi. Dezactivat: fiecare intrare apare imediat (spamul și cele respinse niciodată). Contează doar pentru un formular cu câmpuri publice.",
+  'forms.fieldSetByFlow': "Completat de un flux",
+  'forms.fieldSetByFlowHint': "Vizitatorul nu vede acest câmp. Un flux îl completează (o estimare, un scor), iar valoarea apare în tabelul trimiterilor.",
+};

@@ -1,4 +1,4 @@
-import type { Form, FormField, FormInput, Submission } from './api';
+import type { Form, FormField, FormFieldRecord, FormInput, Submission } from './api';
 
 export const FIELD_TYPES = ['text', 'email', 'tel', 'url', 'number', 'date', 'textarea', 'select', 'checkbox'] as const;
 export type FieldType = (typeof FIELD_TYPES)[number];
@@ -35,6 +35,8 @@ export interface EditField {
   placeholder: string;
   /** One option per line (select only). */
   options: string;
+  /** Not on the public form: a flow (or a person here) fills it in. */
+  setByFlow: boolean;
 }
 
 export type FormValues = {
@@ -46,11 +48,13 @@ export type FormValues = {
   consentLabel: string;
   notify: boolean;
   retentionDays: string;
+  /** Entries are reviewed (approved) before a public list shows them. */
+  moderation: boolean;
   /** Names of the form's fields shown publicly once an entry is approved. */
   publicFields: string[];
 };
 
-export const blankField = (): EditField => ({ key: newKey(), name: '', label: '', type: 'text', required: false, maxLength: '', placeholder: '', options: '' });
+export const blankField = (): EditField => ({ key: newKey(), name: '', label: '', type: 'text', required: false, maxLength: '', placeholder: '', options: '', setByFlow: false });
 
 export const toEditField = (field: FormField): EditField => ({
   key: newKey(),
@@ -61,10 +65,11 @@ export const toEditField = (field: FormField): EditField => ({
   maxLength: field.maxLength === undefined ? '' : String(field.maxLength),
   placeholder: field.placeholder ?? '',
   options: (field.options ?? []).join('\n'),
+  setByFlow: (field as { setByFlow?: boolean }).setByFlow === true,
 });
 
 export function emptyFormValues(): FormValues {
-  return { name: '', fields: [blankField()], submitLabel: 'Send', successMessage: '', errorMessage: '', consentLabel: '', notify: false, retentionDays: '0', publicFields: [] };
+  return { name: '', fields: [blankField()], submitLabel: 'Send', successMessage: '', errorMessage: '', consentLabel: '', notify: false, retentionDays: '0', moderation: true, publicFields: [] };
 }
 
 export const formValuesFrom = (form: Form): FormValues => ({
@@ -76,6 +81,7 @@ export const formValuesFrom = (form: Form): FormValues => ({
   consentLabel: form.consentLabel ?? '',
   notify: form.notify,
   retentionDays: String(form.retentionDays),
+  moderation: form.moderation !== false,
   publicFields: [...(form.publicFields ?? [])],
 });
 
@@ -104,13 +110,14 @@ export const publicFieldsProblem = (publicFields: readonly string[], fields: rea
 export const optionLines = (text: string) => text.split('\n').map(line => line.trim()).filter(Boolean);
 
 /** The API's field from the editor's (empty optional values left out; `maxLength` only for the types that take one; options only for select). */
-export function toFormField(field: EditField): FormField {
+export function toFormField(field: EditField): FormFieldRecord {
   const length = field.maxLength.trim();
   return {
     name: field.name,
     label: field.label.trim(),
     type: field.type,
-    required: field.required,
+    required: field.setByFlow ? false : field.required,
+    ...(field.setByFlow ? { setByFlow: true } : {}),
     ...(length !== '' && LENGTH_TYPES.includes(field.type) ? { maxLength: Number(length) } : {}),
     ...(field.placeholder.trim() !== '' ? { placeholder: field.placeholder.trim() } : {}),
     ...(field.type === 'select' ? { options: optionLines(field.options) } : {}),
@@ -126,6 +133,7 @@ export const formInputFrom = (v: FormValues): FormInput => ({
   consentLabel: v.consentLabel.trim() === '' ? null : v.consentLabel.trim(),
   notify: v.notify,
   retentionDays: Number(v.retentionDays),
+  moderation: v.moderation,
   publicFields: prunePublicFields(v.publicFields, v.fields),
 });
 

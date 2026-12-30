@@ -103,7 +103,7 @@ describe('the API shape', () => {
   });
 
   it('round trips a form', () => {
-    const api = { id: 'f', siteId: 's', name: 'Contact', fields: [{ name: 'topic', label: 'Topic', type: 'select' as const, required: true, options: ['a', 'b'] }], submitLabel: 'Send', successMessage: 'Thanks', errorMessage: 'Oops', consentLabel: null, notify: true, retentionDays: 30, publicFields: [] as string[], updatedAt: '', submissionCount: 0, newCount: 0 };
+    const api = { id: 'f', siteId: 's', name: 'Contact', fields: [{ name: 'topic', label: 'Topic', type: 'select' as const, required: true, options: ['a', 'b'] }], submitLabel: 'Send', successMessage: 'Thanks', errorMessage: 'Oops', consentLabel: null, notify: true, moderation: true, retentionDays: 30, publicFields: [] as string[], updatedAt: '', submissionCount: 0, newCount: 0 };
     const values = formValuesFrom(api);
     expect(values.consentLabel).toBe('');
     expect(values.retentionDays).toBe('30');

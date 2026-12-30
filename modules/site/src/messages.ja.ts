@@ -6,6 +6,7 @@ import files from './messages/files.ja';
 import flows from './messages/flows.ja';
 import themes from './messages/themes.ja';
 import actions from './messages/actions.ja';
+import features from './messages/features.ja';
 
 const ja: Record<string, string> = {
   ...admin,
@@ -15,6 +16,7 @@ const ja: Record<string, string> = {
   ...flows,
   ...themes,
   ...actions,
+  ...features,
   'title': 'サイト',
   'subtitle': 'ウェブサイトの作成と公開: ページ、メニュー、アップロード、フォーム、テーマ',
   'back': '戻る',

@@ -6,6 +6,7 @@ import files from './messages/files.fr';
 import flows from './messages/flows.fr';
 import themes from './messages/themes.fr';
 import actions from './messages/actions.fr';
+import features from './messages/features.fr';
 
 const fr: Record<string, string> = {
   ...admin,
@@ -15,6 +16,7 @@ const fr: Record<string, string> = {
   ...flows,
   ...themes,
   ...actions,
+  ...features,
   'title': 'Site',
   'subtitle': 'Créez et publiez des sites web : pages, menus, fichiers, formulaires et thèmes',
   'back': 'Retour',

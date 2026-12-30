@@ -6,6 +6,7 @@ import files from './messages/files.ro';
 import flows from './messages/flows.ro';
 import themes from './messages/themes.ro';
 import actions from './messages/actions.ro';
+import features from './messages/features.ro';
 
 const ro: Record<string, string> = {
   ...admin,
@@ -15,6 +16,7 @@ const ro: Record<string, string> = {
   ...flows,
   ...themes,
   ...actions,
+  ...features,
   'title': 'Site',
   'subtitle': 'Creează și publică site-uri web: pagini, meniuri, încărcări, formulare și teme',
   'back': 'Înapoi',

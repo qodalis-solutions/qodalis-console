@@ -201,16 +201,21 @@ export interface Menu {
   updatedAt: string;
 }
 
+/** A form field; one with `setByFlow` is not on the public form: only a flow (or a person in the Console) writes it. */
+export type FormFieldRecord = FormField & { setByFlow?: boolean };
+
 export interface Form {
   id: string;
   siteId: string;
   name: string;
-  fields: FormField[];
+  fields: FormFieldRecord[];
   submitLabel: string;
   successMessage: string;
   errorMessage: string;
   consentLabel: string | null;
   notify: boolean;
+  /** Entries are reviewed before a public list shows them (default true; absent on an older server: true). */
+  moderation?: boolean;
   /** 0 = keep. */
   retentionDays: number;
   /** Names of fields shown publicly (the form is then the collection `forms/<id in lower case>` of approved submissions); at most 30. */
@@ -221,8 +226,8 @@ export interface Form {
 }
 export type FormInput = Omit<Form, 'id' | 'siteId' | 'updatedAt' | 'submissionCount' | 'newCount' | 'publicFields'> & { publicFields?: string[] };
 
-export type SubmissionStatus = 'new' | 'read' | 'spam' | 'approved';
-export const SUBMISSION_STATUSES: SubmissionStatus[] = ['new', 'read', 'spam', 'approved'];
+export type SubmissionStatus = 'new' | 'read' | 'approved' | 'rejected' | 'spam' | 'done';
+export const SUBMISSION_STATUSES: SubmissionStatus[] = ['new', 'read', 'approved', 'rejected', 'spam', 'done'];
 export interface Submission {
   id: string;
   formId: string;
@@ -413,6 +418,8 @@ export const deleteForm = (api: ExtensionApi, id: string) => api.del<void>(`${AP
 export const getSubmissions = (api: ExtensionApi, formId: string, q: Paging & { status?: SubmissionStatus | '' } = {}) =>
   api.get<Paged<Submission>>(`${API}/forms/${enc(formId)}/submissions${qs({ status: q.status, page: q.page, size: q.size })}`);
 export const setSubmissionStatus = (api: ExtensionApi, id: string, status: SubmissionStatus) => api.patch<Submission>(`${API}/submissions/${enc(id)}`, { status });
+/** Sets the fields a form declares `setByFlow` (`site:forms`); the answer is the submission. */
+export const updateSubmissionValues = (api: ExtensionApi, id: string, values: Record<string, string>) => api.put<Submission>(`${API}/submissions/${enc(id)}/values`, { values });
 export const deleteSubmission = (api: ExtensionApi, id: string) => api.del<void>(`${API}/submissions/${enc(id)}`);
 /** The submissions as CSV (`site:forms`). */
 export async function exportSubmissions(fetch: Fetch, formId: string): Promise<Blob> {

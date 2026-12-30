@@ -1,0 +1,20 @@
+// Site features (zh): form moderation and flow fields.
+export default {
+  'submissions.status.rejected': "已拒绝",
+  'submissions.status.done': "已完成",
+  'submissions.mark.done': "标记为已完成",
+  'submissions.reject': "拒绝",
+  'submissions.markAs': "标记为…",
+  'submissions.selectAll': "选择本页全部",
+  'submissions.select': "选择 {date} 的提交",
+  'submissions.selected': "已选择 {count} 项",
+  'submissions.bulkDone': "已更新 {count} 条提交",
+  'submissions.flowValues': "由流程填写",
+  'submissions.flowValuesHint': "这些值由流程写入；你可以在此更正。",
+  'submissions.saveValues': "保存值",
+  'submissions.valuesSaved': "值已保存",
+  'forms.moderation': "在条目显示前先审核",
+  'forms.moderationHint': "开：条目只有在你批准后才会显示在站点上。关：所有条目立即显示（垃圾信息和已拒绝的永远不显示）。仅对含公开字段的表单有意义。",
+  'forms.fieldSetByFlow': "由流程填写",
+  'forms.fieldSetByFlowHint': "访问者看不到此字段。由流程填写（如估算值、分数），该值会显示在提交表中。",
+};

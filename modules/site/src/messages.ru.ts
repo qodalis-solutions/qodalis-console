@@ -6,6 +6,7 @@ import files from './messages/files.ru';
 import flows from './messages/flows.ru';
 import themes from './messages/themes.ru';
 import actions from './messages/actions.ru';
+import features from './messages/features.ru';
 
 const ru: Record<string, string> = {
   ...admin,
@@ -15,6 +16,7 @@ const ru: Record<string, string> = {
   ...flows,
   ...themes,
   ...actions,
+  ...features,
   'title': 'Сайт',
   'subtitle': 'Создание и публикация сайтов: страницы, меню, загрузки, формы и темы',
   'back': 'Назад',

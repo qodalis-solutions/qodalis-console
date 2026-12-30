@@ -1,0 +1,20 @@
+// Site features (it): form moderation and flow fields.
+export default {
+  'submissions.status.rejected': "Rifiutato",
+  'submissions.status.done': "Fatto",
+  'submissions.mark.done': "Segna come fatto",
+  'submissions.reject': "Rifiuta",
+  'submissions.markAs': "Segna come…",
+  'submissions.selectAll': "Seleziona tutto in questa pagina",
+  'submissions.select': "Seleziona l’invio del {date}",
+  'submissions.selected': "{count} selezionati",
+  'submissions.bulkDone': "{count} invii aggiornati",
+  'submissions.flowValues': "Compilato da un flusso",
+  'submissions.flowValuesHint': "Un flusso scrive questi valori; puoi correggerli qui.",
+  'submissions.saveValues': "Salva valori",
+  'submissions.valuesSaved': "Valori salvati",
+  'forms.moderation': "Controlla le voci prima che compaiano",
+  'forms.moderationHint': "Attivo: una voce compare sul sito solo dopo la tua approvazione. Disattivo: ogni voce compare subito (spam e rifiutate mai). Conta solo per un modulo con campi pubblici.",
+  'forms.fieldSetByFlow': "Compilato da un flusso",
+  'forms.fieldSetByFlowHint': "Il visitatore non vede questo campo. Un flusso lo compila (una stima, un punteggio) e il valore compare nella tabella degli invii.",
+};

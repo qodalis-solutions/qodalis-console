@@ -1,0 +1,20 @@
+// Site features (ru): form moderation and flow fields.
+export default {
+  'submissions.status.rejected': "Отклонена",
+  'submissions.status.done': "Выполнена",
+  'submissions.mark.done': "Отметить как выполненную",
+  'submissions.reject': "Отклонить",
+  'submissions.markAs': "Отметить как…",
+  'submissions.selectAll': "Выбрать все на этой странице",
+  'submissions.select': "Выбрать отправку от {date}",
+  'submissions.selected': "Выбрано: {count}",
+  'submissions.bulkDone': "Обновлено отправок: {count}",
+  'submissions.flowValues': "Заполнено потоком",
+  'submissions.flowValuesHint': "Эти значения записывает поток; здесь их можно исправить.",
+  'submissions.saveValues': "Сохранить значения",
+  'submissions.valuesSaved': "Значения сохранены",
+  'forms.moderation': "Проверять записи перед показом",
+  'forms.moderationHint': "Вкл.: запись появляется на сайте только после вашего одобрения. Выкл.: каждая запись появляется сразу (спам и отклонённые — никогда). Важно только для формы с общедоступными полями.",
+  'forms.fieldSetByFlow': "Заполнено потоком",
+  'forms.fieldSetByFlowHint': "Посетитель не видит это поле. Его заполняет поток (оценку, балл), и значение появляется в таблице отправок.",
+};

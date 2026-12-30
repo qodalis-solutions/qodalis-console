@@ -1,0 +1,20 @@
+// Site features (de): form moderation and flow fields.
+export default {
+  'submissions.status.rejected': "Abgelehnt",
+  'submissions.status.done': "Erledigt",
+  'submissions.mark.done': "Als erledigt markieren",
+  'submissions.reject': "Ablehnen",
+  'submissions.markAs': "Markieren als…",
+  'submissions.selectAll': "Alle auf dieser Seite auswählen",
+  'submissions.select': "Die Einsendung vom {date} auswählen",
+  'submissions.selected': "{count} ausgewählt",
+  'submissions.bulkDone': "{count} Einsendungen aktualisiert",
+  'submissions.flowValues': "Von einem Ablauf ausgefüllt",
+  'submissions.flowValuesHint': "Ein Ablauf schreibt diese Werte; du kannst sie hier korrigieren.",
+  'submissions.saveValues': "Werte speichern",
+  'submissions.valuesSaved': "Werte gespeichert",
+  'forms.moderation': "Einträge vor der Anzeige prüfen",
+  'forms.moderationHint': "Ein: Ein Eintrag erscheint erst auf der Website, wenn du ihn genehmigst. Aus: Jeder Eintrag erscheint sofort (Spam und abgelehnte nie). Nur relevant für ein Formular mit öffentlichen Feldern.",
+  'forms.fieldSetByFlow': "Von einem Ablauf ausgefüllt",
+  'forms.fieldSetByFlowHint': "Der Besucher sieht dieses Feld nicht. Ein Ablauf füllt es aus (eine Schätzung, eine Bewertung) und der Wert erscheint in der Einsendungstabelle.",
+};

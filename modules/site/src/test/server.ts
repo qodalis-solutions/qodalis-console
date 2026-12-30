@@ -748,11 +748,17 @@ export function siteServer(options: Options = {}) {
       const st = query.get('status');
       return json(pageOf(state.submissions.filter(s => s.formId === m![1] && (!st || s.status === st)), query));
     }
+    if ((m = route.match(/^\/submissions\/([^/]+)\/values$/)) && method === 'PUT') {
+      const found = state.submissions.find(s => s.id === m![1]);
+      if (!found) return gone();
+      Object.assign(found.data, b.values);
+      return json(found);
+    }
     if ((m = route.match(/^\/submissions\/([^/]+)$/))) {
       const found = state.submissions.find(s => s.id === m![1]);
       if (!found) return gone();
       if (method === 'PATCH') {
-        if (b.status !== undefined && !['new', 'read', 'spam', 'approved'].includes(b.status)) return bad('status must be one of: new, read, spam, approved', 'status');
+        if (b.status !== undefined && !['new', 'read', 'approved', 'rejected', 'spam', 'done'].includes(b.status)) return bad('status must be one of: new, read, approved, rejected, spam, done', 'status');
         Object.assign(found, b);
         return json(found);
       }

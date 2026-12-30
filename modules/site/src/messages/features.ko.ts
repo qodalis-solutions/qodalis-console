@@ -1,0 +1,20 @@
+// Site features (ko): form moderation and flow fields.
+export default {
+  'submissions.status.rejected': "거부됨",
+  'submissions.status.done': "완료",
+  'submissions.mark.done': "완료로 표시",
+  'submissions.reject': "거부",
+  'submissions.markAs': "다음으로 표시…",
+  'submissions.selectAll': "이 페이지 전체 선택",
+  'submissions.select': "{date}의 제출 선택",
+  'submissions.selected': "{count}개 선택됨",
+  'submissions.bulkDone': "제출 {count}건을 업데이트했습니다",
+  'submissions.flowValues': "플로가 채움",
+  'submissions.flowValuesHint': "플로가 이 값을 기록합니다. 여기서 수정할 수 있습니다.",
+  'submissions.saveValues': "값 저장",
+  'submissions.valuesSaved': "값을 저장했습니다",
+  'forms.moderation': "표시되기 전에 항목 검토",
+  'forms.moderationHint': "켜짐: 항목은 승인한 뒤에야 사이트에 표시됩니다. 꺼짐: 모든 항목이 즉시 표시됩니다(스팸과 거부된 항목은 표시되지 않음). 공개 필드가 있는 양식에만 적용됩니다.",
+  'forms.fieldSetByFlow': "플로가 채움",
+  'forms.fieldSetByFlowHint': "방문자에게는 이 필드가 보이지 않습니다. 플로가 채우고(추정치, 점수 등) 값은 제출 표에 나타납니다.",
+};

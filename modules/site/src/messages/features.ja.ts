@@ -1,0 +1,20 @@
+// Site features (ja): form moderation and flow fields.
+export default {
+  'submissions.status.rejected': "却下",
+  'submissions.status.done': "完了",
+  'submissions.mark.done': "完了にする",
+  'submissions.reject': "却下する",
+  'submissions.markAs': "次の状態にする…",
+  'submissions.selectAll': "このページのすべてを選択",
+  'submissions.select': "{date} の送信を選択",
+  'submissions.selected': "{count} 件選択中",
+  'submissions.bulkDone': "{count} 件の送信を更新しました",
+  'submissions.flowValues': "フローが入力",
+  'submissions.flowValuesHint': "これらの値はフローが書き込みます。ここで修正できます。",
+  'submissions.saveValues': "値を保存",
+  'submissions.valuesSaved': "値を保存しました",
+  'forms.moderation': "表示前に投稿を確認する",
+  'forms.moderationHint': "オン: 承認するまで、投稿はサイトに表示されません。オフ: すべての投稿がすぐに表示されます（スパムと却下したものは表示されません）。公開フィールドのあるフォームでのみ有効です。",
+  'forms.fieldSetByFlow': "フローが入力",
+  'forms.fieldSetByFlowHint': "訪問者にはこのフィールドは表示されません。フロー（見積もり、スコアなど）が入力し、値は送信の表に表示されます。",
+};

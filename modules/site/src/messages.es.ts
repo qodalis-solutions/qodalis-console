@@ -6,6 +6,7 @@ import files from './messages/files.es';
 import flows from './messages/flows.es';
 import themes from './messages/themes.es';
 import actions from './messages/actions.es';
+import features from './messages/features.es';
 
 const es: Record<string, string> = {
   ...admin,
@@ -15,6 +16,7 @@ const es: Record<string, string> = {
   ...flows,
   ...themes,
   ...actions,
+  ...features,
   'title': 'Sitio',
   'subtitle': 'Crea y publica sitios web: páginas, menús, archivos, formularios y temas',
   'back': 'Volver',

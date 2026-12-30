@@ -1,0 +1,20 @@
+// Site features (fr): form moderation and flow fields.
+export default {
+  'submissions.status.rejected': "Rejeté",
+  'submissions.status.done': "Terminé",
+  'submissions.mark.done': "Marquer comme terminé",
+  'submissions.reject': "Rejeter",
+  'submissions.markAs': "Marquer comme…",
+  'submissions.selectAll': "Tout sélectionner sur cette page",
+  'submissions.select': "Sélectionner l’envoi du {date}",
+  'submissions.selected': "{count} sélectionnés",
+  'submissions.bulkDone': "{count} envois mis à jour",
+  'submissions.flowValues': "Rempli par un flux",
+  'submissions.flowValuesHint': "Un flux écrit ces valeurs ; vous pouvez les corriger ici.",
+  'submissions.saveValues': "Enregistrer les valeurs",
+  'submissions.valuesSaved': "Valeurs enregistrées",
+  'forms.moderation': "Vérifier les entrées avant qu’elles apparaissent",
+  'forms.moderationHint': "Activé : une entrée n’apparaît sur le site qu’après votre approbation. Désactivé : chaque entrée apparaît aussitôt (le spam et les entrées rejetées jamais). Ne compte que pour un formulaire avec des champs publics.",
+  'forms.fieldSetByFlow': "Rempli par un flux",
+  'forms.fieldSetByFlowHint': "Le visiteur ne voit pas ce champ. Un flux le remplit (une estimation, un score) et la valeur apparaît dans le tableau des envois.",
+};

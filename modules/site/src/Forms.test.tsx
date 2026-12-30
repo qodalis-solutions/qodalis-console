@@ -116,6 +116,7 @@ describe('Form editor', () => {
       errorMessage: 'Try again',
       consentLabel: null,
       notify: false,
+      moderation: true,
       retentionDays: 0,
       publicFields: [],
     });
@@ -255,6 +256,35 @@ describe('Form editor', () => {
   });
 });
 
+describe('Moderation and fields set by a flow', () => {
+  it('saves "Review entries before they appear" and a field filled in by a flow', async () => {
+    const ctx = await newForm();
+    const d = screen.getByRole('dialog');
+    set(d, /^Name/, 'Quotes');
+    set(row(1), /^Label/, 'Topic');
+    set(d, /^Message after sending/, 'Thanks');
+    set(d, /^Message when sending fails/, 'Oops');
+    const review = within(d).getByRole('switch', { name: 'Review entries before they appear' });
+    expect(review.getAttribute('aria-checked')).toBe('true');
+    fireEvent.click(review);
+    fireEvent.click(within(row(1)).getByRole('checkbox', { name: 'Required' }));
+    fireEvent.click(within(row(1)).getByRole('checkbox', { name: 'Filled in by a flow' }));
+    expect((within(row(1)).getByRole('checkbox', { name: 'Required' }) as HTMLInputElement).disabled).toBe(true);
+    await waitFor(() => expect(saveButton().disabled).toBe(false));
+    fireEvent.click(saveButton());
+    await waitFor(() => expect(forms(ctx)).toHaveLength(2));
+    expect(forms(ctx)[1]).toMatchObject({ moderation: false, fields: [{ name: 'topic', required: false, setByFlow: true }] });
+  });
+
+  it('reads moderation on for a form that does not say', async () => {
+    await open();
+    await screen.findByText('Form f1');
+    fireEvent.click(screen.getByRole('button', { name: 'Form f1' }));
+    const d = await dialog();
+    expect(within(d).getByRole('switch', { name: 'Review entries before they appear' }).getAttribute('aria-checked')).toBe('true');
+  });
+});
+
 describe('Submissions', () => {
   const rows = [
     submission('x1', { data: { email: 'a@example.com' }, pagePath: '/contact' }),
@@ -332,6 +362,39 @@ describe('Submissions', () => {
     await waitFor(() => expect(ctx.site.state.submissions.map(s => s.id)).toEqual(['x2', 'x3']));
     await waitFor(() => expect(screen.queryByRole('complementary')).toBeNull());
     expect(screen.queryByText('a@example.com')).toBeNull();
+  });
+
+  it('shows the new statuses as badges, filters by them and rejects from the row', async () => {
+    const ctx = await open(undefined, { submissions: [rows[0], submission('x4', { status: 'rejected', data: { email: 'd@example.com' } }), submission('x5', { status: 'done', data: { email: 'e@example.com' } })] }, at);
+    await screen.findByText('d@example.com');
+    expect(screen.getAllByText('Rejected').length).toBeGreaterThan(0);
+    expect(screen.getAllByText('Done').length).toBeGreaterThan(0);
+    await pickRowAction(rowOf('a@example.com'), 'Reject');
+    await waitFor(() => expect(ctx.site.state.submissions[0].status).toBe('rejected'));
+    await chooseOption('Status', 'Done');
+    await waitFor(() => expect(ctx.site.calls.some(c => c.path.includes('status=done'))).toBe(true));
+  });
+
+  it('marks several submissions at once', async () => {
+    const ctx = await open(undefined, { submissions: rows }, at);
+    await screen.findByText('a@example.com');
+    fireEvent.click(screen.getByRole('checkbox', { name: 'Select all on this page' }));
+    expect(await screen.findByText('3 selected')).toBeTruthy();
+    fireEvent.click(screen.getByRole('button', { name: 'Reject' }));
+    await waitFor(() => expect(ctx.site.state.submissions.map(s => s.status)).toEqual(['rejected', 'rejected', 'rejected']));
+  });
+
+  it('edits the values of the fields a flow fills in', async () => {
+    const withFlow = form('f1', { fields: [{ name: 'email', label: 'Email', type: 'email', required: true }, { name: 'estimate', label: 'Estimate', type: 'text', required: false, setByFlow: true } as never] });
+    const ctx = await open(undefined, { forms: [withFlow], submissions: [rows[0]] }, at);
+    fireEvent.click((await screen.findAllByRole('button', { name: /^Open the submission of/ }))[0]);
+    const panel = await screen.findByRole('complementary');
+    expect(within(panel).getByText('Filled in by a flow')).toBeTruthy();
+    const save = within(panel).getByRole('button', { name: 'Save values' }) as HTMLButtonElement;
+    expect(save.disabled).toBe(true);
+    fireEvent.change(within(panel).getByLabelText('Estimate'), { target: { value: '120' } });
+    fireEvent.click(save);
+    await waitFor(() => expect(ctx.site.calls.find(c => c.method === 'PUT' && c.path.endsWith('/submissions/x1/values'))?.body).toEqual({ values: { estimate: '120' } }));
   });
 
   it('exports the CSV', async () => {

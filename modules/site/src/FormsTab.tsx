@@ -308,6 +308,7 @@ function FormEditor({ siteId, flowSteps, flowsMissing, canAddFlow, target, readO
           {v.publicFields.length > 0 && <p className="text-xs text-muted">{t('site.forms.public.collection', { collection: `forms/${editing ? editing.id.toLowerCase() : '<id>'}` })}</p>}
           {publicFieldsProblem(v.publicFields, v.fields) && <p role="alert" className="text-xs text-error">{t('site.forms.public.invalid', { max: MAX_PUBLIC_FIELDS })}</p>}
         </fieldset>
+        <Switch label={t('site.forms.moderation')} description={t('site.forms.moderationHint')} checked={v.moderation} disabled={readOnly} onChange={on => form.setValue('moderation', on)} />
         <Switch label={t('site.forms.notify')} description={t('site.forms.notifyHint')} checked={v.notify} disabled={readOnly} onChange={on => form.setValue('notify', on)} />
       </fieldset>
       {editing && (flowSteps.length > 0 || flowsMissing) && <FormAfterSubmit site={{ id: siteId }} form={{ id: editing.id, name: editing.name }} canEdit={canAddFlow} canPublish={canAddFlow} flowsMissing={flowsMissing} />}
@@ -372,7 +373,9 @@ function FieldRow({ field, index, last, only, readOnly, problems, submitted, onC
         )}
       </div>
       <div className="flex flex-wrap items-center gap-2">
-        <Check label={t('site.forms.fieldRequired')} checked={field.required} disabled={readOnly} onChange={on => onChange({ required: on })} />
+        <Check label={t('site.forms.fieldRequired')} checked={field.required && !field.setByFlow} disabled={readOnly || field.setByFlow} onChange={on => onChange({ required: on })} />
+        <Check label={t('site.forms.fieldSetByFlow')} checked={field.setByFlow} disabled={readOnly} onChange={on => onChange({ setByFlow: on, ...(on ? { required: false } : {}) })} />
+        {field.setByFlow && <p className="basis-full text-xs text-subtle">{t('site.forms.fieldSetByFlowHint')}</p>}
         {!readOnly && (
           <div role="group" aria-label={t('site.forms.fieldActions', { position })} className="ml-auto flex gap-1">
             <button type="button" className={btn} disabled={index === 0} onClick={() => onMove(-1)} aria-label={t('site.forms.fieldUp', { position })} title={t('site.forms.fieldUp', { position })}>↑</button>

@@ -6,6 +6,7 @@ import files from './messages/files.ko';
 import flows from './messages/flows.ko';
 import themes from './messages/themes.ko';
 import actions from './messages/actions.ko';
+import features from './messages/features.ko';
 
 const ko: Record<string, string> = {
   ...admin,
@@ -15,6 +16,7 @@ const ko: Record<string, string> = {
   ...flows,
   ...themes,
   ...actions,
+  ...features,
   'title': '사이트',
   'subtitle': '웹사이트 제작 및 게시: 페이지, 메뉴, 업로드, 양식, 테마',
   'back': '뒤로',
