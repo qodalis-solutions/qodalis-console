@@ -181,6 +181,13 @@ export interface ConsoleExtensionContext {
      * link the browser can open in a new tab. Absent on Consoles before the assistant: the route is the address.
      */
     hrefFor?(route: string): string;
+    /**
+     * Shows the page behind a panel again, so it loads its data anew (it mounts again: what is not in the address is
+     * lost). The assistant asks for it after a call that changed something. Absent on Consoles before the assistant.
+     */
+    reloadPage?(): void;
+    /** Opens a Console route (`/x/flows/runs/9`, `/plugins/ai`) in the page behind a panel; `navigate` only goes below the extension's own page. */
+    openRoute?(route: string): void;
 }
 
 /** The item a page shows, as the assistant's context sees it: `kind` is the plugin's own word (`flow`, `run`, `report`, `task`). */

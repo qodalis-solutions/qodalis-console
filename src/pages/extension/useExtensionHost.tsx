@@ -5,6 +5,7 @@ import { useConfirm } from '../../components/useConfirm';
 import { useLeaveGuard } from '../../hooks/useLeaveGuard';
 import { extensionPath } from '../../components/navItems';
 import { useExtensions } from '../../context/ExtensionsContext';
+import { useRestart } from '../../context/RestartContext';
 import { flattenEvent, useOptionalWebSocket } from '../../context/WebSocketContext';
 import { useI18n } from '../../i18n';
 import { isConsolePluginsProvider } from '../../api/consoleCompat';
@@ -49,6 +50,7 @@ export function useExtensionHost(extension: ConsoleExtensionInfo, path: string, 
   const navigateTo = useNavigate();
   const theme = useDocumentTheme();
   const { confirm, dialog } = useConfirm();
+  const { reloadPage } = useRestart();
   const events = useOptionalWebSocket();
   const subscribeEvents = events?.subscribe ?? NO_EVENTS;
   const [notices, setNotices] = useState<Notice[]>([]);
@@ -71,10 +73,10 @@ export function useExtensionHost(extension: ConsoleExtensionInfo, path: string, 
 
   // Everything else the context needs; the context object itself is built once per extension
   const configFailed = t('extensions.configFailed', { title: extensionTitle(extension, locale) });
-  const deps = useRef({ user, permissions, hasPermission, navigateTo, confirm, notify, subscribeEvents, configFailed, base });
+  const deps = useRef({ user, permissions, hasPermission, navigateTo, confirm, notify, subscribeEvents, configFailed, base, reloadPage });
   useLayoutEffect(() => {
     live.current = { theme, language: locale, path };
-    deps.current = { user, permissions, hasPermission, navigateTo, confirm, notify, subscribeEvents, configFailed, base };
+    deps.current = { user, permissions, hasPermission, navigateTo, confirm, notify, subscribeEvents, configFailed, base, reloadPage };
   });
 
   // A marketplace extension's settings, read before it mounts and again on each change of its section
@@ -136,6 +138,8 @@ export function useExtensionHost(extension: ConsoleExtensionInfo, path: string, 
         return { route: consoleRoute(), ...(page ? { page } : {}) };
       },
       hrefFor: route => consoleHref(route),
+      reloadPage: () => deps.current.reloadPage(),
+      openRoute: route => deps.current.navigateTo(route.startsWith('/') ? route : `/${route}`),
       setPage: value => (value ? setPageContext(owner, value) : clearPageContext(owner)),
     };
   }, [extension, listeners, config, owner]);

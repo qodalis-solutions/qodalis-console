@@ -137,6 +137,10 @@ export function fakeConsole(id: string, options: {
     sockets: [] as FakeSocket[],
     /** What the page published with `usePageContext` (none after it unmounted). */
     page: undefined as PageContextValue | undefined,
+    /** How many times the extension asked the Console to show its page again. */
+    reloads: 0,
+    /** The Console routes the extension opened with `openRoute`, oldest first. */
+    opened: [] as string[],
   };
   const eventListeners = new Set<{ pattern: string; listener: (event: Record<string, unknown>) => void }>();
   const pathListeners = new Set<(p: string) => void>();
@@ -200,6 +204,9 @@ export function fakeConsole(id: string, options: {
     apiVersion: 1,
     page: () => ({ route: `/x/${id}${state.path === '/' ? '' : state.path}`, ...(state.page ? { page: state.page } : {}) }),
     setPage: value => void (state.page = value),
+    hrefFor: route => `/qd/admin${route}`,
+    reloadPage: () => void (state.reloads += 1),
+    openRoute: route => void state.opened.push(route),
   };
   /** New settings, as when someone saves them on the Config page. */
   const setConfig = (next: ConsoleExtensionConfig) => {

@@ -95,6 +95,12 @@ function Keyed() {
   return <Page key={generation} />;
 }
 
+/** What a panel does after the assistant changed something: asks for the page again. */
+function Reloader() {
+  const { reloadPage } = useRestart();
+  return <button onClick={reloadPage}>reload the page</button>;
+}
+
 function Harness({ children }: { children?: React.ReactNode }) {
   return (
     <I18nProvider>
@@ -279,6 +285,14 @@ describe('Restarting the server', () => {
     await settle();
     expect(within(dialog).getByText('restart not supported: no supervisor detected; set restart.mode')).toBeTruthy();
     expect(overlay()).toBeNull();
+  });
+
+  it('reloadPage shows the page again (it mounts anew) without a restart', async () => {
+    await renderHarness(<Reloader />);
+    expect(mounts).toBe(1);
+    fireEvent.click(screen.getByRole('button', { name: 'reload the page' }));
+    await settle();
+    expect(mounts).toBe(2);
   });
 
   it('polls every second until the server is back as a new process, then reconnects, reloads and says so', async () => {

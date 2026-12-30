@@ -41,6 +41,7 @@ describe('module ids', () => {
   // Written out, not computed from the package name: these are the ids the Node server registers the official modules
   // under (plugins/*/console-page.ts), and the Console mounts them under (`/x/<id>`)
   const REGISTERED: Record<string, string[]> = {
+    ai: ['ai'],
     audit: ['audit'],
     content: ['content'],
     'data-explorer': ['data-explorer'],

@@ -7,6 +7,7 @@ import { useExtensionModules, type LoadedExtension } from '../pages/extension/us
 import { extensionPath } from './navItems';
 import NavIcon from './NavIcon';
 import Quiet from './CliPanelBoundary';
+import type { PanelReserve } from './cliPanelPrefs';
 
 /** How the viewer left the side panel (which one is open, how wide), kept in this browser. */
 export const PANEL_STATE_KEY = 'qd_admin_panel_state';
@@ -177,7 +178,7 @@ export function PanelButtons({ compact = false }: { compact?: boolean }) {
             <NavIcon icon={e.panel.icon ?? e.extension.icon ?? '✦'} className={compact ? 'text-lg' : 'w-5 text-center'} />
             {!compact && <span className="flex-1 min-w-0 truncate text-left">{e.label}</span>}
             {count > 0 && (
-              <span aria-hidden className={`rounded-full bg-primary text-[10px] leading-none font-semibold text-white px-1.5 py-1 ${compact ? 'absolute top-1 right-1' : ''}`}>
+              <span aria-hidden className={`rounded-full bg-primary text-[10px] leading-none font-semibold text-on-primary px-1.5 py-1 ${compact ? 'absolute top-1 right-1' : ''}`}>
                 {count > 99 ? '99+' : count}
               </span>
             )}
@@ -212,10 +213,12 @@ function PanelBody({ entry, onClose }: { entry: PanelEntry; onClose: () => void 
  * The open panel: a column at the right edge on a wide screen (the layout makes room for `width`, see
  * {@link usePanels}), the whole screen on a phone. Its left edge resizes it (drag, or the arrow keys).
  */
-export function PanelHost({ desktop }: { desktop: boolean }) {
+export function PanelHost({ desktop, cliReserve }: { desktop: boolean; cliReserve?: PanelReserve }) {
   const { open, width, close, setWidth } = usePanels();
   const { t } = useI18n();
   if (!open) return null;
+  // The CLI panel is fixed to an edge of the window: the side panel stops where it starts (only the edges it can meet: not the left one)
+  const clear = desktop && cliReserve && cliReserve.px > 0 && cliReserve.side !== 'left' ? { [cliReserve.side]: cliReserve.px } : {};
 
   const startDrag = (e: PointerEvent<HTMLDivElement>) => {
     e.preventDefault();
@@ -239,7 +242,7 @@ export function PanelHost({ desktop }: { desktop: boolean }) {
       role="complementary"
       aria-label={open.label}
       data-panel={open.id}
-      style={desktop ? { width } : undefined}
+      style={desktop ? { width, ...clear } : undefined}
       className={`fixed z-30 flex flex-col bg-sidebar border-border text-text ${desktop ? 'right-0 top-0 bottom-0 border-l' : 'inset-0 z-50 pt-[env(safe-area-inset-top)] pb-[env(safe-area-inset-bottom)]'}`}
     >
       {desktop && (

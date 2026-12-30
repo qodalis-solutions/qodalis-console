@@ -45,7 +45,7 @@ function fallbackText(block: OutputBlock): string {
 
 function Titled({ title, children }: { title?: string; children: ReactNode }) {
     return (
-        <figure className="overflow-hidden rounded-lg border border-border bg-control/40">
+        <figure className="overflow-hidden rounded-lg border border-border bg-control">
             {title && <figcaption className="border-b border-border px-3 py-1 text-xs text-muted">{title}</figcaption>}
             {children}
         </figure>
@@ -83,7 +83,7 @@ function Block({ block }: { block: OutputBlock }) {
             return (
                 <div className="max-w-full overflow-x-auto rounded-lg border border-border">
                     <table className="w-full border-collapse text-left text-xs">
-                        <thead className="bg-control/60 text-muted">
+                        <thead className="bg-control text-muted">
                             <tr>
                                 {headers.map((h, i) => (
                                     <th key={i} scope="col" className="px-2 py-1 font-medium">
