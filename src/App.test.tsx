@@ -334,6 +334,25 @@ describe('the collapsible sidebar', () => {
     expect(screen.getByRole('radiogroup', { name: 'Theme' })).toBeTruthy();
   });
 
+  it('keeps the focus on the toggle after a click in both states, even when the click did not focus it (Safari)', async () => {
+    await renderWide();
+    const press = () => {
+      // The sequence of a real click: pointer, mouse, then the click; the button is not focused by it
+      (document.activeElement as HTMLElement | null)?.blur?.();
+      fireEvent.pointerDown(toggle());
+      fireEvent.mouseDown(toggle());
+      fireEvent.pointerUp(toggle());
+      fireEvent.mouseUp(toggle());
+      fireEvent.click(toggle());
+    };
+    press();
+    expect(toggle().getAttribute('aria-label')).toBe('Expand menu');
+    expect(document.activeElement).toBe(toggle());
+    press();
+    expect(toggle().getAttribute('aria-label')).toBe('Collapse menu');
+    expect(document.activeElement).toBe(toggle());
+  });
+
   it('starts collapsed when it was left collapsed', async () => {
     localStorage.setItem('qd_admin_sidebar_collapsed', '1');
     await renderWide();

@@ -98,7 +98,11 @@ export default function Sidebar() {
       <div className={`shrink-0 px-2 pb-1 flex ${collapsed ? 'justify-center' : 'justify-end'}`}>
         <button
           type="button"
-          onClick={() => setCollapsed(!collapsed)}
+          onClick={e => {
+            // Safari does not focus a button on click: keep the focus on the toggle in every browser
+            e.currentTarget.focus();
+            setCollapsed(!collapsed);
+          }}
           aria-label={toggleLabel}
           aria-expanded={!collapsed}
           aria-controls="sidebar"
