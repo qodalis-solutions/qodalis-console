@@ -127,6 +127,12 @@ describe('components', () => {
     'modules/data-explorer/src/relations/exportDiagram.ts': { literal: 'fallback colours of a stand-alone SVG' },
     // Email HTML is written for a white page, whatever the scheme
     'modules/messaging/src/HtmlFrame.tsx': { utilities: ['bg-white'] },
+    // A site preview is a web page written for a white page, whatever the scheme; the selection outline of the editor's preview and the theme tab's colour helpers and example are site colours, not Console ones
+    'modules/site/src/PreviewFrame.tsx': { utilities: ['bg-white'] },
+    'modules/site/src/editor/PreviewPane.tsx': { utilities: ['bg-white'] },
+    'modules/site/src/editor/previewAttach.ts': { literal: 'selection outline colour inside the previewed site' },
+    'modules/site/src/themeView.ts': { literal: 'hex colour helpers of the site theme' },
+    'modules/site/src/messages/en.theme.ts': { literal: 'example of a hex colour in a message' },
     // A flow's id in test data is text, not a color
     'modules/flows/src/test/fixtures.ts': { utilities: ['from-file'] },
     // Status and label colors in test data are what the server sends, not colors in use

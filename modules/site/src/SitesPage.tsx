@@ -3,7 +3,7 @@ import {
   Badge, EmptyState, ErrorState, FormDialog, FormField, PageHeader, Pagination, SkeletonText, custom, errorText, maxLength, required,
   useApi, useAsync, useClampPage, useConsole, useForm, useQueryPaging,
 } from '@qodalis/console-kit';
-import { createSite, deleteSite, getSites, isCode, errorBody, type Site } from './api';
+import { createSite, deleteSite, getSites, getStats, isCode, errorBody, type Site } from './api';
 import { useI18n } from './i18n';
 import { abilities, sitePath } from './siteView';
 import { hostsProblem, normalizePrefix, parseHosts, prefixProblem, siteAddress, validLanguage } from './sitesView';
@@ -18,6 +18,7 @@ export default function SitesPage() {
   const paging = useQueryPaging();
   const list = useAsync(() => getSites(api, { page: paging.page + 1, size: paging.pageSize }), [api, paging.page, paging.pageSize]);
   useClampPage(paging, list.data?.total);
+  const stats = useAsync(() => getStats(api), [api]);
   const [creating, setCreating] = useState(false);
   const [deleting, setDeleting] = useState<Site | null>(null);
 
@@ -28,7 +29,18 @@ export default function SitesPage() {
 
   return (
     <>
-      <PageHeader title={t('site.title')} subtitle={t('site.sites.subtitle')} actions={sites.length > 0 ? newButton : undefined} />
+      <PageHeader
+        title={t('site.title')}
+        subtitle={t('site.sites.subtitle')}
+        actions={
+          <>
+            {can.forms && (stats.data?.newSubmissions ?? 0) > 0 && (
+              <span className="text-xs text-accent" data-testid="new-submissions">{t('site.forms.newCount', { count: stats.data!.newSubmissions })}</span>
+            )}
+            {sites.length > 0 ? newButton : undefined}
+          </>
+        }
+      />
       <div className="p-4 sm:p-6 space-y-4">
         {list.loading && !list.data ? (
           <SkeletonText lines={4} label={t('site.sites.loading')} />
