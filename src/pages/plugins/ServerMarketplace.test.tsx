@@ -81,6 +81,8 @@ interface Server {
   /** Answers GET /api/v1/qd/plugins/dependencies (404 without). */
   graph?: () => Response;
   requests: Array<{ method: string; url: string; body?: string }>;
+  /** Answers /installed/{name}/setup (404 without: a plugin with nothing to set up). */
+  setup?: (method: string, url: string, body?: string) => Response;
 }
 
 let server: Server;
@@ -118,6 +120,7 @@ beforeEach(() => {
       if (path === `${DASH}/plugins`) return json({ items: [{ name: '@qodalis/console-module-jobs', title: 'Jobs board', publisher: QODALIS, latest: '1.0.0', allowed: true }], total: 1 });
       return json([]);
     }
+    if (/\/installed\/[^/]+\/setup/.test(path)) return server.setup ? server.setup(method, url, init?.body as string | undefined) : json({ error: 'no-setup', code: 'no-setup' }, 404);
     if (method !== 'GET' && path.startsWith(`${API}/installed`)) return server.action(method, url, init?.body as string | undefined);
     if (path === `${API}/plan`) return server.plan ? server.plan(url) : json({ error: 'not found' }, 404);
     if (path === '/api/v1/qd/plugins/dependencies') return server.graph ? server.graph() : json({ error: 'Plugin not found' }, 404);
@@ -546,6 +549,93 @@ describe('Server plugins: install, update, remove', () => {
     renderPage();
     await confirmAction('Weather', 'Install');
     await waitFor(() => expect(location()).toBe('/system/config?provider=mailer-plugin'));
+  });
+
+  describe('setup wizard', () => {
+    const SETUP_VIEW = {
+      name: 'weather', title: 'Weather', state: 'pending', intro: 'Weather needs a region.',
+      steps: [{ id: 'settings', keys: ['region'] }],
+      entries: [{ key: 'region', label: 'Region', description: '', type: 'string', value: '', default: '', source: 'default', mutable: true, requiresRestart: false, sensitive: false, required: true }],
+      missing: ['region'], applied: false, preload: true, restartRequired: true,
+    };
+
+    it('opens the wizard after an install whose result has setup pending, instead of the Config page', async () => {
+      server.action = () => json({ ...INSTALLED[3], name: 'weather', title: 'Weather', setup: 'pending', restartRequired: true }, 202);
+      server.setup = () => json(SETUP_VIEW);
+      renderPage();
+      await confirmAction('Weather', 'Install');
+      await screen.findByRole('dialog', { name: 'Set up Weather' });
+      expect(await screen.findByText('Weather needs a region.')).toBeTruthy();
+      expect(location()).toBe('/plugins?tab=marketplace&kind=server');
+      expect(requests('GET', `${API}/installed/weather/setup`)).toHaveLength(1);
+    });
+
+    it('does not open it for an install without setup', async () => {
+      server.action = () => json({ ...INSTALLED[1], name: 'weather', restartRequired: true }, 202);
+      renderPage();
+      await confirmAction('Weather', 'Install');
+      await screen.findByTestId('restart-notice');
+      expect(screen.queryByRole('dialog', { name: /Set up/ })).toBeNull();
+      expect(requests('GET', '/setup')).toHaveLength(0);
+    });
+
+    it('shows "Setup not finished" and Continue setup on the card for pending and skipped, nothing for done', async () => {
+      server.installed = [
+        { ...INSTALLED[1], name: 'weather', title: 'Weather', setup: 'pending' },
+        { ...INSTALLED[0], name: 'jobs', title: 'Jobs', setup: 'skipped' },
+        { ...INSTALLED[2], name: 'broken', title: 'Broken', setup: 'done' },
+      ];
+      renderPage('/plugins');
+      await sessionLoaded();
+      for (const title of ['Weather', 'Jobs']) {
+        const c = await findCard(title);
+        expect(await c.findByText('Setup not finished')).toBeTruthy();
+        expect(c.getByRole('button', { name: `Continue the setup of ${title}` }).textContent).toBe('Continue setup');
+      }
+      const done = card('Broken');
+      expect(done.queryByText('Setup not finished')).toBeNull();
+      expect(done.queryByRole('button', { name: /Continue/ })).toBeNull();
+    });
+
+    it('Continue setup opens the wizard; without plugins:install the badge stays and the button goes', async () => {
+      server.installed = [{ ...INSTALLED[1], name: 'weather', title: 'Weather', setup: 'pending' }];
+      server.setup = () => json(SETUP_VIEW);
+      renderPage('/plugins');
+      await sessionLoaded();
+      fireEvent.click((await findCard('Weather')).getByRole('button', { name: 'Continue the setup of Weather' }));
+      expect(await screen.findByRole('dialog', { name: 'Set up Weather' })).toBeTruthy();
+      cleanup();
+
+      server.permissions = ['admin:access'];
+      renderPage('/plugins');
+      await sessionLoaded();
+      expect(await (await findCard('Weather')).findByText('Setup not finished')).toBeTruthy();
+      await waitFor(() => expect(card('Weather').queryByRole('button', { name: /Continue/ })).toBeNull());
+    });
+
+    it('the Configure button of the needs-configuration hint becomes Continue setup while setup is unfinished', async () => {
+      server.installed = [{ ...INSTALLED[3], setup: 'skipped' }];
+      renderPage('/plugins');
+      await sessionLoaded();
+      const mailer = await findCard('Mailer');
+      expect(await mailer.findByRole('button', { name: 'Continue the setup of Mailer' })).toBeTruthy();
+      expect(mailer.queryByRole('link', { name: 'Configure Mailer' })).toBeNull();
+    });
+
+    it('closing the wizard while pending skips it and reads the list again', async () => {
+      server.installed = [{ ...INSTALLED[1], name: 'weather', title: 'Weather', setup: 'pending' }];
+      server.setup = (method, url) => (url.endsWith('/skip') ? new Response(null, { status: 204 }) : json(SETUP_VIEW));
+      renderPage('/plugins');
+      await sessionLoaded();
+      fireEvent.click((await findCard('Weather')).getByRole('button', { name: 'Continue the setup of Weather' }));
+      await screen.findByRole('dialog', { name: 'Set up Weather' });
+      const before = requests('GET', `${API}/installed`).length;
+      server.installed = [{ ...INSTALLED[1], name: 'weather', title: 'Weather', setup: 'skipped' }];
+      fireEvent.click(screen.getByRole('button', { name: 'Skip setup' }));
+      await waitFor(() => expect(requests('POST', `${API}/installed/weather/setup/skip`)).toHaveLength(1));
+      await waitFor(() => expect(screen.queryByRole('dialog', { name: 'Set up Weather' })).toBeNull());
+      await waitFor(() => expect(requests('GET', `${API}/installed`).length).toBeGreaterThan(before));
+    });
   });
 
   const failures: Array<[string, number, string, string]> = [

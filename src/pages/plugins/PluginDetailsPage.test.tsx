@@ -744,3 +744,44 @@ describe('PluginDetailsPage commands pagination', () => {
     expect(screen.queryByRole('navigation', { name: 'Pages' })).toBeNull();
   });
 });
+
+describe('Setup of a plugin from the Plugin store', () => {
+  const STORE = '/api/v1/qd/server/marketplace/installed';
+  const installed = (setup?: string) => [{
+    name: 'weather', package: '@qodalis/server-plugin-weather', version: '1.0.0-beta.31', title: 'Weather', status: 'loaded', loadedVersion: '1.0.0-beta.31', ...(setup ? { setup } : {}),
+  }];
+  const view = {
+    name: 'weather', title: 'Weather', state: 'skipped', intro: 'Weather needs a region.', steps: [{ id: 'settings', keys: ['region'] }],
+    entries: [{ key: 'region', label: 'Region', description: '', type: 'string', value: '', default: '', source: 'default', mutable: true, requiresRestart: false, sensitive: false }],
+    missing: [], applied: false, preload: true, restartRequired: true,
+  };
+  const serveStore = (setup?: string) => stubServer(url => {
+    const path = url.split('?')[0];
+    if (path === STORE) return json(installed(setup));
+    if (path === `${STORE}/weather/setup`) return json(view);
+    return undefined;
+  });
+
+  it('shows "Setup not finished" and Continue setup for a skipped setup, and opens the wizard', async () => {
+    serveStore('skipped');
+    renderAt('/plugins/%40qodalis%2Fserver-plugin-weather');
+    const note = await screen.findByTestId('setup-unfinished');
+    expect(within(note).getByText('Setup not finished')).toBeTruthy();
+    fireEvent.click(within(note).getByRole('button', { name: 'Continue the setup of Weather' }));
+    expect(await screen.findByRole('dialog', { name: 'Set up Weather' })).toBeTruthy();
+    expect(await screen.findByText('Weather needs a region.')).toBeTruthy();
+  });
+
+  it('shows nothing for a finished setup or a plugin without one', async () => {
+    for (const setup of ['done', undefined]) {
+      const calls = serveStore(setup);
+      renderAt('/plugins/%40qodalis%2Fserver-plugin-weather');
+      await screen.findByText('Weather plugin package');
+      // The list of store plugins was read, and it asks for nothing
+      await waitFor(() => expect(calls).toContain(`GET ${STORE}`));
+      await new Promise(resolve => setTimeout(resolve, 20));
+      expect(screen.queryByTestId('setup-unfinished')).toBeNull();
+      cleanup();
+    }
+  });
+});
