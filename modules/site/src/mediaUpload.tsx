@@ -16,11 +16,27 @@ interface Row {
 /** The largest image previewed as a thumbnail: bigger ones show the file icon (the preview is read into memory). */
 const THUMB_LIMIT = 4 * 1024 * 1024;
 
-/** A thumbnail of an image file (a data URL: the Console's CSP refuses `blob:` for images); a file icon for anything else, a big file or without browser support. */
+/**
+ * A thumbnail of an image file: the file itself through an object URL (revoked when the thumbnail goes away, the dialog closes or the
+ * file changes), and if the browser refuses to show it (a policy without `blob:` images) or has no object URLs, a data URL read
+ * from the file. A file icon for anything else, a big file or without browser support.
+ */
 export function FileThumb({ file, className = 'h-14 w-14' }: { file: File; className?: string }) {
   const [url, setUrl] = useState<string | null>(null);
+  const [fallback, setFallback] = useState(false);
   useEffect(() => {
+    setUrl(null);
+    setFallback(false);
     if (!isImageType(file.type) || file.size > THUMB_LIMIT) return;
+    if (typeof URL !== 'undefined' && typeof URL.createObjectURL === 'function') {
+      const object = URL.createObjectURL(file);
+      setUrl(object);
+      return () => URL.revokeObjectURL(object);
+    }
+    setFallback(true);
+  }, [file]);
+  useEffect(() => {
+    if (!fallback) return;
     let live = true;
     void readDataUrl(file).then(made => {
       if (live) setUrl(made);
@@ -28,8 +44,15 @@ export function FileThumb({ file, className = 'h-14 w-14' }: { file: File; class
     return () => {
       live = false;
     };
-  }, [file]);
-  return url ? <img src={url} alt="" className={`${className} shrink-0 rounded-lg object-cover bg-control`} /> : <FileIcon className={className} />;
+  }, [fallback, file]);
+  return url ? (
+    <img
+      src={url}
+      alt=""
+      onError={() => (fallback ? setUrl(null) : setFallback(true))}
+      className={`${className} shrink-0 rounded-lg object-cover bg-control`}
+    />
+  ) : <FileIcon className={className} />;
 }
 
 export function FileIcon({ className = 'h-14 w-14' }: { className?: string }) {

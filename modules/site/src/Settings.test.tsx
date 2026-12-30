@@ -397,6 +397,13 @@ describe('Settings → Search engines and Danger zone', () => {
     expect((within(region).getByRole('switch') as HTMLInputElement).disabled).toBe(true);
   });
 
+  it('shows the delete button in the kit\'s danger tone', async () => {
+    await open('&section=danger');
+    const button = await screen.findByRole('button', { name: 'Delete this site…' });
+    expect(button.className).toContain('text-error');
+    expect(button.closest('[role="group"]')).toBeTruthy();
+  });
+
   it('deletes the site after its name is typed and goes back to the sites', async () => {
     const ctx = await open('&section=danger');
     fireEvent.click(await screen.findByRole('button', { name: 'Delete this site…' }));

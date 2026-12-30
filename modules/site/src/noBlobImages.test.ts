@@ -3,7 +3,10 @@ import { readdirSync, readFileSync, statSync } from 'node:fs';
 import { join } from 'node:path';
 import { describe, expect, it } from 'vitest';
 
-/** The Console's CSP (`img-src 'self' data: https://cdn.jsdelivr.net`, `frame-src 'none'`) refuses `blob:` addresses for images. */
+/**
+ * A server's Console policy may refuse `blob:` addresses for images, so previews fall back to `data:` URLs. The one place that tries an object
+ * URL first is the upload dialog's thumbnail (it falls back to a data URL when the image does not load).
+ */
 function sources(dir: string): string[] {
   return readdirSync(dir).flatMap(name => {
     const path = join(dir, name);
@@ -15,8 +18,8 @@ function sources(dir: string): string[] {
 describe('no blob: addresses for images', () => {
   const files = sources(__dirname);
 
-  it('makes no object URL (downloads go through the kit, previews use data: URLs)', () => {
-    const users = files.filter(f => /createObjectURL|['"`]blob:/.test(readFileSync(f, 'utf8').split('\n').filter(l => !/^\s*(\/\*|\*|\/\/)/.test(l)).join('\n')));
+  it('makes no object URL (downloads go through the kit, previews use data: URLs), except the upload thumbnail', () => {
+    const users = files.filter(f => !f.endsWith('mediaUpload.tsx') &&  /createObjectURL|['"`]blob:/.test(readFileSync(f, 'utf8').split('\n').filter(l => !/^\s*(\/\*|\*|\/\/)/.test(l)).join('\n')));
     expect(users.map(f => f.replace(`${__dirname}/`, ''))).toEqual([]);
   });
 

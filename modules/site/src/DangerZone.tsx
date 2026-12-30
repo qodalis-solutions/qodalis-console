@@ -1,11 +1,11 @@
 import { useState } from 'react';
-import { FormDialog, FormField, useApi, useConsole, useForm } from '@qodalis/console-kit';
+import { ButtonGroup, FormDialog, FormField, useApi, useConsole, useForm } from '@qodalis/console-kit';
 import { deleteSite, type Site } from './api';
 import { useErrorText } from './errors';
 import { useI18n } from './i18n';
 import { Screen, Section } from './layout';
 import type { TabProps } from './SitePanel';
-import { BUTTON, INPUT } from './ui';
+import { INPUT } from './ui';
 
 /** Settings → Danger zone: deleting the site (the person types its name). */
 export default function DangerZone({ site }: TabProps) {
@@ -14,7 +14,7 @@ export default function DangerZone({ site }: TabProps) {
   return (
     <Screen width="form">
     <Section title={t('site.settings.danger')} description={t('site.settings.dangerHint')} settings danger>
-      <button type="button" className={`${BUTTON} text-error`} onClick={() => setOpen(true)}>{t('site.settings.deleteButton')}</button>
+      <ButtonGroup label={t('site.settings.danger')} items={[{ key: 'delete', label: t('site.settings.deleteButton'), tone: 'danger', onClick: () => setOpen(true) }]} />
       {open && <DeleteDialog site={site} onClose={() => setOpen(false)} />}
     </Section>
     </Screen>

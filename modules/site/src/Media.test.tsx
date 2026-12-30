@@ -129,6 +129,40 @@ describe('Upload', () => {
     expect(closed).toHaveBeenCalled();
   });
 
+  it('shows the chosen image as the thumbnail (an object URL, revoked when the dialog closes)', async () => {
+    const created: Blob[] = [];
+    const revoked: string[] = [];
+    Object.assign(URL, { createObjectURL: (b: Blob) => (created.push(b), `blob:thumb-${created.length}`), revokeObjectURL: (u: string) => revoked.push(u) });
+    await open();
+    await gridButton('m1.png');
+    chooseFiles([png('a.png')]);
+    const dialog = await screen.findByRole('dialog');
+    const thumb = await waitFor(() => {
+      const img = dialog.querySelector('img');
+      expect(img).toBeTruthy();
+      return img as HTMLImageElement;
+    });
+    expect(thumb.getAttribute('src')).toBe('blob:thumb-1');
+    fireEvent.click(within(dialog).getByRole('button', { name: 'Cancel' }));
+    await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull());
+    expect(revoked).toContain('blob:thumb-1');
+  });
+
+  it('falls back to a data URL when the browser refuses the object URL', async () => {
+    Object.assign(URL, { createObjectURL: () => 'blob:refused', revokeObjectURL: () => {} });
+    await open();
+    await gridButton('m1.png');
+    chooseFiles([png('a.png')]);
+    const dialog = await screen.findByRole('dialog');
+    const img = await waitFor(() => {
+      const found = dialog.querySelector('img');
+      expect(found).toBeTruthy();
+      return found as HTMLImageElement;
+    });
+    fireEvent.error(img);
+    await waitFor(() => expect(dialog.querySelector('img')?.getAttribute('src')?.startsWith('data:')).toBe(true));
+  });
+
   it('uploads by drag and drop', async () => {
     const ctx = await open();
     await gridButton('m1.png');
@@ -334,6 +368,18 @@ describe('Linked files', () => {
     const panel = await screen.findByRole('complementary');
     expect(within(panel).getByText(/moved or deleted in Files/)).toBeTruthy();
     expect(within(panel).queryByRole('img')).toBeNull();
+  });
+
+  it('offers no Open in Files for an upload from before media moved to Files, only Remove', async () => {
+    await open(undefined, { media: [media('m1', { path: '/.unlinked/old.png', name: 'old.png', status: 'missing' })] });
+    const tile = await gridButton('old.png');
+    expect(within(tile).getByText('File missing')).toBeTruthy();
+    fireEvent.click(tile);
+    const panel = await screen.findByRole('complementary');
+    expect(within(panel).queryByRole('link', { name: 'Open in Files' })).toBeNull();
+    expect(within(panel).queryByRole('link', { name: '/.unlinked/old.png' })).toBeNull();
+    expect(within(panel).getByText('/.unlinked/old.png')).toBeTruthy();
+    expect(within(panel).getByRole('button', { name: 'Remove' })).toBeTruthy();
   });
 
   it('links to the file in Files: its folder open with the file selected', async () => {

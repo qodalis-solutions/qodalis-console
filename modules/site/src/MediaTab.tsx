@@ -146,6 +146,9 @@ function StatusBadge({ status }: { status: 'changed' | 'missing' | 'ok' }) {
 }
 
 /** Opens the file in the Files page without reloading the Console (the link itself works in a new tab). */
+/** Uploads from before media moved to Files sit under `/.unlinked/`: no file in Files stands behind them, so there is nothing to open there. */
+export const isUnlinkedPath = (path: string) => path.startsWith('/.unlinked/');
+
 const openInFiles = (path: string) => (e: MouseEvent<HTMLAnchorElement>) => {
   if (e.defaultPrevented || e.button !== 0 || e.metaKey || e.ctrlKey || e.shiftKey || e.altKey) return;
   e.preventDefault();
@@ -237,7 +240,7 @@ function MediaDetail({ media, siteId, canEdit, onClose, onChanged, onDeleted }: 
         <dl className="grid grid-cols-[auto_1fr] gap-x-4 gap-y-1 text-xs">
           <dt className="text-muted">{t('site.files.path')}</dt>
           <dd className="break-all">
-            <a href={filesLink(window.location.pathname, media.path)} onClick={openInFiles(media.path)} className="text-accent hover:underline">{media.path}</a>
+            {isUnlinkedPath(media.path) ? media.path : <a href={filesLink(window.location.pathname, media.path)} onClick={openInFiles(media.path)} className="text-accent hover:underline">{media.path}</a>}
           </dd>
           <dt className="text-muted">{t('site.media.type')}</dt><dd>{typeNames([media.mime])}</dd>
           <dt className="text-muted">{t('site.media.size')}</dt><dd>{formatBytes(media.size)}</dd>
@@ -251,7 +254,7 @@ function MediaDetail({ media, siteId, canEdit, onClose, onChanged, onDeleted }: 
             <button type="button" className={BUTTON} onClick={() => void copy()}>{t('site.media.copy')}</button>
           </div>
         </div>
-        <a href={filesLink(window.location.pathname, media.path)} onClick={openInFiles(media.path)} className={`${BUTTON} inline-flex`}>{t('site.files.open')}</a>
+        {!isUnlinkedPath(media.path) && <a href={filesLink(window.location.pathname, media.path)} onClick={openInFiles(media.path)} className={`${BUTTON} inline-flex`}>{t('site.files.open')}</a>}
         {(image || media.alt !== '') && (
           <form id={form.formId} onSubmit={form.handleSubmit(saveAlt)} noValidate className="space-y-2">
             <FormField form={form} name="alt" label={t('site.media.alt')} required={image} hint={t('site.media.altHint')}>
