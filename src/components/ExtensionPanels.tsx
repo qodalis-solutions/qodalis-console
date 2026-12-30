@@ -1,5 +1,5 @@
-import { createContext, useCallback, useContext, useEffect, useMemo, useState, type KeyboardEvent, type PointerEvent, type ReactNode } from 'react';
-import { useShortcuts, type ConsoleExtensionInfo, type ConsolePanel } from '@qodalis/console-kit';
+import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState, type KeyboardEvent, type PointerEvent, type ReactNode } from 'react';
+import { useShortcuts, type ConsoleExtensionInfo, type ConsolePanelMount } from '@qodalis/console-kit';
 import { useExtensions } from '../context/ExtensionsContext';
 import { useI18n } from '../i18n';
 import { useExtensionHost } from '../pages/extension/useExtensionHost';
@@ -49,7 +49,7 @@ export interface PanelEntry {
   /** The module's id. */
   id: string;
   extension: ConsoleExtensionInfo;
-  panel: ConsolePanel;
+  panel: ConsolePanelMount;
   label: string;
 }
 
@@ -106,7 +106,7 @@ export function PanelsProvider({ children }: { children: ReactNode }) {
       (loading ? [] : loaded)
         .filter((m: LoadedExtension) => m.module.panel && (!m.extension.permission || hasPermission(m.extension.permission)))
         .map((m): PanelEntry => {
-          const panel = m.module.panel as ConsolePanel;
+          const panel = m.module.panel as ConsolePanelMount;
           return { id: m.extension.id, extension: m.extension, panel, label: panel.labels?.[locale] ?? panel.label };
         }),
     [loaded, loading, hasPermission, locale],
@@ -189,21 +189,35 @@ export function PanelButtons({ compact = false }: { compact?: boolean }) {
   );
 }
 
-/** The panel's component with its extension's context (the confirm dialog and notices render beside it). */
+/**
+ * The panel, run by its module (its own React, as for a page): the host gives it an element and the extension's
+ * context, and the confirm dialog and notices render beside it.
+ */
 function PanelBody({ entry, onClose }: { entry: PanelEntry; onClose: () => void }) {
   const { context, overlays, ready } = useExtensionHost(entry.extension, '/', extensionPath(entry.extension.id));
-  const [started, setStarted] = useState(false);
+  const element = useRef<HTMLDivElement>(null);
+  const close = useRef(onClose);
   useEffect(() => {
+    close.current = onClose;
+  });
+  useEffect(() => {
+    const target = element.current;
+    if (!target) return;
     let live = true;
-    ready().then(() => live && setStarted(true), () => live && setStarted(true));
+    let unmount: (() => void) | undefined;
+    // Settings first, as for a page: the panel reads them when it starts
+    const start = () => {
+      if (live) unmount = entry.panel.mount(target, context, () => close.current());
+    };
+    ready().then(start, start);
     return () => {
       live = false;
+      unmount?.();
     };
-  }, [ready]);
-  const Body = entry.panel.component;
+  }, [entry.panel, context, ready]);
   return (
     <>
-      {started && <Body context={context} onClose={onClose} />}
+      <div ref={element} className="h-full" />
       {overlays}
     </>
   );
@@ -271,7 +285,7 @@ export function PanelHost({ desktop, cliReserve }: { desktop: boolean; cliReserv
         </button>
       </header>
       <div className="flex-1 min-h-0 overflow-y-auto">
-        <Quiet>
+        <Quiet name={open.label}>
           <PanelBody key={open.id} entry={open} onClose={close} />
         </Quiet>
       </div>

@@ -1,4 +1,4 @@
-import { createContext, useContext, useEffect, useMemo, useRef, useState, type ComponentType } from 'react';
+import { createContext, useContext, useEffect, useMemo, useRef, type ComponentType } from 'react';
 import { createRoot } from 'react-dom/client';
 import { KitProvider } from '../i18n/text';
 import { EXTENSION_SCOPE, scopeOverlays } from '../components/overlay';
@@ -17,6 +17,7 @@ import type {
     ConsoleMount,
     ConsoleOverview,
     ConsolePanel,
+    ConsolePanelMount,
     OverviewCardSize,
     SocketParams,
 } from './types';
@@ -71,27 +72,51 @@ function mountReact(App: ComponentType): ConsoleMount {
 }
 
 /**
- * A panel's component inside the Console's context and the kit's language, as a page has them (the Console renders it
- * without either): it follows the language and the theme while it is open.
+ * A panel's component as a mount, like a page: a React root of this bundle's own React (the Console renders nothing of
+ * the module itself), with the Console's context and the kit's language; it follows the language and the theme while it
+ * is open.
  */
-function withConsole(Body: ConsolePanel['component']): ConsolePanel['component'] {
-    return function PanelRoot({ context, onClose }) {
-        const [live, setLive] = useState({ language: context.language, theme: context.theme });
-        useEffect(() => {
-            setLive({ language: context.language, theme: context.theme });
-            const off = [context.onLanguageChange((language) => setLive((prev) => ({ ...prev, language }))), context.onThemeChange((theme) => setLive((prev) => ({ ...prev, theme })))];
-            return () => off.forEach((unsubscribe) => unsubscribe());
-        }, [context]);
-        // The Console's context keeps live getters (`path`, `config`): the panel's view inherits them and overrides what it follows
-        const value = useMemo((): ConsoleExtensionContext => Object.create(context, { language: { value: live.language, enumerable: true }, theme: { value: live.theme, enumerable: true } }), [context, live]);
-        return (
-            <ExtensionContext.Provider value={value}>
-                <KitProvider locale={live.language}>
-                    <Body context={value} onClose={onClose} />
-                </KitProvider>
-            </ExtensionContext.Provider>
-        );
+function mountPanel(Body: ConsolePanel['component']): ConsolePanelMount['mount'] {
+    return (element, context, onClose) => {
+        scopeTo(element, context);
+        const root = createRoot(element);
+        let language = context.language;
+        let theme = context.theme;
+        const render = () =>
+            // The Console's context keeps live getters (`path`, `config`): the panel's view inherits them and overrides what it follows
+            root.render(
+                <PanelRoot Body={Body} context={Object.create(context, { language: { value: language, enumerable: true }, theme: { value: theme, enumerable: true } })} onClose={onClose} />,
+            );
+        const off = [
+            context.onLanguageChange((next) => {
+                language = next;
+                render();
+            }),
+            context.onThemeChange((next) => {
+                theme = next;
+                render();
+            }),
+        ];
+        render();
+        return () => {
+            off.forEach((unsubscribe) => unsubscribe());
+            root.unmount();
+        };
     };
+}
+
+function PanelRoot({ Body, context, onClose }: { Body: ConsolePanel['component']; context: ConsoleExtensionContext; onClose(): void }) {
+    return (
+        <ExtensionContext.Provider value={context}>
+            <KitProvider locale={context.language}>
+                <Body context={context} onClose={onClose} />
+            </KitProvider>
+        </ExtensionContext.Provider>
+    );
+}
+
+function toPanelMount({ component, ...panel }: ConsolePanel): ConsolePanelMount {
+    return { ...panel, mount: mountPanel(component) };
 }
 
 /** An Overview card as a React component (rendered with `useConsole()` available). */
@@ -193,7 +218,7 @@ export function defineExtension(App: ComponentType, options: ExtensionOptions = 
             : {}),
         ...(options.palette ? { palette: options.palette } : {}),
         ...(options.menuBadge ? { menuBadge: options.menuBadge, ...(options.menuBadgeEvents ? { menuBadgeEvents: options.menuBadgeEvents } : {}) } : {}),
-        ...(options.panel ? { panel: { ...options.panel, component: withConsole(options.panel.component) } } : {}),
+        ...(options.panel ? { panel: toPanelMount(options.panel) } : {}),
         ...(options.configEditors
             ? { configEditors: Object.fromEntries(Object.entries(options.configEditors).map(([hint, Editor]) => [hint, mountConfigEditor(Editor)])) }
             : {}),

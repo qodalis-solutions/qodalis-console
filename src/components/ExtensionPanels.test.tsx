@@ -2,7 +2,8 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { act, cleanup, fireEvent, render, screen, waitFor, within } from '@testing-library/react';
 import { MemoryRouter } from 'react-router';
-import type { ConsolePanel } from '@qodalis/console-kit';
+import { createRoot } from 'react-dom/client';
+import type { ConsolePanelMount } from '@qodalis/console-kit';
 import Sidebar from './Sidebar';
 import ConsoleLayout from '../layouts/ConsoleLayout';
 import { PANEL_DEFAULT_WIDTH, PANEL_STATE_KEY, PanelHost, PanelsProvider } from './ExtensionPanels';
@@ -14,7 +15,16 @@ import { setToken } from '../api/client';
 const json = (body: unknown, status = 200) => new Response(JSON.stringify(body), { status, headers: { 'Content-Type': 'application/json' } });
 
 let extensions: Array<Record<string, unknown>> = [];
-let panels: Record<string, ConsolePanel> = {};
+let panels: Record<string, ConsolePanelMount> = {};
+/** A panel as a module exposes it: mounted into an element (here with the test's React, a module has its own). */
+const mounted = (Body: (props: { context: never; onClose(): void }) => React.ReactNode, panel: Omit<ConsolePanelMount, 'mount'>): ConsolePanelMount => ({
+  ...panel,
+  mount(element, context, close) {
+    const root = createRoot(element);
+    act(() => root.render(<Body context={context as never} onClose={close} />));
+    return () => root.unmount();
+  },
+});
 let desktop = true;
 let permissions = ['*'];
 const onClose = vi.fn();
@@ -66,8 +76,8 @@ beforeEach(() => {
     { id: 'notes', title: 'Notes', entry: '/n.js', widgets: ['panel'] },
   ];
   panels = {
-    ask: { label: 'Assistant', labels: { de: 'Assistent' }, icon: '✦', shortcut: 'Mod+J', component: Ask, badge },
-    notes: { label: 'Notes', component: Notes },
+    ask: mounted(Ask, { label: 'Assistant', labels: { de: 'Assistent' }, icon: '✦', shortcut: 'Mod+J', badge }),
+    notes: mounted(Notes, { label: 'Notes' }),
   };
   vi.stubGlobal('matchMedia', (query: string) => ({ matches: desktop && query.includes('min-width'), addEventListener: () => {}, removeEventListener: () => {}, media: query }));
   vi.stubGlobal('fetch', vi.fn(async (input: RequestInfo | URL) => {
