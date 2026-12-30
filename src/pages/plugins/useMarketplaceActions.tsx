@@ -11,6 +11,7 @@ import { useMarketplaceErrorText } from './marketplaceText';
 import MarketplaceActionDialog from './MarketplaceActionDialog';
 import FailureNotice from './FailureNotice';
 import Notice from './Notice';
+import PluginSetupWizard from './setup/PluginSetupWizard';
 
 export type MarketplaceAction = 'install' | 'update' | 'remove';
 
@@ -65,6 +66,8 @@ export function useMarketplaceActions(onChanged: () => void) {
   const [busy, setBusy] = useState<{ name: string; action: MarketplaceAction; title: string } | null>(null);
   const [failure, setFailure] = useState<{ title: string; message: string } | null>(null);
   const [notice, setNotice] = useState<string | null>(null);
+  /** The server plugin installed together with the page, when it has setup to do. */
+  const [wizard, setWizard] = useState<{ name: string; title: string } | null>(null);
   const [form, setForm] = useState<{
     action: 'install' | 'update';
     target: ActionTarget;
@@ -90,8 +93,10 @@ export function useMarketplaceActions(onChanged: () => void) {
         // The server plugin it needs, asked for in the dialog: the page is installed whatever happens to it
         if (action === 'install' && server) {
           try {
-            await installServerPlugin(server.name);
+            const installed = await installServerPlugin(server.name);
             setNotice(t('marketplace.didInstallWithServer', { title, server: server.title }));
+            // After both installs: the server plugin's setup wizard
+            if (installed.setup === 'pending') setWizard({ name: installed.name ?? server.name, title: installed.title || server.title });
           } catch (err) {
             setFailure({ title: t('marketplace.serverInstallFailed', { title, server: server.title }), message: reason(err) });
           }
@@ -134,6 +139,7 @@ export function useMarketplaceActions(onChanged: () => void) {
   const status: ReactNode = (
     <>
       {dialog}
+      {wizard && <PluginSetupWizard key={wizard.name} name={wizard.name} title={wizard.title} onClose={() => { setWizard(null); onChanged(); }} />}
       {form && (
         <MarketplaceActionDialog
           key={`${form.action}:${form.target.name}`}

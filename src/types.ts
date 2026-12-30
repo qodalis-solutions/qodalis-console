@@ -1119,6 +1119,45 @@ export interface InstalledServerPlugin {
   dependents?: string[];
   /** Installed as another plugin's dependency. */
   auto?: boolean;
+  /** Where its setup wizard stands; absent for a plugin with nothing to set up and for installs made before the wizard. */
+  setup?: PluginSetupState;
+}
+
+/** `pending`: not started or not finished; `skipped`: closed before the end; `done`: finished. */
+export type PluginSetupState = 'pending' | 'skipped' | 'done';
+
+export type PluginSetupStepId = 'connections' | 'secrets' | 'settings' | 'permissions';
+
+// GET /server/marketplace/installed/{name}/setup
+export interface PluginSetupView {
+  name: string;
+  title: string;
+  state: PluginSetupState;
+  /** Already picked for the request's language. */
+  intro?: string;
+  /** An https link shown as "Setup guide". */
+  docs?: string;
+  steps: Array<{ id: PluginSetupStepId; keys: string[] }>;
+  /** The Config page's entry view: value, isSet, secretRef, resolved, required, choices, ... */
+  entries: ConfigEntry[];
+  /** Required keys with no value yet. */
+  missing: string[];
+  permissions?: Array<{ name: string; description?: string; groups: string[]; suggested: string[] }>;
+  /** The groups a permission can be granted to. */
+  groups?: Array<{ name: string; description?: string }>;
+  /** False: the answers are kept until the plugin loads. */
+  applied: boolean;
+  /** False: an early plugin that has not loaded yet; no answers are taken. */
+  preload: boolean;
+  restartRequired: boolean;
+}
+
+// PUT /server/marketplace/installed/{name}/setup
+export interface PluginSetupSave {
+  values?: Record<string, ConfigValue | { secretRef: string }>;
+  /** A permission → the group names it should be granted to. */
+  grants?: Record<string, string[]>;
+  finish?: boolean;
 }
 
 // POST /server/marketplace/installed, PUT and DELETE /server/marketplace/installed/{name}: 202

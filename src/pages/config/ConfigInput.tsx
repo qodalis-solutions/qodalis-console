@@ -141,6 +141,7 @@ export default function ConfigInput({ id, entry, edit, onEdit, disabled, error, 
         isSet={entry.isSet === true}
         secretRef={entry.secretRef}
         allowReference={hasPermission('secrets:read')}
+        allowCreate={hasPermission('secrets:write')}
         api={consoleKitApi}
         onChange={next => onEdit(next ? fromSecretEdit(next) : undefined)}
         disabled={disabled}

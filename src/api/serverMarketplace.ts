@@ -1,10 +1,15 @@
 import { errorText } from '@qodalis/console-kit';
 import { apiFetch, ApiError } from './client';
+import { configValidationError } from './config';
 import { readInstalled as readInstallState, readPluginConfig } from './marketplace';
 import { readDeclarations, readDependencyFields } from './pluginDependencies';
 import type {
   InstalledServerPlugin,
   InstalledServerPluginStatus,
+  PluginSetupSave,
+  PluginSetupState,
+  PluginSetupStepId,
+  PluginSetupView,
   ServerMarketplaceInfo,
   ServerPlatform,
   ServerPluginChangeResult,
@@ -199,6 +204,8 @@ export async function getServerPlugin(name: string): Promise<ServerPluginDetails
   return readDetails(await apiFetch<Json>(`${SERVER_MARKETPLACE_API}/plugins/${encodeURIComponent(name)}`));
 }
 
+const isSetupState = (value: unknown): value is PluginSetupState => value === 'pending' || value === 'skipped' || value === 'done';
+
 const STATUSES: readonly string[] = ['loaded', 'pending', 'failed', 'skipped', 'removed', 'needs-configuration', 'needs-dependencies'];
 
 function readInstalled(p: Json): InstalledServerPlugin {
@@ -221,6 +228,7 @@ function readInstalled(p: Json): InstalledServerPlugin {
     ...readDeclarations(p),
     ...readDependencyFields(p),
     ...(p.auto === true ? { auto: true } : {}),
+    ...(isSetupState(p.setup) ? { setup: p.setup } : {}),
   };
 }
 
@@ -448,4 +456,86 @@ export function serverErrorDetail(err: unknown): string {
   const message = errorText(err);
   const colon = message.indexOf(': ');
   return colon >= 0 ? message.slice(colon + 2) : '';
+}
+
+// ---- The setup wizard of a server plugin (GET/PUT /installed/{name}/setup, POST /installed/{name}/setup/skip) ----
+
+const SETUP_STEPS: readonly string[] = ['connections', 'secrets', 'settings', 'permissions'];
+
+/** Whether a plugin's setup is not finished: the wizard can be opened from its card. */
+export const setupUnfinished = (plugin: { setup?: PluginSetupState }): boolean => plugin.setup === 'pending' || plugin.setup === 'skipped';
+
+const strings = (value: unknown): string[] => (Array.isArray(value) ? value.filter((v): v is string => typeof v === 'string') : []);
+
+function readSetupView(value: unknown, name: string): PluginSetupView {
+  const v = isObject(value) ? value : {};
+  const permissions = Array.isArray(v.permissions)
+    ? v.permissions.filter(isObject).filter(p => typeof p.name === 'string' && p.name).map(p => ({
+      name: p.name as string,
+      ...(optionalText(p.description) ? { description: p.description as string } : {}),
+      groups: strings(p.groups),
+      suggested: strings(p.suggested),
+    }))
+    : undefined;
+  const groups = Array.isArray(v.groups)
+    ? v.groups.filter(isObject).filter(g => typeof g.name === 'string' && g.name).map(g => ({
+      name: g.name as string,
+      ...(optionalText(g.description) ? { description: g.description as string } : {}),
+    }))
+    : undefined;
+  return {
+    name: text(v.name) || name,
+    title: text(v.title) || name,
+    state: isSetupState(v.state) ? v.state : 'pending',
+    ...(optionalText(v.intro) ? { intro: v.intro as string } : {}),
+    ...(httpUrl(v.docs) ? { docs: httpUrl(v.docs) as string } : {}),
+    steps: Array.isArray(v.steps)
+      ? v.steps.filter(isObject).filter(s => SETUP_STEPS.includes(text(s.id))).map(s => ({ id: s.id as PluginSetupStepId, keys: strings(s.keys) }))
+      : [],
+    entries: Array.isArray(v.entries) ? (v.entries.filter(isObject).filter(e => typeof e.key === 'string') as unknown as PluginSetupView['entries']) : [],
+    missing: strings(v.missing),
+    ...(permissions ? { permissions } : {}),
+    ...(groups ? { groups } : {}),
+    applied: v.applied !== false,
+    preload: v.preload !== false,
+    restartRequired: v.restartRequired !== false,
+  };
+}
+
+const setupPath = (name: string) => `${SERVER_MARKETPLACE_API}/installed/${encodeURIComponent(name)}/setup`;
+
+/** The setup plan and state of an installed server plugin. 404 `no-setup` rejects as an ApiError. */
+export async function getPluginSetup(name: string): Promise<PluginSetupView> {
+  return readSetupView(await apiFetch<unknown>(setupPath(name)), name);
+}
+
+/** The keys a 400 names as still missing when a save with `finish` was refused (`missing`, or the per-key `errors`). */
+export function setupMissingKeys(err: unknown): string[] {
+  if (!(err instanceof ApiError) || err.status !== 400) return [];
+  try {
+    const body: unknown = JSON.parse(err.body);
+    if (!isObject(body)) return [];
+    if (Array.isArray(body.missing)) return strings(body.missing);
+    return isObject(body.errors) ? Object.keys(body.errors) : [];
+  } catch {
+    return [];
+  }
+}
+
+/**
+ * Saves a step's answers (and grants; `finish` marks the setup done). Rejects with the config providers'
+ * `ConfigValidationError` (400 per-key errors) or the `ApiError` of another failure (409 `vault-read-only`, 400 with
+ * the missing keys on `finish`, 403, 404). Resolves with the refreshed view.
+ */
+export async function savePluginSetup(name: string, save: PluginSetupSave): Promise<PluginSetupView> {
+  try {
+    return readSetupView(await apiFetch<unknown>(setupPath(name), { method: 'PUT', body: JSON.stringify(save) }), name);
+  } catch (err) {
+    throw configValidationError(err) ?? err;
+  }
+}
+
+/** Marks the setup skipped (the plugin stays installed, `needs-configuration` as it was). */
+export async function skipPluginSetup(name: string): Promise<void> {
+  await apiFetch<unknown>(`${setupPath(name)}/skip`, { method: 'POST' });
 }
