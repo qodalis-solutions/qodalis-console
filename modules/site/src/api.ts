@@ -293,7 +293,7 @@ export interface Paging {
   page?: number;
   size?: number;
 }
-const qs = (params: Record<string, string | number | undefined | null>) => {
+export const qs = (params: Record<string, string | number | undefined | null>) => {
   const out = new URLSearchParams();
   for (const [key, value] of Object.entries(params)) if (value !== undefined && value !== null && value !== '') out.set(key, String(value));
   const text = out.toString();

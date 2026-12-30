@@ -22,36 +22,29 @@ const THUMB_LIMIT = 4 * 1024 * 1024;
  * from the file. A file icon for anything else, a big file or without browser support.
  */
 export function FileThumb({ file, className = 'h-14 w-14' }: { file: File; className?: string }) {
-  const [url, setUrl] = useState<string | null>(null);
-  const [fallback, setFallback] = useState(false);
+  const previewable = isImageType(file.type) && file.size <= THUMB_LIMIT;
+  // The object URL lives as long as the thumbnail shows this file; it is revoked when the file changes or the dialog closes
+  const objectUrl = useMemo(() => (previewable && typeof URL !== 'undefined' && typeof URL.createObjectURL === 'function' ? URL.createObjectURL(file) : null), [file, previewable]);
+  useEffect(() => () => {
+    if (objectUrl) URL.revokeObjectURL(objectUrl);
+  }, [objectUrl]);
+  // The data URL read from the file, for a browser without object URLs or one that refuses to show them (kept with the file it was read for)
+  const [read, setRead] = useState<{ file: File; url: string | null } | null>(null);
+  const [refused, setRefused] = useState<File | null>(null);
+  const needsData = previewable && (objectUrl === null || refused === file);
   useEffect(() => {
-    setUrl(null);
-    setFallback(false);
-    if (!isImageType(file.type) || file.size > THUMB_LIMIT) return;
-    if (typeof URL !== 'undefined' && typeof URL.createObjectURL === 'function') {
-      const object = URL.createObjectURL(file);
-      setUrl(object);
-      return () => URL.revokeObjectURL(object);
-    }
-    setFallback(true);
-  }, [file]);
-  useEffect(() => {
-    if (!fallback) return;
+    if (!needsData) return;
     let live = true;
-    void readDataUrl(file).then(made => {
-      if (live) setUrl(made);
+    void readDataUrl(file).then(url => {
+      if (live) setRead({ file, url });
     });
     return () => {
       live = false;
     };
-  }, [fallback, file]);
+  }, [needsData, file]);
+  const url = !previewable ? null : needsData ? (read?.file === file ? read.url : null) : objectUrl;
   return url ? (
-    <img
-      src={url}
-      alt=""
-      onError={() => (fallback ? setUrl(null) : setFallback(true))}
-      className={`${className} shrink-0 rounded-lg object-cover bg-control`}
-    />
+    <img src={url} alt="" onError={() => (needsData ? setRead({ file, url: null }) : setRefused(file))} className={`${className} shrink-0 rounded-lg object-cover bg-control`} />
   ) : <FileIcon className={className} />;
 }
 

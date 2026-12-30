@@ -3,12 +3,14 @@ import admin from './messages/admin.es';
 import polish from './messages/polish.es';
 import round3 from './messages/round3.es';
 import files from './messages/files.es';
+import flows from './messages/flows.es';
 
 const es: Record<string, string> = {
   ...admin,
   ...polish,
   ...round3,
   ...files,
+  ...flows,
   'title': 'Sitio',
   'subtitle': 'Crea y publica sitios web: páginas, menús, archivos, formularios y temas',
   'back': 'Volver',

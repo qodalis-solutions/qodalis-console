@@ -3,12 +3,14 @@ import admin from './messages/admin.pt';
 import polish from './messages/polish.pt';
 import round3 from './messages/round3.pt';
 import files from './messages/files.pt';
+import flows from './messages/flows.pt';
 
 const pt: Record<string, string> = {
   ...admin,
   ...polish,
   ...round3,
   ...files,
+  ...flows,
   'title': 'Site',
   'subtitle': 'Crie e publique sites: páginas, menus, carregamentos, formulários e temas',
   'back': 'Voltar',

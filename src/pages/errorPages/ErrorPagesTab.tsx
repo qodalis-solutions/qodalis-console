@@ -96,7 +96,7 @@ export default function ErrorPagesTab() {
     setFailure(null);
     try {
       await saveErrorPageSettings({ [kind.setting]: null }, data.version);
-      setDrafts(d => { const { [kind.setting]: _gone, ...rest } = d; return rest; });
+      setDrafts(d => Object.fromEntries(Object.entries(d).filter(([key]) => key !== kind.setting)));
       await settings.refetch();
       announce();
     } catch (err) {

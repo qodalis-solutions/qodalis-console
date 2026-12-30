@@ -1,6 +1,7 @@
 /* eslint-disable @typescript-eslint/no-explicit-any */
 import { json, type FakeServer } from '@qodalis/console-kit/testing';
 import { catalog, defaultTheme, newBlock, templates, validateChrome, type BlockNode, type BundlePage, type Catalog, type DataRow, type SiteBundle } from '@qodalis/site-engine';
+import type { SiteFlow, StepEntry } from '../flowsView';
 import type { DataCollection, Dataset, Form, Media, Menu, Page, PageSummary, Part, PartKind, PartUsage, Redirect, Site, SiteInfo, SiteVersion, Submission, Usage } from '../api';
 
 export interface Call { method: string; path: string; body?: unknown }
@@ -93,6 +94,15 @@ export interface Options {
   parts?: Part[];
   /** What the caller holds (default: everything); the part routes and the site's `header`/`footer` check it as the server does. */
   permissions?: string[];
+  /** The flows plugin: absent (the default) the server has none and `/api/v1/qd/flows/*` answers 404. */
+  flows?: {
+    /** The step catalogue (default: every type the starters use). */
+    steps?: StepEntry[];
+    /** The flows that exist (scoped ones are listed by `?scope=site:<id>`). */
+    items?: SiteFlow[];
+    /** How many creations answer 409 (a name clash) before one works. */
+    nameClashes?: number;
+  };
   /** The warnings a server render (`POST /publish`) answers (default none). */
   publishWarnings?: string[];
   /** Where a media file is used (`GET /media/{id}/usage`; deleting it answers 409 `in_use` with it). */
@@ -125,6 +135,12 @@ export interface Options {
   override?: (method: string, route: string, body: unknown, query: URLSearchParams) => Response | undefined | Promise<Response | undefined>;
 }
 
+export const ALL_FLOW_STEPS: StepEntry[] = ['trigger.manual', 'trigger.event', 'trigger.schedule', 'control.wait', 'control.end', 'action.http', 'messaging.send', 'site.publish', 'site.submission.mark'].map(type => ({ type, available: true }));
+
+export const flow = (id: string, extra: Partial<SiteFlow> = {}): SiteFlow => ({
+  id, name: `site-${id}`, title: `Flow ${id}`, enabled: false, publishedVersion: 0, trigger: { type: 'manual' }, scope: { plugin: 'site', id: 's1' }, origin: 'ui', lastRun: null, ...extra,
+});
+
 export const pageOf = <T,>(items: T[], query: URLSearchParams) => {
   const size = Number(query.get('size') ?? 20);
   const p = Number(query.get('page') ?? 1);
@@ -139,6 +155,7 @@ const summary = (p: Page): PageSummary => {
 
 /** A stateful in-memory site plugin (the admin API of the spec). Mutations change the state; every call is in `calls`. */
 export function siteServer(options: Options = {}) {
+  const flowState = { items: [...(options.flows?.items ?? [])], clashes: options.flows?.nameClashes ?? 0 };
   const state = {
     sites: options.sites ?? [site('s1', { homePageId: 'p1', pageCount: 3 })],
     pages: options.pages ?? [page('p1', { slug: '', path: '/', title: 'Home' }), page('p2', { path: '/about', slug: 'about', title: 'About' }), page('p3', { path: '/blog', slug: 'blog', title: 'Blog', state: 'published', publishedRevision: 1, publishedAt: NOW })],
@@ -327,6 +344,32 @@ export function siteServer(options: Options = {}) {
     const [pathname, queryText = ''] = path.split('?');
     const query = new URLSearchParams(queryText);
     calls.push({ method, path, body });
+    if (pathname.startsWith('/api/v1/qd/flows')) {
+      if (!options.flows) return json({ error: 'not_found' }, 404);
+      const sub = pathname.replace('/api/v1/qd/flows', '');
+      let f: RegExpMatchArray | null;
+      if (sub === '/steps' && method === 'GET') return json(options.flows.steps ?? ALL_FLOW_STEPS);
+      if (sub === '' && method === 'GET') {
+        const scope = query.get('scope') ?? '';
+        const rows = flowState.items.filter(x => !scope || `${x.scope?.plugin}:${x.scope?.id}` === scope);
+        return json(pageOf(rows, query));
+      }
+      if (sub === '' && method === 'POST') {
+        const made = (body ?? {}) as Record<string, any>;
+        if (flowState.clashes > 0) { flowState.clashes--; return json({ error: 'name_taken', message: 'a flow with that name exists' }, 409); }
+        const created = flow(`n${flowState.items.length + 1}`, { name: made.name, title: made.title, description: made.description, trigger: { type: String(made.definition?.nodes?.[0]?.type ?? '').replace('trigger.', ''), event: made.definition?.nodes?.[0]?.config?.event, filter: made.definition?.nodes?.[0]?.config?.filter }, scope: made.definition?.scope });
+        flowState.items.push(created);
+        return json(created, 201);
+      }
+      if ((f = sub.match(/^\/([^/]+)\/(enable|disable)$/)) && method === 'POST') {
+        const found = flowState.items.find(x => x.id === f![1]);
+        if (!found) return json({ error: 'not_found' }, 404);
+        if (f[2] === 'enable' && !found.publishedVersion) return json({ error: 'not_published', message: 'publish the flow first' }, 409);
+        found.enabled = f[2] === 'enable';
+        return json(found);
+      }
+      return json({ error: 'not_found' }, 404);
+    }
     if (pathname === '/api/qd/data-explorer/sources') return json(options.explorerSources ?? DEFAULT_EXPLORER_SOURCES);
     const route = pathname.replace('/api/v1/qd/site', '');
     const taken = await options.override?.(method, route, body, query);
@@ -761,6 +804,6 @@ export function siteServer(options: Options = {}) {
     return gone();
   };
   const server: FakeServer = (path, init) => handle(path, init);
-  return { server, calls, state, bundleOf, templates, newBlock };
+  return { server, calls, state, flowState, bundleOf, templates, newBlock };
 }
 export type SiteServer = ReturnType<typeof siteServer>;

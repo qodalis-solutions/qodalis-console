@@ -3,12 +3,14 @@ import admin from './messages/admin.ro';
 import polish from './messages/polish.ro';
 import round3 from './messages/round3.ro';
 import files from './messages/files.ro';
+import flows from './messages/flows.ro';
 
 const ro: Record<string, string> = {
   ...admin,
   ...polish,
   ...round3,
   ...files,
+  ...flows,
   'title': 'Site',
   'subtitle': 'Creează și publică site-uri web: pagini, meniuri, încărcări, formulare și teme',
   'back': 'Înapoi',

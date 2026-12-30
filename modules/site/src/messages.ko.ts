@@ -3,12 +3,14 @@ import admin from './messages/admin.ko';
 import polish from './messages/polish.ko';
 import round3 from './messages/round3.ko';
 import files from './messages/files.ko';
+import flows from './messages/flows.ko';
 
 const ko: Record<string, string> = {
   ...admin,
   ...polish,
   ...round3,
   ...files,
+  ...flows,
   'title': '사이트',
   'subtitle': '웹사이트 제작 및 게시: 페이지, 메뉴, 업로드, 양식, 테마',
   'back': '뒤로',

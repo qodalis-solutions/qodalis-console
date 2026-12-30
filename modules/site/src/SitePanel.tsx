@@ -1,6 +1,8 @@
 import { useMemo, useState } from 'react';
 import { Badge, ErrorState, SkeletonText, useApi, useAsync, useConsole } from '@qodalis/console-kit';
 import { getSite, type Site, type SiteInfo } from './api';
+import { getFlowSteps } from './flowsApi';
+import type { StepEntry } from './flowsView';
 import { useGo, useSiteInfo, type Go } from './hooks';
 import { useI18n } from './i18n';
 import { abilities, type Abilities } from './siteView';
@@ -20,6 +22,7 @@ import DataTab from './DataTab';
 import ThemeTab from './ThemeTab';
 import VersionsTab from './VersionsTab';
 import RedirectsTab from './RedirectsTab';
+import FlowsTab from './FlowsTab';
 import GeneralSettings from './GeneralSettings';
 import AddressSettings from './AddressSettings';
 import SearchSettings from './SearchSettings';
@@ -42,6 +45,10 @@ export interface TabProps {
   open: (id: NavId) => void;
   /** Opens the publish dialog. */
   publish: () => void;
+  /** The step catalogue of the flows plugin (empty without the plugin: nothing about flows is shown). */
+  flowSteps: StepEntry[];
+  /** What the viewer may do with flows. */
+  flowPermissions: { edit: boolean; publish: boolean };
 }
 
 const origin = () => (typeof window === 'undefined' ? '' : window.location.origin);
@@ -56,7 +63,11 @@ export default function SitePanel({ siteId }: { siteId: string }) {
   const { t } = useI18n();
   const api = useApi();
   const { hasPermission, navigate } = useConsole();
-  const can = useMemo(() => abilities(hasPermission), [hasPermission]);
+  // The flows plugin is optional: its step catalogue answers 404 without it, and then nothing of flows shows (the nav entry, the forms' section)
+  const canReadFlows = hasPermission('flows:read');
+  const flowSteps = useAsync(() => (canReadFlows ? getFlowSteps(api) : Promise.resolve(null)), [api, canReadFlows]);
+  const hasFlows = Array.isArray(flowSteps.data);
+  const can = useMemo(() => ({ ...abilities(hasPermission), flows: hasFlows }), [hasPermission, hasFlows]);
   const [params, go] = useGo();
   const site = useAsync(() => getSite(api, siteId), [api, siteId]);
   const info = useSiteInfo();
@@ -74,7 +85,7 @@ export default function SitePanel({ siteId }: { siteId: string }) {
       </>
     );
   }
-  if (!site.data || !info.data) {
+  if (!site.data || !info.data || (params.get('tab') === 'flows' && canReadFlows && flowSteps.loading && !flowSteps.data)) {
     return (
       <>
         <div className="px-4 sm:px-6 py-4 border-b border-border"><h2 className="text-lg font-semibold text-heading">{t('site.title')}</h2></div>
@@ -92,7 +103,7 @@ export default function SitePanel({ siteId }: { siteId: string }) {
     status.refresh();
   };
   const open = (id: NavId) => go(navPatch(id));
-  const props: TabProps = { site: current, info: info.data, can, params, go, reloadSite: reload, status, open, publish: () => setPublishing(true) };
+  const props: TabProps = { site: current, info: info.data, can, params, go, reloadSite: reload, status, open, publish: () => setPublishing(true), flowSteps: hasFlows ? (flowSteps.data as StepEntry[]) : [], flowPermissions: { edit: hasFlows && hasPermission('flows:edit'), publish: hasFlows && hasPermission('flows:publish') } };
 
   return (
     <>
@@ -148,6 +159,7 @@ export default function SitePanel({ siteId }: { siteId: string }) {
           {(active === 'chrome' || active === 'shared' || active === 'templates') && <DesignTab {...props} area={active} />}
           {active === 'versions' && <VersionsTab {...props} />}
           {active === 'redirects' && <RedirectsTab {...props} />}
+          {active === 'flows' && <FlowsTab {...props} />}
           {active === 'general' && <GeneralSettings {...props} />}
           {active === 'address' && <AddressSettings {...props} />}
           {active === 'search' && <SearchSettings {...props} />}

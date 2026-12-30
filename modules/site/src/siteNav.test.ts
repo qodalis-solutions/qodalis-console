@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { DESIGN_KINDS, NAV_GROUPS, designKind, navAllowed, navFromParams, navPatch, navPath, navReadOnlyReason, type NavId } from './siteNav';
 import { abilities } from './siteView';
 
-const all = abilities(() => true);
+const all = { ...abilities(() => true), flows: true };
 const readOnly = abilities(p => p === 'site:read');
 const params = (q: string) => new URLSearchParams(q);
 
@@ -12,6 +12,7 @@ describe('the site navigation', () => {
       ['overview', ['overview']],
       ['content', ['pages', 'menus', 'media', 'forms', 'data']],
       ['design', ['theme', 'chrome', 'shared', 'templates']],
+      ['automation', ['flows']],
       ['publishing', ['versions', 'redirects']],
       ['settings', ['general', 'address', 'search', 'danger']],
     ]);
@@ -46,6 +47,10 @@ describe('the site navigation', () => {
     expect(navAllowed('pages', readOnly)).toBe(true);
     expect(navFromParams(params('tab=settings&section=danger'), readOnly)).toBe('overview');
     expect(navFromParams(params('tab=forms'), readOnly)).toBe('overview');
+    // Flows exist only with the flows plugin on the server (and the permission to read them)
+    expect(navAllowed('flows', readOnly)).toBe(false);
+    expect(navAllowed('flows', { ...readOnly, flows: true })).toBe(true);
+    expect(navFromParams(params('tab=flows'), readOnly)).toBe('overview');
   });
 
   it('says why an item is read-only', () => {

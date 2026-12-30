@@ -8,6 +8,8 @@ export interface Abilities {
   design: boolean;
   forms: boolean;
   admin: boolean;
+  /** The flows plugin is on the server and the viewer may read flows (set by the site page once it knows; absent: no). */
+  flows?: boolean;
 }
 
 export function abilities(hasPermission: (permission: string) => boolean): Abilities {

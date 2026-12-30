@@ -5,6 +5,7 @@ export const NAV_GROUPS = [
   { id: 'overview', items: ['overview'] },
   { id: 'content', items: ['pages', 'menus', 'media', 'forms', 'data'] },
   { id: 'design', items: ['theme', 'chrome', 'shared', 'templates'] },
+  { id: 'automation', items: ['flows'] },
   { id: 'publishing', items: ['versions', 'redirects'] },
   { id: 'settings', items: ['general', 'address', 'search', 'danger'] },
 ] as const;
@@ -26,6 +27,7 @@ const QUERY: Record<NavId, Record<string, string>> = {
   templates: { tab: 'design', view: 'template' },
   versions: { tab: 'versions' },
   redirects: { tab: 'redirects' },
+  flows: { tab: 'flows' },
   general: { tab: 'settings' },
   address: { tab: 'settings', section: 'address' },
   search: { tab: 'settings', section: 'search' },
@@ -39,6 +41,7 @@ export const DESIGN_KINDS = { chrome: ['header', 'footer'], shared: ['shared', '
 export function navAllowed(id: NavId, can: Abilities): boolean {
   if (id === 'forms') return can.forms || can.edit;
   if (id === 'danger') return can.admin;
+  if (id === 'flows') return can.flows === true;
   return true;
 }
 
@@ -62,7 +65,7 @@ export function navFromParams(params: URLSearchParams, can: Abilities): NavId {
   let id: NavId = 'overview';
   if (tab === 'design') id = view === 'shared' || view === 'snippet' ? 'shared' : view === 'template' ? 'templates' : 'chrome';
   else if (tab === 'settings') id = section === 'address' ? 'address' : section === 'search' ? 'search' : section === 'danger' ? 'danger' : 'general';
-  else if (tab) id = (['pages', 'menus', 'media', 'forms', 'data', 'theme', 'versions', 'redirects'] as const).find(x => x === tab) ?? 'overview';
+  else if (tab) id = (['pages', 'menus', 'media', 'forms', 'data', 'theme', 'versions', 'redirects', 'flows'] as const).find(x => x === tab) ?? 'overview';
   return navAllowed(id, can) ? id : 'overview';
 }
 
