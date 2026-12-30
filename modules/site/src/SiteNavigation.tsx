@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useId, useState } from 'react';
 import { useI18n } from './i18n';
 import { Icon } from './icons';
 import { NAV_GROUPS, navAllowed, navReadOnlyReason, type NavId } from './siteNav';
@@ -26,6 +26,7 @@ export function useNarrow(): boolean {
 export default function SiteNav({ active, can, onOpen, label }: { active: NavId; can: Abilities; onOpen: (id: NavId) => void; label: string }) {
   const { t } = useI18n();
   const narrow = useNarrow();
+  const selectId = useId();
   const groups = NAV_GROUPS.map(g => ({ ...g, items: g.items.filter(id => navAllowed(id, can)) })).filter(g => g.items.length > 0);
   const reason = (id: NavId) => {
     const why = navReadOnlyReason(id, can);
@@ -35,8 +36,9 @@ export default function SiteNav({ active, can, onOpen, label }: { active: NavId;
   if (narrow) {
     return (
       <nav aria-label={label} className="px-4 pt-3">
+        <label htmlFor={selectId} className="mb-1 block text-xs text-muted">{t('site.nav.select')}</label>
         <select
-          aria-label={t('site.nav.select')}
+          id={selectId}
           value={active}
           onChange={e => onOpen(e.target.value as NavId)}
           className="w-full px-3 py-2 text-sm bg-field border border-field-border rounded-lg text-text focus:outline-none focus:border-primary focus:ring-1 focus:ring-primary"

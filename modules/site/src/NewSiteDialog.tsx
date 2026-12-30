@@ -11,6 +11,9 @@ import { validLanguage } from './sitesView';
 import { STARTER_IDS, type StarterId } from './starters';
 import { addressProblem, useAddressCheck } from './useAddressCheck';
 import { BUTTON, INPUT, PRIMARY_BUTTON } from './ui';
+import { Icon } from './icons';
+import { RadioCard } from './uiParts';
+import StarterThumb from './StarterThumb';
 
 type NewSite = {
   name: string;
@@ -100,7 +103,6 @@ export default function NewSiteDialog({ onClose, onCreated }: { onClose: () => v
       onClose={onClose}
       size="lg"
       title={t('site.sites.create.title')}
-      description={t('site.new.stepOf', { n: STEPS.indexOf(step) + 1, total: STEPS.length, name: t(`site.new.step.${step}` as never) })}
       actions={
         <>
           {back && <button type="button" className={BUTTON} onClick={() => setStep(STEPS[STEPS.indexOf(step) - 1])}>{t('site.new.back')}</button>}
@@ -114,6 +116,7 @@ export default function NewSiteDialog({ onClose, onCreated }: { onClose: () => v
       }
     >
       <form id={form.formId} onSubmit={form.handleSubmit(values => (last ? create(values) : form.valid && !problem && goNext()))} noValidate className="space-y-4">
+        <Stepper steps={STEPS} current={step} />
         {step === 'name' && (
           <>
             <FormField form={form} name="name" label={labels.name} hint={t('site.sites.create.nameHint')} required>
@@ -125,16 +128,23 @@ export default function NewSiteDialog({ onClose, onCreated }: { onClose: () => v
         {step === 'address' && <AddressControl value={form.values.address} onChange={address => form.setValue('address', address)} state={state} idPrefix="new" />}
         {step === 'starter' && (
           <fieldset className="space-y-2">
-            <legend className="text-sm font-medium text-heading mb-1">{t('site.new.starter')}</legend>
-            <div className="grid gap-2 sm:grid-cols-2">
+            <legend className="mb-1 text-sm font-medium text-heading">{t('site.new.starter')}</legend>
+            <div className="grid gap-3 sm:grid-cols-2">
               {STARTER_IDS.map(id => (
-                <label key={id} className={`flex gap-2 rounded-lg border p-3 cursor-pointer text-sm ${form.values.starter === id ? 'border-primary bg-control' : 'border-border hover:bg-control-hover'}`}>
-                  <input type="radio" name="starter" value={id} checked={form.values.starter === id} onChange={() => form.setValue('starter', id)} className="mt-1 accent-primary" />
-                  <span>
-                    <span className="block font-medium text-heading">{t(`site.new.starter.${id}`)}</span>
-                    <span className="block text-xs text-muted">{t(`site.new.starter.${id}.hint`)}</span>
-                  </span>
-                </label>
+                <RadioCard
+                  key={id}
+                  name="starter"
+                  checked={form.values.starter === id}
+                  onChange={() => form.setValue('starter', id)}
+                  title={t(`site.new.starter.${id}`)}
+                  hint={t(`site.new.starter.${id}.hint`)}
+                  preview={
+                    <div className="relative">
+                      <StarterThumb id={id} />
+                      {form.values.starter === id && <span aria-hidden="true" className="absolute right-1.5 top-1.5 flex h-5 w-5 items-center justify-center rounded-full bg-primary text-on-primary shadow"><Icon name="check" className="h-3 w-3" /></span>}
+                    </div>
+                  }
+                />
               ))}
             </div>
           </fieldset>
@@ -154,5 +164,33 @@ export default function NewSiteDialog({ onClose, onCreated }: { onClose: () => v
         {form.submitError && <p role="alert" className="text-xs text-error break-words">{form.submitError}</p>}
       </form>
     </Modal>
+  );
+}
+
+/** The steps of the dialog as numbered dots with their names: done (a check), current (filled) and upcoming (outlined); the current one is read as "Step n of m". */
+function Stepper({ steps, current }: { steps: readonly (typeof STEPS)[number][]; current: (typeof STEPS)[number] }) {
+  const { t } = useI18n();
+  const at = steps.indexOf(current);
+  return (
+    <div>
+      <p className="sr-only" aria-live="polite">{t('site.new.stepOf', { n: at + 1, total: steps.length, name: t(`site.new.step.${current}` as never) })}</p>
+      <ol aria-hidden="true" className="flex items-center">
+        {steps.map((id, i) => {
+          const done = i < at;
+          const now = i === at;
+          return (
+            <li key={id} className={`flex items-center ${i < steps.length - 1 ? 'flex-1' : ''}`}>
+              <span className="flex items-center gap-2">
+                <span className={`flex h-7 w-7 shrink-0 items-center justify-center rounded-full border-2 text-xs font-semibold ${done ? 'border-primary bg-primary text-on-primary' : now ? 'border-primary bg-primary/15 text-heading' : 'border-border text-subtle'}`}>
+                  {done ? <Icon name="check" className="h-3.5 w-3.5" /> : i + 1}
+                </span>
+                <span className={`hidden text-xs sm:inline ${now ? 'font-medium text-heading' : done ? 'text-text' : 'text-subtle'}`}>{t(`site.new.step.${id}` as never)}</span>
+              </span>
+              {i < steps.length - 1 && <span className={`mx-3 h-0.5 flex-1 rounded ${done ? 'bg-primary' : 'bg-border'}`} />}
+            </li>
+          );
+        })}
+      </ol>
+    </div>
   );
 }
