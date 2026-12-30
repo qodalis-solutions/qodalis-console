@@ -1254,6 +1254,28 @@ describe('Installing a dashboard plugin whose server plugin is missing', () => {
     expect(serverInstall.map(r => JSON.parse(r.body!))).toEqual([{ name: 'data-explorer' }]);
   });
 
+  it('opens the server plugin\'s setup wizard after both installs when it has setup to do', async () => {
+    const view = {
+      name: 'data-explorer', title: 'Data explorer server', state: 'pending', intro: 'Pick the database to explore.',
+      steps: [{ id: 'connections', keys: ['db'] }],
+      entries: [{ key: 'db', label: 'Database', description: '', type: 'connection', value: '', default: '', source: 'default', mutable: true, requiresRestart: false, sensitive: false, connection: { kind: 'sql' } }],
+      missing: [], applied: false, preload: true, restartRequired: true,
+    };
+    server.serverMarket = (method, path) => {
+      if (path.endsWith('/installed/data-explorer/setup')) return json(view);
+      if (method === 'POST' && path.endsWith('/server/marketplace/installed')) {
+        return json({ name: 'data-explorer', package: SERVER_ITEM.platform.package, version: '1.0.0', title: 'Data explorer server', status: 'needs-configuration', setup: 'pending', restartRequired: true }, 202);
+      }
+      return marketOn(method, path);
+    };
+    const note = await openInstall();
+    await within(note).findByRole('checkbox');
+    fireEvent.click(within(screen.getByRole('dialog')).getByRole('button', { name: 'Install' }));
+    expect(await screen.findByRole('dialog', { name: 'Set up Data explorer server' })).toBeTruthy();
+    expect(await screen.findByText('Pick the database to explore.')).toBeTruthy();
+    expect(requests('POST', `${API}/installed`)).toHaveLength(1);
+  });
+
   it('installs the page alone when the box is cleared', async () => {
     server.serverMarket = marketOn;
     const note = await openInstall();
