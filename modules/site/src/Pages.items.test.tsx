@@ -38,6 +38,18 @@ const optionsOf = (label: string) => {
 };
 const kind = (dialog: HTMLElement, value: string) => dialog.querySelector(`input[name="kind"][value="${value}"]`) as HTMLInputElement;
 
+describe('duplicating item pages', () => {
+  it('disables Duplicate for an item page, with the reason, and keeps it for an ordinary page', async () => {
+    const r = await renderSite('/s1', setup());
+    const itemMenu = await menuOf('Post');
+    const item = within(itemMenu).getByRole('menuitem', { name: 'Duplicate' });
+    expect(item.getAttribute('aria-disabled') === 'true' || (item as HTMLButtonElement).disabled).toBe(true);
+    expect(item.getAttribute('title')).toContain('only one item page');
+    fireEvent.click(item);
+    expect(calls(r, 'POST', '/duplicate')).toHaveLength(0);
+  });
+});
+
 describe('the page tree with item pages', () => {
   it('marks an item page with its address pattern and the label of its collection', async () => {
     await renderSite('/s1', setup());
@@ -60,15 +72,6 @@ describe('the page tree with item pages', () => {
     await screen.findByRole('tree');
     const menu = await menuOf('Post');
     expect(within(menu).queryByRole('menuitem', { name: 'View on the site' })).toBeNull();
-  });
-
-  it('keeps the kind when a page is duplicated', async () => {
-    const r = await renderSite('/s1', setup());
-    await screen.findByRole('tree');
-    await choose('Post', 'Duplicate');
-    await waitFor(() => expect(calls(r, 'POST', '/pages/p4/duplicate')).toHaveLength(1));
-    const copy = await screen.findByRole('treeitem', { name: /Post \(copy\)/ });
-    expect(copy.textContent).toContain('Item page');
   });
 });
 

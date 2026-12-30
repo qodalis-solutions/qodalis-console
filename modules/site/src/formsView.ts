@@ -82,16 +82,20 @@ export const formValuesFrom = (form: Form): FormValues => ({
 /** The most fields a form can show publicly. */
 export const MAX_PUBLIC_FIELDS = 30;
 
+/** Names a public field may not have: the collection adds its own `id` (the key) and `createdAt`. */
+export const RESERVED_PUBLIC: readonly string[] = ['id', 'createdAt'];
+
 /** The public fields that still name a field of the form, once each, in the order of the form's fields. */
 export const prunePublicFields = (publicFields: readonly string[], fields: readonly Pick<EditField, 'name'>[]): string[] => {
-  const names = new Set(fields.map(f => f.name).filter(Boolean));
+  const names = new Set(fields.map(f => f.name).filter(n => n && !RESERVED_PUBLIC.includes(n)));
   const wanted = new Set(publicFields);
   return [...names].filter(n => wanted.has(n));
 };
 
 /** Whether `publicFields` is a short list of names of existing fields (the Save rule: a field removed or renamed is dropped before). */
-export const publicFieldsProblem = (publicFields: readonly string[], fields: readonly Pick<EditField, 'name'>[]): 'count' | 'unknown' | null => {
+export const publicFieldsProblem = (publicFields: readonly string[], fields: readonly Pick<EditField, 'name'>[]): 'count' | 'unknown' | 'reserved' | null => {
   if (publicFields.length > MAX_PUBLIC_FIELDS) return 'count';
+  if (publicFields.some(n => RESERVED_PUBLIC.includes(n))) return 'reserved';
   const names = new Set(fields.map(f => f.name));
   return publicFields.some(n => !names.has(n)) ? 'unknown' : null;
 };

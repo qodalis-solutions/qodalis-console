@@ -41,6 +41,13 @@ describe('the "Show on the site" section of a form', () => {
     expect(ctx.site.calls.find(c => c.method === 'PUT' && c.path.endsWith('/forms/f1'))?.body).toMatchObject({ publicFields: ['name'] });
   });
 
+  it('disables the checkboxes of the reserved names id and createdAt, with the reason', async () => {
+    const { d } = await edit({ fields: [...TWO, { name: 'id', label: 'Ref', type: 'text' as const, required: false }, { name: 'createdAt', label: 'When', type: 'text' as const, required: false }] });
+    for (const name of ['Ref (id)', 'When (createdAt)']) expect((within(section(d)).getByRole('checkbox', { name }) as HTMLInputElement).disabled).toBe(true);
+    expect((within(section(d)).getByRole('checkbox', { name: 'Name (name)' }) as HTMLInputElement).disabled).toBe(false);
+    expect(within(section(d)).getAllByText(/is used by the collection itself/)).toHaveLength(2);
+  });
+
   it('starts from the saved public fields and unticks one', async () => {
     const { ctx, d } = await edit({ publicFields: ['name', 'email'] });
     expect((within(section(d)).getByRole('checkbox', { name: 'Email (email)' }) as HTMLInputElement).checked).toBe(true);

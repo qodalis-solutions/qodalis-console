@@ -16,6 +16,7 @@ export default {
   'forms.public.note': 'Only ticked fields are shown. Entries are shown only after you approve them.',
   'forms.public.noFields': 'Add a field with a name first.',
   'forms.public.collection': 'The collection is {collection}.',
+  'forms.public.reserved': 'The name {name} is used by the collection itself, so this field cannot be public. Rename the field to show it.',
   'forms.public.invalid': 'Choose at most {max} fields that exist in this form.',
   'forms.public.badge': 'Public',
   'forms.submissions': 'Submissions',

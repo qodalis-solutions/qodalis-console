@@ -153,3 +153,14 @@ describe('public fields', () => {
     expect(formProblems({ ...valid, publicFields: ['nope'] })).toContain('publicFields');
   });
 });
+
+describe('reserved public fields', () => {
+  it('refuses id and createdAt, and drops them when pruning', async () => {
+    const { publicFieldsProblem, prunePublicFields, RESERVED_PUBLIC } = await import('./formsView');
+    expect(RESERVED_PUBLIC).toEqual(['id', 'createdAt']);
+    const fields = [{ name: 'id' }, { name: 'createdAt' }, { name: 'email' }];
+    expect(publicFieldsProblem(['id'], fields)).toBe('reserved');
+    expect(publicFieldsProblem(['email'], fields)).toBeNull();
+    expect(prunePublicFields(['id', 'createdAt', 'email'], fields)).toEqual(['email']);
+  });
+});

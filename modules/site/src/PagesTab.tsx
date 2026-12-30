@@ -120,7 +120,7 @@ export default function PagesTab({ site, info, can, params, go, reloadSite }: Ta
     if (can.edit) {
       more.push({ key: 'rename', label: t('site.pages.rename'), onSelect: () => setDialog({ kind: 'rename', page }) });
       more.push({ key: 'move', label: t('site.pages.move'), onSelect: () => setDialog({ kind: 'move', page }), disabled: home, title: home ? t('site.pages.homeLocked') : undefined });
-      more.push({ key: 'duplicate', label: t('site.pages.duplicate'), onSelect: () => void duplicate(page) });
+      more.push({ key: 'duplicate', label: t('site.pages.duplicate'), onSelect: () => void duplicate(page), disabled: page.kind === 'item', title: page.kind === 'item' ? t('site.pages.duplicate.itemPage') : undefined });
     }
     if (can.publish) {
       if (page.state === 'draft' || page.state === 'changed') more.push({ key: 'publish', label: t('site.pages.publish'), onSelect: () => setDialog({ kind: 'publish', initialPageId: page.id }) });

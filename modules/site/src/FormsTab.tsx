@@ -6,7 +6,7 @@ import {
 import { createForm, deleteForm, errorBody, getForms, isCode, updateForm, type Form, type Usage } from './api';
 import {
   FIELD_TYPES, LENGTH_TYPES, MAX_FIELDS, MAX_FIELD_LENGTH, MAX_CONSENT, MAX_LABEL, MAX_NAME, MAX_OPTION, MAX_PLACEHOLDER, MAX_SUBMIT_LABEL, MAX_OPTIONS, MAX_RETENTION_DAYS, MAX_TEXT, blankField, editField, emptyFormValues, fieldProblems,
-  MAX_PUBLIC_FIELDS, formInputFrom, formValuesFrom, moveItem, prunePublicFields, publicFieldsProblem, retentionProblem, textProblem, type EditField, type FieldProblems, type FormValues,
+  MAX_PUBLIC_FIELDS, RESERVED_PUBLIC, formInputFrom, formValuesFrom, moveItem, prunePublicFields, publicFieldsProblem, retentionProblem, textProblem, type EditField, type FieldProblems, type FormValues,
 } from './formsView';
 import { useI18n, type Translate } from './i18n';
 import { useErrorText } from './errors';
@@ -298,7 +298,8 @@ function FormEditor({ siteId, target, readOnly, onClose, onSaved }: { siteId: st
             <ul aria-label={t('site.forms.public.title')} className="grid gap-x-4 sm:grid-cols-2">
               {publicChoices.map(f => (
                 <li key={f.key}>
-                  <Check label={f.label.trim() ? `${f.label.trim()} (${f.name})` : f.name} checked={v.publicFields.includes(f.name)} disabled={readOnly} onChange={on => togglePublic(f.name, on)} />
+                  <Check label={f.label.trim() ? `${f.label.trim()} (${f.name})` : f.name} checked={v.publicFields.includes(f.name)} disabled={readOnly || RESERVED_PUBLIC.includes(f.name)} onChange={on => togglePublic(f.name, on)} />
+                  {RESERVED_PUBLIC.includes(f.name) && <p className="ml-7 text-xs text-subtle">{t('site.forms.public.reserved', { name: f.name })}</p>}
                 </li>
               ))}
             </ul>

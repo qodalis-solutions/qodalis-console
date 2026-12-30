@@ -84,6 +84,7 @@ export default {
   'pages.move.noParents': 'No other page can hold this one: pages nest at most 4 levels deep.',
 
   'pages.duplicate.done': 'Duplicated as {title}',
+  'pages.duplicate.itemPage': 'A parent can have only one item page, so an item page cannot be duplicated.',
   'pages.duplicate.failed': 'Could not duplicate the page',
 
   'pages.delete.title': 'Delete {title}?',
