@@ -3,6 +3,7 @@ import { afterEach, describe, expect, it } from 'vitest';
 import { fireEvent, screen, waitFor, within } from '@testing-library/react';
 import { json } from '@qodalis/console-kit/testing';
 import type { MenuItem } from './api';
+import { pickRowAction, rowMenuItem, rowOf } from './test/rowMenu';
 import { renderSite, unmountSite } from './test/mount';
 import { menu, site } from './test/server';
 
@@ -73,7 +74,7 @@ describe('Menu list', () => {
   it('deletes a menu after a confirmation', async () => {
     const ctx = await open();
     await screen.findByText('Menu mn1');
-    fireEvent.click(screen.getByRole('button', { name: 'Delete Menu mn1' }));
+    await pickRowAction(rowOf('Menu mn1'), 'Delete');
     fireEvent.click(within(await screen.findByRole('dialog')).getByRole('button', { name: 'Delete' }));
     await waitFor(() => expect(ctx.site.state.menus).toHaveLength(0));
     expect(await screen.findByText('No menus yet')).toBeTruthy();
@@ -82,7 +83,7 @@ describe('Menu list', () => {
   it('refuses to delete the menu of the header or footer and says what to do', async () => {
     const ctx = await open(undefined, { override: (m, route) => (m === 'DELETE' && route === '/menus/mn1' ? json({ error: 'in use', code: 'in_use' }, 409) : undefined) });
     await screen.findByText('Menu mn1');
-    fireEvent.click(screen.getByRole('button', { name: 'Delete Menu mn1' }));
+    await pickRowAction(rowOf('Menu mn1'), 'Delete');
     fireEvent.click(within(await screen.findByRole('dialog')).getByRole('button', { name: 'Delete' }));
     await waitFor(() => expect(ctx.fake.state.notices.at(-1)).toEqual({ message: 'This menu is the header or footer of the site: choose another in Settings first.', kind: 'error' }));
     expect(ctx.site.state.menus).toHaveLength(1);

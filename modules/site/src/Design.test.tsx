@@ -3,6 +3,7 @@ import { afterEach, describe, expect, it } from 'vitest';
 import { fireEvent, screen, waitFor, within } from '@testing-library/react';
 import { json } from '@qodalis/console-kit/testing';
 import type { PartKind } from './api';
+import { pickRowAction, rowOf } from './test/rowMenu';
 import { renderSite, unmountSite } from './test/mount';
 import { page, part, site, type Options } from './test/server';
 
@@ -412,7 +413,7 @@ describe('permission refusals read clearly', () => {
   it('shows a 403 of a menu of the header as the permission text', async () => {
     const ctx = await open('/s1?tab=menus', { sites: [site('s1', { homePageId: 'p1', headerMenuId: 'mn1' })] }, ['site:read', 'site:edit']);
     await screen.findByText('Menu mn1');
-    fireEvent.click(screen.getByRole('button', { name: 'Delete Menu mn1' }));
+    await pickRowAction(rowOf('Menu mn1'), 'Delete');
     fireEvent.click(within(await dialog()).getByRole('button', { name: 'Delete' }));
     await waitFor(() => expect(ctx.fake.state.notices.some(n => n.kind === 'error' && n.message.includes('site:design'))).toBe(true));
     expect(ctx.site.state.menus).toHaveLength(1);

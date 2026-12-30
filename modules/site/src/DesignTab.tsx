@@ -176,7 +176,7 @@ function PartList({ site, can, go, params, reloadSite, kind }: TabProps & { kind
 
   return (
     <Screen width="list">
-      <ListToolbar hint={isChromeKind(kind) && !site[kind] ? `${t(`site.design.hint.${kind}`)} ${t(`site.design.builtinInUse.${kind}`)}` : t(`site.design.hint.${kind}`)}>
+      <ListToolbar hint={<>{t(`site.design.hint.${kind}`)}{isChromeKind(kind) && !site[kind] && <> <span className="text-subtle">{t(`site.design.builtinInUse.${kind}`)}</span></>}</>}>
         {can.edit && newButton}
         <SearchBox value={q} onApply={v => go({ q: v || undefined })} label={t('site.design.search')} />
         {q && <button type="button" className={BUTTON} onClick={() => go({ q: undefined })}>{t('site.design.clearSearch')}</button>}

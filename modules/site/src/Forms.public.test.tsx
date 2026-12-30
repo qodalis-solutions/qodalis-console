@@ -2,6 +2,7 @@
 import { afterEach, describe, expect, it } from 'vitest';
 import { fireEvent, screen, waitFor, within } from '@testing-library/react';
 import { chooseOption } from '@qodalis/console-kit/testing';
+import { pickRowAction, rowMenuItem } from './test/rowMenu';
 import { renderSite, unmountSite } from './test/mount';
 import { form, submission } from './test/server';
 
@@ -121,18 +122,20 @@ describe('approving submissions', () => {
     const ctx = await open(['email']);
     await screen.findByText('a@example.com');
     const group = screen.getAllByRole('group', { name: /^Actions for the submission of/ })[0];
-    expect(within(group).getByRole('button', { name: 'Mark as read' })).toBeTruthy();
-    fireEvent.click(within(group).getByRole('button', { name: 'Approve' }));
+    expect(await rowMenuItem(group, 'Mark as read')).toBeTruthy();
+    fireEvent.keyDown(screen.getByRole('menu'), { key: 'Escape' });
+    await pickRowAction(group, 'Approve');
     await waitFor(() => expect(ctx.site.state.submissions[0].status).toBe('approved'));
     expect(ctx.site.calls.find(c => c.method === 'PATCH')?.body).toEqual({ status: 'approved' });
-    expect(await within(screen.getAllByRole('group', { name: /^Actions for the submission of/ })[0]).findByRole('button', { name: 'Unapprove' })).toBeTruthy();
+    await waitFor(() => expect(screen.queryByRole('menu')).toBeNull());
+    expect(await rowMenuItem(screen.getAllByRole('group', { name: /^Actions for the submission of/ })[0], 'Unapprove')).toBeTruthy();
   });
 
   it('unapproves back to read, from the row actions', async () => {
     const ctx = await open(['email'], { submissions: [submission('x2', { status: 'approved', data: { email: 'b@example.com' } })] });
     await screen.findByText('b@example.com');
     const group = screen.getByRole('group', { name: /^Actions for the submission of/ });
-    fireEvent.click(within(group).getByRole('button', { name: 'Unapprove' }));
+    await pickRowAction(group, 'Unapprove');
     await waitFor(() => expect(ctx.site.state.submissions[0].status).toBe('read'));
     expect(ctx.site.calls.find(c => c.method === 'PATCH')?.body).toEqual({ status: 'read' });
   });

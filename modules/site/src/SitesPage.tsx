@@ -12,6 +12,7 @@ import { relativeTime } from './timeView';
 import { DeleteDialog } from './DangerZone';
 import NewSiteDialog from './NewSiteDialog';
 import { StateBadge } from './SitePanel';
+import { Screen } from './layout';
 import { BUTTON, CARD, LINK, PRIMARY_BUTTON } from './ui';
 import { Icon } from './icons';
 import { useSiteData } from './pickers/data';
@@ -56,7 +57,8 @@ export default function SitesPage() {
           </>
         }
       />
-      <div className="p-4 sm:p-6 space-y-4">
+      <div className="p-4 sm:p-6">
+      <Screen width="list">
         {list.loading && !list.data ? (
           <div role="status" aria-label={t('site.sites.loading')} className={GRID}>
             {[0, 1, 2].map(i => <div key={i} aria-hidden="true" className={`${CARD} h-64 animate-pulse bg-control/40`} />)}
@@ -97,6 +99,7 @@ export default function SitesPage() {
             <Pagination page={paging.page} pageSize={paging.pageSize} total={list.data.total} onPage={paging.setPage} onPageSize={paging.setPageSize} sizes={paging.sizes} />
           </>
         )}
+      </Screen>
       </div>
       {creating && (
         <NewSiteDialog

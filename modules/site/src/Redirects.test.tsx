@@ -2,6 +2,7 @@
 import { afterEach, describe, expect, it } from 'vitest';
 import { fireEvent, screen, waitFor, within } from '@testing-library/react';
 import { json } from '@qodalis/console-kit/testing';
+import { pickRowAction, rowMenuItem, rowOf } from './test/rowMenu';
 import { renderSite, unmountSite } from './test/mount';
 import { redirect } from './test/server';
 
@@ -86,7 +87,7 @@ describe('Redirects tab', () => {
   it('deletes a redirect after a confirmation', async () => {
     const ctx = await open();
     await screen.findByText('/old-r1');
-    fireEvent.click(screen.getByRole('button', { name: 'Delete /old-r1' }));
+    await pickRowAction(rowOf('/old-r1'), 'Delete');
     const dialog = await screen.findByRole('dialog');
     expect(dialog.textContent).toContain('Delete the redirect from /old-r1?');
     fireEvent.click(within(dialog).getByRole('button', { name: 'Delete' }));

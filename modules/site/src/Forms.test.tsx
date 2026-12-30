@@ -2,6 +2,7 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { fireEvent, screen, waitFor, within } from '@testing-library/react';
 import { chooseOption, json } from '@qodalis/console-kit/testing';
+import { pickRowAction, rowMenuItem, rowOf } from './test/rowMenu';
 import { renderSite, unmountSite } from './test/mount';
 import { form, submission } from './test/server';
 
@@ -73,7 +74,7 @@ describe('Forms list', () => {
   it('deletes a form after a confirmation', async () => {
     const ctx = await open();
     await screen.findByText('Form f1');
-    fireEvent.click(screen.getByRole('button', { name: 'Delete Form f1' }));
+    await pickRowAction(rowOf('Form f1'), 'Delete');
     const d = await dialog();
     fireEvent.click(within(d).getByRole('button', { name: 'Delete' }));
     await waitFor(() => expect(forms(ctx)).toHaveLength(0));
@@ -83,7 +84,7 @@ describe('Forms list', () => {
     const usage = { pages: [{ id: 'p2', title: 'Contact us', path: '/contact' }], siteFields: [] };
     const ctx = await open(undefined, { override: (m, route) => (m === 'DELETE' && route === '/forms/f1' ? json({ error: 'in use', code: 'in_use', usage }, 409) : undefined) });
     await screen.findByText('Form f1');
-    fireEvent.click(screen.getByRole('button', { name: 'Delete Form f1' }));
+    await pickRowAction(rowOf('Form f1'), 'Delete');
     fireEvent.click(within(await dialog()).getByRole('button', { name: 'Delete' }));
     expect(await screen.findByText('Form f1 is in use')).toBeTruthy();
     fireEvent.click(screen.getByRole('button', { name: 'Contact us' }));
@@ -265,7 +266,7 @@ describe('Submissions', () => {
   it('opens from the form row and lists the submissions with the form fields as columns', async () => {
     const ctx = await open(undefined, { submissions: rows });
     await screen.findByText('Form f1');
-    fireEvent.click(screen.getByRole('button', { name: 'Submissions Form f1' }));
+    await pickRowAction(rowOf('Form f1'), 'Submissions');
     expect(await screen.findByRole('columnheader', { name: 'Email' })).toBeTruthy();
     expect(ctx.fake.state.path).toContain('form=f1');
     expect(screen.getByText('a@example.com')).toBeTruthy();
@@ -318,7 +319,7 @@ describe('Submissions', () => {
   it('marks a submission from its row', async () => {
     const ctx = await open(undefined, { submissions: [rows[1]] }, at);
     await screen.findByText('b@example.com');
-    fireEvent.click(screen.getByRole('button', { name: 'Mark as new' }));
+    await pickRowAction(rowOf('b@example.com'), 'Mark as new');
     await waitFor(() => expect(ctx.site.state.submissions[0].status).toBe('new'));
   });
 

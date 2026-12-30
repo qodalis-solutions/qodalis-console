@@ -90,3 +90,10 @@ describe('DataTable header content', () => {
     expect(screen.getByText('Select').className).toContain('sr-only');
   });
 });
+
+describe('rowClassName', () => {
+  it('adds the classes to each row', () => {
+    render(<DataTable data={[{ id: '1' }]} keyExtractor={r => r.id} rowClassName={() => 'row-extra'} columns={[{ key: 'id', header: 'Id' }]} />);
+    expect(screen.getByText('1').closest('tr')!.className).toContain('row-extra');
+  });
+});

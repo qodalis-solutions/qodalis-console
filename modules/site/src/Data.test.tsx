@@ -2,6 +2,7 @@
 import { afterEach, describe, expect, it } from 'vitest';
 import { fireEvent, screen, waitFor, within } from '@testing-library/react';
 import { chooseOption, json } from '@qodalis/console-kit/testing';
+import { pickRowAction, rowOf } from './test/rowMenu';
 import { renderSite, unmountSite } from './test/mount';
 import { dataset, DEFAULT_COLLECTIONS, form, site } from './test/server';
 
@@ -450,7 +451,7 @@ describe('Data tab: data sets', () => {
     await screen.findByText('Data sets');
     await list().findByText('Staff');
     const before = collectionReads(ctx);
-    fireEvent.click(screen.getByRole('button', { name: 'Delete Staff' }));
+    await pickRowAction(rowOf('Staff'), 'Delete');
     const confirm = await dialog();
     expect(confirm.textContent).toContain('Sites that use this data set will show it as unavailable.');
     expect(writes(ctx, 'DELETE')).toHaveLength(0);

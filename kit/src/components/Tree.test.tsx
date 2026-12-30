@@ -199,3 +199,13 @@ describe('Tree', () => {
     outside.remove();
   });
 });
+
+describe('list variant', () => {
+  it('makes rows at least 52px tall with a divider, and a fixed actions cell', () => {
+    setup(['public'], { variant: 'list', renderActions: node => <button type="button">More {node.label}</button> });
+    const row = screen.getByRole('treeitem', { name: /users/ }).parentElement!;
+    expect(row.className).toContain('min-h-[52px]');
+    expect(row.className).toContain('border-b');
+    expect(screen.getByRole('button', { name: 'More users' }).parentElement!.className).toContain('sm:w-36');
+  });
+});

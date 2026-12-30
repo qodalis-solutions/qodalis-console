@@ -2,6 +2,7 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { fireEvent, screen, waitFor, within } from '@testing-library/react';
 import { json } from '@qodalis/console-kit/testing';
+import { pickRowAction, rowMenuItem } from './test/rowMenu';
 import { renderSite, unmountSite } from './test/mount';
 import { version } from './test/server';
 
@@ -21,9 +22,10 @@ describe('Versions tab', () => {
     expect(within(row(2)).getByText('Active')).toBeTruthy();
     expect(within(row(1)).queryByText('Active')).toBeNull();
     expect(within(row(2)).getByText('Launch')).toBeTruthy();
-    expect(within(row(2)).getByText('2 pages')).toBeTruthy();
+    expect(within(row(2)).queryByText('/about')).toBeNull();
+    fireEvent.click(within(row(2)).getByRole('button', { name: '2 pages' }));
     expect(within(row(2)).getByText('/about')).toBeTruthy();
-    expect(within(row(1)).getByText('1 page')).toBeTruthy();
+    expect(within(row(1)).getByRole('button', { name: '1 page' }).getAttribute('aria-expanded')).toBe('false');
   });
 
   it('activates a version after a confirmation that explains the effect, and reloads the site', async () => {
@@ -50,7 +52,7 @@ describe('Versions tab', () => {
     });
     const ctx = await open();
     await screen.findByText('Version 1');
-    fireEvent.click(within(row(1)).getByRole('button', { name: 'Export zip Version 1' }));
+    await pickRowAction(row(1), 'Export zip');
     await waitFor(() => expect(names).toEqual(['Site s1-v1.zip']));
     expect(calls(ctx, 'GET', '/versions/v1/export')).toHaveLength(1);
   });
@@ -58,17 +60,20 @@ describe('Versions tab', () => {
   it('shows a failed export', async () => {
     const ctx = await open(undefined, { override: (_m: string, route: string) => (route.endsWith('/export') ? json({ error: 'no zip' }, 500) : undefined) });
     await screen.findByText('Version 1');
-    fireEvent.click(within(row(1)).getByRole('button', { name: 'Export zip Version 1' }));
+    await pickRowAction(row(1), 'Export zip');
     await waitFor(() => expect(ctx.fake.state.notices.some(n => n.kind === 'error' && n.message.includes('Could not export version 1'))).toBe(true));
   });
 
   it('deletes an inactive version after a confirmation, and refuses to delete the active one', async () => {
     const ctx = await open();
     await screen.findByText('Version 1');
-    const activeDelete = within(row(2)).getByRole('button', { name: 'Delete Version 2' }) as HTMLButtonElement;
-    expect(activeDelete.disabled).toBe(true);
+    const activeDelete = await rowMenuItem(row(2), 'Delete');
+    expect(activeDelete.getAttribute('aria-disabled')).toBe('true');
     expect(activeDelete.title).toBe('The active version cannot be deleted. Activate another version first.');
-    fireEvent.click(within(row(1)).getByRole('button', { name: 'Delete Version 1' }));
+    fireEvent.keyDown(document.body, { key: 'Escape' });
+    fireEvent.keyDown(screen.getByRole('menu'), { key: 'Escape' });
+    await waitFor(() => expect(screen.queryByRole('menu')).toBeNull());
+    await pickRowAction(row(1), 'Delete');
     const dialog = await screen.findByRole('dialog');
     fireEvent.click(within(dialog).getByRole('button', { name: 'Delete' }));
     await waitFor(() => expect(calls(ctx, 'DELETE', '/versions/v1')).toHaveLength(1));
@@ -79,7 +84,7 @@ describe('Versions tab', () => {
   it('shows a delete error', async () => {
     const ctx = await open(undefined, { override: (m: string, route: string) => (m === 'DELETE' && route === '/versions/v1' ? json({ error: 'in use' }, 409) : undefined) });
     await screen.findByText('Version 1');
-    fireEvent.click(within(row(1)).getByRole('button', { name: 'Delete Version 1' }));
+    await pickRowAction(row(1), 'Delete');
     fireEvent.click(within(await screen.findByRole('dialog')).getByRole('button', { name: 'Delete' }));
     await waitFor(() => expect(ctx.fake.state.notices.some(n => n.kind === 'error')).toBe(true));
   });
@@ -88,13 +93,12 @@ describe('Versions tab', () => {
     await open(['site:read', 'site:publish']);
     await screen.findByText('Version 1');
     expect(screen.getByRole('button', { name: 'Activate Version 1' })).toBeTruthy();
-    expect(screen.queryByRole('button', { name: /Export zip/ })).toBeNull();
-    expect(screen.queryByRole('button', { name: /^Delete/ })).toBeNull();
+    expect(within(row(1)).queryByRole('button', { name: 'More actions' })).toBeNull();
     unmountSite();
     await open(['site:read', 'site:admin']);
     await screen.findByText('Version 1');
     expect(screen.queryByRole('button', { name: /^Activate/ })).toBeNull();
-    expect(screen.getByRole('button', { name: 'Export zip Version 1' })).toBeTruthy();
+    expect((await rowMenuItem(row(1), 'Export zip')).disabled).toBe(false);
   });
 
   it('says nothing is published yet and leads to the Pages tab', async () => {
