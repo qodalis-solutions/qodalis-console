@@ -18,7 +18,7 @@ const many = Array.from({ length: 25 }, (_, i) => ({ id: `datasets/c${String(i).
 describe('Data tab: collections', () => {
   it('is a tab of the site and lists the offered collections with their key', async () => {
     await open(['site:read']);
-    expect(screen.getByRole('tab', { name: 'Data' })).toBeTruthy();
+    expect(within(screen.getByRole('navigation', { name: 'Site sections' })).getByRole('button', { name: 'Data' }).getAttribute('aria-current')).toBe('page');
     await screen.findByText('Articles');
     const articles = screen.getByRole('listitem', { name: 'Articles' });
     expect(within(articles).getByText('content/articles')).toBeTruthy();

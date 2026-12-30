@@ -67,12 +67,13 @@ describe('the page draft and the site form', () => {
     void _h;
     expect(toInput(bare, 1)).not.toHaveProperty('header');
   });
-  it('sends the site header and footer as ids or null, with the revision, and nothing for other changes', () => {
+  it('the General form never sends the site header and footer (they are chosen in Header & footer), and sends only what changed', () => {
     const s = site('s1', { header: 'h1', revision: 4 });
     const form = siteFormFrom(s);
-    expect(form).toMatchObject({ header: 'h1', footer: '' });
-    expect(siteChanges(s, { ...form, header: '', footer: 'f1' })).toEqual({ header: null, footer: 'f1', revision: 4 });
-    expect(siteChanges(s, { ...form, title: 'T' })).toEqual({ title: 'T' });
+    expect(form).not.toHaveProperty('header');
+    expect(form).not.toHaveProperty('footer');
+    expect(siteChanges(s, form)).toEqual({});
+    expect(siteChanges(s, { ...form, titleOverride: 'T' })).toEqual({ title: 'T' });
   });
   it('keeps the bundle parts untouched in the preview and uses the draft choice', () => {
     const fake = siteServer({ parts: [{ id: 'h1', siteId: 's1', kind: 'header', name: 'H', document: { version: 1, blocks: [{ id: 'x', type: 'richText', settings: { body: 'PART HEADER' } }] }, revision: 1, createdAt: '', updatedAt: '', createdBy: null, updatedBy: null }] });

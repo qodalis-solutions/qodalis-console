@@ -56,7 +56,7 @@ describe('Media grid', () => {
     const files = Array.from({ length: 30 }, (_, i) => media(`m${i + 1}`, { fileName: `file${i + 1}.png` }));
     const ctx = await open(undefined, { media: files });
     await gridButton('file1.png');
-    expect(screen.getAllByRole('listitem')).toHaveLength(24);
+    expect(within(screen.getByRole('list', { name: 'Files' })).getAllByRole('listitem')).toHaveLength(24);
     fireEvent.click(screen.getByRole('button', { name: 'Next' }));
     expect(await gridButton('file25.png')).toBeTruthy();
     expect(ctx.fake.state.path).toContain('page=2');
