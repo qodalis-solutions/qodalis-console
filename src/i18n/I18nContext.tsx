@@ -16,7 +16,8 @@ export type MessageParams = Record<string, string | number>;
 
 const STORAGE_KEY = 'qd_admin_locale';
 
-function initialLocale(): Locale {
+/** The Console's language now: the one the person chose (kept in this browser), else the browser's, else English. */
+export function currentLocale(): Locale {
   try {
     const saved = localStorage.getItem(STORAGE_KEY);
     if (isLocale(saved)) return saved;
@@ -53,7 +54,7 @@ interface I18nValue {
 const I18nCtx = createContext<I18nValue | null>(null);
 
 export function I18nProvider({ children }: { children: ReactNode }) {
-  const [locale, setLocaleState] = useState<Locale>(initialLocale);
+  const [locale, setLocaleState] = useState<Locale>(currentLocale);
 
   const setLocale = useCallback((next: Locale) => {
     setLocaleState(next);

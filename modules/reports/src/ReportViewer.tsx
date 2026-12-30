@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import { ErrorState, PageHeader, Skeleton, SkeletonGroup, Spinner, errorText, useApi, useAsync, useConfirm, useConsole, useExtensionHref, useQueryParams } from '@qodalis/console-kit';
+import { ErrorState, PageHeader, Skeleton, SkeletonGroup, Spinner, errorText, useApi, useAsync, useConfirm, useConsole, useExtensionHref, usePageContext, useQueryParams } from '@qodalis/console-kit';
 import {
   BLOCK_FORMATS, offeredFormats, deleteReport, duplicateReport, exportPath, exportQuery, getReport, getRun, reloadDefinitionSource, runReport, setFavorite,
   type DefinitionSource, type ReportDefinition, type ReportRun, type ReportsCapabilities,
@@ -43,6 +43,7 @@ function ViewerBody({ definition, can, caps, go, sources, onChanged }: { definit
   const { confirm, dialog } = useConfirm();
   const [params, setParams] = useQueryParams();
   const id = definition.id;
+  usePageContext({ plugin: 'reports', kind: 'report', id, title: definition.title, data: { ...(definition.category ? { category: definition.category } : {}), parameters: definition.parameters.length } });
   const timeZone = useMemo(() => browserTimeZone(), []);
   const [values, setValues] = useState<ParamValues>(() => paramsFromQuery(definition.parameters, params));
   const problems = paramProblems(definition.parameters, values);

@@ -1,3 +1,4 @@
+import { currentLocale } from '../../i18n/I18nContext';
 import { clearToken, getToken, navigation } from '../../api/client';
 
 /** The server's API base as extensions see it: the Console's own origin (its API URLs are root-relative). */
@@ -16,6 +17,8 @@ export async function extensionFetch(path: string, { quiet = false, ...init }: R
   const headers = new Headers(init.headers);
   const token = sameOrigin ? getToken() : null;
   if (token && !headers.has('Authorization')) headers.set('Authorization', `Bearer ${token}`);
+  // The server answers in the Console's language (the assistant's texts, tool results)
+  if (sameOrigin && !headers.has('X-Qd-Language')) headers.set('X-Qd-Language', currentLocale());
   if (!headers.has('Accept')) headers.set('Accept', 'application/json');
   if (typeof init.body === 'string' && !headers.has('Content-Type')) headers.set('Content-Type', 'application/json');
   const res = await fetch(url, { ...init, headers });

@@ -2,7 +2,7 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { act, fireEvent, screen, waitFor, within } from '@testing-library/react';
 import { PlainCodeEditor, chooseOption } from '@qodalis/console-kit/testing';
-import { LOCALES, type ConsoleExtension, type ConsoleExtensionContext, type CodeEditorProps } from '@qodalis/console-kit';
+import { LOCALES, type ConsoleExtension, type ConsoleExtensionContext, type CodeEditorProps, type PageContextValue } from '@qodalis/console-kit';
 import extension, { sourceOf } from './index';
 import { messages } from './messages';
 import { emptyTab, loadTabs, saveTabs } from './state/tabs';
@@ -66,6 +66,9 @@ function server(execute: (body: { source: string; query: string; parameters?: Re
   return fetchMock;
 }
 
+/** What the page published with `usePageContext`. */
+let published: PageContextValue | undefined;
+
 function context(): ConsoleExtensionContext {
   return {
     extension: { id: 'data-explorer', title: 'Data explorer', entry: '/x.js' },
@@ -92,6 +95,8 @@ function context(): ConsoleExtensionContext {
     confirm: async () => true,
     consoleVersion: 'test',
     apiVersion: 1,
+    page: () => ({ route: '/x/data-explorer', ...(published ? { page: published } : {}) }),
+    setPage: value => { published = value; },
   };
 }
 
@@ -120,6 +125,20 @@ afterEach(() => {
 });
 
 describe('data explorer page', () => {
+  it('publishes the source of the active tab as the page context, and the other one after the source is changed', async () => {
+    server(() => json({ success: true, source: 'x', executionTime: 1, columns: [], rows: [], rowCount: 0, truncated: false, error: null }));
+    await renderPage();
+    await screen.findByRole('navigation', { name: 'Sources' });
+    await waitFor(() => expect(published).toMatchObject({ plugin: 'data-explorer', kind: 'source', id: 'demo-sqlite', title: 'demo-sqlite', data: { language: 'sql', dialect: 'sqlite', readOnly: true } }));
+    await chooseOption('Source', 'cache');
+    await waitFor(() => expect(published?.id).toBe('cache'));
+    act(() => {
+      if (typeof unmount === 'function') unmount();
+    });
+    unmount = undefined;
+    expect(published).toBeUndefined();
+  });
+
   it('lists sources with their badges and runs a template', async () => {
     const queries: string[] = [];
     server(body => {

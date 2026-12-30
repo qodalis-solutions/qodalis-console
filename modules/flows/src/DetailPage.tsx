@@ -1,7 +1,7 @@
 import { useMemo } from 'react';
 import {
   ApiError, Badge, DataTable, EmptyState, ErrorState, ExtensionLink, PageHeader, SkeletonText,
-  useApi, useAsync, useLiveReload, useQueryParams,
+  useApi, useAsync, useLiveReload, usePageContext, useQueryParams,
 } from '@qodalis/console-kit';
 import { getFlow, getVersion, listRuns } from './api';
 import FlowGraph from './builder/FlowGraph';
@@ -131,6 +131,14 @@ export default function DetailPage({ id, can, open }: { id: string; can: Abiliti
   // A 404 is not an error to retry: the flow was deleted (the overview's rows link by flow id), its runs stay
   const detail = useAsync<FlowDetail | typeof GONE>(() => getFlow(api, id).catch(e => { if (e instanceof ApiError && e.status === 404) return GONE; throw e; }), [api, id]);
   useLiveReload('flow:*', detail.refresh, { delay: 1000 });
+  const shown = detail.data && detail.data !== GONE ? detail.data : undefined;
+  usePageContext(shown && {
+    plugin: 'flows',
+    kind: 'flow',
+    id: shown.id,
+    title: shown.title || shown.name,
+    data: { name: shown.name, enabled: shown.enabled, publishedVersion: shown.publishedVersion ?? 0, hasDraftChanges: !!shown.hasDraftChanges },
+  });
   const { actions, dialogs } = useFlowActions({
     can,
     open,

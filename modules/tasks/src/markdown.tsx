@@ -1,21 +1,9 @@
 import { useCallback, useEffect, useId, useRef, useState, type KeyboardEvent } from 'react';
-import ReactMarkdown, { type Components } from 'react-markdown';
-import remarkGfm from 'remark-gfm';
-import { useApi } from '@qodalis/console-kit';
+import { Markdown, useApi } from '@qodalis/console-kit';
 import { listPeople } from './api';
 import { useI18n } from './i18n';
 import { mentionAt } from './taskView';
 import type { Person } from './types';
-
-const isHttpUrl = (value: unknown): value is string => typeof value === 'string' && /^https?:\/\//i.test(value);
-
-const COMPONENTS: Components = {
-  a: ({ href, title, children }) =>
-    isHttpUrl(href) ? <a href={href} title={title} target="_blank" rel="noopener noreferrer nofollow">{children}</a> : <span>{children}</span>,
-  // The Console's CSP loads no images from other hosts: an image shows as a link with its alt text
-  img: ({ src, alt }) => (isHttpUrl(src) ? <a href={src} target="_blank" rel="noopener noreferrer nofollow">{alt || src}</a> : <span>{alt}</span>),
-  table: ({ children }) => <div className="tasks-md-table"><table>{children}</table></div>,
-};
 
 const MENTION = /(^|[^\w@])@([A-Za-z0-9_][A-Za-z0-9_.-]{0,63})/g;
 
@@ -52,14 +40,14 @@ function remarkMentions() {
   return (tree: MdNode) => visit(tree);
 }
 
-const REMARK = [remarkGfm, remarkMentions];
+const REMARK = [remarkMentions];
 
 /** Markdown as readers see it. Raw HTML is never parsed into the page; mentions are highlighted. */
 export function MarkdownView({ text, empty }: { text: string; empty?: string }) {
   if (!text.trim()) return empty ? <p className="text-sm text-subtle">{empty}</p> : null;
   return (
-    <div className="tasks-md" data-testid="markdown-view">
-      <ReactMarkdown remarkPlugins={REMARK} components={COMPONENTS}>{text}</ReactMarkdown>
+    <div data-testid="markdown-view">
+      <Markdown className="tasks-md" remarkPlugins={REMARK}>{text}</Markdown>
     </div>
   );
 }

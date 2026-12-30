@@ -16,7 +16,6 @@
 .qd-extension .tasks-md pre { background: var(--qd-control); padding: 0.75rem; border-radius: 0.5rem; overflow-x: auto; }
 .qd-extension .tasks-md pre code { background: none; padding: 0; }
 .qd-extension .tasks-md hr { border-color: var(--qd-border); }
-.qd-extension .tasks-md .tasks-md-table { overflow-x: auto; }
 .qd-extension .tasks-md table { border-collapse: collapse; }
 .qd-extension .tasks-md th, .qd-extension .tasks-md td { border: 1px solid var(--qd-border); padding: 0.25rem 0.5rem; }
 .qd-extension .tasks-md .tasks-mention { color: var(--qd-accent); font-weight: 500; }

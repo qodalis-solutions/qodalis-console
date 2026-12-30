@@ -356,6 +356,26 @@ describe('drawer', () => {
   });
 });
 
+describe('page context', () => {
+  it('publishes the open task over its project, and the project again when the drawer closes', async () => {
+    await renderPage('/board?project=DEMO&task=DEMO-1');
+    await screen.findByRole('dialog', { name: /DEMO-1/ });
+    await waitFor(() => expect(fake.state.page).toMatchObject({ plugin: 'tasks', kind: 'task', id: 'DEMO-1', data: { project: 'DEMO' } }));
+    expect(fake.state.page?.title).toContain('Write the welcome page');
+    fireEvent.keyDown(screen.getByRole('dialog', { name: /DEMO-1/ }), { key: 'Escape' });
+    await waitFor(() => expect(fake.state.page).toMatchObject({ plugin: 'tasks', kind: 'project', id: 'DEMO' }));
+    unmount?.();
+    unmount = undefined;
+    expect(fake.state.page).toBeUndefined();
+  });
+
+  it('publishes the project whose settings are open', async () => {
+    await renderPage('/projects/DEMO');
+    await screen.findByText(/Members/);
+    await waitFor(() => expect(fake.state.page).toMatchObject({ plugin: 'tasks', kind: 'project', id: 'DEMO', data: { archived: false } }));
+  });
+});
+
 describe('My work', () => {
   const answer: MyWork = {
     total: 3,

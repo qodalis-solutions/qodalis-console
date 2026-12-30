@@ -32,6 +32,19 @@ describe('extensionFetch', () => {
     expect(init.quiet).toBeUndefined();
     expect(new Headers(init.headers).get('Authorization')).toBe('Bearer tok');
   });
+
+  it('sends the Console\'s language with every request to the server, and not to other origins', async () => {
+    localStorage.setItem('qd_admin_locale', 'de');
+    await extensionFetch('/api/v1/qd/ai/status');
+    expect(new Headers((vi.mocked(fetch).mock.calls[0][1] as RequestInit).headers).get('X-Qd-Language')).toBe('de');
+    await extensionFetch('https://elsewhere.example/x');
+    expect(new Headers((vi.mocked(fetch).mock.calls[1][1] as RequestInit).headers).get('X-Qd-Language')).toBeNull();
+  });
+
+  it('keeps a language the caller set', async () => {
+    await extensionFetch('/api/x', { headers: { 'X-Qd-Language': 'fr' } });
+    expect(new Headers((vi.mocked(fetch).mock.calls[0][1] as RequestInit).headers).get('X-Qd-Language')).toBe('fr');
+  });
 });
 
 class FakeXhr {

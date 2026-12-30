@@ -386,6 +386,18 @@ describe('viewer', () => {
   });
 });
 
+describe('page context', () => {
+  it('publishes the open report and clears it when the page unmounts', async () => {
+    await renderPage('/sales');
+    await screen.findByText('Sign-ups per day');
+    expect(fake.state.page).toMatchObject({ plugin: 'reports', kind: 'report', id: 'sales' });
+    expect(fake.state.page?.title).toEqual(expect.any(String));
+    unmount?.();
+    unmount = undefined;
+    expect(fake.state.page).toBeUndefined();
+  });
+});
+
 describe('runs tab', () => {
   it('lists the history paged in the URL, opens a run and exports one that kept its rows', async () => {
     const r = await renderPage('/sales?tab=runs');

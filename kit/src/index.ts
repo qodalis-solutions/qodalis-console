@@ -57,6 +57,13 @@ export type { ServerPluginPackages, ServerPluginRequirement } from './extension/
 export { formatBytes, shortDuration } from './format';
 export { tagStyle, tagColorDeclarations } from './theme/tagColors';
 export { defineExtension, mountConfigEditor, useConsole, useOptionalConsole, useApi, useServerEvents, useLiveReload, useExtensionConfig, useOpenSocket, createApi, ApiError } from './extension/defineExtension';
+export { usePageContext } from './extension/pageContext';
+export { streamEvents } from './extension/streamEvents';
+export type { StreamEvent } from './extension/streamEvents';
+export { Markdown } from './components/Markdown';
+export type { MarkdownProps } from './components/Markdown';
+export { OutputBlocks } from './components/OutputBlocks';
+export type { OutputBlock } from './components/OutputBlocks';
 export { openSocket, openServerSocket, socketUrl, SocketTicketError, WS_TICKET_PATH } from './extension/socket';
 export type { ApiCallOptions, ExtensionApi, ExtensionOptions, OverviewCardComponent } from './extension/defineExtension';
 export type {
@@ -71,6 +78,8 @@ export type {
   ConsoleExtensionInfo,
   ConsoleMount,
   ConsoleOverview,
+  ConsolePanel,
+  PageContextValue,
   ConsolePluginConfig,
   ConsolePluginConfigEntry,
   ConsolePluginConfigType,

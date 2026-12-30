@@ -116,6 +116,8 @@ function context(): ConsoleExtensionContext {
     confirm: async () => true,
     consoleVersion: 'test',
     apiVersion: 1,
+    page: () => ({ route: '/x' }),
+    setPage: () => {},
   };
 }
 

@@ -93,6 +93,17 @@ describe('job history retention', () => {
     await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull());
   });
 
+  it('publishes the open job as the page context and clears it when the page closes', async () => {
+    const server = track(createHarness({
+      '/api/v1/qd/jobs/fetch-rates': job({ id: 'fetch-rates', name: 'Fetch rates', group: 'finance', status: 'active' }),
+      '/api/v1/qd/jobs/fetch-rates/history': { items: [], total: 0, limit: 20, offset: 0 },
+    }));
+    await server.open('/fetch-rates');
+    await waitFor(() => expect(server.published).toMatchObject({ plugin: 'jobs', kind: 'job', id: 'fetch-rates', title: 'Fetch rates', data: { group: 'finance' } }));
+    server.close();
+    expect(server.published).toBeUndefined();
+  });
+
   it('says a job without limits keeps its history forever', async () => {
     const server = track(createHarness({
       '/api/v1/qd/jobs/fetch-rates': job({ id: 'fetch-rates', name: 'Fetch rates', historyRetention: null }),

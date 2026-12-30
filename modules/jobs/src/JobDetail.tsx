@@ -17,7 +17,7 @@ import JobTags from './JobTags';
 import JobActionGroup from './JobActionGroup';
 import type { JobAction } from './jobActions';
 import { retentionLimits, retentionSource } from './retention';
-import { API_PAGE_SIZES, DEFAULT_PAGE_SIZE, Pagination, useClampPage, useQueryPaging, ErrorState, SkeletonChartCard, SkeletonPage, SkeletonStatCards, SkeletonTable, ColumnChart, type Column, ChartCard, ChartLegend, useConfirm, ParametersDialog, DeleteIcon, DetailsIcon, LogsIcon, RunAgainIcon, JOB_STATE_RELOAD_DELAY, useLiveReload, useAsync, useConsole, PageHeader, Badge, DataTable, MonoPanel, StatCard, Select, ButtonGroup } from '@qodalis/console-kit';
+import { API_PAGE_SIZES, DEFAULT_PAGE_SIZE, Pagination, useClampPage, useQueryPaging, ErrorState, SkeletonChartCard, SkeletonPage, SkeletonStatCards, SkeletonTable, ColumnChart, type Column, ChartCard, ChartLegend, useConfirm, ParametersDialog, DeleteIcon, DetailsIcon, LogsIcon, RunAgainIcon, JOB_STATE_RELOAD_DELAY, useLiveReload, useAsync, useConsole, usePageContext, PageHeader, Badge, DataTable, MonoPanel, StatCard, Select, ButtonGroup } from '@qodalis/console-kit';
 
 /** Runs in the duration chart and its stats. */
 const CHART_RUNS = 50;
@@ -69,6 +69,14 @@ export default function JobDetail() {
     () => getJob(id!),
     [id]
   );
+
+  usePageContext(job ? {
+    plugin: 'jobs',
+    kind: 'job',
+    id: job.id,
+    title: job.name,
+    data: { status: job.status, group: job.group, ...(job.kind ? { kind: job.kind } : {}) },
+  } : undefined);
 
   const { data: history, loading: historyLoading, error: historyError, refetch: refetchHistory, refresh: refreshHistory } = useAsync(
     () => getJobHistory(id!, { limit: pageSize, offset: page * pageSize, status: historyStatus || undefined }),
