@@ -90,8 +90,15 @@ export default function MediaFolderSettings({ site, canAdmin, onSaved }: { site:
   return (
     <Section title={t('site.files.folderSection')} description={t('site.files.folderDescription')} settings>
       <div className="space-y-2">
-        <p className={`text-sm text-heading break-all ${site.mediaFolder ? 'font-mono' : ''}`} data-testid="media-folder">{site.mediaFolder || t('site.files.folderDefault')}</p>
-        {!site.mediaFolder && <p className="text-xs text-muted">{t('site.files.folderDefaultHint')}</p>}
+        {site.mediaFolder ? (
+          <p className="text-sm text-heading break-all font-mono" data-testid="media-folder">{site.mediaFolder}</p>
+        ) : (
+          <>
+            <p className="text-sm text-heading" data-testid="media-folder">{t('site.files.folderDefault')}</p>
+            {site.mediaFolderResolved ? <p className="text-sm text-heading break-all font-mono" data-testid="media-folder-resolved">{site.mediaFolderResolved}</p> : null}
+            {site.mediaFolderResolved === null ? <p role="note" className="text-xs text-warning">{t('site.files.folderNoRoot')}</p> : <p className="text-xs text-muted">{t('site.files.folderDefaultHint')}</p>}
+          </>
+        )}
         {!canAdmin && <p role="note" className="text-xs text-muted">{t('site.files.folderAdminOnly')}</p>}
         {canAdmin && (
           <div className="flex flex-wrap gap-2">

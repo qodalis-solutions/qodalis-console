@@ -26,6 +26,7 @@ export default {
   'files.folderDescription': 'Le dossier de Fichiers où vont les envois de ce site. Les fichiers que vous liez depuis Fichiers restent où ils sont.',
   'files.folderDefault': 'Dossier par défaut',
   'files.folderDefaultHint': 'Un dossier au nom du site, sous la première racine accessible en écriture de Fichiers (créé au premier envoi).',
+  'files.folderNoRoot': "Aucun dossier accessible en écriture dans Fichiers : les envois sont impossibles tant qu’un administrateur n’en ajoute pas un.",
   'files.folderAdminOnly': 'Seuls les administrateurs du site peuvent changer le dossier des médias.',
   'files.folderChange': 'Modifier',
   'files.folderReset': 'Utiliser le dossier par défaut',

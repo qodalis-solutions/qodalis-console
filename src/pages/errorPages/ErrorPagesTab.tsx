@@ -1,5 +1,5 @@
-import { useEffect, useMemo, useState } from 'react';
-import { CodeEditor, ErrorState, SkeletonTable } from '@qodalis/console-kit';
+import { useEffect, useMemo, useRef, useState } from 'react';
+import { CodeEditor, ErrorState, SkeletonTable, Switch } from '@qodalis/console-kit';
 import Badge from '../../components/Badge';
 import PageTabs, { type PageTab } from '../../components/PageTabs';
 import { useConfirm } from '../../components/useConfirm';
@@ -51,6 +51,20 @@ export default function ErrorPagesTab() {
     [drafts, data],
   );
   const invalid = dirtyKinds.some(k => problems[k.setting] !== null);
+  const [view, setView] = useState<'desktop' | 'phone'>('desktop');
+  const [boxWidth, setBoxWidth] = useState(640);
+  const observer = useRef<ResizeObserver | null>(null);
+  // The preview box's width, followed as the screen is resized (the frame is scaled to fit it)
+  const box = (el: HTMLDivElement | null) => {
+    observer.current?.disconnect();
+    observer.current = null;
+    if (!el) return;
+    setBoxWidth(el.clientWidth || 640);
+    if (typeof ResizeObserver === 'undefined') return;
+    observer.current = new ResizeObserver(() => setBoxWidth(el.clientWidth || 640));
+    observer.current.observe(el);
+  };
+  useEffect(() => () => observer.current?.disconnect(), []);
   const leaveDialog = useLeaveGuard(dirtyKinds.length > 0);
 
   // A refusal belongs to the text it was given for: editing the page clears it
@@ -128,6 +142,8 @@ export default function ErrorPagesTab() {
     }
   };
 
+  const frame = view === 'phone' ? { w: 390, h: 800 } : { w: 1280, h: 800 };
+  const scale = Math.min(1, boxWidth / frame.w);
   const kind = ERROR_PAGE_KINDS.find(k => k.setting === active) ?? ERROR_PAGE_KINDS[0];
   const text = textOf(kind.setting);
   const custom = data.pages[kind.setting] !== null;
@@ -148,17 +164,13 @@ export default function ErrorPagesTab() {
         <div className="flex flex-wrap items-center gap-3">
           <h3 id="error-pages-maintenance" className="text-sm font-medium text-heading">{t('errorPages.maintenance')}</h3>
           <Badge variant={data.maintenance ? 'warning' : 'neutral'}>{data.maintenance ? t('errorPages.maintenanceOn') : t('errorPages.maintenanceOff')}</Badge>
-          <button
-            type="button"
-            role="switch"
-            aria-checked={data.maintenance}
+          <Switch
+            checked={data.maintenance}
+            onChange={() => toggleMaintenance()}
             aria-label={t('errorPages.maintenance')}
             disabled={!canEdit || maintenanceBusy}
-            onClick={toggleMaintenance}
-            className={`ml-auto relative inline-flex h-6 w-11 shrink-0 items-center rounded-full transition-colors disabled:opacity-50 focus:outline-none focus-visible:ring-2 focus-visible:ring-primary ${data.maintenance ? 'bg-warning' : 'bg-control-hover'}`}
-          >
-            <span aria-hidden className={`inline-block h-5 w-5 rounded-full bg-white shadow transition-transform ${data.maintenance ? 'translate-x-5' : 'translate-x-0.5'}`} />
-          </button>
+            className="ml-auto"
+          />
         </div>
         <p className="text-xs text-muted max-w-3xl">{t('errorPages.maintenanceHelp')}</p>
         {maintenanceFailure && <p role="alert" className="text-xs text-error">{maintenanceFailure}</p>}
@@ -199,13 +211,26 @@ export default function ErrorPagesTab() {
             {refusal && <p role="alert" className="text-xs text-error">{t('errorPages.refused')} {t(refusalMessage(refusal).key, refusalMessage(refusal).params)}</p>}
           </div>
           <div className="min-w-0">
-            <p className="text-xs text-subtle mb-1">{t('errorPages.preview')}</p>
-            <iframe
-              title={t('errorPages.previewTitle', { page: t(LABELS[kind.setting]) })}
-              sandbox=""
-              srcDoc={preview}
-              className="w-full h-72 lg:h-full min-h-72 rounded-lg border border-border bg-white"
-            />
+            <div className="flex flex-wrap items-center gap-2 mb-1">
+              <p className="text-xs text-subtle mr-auto">{t('errorPages.preview')}{!text.trim() && builtIn ? ` · ${t('errorPages.builtInPage')}` : ''}</p>
+              <div role="group" aria-label={t('errorPages.preview')} className="inline-flex rounded-lg border border-border overflow-hidden text-xs">
+                {(['desktop', 'phone'] as const).map(v => (
+                  <button key={v} type="button" aria-pressed={view === v} onClick={() => setView(v)} className={`px-2.5 py-1 ${view === v ? 'bg-primary/15 text-heading' : 'text-muted hover:bg-control-hover'}`}>
+                    {t(v === 'desktop' ? 'errorPages.viewDesktop' : 'errorPages.viewPhone')}
+                  </button>
+                ))}
+              </div>
+            </div>
+            <div ref={box} className="w-full overflow-hidden rounded-lg border border-border bg-white" style={{ height: frame.h * scale }}>
+              <iframe
+                title={t('errorPages.previewTitle', { page: t(LABELS[kind.setting]) })}
+                sandbox=""
+                srcDoc={preview}
+                scrolling="no"
+                className="block border-0 bg-white"
+                style={{ width: frame.w, height: frame.h, transform: `scale(${scale})`, transformOrigin: 'top left' }}
+              />
+            </div>
           </div>
         </div>
 

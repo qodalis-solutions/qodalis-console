@@ -26,6 +26,7 @@ export default {
   'files.folderDescription': 'La cartella di File in cui vanno i caricamenti di questo sito. I file che colleghi da File restano dove sono.',
   'files.folderDefault': 'Cartella predefinita',
   'files.folderDefaultHint': 'Una cartella con il nome del sito, sotto la prima radice scrivibile di File (creata al primo caricamento).',
+  'files.folderNoRoot': "Nessuna cartella scrivibile in File: i caricamenti non sono possibili finché un amministratore non ne aggiunge una.",
   'files.folderAdminOnly': 'Solo gli amministratori del sito possono cambiare la cartella dei media.',
   'files.folderChange': 'Cambia',
   'files.folderReset': 'Usa quella predefinita',

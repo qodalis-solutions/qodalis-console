@@ -176,6 +176,24 @@ describe('the Error pages tab', () => {
   });
 });
 
+describe('the preview', () => {
+  it('renders the built-in page, captioned, when the editor is empty, in a fixed 1280x800 frame', async () => {
+    await mount();
+    expect(screen.getByText(/Built-in page/)).toBeTruthy();
+    const frame = document.querySelector('iframe') as HTMLIFrameElement;
+    expect(frame.getAttribute('sandbox')).toBe('');
+    expect(frame.style.width).toBe('1280px');
+    expect(frame.style.height).toBe('800px');
+    expect(frameHtml()).toContain('default 404');
+  });
+
+  it('switches to a 390x800 phone frame', async () => {
+    await mount();
+    fireEvent.click(screen.getByRole('button', { name: 'Phone' }));
+    expect((document.querySelector('iframe') as HTMLIFrameElement).style.width).toBe('390px');
+  });
+});
+
 function frameHtml() {
   return (document.querySelector('iframe') as HTMLIFrameElement).getAttribute('srcdoc') ?? '';
 }

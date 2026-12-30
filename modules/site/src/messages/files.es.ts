@@ -26,6 +26,7 @@ export default {
   'files.folderDescription': 'La carpeta de Archivos adonde van las subidas de este sitio. Los archivos que vincule desde Archivos se quedan donde están.',
   'files.folderDefault': 'Carpeta predeterminada',
   'files.folderDefaultHint': 'Una carpeta con el nombre del sitio, bajo la primera raíz con permiso de escritura de Archivos (se crea en la primera subida).',
+  'files.folderNoRoot': "No hay ninguna carpeta con permiso de escritura en Archivos: no se puede subir nada hasta que un administrador añada una.",
   'files.folderAdminOnly': 'Solo los administradores del sitio pueden cambiar la carpeta de medios.',
   'files.folderChange': 'Cambiar',
   'files.folderReset': 'Usar la predeterminada',

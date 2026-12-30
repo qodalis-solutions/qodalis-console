@@ -32,7 +32,27 @@ describe('Settings → General → Media folder', () => {
     expect(within(card()).queryByRole('button', { name: 'Use the default' })).toBeNull();
   });
 
-  it('shows the folder as a path and changes it through the folder pick (site:admin)', async () => {
+  it('shows the resolved default folder in monospace under "Default folder"', async () => {
+    await open(undefined, { sites: [site('s1', { mediaFolderResolved: '/data/site-media/harbor' })] });
+    const resolved = await screen.findByTestId('media-folder-resolved');
+    expect(resolved.textContent).toBe('/data/site-media/harbor');
+    expect(resolved.className).toContain('font-mono');
+    expect(screen.getByTestId('media-folder').textContent).toBe('Default folder');
+  });
+
+  it('says there is no writable folder when the server resolves none', async () => {
+    await open(undefined, { sites: [site('s1', { mediaFolderResolved: null })] });
+    expect(await within(card()).findByText('No writable folder in Files: uploads are not possible until an administrator adds one.')).toBeTruthy();
+    expect(screen.queryByTestId('media-folder-resolved')).toBeNull();
+  });
+
+  it('shows a set folder as it is, without a resolved line', async () => {
+    await open(undefined, { sites: [site('s1', { mediaFolder: '/data/x', mediaFolderResolved: '/data/x' })] });
+    expect((await screen.findByTestId('media-folder')).textContent).toBe('/data/x');
+    expect(screen.queryByTestId('media-folder-resolved')).toBeNull();
+  });
+
+  it('shows a set folder as a path and changes it through the folder pick (site:admin)', async () => {
     const ctx = await open(undefined, { sites: [site('s1', { mediaFolder: '/data/old' })] });
     expect((await screen.findByTestId('media-folder')).textContent).toBe('/data/old');
     expect(screen.getByTestId('media-folder').className).toContain('font-mono');

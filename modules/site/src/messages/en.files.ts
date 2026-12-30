@@ -26,6 +26,7 @@ export default {
   'files.folderDescription': 'The folder of Files where uploads from this site go. Files you link from Files stay where they are.',
   'files.folderDefault': 'Default folder',
   'files.folderDefaultHint': 'A folder named after the site, under the first writable root of Files (created on the first upload).',
+  'files.folderNoRoot': "No writable folder in Files: uploads are not possible until an administrator adds one.",
   'files.folderAdminOnly': 'Only administrators of the site can change the media folder.',
   'files.folderChange': 'Change',
   'files.folderReset': 'Use the default',

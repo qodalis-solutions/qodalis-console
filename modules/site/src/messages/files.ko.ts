@@ -26,6 +26,7 @@ export default {
   'files.folderDescription': '이 사이트의 업로드가 저장되는 파일의 폴더입니다. 파일에서 연결한 파일은 그 자리에 그대로 있습니다.',
   'files.folderDefault': '기본 폴더',
   'files.folderDefaultHint': '파일의 첫 번째 쓰기 가능한 루트 아래에 사이트 이름으로 된 폴더(첫 업로드 때 생성)입니다.',
+  'files.folderNoRoot': "파일에 쓰기 가능한 폴더가 없습니다. 관리자가 추가할 때까지 업로드할 수 없습니다.",
   'files.folderAdminOnly': '미디어 폴더는 사이트 관리자만 변경할 수 있습니다.',
   'files.folderChange': '변경',
   'files.folderReset': '기본값 사용',

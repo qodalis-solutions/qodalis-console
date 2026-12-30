@@ -26,6 +26,7 @@ export default {
   'files.folderDescription': 'Dosarul din Fișiere în care ajung încărcările acestui site. Fișierele pe care le legați din Fișiere rămân unde sunt.',
   'files.folderDefault': 'Dosar implicit',
   'files.folderDefaultHint': 'Un dosar cu numele site-ului, sub prima rădăcină cu drept de scriere din Fișiere (creat la prima încărcare).',
+  'files.folderNoRoot': "Nu există niciun dosar scriptibil în Fișiere: încărcările nu sunt posibile până când un administrator adaugă unul.",
   'files.folderAdminOnly': 'Doar administratorii site-ului pot schimba dosarul media.',
   'files.folderChange': 'Schimbă',
   'files.folderReset': 'Folosește cel implicit',

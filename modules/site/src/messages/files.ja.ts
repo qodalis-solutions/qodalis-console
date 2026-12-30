@@ -26,6 +26,7 @@ export default {
   'files.folderDescription': 'このサイトのアップロード先となるファイルのフォルダ。ファイルからリンクしたファイルはそのままの場所に残ります。',
   'files.folderDefault': '既定のフォルダ',
   'files.folderDefaultHint': 'ファイルの最初の書き込み可能なルートの下にある、サイト名のフォルダ（最初のアップロード時に作成）。',
+  'files.folderNoRoot': "ファイルに書き込み可能なフォルダーがありません。管理者が追加するまでアップロードできません。",
   'files.folderAdminOnly': 'メディアフォルダを変更できるのはサイトの管理者だけです。',
   'files.folderChange': '変更',
   'files.folderReset': '既定を使用',

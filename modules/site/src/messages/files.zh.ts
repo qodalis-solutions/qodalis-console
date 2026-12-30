@@ -26,6 +26,7 @@ export default {
   'files.folderDescription': '此站点上传内容存放的“文件”文件夹。从“文件”链接的文件保持原位。',
   'files.folderDefault': '默认文件夹',
   'files.folderDefaultHint': '以站点命名的文件夹，位于“文件”中第一个可写的根目录下（首次上传时创建）。',
+  'files.folderNoRoot': "文件中没有可写入的文件夹：管理员添加之前无法上传。",
   'files.folderAdminOnly': '只有站点管理员可以更改媒体文件夹。',
   'files.folderChange': '更改',
   'files.folderReset': '使用默认',

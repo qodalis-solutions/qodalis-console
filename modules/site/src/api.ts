@@ -42,6 +42,8 @@ export interface Site {
   description: string;
   /** The folder of Files where uploads made from the site go; '' is the default (`<first writable root>/site-media/<site>`). Changed with `site:admin`. */
   mediaFolder: string;
+  /** Read-only: the folder uploads go to now (the default when `mediaFolder` is ''); null: Files has no writable folder. Absent on an older server. */
+  mediaFolderResolved?: string | null;
   logoMediaId: string | null;
   faviconMediaId: string | null;
   headerMenuId: string | null;

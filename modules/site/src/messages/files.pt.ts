@@ -26,6 +26,7 @@ export default {
   'files.folderDescription': 'A pasta de Arquivos para onde vão os envios deste site. Os arquivos que você vincula de Arquivos ficam onde estão.',
   'files.folderDefault': 'Pasta padrão',
   'files.folderDefaultHint': 'Uma pasta com o nome do site, na primeira raiz gravável de Arquivos (criada no primeiro envio).',
+  'files.folderNoRoot': "Não há nenhuma pasta gravável em Ficheiros: não é possível carregar até um administrador adicionar uma.",
   'files.folderAdminOnly': 'Só os administradores do site podem mudar a pasta de mídia.',
   'files.folderChange': 'Alterar',
   'files.folderReset': 'Usar a padrão',

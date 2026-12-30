@@ -26,6 +26,7 @@ export default {
   'files.folderDescription': 'Der Ordner in Dateien, in den Uploads dieser Website gehen. Dateien, die Sie aus Dateien verknüpfen, bleiben, wo sie sind.',
   'files.folderDefault': 'Standardordner',
   'files.folderDefaultHint': 'Ein nach der Website benannter Ordner unter dem ersten beschreibbaren Stammordner von Dateien (wird beim ersten Upload angelegt).',
+  'files.folderNoRoot': "Kein beschreibbarer Ordner in Dateien: Uploads sind erst möglich, wenn ein Administrator einen hinzufügt.",
   'files.folderAdminOnly': 'Nur Administratoren der Website können den Medienordner ändern.',
   'files.folderChange': 'Ändern',
   'files.folderReset': 'Standard verwenden',
