@@ -22,6 +22,7 @@ export type {
 export { ConnectionSelect, NO_CONNECTION } from './connections/ConnectionSelect';
 export type { ConnectionSelectProps } from './connections/ConnectionSelect';
 export { ConnectionDialog, ConnectionFieldInput, addressChanged, fieldProblem, fieldKey } from './connections/ConnectionDialog';
+export { StepList } from './connections/StepList';
 export { TestResultPanel } from './connections/TestResultPanel';
 export { isAdvancedField, differsFromDefault } from './connections/typeCatalog';
 export type { ConnectionDialogProps, ConnectionDialogThen, ConnectionThenControls } from './connections/ConnectionDialog';
@@ -42,6 +43,7 @@ export type {
   SecretEnvironments, TransferRow, TransferResult, TransferCounts, TransferPreview, RestorePreview, ImportRequest, SecretAccess, AccessDecision, AccessReason, SecretFolderRename,
   SecretBackend, SecretBackendField, SecretBackendCapabilities, SecretMount, SecretMountState, SecretMountOrigin, SecretMountSummary, SecretMountTest, SecretMountBody,
 } from './secrets/api';
+export { NewSecretDialog } from './secrets/NewSecretDialog';
 export { SecretInput, secretEditPayload } from './secrets/SecretInput';
 export type { SecretEdit, SecretInputProps } from './secrets/SecretInput';
 export { ExtensionLink, useExtensionHref } from './extension/ExtensionLink';

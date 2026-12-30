@@ -6,6 +6,7 @@ import type { KitApi } from '../connections/api';
 import { useKitApi } from '../connections/useKitApi';
 import messages from '../connections/messages';
 import { listSecrets, type SecretSummary } from './api';
+import { NewSecretDialog } from './NewSecretDialog';
 
 /** What a person did to a secret: typed a new value, pointed it at a saved secret, or cleared it. */
 export type SecretEdit =
@@ -39,6 +40,8 @@ export interface SecretInputProps {
   invalid?: boolean;
   /** Offers "Use a saved secret" (needs `secrets:read` on the server). */
   allowReference?: boolean;
+  /** Offers "New secret…" in the list of saved secrets: saves a shared secret and uses it (needs `secrets:write`). */
+  allowCreate?: boolean;
   /** Offers Clear while a value is stored (default true). */
   clearable?: boolean;
   api?: KitApi;
@@ -48,7 +51,7 @@ export interface SecretInputProps {
  * A secret: a stored value is never shown or loaded. Replace types a new one; Clear removes it; with `allowReference` a
  * saved secret of the vault can be used instead (the setting then stores its name, not a value).
  */
-export function SecretInput({ id, label, value, isSet, secretRef, onChange, disabled = false, invalid = false, allowReference = false, clearable = true, api }: SecretInputProps) {
+export function SecretInput({ id, label, value, isSet, secretRef, onChange, disabled = false, invalid = false, allowReference = false, allowCreate = false, clearable = true, api }: SecretInputProps) {
   const { t } = useTranslations(messages);
   const [picking, setPicking] = useState(false);
   const inputClass = `${FIELD} ${invalid ? 'border-error' : 'border-field-border'}`;
@@ -59,6 +62,7 @@ export function SecretInput({ id, label, value, isSet, secretRef, onChange, disa
         id={id}
         label={label}
         api={api}
+        allowCreate={allowCreate}
         onPick={name => { setPicking(false); onChange({ kind: 'ref', name }); }}
         onCancel={() => setPicking(false)}
         onType={() => { setPicking(false); onChange({ kind: 'set', value: '' }); }}
@@ -124,10 +128,11 @@ export function SecretInput({ id, label, value, isSet, secretRef, onChange, disa
 }
 
 /** The list of saved secrets (names only), searched on the server. */
-function SecretPicker({ id, label, api, onPick, onCancel, onType }: {
+function SecretPicker({ id, label, api, allowCreate, onPick, onCancel, onType }: {
   id?: string;
   label: string;
   api?: KitApi;
+  allowCreate: boolean;
   onPick: (name: string) => void;
   onCancel: () => void;
   onType: () => void;
@@ -135,6 +140,7 @@ function SecretPicker({ id, label, api, onPick, onCancel, onType }: {
   const { t } = useTranslations(messages);
   const client = useKitApi(api);
   const [query, setQuery] = useState('');
+  const [creating, setCreating] = useState(false);
   const [answer, setAnswer] = useState<{ query: string | null; items: SecretSummary[]; error: string | null }>({ query: null, items: [], error: null });
 
   useEffect(() => {
@@ -167,9 +173,11 @@ function SecretPicker({ id, label, api, onPick, onCancel, onType }: {
         onSearch={setQuery}
         loading={loading}
       />
+      {allowCreate && <button type="button" onClick={() => setCreating(true)} className={SMALL_BUTTON}>{t('secrets.newSecret')}</button>}
       <button type="button" onClick={onType} className={SMALL_BUTTON}>{t('secrets.typeValue')}</button>
       <button type="button" onClick={onCancel} className={SMALL_BUTTON}>{t('secrets.cancel')}</button>
       {error && <p role="alert" className="w-full text-xs text-error">{t('secrets.loadError')} {error}</p>}
+      {creating && <NewSecretDialog api={api} onClose={() => setCreating(false)} onCreated={name => { setCreating(false); onPick(name); }} />}
     </div>
   );
 }
