@@ -90,6 +90,9 @@ describe('scripts and the canvas', () => {
     expect(scripted.getAttribute('sandbox')).toBe('allow-scripts');
     expect(scripted.getAttribute('sandbox')).not.toContain('allow-same-origin');
     expect(scripted.getAttribute('srcdoc')).not.toContain("script-src 'none'");
+    // the page is laid out at 1280 px and scaled, with the three devices to choose from
+    expect(scripted.style.width).toBe('1280px');
+    expect(within(dialog).getByRole('button', { name: 'Tablet' })).toBeTruthy();
     // the canvas behind it did not change
     expect(canvas.getAttribute('sandbox')).toBe('allow-same-origin');
   });

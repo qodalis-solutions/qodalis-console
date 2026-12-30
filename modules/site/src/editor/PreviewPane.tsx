@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, type MutableRefObject, type ReactNode } from 'react';
 import type { DataRow, SiteBundle } from '@qodalis/site-engine';
-import { ErrorState, Modal, SkeletonText } from '@qodalis/console-kit';
+import { ErrorState, Modal, ScaledPreview, SkeletonText } from '@qodalis/console-kit';
 import { useI18n } from '../i18n';
 import { BUTTON } from '../ui';
 import type { PageDraft } from './draft';
@@ -13,7 +13,6 @@ import { DEVICE_WIDTH, PREVIEW_MS } from './previewAttach';
 import { isCurrent, planPartial, renderBlockHtml, type PreviewPart, type PreviewState } from './partialPreview';
 import { partPreviewBundle } from './partPreview';
 import { useMorphFrame } from './useMorphFrame';
-import PreviewFrame from '../PreviewFrame';
 import type { Catalog, PageDocument } from '@qodalis/site-engine';
 
 export interface PreviewPaneProps {
@@ -290,9 +289,11 @@ export default function PreviewPane({ bundle, bundleError, onRetry, pageId, draf
         </div>
       </Canvas>
       {withScripts && (
-        <Modal open title={t('site.preview.withScripts')} size="lg" onClose={() => setWithScripts(null)}>
-          <p className="mb-2 text-xs text-muted">{t('site.preview.withScriptsHint')}</p>
-          <div className="h-[70vh]"><PreviewFrame html={withScripts.html} sandbox={withScripts.sandbox} title={t('site.preview.withScriptsTitle')} /></div>
+        <Modal open title={t('site.preview.withScripts')} size="xl" onClose={() => setWithScripts(null)}>
+          <div className="flex h-full min-h-[24rem] flex-col gap-2">
+          <p className="text-xs text-muted">{t('site.preview.withScriptsHint')}</p>
+          <div className="min-h-0 flex-1"><ScaledPreview html={withScripts.html} sandbox={withScripts.sandbox} devices={['desktop', 'tablet', 'phone']} height="fill" title={t('site.preview.withScriptsTitle')} /></div>
+          </div>
         </Modal>
       )}
     </div>

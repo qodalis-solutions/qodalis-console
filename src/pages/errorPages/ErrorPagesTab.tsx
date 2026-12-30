@@ -1,5 +1,5 @@
-import { useEffect, useMemo, useRef, useState } from 'react';
-import { CodeEditor, ErrorState, PRIMARY_BUTTON_CLASS, SkeletonTable, Switch } from '@qodalis/console-kit';
+import { useEffect, useMemo, useState } from 'react';
+import { CodeEditor, ErrorState, PRIMARY_BUTTON_CLASS, ScaledPreview, SkeletonTable, Switch } from '@qodalis/console-kit';
 import Badge from '../../components/Badge';
 import PageTabs, { type PageTab } from '../../components/PageTabs';
 import { useConfirm } from '../../components/useConfirm';
@@ -51,20 +51,6 @@ export default function ErrorPagesTab() {
     [drafts, data],
   );
   const invalid = dirtyKinds.some(k => problems[k.setting] !== null);
-  const [view, setView] = useState<'desktop' | 'phone'>('desktop');
-  const [boxWidth, setBoxWidth] = useState(640);
-  const observer = useRef<ResizeObserver | null>(null);
-  // The preview box's width, followed as the screen is resized (the frame is scaled to fit it)
-  const box = (el: HTMLDivElement | null) => {
-    observer.current?.disconnect();
-    observer.current = null;
-    if (!el) return;
-    setBoxWidth(el.clientWidth || 640);
-    if (typeof ResizeObserver === 'undefined') return;
-    observer.current = new ResizeObserver(() => setBoxWidth(el.clientWidth || 640));
-    observer.current.observe(el);
-  };
-  useEffect(() => () => observer.current?.disconnect(), []);
   const leaveDialog = useLeaveGuard(dirtyKinds.length > 0);
 
   // A refusal belongs to the text it was given for: editing the page clears it
@@ -142,8 +128,6 @@ export default function ErrorPagesTab() {
     }
   };
 
-  const frame = view === 'phone' ? { w: 390, h: 800 } : { w: 1280, h: 800 };
-  const scale = Math.min(1, boxWidth / frame.w);
   const kind = ERROR_PAGE_KINDS.find(k => k.setting === active) ?? ERROR_PAGE_KINDS[0];
   const text = textOf(kind.setting);
   const custom = data.pages[kind.setting] !== null;
@@ -210,28 +194,12 @@ export default function ErrorPagesTab() {
             </div>
             {refusal && <p role="alert" className="text-xs text-error">{t('errorPages.refused')} {t(refusalMessage(refusal).key, refusalMessage(refusal).params)}</p>}
           </div>
-          <div className="min-w-0">
-            <div className="flex flex-wrap items-center gap-2 mb-1">
-              <p className="text-xs text-subtle mr-auto">{t('errorPages.preview')}{!text.trim() && builtIn ? ` · ${t('errorPages.builtInPage')}` : ''}</p>
-              <div role="group" aria-label={t('errorPages.preview')} className="inline-flex rounded-lg border border-border overflow-hidden text-xs">
-                {(['desktop', 'phone'] as const).map(v => (
-                  <button key={v} type="button" aria-pressed={view === v} onClick={() => setView(v)} className={`px-2.5 py-1 ${view === v ? 'bg-primary/15 text-heading' : 'text-muted hover:bg-control-hover'}`}>
-                    {t(v === 'desktop' ? 'errorPages.viewDesktop' : 'errorPages.viewPhone')}
-                  </button>
-                ))}
-              </div>
-            </div>
-            <div ref={box} className="w-full overflow-hidden rounded-lg border border-border bg-white" style={{ height: frame.h * scale }}>
-              <iframe
-                title={t('errorPages.previewTitle', { page: t(LABELS[kind.setting]) })}
-                sandbox=""
-                srcDoc={preview}
-                scrolling="no"
-                className="block border-0 bg-white"
-                style={{ width: frame.w, height: frame.h, transform: `scale(${scale})`, transformOrigin: 'top left' }}
-              />
-            </div>
-          </div>
+          <ScaledPreview
+            html={preview}
+            sandbox=""
+            title={t('errorPages.previewTitle', { page: t(LABELS[kind.setting]) })}
+            caption={`${t('errorPages.preview')}${!text.trim() && builtIn ? ` · ${t('errorPages.builtInPage')}` : ''}`}
+          />
         </div>
 
         {failure && <p role="alert" className="text-xs text-error">{failure}</p>}

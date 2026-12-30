@@ -148,6 +148,8 @@ export { copyText } from './clipboard';
 export { downloadBlob } from './download';
 export { default as ErrorBoundary } from './components/ErrorBoundary';
 export { default as Modal } from './components/Modal';
+export { ScaledPreview } from './components/ScaledPreview';
+export type { PreviewDevice, ScaledPreviewProps } from './components/ScaledPreview';
 export type { ModalProps, ModalSize } from './components/Modal';
 export { default as MonoPanel } from './components/MonoPanel';
 export { default as PageHeader } from './components/PageHeader';

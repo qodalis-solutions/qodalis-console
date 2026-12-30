@@ -4,7 +4,7 @@ import { useComponentText } from './componentText';
 import { focusableIn, trapFocusTarget } from './drawerGestures';
 import { useBodyScrollLock, overlayRoot } from './overlay';
 
-export type ModalSize = 'sm' | 'md' | 'lg' | 'full';
+export type ModalSize = 'sm' | 'md' | 'lg' | 'xl' | 'full';
 
 export interface ModalProps {
   open: boolean;
@@ -32,6 +32,8 @@ const WIDTH: Record<ModalSize, string> = {
   sm: 'sm:max-w-sm',
   md: 'sm:max-w-md',
   lg: 'sm:max-w-3xl',
+  /** About 90% of the window, at most 1400 px wide, tall: for a page shown at its real width. */
+  xl: 'sm:max-w-[min(90vw,1400px)] sm:h-[90vh]',
   full: 'sm:max-w-6xl sm:h-[90vh]',
 };
 
@@ -99,7 +101,7 @@ export default function Modal({
 
   if (!open) return null;
 
-  const full = size === 'full';
+  const full = size === 'full' || size === 'xl';
   return createPortal(
     <div
       className="fixed inset-0 z-50 flex items-end sm:items-center justify-center sm:p-4 bg-overlay motion-safe:animate-fade-in"
