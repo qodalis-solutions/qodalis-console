@@ -301,6 +301,11 @@ export function PlainCodeEditor(props: CodeEditorProps) {
       onChange={e => props.onChange(e.target.value)}
       onSelect={props.selection ? e => props.selection!(e.currentTarget.value.slice(e.currentTarget.selectionStart, e.currentTarget.selectionEnd)) : undefined}
       onKeyDown={e => {
+        if (e.key === 's' && (e.ctrlKey || e.metaKey) && props.onSave) {
+          e.preventDefault();
+          props.onSave();
+          return;
+        }
         if (e.key !== 'Enter' || !(e.ctrlKey || e.metaKey)) return;
         const run = e.shiftKey ? props.onRunStatement : props.onRun;
         if (!run) return;

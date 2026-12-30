@@ -12,14 +12,14 @@ import {
   placeholder as placeholderExt,
 } from '@codemirror/view';
 import { defaultKeymap, history, historyKeymap, indentWithTab, toggleComment } from '@codemirror/commands';
-import { HighlightStyle, bracketMatching, indentOnInput, indentUnit, syntaxHighlighting } from '@codemirror/language';
+import { bracketMatching, indentOnInput, indentUnit, syntaxHighlighting } from '@codemirror/language';
 import { highlightSelectionMatches, search, searchKeymap } from '@codemirror/search';
 import { autocompletion, closeBrackets, closeBracketsKeymap, completionKeymap, type CompletionContext } from '@codemirror/autocomplete';
 import { linter, lintGutter, setDiagnostics, type Diagnostic } from '@codemirror/lint';
 import { yaml } from '@codemirror/lang-yaml';
 import { MSSQL, MySQL, PostgreSQL, SQLite, StandardSQL, sql, type SQLDialect, type SQLNamespace } from '@codemirror/lang-sql';
-import { tags } from '@lezer/highlight';
 import { useKitText } from '../../i18n/text';
+import { highlight, theme } from './editorTheme';
 import { parameterMarksExtension, refreshMarks, type ParameterMarks } from './parameterMarks';
 import type { SqlDialectName, SqlNamespace } from '../sql/sqlDialect';
 import { httpLanguage } from './languages/http';
@@ -27,6 +27,7 @@ import { jsonLanguage } from './languages/json';
 import { mongoLanguage } from './languages/mongo';
 import { redisLanguage } from './languages/redis';
 import { completeAt, type SchemaNode } from './yamlCompletion';
+import { isLoadedLanguage, loadLanguage, type LoadedLanguage } from './fileLanguage';
 
 /** A problem to underline (`errors`); line and column start at 1. */
 export interface CodeEditorError {
@@ -56,7 +57,7 @@ export interface CodeEditorHandle {
   select(from: number, to: number): void;
 }
 
-export type CodeEditorLanguage = 'sql' | 'mongo' | 'redis' | 'http' | 'json' | 'yaml' | 'text';
+export type CodeEditorLanguage = 'sql' | 'mongo' | 'redis' | 'http' | 'json' | 'yaml' | 'text' | LoadedLanguage;
 
 export interface CodeEditorProps {
   language: CodeEditorLanguage;
@@ -75,6 +76,10 @@ export interface CodeEditorProps {
   onRun?: () => void;
   /** Ctrl+Shift+Enter / ⌘+Shift+Enter (the statement under the cursor). Bound only when given. */
   onRunStatement?: () => void;
+  /** Ctrl+S / ⌘+S (the browser's own save is suppressed). Bound only when given. */
+  onSave?: () => void;
+  /** Long lines wrap (default) instead of scrolling sideways. */
+  wordWrap?: boolean;
   /** Called on every selection change with the selected text of the main selection (`''` when empty). */
   selection?: (text: string) => void;
   /** `sql`: the dialect of keywords and quoting (default `standard`). */
@@ -116,63 +121,6 @@ export interface CodeEditorProps {
   /** Extra classes on the root element, next to `qd-code-editor` (`SqlEditor` adds `qd-sql-editor`). */
   className?: string;
 }
-
-const v = (token: string) => `var(--qd-${token})`;
-const MONO = 'ui-monospace, SFMono-Regular, Menlo, Consolas, monospace';
-
-const theme = EditorView.theme({
-  '&': { color: v('text'), backgroundColor: v('field'), borderRadius: '0.5rem', border: `1px solid ${v('field-border')}`, fontSize: '0.75rem' },
-  '.qd-code-editor[data-fill] &': { height: '100%' },
-  // A filling editor takes its container's height exactly: the scroller's own minimum would let it spill over what follows
-  '.qd-code-editor[data-fill] & .cm-scroller': { minHeight: '0', maxHeight: 'none', overflow: 'auto' },
-  // The focus is clearly visible: a full-strength primary border and a ring (3:1 against both schemes' field)
-  '&.cm-focused': { outline: 'none', borderColor: v('primary'), boxShadow: `0 0 0 1px ${v('primary')}` },
-  '.cm-scroller': { fontFamily: MONO, lineHeight: '1.6', minHeight: 'var(--code-editor-min-height, 14rem)', maxHeight: '70vh' },
-  '.cm-content': { padding: '0.5rem 0', caretColor: v('heading') },
-  '.cm-cursor, .cm-dropCursor': { borderLeftColor: v('heading') },
-  '.cm-gutters': { backgroundColor: 'transparent', color: v('subtle'), border: 'none', borderRight: `1px solid color-mix(in srgb, ${v('border')} 75%, transparent)` },
-  '.cm-activeLine': { backgroundColor: `color-mix(in srgb, ${v('control-hover')} 60%, transparent)` },
-  '.cm-activeLineGutter': { backgroundColor: 'transparent', color: v('muted') },
-  '&.cm-focused > .cm-scroller > .cm-selectionLayer .cm-selectionBackground, .cm-selectionBackground, ::selection': {
-    backgroundColor: `color-mix(in srgb, ${v('primary')} 30%, transparent) !important`,
-  },
-  '.cm-matchingBracket': { backgroundColor: `color-mix(in srgb, ${v('accent')} 25%, transparent)`, outline: 'none' },
-  '.cm-placeholder': { color: v('subtle') },
-  '.cm-tooltip': { backgroundColor: v('popover'), color: v('text'), border: `1px solid ${v('border')}`, borderRadius: '0.5rem', overflow: 'hidden' },
-  '.cm-tooltip-autocomplete > ul': { fontFamily: MONO, maxHeight: '14rem' },
-  '.cm-tooltip-autocomplete > ul > li': { padding: '0.15rem 0.5rem !important' },
-  '.cm-tooltip-autocomplete > ul > li[aria-selected]': { backgroundColor: `color-mix(in srgb, ${v('primary')} 25%, transparent)`, color: v('heading') },
-  '.cm-completionDetail': { color: v('subtle'), fontStyle: 'normal', marginLeft: '0.75rem' },
-  '.cm-completionMatchedText': { color: v('accent'), textDecoration: 'none' },
-  '.cm-completionInfo': { maxWidth: '18rem', padding: '0.5rem 0.75rem', whiteSpace: 'normal', fontFamily: 'inherit' },
-  '.cm-panels': { backgroundColor: v('popover'), color: v('text'), borderColor: v('border') },
-  '.cm-panels-top': { borderBottom: `1px solid ${v('border')}` },
-  '.cm-search': { fontSize: '0.75rem', padding: '0.25rem 1.75rem 0.25rem 0.5rem' },
-  '.cm-search input.cm-textfield': { backgroundColor: v('field'), color: v('text'), border: `1px solid ${v('field-border')}`, borderRadius: '0.375rem', padding: '0.15rem 0.4rem', margin: '0.15rem' },
-  '.cm-search input.cm-textfield:focus': { outline: 'none', borderColor: v('primary') },
-  '.cm-search button.cm-button': { backgroundColor: v('control'), backgroundImage: 'none', color: v('text'), border: `1px solid ${v('border')}`, borderRadius: '0.375rem', padding: '0.15rem 0.5rem', margin: '0.15rem' },
-  '.cm-search button.cm-button:hover': { backgroundColor: v('control-hover') },
-  '.cm-search label': { color: v('muted'), margin: '0 0.35rem' },
-  '.cm-search button[name=close]': { color: v('muted') },
-  '.cm-searchMatch': { backgroundColor: `color-mix(in srgb, ${v('warning')} 25%, transparent)` },
-  '.cm-searchMatch.cm-searchMatch-selected': { backgroundColor: `color-mix(in srgb, ${v('warning')} 50%, transparent)` },
-  '.cm-selectionMatch': { backgroundColor: `color-mix(in srgb, ${v('accent')} 20%, transparent)` },
-  '.cm-diagnostic': { padding: '0.25rem 0.5rem' },
-  '.cm-diagnostic-error': { borderLeft: `3px solid ${v('error')}` },
-  '.cm-lintRange-error': { backgroundImage: 'none', textDecoration: `underline wavy ${v('error')}`, textUnderlineOffset: '3px' },
-  '.cm-lint-marker-error': { content: 'none', backgroundColor: v('error'), borderRadius: '50%', width: '0.55em', height: '0.55em', marginTop: '0.4em' },
-});
-
-const highlight = HighlightStyle.define([
-  { tag: [tags.propertyName, tags.definition(tags.propertyName)], color: v('primary'), fontWeight: '600' },
-  { tag: [tags.keyword, tags.operatorKeyword, tags.modifier], color: v('primary'), fontWeight: '600' },
-  { tag: [tags.string, tags.special(tags.string), tags.regexp], color: v('success') },
-  { tag: [tags.number, tags.bool, tags.null, tags.atom], color: v('warning') },
-  { tag: [tags.comment, tags.lineComment, tags.blockComment], color: v('subtle'), fontStyle: 'italic' },
-  { tag: [tags.typeName, tags.standard(tags.name), tags.labelName], color: v('info') },
-  { tag: [tags.special(tags.name), tags.quote, tags.function(tags.variableName)], color: v('accent') },
-  { tag: [tags.operator, tags.punctuation, tags.separator, tags.bracket, tags.squareBracket, tags.brace], color: v('muted') },
-]);
 
 const DIALECTS: Record<SqlDialectName, SQLDialect> = {
   postgresql: PostgreSQL, mysql: MySQL, sqlite: SQLite, mssql: MSSQL, standard: StandardSQL,
@@ -289,6 +237,12 @@ function runKeymap(run: boolean, runStatement: boolean, callbacks: { current: Pi
   return bindings.length ? Prec.highest(keymap.of(bindings)) : [];
 }
 
+/** Mod-s, above every other binding, while a save callback exists. */
+function saveKeymap(on: boolean, callbacks: { current: Pick<CodeEditorProps, 'onSave'> }): Extension {
+  if (!on) return [];
+  return Prec.highest(keymap.of([{ key: 'Mod-s', run: () => { callbacks.current.onSave?.(); return true; }, preventDefault: true }]));
+}
+
 /** The texts of CodeMirror's panels (find and replace), in the Console's language. */
 function searchPhrases(t: (key: never) => string): Record<string, string> {
   const text = t as unknown as (key: string) => string;
@@ -321,7 +275,7 @@ function wordCompletion(latest: { current: { completions?: readonly CodeEditorCo
 
 export default function CodeEditor({
   language, value, onChange, readOnly = false, label, placeholder, minHeight, fill, errors, schema, revealLine,
-  onRun, onRunStatement, selection, dialect = 'standard', sqlSchema, parameters, parameterMarks, completions, insertRef, documentKey, undoableValue = false, className,
+  onRun, onRunStatement, onSave, wordWrap = true, selection, dialect = 'standard', sqlSchema, parameters, parameterMarks, completions, insertRef, documentKey, undoableValue = false, className,
 }: CodeEditorProps) {
   const { t } = useKitText();
   const host = useRef<HTMLDivElement>(null);
@@ -332,14 +286,17 @@ export default function CodeEditor({
   const attributesConf = useRef(new Compartment());
   const parametersConf = useRef(new Compartment());
   const runConf = useRef(new Compartment());
+  const saveConf = useRef(new Compartment());
+  const wrapConf = useRef(new Compartment());
+  const loadedConf = useRef(new Compartment());
   const lintConf = useRef(new Compartment());
   const phrasesConf = useRef(new Compartment());
-  const latest = useRef({ value, onChange, onRun, onRunStatement, selection, completions, schema, language, dialect, sqlSchema, parameters, readOnly, placeholder, label, hasErrors: errors !== undefined, phrases: searchPhrases(t) });
+  const latest = useRef({ value, onChange, wordWrap, onRun, onRunStatement, onSave, selection, completions, schema, language, dialect, sqlSchema, parameters, readOnly, placeholder, label, hasErrors: errors !== undefined, phrases: searchPhrases(t) });
   const marksRef = useRef<ParameterMarks | undefined>(parameterMarks);
   const phrases = searchPhrases(t);
   const phraseKey = JSON.stringify(phrases);
   useLayoutEffect(() => {
-    latest.current = { value, onChange, onRun, onRunStatement, selection, completions, schema, language, dialect, sqlSchema, parameters, readOnly, placeholder, label, hasErrors: errors !== undefined, phrases };
+    latest.current = { value, onChange, wordWrap, onRun, onRunStatement, onSave, selection, completions, schema, language, dialect, sqlSchema, parameters, readOnly, placeholder, label, hasErrors: errors !== undefined, phrases };
   });
 
   useImperativeHandle(insertRef, () => ({
@@ -386,7 +343,9 @@ export default function CodeEditor({
         autocompletion({ icons: false }),
         EditorState.languageData.of(() => [{ autocomplete: completeWords }, { autocomplete: completeSchema }]),
         highlightActiveLine(),
-        EditorView.lineWrapping,
+        wrapConf.current.of(now.wordWrap ? EditorView.lineWrapping : []),
+        saveConf.current.of(saveKeymap(!!now.onSave, latest)),
+        loadedConf.current.of([]),
         search({ top: true }),
         highlightSelectionMatches(),
         runConf.current.of(runKeymap(!!now.onRun, !!now.onRunStatement, latest)),
@@ -468,6 +427,28 @@ export default function CodeEditor({
   useEffect(() => {
     view.current?.dispatch({ effects: runConf.current.reconfigure(runKeymap(hasRun, hasRunStatement, latest)) });
   }, [hasRun, hasRunStatement]);
+
+  const hasSave = !!onSave;
+  useEffect(() => {
+    view.current?.dispatch({ effects: saveConf.current.reconfigure(saveKeymap(hasSave, latest)) });
+  }, [hasSave]);
+
+  useEffect(() => {
+    view.current?.dispatch({ effects: wrapConf.current.reconfigure(wordWrap ? EditorView.lineWrapping : []) });
+  }, [wordWrap]);
+
+  // Languages fetched on demand: the text shows plain until the chunk arrives
+  useEffect(() => {
+    if (!isLoadedLanguage(language)) {
+      view.current?.dispatch({ effects: loadedConf.current.reconfigure([]) });
+      return;
+    }
+    let stale = false;
+    loadLanguage(language).then(extension => {
+      if (!stale) view.current?.dispatch({ effects: loadedConf.current.reconfigure(extension) });
+    }, () => { /* offline or blocked: plain text */ });
+    return () => { stale = true; };
+  }, [language, documentKey]);
 
   useEffect(() => {
     view.current?.dispatch({ effects: readOnlyConf.current.reconfigure(EditorState.readOnly.of(readOnly)) });

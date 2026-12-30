@@ -310,16 +310,48 @@ views, the flow import):
   matched too and is all that is replaced (`db.us` offers `users`, which replaces `us`); for SQL they are added to its own completion.
 - **`insertRef`** gives a handle: `insert(text)` replaces the selection and focuses the editor, `format(next)` replaces the whole text
   (the cursor stays when the text around it is the same), `cursor()` is the offset of the cursor.
+- **Files**: `language` also takes `markdown`, `html`, `css`, `javascript`, `typescript`, `xml`, `python` and `shell`; each is its own chunk,
+  fetched when a file of that language opens (the text shows plain until it arrives, or stays plain offline). `languageForFile(name, mime?)`
+  picks the language of a file name. `onSave` binds Ctrl/⌘+S (and keeps the browser from saving the page), `wordWrap={false}` scrolls long
+  lines sideways instead of wrapping them (default: wrap).
 - **Lazy load**: `CodeEditor` is a wrapper that loads CodeMirror on first use (its own chunk, not in `index.js`) and shows a
   placeholder of `minHeight` meanwhile.
 - **Tests of a page that uses it**: mock it with a text area, `PlainCodeEditor` from `@qodalis/console-kit/testing` (same name,
   text and read-only state; the language, errors, schema and reveal position show as `data-language`, `data-errors`, `data-has-schema` and `data-reveal`; Ctrl/Meta+Enter calls `onRun`, Ctrl/Meta+Shift+Enter
-  `onRunStatement`, and `insertRef` works on the text area):
+  `onRunStatement`, Ctrl/Meta+S calls `onSave`, and `insertRef` works on the text area):
 
   ```tsx
   import { PlainCodeEditor } from '@qodalis/console-kit/testing';
   vi.mock('@qodalis/console-kit', async orig => ({ ...(await orig<typeof import('@qodalis/console-kit')>()), CodeEditor: PlainCodeEditor }));
   ```
+
+## Editing a file: `FileEditor`
+
+`FileEditor` edits one text file with `CodeEditor` and keeps two people from silently overwriting each other. You give it an
+adapter that loads and saves the text together with its `etag`; it keeps the dirty state, binds Save (button and Ctrl/⌘+S),
+Revert and a word-wrap switch, asks before the tab closes with unsaved changes, and, when the save is refused with status 412
+(the file changed after it was opened), fetches the server's version and shows it beside yours with **Overwrite** (saves yours over
+it) and **Reload** (drops yours). A file that is gone offers Overwrite only, which calls `save(content, '')`: create it then. A file the
+server refuses to send as text (413 `too_large`, 415 `not_text`) is explained, any other failure has Retry.
+
+```tsx
+import { FileEditor, readText, writeText, useConsole, type FileEditorHandle } from '@qodalis/console-kit';
+// readText and writeText are the kit's client of /api/qd/fs
+
+const { fetch } = useConsole();
+// Memoize the adapter: a new one reloads the file
+const adapter = useMemo(() => ({
+  load: () => readText(fetch, path),
+  save: async (content, etag) => writeText(fetch, path, content, etag ? { ifMatch: etag } : { ifNoneMatch: true }),
+}), [fetch, path]);
+
+const editor = useRef<FileEditorHandle>(null);
+<FileEditor adapter={adapter} name="notes.md" editorRef={editor} onDirtyChange={setDirty} />
+// before leaving: if (editor.current?.isDirty()) ask first
+```
+
+`readOnly` shows the text without Save; `language` overrides the one picked from `name`; `fill` takes the parent's height. The adapter is
+not tied to the filesystem API: any store that can compare versions (a setting with a revision, a template) works.
 
 ## Workbench components
 

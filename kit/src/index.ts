@@ -192,10 +192,23 @@ export { focusableIn, trapFocusTarget, SWIPE_CLOSE_DISTANCE, isSwipeLeft } from 
 export { SqlEditor } from './components/sql/LazySqlEditor';
 export { CodeEditor } from './components/code/LazyCodeEditor';
 export type { CodeEditorProps, CodeEditorCompletion, CodeEditorError, CodeEditorHandle, CodeEditorLanguage } from './components/code/CodeEditor';
+export { languageForFile } from './components/code/fileLanguage';
 export type { ParameterMark, ParameterMarks } from './components/code/parameterMarks';
 export type { SqlEditorProps } from './components/sql/SqlEditor';
 export { detectSqlDialect, quoteIdentifier, quoteQualified, toCompletionSchema } from './components/sql/sqlDialect';
 export type { SqlCompletion, SqlDialectName, SqlNamespace, SqlSchemaLike, SqlSourceInfo } from './components/sql/sqlDialect';
+
+// Files: the editor of a text file, the file picker and field, and the client of the filesystem API (`/api/qd/fs`)
+export { FileEditor } from './files/FileEditor';
+export type { FileEditorAdapter, FileEditorHandle, FileEditorProps } from './files/FileEditor';
+export {
+  FS_API, listRoots, listDir as listFiles, searchFiles, statEntry, readText, writeText, createDir as createFolder, renameEntry, transfer as transferFiles,
+  removeEntries, fileUsage, uploadOne, fetchFileBlob, zipEntries, errorCode, etagOf, normalizePath, pathIn, parentOf, baseName, validName,
+} from './files/api';
+export { kindOf, matchesKind, extensionOf, isEditableKind } from './files/kinds';
+export type { FileKindName, PickerKind } from './files/kinds';
+export type { FsEntry, FsRoot, FsUsage, FsKind, FsSort, FsListQuery, FsPage, FsItemResult, FsConflict, PickedFile, FsFetch } from './files/types';
+export { fileMessages } from './files/messages';
 
 // Charts (SVG, sized to their container)
 export { default as LineChart } from './components/charts/LineChart';
