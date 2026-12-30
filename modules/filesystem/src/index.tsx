@@ -148,7 +148,8 @@ function FilesPage() {
 
   async function runTransfer(action: 'move' | 'copy', paths: string[], to: string) {
     let results = await transferFiles(fetch, action, paths, to);
-    const exists = results.filter(r => r.code === 'exists').map(r => r.from ?? '');
+    // A copy onto a taken name is numbered by the server (`a (2).txt`); only a move can find the name taken
+    const exists = action === 'move' ? results.filter(r => r.code === 'exists').map(r => r.from ?? '') : [];
     if (exists.length > 0 && await confirm({
       title: t('filesystem.replaceTitle'), tone: 'danger', confirmLabel: t('filesystem.replace'),
       message: t('filesystem.replaceMessage', { count: formatNumber(exists.length), names: exists.map(baseName).slice(0, 5).join(', ') }),

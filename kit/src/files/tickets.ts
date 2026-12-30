@@ -66,8 +66,9 @@ export function resetTickets(fetch: FsFetch): void {
 }
 
 /** The download URL of a file with a ticket: `<apiBase>/api/qd/fs/download?path=…&inline=1&ticket=…`. */
-export function ticketUrl(apiBase: string, path: string, ticket: string, inline = true): string {
-  return `${apiBase}${FS_API}/download?path=${encodeURIComponent(path)}${inline ? '&inline=1' : ''}&ticket=${encodeURIComponent(ticket)}`;
+export function ticketUrl(apiBase: string, path: string, ticket: string): string {
+  // The server accepts a ticket only with inline=1 (anything else is a 401), so the URL always carries it
+  return `${apiBase}${FS_API}/download?path=${encodeURIComponent(path)}&inline=1&ticket=${encodeURIComponent(ticket)}`;
 }
 
 /**
@@ -75,10 +76,9 @@ export function ticketUrl(apiBase: string, path: string, ticket: string, inline 
  * when this server gives none (load the file through `fetch`). `renew()` gets a fresh ticket (call it when the element fails,
  * e.g. a video whose ticket expired mid-play); the URL then changes.
  */
-export function useFileUrl(fetch: FsFetch, path: string | null, options: { inline?: boolean; apiBase?: string } = {}): { url: string | null | undefined; renew: () => Promise<string | null> } {
+export function useFileUrl(fetch: FsFetch, path: string | null, options: { apiBase?: string } = {}): { url: string | null | undefined; renew: () => Promise<string | null> } {
   const context = useOptionalConsole();
   const apiBase = options.apiBase ?? context?.apiBase ?? '';
-  const inline = options.inline ?? true;
   const [ticket, setTicket] = useState<{ fetch: FsFetch; value: string | null } | null>(null);
   useEffect(() => {
     if (path === null) return;
@@ -92,6 +92,6 @@ export function useFileUrl(fetch: FsFetch, path: string | null, options: { inlin
     return value;
   }, [fetch]);
   const current = ticket?.fetch === fetch ? ticket.value : undefined;
-  const url = path === null ? null : current === undefined ? undefined : current === null ? null : ticketUrl(apiBase, path, current, inline);
+  const url = path === null ? null : current === undefined ? undefined : current === null ? null : ticketUrl(apiBase, path, current);
   return { url, renew };
 }

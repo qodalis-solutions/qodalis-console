@@ -3,7 +3,7 @@ import { afterEach, describe, expect, it, vi } from 'vitest';
 import { cleanup, render, screen, waitFor } from '@testing-library/react';
 import { getTicket, resetTickets, ticketUrl, useFileUrl } from './tickets';
 import { Thumbnail } from './Thumbnail';
-import { fakeFileServer } from './fakeFileServer';
+import { fakeFileServer, fakeTicket } from './fakeFileServer';
 import { stubBrowser } from '../testing';
 import type { FsEntry } from './types';
 
@@ -16,13 +16,13 @@ describe('download tickets', () => {
     vi.useFakeTimers({ toFake: ['Date'] });
     const server = fakeFileServer([], { tickets: true });
     const [a, b] = await Promise.all([getTicket(server.fetch), getTicket(server.fetch)]);
-    expect(a).toBe('tk-1');
-    expect(b).toBe('tk-1');
+    expect(a).toBe(fakeTicket(1));
+    expect(b).toBe(fakeTicket(1));
     expect(asks(server)).toBe(1);
     vi.setSystemTime(Date.now() + 200_000);
-    expect(await getTicket(server.fetch)).toBe('tk-1');
+    expect(await getTicket(server.fetch)).toBe(fakeTicket(1));
     vi.setSystemTime(Date.now() + 50_000);
-    expect(await getTicket(server.fetch)).toBe('tk-2');
+    expect(await getTicket(server.fetch)).toBe(fakeTicket(2));
     expect(asks(server)).toBe(2);
     resetTickets(server.fetch);
   });
@@ -30,7 +30,7 @@ describe('download tickets', () => {
   it('renew drops the cached ticket', async () => {
     const server = fakeFileServer([], { tickets: true });
     await getTicket(server.fetch);
-    expect(await getTicket(server.fetch, true)).toBe('tk-2');
+    expect(await getTicket(server.fetch, true)).toBe(fakeTicket(2));
   });
 
   it('remembers that an older server has no ticket route (404) and asks only once', async () => {
@@ -49,7 +49,6 @@ describe('download tickets', () => {
 
   it('builds the download URL with the path and the ticket encoded', () => {
     expect(ticketUrl('https://h', '/a b/é.png', 'x y')).toBe('https://h/api/qd/fs/download?path=%2Fa%20b%2F%C3%A9.png&inline=1&ticket=x%20y');
-    expect(ticketUrl('', '/a', 't', false)).toBe('/api/qd/fs/download?path=%2Fa&ticket=t');
   });
 
   it('useFileUrl: undefined while asking, then the URL; null on an older server', async () => {
@@ -61,7 +60,7 @@ describe('download tickets', () => {
       return <p>{String(url)}</p>;
     }
     render(<Probe fetch={server.fetch} />);
-    await waitFor(() => expect(screen.getByText('https://h/api/qd/fs/download?path=%2Fx.png&inline=1&ticket=tk-1')).toBeTruthy());
+    await waitFor(() => expect(screen.getByText(`https://h/api/qd/fs/download?path=%2Fx.png&inline=1&ticket=${fakeTicket(1)}`)).toBeTruthy());
     expect(seen[0]).toBeUndefined();
     cleanup();
     const old = fakeFileServer([]);
@@ -78,7 +77,7 @@ describe('Thumbnail with tickets', () => {
     const { container } = render(<Thumbnail entry={entry} fetch={server.fetch} />);
     await waitFor(() => expect(container.querySelector('img')).toBeTruthy());
     const img = container.querySelector('img')!;
-    expect(img.getAttribute('src')).toBe('/api/qd/fs/download?path=%2Fcat.png&inline=1&ticket=tk-1');
+    expect(img.getAttribute('src')).toBe(`/api/qd/fs/download?path=%2Fcat.png&inline=1&ticket=${fakeTicket(1)}`);
     expect(img.getAttribute('loading')).toBe('lazy');
     expect(server.requests.some(r => r.path === '/api/qd/fs/download')).toBe(false);
   });

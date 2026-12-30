@@ -9,7 +9,7 @@ import type { ConsoleExtension, ConsoleExtensionConfig, ConsoleExtensionContext,
 import { matchesEventPattern } from './hooks/liveReload';
 import { resetPermissionCatalog } from './hooks/usePermissionCatalog';
 
-export { fakeFileServer } from './files/fakeFileServer';
+export { fakeFileServer, fakeTicket } from './files/fakeFileServer';
 export { stubBrowser } from './files/testSetup';
 export type { FakeFile, FakeFileServer, FakeFileServerOptions } from './files/fakeFileServer';
 

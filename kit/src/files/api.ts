@@ -17,10 +17,26 @@ export async function failure(res: Response): Promise<ApiError> {
   } catch {
     // not JSON: an HTML or text page
   }
-  // A per-item answer (`{ items: [{ error, code }] }`, as `move` and `upload` give) is the failure of its first item
-  const first = (body as { items?: Array<{ error?: string; code?: string }> } | undefined)?.items?.[0];
-  if (first && (first.error || first.code)) return new ApiError(res.status, first.error ?? first.code ?? res.statusText, first);
+  // A batch answer (`{ results: [{ error, code }] }`, as move, copy, rm and upload give) is the failure of its first item
+  const first = batchOf(body)?.[0];
+  if (first && (first.error || first.code)) return new ApiError(res.status, first.error ?? first.code ?? res.statusText, normalizeItem(first));
   return new ApiError(res.status, responseErrorText(res.status, res.statusText, text), body);
+}
+
+/** The items of a batch answer: `results` (the contract), `items` (older answers) or a bare list. */
+function batchOf(body: unknown): FsItemResult[] | undefined {
+  if (Array.isArray(body)) return body as FsItemResult[];
+  const found = (body as { results?: unknown; items?: unknown } | undefined) ?? {};
+  if (Array.isArray(found.results)) return found.results as FsItemResult[];
+  if (Array.isArray(found.items)) return found.items as FsItemResult[];
+  return undefined;
+}
+
+/** An `in_use` item carries `usages: [{ path, usages: [...] }]` (the used files): flattened to one list, each usage with its file's `path`. */
+function normalizeItem(item: FsItemResult): FsItemResult {
+  const usages = item.usages as unknown as Array<FsUsage & { usages?: FsUsage[] }> | undefined;
+  if (!usages?.some(u => Array.isArray(u.usages))) return item;
+  return { ...item, usages: usages.flatMap(group => (Array.isArray(group.usages) ? group.usages.map(u => ({ ...u, path: group.path })) : [group])) };
 }
 
 /** The stable `code` of a refusal (`conflict`, `exists`, `in_use`, `too_large`, `not_text`, `invalid_name`, …), when the server gave one. */
@@ -62,7 +78,7 @@ export function baseName(path: string): string {
 export function validName(name: string): boolean {
   if (name.length === 0 || [...name].length > 255) return false;
   if (name === '.' || name === '..') return false;
-  if (/[/\\]/.test(name) || [...name].some(ch => ch.charCodeAt(0) < 32 || ch.charCodeAt(0) === 127)) return false;
+  if (/[/\\]/.test(name) || [...name].some(ch => { const c = ch.codePointAt(0)!; return c < 32 || (c >= 127 && c <= 159); })) return false;
   if (name !== name.trim() || name.endsWith('.')) return false;
   return true;
 }
@@ -195,7 +211,7 @@ export async function transfer(fetch: FsFetch, action: 'move' | 'copy', from: st
   return itemResults(res, from);
 }
 
-/** The per-item results of an answer (`{ items }` or a bare list); an answer without them that failed is thrown. */
+/** The per-item results of an answer (`{ results }`); an answer without them that failed is thrown. */
 async function itemResults(res: Response, paths: string[]): Promise<FsItemResult[]> {
   const text = await res.text();
   let parsed: unknown;
@@ -204,8 +220,8 @@ async function itemResults(res: Response, paths: string[]): Promise<FsItemResult
   } catch {
     parsed = undefined;
   }
-  const items = Array.isArray(parsed) ? parsed : (parsed as { items?: FsItemResult[] } | undefined)?.items;
-  if (items) return items;
+  const items = batchOf(parsed);
+  if (items) return items.map(normalizeItem);
   if (!res.ok) throw new ApiError(res.status, responseErrorText(res.status, res.statusText, text), parsed);
   return paths.map(from => ({ from }));
 }
@@ -243,16 +259,17 @@ export async function uploadOne(
   const res = options.upload
     ? await options.upload(`${FS_API}/upload`, form, { onProgress: options.onProgress, signal: options.signal })
     : await fetch(`${FS_API}/upload`, { method: 'POST', body: form, signal: options.signal });
-  if (!res.ok) throw await failure(res);
   const text = await res.text();
-  let parsed: { items?: FsItemResult[] } | FsItemResult[] | FsItemResult | undefined;
+  let parsed: unknown;
   try {
     parsed = text ? JSON.parse(text) : undefined;
   } catch {
     parsed = undefined;
   }
-  const first = Array.isArray(parsed) ? parsed[0] : parsed && 'items' in parsed ? parsed.items?.[0] : (parsed as FsItemResult | undefined);
-  if (first?.error) throw new ApiError(res.status, first.error, first);
+  // `{ results: [{ from, path, size, etag }] }`, or the legacy `{ path, size }`; a refusal is the item's `error` (whatever the HTTP status)
+  const first = batchOf(parsed)?.[0] ?? (parsed && typeof parsed === 'object' ? (parsed as FsItemResult) : undefined);
+  if (first?.error) throw new ApiError(res.status, first.error, normalizeItem(first));
+  if (!res.ok) throw new ApiError(res.status, responseErrorText(res.status, res.statusText, text), parsed);
   return first ?? { path: pathIn(folder, file.name) };
 }
 

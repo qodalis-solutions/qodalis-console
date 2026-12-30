@@ -2,7 +2,7 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { act, cleanup, createEvent, fireEvent, screen, waitFor, within } from '@testing-library/react';
 import { LOCALES } from '@qodalis/console-kit';
-import { fakeConsole, fakeFileServer, mountExtension, stubBrowser, type FakeFile } from '@qodalis/console-kit/testing';
+import { fakeConsole, fakeFileServer, fakeTicket, mountExtension, stubBrowser, type FakeFile } from '@qodalis/console-kit/testing';
 import extension, { folderOf } from './index';
 import { messages } from './messages';
 
@@ -205,7 +205,37 @@ describe('selection and bulk actions', () => {
     expect(server.has('/notes.txt')).toBe(false);
   });
 
-  it('copies, asking before it replaces a name that is taken', async () => {
+  it('moves, asking before it replaces a name that is taken (the item that exists is in the results of a 200)', async () => {
+    const { server } = await open([...base(), { path: '/archive/notes.txt', type: 'file', content: 'old' }]);
+    await screen.findByText('notes.txt');
+    fireEvent.click(screen.getByRole('checkbox', { name: 'Select notes.txt' }));
+    await act(async () => fireEvent.click(within(screen.getByRole('region', { name: 'Actions for the selection' })).getByRole('button', { name: 'Move to…' })));
+    const dialog = await screen.findByRole('dialog');
+    await act(async () => fireEvent.click(await within(dialog).findByRole('treeitem', { name: 'archive' })));
+    await act(async () => fireEvent.click(within(dialog).getByRole('button', { name: 'Move here' })));
+    const confirm = await screen.findByRole('dialog', { name: 'Replace existing items?' });
+    expect(server.get('/archive/notes.txt')?.content).toBe('old');
+    await act(async () => fireEvent.click(within(confirm).getByRole('button', { name: 'Replace' })));
+    await waitFor(() => expect(server.get('/archive/notes.txt')?.content).toBe('line 1\nline 2'));
+    expect(server.has('/notes.txt')).toBe(false);
+  });
+
+  it('keeps a partial move honest: the item that failed is reported, the other moved', async () => {
+    const { server } = await open([...base(), { path: '/archive/notes.txt', type: 'file', content: 'old' }]);
+    await screen.findByText('notes.txt');
+    fireEvent.click(screen.getByRole('checkbox', { name: 'Select notes.txt' }));
+    fireEvent.click(screen.getByRole('checkbox', { name: 'Select photo.png' }));
+    await act(async () => fireEvent.click(within(screen.getByRole('region', { name: 'Actions for the selection' })).getByRole('button', { name: 'Move to…' })));
+    const dialog = await screen.findByRole('dialog');
+    await act(async () => fireEvent.click(await within(dialog).findByRole('treeitem', { name: 'archive' })));
+    await act(async () => fireEvent.click(within(dialog).getByRole('button', { name: 'Move here' })));
+    await act(async () => fireEvent.click(within(await screen.findByRole('dialog', { name: 'Replace existing items?' })).getByRole('button', { name: 'Cancel' })));
+    await waitFor(() => expect(server.has('/archive/photo.png')).toBe(true));
+    expect(server.get('/archive/notes.txt')?.content).toBe('old');
+    expect(await screen.findByText(/1 .*failed|Could not|failed/i)).toBeTruthy();
+  });
+
+  it('copies onto a taken name: the server numbers the copy, no replace prompt', async () => {
     const { server } = await open([...base(), { path: '/archive/notes.txt', type: 'file', content: 'old' }]);
     await screen.findByText('notes.txt');
     fireEvent.click(screen.getByRole('checkbox', { name: 'Select notes.txt' }));
@@ -213,11 +243,9 @@ describe('selection and bulk actions', () => {
     const dialog = await screen.findByRole('dialog');
     await act(async () => fireEvent.click(await within(dialog).findByRole('treeitem', { name: 'archive' })));
     await act(async () => fireEvent.click(within(dialog).getByRole('button', { name: 'Copy here' })));
-    const confirm = await screen.findByRole('dialog', { name: 'Replace existing items?' });
+    await waitFor(() => expect(server.has('/archive/notes (2).txt')).toBe(true));
     expect(server.get('/archive/notes.txt')?.content).toBe('old');
-    await act(async () => fireEvent.click(within(confirm).getByRole('button', { name: 'Replace' })));
-    await waitFor(() => expect(server.get('/archive/notes.txt')?.content).toBe('line 1\nline 2'));
-    expect(server.has('/notes.txt')).toBe(true);
+    expect(screen.queryByRole('dialog', { name: 'Replace existing items?' })).toBeNull();
   });
 
   it('downloads several items as one ZIP', async () => {
@@ -302,7 +330,7 @@ describe('previews with download tickets', () => {
     await act(async () => fireEvent.click(screen.getAllByRole('button', { name: 'photo.png' })[0]));
     const dialog = await screen.findByRole('dialog', { name: /photo\.png/ });
     const img = await within(dialog).findByRole('img', { name: 'photo.png' });
-    expect(img.getAttribute('src')).toBe('/api/qd/fs/download?path=%2Fphoto.png&inline=1&ticket=tk-1');
+    expect(img.getAttribute('src')).toBe(`/api/qd/fs/download?path=%2Fphoto.png&inline=1&ticket=${fakeTicket(1)}`);
     expect(server.requests.filter(r => r.path === '/api/qd/fs/download').every(r => r.query.path !== '/photo.png' || r.query.ticket)).toBe(true);
     // No whole-file request through fetch
     expect(server.requests.some(r => r.path === '/api/qd/fs/download' && !r.query.ticket && r.query.path === '/photo.png')).toBe(false);
@@ -313,7 +341,7 @@ describe('previews with download tickets', () => {
     await screen.findByText('clip.mp4');
     await act(async () => fireEvent.click(screen.getAllByRole('button', { name: 'clip.mp4' })[0]));
     const dialog = await screen.findByRole('dialog', { name: /clip\.mp4/ });
-    await waitFor(() => expect(dialog.querySelector('video')?.getAttribute('src')).toContain('ticket=tk-1'));
+    await waitFor(() => expect(dialog.querySelector('video')?.getAttribute('src')).toContain(`ticket=${fakeTicket(1)}`));
     expect(within(dialog).queryByText(/too large/i)).toBeNull();
     expect(server.requests.filter(r => r.path === '/api/qd/fs/ticket')).toHaveLength(1);
   });
@@ -325,7 +353,7 @@ describe('previews with download tickets', () => {
     const dialog = await screen.findByRole('dialog', { name: /clip\.mp4/ });
     await waitFor(() => expect(dialog.querySelector('video')).toBeTruthy());
     await act(async () => fireEvent.error(dialog.querySelector('video')!));
-    await waitFor(() => expect(dialog.querySelector('video')?.getAttribute('src')).toContain('ticket=tk-2'));
+    await waitFor(() => expect(dialog.querySelector('video')?.getAttribute('src')).toContain(`ticket=${fakeTicket(2)}`));
     expect(server.requests.filter(r => r.path === '/api/qd/fs/ticket')).toHaveLength(2);
   });
 

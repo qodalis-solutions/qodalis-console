@@ -23,6 +23,8 @@ export interface FsUsage {
   plugin: string;
   label: string;
   link?: string;
+  /** The used file, when the answer is about a folder (`rm` of a folder with used files inside). */
+  path?: string;
 }
 
 export type FsKind = 'all' | 'file' | 'directory' | 'image' | 'video' | 'audio' | 'font' | 'document';
@@ -49,6 +51,9 @@ export interface FsPage<T = FsEntry> {
 export interface FsItemResult {
   from?: string;
   path?: string;
+  size?: number;
+  etag?: string;
+  deleted?: boolean;
   error?: string;
   code?: string;
   warning?: string;
