@@ -1,6 +1,7 @@
 // @vitest-environment jsdom
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { act, cleanup, createEvent, fireEvent, screen, waitFor, within } from '@testing-library/react';
+import { EditorView } from '@codemirror/view';
 import { LOCALES } from '@qodalis/console-kit';
 import { fakeConsole, fakeFileServer, fakeTicket, mountExtension, stubBrowser, type FakeFile } from '@qodalis/console-kit/testing';
 import extension, { folderOf } from './index';
@@ -455,6 +456,74 @@ describe('previews', () => {
     await act(async () => { fireEvent.input(editor, { target: { textContent: 'changed' } }); });
     // (the plain editor stands in for CodeMirror in jsdom: see kit testing)
     expect(server.get('/notes.txt')?.content).toBe('line 1\nline 2');
+  });
+
+  describe('unsaved text is never dropped silently', () => {
+    async function editNotes() {
+      const opened = await open();
+      await screen.findByText('notes.txt');
+      await act(async () => fireEvent.click(screen.getAllByRole('button', { name: 'notes.txt' })[0]));
+      const dialog = await screen.findByRole('dialog', { name: /notes\.txt/ });
+      await within(dialog).findByText(/line 2/);
+      await act(async () => fireEvent.click(within(dialog).getByRole('button', { name: 'Edit' })));
+      await waitFor(() => expect(dialog.querySelector('.cm-editor')).toBeTruthy());
+      const view = () => EditorView.findFromDOM(dialog.querySelector('.cm-editor') as HTMLElement)!;
+      await act(async () => view().dispatch({ changes: { from: view().state.doc.length, insert: ' + mine' } }));
+      return { ...opened, dialog, view };
+    }
+
+    it('tells the Console about the unsaved text (so in-app navigation asks first)', async () => {
+      const { fake } = await editNotes();
+      await waitFor(() => expect(fake.state.unsaved).toBe(true));
+    });
+
+    it('keeps the editor, with its text, when a refresh moves the file off the page', async () => {
+      const { server, fake, dialog, view } = await editNotes();
+      // Someone adds 30 files sorted before it: with the page size of 20 it is no longer in the rows
+      for (let i = 0; i < 30; i++) server.put({ path: `/00-${String(i).padStart(2, '0')}.txt`, type: 'file', content: 'x' });
+      await act(async () => { await new Promise(r => setTimeout(r, 50)); });
+      fake.emit({ type: 'fs:changed', action: 'write', path: '/00-00.txt' });
+      await waitFor(() => expect(server.requests.filter(r => r.path === '/api/qd/fs/stat').length).toBeGreaterThan(0), { timeout: 4000 });
+      expect(screen.getByRole('dialog', { name: /notes\.txt/ })).toBe(dialog);
+      expect(view().state.doc.toString()).toContain('+ mine');
+    });
+
+    it('a file renamed by someone else while dirty keeps the text with Save as… and Discard', async () => {
+      const { server, fake, dialog, view } = await editNotes();
+      await server.fetch('/api/qd/fs/rename', { method: 'POST', body: JSON.stringify({ path: '/notes.txt', name: 'moved.txt' }) });
+      fake.emit({ type: 'fs:changed', action: 'move', path: '/notes.txt', newPath: '/moved.txt' });
+      const alert = await within(dialog).findByRole('alert', {}, { timeout: 4000 });
+      expect(alert.textContent).toMatch(/renamed or deleted/);
+      expect(view().state.doc.toString()).toContain('+ mine');
+      await act(async () => fireEvent.click(within(dialog).getByRole('button', { name: 'Save as…' })));
+      const saveAs = await screen.findByRole('dialog', { name: 'Save your changes as a new file' });
+      const name = within(saveAs).getByLabelText(/File name/);
+      fireEvent.change(name, { target: { value: 'saved copy.txt' } });
+      await act(async () => fireEvent.click(within(saveAs).getByRole('button', { name: 'Save as…' })));
+      await waitFor(() => expect(server.get('/saved copy.txt')?.content).toBe('line 1\nline 2 + mine'));
+    });
+
+    it('Discard on that banner closes the preview', async () => {
+      const { server, fake, dialog } = await editNotes();
+      await server.fetch('/api/qd/fs/rm', { method: 'POST', body: JSON.stringify({ paths: ['/notes.txt'] }) });
+      fake.emit({ type: 'fs:changed', action: 'delete', path: '/notes.txt' });
+      await within(dialog).findByRole('alert', {}, { timeout: 4000 });
+      await act(async () => fireEvent.click(within(dialog).getByRole('button', { name: 'Discard' })));
+      await waitFor(() => expect(screen.queryByRole('dialog', { name: /notes\.txt/ })).toBeNull());
+    });
+
+    it('Back (the URL loses ?open) asks first; Keep editing restores it, Discard leaves', async () => {
+      const { fake, dialog } = await editNotes();
+      await waitFor(() => expect(fake.state.path).toContain('open='));
+      await act(async () => fake.context.navigate('/'));
+      const ask = await screen.findByRole('dialog', { name: 'Leave without saving?' });
+      expect(screen.getByRole('dialog', { name: /notes\.txt/ })).toBe(dialog);
+      await act(async () => fireEvent.click(within(ask).getByRole('button', { name: 'Keep editing' })));
+      await waitFor(() => expect(fake.state.path).toContain('open='));
+      await act(async () => fake.context.navigate('/'));
+      await act(async () => fireEvent.click(within(await screen.findByRole('dialog', { name: 'Leave without saving?' })).getByRole('button', { name: 'Discard' })));
+      await waitFor(() => expect(screen.queryByRole('dialog', { name: /notes\.txt/ })).toBeNull());
+    });
   });
 
   it('hides the write actions without the write permission', async () => {

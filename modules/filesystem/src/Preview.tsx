@@ -2,9 +2,10 @@ import { useEffect, useMemo, useRef, useState } from 'react';
 import ReactMarkdown, { type Components } from 'react-markdown';
 import remarkGfm from 'remark-gfm';
 import {
-  FS_API, FileEditor, Modal, Spinner, errorCode, fetchFileBlob, useFileUrl, formatBytes, isEditableKind, kindOf, readText, useConfirm,
-  useTranslations, writeText, type FileEditorAdapter, type FsEntry, type FsFetch,
+  FS_API, FileEditor, FileIcon, Modal, Spinner, errorCode, fetchFileBlob, useFileUrl, formatBytes, isEditableKind, kindOf, parentOf, readText, useConfirm,
+  useTranslations, writeText, type FileEditorAdapter, type FileEditorHandle, type FsEntry, type FsFetch,
 } from '@qodalis/console-kit';
+import { SaveAsDialog } from './Dialogs';
 import { messages } from './messages';
 
 /** Largest file loaded whole for a picture, a sound, a film or a PDF when the server has no download tickets (without one the browser cannot stream a request that needs the sign-in). */
@@ -136,7 +137,29 @@ function MediaBody({ entry, fetch, fit, onDownload }: { entry: FsEntry; fetch: F
   }
   if (kind === 'video') return <video ref={element as React.RefObject<HTMLVideoElement>} src={url} controls preload="metadata" onError={onFailed} onLoadedMetadata={onLoadedMetadata} className="w-full max-h-[70vh] bg-black rounded-lg" aria-label={entry.name} />;
   if (kind === 'audio') return <audio ref={element as React.RefObject<HTMLAudioElement>} src={url} controls preload="metadata" onError={onFailed} onLoadedMetadata={onLoadedMetadata} className="w-full" aria-label={entry.name} />;
-  return <object data={url} type="application/pdf" aria-label={entry.name} className="w-full h-[70vh] rounded-lg"><Note>{t('filesystem.previewFailed')}</Note></object>;
+  return <Note>{t('filesystem.previewFailed')}</Note>;
+}
+
+/**
+ * A PDF is not embedded: the Console's policy has no `object-src`, and the browser's PDF viewer refuses the sandboxed answer the
+ * server gives a file that is shown inline. With download tickets it opens in a tab of its own (the ticket carries the sign-in); without
+ * them only Download is left.
+ */
+function PdfBody({ entry, fetch, onDownload }: { entry: FsEntry; fetch: FsFetch; onDownload: () => void }) {
+  const { t } = useTranslations(messages);
+  const { url } = useFileUrl(fetch, entry.path);
+  const small = 'px-3 py-1.5 text-xs rounded-lg';
+  return (
+    <div className="flex flex-col items-center justify-center gap-3 py-12 px-4 text-center">
+      <FileIcon kind="pdf" size={48} />
+      <p className="text-sm text-heading break-all">{entry.name}</p>
+      <p className="text-xs text-muted">{formatBytes(entry.size)} · {t('filesystem.pdfNote')}</p>
+      <div className="flex flex-wrap justify-center gap-2">
+        {typeof url === 'string' && <a href={url} target="_blank" rel="noopener noreferrer" referrerPolicy="no-referrer" className={`${small} bg-control hover:bg-control-hover text-text`}>{t('filesystem.openNewTab')}</a>}
+        <button type="button" onClick={onDownload} className={`${small} bg-primary/20 hover:bg-primary/30 text-accent`}>{t('filesystem.download')}</button>
+      </div>
+    </div>
+  );
 }
 
 /** The first KiB of a file as hex: asked as a range, so a big file is not downloaded to look at its start. */
@@ -158,8 +181,8 @@ function HexBody({ entry, fetch }: { entry: FsEntry; fetch: FsFetch }) {
   );
 }
 
-function TextBody({ entry, fetch, canWrite, editing, onSaved, onDirty }: {
-  entry: FsEntry; fetch: FsFetch; canWrite: boolean; editing: boolean; onSaved: () => void; onDirty: (dirty: boolean) => void;
+function TextBody({ entry, fetch, canWrite, editing, onSaved, onDirty, editorRef }: {
+  entry: FsEntry; fetch: FsFetch; canWrite: boolean; editing: boolean; onSaved: () => void; onDirty: (dirty: boolean) => void; editorRef: React.Ref<FileEditorHandle>;
 }) {
   const adapter = useMemo<FileEditorAdapter>(() => ({
     load: () => readText(fetch, entry.path),
@@ -170,7 +193,7 @@ function TextBody({ entry, fetch, canWrite, editing, onSaved, onDirty }: {
   }), [fetch, entry.path]);
   return (
     <div className="h-[60vh]">
-      <FileEditor key={entry.path} adapter={adapter} name={entry.name} mime={entry.mime} readOnly={!(canWrite && editing)} fill onSaved={onSaved} onDirtyChange={onDirty} />
+      <FileEditor key={entry.path} adapter={adapter} name={entry.name} mime={entry.mime} readOnly={!(canWrite && editing)} fill onSaved={onSaved} onDirtyChange={onDirty} editorRef={editorRef} />
     </div>
   );
 }
@@ -196,13 +219,19 @@ export interface PreviewProps {
   onChanged: () => void;
   /** Opens in the editor (a file just created). */
   startEditing?: boolean;
+  /** The file is no longer there (renamed or deleted by someone else): with unsaved text the person chooses Save as… or Discard. */
+  gone?: boolean;
+  /** The editor's unsaved state, so the page can hold this preview open and ask when the URL or the page changes under it. */
+  onDirtyChange?: (dirty: boolean) => void;
+  /** The text was saved as another file (`Save as…`). */
+  onSavedAs?: (path: string) => void;
 }
 
 /**
  * A file shown in a dialog by its kind: pictures (fit or 100%), PDF, audio, video, Markdown (rendered or as source), text and
  * code in the editor (read only until Edit), and the first KiB as hex for anything else. Arrows step through the pictures and files of the folder.
  */
-export default function Preview({ entry, siblings, fetch, canWrite, onClose, onSelect, onDownload, onChanged, startEditing = false }: PreviewProps) {
+export default function Preview({ entry, siblings, fetch, canWrite, onClose, onSelect, onDownload, onChanged, startEditing = false, gone = false, onDirtyChange, onSavedAs }: PreviewProps) {
   const { t, formatNumber } = useTranslations(messages);
   const { confirm, dialog } = useConfirm();
   const kind = kindOf(entry);
@@ -210,6 +239,8 @@ export default function Preview({ entry, siblings, fetch, canWrite, onClose, onS
   const [dirty, setDirty] = useState(false);
   const [source, setSource] = useState(startEditing);
   const [fit, setFit] = useState(true);
+  const [savingAs, setSavingAs] = useState(false);
+  const editor = useRef<FileEditorHandle>(null);
   const index = siblings.findIndex(s => s.path === entry.path);
   const previous = index > 0 ? siblings[index - 1] : undefined;
   const next = index >= 0 && index < siblings.length - 1 ? siblings[index + 1] : undefined;
@@ -218,9 +249,14 @@ export default function Preview({ entry, siblings, fetch, canWrite, onClose, onS
   async function leave(go: () => void) {
     if (dirty && !(await confirm({ title: t('filesystem.unsavedTitle'), message: t('filesystem.unsavedMessage', { name: entry.name }), confirmLabel: t('filesystem.discard'), tone: 'danger' }))) return;
     setDirty(false);
+    onDirtyChange?.(false);
     setEditing(false);
     go();
   }
+
+  const changeDirty = (value: boolean) => { setDirty(value); onDirtyChange?.(value); };
+  // A clean file that is gone has nothing to keep: the preview closes. With unsaved text it stays, with a choice.
+  useEffect(() => { if (gone && !dirty) onClose(); });
 
   // Left and right arrows step through the folder (not while typing in the editor)
   useEffect(() => {
@@ -234,9 +270,10 @@ export default function Preview({ entry, siblings, fetch, canWrite, onClose, onS
   });
 
   const body = textual
-    ? <TextBody entry={entry} fetch={fetch} canWrite={canWrite} editing={editing} onSaved={onChanged} onDirty={setDirty} />
+    ? <TextBody entry={entry} fetch={fetch} canWrite={canWrite} editing={editing} onSaved={onChanged} onDirty={changeDirty} editorRef={editor} />
     : kind === 'markdown' ? <MarkdownBody entry={entry} fetch={fetch} />
-    : kind === 'image' || kind === 'video' || kind === 'audio' || kind === 'pdf' ? <MediaBody entry={entry} fetch={fetch} fit={fit} onDownload={() => onDownload(entry)} />
+    : kind === 'pdf' ? <PdfBody entry={entry} fetch={fetch} onDownload={() => onDownload(entry)} />
+    : kind === 'image' || kind === 'video' || kind === 'audio' ? <MediaBody entry={entry} fetch={fetch} fit={fit} onDownload={() => onDownload(entry)} />
     : <HexBody entry={entry} fetch={fetch} />;
 
   const small = 'px-3 py-1.5 text-xs rounded-lg transition-colors';
@@ -263,8 +300,32 @@ export default function Preview({ entry, siblings, fetch, canWrite, onClose, onS
           <span aria-live="polite">{index >= 0 ? t('filesystem.position', { index: formatNumber(index + 1), count: formatNumber(siblings.length) }) : ''}</span>
           <button type="button" disabled={!next} onClick={() => next && void leave(() => onSelect(next))} className={`${small} bg-control hover:bg-control-hover text-text disabled:opacity-40 disabled:cursor-not-allowed`} aria-label={t('filesystem.next')}>{t('filesystem.next')} ›</button>
         </div>
+        {gone && dirty && (
+          <div role="alert" className="mb-3 rounded-lg border border-warning/40 bg-warning/[0.06] p-3 text-sm flex flex-wrap items-center justify-between gap-2">
+            <span>{t('filesystem.fileGone')}</span>
+            <span className="flex gap-2">
+              <button type="button" onClick={() => setSavingAs(true)} className={`${small} bg-primary/20 hover:bg-primary/30 text-accent`}>{t('filesystem.saveAs')}</button>
+              <button type="button" onClick={() => { setDirty(false); onDirtyChange?.(false); onClose(); }} className={`${small} bg-control hover:bg-control-hover text-text`}>{t('filesystem.discard')}</button>
+            </span>
+          </div>
+        )}
         {body}
       </Modal>
+      {savingAs && (
+        <SaveAsDialog
+          name={entry.name}
+          onClose={() => setSavingAs(false)}
+          onSave={async name => {
+            const path = `${parentOf(entry.path).replace(/\/$/, '')}/${name}`;
+            await writeText(fetch, path, editor.current?.getText() ?? '', { ifNoneMatch: true });
+            setSavingAs(false);
+            setDirty(false);
+            onDirtyChange?.(false);
+            onChanged();
+            onSavedAs?.(path);
+          }}
+        />
+      )}
       {dialog}
     </>
   );

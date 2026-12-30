@@ -2,6 +2,7 @@ import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, typ
 import { useNavigate } from 'react-router';
 import type { ConsoleExtensionContext, ConsoleExtensionInfo, ConsoleTheme } from '@qodalis/console-kit';
 import { useConfirm } from '../../components/useConfirm';
+import { useLeaveGuard } from '../../hooks/useLeaveGuard';
 import { extensionPath } from '../../components/navItems';
 import { useExtensions } from '../../context/ExtensionsContext';
 import { flattenEvent, useOptionalWebSocket } from '../../context/WebSocketContext';
@@ -50,6 +51,9 @@ export function useExtensionHost(extension: ConsoleExtensionInfo, path: string, 
   const events = useOptionalWebSocket();
   const subscribeEvents = events?.subscribe ?? NO_EVENTS;
   const [notices, setNotices] = useState<Notice[]>([]);
+  // An extension with unsaved text (`setUnsavedChanges`): leaving the page asks first; its own changes of the query do not
+  const [unsaved, setUnsaved] = useState(false);
+  const leaveGuard = useLeaveGuard(unsaved, { allowSamePath: true });
 
   // What the extension reads live (getters on the context), updated after every render
   const live = useRef({ theme, language: locale as string, path });
@@ -98,6 +102,7 @@ export function useExtensionHost(extension: ConsoleExtensionInfo, path: string, 
       apiBase: apiBase(),
       fetch: extensionFetch,
       upload: extensionUpload,
+      setUnsavedChanges: setUnsaved,
       get user() { return deps.current.user; },
       get permissions() { return [...deps.current.permissions]; },
       hasPermission: permission => deps.current.hasPermission(permission),
@@ -129,6 +134,7 @@ export function useExtensionHost(extension: ConsoleExtensionInfo, path: string, 
   const overlays = (
     <>
       {dialog}
+      {leaveGuard}
       <div aria-live="polite" aria-label={t('extensions.notifications')} className="fixed bottom-4 right-4 z-50 flex flex-col gap-2 max-w-sm">
         {notices.map(notice => (
           <div key={notice.id} className={`rounded-lg border bg-popover px-4 py-2 text-sm shadow-lg ${NOTICE_STYLES[notice.kind]}`}>

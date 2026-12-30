@@ -21,7 +21,8 @@ function expectStrict(policy: string) {
   expect(directives['script-src']).toEqual(["'self'", "'wasm-unsafe-eval'", 'blob:', 'https://unpkg.com', 'https://cdn.jsdelivr.net']);
   expect(directives['script-src']).not.toContain("'unsafe-inline'");
   expect(directives['style-src']).toEqual(["'self'", "'unsafe-inline'"]);
-  expect(directives['img-src']).toEqual(["'self'", 'data:', 'https://cdn.jsdelivr.net']);
+  expect(directives['img-src']).toEqual(["'self'", 'data:', 'blob:', 'https://cdn.jsdelivr.net']);
+  expect(directives['media-src']).toEqual(["'self'", 'blob:']);
   expect(directives['connect-src']).toEqual(["'self'", ...PACKAGE_SOURCES]);
   expect(directives['form-action']).toEqual(["'self'"]);
   expect(directives['base-uri']).toEqual(["'self'"]);

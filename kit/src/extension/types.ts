@@ -122,6 +122,11 @@ export interface ConsoleExtensionContext {
      * progress; tests give a fake one (`fakeConsole`).
      */
     upload?(path: string, body: FormData, options?: { method?: string; onProgress?: (loaded: number, total: number) => void; signal?: AbortSignal; quiet?: boolean }): Promise<Response>;
+    /**
+     * Says whether the page has unsaved changes: while `true`, the Console asks before an in-app navigation leaves the page
+     * (and before the tab closes). Optional: older Consoles lack it; the kit's `useUnsavedChanges` calls it.
+     */
+    setUnsavedChanges?(unsaved: boolean): void;
     user: { id: string; name: string; email?: string };
     permissions: string[];
     /** Wildcard-aware, the same matcher the Console uses. */

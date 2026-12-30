@@ -6,10 +6,16 @@ import { useI18n } from '../i18n';
 type Navigator = ContextType<typeof UNSAFE_NavigationContext>['navigator'];
 
 /** Holds the navigator's `push` and `replace` back into `hold`; the returned function puts them back. */
-function guardNavigator(navigator: Navigator, hold: (go: () => void) => void): () => void {
+function guardNavigator(navigator: Navigator, hold: (go: () => void) => void, allowSamePath: boolean): () => void {
   const { push, replace } = navigator;
-  navigator.push = (...args: Parameters<typeof push>) => hold(() => push.apply(navigator, args));
-  navigator.replace = (...args: Parameters<typeof replace>) => hold(() => replace.apply(navigator, args));
+  // A change of the query or the hash of the page itself (a filter, a dialog in the URL) does not leave it
+  const staysHere = (to: Parameters<typeof push>[0]) => {
+    if (!allowSamePath) return false;
+    const pathname = typeof to === 'string' ? new URL(to, window.location.href).pathname : to.pathname ?? window.location.pathname;
+    return pathname === window.location.pathname;
+  };
+  navigator.push = (...args: Parameters<typeof push>) => (staysHere(args[0]) ? push.apply(navigator, args) : hold(() => push.apply(navigator, args)));
+  navigator.replace = (...args: Parameters<typeof replace>) => (staysHere(args[0]) ? replace.apply(navigator, args) : hold(() => replace.apply(navigator, args)));
   return () => {
     navigator.push = push;
     navigator.replace = replace;
@@ -22,21 +28,22 @@ function guardNavigator(navigator: Navigator, hold: (go: () => void) => void): (
  * The Console's router has no navigation blocker (it is not a data router), so the router's `push` and `replace` are
  * held back while `dirty`; the browser's back button is only covered by the tab prompt.
  */
-export function useLeaveGuard(dirty: boolean): ReactNode {
+export function useLeaveGuard(dirty: boolean, options: { allowSamePath?: boolean } = {}): ReactNode {
+  const allowSamePath = options.allowSamePath ?? false;
   const { t } = useI18n();
   const { navigator } = useContext(UNSAFE_NavigationContext);
   const [pending, setPending] = useState<(() => void) | null>(null);
 
   useEffect(() => {
     if (!dirty) return;
-    const release = guardNavigator(navigator, go => setPending(() => go));
+    const release = guardNavigator(navigator, go => setPending(() => go), allowSamePath);
     const beforeUnload = (e: BeforeUnloadEvent) => e.preventDefault();
     window.addEventListener('beforeunload', beforeUnload);
     return () => {
       release();
       window.removeEventListener('beforeunload', beforeUnload);
     };
-  }, [dirty, navigator]);
+  }, [dirty, navigator, allowSamePath]);
 
   return (
     <ConfirmDialog

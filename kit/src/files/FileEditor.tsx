@@ -1,3 +1,4 @@
+import { useUnsavedChanges } from '../extension/useUnsavedChanges';
 import { useCallback, useEffect, useImperativeHandle, useRef, useState, type Ref } from 'react';
 import { CodeEditor } from '../components/code/LazyCodeEditor';
 import DiffView from './DiffView';
@@ -28,6 +29,8 @@ export interface FileEditorAdapter {
 export interface FileEditorHandle {
   /** Whether the text differs from the last saved or loaded version (a host guards closing and navigating with it). */
   isDirty(): boolean;
+  /** The text as it is in the editor now. */
+  getText(): string;
   /** Saves now; resolves true when the file was saved (false: nothing to save, a failure or a conflict the person must resolve). */
   save(): Promise<boolean>;
   /** Drops the changes. */
@@ -144,8 +147,8 @@ export function FileEditor({ adapter, name, mime, language, readOnly = false, wo
       now.onSaved?.(done.etag);
       return true;
     } catch (error) {
-      if (statusOf(error) === 412 || errorCode(error) === 'conflict') {
-        // Someone else saved first: fetch their version to compare with
+      if (statusOf(error) === 412 || errorCode(error) === 'conflict' || errorCode(error) === 'exists') {
+        // Someone else saved first (412), or created the file while a new one was being written (409 `exists`): fetch their version to compare with
         try {
           setConflict({ remote: await now.adapter.load() });
         } catch (loadFailure) {
@@ -166,7 +169,9 @@ export function FileEditor({ adapter, name, mime, language, readOnly = false, wo
     setSaveError(null);
   }, []);
 
-  useImperativeHandle(editorRef, () => ({ isDirty: () => latest.current.dirty, save, revert }), [save, revert]);
+  useImperativeHandle(editorRef, () => ({ isDirty: () => latest.current.dirty, getText: () => latest.current.text, save, revert }), [save, revert]);
+  // The Console asks before an in-app navigation leaves unsaved text
+  useUnsavedChanges(dirty);
 
   async function overwrite() {
     if (!conflict) return;

@@ -37,17 +37,28 @@ function saveBlob(blob: Blob, name: string) {
   setTimeout(() => URL.revokeObjectURL(url), 1000);
 }
 
-/** The entry of a path that is not in the open page (a link to a preview, a file just created). */
-function useEntryOf(fetch: Parameters<typeof statEntry>[0], path: string, rows: readonly FsEntry[]): FsEntry | undefined {
-  const [fetched, setFetched] = useState<FsEntry | null>(null);
+/**
+ * The entry of the open path, kept while the path stays open: it comes from the page's rows or a `stat`, and a refresh, a rename or a
+ * save that moves it off the page does not drop it (the preview, and the text being edited in it, stay). `gone`: the server says it is
+ * not there any more (renamed or deleted by someone else).
+ */
+function useEntryOf(fetch: Parameters<typeof statEntry>[0], path: string, rows: readonly FsEntry[]): { entry: FsEntry | undefined; gone: boolean } {
+  const [fetched, setFetched] = useState<{ path: string; entry: FsEntry | null; gone: boolean } | null>(null);
+  const [kept, setKept] = useState<FsEntry | undefined>();
   const inRows = path ? rows.find(r => r.path === path) : undefined;
   useEffect(() => {
     if (!path || inRows) return;
     let stale = false;
-    statEntry(fetch, path).then(entry => { if (!stale) setFetched(entry); }, () => { if (!stale) setFetched(null); });
+    statEntry(fetch, path).then(
+      entry => { if (!stale) setFetched({ path, entry, gone: false }); },
+      error => { if (!stale) setFetched({ path, entry: null, gone: (error as { status?: number } | null)?.status === 404 }); },
+    );
     return () => { stale = true; };
   }, [fetch, path, inRows]);
-  return inRows ?? (fetched?.path === path ? fetched : undefined);
+  const known = inRows ?? (fetched?.path === path ? fetched.entry ?? undefined : undefined);
+  if (known && kept !== known) setKept(known);
+  const entry = known ?? (kept?.path === path ? kept : undefined);
+  return { entry, gone: !inRows && fetched?.path === path && fetched.gone };
 }
 
 /** The server's files: folders and files in a table or a grid, previews, editing, uploads, moves, copies and deletes. */
@@ -127,7 +138,20 @@ function FilesPage() {
   const [reveal, setReveal] = useState<string | undefined>();
   const [dropping, setDropping] = useState(false);
 
-  const previewEntry = useEntryOf(fetch, loc.open, rows);
+  // The file whose text has unsaved changes stays open while the URL says otherwise (Back, a link): the person is asked first
+  const [dirtyPath, setDirtyPath] = useState<string | null>(null);
+  const openPath = loc.open || dirtyPath || '';
+  const { entry: previewEntry, gone: previewGone } = useEntryOf(fetch, openPath, rows);
+  const askingLeave = useRef(false);
+  useEffect(() => {
+    if (!dirtyPath || loc.open === dirtyPath || askingLeave.current) return;
+    askingLeave.current = true;
+    void confirm({ title: t('filesystem.leaveEditTitle'), message: t('filesystem.unsavedMessage', { name: baseName(dirtyPath) }), confirmLabel: t('filesystem.discard'), cancelLabel: t('filesystem.keepEditing'), tone: 'danger' }).then(discard => {
+      askingLeave.current = false;
+      if (discard) setDirtyPath(null);
+      else patch({ open: dirtyPath }, { keepPage: true });
+    });
+  }, [dirtyPath, loc.open, confirm, patch, t]);
 
   // Uploads
   const uploads = useUploads(fetch, refresh, undefined);
@@ -407,10 +431,13 @@ function FilesPage() {
           fetch={fetch}
           canWrite={canWrite}
           startEditing={created === previewEntry.path}
-          onClose={() => { setCreated(null); patch({ open: null }, { keepPage: true }); }}
+          onClose={() => { setCreated(null); setDirtyPath(null); patch({ open: null }, { keepPage: true }); }}
           onSelect={entry => patch({ open: entry.path }, { keepPage: true })}
           onDownload={entry => void download([entry])}
           onChanged={refresh}
+          gone={previewGone}
+          onDirtyChange={dirty => setDirtyPath(dirty ? previewEntry.path : null)}
+          onSavedAs={path => patch({ open: path }, { keepPage: true })}
         />
       )}
       {details && <Details entry={details} fetch={fetch} onClose={() => setDetails(null)} />}

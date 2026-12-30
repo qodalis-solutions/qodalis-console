@@ -221,6 +221,7 @@ export { FileIcon } from './files/FileIcon';
 export { Thumbnail, hasThumbnail } from './files/Thumbnail';
 export { useFsListing } from './files/useFsListing';
 export type { FsListing } from './files/useFsListing';
+export { useUnsavedChanges } from './extension/useUnsavedChanges';
 export { useFsFetch, useFsUpload } from './files/useFsFetch';
 export { useFileUrl, getTicket, ticketUrl } from './files/tickets';
 

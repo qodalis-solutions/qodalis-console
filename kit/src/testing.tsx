@@ -131,6 +131,8 @@ export function fakeConsole(id: string, options: {
     path: options.path ?? '/',
     requests: [] as Array<{ path: string; method: string; body?: unknown; quiet?: boolean }>,
     notices: [] as Array<{ message: string; kind?: string }>,
+    /** Whether the extension said it has unsaved changes (`setUnsavedChanges`). */
+    unsaved: false,
     /** The sockets the extension opened, oldest first. */
     sockets: [] as FakeSocket[],
   };
@@ -157,6 +159,7 @@ export function fakeConsole(id: string, options: {
       uploadOptions?.onProgress?.(1, 1);
       return answer;
     }),
+    setUnsavedChanges: unsaved => { state.unsaved = unsaved; },
     user: { id: '1', name: 'root' },
     permissions,
     hasPermission: p => permissions.includes('*') || permissions.includes(p),

@@ -9,7 +9,9 @@ import type { Plugin } from 'vite';
  *
  * - `'wasm-unsafe-eval'`: the terminal's WebAssembly module (`@qodalis/cli/wasm`); no `'unsafe-eval'`.
  * - `style-src 'unsafe-inline'`: React `style` attributes, xterm.js, CodeMirror and the CLI inject styles.
- * - `img-src data:`: branding icons given as `data:image` URLs; `blob:` is not needed (downloads are navigations).
+ * - `img-src data:`: branding icons given as `data:image` URLs. `blob:` (images) and `media-src 'self' blob:` (film and sound) are for the
+ *   Files page's fallback on a server without download tickets, which loads a file with fetch and shows it from an object URL (only the
+ *   page's own code can create one); with tickets the browser loads a file from the server's own origin (`'self'`).
  *
  * - `PACKAGE_SOURCES`: the embedded terminal's `pkg add` asks the marketplace and the npm registry and loads browser
  *   bundles from unpkg or jsDelivr (marketplace icons are on jsDelivr too). They are read-only public hosts, so
@@ -30,7 +32,8 @@ export const CSP_DIRECTIVES: Readonly<Record<string, readonly string[]>> = {
   'default-src': ["'self'"],
   'script-src': ["'self'", "'wasm-unsafe-eval'", 'blob:', 'https://unpkg.com', 'https://cdn.jsdelivr.net'],
   'style-src': ["'self'", "'unsafe-inline'"],
-  'img-src': ["'self'", 'data:', 'https://cdn.jsdelivr.net'],
+  'img-src': ["'self'", 'data:', 'blob:', 'https://cdn.jsdelivr.net'],
+  'media-src': ["'self'", 'blob:'],
   'font-src': ["'self'"],
   'connect-src': ["'self'", ...PACKAGE_SOURCES],
   'worker-src': ["'self'"],
