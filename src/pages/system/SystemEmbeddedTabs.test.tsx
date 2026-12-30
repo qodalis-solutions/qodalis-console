@@ -91,7 +91,7 @@ describe('System page: connections, secrets and API tokens', () => {
   it('shows the three tabs to a user who may see them, after Configuration', async () => {
     serve();
     await mount('/system/server');
-    await waitFor(() => expect(tabNames()).toEqual(['Server', 'Configuration', 'Connections', 'Secrets', 'API tokens', 'Health']));
+    await waitFor(() => expect(tabNames()).toEqual(['Server', 'Configuration', 'Connections', 'Secrets', 'API tokens', 'Health', 'Error pages']));
   });
 
   it('leaves out Connections for a user without connections:read, Secrets without secrets:read', async () => {
@@ -105,14 +105,14 @@ describe('System page: connections, secrets and API tokens', () => {
     extensions = [];
     serve({ ...NO_CONN, ...NO_SEC });
     await mount('/system/server');
-    await waitFor(() => expect(tabNames()).toEqual(['Server', 'Configuration', 'Health']));
+    await waitFor(() => expect(tabNames()).toEqual(['Server', 'Configuration', 'Health', 'Error pages']));
   });
 
   it('shows API tokens only when the server has that extension', async () => {
     extensions = [];
     serve();
     await mount('/system/server');
-    await waitFor(() => expect(tabNames()).toEqual(['Server', 'Configuration', 'Connections', 'Secrets', 'Health']));
+    await waitFor(() => expect(tabNames()).toEqual(['Server', 'Configuration', 'Connections', 'Secrets', 'Health', 'Error pages']));
   });
 
   it('opens Connections by its address, with the pager and search of the list kept in the URL', async () => {
@@ -168,7 +168,7 @@ describe('System page: connections, secrets and API tokens', () => {
     extensions = [{ ...TOKENS, menu: false }];
     serve();
     await mount('/system/server');
-    await waitFor(() => expect(tabNames()).toEqual(['Server', 'Configuration', 'Connections', 'Secrets', 'Health']));
+    await waitFor(() => expect(tabNames()).toEqual(['Server', 'Configuration', 'Connections', 'Secrets', 'Health', 'Error pages']));
     cleanup();
     await mount('/system/tokens');
     expect(await screen.findByText('tokens module at /')).toBeTruthy();

@@ -101,7 +101,7 @@ describe('System page', () => {
     await mount('/system');
     await waitFor(() => expect(where()).toBe('/system/server'));
     expect(await screen.findByText('inst-1')).toBeTruthy();
-    expect(tabNames()).toEqual(['Server', 'Configuration', 'Health', 'Cache']);
+    expect(tabNames()).toEqual(['Server', 'Configuration', 'Health', 'Cache', 'Error pages']);
     fireEvent.click(screen.getByRole('tab', { name: 'Health' }));
     await waitFor(() => expect(where()).toBe('/system/health'));
     expect(screen.getByRole('tab', { name: 'Health' }).getAttribute('aria-selected')).toBe('true');
@@ -227,7 +227,7 @@ describe('System page', () => {
     serve({ '/api/v1/qd/cache/stats': () => json({ error: 'not found' }, 404) });
     await mount('/system/server');
     await screen.findByText('inst-1');
-    await waitFor(() => expect(tabNames()).toEqual(['Server', 'Configuration', 'Health']));
+    await waitFor(() => expect(tabNames()).toEqual(['Server', 'Configuration', 'Health', 'Error pages']));
   });
 
   it('a link to the Cache tab waits for the server to answer instead of leaving', async () => {
@@ -277,7 +277,7 @@ describe('Configuration tab', () => {
     permissions = ['admin:access', 'config:read'];
     serve();
     await mount('/system/server');
-    expect(tabNames()).toEqual(['Server', 'Configuration', 'Health']);
+    expect(tabNames()).toEqual(['Server', 'Configuration', 'Health', 'Error pages']);
   });
 
   it('without config:read there is no tab, and its address goes to the Server tab (as Cache does)', async () => {

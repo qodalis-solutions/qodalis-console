@@ -110,6 +110,8 @@ export default function ConfigEditor({ providers: only, layout, onDirtyChange, o
   const providers = useMemo(
     () => [...(data?.providers ?? [])]
       .filter(p => !only || only.includes(p.id))
+      // The error pages have their own screen (System → Error pages)
+      .map(p => (p.id === 'console' ? { ...p, sections: p.sections.filter(s => s.id !== 'errorPages') } : p))
       .sort((a, b) => a.order - b.order || a.title.localeCompare(b.title)),
     // eslint-disable-next-line react-hooks/exhaustive-deps -- `only` by content: a new array of the same ids is no change
     [data, onlyKey],

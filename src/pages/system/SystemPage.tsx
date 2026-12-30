@@ -12,22 +12,23 @@ import ConnectionsPage from '../connections/ConnectionsPage';
 import SecretsPage from '../secrets/SecretsPage';
 import CacheTab from './CacheTab';
 import ConfigTab from './ConfigTab';
+import ErrorPagesTab from '../errorPages/ErrorPagesTab';
 import HealthTab from './HealthTab';
 import ServerTab from './ServerTab';
 
-type SystemTab = 'server' | 'config' | 'connections' | 'secrets' | 'tokens' | 'health' | 'cache';
+type SystemTab = 'server' | 'config' | 'connections' | 'secrets' | 'tokens' | 'health' | 'cache' | 'error-pages';
 const TOKENS_ID = 'tokens';
 /** The tab's label: Configuration is the page's old title (`config.title`). */
 const LABELS: Record<SystemTab, MessageKey> = {
   server: 'system.tabServer', config: 'config.title', connections: 'nav.connections', secrets: 'nav.secrets', tokens: 'system.tabTokens',
-  health: 'system.tabHealth', cache: 'system.tabCache',
+  health: 'system.tabHealth', cache: 'system.tabCache', 'error-pages': 'errorPages.tab',
 };
-const ALL: readonly SystemTab[] = ['server', 'config', 'connections', 'secrets', 'tokens', 'health', 'cache'];
+const ALL: readonly SystemTab[] = ['server', 'config', 'connections', 'secrets', 'tokens', 'health', 'cache', 'error-pages'];
 
 /**
  * System: Server (the default), Configuration, Connections, Secrets, API tokens, Health and Cache, the tab in the path
  * (`/system/<tab>`; API tokens also takes its module's own path below, `/system/tokens/<id>`). A tab is shown only to a user who may
- * read it: Server and Health need only `admin:access`, Configuration needs `config:read`, Connections `connections:read`
+ * read it: Server and Health need only `admin:access`, Configuration and Error pages need `config:read` (saving Error pages needs `config:write`), Connections `connections:read`
  * and Secrets `secrets:read` (and a server that has the API: an older one shows neither), Cache needs `cache:read` and a
  * server that has the cache API, API tokens the users plugin's `tokens` extension (the module the Console embeds; an
  * administrator who hid it from the menu keeps it out of the tab bar, a deep link still opens it). The address of a tab the
@@ -52,6 +53,7 @@ export default function SystemPage() {
     ...(tokensExtension ? ['tokens' as const] : []),
     'health',
     ...(cache === true ? ['cache' as const] : []),
+    ...(config === true ? ['error-pages' as const] : []),
   ];
   // The tab bar leaves out the API tokens an administrator hid from the menu; its address still opens it
   const present = allowed.filter(id => id !== 'tokens' || tokensExtension?.menu !== false);
@@ -80,6 +82,7 @@ export default function SystemPage() {
             {!waiting && tab === 'tokens' && tokensExtension && <ExtensionHost extension={tokensExtension} base="/system/tokens" />}
             {!waiting && tab === 'health' && <HealthTab />}
             {!waiting && tab === 'cache' && <CacheTab />}
+            {!waiting && tab === 'error-pages' && <ErrorPagesTab />}
           </ErrorBoundary>
         </div>
       </div>

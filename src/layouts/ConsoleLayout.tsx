@@ -10,6 +10,7 @@ import type { PanelReserve } from '../components/cliPanelPrefs';
 import CliPanelBoundary from '../components/CliPanelBoundary';
 import { useShowCliPanel } from '../components/useCanUseCliPanel';
 import RestartBanner from '../components/RestartBanner';
+import MaintenanceBanner from '../components/MaintenanceBanner';
 import IdentityErrorNotice from '../components/IdentityErrorNotice';
 import { RestartProvider, useRestart } from '../context/RestartContext';
 import { NotificationsProvider } from '../context/NotificationsContext';
@@ -112,6 +113,7 @@ function Layout() {
           </header>
         )}
         <RestartBanner />
+        <MaintenanceBanner />
         <main className="flex-1 min-w-0 overflow-y-auto pb-[env(safe-area-inset-bottom)]">
           {/* A page that fails keeps the navigation usable; navigating (or a restart) resets it. A plugin page navigating below its own path stays mounted. */}
           <ErrorBoundary key={`${pageKey(location.pathname)}#${generation}`} variant="page" resetKeys={[location.pathname]}>
