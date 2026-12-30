@@ -20,17 +20,17 @@ const needsAlt = (err: unknown) => {
 };
 
 /** Asks for the alt text of one image that is being linked: Save stays disabled until it is valid. */
-function AltDialog({ file, onDone }: { file: PickedFile; onDone: (alt: string | null) => void }) {
+function AltDialog({ file, onDone }: { file: PickedFile; onDone: (alt: { alt: string; decorative: boolean } | null) => void }) {
   const { t } = useI18n();
-  const form = useForm<{ alt: string }>({
-    initial: { alt: '' },
-    rules: { alt: custom<string>(alt => (altProblem(alt, 'image/') ? t('site.media.upload.altRequired') : [...alt.trim()].length > MAX_ALT ? t('site.media.upload.altLong', { max: MAX_ALT }) : null)) },
+  const form = useForm<{ alt: string; decorative: boolean }>({
+    initial: { alt: '', decorative: false },
+    rules: { alt: custom<string, { alt: string; decorative: boolean }>((alt, values) => (values.decorative ? null : altProblem(alt, 'image/') ? t('site.media.upload.altRequired') : [...alt.trim()].length > MAX_ALT ? t('site.media.upload.altLong', { max: MAX_ALT }) : null)) },
   });
   return (
     <FormDialog
       title={t('site.files.altTitle', { name: file.name })}
       form={form}
-      onSubmit={v => onDone(v.alt.trim())}
+      onSubmit={v => onDone({ alt: v.decorative ? '' : v.alt.trim(), decorative: v.decorative })}
       onClose={() => onDone(null)}
       labels={{ alt: t('site.media.alt') }}
       submitLabel={t('site.files.altSubmit')}
@@ -40,11 +40,16 @@ function AltDialog({ file, onDone }: { file: PickedFile; onDone: (alt: string | 
         aria-label={t('site.media.upload.altFor', { name: file.name })}
         placeholder={t('site.media.upload.altPlaceholder')}
         value={form.values.alt}
+        disabled={form.values.decorative}
         onChange={e => form.setValue('alt', e.target.value)}
         className={INPUT}
         autoComplete="off"
         autoFocus
       />
+      <label className="flex items-center gap-2 text-sm">
+        <input type="checkbox" checked={form.values.decorative} onChange={e => form.setValues({ alt: e.target.checked ? '' : form.values.alt, decorative: e.target.checked })} />
+        {t('site.media.decorative')}
+      </label>
     </FormDialog>
   );
 }
@@ -57,7 +62,7 @@ export function useLinkFiles(siteId: string): { link: (files: readonly PickedFil
   const api = useApi();
   const { notify } = useConsole();
   const errorText = useErrorText();
-  const [asking, setAsking] = useState<{ file: PickedFile; done: (alt: string | null) => void } | null>(null);
+  const [asking, setAsking] = useState<{ file: PickedFile; done: (alt: { alt: string; decorative: boolean } | null) => void } | null>(null);
 
   const link = useCallback(
     async (files: readonly PickedFile[]) => {
@@ -68,10 +73,10 @@ export function useLinkFiles(siteId: string): { link: (files: readonly PickedFil
             linked.push(await linkMedia(api, siteId, { path: file.path }));
           } catch (err) {
             if (!needsAlt(err) || !isImageType(file.mime)) throw err;
-            const alt = await new Promise<string | null>(done => setAsking({ file, done }));
+            const alt = await new Promise<{ alt: string; decorative: boolean } | null>(done => setAsking({ file, done }));
             setAsking(null);
             if (alt === null) continue;
-            linked.push(await linkMedia(api, siteId, { path: file.path, alt }));
+            linked.push(await linkMedia(api, siteId, { path: file.path, alt: alt.alt, ...(alt.decorative ? { decorative: true } : {}) }));
           }
         } catch (err) {
           notify(`${file.name}: ${errorText(err)}`, 'error');

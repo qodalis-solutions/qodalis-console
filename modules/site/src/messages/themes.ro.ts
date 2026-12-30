@@ -188,5 +188,10 @@ const themes: Record<string, string> = {
   'themes.export.doneText': "{name} {version} este instalată pe acest server. Descarcă fișierul pentru a o folosi pe altul.",
   'themes.export.download': "Descarcă fișierul",
   'themes.export.notices': "Ce trebuie să știi despre această temă",
+  // step 7
+  'field.menu.label': "Etichetă",
+  'media.decorative': "Imagine decorativă",
+  'media.decorativeHint': "Imaginea doar decorează: nu are descriere, iar cititoarele de ecran o sar.",
+  'media.upload.decorativeFor': "{name} este o imagine decorativă",
 };
 export default themes;

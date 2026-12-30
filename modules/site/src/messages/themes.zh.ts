@@ -186,5 +186,10 @@ const themes: Record<string, string> = {
   'themes.export.doneText': "{name} {version} 已安装到本服务器。下载文件即可在其他服务器上使用。",
   'themes.export.download': "下载文件",
   'themes.export.notices': "关于此主题需要了解",
+  // step 7
+  'field.menu.label': "标签",
+  'media.decorative': "装饰性图片",
+  'media.decorativeHint': "该图片仅用于装饰：没有描述，屏幕阅读器会跳过它。",
+  'media.upload.decorativeFor': "{name} 是装饰性图片",
 };
 export default themes;

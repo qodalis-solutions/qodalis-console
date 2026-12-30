@@ -187,5 +187,10 @@ const themes: Record<string, string> = {
   'themes.export.doneText': "{name} {version} ist auf diesem Server installiert. Lade die Datei herunter, um es auf einem anderen zu verwenden.",
   'themes.export.download': "Datei herunterladen",
   'themes.export.notices': "Was du zu diesem Design wissen solltest",
+  // step 7
+  'field.menu.label': "Beschriftung",
+  'media.decorative': "Dekoratives Bild",
+  'media.decorativeHint': "Das Bild dient nur der Dekoration: Es hat keine Beschreibung und Screenreader überspringen es.",
+  'media.upload.decorativeFor': "{name} ist ein dekoratives Bild",
 };
 export default themes;

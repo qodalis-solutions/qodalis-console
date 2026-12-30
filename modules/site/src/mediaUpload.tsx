@@ -77,9 +77,9 @@ export default function UploadDialog({ siteId, info, files, onClose, onUploaded 
   const rows = useMemo<Row[]>(() => files.map(file => ({ file, refusal: refusalOf(file, info) })), [files, info]);
   const [status, setStatus] = useState<Status[]>(() => rows.map(() => ({ kind: 'idle' })));
   const statusRef = useRef(status);
-  const form = useForm<{ alts: string[] }>({
-    initial: { alts: rows.map(() => '') },
-    rules: { alts: custom<string[]>(alts => (rows.some((row, i) => !row.refusal && altProblem(alts[i] ?? '', row.file.type) !== null) ? t('site.media.upload.altMissing') : null)) },
+  const form = useForm<{ alts: string[]; decorative: boolean[] }>({
+    initial: { alts: rows.map(() => ''), decorative: rows.map(() => false) },
+    rules: { alts: custom<string[], { alts: string[]; decorative: boolean[] }>((alts, values) => (rows.some((row, i) => !row.refusal && altProblem(alts[i] ?? '', row.file.type, values.decorative[i]) !== null) ? t('site.media.upload.altMissing') : null)) },
   });
   const uploadable = rows.filter(row => !row.refusal).length;
 
@@ -95,7 +95,7 @@ export default function UploadDialog({ siteId, info, files, onClose, onUploaded 
         ? t('site.media.refuse.type', { type: refusal.type, types: typeNames(info.mediaTypes) })
         : t('site.media.refuse.size', { size: formatBytes(refusal.size), max: formatBytes(refusal.max) });
 
-  const save = async (values: { alts: string[] }) => {
+  const save = async (values: { alts: string[]; decorative: boolean[] }) => {
     let failed = 0;
     for (let i = 0; i < rows.length; i++) {
       const { file, refusal } = rows[i];
@@ -103,7 +103,7 @@ export default function UploadDialog({ siteId, info, files, onClose, onUploaded 
       set(i, { kind: 'busy' });
       try {
         const size = await readImageSize(file);
-        onUploaded(await uploadMedia(fetch, siteId, file, values.alts[i].trim(), size));
+        onUploaded(await uploadMedia(fetch, siteId, file, values.decorative[i] ? '' : values.alts[i].trim(), size, values.decorative[i]));
         set(i, { kind: 'done' });
       } catch (err) {
         failed++;
@@ -115,6 +115,7 @@ export default function UploadDialog({ siteId, info, files, onClose, onUploaded 
   };
 
   const setAlt = (index: number, value: string) => form.setValue('alts', form.values.alts.map((a, i) => (i === index ? value : a)));
+  const setDecorative = (index: number, on: boolean) => form.setValues({ alts: on ? form.values.alts.map((a, i) => (i === index ? '' : a)) : form.values.alts, decorative: form.values.decorative.map((d, i) => (i === index ? on : d)) });
   const busy = status.some(s => s.kind === 'busy');
 
   return (
@@ -132,7 +133,8 @@ export default function UploadDialog({ siteId, info, files, onClose, onUploaded 
       <ul className="space-y-3" aria-label={t('site.media.upload.files')}>
         {rows.map(({ file, refusal }, i) => {
           const image = isImageType(file.type);
-          const problem = !refusal && image ? altProblem(form.values.alts[i] ?? '', file.type) : null;
+          const decorative = form.values.decorative[i] === true;
+          const problem = !refusal && image ? altProblem(form.values.alts[i] ?? '', file.type, decorative) : null;
           const st = status[i];
           let body: ReactNode;
           if (refusal) body = <p role="alert" className="text-xs text-error break-words">{refusalText(refusal)}</p>;
@@ -145,13 +147,17 @@ export default function UploadDialog({ siteId, info, files, onClose, onUploaded 
                   aria-label={t('site.media.upload.altFor', { name: file.name })}
                   placeholder={t('site.media.upload.altPlaceholder')}
                   value={form.values.alts[i] ?? ''}
-                  disabled={form.saving || st.kind === 'done'}
+                  disabled={form.saving || st.kind === 'done' || decorative}
                   onChange={e => setAlt(i, e.target.value)}
                   onBlur={() => form.touch('alts')}
                   aria-invalid={showError}
                   className={INPUT}
                   autoComplete="off"
                 />
+                <label className="flex items-center gap-2 text-xs text-muted">
+                  <input type="checkbox" checked={decorative} disabled={form.saving || st.kind === 'done'} onChange={e => setDecorative(i, e.target.checked)} aria-label={t('site.media.upload.decorativeFor', { name: file.name })} />
+                  {t('site.media.decorative')}
+                </label>
                 {showError && <p role="alert" className="text-xs text-error">{problem === 'long' ? t('site.media.upload.altLong', { max: MAX_ALT }) : t('site.media.upload.altRequired')}</p>}
               </>
             );

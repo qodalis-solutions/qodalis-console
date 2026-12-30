@@ -180,9 +180,9 @@ function MediaDetail({ media, siteId, canEdit, onClose, onChanged, onDeleted }: 
   const usage = useAsync(() => getMediaUsage(api, media.id), [api, media.id]);
   const [blocked, setBlocked] = useState<Usage | null>(null);
   const image = isImageType(media.mime);
-  const form = useForm<{ alt: string }>({
-    initial: { alt: media.alt },
-    rules: { alt: custom<string>(alt => (altProblem(alt, media.mime) ? t('site.media.altInvalid', { max: MAX_ALT }) : null)) },
+  const form = useForm<{ alt: string; decorative: boolean }>({
+    initial: { alt: media.alt, decorative: media.decorative === true },
+    rules: { alt: custom<string, { alt: string; decorative: boolean }>((alt, values) => (altProblem(alt, media.mime, values.decorative) ? t('site.media.altInvalid', { max: MAX_ALT }) : null)) },
   });
 
   const copy = async () => {
@@ -190,8 +190,8 @@ function MediaDetail({ media, siteId, canEdit, onClose, onChanged, onDeleted }: 
     notify(ok ? t('site.media.copied') : t('site.media.copyFailed'), ok ? 'success' : 'error');
   };
 
-  const saveAlt = async (v: { alt: string }) => {
-    const updated = await updateMedia(api, media.id, { alt: v.alt.trim() });
+  const saveAlt = async (v: { alt: string; decorative: boolean }) => {
+    const updated = await updateMedia(api, media.id, v.decorative ? { alt: '', decorative: true } : { alt: v.alt.trim(), decorative: false });
     notify(t('site.media.altSaved'), 'success');
     onChanged(updated);
   };
@@ -257,9 +257,15 @@ function MediaDetail({ media, siteId, canEdit, onClose, onChanged, onDeleted }: 
         {!isUnlinkedPath(media.path) && <a href={filesLink(window.location.pathname, media.path)} onClick={openInFiles(media.path)} className={`${BUTTON} inline-flex`}>{t('site.files.open')}</a>}
         {(image || media.alt !== '') && (
           <form id={form.formId} onSubmit={form.handleSubmit(saveAlt)} noValidate className="space-y-2">
-            <FormField form={form} name="alt" label={t('site.media.alt')} required={image} hint={t('site.media.altHint')}>
-              {p => <input {...p} className={INPUT} disabled={!canEdit} autoComplete="off" />}
+            <FormField form={form} name="alt" label={t('site.media.alt')} required={image && !form.values.decorative} hint={t('site.media.altHint')}>
+              {p => <input {...p} className={INPUT} disabled={!canEdit || form.values.decorative} autoComplete="off" />}
             </FormField>
+            {image && (
+              <label className="flex items-start gap-2 text-sm">
+                <input type="checkbox" className="mt-0.5" checked={form.values.decorative} disabled={!canEdit} onChange={e => form.setValues({ alt: e.target.checked ? '' : form.values.alt, decorative: e.target.checked })} />
+                <span>{t('site.media.decorative')}<span className="block text-xs text-muted">{t('site.media.decorativeHint')}</span></span>
+              </label>
+            )}
             {canEdit && <SubmitButton form={form} labels={{ alt: t('site.media.alt') }} requireDirty>{t('site.media.altSave')}</SubmitButton>}
             {form.submitError && <p role="alert" className="text-xs text-error break-words">{form.submitError}</p>}
           </form>

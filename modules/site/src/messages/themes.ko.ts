@@ -186,5 +186,10 @@ const themes: Record<string, string> = {
   'themes.export.doneText': "{name} {version}이(가) 이 서버에 설치되었습니다. 파일을 다운로드하여 다른 서버에서 사용하세요.",
   'themes.export.download': "파일 다운로드",
   'themes.export.notices': "이 테마에 대해 알아 둘 사항",
+  // step 7
+  'field.menu.label': "레이블",
+  'media.decorative': "장식용 이미지",
+  'media.decorativeHint': "이 이미지는 장식용입니다. 설명이 없으며 화면 낭독기가 건너뜁니다.",
+  'media.upload.decorativeFor': "{name}은(는) 장식용 이미지입니다",
 };
 export default themes;

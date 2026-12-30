@@ -19,9 +19,9 @@ export function refusalOf(file: Pick<File, 'type' | 'name' | 'size'>, info: Pick
   return null;
 }
 
-/** The alt text rule: images need 1 to 500 characters (code points) once trimmed; other files have none. */
-export function altProblem(alt: string, mime: string): 'required' | 'long' | null {
-  if (!isImageType(mime)) return null;
+/** The alt text rule (a decorative picture has none): images need 1 to 500 characters (code points) once trimmed; other files have none. */
+export function altProblem(alt: string, mime: string, decorative = false): 'required' | 'long' | null {
+  if (!isImageType(mime) || decorative) return null;
   const text = alt.trim();
   if (text === '') return 'required';
   return [...text].length > MAX_ALT ? 'long' : null;

@@ -187,4 +187,9 @@ export default {
   'themes.export.doneText': '{name} {version} is installed on this server. Download the file to use it on another one.',
   'themes.export.download': 'Download the file',
   'themes.export.notices': 'What to know about this theme',
+  // step 7: decorative pictures and the menu label
+  'field.menu.label': 'Label',
+  'media.decorative': 'Decorative picture',
+  'media.decorativeHint': 'The picture only decorates: it has no description and screen readers skip it.',
+  'media.upload.decorativeFor': '{name} is a decorative picture',
 };

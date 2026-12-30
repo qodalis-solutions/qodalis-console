@@ -246,6 +246,8 @@ export interface Media {
   width: number | null;
   height: number | null;
   alt: string;
+  /** A picture that only decorates: it has no alt text (`alt` is '') and screen readers skip it. Absent on an older server. */
+  decorative?: boolean;
   /** `/api/qd/site/public/media/<id>/<name>` */
   url: string;
   createdAt: string;
@@ -421,9 +423,9 @@ export const getMedia = (api: ExtensionApi, siteId: string, q: Paging & { q?: st
 /** Every media file of the site (for the pickers; pages of 100, at most 20 pages). */
 export const getAllMedia = (api: ExtensionApi, siteId: string) => fetchAllPages(q => getMedia(api, siteId, q), 20);
 /** Links an existing file of Files (idempotent per site and path: the same file gives the same item). `alt` is required the first time for an image. */
-export const linkMedia = (api: ExtensionApi, siteId: string, input: { path: string; alt?: string; width?: number; height?: number }) =>
+export const linkMedia = (api: ExtensionApi, siteId: string, input: { path: string; alt?: string; decorative?: boolean; width?: number; height?: number }) =>
   api.post<Media>(`${API}/sites/${enc(siteId)}/media`, input);
-export const updateMedia = (api: ExtensionApi, id: string, input: { alt: string }) => api.put<Media>(`${API}/media/${enc(id)}`, input);
+export const updateMedia = (api: ExtensionApi, id: string, input: { alt?: string; decorative?: boolean }) => api.put<Media>(`${API}/media/${enc(id)}`, input);
 export const deleteMedia = (api: ExtensionApi, id: string) => api.del<void>(`${API}/media/${enc(id)}`);
 export const getMediaUsage = (api: ExtensionApi, id: string) => api.get<Usage>(`${API}/media/${enc(id)}/usage`);
 
@@ -455,10 +457,11 @@ async function failure(res: Response): Promise<ApiError> {
 }
 
 /** One file per request: multipart with `file`, `alt` and, for images, `width` and `height` (read in the browser). */
-export async function uploadMedia(fetch: Fetch, siteId: string, file: File, alt: string, size?: { width: number; height: number } | null): Promise<Media> {
+export async function uploadMedia(fetch: Fetch, siteId: string, file: File, alt: string, size?: { width: number; height: number } | null, decorative = false): Promise<Media> {
   const form = new FormData();
   form.append('file', file);
   form.append('alt', alt);
+  if (decorative) form.append('decorative', 'true');
   if (size) {
     form.append('width', String(size.width));
     form.append('height', String(size.height));
