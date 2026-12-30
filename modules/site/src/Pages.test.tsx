@@ -498,6 +498,10 @@ describe('publish dialog', () => {
     expect(upload.stamp).toBe('stamp-1');
     expect(upload.publish).toEqual(['p1', 'p2', 'p4', 'p5']);
     expect(upload.files.length).toBeGreaterThan(0);
+    // The build's own warnings go to the server; when there are any the dialog shows them before it closes
+    const warnings = (upload as { warnings?: string[] }).warnings;
+    expect(Array.isArray(warnings)).toBe(true);
+    if (warnings!.length) fireEvent.click(await screen.findByRole('button', { name: 'Done' }));
     await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull());
   });
 });

@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useId, useMemo, useRef, useState, type KeyboardEvent, type PointerEvent as ReactPointerEvent, type Ref } from 'react';
 import type { Catalog, PageDocument } from '@qodalis/site-engine';
+import type { PartSummary } from '../api';
 import { useI18n } from '../i18n';
 import { INPUT } from '../ui';
 import { DRAG_PX, movedPast } from './canvas/geometry';
@@ -17,6 +18,19 @@ export interface BlockLibraryProps {
   searchRef?: Ref<HTMLInputElement>;
   /** A block is dragged out of the list (after 4 px): the canvas takes the drag over, `x` and `y` are the pointer in the window. */
   onDragStart?: (type: string, x: number, y: number) => void;
+  /**
+   * The site's saved blocks and shared blocks (the Saved group below the categories). A saved block is inserted as a copy, a shared block as a
+   * `shared` block that shows the part; `onAdd` of the group is told the part and which of the two it is.
+   */
+  saved?: {
+    snippets: PartSummary[];
+    shared: PartSummary[];
+    loading: boolean;
+    failed: boolean;
+    /** The part being fetched or inserted: its button is off. */
+    busyId?: string | null;
+    onAdd: (part: PartSummary) => void;
+  };
 }
 
 /** The block types last added or dragged, most recent first (kept in this browser). */
@@ -72,7 +86,7 @@ function neighbour(sizes: number[], s: number, i: number, key: string): [number,
  * tooltip, when it cannot go where the next block goes: inside the selected container, else after the selected block, else at
  * the end of the page.
  */
-export default function BlockLibrary({ catalog, doc, selectedId, onAdd, pageKind = 'page', searchRef, onDragStart }: BlockLibraryProps) {
+export default function BlockLibrary({ catalog, doc, selectedId, onAdd, pageKind = 'page', searchRef, onDragStart, saved }: BlockLibraryProps) {
   const { t, tOr, blockTitle } = useI18n();
   const [query, setQuery] = useState('');
   const [recent, setRecent] = useState<string[]>(() => readList(() => localStorage, RECENT_KEY));
@@ -269,6 +283,35 @@ export default function BlockLibrary({ catalog, doc, selectedId, onAdd, pageKind
     );
   };
 
+  // The Saved group: the saved blocks (copied in) and the shared blocks (a `shared` block), narrowed by the search
+  const sharedEntry = entries.find(e => e.block.type === 'shared');
+  const sharedProblem = sharedEntry ? sharedEntry.problem : 'not_allowed';
+  const savedMatch = (list: PartSummary[]) => (searching ? list.filter(p => p.name.toLowerCase().includes(text)) : list);
+  const savedSnippets = saved ? savedMatch(saved.snippets) : [];
+  const savedShared = saved ? savedMatch(saved.shared) : [];
+  const savedOpen = searching || !folded.includes('saved');
+  const savedItem = (part: PartSummary, shared: boolean) => {
+    const problem = shared ? sharedProblem : null;
+    const reason = problem ? t(`site.library.disabled.${problem}`, { name: part.name }) : '';
+    return (
+      <li key={part.id}>
+        <button
+          type="button"
+          data-saved={shared ? 'shared' : 'snippet'}
+          disabled={!!problem || saved?.busyId === part.id}
+          title={problem ? reason : shared ? t('site.library.saved.sharedHint') : t('site.library.saved.snippetHint')}
+          aria-label={shared ? t('site.library.saved.addShared', { name: part.name }) : t('site.library.saved.addSnippet', { name: part.name })}
+          onClick={() => saved?.onAdd(part)}
+          className="flex w-full min-w-0 items-center gap-2 rounded-lg border border-border bg-control p-2 text-left text-xs transition-colors enabled:hover:border-primary/50 enabled:hover:bg-control-hover disabled:cursor-not-allowed disabled:opacity-50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary"
+        >
+          <span aria-hidden className="grid h-7 w-7 shrink-0 place-items-center rounded-md bg-primary/10 text-primary"><BlockIcon type={shared ? 'shared' : 'section'} /></span>
+          <span className="min-w-0 flex-1 truncate font-medium text-heading">{part.name}</span>
+          <span className="shrink-0 text-[11px] text-muted">{shared ? t('site.design.kind.shared') : t('site.design.kind.snippet')}</span>
+        </button>
+      </li>
+    );
+  };
+
   return (
     <section aria-label={t('site.library.title')} className="flex min-h-0 flex-col gap-2">
       <div className="space-y-1">
@@ -287,7 +330,7 @@ export default function BlockLibrary({ catalog, doc, selectedId, onAdd, pageKind
         <p className="truncate text-xs text-subtle" title={t('site.library.hint')}>{t('site.library.hint')}</p>
       </div>
       <div ref={cards} className="min-h-0 flex-1 space-y-2 overflow-y-auto pr-1">
-        {shown.length === 0 && <p role="status" className="text-xs text-subtle">{t('site.library.noMatch')}</p>}
+        {shown.length === 0 && savedSnippets.length + savedShared.length === 0 && <p role="status" className="text-xs text-subtle">{t('site.library.noMatch')}</p>}
         {sections.map(section => {
           const open = isOpen(section.key);
           const panel = `${ids}-${section.key}-panel`;
@@ -316,6 +359,37 @@ export default function BlockLibrary({ catalog, doc, selectedId, onAdd, pageKind
             </div>
           );
         })}
+        {saved && !(searching && savedSnippets.length + savedShared.length === 0) && (
+          <div role="group" aria-label={t('site.library.saved.title')} data-testid="library-saved">
+            <h4 className="mb-1">
+              <button
+                type="button"
+                aria-expanded={savedOpen}
+                aria-controls={`${ids}-saved-panel`}
+                onClick={() => !searching && toggle('saved')}
+                className="flex w-full items-center gap-1 rounded px-1 py-0.5 text-left text-[11px] font-medium uppercase tracking-wide text-subtle hover:text-text focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary"
+              >
+                <span aria-hidden className={`inline-block text-[9px] transition-transform motion-reduce:transition-none ${savedOpen ? 'rotate-90' : ''}`}>▶</span>
+                <span className="flex-1">{t('site.library.saved.title')}</span>
+                <span data-count className="rounded-full bg-control px-1.5 text-[10px] normal-case tracking-normal text-muted">{savedSnippets.length + savedShared.length}</span>
+              </button>
+            </h4>
+            <div id={`${ids}-saved-panel`} hidden={!savedOpen} className="space-y-1.5">
+              {savedOpen && (saved.loading && savedSnippets.length + savedShared.length === 0 ? (
+                <p role="status" className="text-xs text-subtle">{t('site.library.saved.loading')}</p>
+              ) : saved.failed ? (
+                <p role="alert" className="text-xs text-error">{t('site.library.saved.failed')}</p>
+              ) : savedSnippets.length + savedShared.length === 0 ? (
+                <p role="status" className="text-xs text-subtle">{t('site.library.saved.empty')}</p>
+              ) : (
+                <ul className="space-y-1.5">
+                  {savedSnippets.map(p => savedItem(p, false))}
+                  {savedShared.map(p => savedItem(p, true))}
+                </ul>
+              ))}
+            </div>
+          </div>
+        )}
       </div>
       {ghost && (
         <div

@@ -243,6 +243,35 @@ export function placeBar(rect: Rect, stage: { width: number; height: number }, h
   return { left: barWidth > 0 && stage.width > 0 ? clamp(left, 0, Math.max(0, stage.width - barWidth)) : left, top, placement };
 }
 
+/** The block's own toolbar, as `placeToolbar` placed it, for the name tag to keep clear of. */
+export interface BarBox {
+  placement: Placement['placement'];
+  top: number;
+  height: number;
+  /** Distance from the stage's right edge, and the bar's width. */
+  right: number;
+  width: number;
+}
+
+/**
+ * Where the name tag of the selected block goes: above its top-left corner when the free room above holds it (`free`, see `freeAbove`;
+ * the tag then covers nothing); else inside the block's top edge, and never over the block's own toolbar: when the toolbar sits in the
+ * same top band and the two would meet horizontally, the tag goes on the line under the toolbar.
+ */
+export function placeTag(rect: Rect, stage: { width: number; height: number }, height: number, width: number, free: number, bar: BarBox | null): Placement {
+  if (free >= height + 2) return placeBar(rect, stage, height, 'left');
+  const maxTop = Math.max(stage.height - height, 2);
+  const left = Math.max(0, rect.left) + 2;
+  let top = Math.max(2, Math.min(rect.top + 2, maxTop));
+  if (bar && bar.placement === 'inside' && bar.width > 0) {
+    const stageWidth = stage.width > 0 ? stage.width : rightOf(rect);
+    const barLeft = stageWidth - bar.right - bar.width;
+    const meets = left < barLeft + bar.width + 2 && left + width + 2 > barLeft && top < bar.top + bar.height + 2 && top + height + 2 > bar.top;
+    if (meets) top = Math.max(2, Math.min(bar.top + bar.height + 2, maxTop));
+  }
+  return { left, top, placement: 'inside' };
+}
+
 /** The gap between the toolbar and the block (above or below it) and its inset when it sits inside the block's top edge. */
 export const BAR_GAP = 4;
 /** A block lower than this cannot carry the toolbar over it without hiding itself: the toolbar goes below it. */

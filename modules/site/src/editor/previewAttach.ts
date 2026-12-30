@@ -49,10 +49,12 @@ const pointerOf = (event: MouseEvent): FramePointer => ({ x: event.clientX, y: e
  * links and buttons), a submit stopper, and listeners that report the pointer (hover, press, context menu) and the keys, so the
  * canvas can draw its overlays in the parent. The only thing put in the page is a `<style>` with the cursor.
  */
-export function attachPreview(doc: Document, handlers: PreviewHandlers): PreviewAttachment {
+export function attachPreview(doc: Document, handlers: PreviewHandlers, ownPartId?: string | null): PreviewAttachment {
   const style = doc.createElement('style');
   style.setAttribute(STYLE_ATTR, '');
-  const cursors = (editable: boolean) => `[data-block-id]{cursor:pointer}${editable ? '[data-qs-field]{cursor:text}[data-qs-part] [data-qs-field]{cursor:pointer}' : ''}`;
+  // the part being edited (the part editor) is not foreign: its text is edited in place like the page's own
+  const foreign = ownPartId ? `[data-qs-part]:not([data-qs-part="${ownPartId.replace(/["\\]/g, '')}"])` : '[data-qs-part]';
+  const cursors = (editable: boolean) => `[data-block-id]{cursor:pointer}${editable ? `[data-qs-field]{cursor:text}${foreign} [data-qs-field]{cursor:pointer}` : ''}`;
   style.textContent = cursors(false);
   (doc.head ?? doc.documentElement).appendChild(style);
 

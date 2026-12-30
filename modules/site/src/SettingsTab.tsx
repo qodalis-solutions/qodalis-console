@@ -4,12 +4,15 @@ import { deleteSite, getAllMenus, isCode, updateSite, type Site } from './api';
 import { useI18n, type MessageKey } from './i18n';
 import { hasField, useErrorText } from './errors';
 import MediaPicker from './pickers/MediaPicker';
+import { useSiteData } from './pickers/data';
+import { isMissingPart } from './partsView';
+import { designPath } from './siteView';
 import {
   addressChanges, addressFormFrom, CONSOLE_LANGUAGES, OTHER_LANGUAGES, siteChanges, siteFormFrom, tooLong, validateBaseUrl, validateHosts, validateLanguage, validatePrefix,
   type AddressForm, type SettingsProblem, type SiteForm,
 } from './settingsView';
 import type { TabProps } from './SitePanel';
-import { BUTTON, CARD, INPUT, TEXTAREA } from './ui';
+import { BUTTON, CARD, INPUT, LINK, TEXTAREA } from './ui';
 
 /** The site's settings: its texts and look (`site:design`), its address (`site:admin`) and deleting it (`site:admin`). */
 export default function SettingsTab({ site, can, reloadSite }: TabProps) {
@@ -54,7 +57,9 @@ function languageLabel(code: string): string {
 function SiteSection({ site, editable, onSaved }: { site: Site; editable: boolean; onSaved: (site: Site) => void }) {
   const { t } = useI18n();
   const api = useApi();
-  const { notify } = useConsole();
+  const { notify, navigate } = useConsole();
+  const headerParts = useSiteData('headerParts', site.id);
+  const footerParts = useSiteData('footerParts', site.id);
   const menus = useAsync(() => getAllMenus(api, site.id), [api, site.id]);
   const problem = (code: SettingsProblem | null) => (code ? t(`site.settings.problem.${code}` as MessageKey) : null);
   const form = useForm<SiteForm>({
@@ -69,6 +74,11 @@ function SiteSection({ site, editable, onSaved }: { site: Site; editable: boolea
   });
   const languages = useMemo(() => [...CONSOLE_LANGUAGES, ...OTHER_LANGUAGES].map(code => ({ value: code, label: languageLabel(code) })), []);
   const menuOptions = [{ value: '', label: t('site.settings.noMenu') }, ...(menus.data ?? []).map(m => ({ value: m.id, label: m.name }))];
+  const chromeOptions = (parts: Array<{ id: string; name: string }> | null, current: string) => [
+    { value: '', label: t('site.settings.chromeBuiltin') },
+    ...(parts ?? []).map(p => ({ value: p.id, label: p.name })),
+    ...(parts && current && isMissingPart(current, parts) ? [{ value: current, label: t('site.settings.chromeMissing') }] : []),
+  ];
   const labels = { name: t('site.settings.name'), title: t('site.settings.title'), description: t('site.settings.description'), language: t('site.settings.language'), footerText: t('site.settings.footerText') };
 
   const save = async (values: SiteForm) => {
@@ -109,6 +119,13 @@ function SiteSection({ site, editable, onSaved }: { site: Site; editable: boolea
         <FormField form={form} name="footerText" label={t('site.settings.footerText')} hint={t('site.settings.footerTextHint')}>
           {p => <input {...p} className={INPUT} autoComplete="off" />}
         </FormField>
+        <div className="grid gap-3 sm:grid-cols-2">
+          <SelectField form={form} name="header" placeholder={t('site.settings.chromeBuiltin')} label={t('site.settings.header')} hint={editable ? t('site.settings.chromeHint') : t('site.settings.chromeNeedsDesign')} disabled={!editable} options={chromeOptions(headerParts.data, form.values.header)} />
+          <SelectField form={form} name="footer" placeholder={t('site.settings.chromeBuiltin')} label={t('site.settings.footer')} hint={editable ? t('site.settings.chromeHint') : t('site.settings.chromeNeedsDesign')} disabled={!editable} options={chromeOptions(footerParts.data, form.values.footer)} />
+        </div>
+        <p className="text-xs">
+          <button type="button" className={LINK} onClick={() => navigate(designPath(site.id, 'header'))}>{t('site.settings.editInDesign')}</button>
+        </p>
       </fieldset>
       {form.submitError && <p role="alert" className="text-sm text-error break-words">{form.submitError}</p>}
       {editable && <SubmitButton form={form} labels={labels} requireDirty savingLabel={t('site.settings.saving')}>{t('site.settings.save')}</SubmitButton>}

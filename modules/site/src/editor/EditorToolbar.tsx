@@ -11,7 +11,14 @@ import { barMode, useEditorWidth } from './barMode';
 
 export interface EditorToolbarProps {
   title: string;
-  state: PageState;
+  /** The page's state; absent in the part editor (a part has none: `kindLabel` is shown instead). */
+  state?: PageState;
+  /** The part editor: the kind of the part ("Header"), shown in place of the state; there is no publish, revisions or address. */
+  kindLabel?: string;
+  /** The name of the settings entry of the More menu (default: the page's settings). */
+  settingsLabel?: string;
+  /** The name of the way back (default: back to the pages). */
+  backLabel?: string;
   dirty: boolean;
   readOnly: boolean;
   canUndo: boolean;
@@ -49,9 +56,12 @@ export interface EditorToolbarProps {
   onZoom: (zoom: Zoom) => void;
   onFullscreen: (on: boolean) => void;
   onSettings: () => void;
-  onRevisions: () => void;
+  /** Absent: the Revisions entry is not offered. */
+  onRevisions?: () => void;
+  /** Keeps the page as a page template of the site; absent: the entry is not offered. */
+  onSaveAsTemplate?: () => void;
   onSave: () => void;
-  onSaveAndPublish: () => void;
+  onSaveAndPublish?: () => void;
 }
 
 const ICON = { width: 14, height: 14, viewBox: '0 0 24 24', fill: 'none', stroke: 'currentColor', strokeWidth: 2, strokeLinecap: 'round', strokeLinejoin: 'round', 'aria-hidden': true } as const;
@@ -169,13 +179,14 @@ export default function EditorToolbar(p: EditorToolbarProps) {
     return () => toggleButton?.(null);
   }, [toggleButton]);
 
-  const stateText = t(`site.pages.state.${p.state}`);
-  const tone = stateTone(p.state);
+  const stateText = p.kindLabel ?? t(`site.pages.state.${p.state ?? 'draft'}`);
+  const tone = p.kindLabel ? 'neutral' : stateTone(p.state ?? 'draft');
   const phone = !p.showDevices;
   const more: Array<DropdownMenuItem | typeof MENU_SEPARATOR> = [
-    { key: 'settings', label: t('site.editor.pageSettings'), icon: <span aria-hidden className="inline-block w-3">{p.settingsOn ? '✓' : ''}</span>, onSelect: p.onSettings },
-    { key: 'revisions', label: t('site.editor.revisions'), icon: <span aria-hidden className="inline-block w-3" />, onSelect: p.onRevisions },
+    { key: 'settings', label: p.settingsLabel ?? t('site.editor.pageSettings'), icon: <span aria-hidden className="inline-block w-3">{p.settingsOn ? '✓' : ''}</span>, onSelect: p.onSettings },
   ];
+  if (p.onSaveAsTemplate) more.push({ key: 'template', label: t('site.library.template.save'), icon: <span aria-hidden className="inline-block w-3" />, onSelect: p.onSaveAsTemplate });
+  if (p.onRevisions) more.push({ key: 'revisions', label: t('site.editor.revisions'), icon: <span aria-hidden className="inline-block w-3" />, onSelect: p.onRevisions });
   if (p.showDevices && !p.fullscreen) {
     more.push({ key: 'fullscreen', label: t('site.canvas.fullscreen.enter'), title: t('site.canvas.fullscreen.hint'), icon: <span aria-hidden className="inline-block w-3" />, onSelect: () => p.onFullscreen(true) });
   }
@@ -206,11 +217,11 @@ export default function EditorToolbar(p: EditorToolbarProps) {
           </Tooltip>
         )}
         {mode.tiny ? (
-          <Tooltip content={() => t('site.editor.back')}>
-            {describedBy => <button type="button" className={ICON_BUTTON} aria-label={t('site.editor.back')} aria-describedby={describedBy} onClick={p.onBack}>{BACK_ICON}</button>}
+          <Tooltip content={() => (p.backLabel ?? t('site.editor.back'))}>
+            {describedBy => <button type="button" className={ICON_BUTTON} aria-label={(p.backLabel ?? t('site.editor.back'))} aria-describedby={describedBy} onClick={p.onBack}>{BACK_ICON}</button>}
           </Tooltip>
         ) : (
-          <button type="button" className={`${BUTTON} shrink-0 whitespace-nowrap`} onClick={p.onBack}>{t('site.editor.back')}</button>
+          <button type="button" className={`${BUTTON} shrink-0 whitespace-nowrap`} onClick={p.onBack}>{(p.backLabel ?? t('site.editor.back'))}</button>
         )}
         <h2 className="flex min-w-0 items-center gap-2 text-sm font-medium text-heading">
           <span className="truncate">{p.title || t('site.editor.untitled')}</span>
@@ -245,7 +256,7 @@ export default function EditorToolbar(p: EditorToolbarProps) {
             <button type="button" className={`${BUTTON} whitespace-nowrap`} disabled={!!p.saveOff || p.saving || p.publishing} title={p.saveOff ?? t('site.editor.saveHint')} aria-keyshortcuts="Control+S Meta+S" onClick={p.onSave}>
               {p.saving ? t('site.editor.saving') : t('site.editor.save')}
             </button>
-            {p.canPublish && (
+            {p.canPublish && p.onSaveAndPublish && (
               <button type="button" className={`${PRIMARY_BUTTON} whitespace-nowrap`} disabled={(!!p.saveOff && p.dirty) || p.saving || p.publishing} title={p.dirty && p.saveOff ? p.saveOff : undefined} onClick={p.onSaveAndPublish}>
                 {p.publishing ? t('site.editor.publishing') : t('site.editor.saveAndPublish')}
               </button>

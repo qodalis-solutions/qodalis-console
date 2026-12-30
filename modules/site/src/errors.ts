@@ -10,6 +10,7 @@ export const ERROR_CODES = [
   'invalid_link', 'invalid_theme', 'too_large', 'unsupported_type', 'too_many_requests', 'invalid_build',
   'item_page_exists', 'unknown_collection', 'not_an_item_collection', 'collection_not_allowed', 'source_unavailable', 'no_data_explorer', 'unknown_source',
   'query_failed', 'unknown_field', 'multiple_paged_lists', 'item_block_outside_item_page',
+  'name_taken', 'too_many_parts', 'unknown_part', 'wrong_part_kind', 'invalid_kind', 'revision_required', 'invalid_warnings', 'forbidden',
 ] as const;
 
 /** The codes whose field message from the server says more than the friendly text (it names the theme value or the database's own refusal). */
@@ -34,7 +35,8 @@ export function friendlyCode(err: unknown): string | undefined {
 export function useErrorText(): (err: unknown) => string {
   const { t } = useI18n();
   return useCallback(err => {
-    const code = friendlyCode(err);
+    // A 403 is always the permission rule (a menu of the header or footer, a header or footer part): one clear text
+    const code = errorBody(err)?.status === 403 ? 'forbidden' : friendlyCode(err);
     return code ? t(`site.errors.${code}` as Parameters<typeof t>[0]) : errorText(err);
   }, [t]);
 }

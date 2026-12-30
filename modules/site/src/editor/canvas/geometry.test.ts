@@ -1,7 +1,7 @@
 // @vitest-environment jsdom
 import { describe, expect, it } from 'vitest';
 import {
-  ancestorChain, clickTarget, freeAbove, placeToolbar, collectRects, deepestAt, gapNear, insertionAt, isVisible, levelsAt, movedPast, nearestSlot, pathTo, placeBar, scaleRect, sideBySide, slotsOf,
+  ancestorChain, clickTarget, freeAbove, placeTag, placeToolbar, collectRects, deepestAt, gapNear, insertionAt, isVisible, levelsAt, movedPast, nearestSlot, pathTo, placeBar, scaleRect, sideBySide, slotsOf,
   type Rect,
 } from './geometry';
 import { scrollStep } from './useCanvasDrag';
@@ -268,5 +268,29 @@ describe('drag thresholds', () => {
     expect(scrollStep(30, 600)).toBeGreaterThan(-18);
     expect(scrollStep(600, 600)).toBe(18);
     expect(scrollStep(5, 0)).toBe(0);
+  });
+});
+
+describe('placeTag', () => {
+  const stage = { width: 800, height: 600 };
+  const rect = { left: 0, top: 100, width: 400, height: 200 };
+  it('goes above the block when the free room holds it', () => {
+    expect(placeTag(rect, stage, 20, 80, 50, null).placement).toBe('above');
+  });
+  it('goes inside the top edge when there is no room above (it never covers the block above)', () => {
+    const p = placeTag(rect, stage, 20, 80, 0, null);
+    expect(p.placement).toBe('inside');
+    expect(p.top).toBe(102);
+  });
+  it('keeps clear of the toolbar that sits in the same top band', () => {
+    // a narrow block: the toolbar (right 0, 150 wide) reaches the tag
+    const narrow = { left: 0, top: 100, width: 200, height: 200 };
+    const bar = { placement: 'inside' as const, top: 104, height: 30, right: 600, width: 150 };
+    const p = placeTag(narrow, stage, 20, 80, 0, bar);
+    expect(p.top).toBe(136);
+  });
+  it('stays at the top when the toolbar is far away or not inside', () => {
+    expect(placeTag(rect, stage, 20, 80, 0, { placement: 'inside', top: 104, height: 30, right: 0, width: 150 }).top).toBe(102);
+    expect(placeTag(rect, stage, 20, 80, 0, { placement: 'above', top: 66, height: 30, right: 0, width: 150 }).top).toBe(102);
   });
 });

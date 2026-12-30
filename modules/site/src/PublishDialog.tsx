@@ -1,11 +1,12 @@
 import { useMemo, useState } from 'react';
-import { Badge, FormDialog, FormField, Spinner, maxLength, useApi, useConsole, useForm } from '@qodalis/console-kit';
+import { Badge, FormDialog, FormField, Modal, Spinner, maxLength, useApi, useConsole, useForm } from '@qodalis/console-kit';
+import BuildWarnings from './BuildWarnings';
 import { isCode, type PageSummary, type Site, type SiteInfo, type SiteVersion } from './api';
 import { hasField, useErrorText } from './errors';
 import { useI18n } from './i18n';
 import { displayPath, initialSelection, isItemPage, publishPlan, requestOf, toggleSelection, type Selection } from './pagesView';
 import { publishSite, type PublishStep } from './publish';
-import { Check, TEXTAREA } from './ui';
+import { BUTTON, Check, TEXTAREA } from './ui';
 
 type PublishForm = {
   note: string;
@@ -31,6 +32,8 @@ export default function PublishDialog({ site, info, pages, onClose, onPublished,
   const plan = useMemo(() => publishPlan(pages), [pages]);
   const [selection, setSelection] = useState<Selection>(() => initialSelection(plan, initialPageId));
   const [step, setStep] = useState<PublishStep | null>(null);
+  /** The version just published when its build had warnings: they are shown before the dialog closes. */
+  const [done, setDone] = useState<SiteVersion | null>(null);
   const form = useForm<PublishForm>({
     initial: { note: '', again: false },
     rules: { note: maxLength(500) },
@@ -53,6 +56,7 @@ export default function PublishDialog({ site, info, pages, onClose, onPublished,
     try {
       const version = await publishSite(api, info, site.id, { ...request, note: values.note.trim() || undefined }, { onStep: setStep });
       notify(t('site.publish.done', { number: version.number }), 'success');
+      if (version.warnings?.length) return void setDone(version);
       onPublished(version);
     } catch (err) {
       setStep(null);
@@ -64,6 +68,21 @@ export default function PublishDialog({ site, info, pages, onClose, onPublished,
   };
 
   const unchangedLive = plan.unchanged;
+  if (done) {
+    return (
+      <Modal
+        open
+        onClose={() => onPublished(done)}
+        title={t('site.publish.doneTitle', { number: done.number })}
+        actions={<button type="button" className={BUTTON} onClick={() => onPublished(done)}>{t('site.publish.warningsClose')}</button>}
+      >
+        <div className="space-y-2" role="status">
+          <p className="text-sm font-medium text-heading">{t('site.publish.warnings', { count: done.warnings.length })}</p>
+          <BuildWarnings warnings={done.warnings} label={t('site.publish.warningsList')} />
+        </div>
+      </Modal>
+    );
+  }
   return (
     <FormDialog
       onClose={onClose}

@@ -18,7 +18,7 @@ const draft = (extra: Partial<PageDraft> = {}): PageDraft => ({
 describe('draftOf / toInput', () => {
   it('takes only the editable fields of a page', () => {
     const p: Page = page('p9', { title: 'T', slug: 's', layout: 'narrow', inSitemap: false });
-    expect(Object.keys(draftOf(p)).sort()).toEqual(['document', 'inSitemap', 'layout', 'seo', 'slug', 'title']);
+    expect(Object.keys(draftOf(p)).sort()).toEqual(['document', 'footer', 'header', 'inSitemap', 'layout', 'seo', 'slug', 'title']);
     expect(draftOf(p)).toMatchObject({ title: 'T', slug: 's', layout: 'narrow', inSitemap: false, document: p.document });
   });
 

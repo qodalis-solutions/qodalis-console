@@ -31,6 +31,10 @@ export interface OutlineActions {
   drop: (activeId: string, plan: DropPlan) => void;
   /** The pointer is over the row of this block (`null`: it left): the canvas shows the block's hover outline. */
   hover?: (id: string | null) => void;
+  /** Keeps the block (with what is inside it) as a saved block of the site; absent: the menu does not offer it. */
+  saveAsSnippet?: (id: string) => void;
+  /** Turns the block into a shared block; absent: the menu does not offer it. */
+  convertToShared?: (id: string) => void;
 }
 
 export interface OutlineProps {
@@ -123,6 +127,7 @@ const ICON_BUTTON = 'grid h-6 w-6 shrink-0 place-items-center rounded-md text-su
 
 interface MenuContext {
   id: string;
+  type: string;
   title: string;
   container: boolean;
   parentId: string | null;
@@ -135,7 +140,7 @@ interface MenuContext {
 }
 
 /** The menu of a row (the "⋯" button, Shift+F10, the ContextMenu key and the right click): every action of the block. */
-function rowMenu({ id, container, parentId, hiddenOn, readOnly, canPaste, info, actions, t }: MenuContext): MenuEntry[] {
+function rowMenu({ id, type, container, parentId, hiddenOn, readOnly, canPaste, info, actions, t }: MenuContext): MenuEntry[] {
   const hide = DEVICES.map(device => ({
     key: `hide-${device}`,
     label: hiddenOn.includes(device) ? t('site.outline.showOn', { device: t(`site.form.device.${device}`) }) : t('site.outline.hideOn', { device: t(`site.form.device.${device}`) }),
@@ -159,6 +164,13 @@ function rowMenu({ id, container, parentId, hiddenOn, readOnly, canPaste, info, 
     ...(parent.length ? [MENU_SEPARATOR, ...parent] : []),
     MENU_SEPARATOR,
     ...hide,
+    ...(actions.saveAsSnippet || actions.convertToShared
+      ? [
+          MENU_SEPARATOR,
+          ...(actions.saveAsSnippet ? [{ key: 'saveAsSnippet', label: t('site.library.saveAsSnippet'), onSelect: () => actions.saveAsSnippet!(id) }] : []),
+          ...(actions.convertToShared && type !== 'shared' ? [{ key: 'convertToShared', label: t('site.library.convertToShared'), onSelect: () => actions.convertToShared!(id) }] : []),
+        ]
+      : []),
     MENU_SEPARATOR,
     { key: 'delete', label: t('site.outline.delete'), tone: 'danger' as const, onSelect: () => actions.remove(id) },
   ];
@@ -182,7 +194,7 @@ const Row = memo(function Row({ id, type, parentId, title, summary, depth, conta
 
   let more: React.ReactNode = null;
   if (faded) {
-    const items = rowMenu({ id, title, container, parentId, hiddenOn, readOnly, canPaste, info, actions, t });
+    const items = rowMenu({ id, type, title, container, parentId, hiddenOn, readOnly, canPaste, info, actions, t });
     more = (
       // A press on the button of another row selects it first, so the menu is built for the right block
       // (the row is the tab stop: the button of the menu is not one, Shift+F10 opens the menu from the row)
@@ -523,6 +535,7 @@ function Outline({ doc, rows: allRows, catalog, selectedId, errored, readOnly, c
           onClose={() => setMenu(null)}
           items={rowMenu({
             id: menu.id,
+            type: rowById.get(menu.id)!.block.type,
             title: nameOf(menu.id),
             container: containers.has(rowById.get(menu.id)!.block.type),
             parentId: rowById.get(menu.id)!.parentId ?? null,

@@ -10,7 +10,7 @@ export interface PublishOptions {
 
 /**
  * Publishes the site in the mode the server supports: `server` renders on the server; `client` asks for the bundle,
- * builds it here and uploads the files. A 409 `stale` (the pages changed in between) repeats the whole run once;
+ * builds it here and uploads the files with the build's own `warnings`. A 409 `stale` (the pages changed in between) repeats the whole run once;
  * a second one and every other error are thrown as they are.
  */
 export async function publishSite(
@@ -25,9 +25,9 @@ export async function publishSite(
     options.onStep?.('bundle');
     const { bundle, stamp } = await getBundle(api, siteId, { publish: request.publish, unpublish: request.unpublish });
     options.onStep?.('build');
-    const { files, routes } = buildSite(bundle);
+    const { files, routes, warnings } = buildSite(bundle);
     options.onStep?.('upload');
-    return uploadBuild(api, siteId, { stamp, publish: request.publish, unpublish: request.unpublish, note: request.note, files, routes });
+    return uploadBuild(api, siteId, { stamp, publish: request.publish, unpublish: request.unpublish, note: request.note, files, routes, warnings });
   };
   try {
     return await run();

@@ -5,7 +5,7 @@ import {
   useApi, useAsync, useConfirm, useConsole, useForm, type DropdownMenuItem, type TreeNode,
 } from '@qodalis/console-kit';
 import {
-  PAGE_LAYOUTS, PAGE_STATES, createPage, deletePage, duplicatePage, getAllDataCollections, errorBody, getAllPages, getPage, isCode, movePage, updatePage,
+  PAGE_LAYOUTS, PAGE_STATES, createPage, deletePage, duplicatePage, getAllDataCollections, errorBody, getAllPages, getPage, getPart, isCode, movePage, updatePage,
   type DataCollection, type PageKind, type PageLayout, type PageState, type PageSummary,
 } from './api';
 import {
@@ -13,6 +13,7 @@ import {
 } from './pagesView';
 import { useI18n } from './i18n';
 import { hasField, useErrorText } from './errors';
+import { useSiteData } from './pickers/data';
 import PublishDialog from './PublishDialog';
 import { publishSite } from './publish';
 import { editorPath, isLive, pageUrl } from './siteView';
@@ -326,6 +327,8 @@ function AddPageDialog({ site, pages, onClose, onCreated }: { site: TabProps['si
   const errorText = useErrorText();
   const api = useApi();
   const choices = useMemo(() => parentChoices(pages, site.homePageId), [pages, site.homePageId]);
+  // the site's own page templates (Design) are offered next to the built-in ones
+  const savedTemplates = useSiteData('templateParts', site.id);
   const collections = useAsync(() => getAllDataCollections(api, site.id), [api, site.id]);
   // the collections an item page can show: the site may use them and each row has a key
   const itemCollections = useMemo(() => (collections.data ?? []).filter(c => c.allowed && !!c.keyField), [collections.data]);
@@ -348,12 +351,14 @@ function AddPageDialog({ site, pages, onClose, onCreated }: { site: TabProps['si
   };
   const item = form.values.kind === 'item';
   const template = templates.find(x => x.id === (item ? 'blank' : form.values.template)) ?? templates[0];
+  const savedTemplateId = !item && form.values.template.startsWith(SAVED_PREFIX) ? form.values.template.slice(SAVED_PREFIX.length) : null;
   const parentTaken = item && !!itemPageUnder(pages, parentOf(form.values.parentId));
   const itemDisabled = collections.loading || itemCollections.length === 0;
 
   const save = async (values: AddForm) => {
     try {
       const slug = values.slug.trim();
+      const document = savedTemplateId ? (await getPart(api, savedTemplateId)).document : template.document;
       const page = await createPage(api, site.id, {
         title: values.title.trim(),
         ...(slug ? { slug } : {}),
@@ -361,7 +366,7 @@ function AddPageDialog({ site, pages, onClose, onCreated }: { site: TabProps['si
         layout: values.layout as PageLayout,
         kind: values.kind,
         ...(values.kind === 'item' ? { itemCollection: values.itemCollection } : {}),
-        document: template.document,
+        document,
       });
       onCreated(page);
     } catch (err) {
@@ -394,7 +399,7 @@ function AddPageDialog({ site, pages, onClose, onCreated }: { site: TabProps['si
           hint={t('site.pages.add.collectionHint')}
         />
       ) : (
-        <TemplatePicker value={form.values.template} onChange={id => form.setValue('template', id)} />
+        <TemplatePicker value={form.values.template} onChange={id => form.setValue('template', id)} saved={savedTemplates.data ?? []} />
       )}
       <FormField form={form} name="title" label={labels.title} required>
         {p => <input {...p} className={INPUT} autoFocus autoComplete="off" />}
@@ -451,7 +456,10 @@ function KindPicker({ value, onChange, itemDisabled, itemNote }: { value: PageKi
 }
 
 /** The engine's page templates as radio cards (name and description). */
-function TemplatePicker({ value, onChange }: { value: string; onChange: (id: string) => void }) {
+/** The value of a saved page template in the form (`part:<id>`): the built-in templates have plain ids. */
+const SAVED_PREFIX = 'part:';
+
+function TemplatePicker({ value, onChange, saved }: { value: string; onChange: (id: string) => void; saved: Array<{ id: string; name: string }> }) {
   const { t, tOr } = useI18n();
   return (
     <fieldset className="space-y-1">
@@ -467,6 +475,19 @@ function TemplatePicker({ value, onChange }: { value: string; onChange: (id: str
               {tOr(`site.pages.template.${tpl.id}`, tpl.name)}
             </span>
             <span className="text-xs text-muted pl-6">{tpl.description}</span>
+          </label>
+        ))}
+        {saved.map(part => (
+          <label
+            key={part.id}
+            data-saved-template
+            className={`flex flex-col gap-0.5 p-2.5 rounded-lg border cursor-pointer transition-colors focus-within:ring-2 focus-within:ring-primary ${value === SAVED_PREFIX + part.id ? 'border-primary bg-primary/10' : 'border-border bg-control hover:bg-control-hover'}`}
+          >
+            <span className="flex items-center gap-2 text-sm text-heading font-medium">
+              <input type="radio" name="template" value={SAVED_PREFIX + part.id} checked={value === SAVED_PREFIX + part.id} onChange={() => onChange(SAVED_PREFIX + part.id)} className="accent-primary" />
+              <span className="min-w-0 truncate">{part.name}</span>
+            </span>
+            <span className="text-xs text-muted pl-6">{t('site.pages.add.savedTemplate')}</span>
           </label>
         ))}
       </div>

@@ -10,7 +10,7 @@ import { morphDocument, swapBlock } from './morph';
  * document then differs from `html`, so the next `html` or `seq` change is morphed even when the text is the same as before.
  * Pass a `seq` that changes with every full render.
  */
-export function useMorphFrame(frame: RefObject<HTMLIFrameElement | null>, html: string, seq = 0) {
+export function useMorphFrame(frame: RefObject<HTMLIFrameElement | null>, html: string, seq = 0, ownPartId?: string | null) {
   const [srcDoc, setSrcDoc] = useState(html);
   const [updates, setUpdates] = useState(0);
   const applied = useRef(html);
@@ -47,11 +47,11 @@ export function useMorphFrame(frame: RefObject<HTMLIFrameElement | null>, html: 
 
   const swap = useCallback((blockId: string, blockHtml: string): boolean => {
     const live = frame.current?.contentDocument;
-    if (!live || live !== loaded.current || !live.body || !swapBlock(live, blockId, blockHtml)) return false;
+    if (!live || live !== loaded.current || !live.body || !swapBlock(live, blockId, blockHtml, ownPartId)) return false;
     diverged.current = true;
     setUpdates(n => n + 1);
     return true;
-  }, [frame]);
+  }, [frame, ownPartId]);
 
   return { srcDoc, onLoad, updates, swap };
 }

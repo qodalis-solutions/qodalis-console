@@ -20,7 +20,7 @@ describe('visibleTabs', () => {
     expect(visibleTabs({ ...NONE, read: true, edit: true })).toEqual([...TABS]);
   });
   it('keeps the order of the tabs', () => {
-    expect(TABS).toEqual(['pages', 'menus', 'media', 'forms', 'data', 'theme', 'versions', 'redirects', 'settings']);
+    expect(TABS).toEqual(['pages', 'menus', 'media', 'forms', 'data', 'theme', 'design', 'versions', 'redirects', 'settings']);
   });
 });
 

@@ -1,13 +1,14 @@
 import { useCallback, useEffect, useMemo, useRef, useState, type KeyboardEvent, type ReactNode } from 'react';
 import { catalog as bundledCatalog, type Catalog, type CollectionInfo, type Refs, type SiteBundle } from '@qodalis/site-engine';
 import { EmptyState, ErrorState, SkeletonText, Tabs, tabId, useApi, useAsync, useConfirm, useConsole, useIsPhone } from '@qodalis/console-kit';
-import { errorBody, getCatalog, getDraftBundle, getPage, getSite, isCode, type Page, type Site, type SiteInfo } from '../api';
+import { createPart, errorBody, getCatalog, getDraftBundle, getPage, getPart, getSite, isCode, type Page, type PartKind, type PartSummary, type Site, type SiteInfo } from '../api';
 import { useSiteInfo } from '../hooks';
 import { useI18n } from '../i18n';
 import { useErrorText } from '../errors';
 import { publishSite } from '../publish';
-import { useSiteData } from '../pickers/data';
-import { abilities, pageUrl, sitePath, type Abilities } from '../siteView';
+import { invalidateSiteData, useSiteData } from '../pickers/data';
+import PartNameDialog from '../PartNameDialog';
+import { abilities, editorPath, pageUrl, partEditorUrl, sitePath, type Abilities } from '../siteView';
 import { BUTTON } from '../ui';
 import AdvancedTab from './AdvancedTab';
 import BlockForm from './BlockForm';
@@ -22,7 +23,8 @@ import Outline, { type OutlineActions } from './Outline';
 import PageForm from './PageForm';
 import PreviewDataBar from './PreviewDataBar';
 import PreviewPane from './PreviewPane';
-import type { CanvasActions, CanvasApi } from './canvas/Canvas';
+import type { CanvasActions, CanvasApi, PartRegion } from './canvas/Canvas';
+import { documentOfBlock, sharedProblem } from './partsModel';
 import { collectionsUsed, previewData, useSampleRows } from './sampleRows';
 import RevisionsPanel from './RevisionsPanel';
 import RightPanelHeader from './RightPanelHeader';
@@ -144,6 +146,8 @@ function EditorShell({ site, info, page: initialPage, catalog, can, bundle, bund
   const pages = useSiteData('pages', site.id);
   const forms = useSiteData('forms', site.id);
   const collections = useSiteData('collections', site.id);
+  const snippetParts = useSiteData('snippetParts', site.id);
+  const sharedParts = useSiteData('sharedParts', site.id);
   // The collections the site may use (and the item pages of them) are what the engine checks the data blocks against; a server
   // that cannot list them leaves them unchecked here (the server checks on save)
   const refs = useMemo<Refs | undefined>(() => {
@@ -288,6 +292,71 @@ function EditorShell({ site, info, page: initialPage, catalog, can, bundle, bund
     navigate(to);
   };
 
+  // --- Parts: edit the header, footer or shared block the page shows, keep a block, share a block, keep the page as a template
+  const openPart = useCallback((part: PartRegion) => void leave(partEditorUrl(site.id, part.id, editorPath(site.id, page.id))), [site.id, page.id, ed.dirty]); // eslint-disable-line react-hooks/exhaustive-deps
+  const [nameDialog, setNameDialog] = useState<{ kind: 'snippet' | 'shared' | 'template'; blockId?: string; initial: string } | null>(null);
+  const [savedBusy, setSavedBusy] = useState<string | null>(null);
+  const invalidateKind = (kind: PartKind) => invalidateSiteData(site.id, kind === 'snippet' ? 'snippetParts' : kind === 'shared' ? 'sharedParts' : kind === 'template' ? 'templateParts' : undefined);
+  const titleOfBlock = useCallback((id: string) => {
+    const type = findBlock(ed.doc, id)?.block.type ?? '';
+    return blockTitle(type, catalog.blocks.find(b => b.type === type)?.title ?? type).slice(0, 100);
+  }, [ed.doc, catalog, blockTitle]);
+  const askSnippet = useCallback((id: string) => setNameDialog({ kind: 'snippet', blockId: id, initial: titleOfBlock(id) }), [titleOfBlock]);
+  const askShared = useCallback((id: string) => {
+    if (sharedProblem(ed.doc, id) === 'holds_shared') {
+      notify(t('site.library.convertHoldsShared'), 'error');
+      return;
+    }
+    setNameDialog({ kind: 'shared', blockId: id, initial: titleOfBlock(id) });
+  }, [ed.doc, notify, t, titleOfBlock]);
+  const submitName = async (name: string) => {
+    const dialogState = nameDialog;
+    if (!dialogState) return;
+    if (dialogState.kind === 'template') {
+      await createPart(api, site.id, { kind: 'template', name, document: ed.outgoing().document });
+      invalidateKind('template');
+      setNameDialog(null);
+      notify(t('site.library.template.saved', { name }), 'success');
+      return;
+    }
+    const document = dialogState.blockId ? documentOfBlock(ed.doc, dialogState.blockId) : null;
+    if (!document) return;
+    const created = await createPart(api, site.id, { kind: dialogState.kind, name, document });
+    invalidateKind(dialogState.kind);
+    setNameDialog(null);
+    if (dialogState.kind === 'shared' && dialogState.blockId) {
+      ed.convertToShared(dialogState.blockId, created.id);
+      notify(t('site.library.shared.converted', { name }), 'success');
+    } else notify(t('site.library.snippet.saved', { name }), 'success');
+  };
+  /** A saved block goes in as a copy (its blocks get fresh ids); a shared block as a `shared` block that shows the part. */
+  const addSaved = async (part: PartSummary) => {
+    if (part.kind === 'shared') {
+      const id = ed.add('shared');
+      if (id) {
+        ed.editSettings(id, { part: part.id });
+        setSettingsOn(false);
+        setTab('settings');
+        chooseRightTab('content');
+        focusForm();
+      }
+      return;
+    }
+    setSavedBusy(part.id);
+    try {
+      const full = await getPart(api, part.id);
+      const count = ed.insertBlocks(full.document.blocks);
+      if (count > 0) {
+        setSettingsOn(false);
+        notify(t('site.library.snippet.added', { name: part.name }), 'success');
+      } else notify(t('site.library.snippet.noRoom'), 'error');
+    } catch (err) {
+      notify(errorText(err), 'error');
+    } finally {
+      setSavedBusy(null);
+    }
+  };
+
   // --- Outline and library
   const focusForm = () => setFormTick(n => n + 1);
   useEffect(() => {
@@ -368,7 +437,8 @@ function EditorShell({ site, info, page: initialPage, catalog, can, bundle, bund
     },
     drop,
     hover: setLayerHover,
-  }), [select, remove, duplicate, moveBy, nest, unnest, toggleHide, copy, paste, drop, notify, t, chooseRightTab, focusSearch]);
+    ...(readOnly ? {} : { saveAsSnippet: askSnippet, convertToShared: askShared }),
+  }), [select, remove, duplicate, moveBy, nest, unnest, toggleHide, copy, paste, drop, notify, t, chooseRightTab, focusSearch, readOnly, askSnippet, askShared]);
 
   // The canvas: the same actions, with the selection coming from the preview (the form shows at once on a phone)
   const canvasApi = useRef<CanvasApi | null>(null);
@@ -396,7 +466,8 @@ function EditorShell({ site, info, page: initialPage, catalog, can, bundle, bund
     },
     // an in-place edit is one undo step (no coalescing with the typing in the form)
     setSettings: (id, patch) => editDoc(d => updateSettings(d, id, patch)),
-  }), [select, actions, addAt, phone, editDoc]);
+    ...(readOnly ? {} : { saveAsSnippet: askSnippet, convertToShared: askShared }),
+  }), [select, actions, addAt, phone, editDoc, readOnly, askSnippet, askShared]);
 
   const addBlock = (type: string) => {
     const id = add(type);
@@ -521,7 +592,7 @@ function EditorShell({ site, info, page: initialPage, catalog, can, bundle, bund
   );
   const library = readOnly ? null : (
     <div className="flex min-h-0 flex-1 flex-col">
-      <BlockLibrary catalog={catalog} doc={ed.doc} selectedId={ed.selectedId} onAdd={type => { addBlock(type); setDrawerOpen(false); }} pageKind={pageInfo.kind} searchRef={searchRef} onDragStart={(type, x, y) => { setDrawerOpen(false); canvasApi.current?.startLibraryDrag(type, x, y); }} />
+      <BlockLibrary catalog={catalog} doc={ed.doc} selectedId={ed.selectedId} onAdd={type => { addBlock(type); setDrawerOpen(false); }} pageKind={pageInfo.kind} searchRef={searchRef} onDragStart={(type, x, y) => { setDrawerOpen(false); canvasApi.current?.startLibraryDrag(type, x, y); }} saved={{ snippets: snippetParts.data ?? [], shared: sharedParts.data ?? [], loading: snippetParts.loading || sharedParts.loading, failed: !!(snippetParts.error || sharedParts.error), busyId: savedBusy, onAdd: part => { void addSaved(part); setDrawerOpen(false); } }} />
     </div>
   );
   // The left column: Layers (the block tree) and Blocks (the library). Both stay mounted, so the tree keeps its place and the search its text.
@@ -565,7 +636,7 @@ function EditorShell({ site, info, page: initialPage, catalog, can, bundle, bund
       onScale={setPreviewScale}
       selectedId={ed.selectedId}
       scrollToSelected={ed.selectedFrom === 'outline'}
-      canvas={{ doc: ed.doc, catalog, rows: ed.rows, readOnly, canPaste: ed.clipboardCount > 0, actions: canvasActions, apiRef: canvasApi, hoveredId: layerHover, onHover: setCanvasHover }}
+      canvas={{ doc: ed.doc, catalog, rows: ed.rows, readOnly, canPaste: ed.clipboardCount > 0, actions: canvasActions, apiRef: canvasApi, hoveredId: layerHover, onHover: setCanvasHover, onEditPart: openPart }}
     />
     </>
   );
@@ -710,6 +781,7 @@ function EditorShell({ site, info, page: initialPage, catalog, can, bundle, bund
           setTab('settings');
         }}
         onRevisions={() => setRevisionsOpen(true)}
+        onSaveAsTemplate={readOnly ? undefined : () => setNameDialog({ kind: 'template', initial: ed.draft.title.slice(0, 100) })}
         onSave={() => void save()}
         onSaveAndPublish={() => void saveAndPublish()}
       />
@@ -786,6 +858,15 @@ function EditorShell({ site, info, page: initialPage, catalog, can, bundle, bund
             setRevisionsOpen(false);
             onReplaced(restored);
           }}
+        />
+      )}
+      {nameDialog && (
+        <PartNameDialog
+          title={t(`site.library.${nameDialog.kind}.dialog`)}
+          submitLabel={t('site.library.save')}
+          initial={nameDialog.initial}
+          onClose={() => setNameDialog(null)}
+          onSubmit={submitName}
         />
       )}
       {dialog}

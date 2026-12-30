@@ -14,6 +14,7 @@ import ThemeTab from './ThemeTab';
 import VersionsTab from './VersionsTab';
 import RedirectsTab from './RedirectsTab';
 import SettingsTab from './SettingsTab';
+import DesignTab from './DesignTab';
 
 /** What every tab gets: the loaded site (`reloadSite` after a change that shows in its header, e.g. the active version), the plugin's info, the viewer's abilities and the page's query. */
 export interface TabProps {
@@ -58,7 +59,7 @@ export default function SitePanel({ siteId }: { siteId: string }) {
   const wanted = params.get('tab');
   const tab: TabId = tabs.find(id => id === wanted) ?? 'pages';
   const props: TabProps = { site: site.data, info: info.data, can, params, go, reloadSite: site.refresh };
-  const switchTab = (id: string) => go({ tab: id === 'pages' ? undefined : id, page: undefined, size: undefined, colpage: undefined, colsize: undefined, dspage: undefined, dssize: undefined, q: undefined, state: undefined, form: undefined, status: undefined });
+  const switchTab = (id: string) => go({ tab: id === 'pages' ? undefined : id, page: undefined, size: undefined, colpage: undefined, colsize: undefined, dspage: undefined, dssize: undefined, q: undefined, view: undefined, state: undefined, form: undefined, status: undefined });
 
   return (
     <>
@@ -76,6 +77,7 @@ export default function SitePanel({ siteId }: { siteId: string }) {
           {tab === 'forms' && <FormsTab {...props} />}
           {tab === 'data' && <DataTab {...props} />}
           {tab === 'theme' && <ThemeTab {...props} />}
+          {tab === 'design' && <DesignTab {...props} />}
           {tab === 'versions' && <VersionsTab {...props} />}
           {tab === 'redirects' && <RedirectsTab {...props} />}
           {tab === 'settings' && <SettingsTab {...props} />}

@@ -10,7 +10,7 @@ let unmount: (() => void) | undefined;
 
 /** Mounts the Site page at `path` (with its query) against a fake server; `permissions` default to every site permission. */
 export async function renderSite(path = '/', options: Options = {}, permissions: string[] = ALL): Promise<{ site: SiteServer; fake: ReturnType<typeof fakeConsole> }> {
-  const site = siteServer(options);
+  const site = siteServer({ permissions, ...options });
   const fake = fakeConsole('site', { server: site.server, permissions, path });
   unmount = await mountExtension(extension as ConsoleExtension, fake.context);
   return { site, fake };

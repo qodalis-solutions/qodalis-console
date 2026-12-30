@@ -1,7 +1,7 @@
 /* eslint-disable @typescript-eslint/no-explicit-any */
 import { json, type FakeServer } from '@qodalis/console-kit/testing';
-import { catalog, defaultTheme, newBlock, templates, type BundlePage, type Catalog, type DataRow, type SiteBundle } from '@qodalis/site-engine';
-import type { DataCollection, Dataset, Form, Media, Menu, Page, PageSummary, Redirect, Site, SiteInfo, SiteVersion, Submission, Usage } from '../api';
+import { catalog, defaultTheme, newBlock, templates, validateChrome, type BlockNode, type BundlePage, type Catalog, type DataRow, type SiteBundle } from '@qodalis/site-engine';
+import type { DataCollection, Dataset, Form, Media, Menu, Page, PageSummary, Part, PartKind, PartUsage, Redirect, Site, SiteInfo, SiteVersion, Submission, Usage } from '../api';
 
 export interface Call { method: string; path: string; body?: unknown }
 
@@ -9,13 +9,13 @@ export const NOW = '2026-12-30T10:00:00Z';
 
 export const site = (id: string, extra: Partial<Site> = {}): Site => ({
   id, name: `Site ${id}`, pathPrefix: '', hosts: [], baseUrl: '', language: 'en', title: `Title ${id}`, description: '', logoMediaId: null, faviconMediaId: null,
-  headerMenuId: null, footerMenuId: null, footerText: '', indexable: true, theme: defaultTheme, homePageId: `${id}-home`, dataCollections: [], activeVersionId: null, revision: 1,
+  headerMenuId: null, footerMenuId: null, footerText: '', indexable: true, theme: defaultTheme, header: null, footer: null, homePageId: `${id}-home`, dataCollections: [], activeVersionId: null, revision: 1,
   createdAt: NOW, updatedAt: NOW, pageCount: 1, url: '/', ...extra,
 });
 
 /** A page with a hero and a rich text block unless `document` is given. */
 export const page = (id: string, extra: Partial<Page> = {}): Page => ({
-  id, siteId: 's1', parentId: null, slug: id, path: `/${id}`, title: `Page ${id}`, position: 0, layout: 'default', state: 'draft', kind: 'page', itemCollection: null, publishedAt: null, updatedAt: NOW, updatedBy: 'admin',
+  id, siteId: 's1', parentId: null, slug: id, path: `/${id}`, title: `Page ${id}`, position: 0, layout: 'default', state: 'draft', kind: 'page', itemCollection: null, header: 'default', footer: 'default', publishedAt: null, updatedAt: NOW, updatedBy: 'admin',
   childCount: 0, document: { version: 1, blocks: [{ id: `${id}-h`, type: 'hero', settings: { title: `Hero ${id}` } }, { id: `${id}-t`, type: 'richText', settings: { body: `Text ${id}` } }] },
   seo: { title: '', description: '', ogImageMediaId: null, canonicalUrl: '', noindex: false }, inSitemap: true, revision: 1, publishedRevision: null, createdAt: NOW, createdBy: 'admin', ...extra,
 });
@@ -34,7 +34,12 @@ export const form = (id: string, extra: Partial<Form> = {}): Form => ({
 export const submission = (id: string, extra: Partial<Submission> = {}): Submission => ({ id, formId: 'f1', createdAt: NOW, data: { email: `${id}@example.com` }, pagePath: '/', status: 'new', ...extra });
 
 export const version = (id: string, number: number, extra: Partial<SiteVersion> = {}): SiteVersion => ({
-  id, siteId: 's1', number, createdAt: NOW, createdBy: 'admin', engineVersion: '3.1.1', fileCount: 5, note: '', active: false, routes: [{ pageId: 'p1', path: '/' }], ...extra,
+  id, siteId: 's1', number, createdAt: NOW, createdBy: 'admin', engineVersion: '3.1.1', fileCount: 5, note: '', active: false, routes: [{ pageId: 'p1', path: '/' }], warnings: [], ...extra,
+});
+
+/** A part (kind `header` unless given) with an empty document. */
+export const part = (id: string, extra: Partial<Part> = {}): Part => ({
+  id, siteId: 's1', kind: 'header', name: `Part ${id}`, document: { version: 1, blocks: [] }, revision: 1, createdAt: NOW, updatedAt: NOW, createdBy: 'admin', updatedBy: 'admin', ...extra,
 });
 
 export const redirect = (id: string, extra: Partial<Redirect> = {}): Redirect => ({ id, siteId: 's1', fromPath: `/old-${id}`, toPath: `/new-${id}`, auto: false, createdAt: NOW, ...extra });
@@ -78,6 +83,12 @@ export interface Options {
   versions?: SiteVersion[];
   redirects?: Redirect[];
   info?: Partial<SiteInfo>;
+  /** The site's parts (headers, footers, shared blocks, snippets, templates). */
+  parts?: Part[];
+  /** What the caller holds (default: everything); the part routes and the site's `header`/`footer` check it as the server does. */
+  permissions?: string[];
+  /** The warnings a server render (`POST /publish`) answers (default none). */
+  publishWarnings?: string[];
   /** Where a media file is used (`GET /media/{id}/usage`; deleting it answers 409 `in_use` with it). */
   mediaUsage?: Record<string, Usage>;
   /** Where a form is used by pages (deleting it answers 409 `in_use` with it). */
@@ -125,6 +136,7 @@ export function siteServer(options: Options = {}) {
     submissions: options.submissions ?? [submission('x1'), submission('x2', { status: 'read' })],
     versions: options.versions ?? [version('v2', 2, { active: true }), version('v1', 1)],
     redirects: options.redirects ?? [redirect('r1')],
+    parts: options.parts ?? ([] as Part[]),
     info: { ...INFO_SERVER, ...options.info } as SiteInfo,
     datasets: options.datasets ?? ([] as Dataset[]),
   };
@@ -154,15 +166,16 @@ export function siteServer(options: Options = {}) {
     const s = state.sites.find(x => x.id === siteId)!;
     const pages: BundlePage[] = state.pages.filter(p => p.siteId === siteId && (draft || p.state !== 'draft')).map(p => ({
       // the bundle carries an item page's own path (its name in the tree: `/blog/post`), the summaries its address pattern (`/blog/[key]`)
-      id: p.id, path: p.kind === 'item' ? p.path.replace(/\[key\]$/, p.slug) : p.path, title: p.title, layout: p.layout, document: p.document, seo: p.seo, inSitemap: p.inSitemap, updatedAt: p.updatedAt, kind: p.kind, itemCollection: p.itemCollection,
+      id: p.id, path: p.kind === 'item' ? p.path.replace(/\[key\]$/, p.slug) : p.path, title: p.title, layout: p.layout, document: p.document, seo: p.seo, inSitemap: p.inSitemap, updatedAt: p.updatedAt, kind: p.kind, itemCollection: p.itemCollection, header: p.header, footer: p.footer,
     }));
     return {
       engine: 1,
       site: { id: s.id, name: s.name, language: s.language, baseUrl: s.baseUrl, basePath: s.pathPrefix, title: s.title, description: s.description, logoMediaId: s.logoMediaId, faviconMediaId: s.faviconMediaId,
-        headerMenuId: s.headerMenuId, footerMenuId: s.footerMenuId, footerText: s.footerText, indexable: s.indexable, theme: s.theme, homePageId: s.homePageId },
+        headerMenuId: s.headerMenuId, footerMenuId: s.footerMenuId, footerText: s.footerText, indexable: s.indexable, theme: s.theme, homePageId: s.homePageId, header: s.header, footer: s.footer },
       pages,
+      parts: state.parts.filter(p => p.siteId === siteId && (p.kind === 'header' || p.kind === 'footer' || p.kind === 'shared')).sort((a, b) => (a.id < b.id ? -1 : a.id > b.id ? 1 : 0)).map(p => ({ id: p.id, kind: p.kind as 'header' | 'footer' | 'shared', name: p.name, document: p.document })),
       collections: Object.fromEntries(collectionsOf(siteId).map(c => [c.id, { label: c.label, keyField: c.keyField, fields: c.fields }])),
-      menus: state.menus.filter(m => m.siteId === siteId).map(m => ({ id: m.id, items: m.items })),
+      menus: state.menus.filter(m => m.siteId === siteId).map(m => ({ id: m.id, name: m.name, items: m.items })),
       forms: state.forms.filter(f => f.siteId === siteId).map(f => ({ id: f.id, action: `/api/qd/site/public/forms/${f.id}`, fields: f.fields, submitLabel: f.submitLabel, successMessage: f.successMessage, errorMessage: f.errorMessage, consentLabel: f.consentLabel })),
       media: Object.fromEntries(state.media.filter(m => m.siteId === siteId).map(m => [m.id, { url: m.url, alt: m.alt, width: m.width, height: m.height, contentType: m.contentType }])),
     };
@@ -225,6 +238,75 @@ export function siteServer(options: Options = {}) {
     if (!Array.isArray(list) || list.length > 30 || list.some((n: unknown) => typeof n !== 'string' || !fields.some(f => f.name === n))) return bad('publicFields must be a list of at most 30 field names of the form', 'publicFields');
     b.publicFields = [...new Set(list as string[])];
     return undefined;
+  };
+
+  // ---- parts (the rules of the server's "Phase 4 rules"): names, limit, usage, chrome references, permissions, warnings
+  const held = options.permissions ?? ['*'];
+  const has = (permission: string) => held.includes('*') || held.includes(permission);
+  const refuse = (permission: string) => json({ error: `forbidden: missing permission ${permission}`, code: 'forbidden' }, 403);
+  const nameKey = (name: string) => name.trim().normalize('NFC').toLowerCase();
+  const points = (text: string) => [...text].length;
+  const chrome = (kind: PartKind) => kind === 'header' || kind === 'footer';
+  const PART_KIND_LIST: PartKind[] = ['header', 'footer', 'shared', 'snippet', 'template'];
+  const partSummary = (p: Part) => { const { document: _d, ...rest } = p; void _d; return rest; };
+  const refsOf = (siteId: string) => Object.fromEntries(state.parts.filter(p => p.siteId === siteId && (p.kind === 'header' || p.kind === 'footer' || p.kind === 'shared')).map(p => [p.id, { kind: p.kind }]));
+  const chromeError = (b: Record<string, any>, siteId: string, isSite: boolean): Response | undefined => {
+    const errors = validateChrome({ header: b.header, footer: b.footer }, refsOf(siteId), { site: isSite });
+    return errors.length ? json({ error: errors[0].message, code: errors[0].code, field: errors[0].path }, 400) : undefined;
+  };
+  const walk = (blocks: BlockNode[] | undefined, visit: (block: BlockNode) => void): void => {
+    for (const block of blocks ?? []) {
+      visit(block);
+      walk(block.children, visit);
+    }
+  };
+  const sharedUses = (doc: { blocks?: BlockNode[] } | undefined, id: string): boolean => {
+    let found = false;
+    walk(doc?.blocks, b => { if (b.type === 'shared' && (b.settings as Record<string, unknown>)?.part === id) found = true; });
+    return found;
+  };
+  /** Where a part is used: pages (header/footer choice or a `shared` block), other parts (a `shared` block) and the site's own fields. */
+  const usageOfPart = (found: Part): PartUsage => {
+    const pages = state.pages.filter(p => p.siteId === found.siteId).flatMap(p => {
+      const uses = [...(p.header === found.id ? ['header'] : []), ...(p.footer === found.id ? ['footer'] : []), ...(sharedUses(p.document, found.id) ? ['block'] : [])].sort();
+      return uses.length ? [{ id: p.id, title: p.title, path: p.path, uses }] : [];
+    });
+    const parts = state.parts.filter(o => o.siteId === found.siteId && o.id !== found.id && sharedUses(o.document, found.id)).map(o => ({ id: o.id, name: o.name, kind: o.kind }));
+    const owner = state.sites.find(x => x.id === found.siteId);
+    const siteFields = (['header', 'footer'] as const).filter(f => owner?.[f] === found.id);
+    return { pages, parts, siteFields };
+  };
+  const documentError = (value: unknown): Response | undefined => {
+    const doc = value as { version?: unknown; blocks?: unknown } | null;
+    if (!doc || typeof doc !== 'object' || Array.isArray(doc) || doc.version !== 1 || !Array.isArray(doc.blocks)) {
+      return json({ error: 'the document is not valid', code: 'invalid_document', field: 'document', errors: [{ path: '', code: 'invalid_type', message: 'The document must be { version: 1, blocks: [...] }.' }] }, 400);
+    }
+    return undefined;
+  };
+  /** The server's `readPartName`: trimmed, NFC, 1 to 100 code points. */
+  const partName = (value: unknown): { name: string } | { error: Response } => {
+    if (typeof value !== 'string' || !value.trim()) return { error: bad('name is required', 'name') };
+    const name = value.trim().normalize('NFC');
+    return points(name) > 100 ? { error: bad('name is longer than 100 characters', 'name') } : { name };
+  };
+  const nameTaken = (siteId: string, kind: PartKind, name: string, exceptId: string) => state.parts.some(p => p.siteId === siteId && p.kind === kind && p.id !== exceptId && nameKey(p.name) === nameKey(name));
+  const copyOf = (found: Part): string => {
+    const base = [...found.name];
+    for (let n = 1; ; n++) {
+      const suffix = n === 1 ? ' (copy)' : ` (copy ${n})`;
+      const candidate = `${base.slice(0, 100 - points(suffix)).join('')}${suffix}`;
+      if (!nameTaken(found.siteId, found.kind, candidate, '')) return candidate;
+    }
+  };
+  /** The server's cleaning of a version's warnings: control characters out, 500 code points a line, at most 100 lines (more: the first 99 and `… and N more`). */
+  const cleanWarnings = (list: string[]): string[] => {
+    // eslint-disable-next-line no-control-regex
+    const lines = list.map(w => [...w.replace(/[\u0000-\u001f\u007f-\u009f]/g, '')].slice(0, 500).join(''));
+    return lines.length > 100 ? [...lines.slice(0, 99), `… and ${lines.length - 99} more`] : lines;
+  };
+  /** A page's `header`/`footer`: `default`, `none` or a part id; null and '' are `default`. */
+  const normalizePageChrome = (b: Record<string, any>) => {
+    for (const f of ['header', 'footer'] as const) if (b[f] === null || b[f] === '') b[f] = 'default';
   };
 
   const handle = async (path: string, init?: RequestInit): Promise<Response> => {
@@ -293,6 +375,82 @@ export function siteServer(options: Options = {}) {
         if (method === 'DELETE') { state.datasets = state.datasets.filter(d => d !== found); return empty(); }
       }
     }
+    if ((m = route.match(/^\/sites\/([^/]+)\/parts$/))) {
+      const owner = state.sites.find(x => x.id === m![1]);
+      if (method === 'GET') {
+        if (!has('site:read')) return refuse('site:read');
+        if (!owner) return gone();
+        const kind = query.get('kind');
+        if (kind !== null && !PART_KIND_LIST.includes(kind as PartKind)) return bad(`kind must be one of: ${PART_KIND_LIST.join(', ')}`, 'kind', 'invalid_kind');
+        const q = query.has('q') ? nameKey(query.get('q')!) : '';
+        const list = state.parts
+          .filter(p => p.siteId === owner.id && (kind === null || p.kind === kind) && (!q || nameKey(p.name).includes(q)))
+          .sort((a, c) => (a.name < c.name ? -1 : a.name > c.name ? 1 : a.id < c.id ? -1 : a.id > c.id ? 1 : 0));
+        return json(pageOf(list.map(partSummary), query));
+      }
+      if (method === 'POST') {
+        if (!has('site:edit')) return refuse('site:edit');
+        if (!owner) return gone();
+        if (typeof b.kind !== 'string' || !PART_KIND_LIST.includes(b.kind as PartKind)) return bad(`kind is required: one of ${PART_KIND_LIST.join(', ')}`, 'kind', 'invalid_kind');
+        const kind = b.kind as PartKind;
+        if (chrome(kind) && !has('site:design')) return refuse('site:design');
+        const named = partName(b.name);
+        if ('error' in named) return named.error;
+        if (state.parts.filter(p => p.siteId === owner.id).length >= 100) return json({ error: 'a site has at most 100 parts', code: 'too_many_parts' }, 409);
+        if (nameTaken(owner.id, kind, named.name, '')) return json({ error: `a ${kind} part named "${named.name}" exists already`, code: 'name_taken', field: 'name' }, 409);
+        if (b.document !== undefined) { const refused = documentError(b.document); if (refused) return refused; }
+        const created = part(nextId('pt'), { siteId: owner.id, kind, name: named.name, ...(b.document !== undefined ? { document: b.document } : {}) });
+        state.parts.push(created);
+        return json(created, 201);
+      }
+    }
+    if ((m = route.match(/^\/parts\/([^/]+)\/usage$/)) && method === 'GET') {
+      if (!has('site:read')) return refuse('site:read');
+      const found = state.parts.find(p => p.id === m![1]);
+      return found ? json(usageOfPart(found)) : gone();
+    }
+    if ((m = route.match(/^\/parts\/([^/]+)\/duplicate$/)) && method === 'POST') {
+      if (!has('site:edit')) return refuse('site:edit');
+      const found = state.parts.find(p => p.id === m![1]);
+      if (!found) return gone();
+      if (chrome(found.kind) && !has('site:design')) return refuse('site:design');
+      if (state.parts.filter(p => p.siteId === found.siteId).length >= 100) return json({ error: 'a site has at most 100 parts', code: 'too_many_parts' }, 409);
+      const copy = { ...structuredClone(found), id: nextId('pt'), name: copyOf(found), revision: 1 };
+      state.parts.push(copy);
+      return json(copy, 201);
+    }
+    if ((m = route.match(/^\/parts\/([^/]+)$/))) {
+      const found = state.parts.find(p => p.id === m![1]);
+      if (method === 'GET') {
+        if (!has('site:read')) return refuse('site:read');
+        return found ? json(found) : gone();
+      }
+      if (method === 'PUT' || method === 'DELETE') {
+        if (!has('site:edit')) return refuse('site:edit');
+        if (!found) return gone();
+        if (chrome(found.kind) && !has('site:design')) return refuse('site:design');
+        if (method === 'DELETE') {
+          const usage = usageOfPart(found);
+          if (usage.pages.length || usage.parts.length || usage.siteFields.length) return json({ error: 'the part is in use', code: 'in_use', usage }, 409);
+          state.parts = state.parts.filter(p => p !== found);
+          return empty();
+        }
+        if (b.revision === undefined) return json({ error: 'revision is required', code: 'revision_required', field: 'revision' }, 400);
+        if (!Number.isInteger(b.revision)) return bad('revision must be a whole number', 'revision');
+        if (b.kind !== undefined && b.kind !== found.kind) return bad('the kind of a part never changes', 'kind', 'immutable');
+        let name = found.name;
+        if (b.name !== undefined) {
+          const named = partName(b.name);
+          if ('error' in named) return named.error;
+          if (nameTaken(found.siteId, found.kind, named.name, found.id)) return json({ error: `a ${found.kind} part named "${named.name}" exists already`, code: 'name_taken', field: 'name' }, 409);
+          name = named.name;
+        }
+        if (b.document !== undefined) { const refused = documentError(b.document); if (refused) return refused; }
+        if (b.revision !== found.revision) return json({ error: 'the part was changed by someone else; reload it', code: 'conflict', field: 'revision' }, 409);
+        Object.assign(found, { name, ...(b.document !== undefined ? { document: b.document } : {}), revision: found.revision + 1, updatedAt: NOW, updatedBy: 'admin' });
+        return json(found);
+      }
+    }
     if (route === '/catalog') return json(catalog satisfies Catalog);
     if (route === '/stats') return json({ sites: state.sites.length, pages: state.pages.length, newSubmissions: state.submissions.filter(s => s.status === 'new').length });
     if (route === '/sites' && method === 'GET') return json(pageOf(state.sites, query));
@@ -314,6 +472,16 @@ export function siteServer(options: Options = {}) {
             return json({ error: 'dataCollections must be a list of at most 100 collections like content/articles', code: 'invalid', field: 'dataCollections' }, 400);
           }
           b.dataCollections = [...new Set(list as string[])];
+        }
+        if (b.header !== undefined || b.footer !== undefined) {
+          if (!has('site:design')) return refuse('site:design');
+          for (const f of ['header', 'footer'] as const) if (b[f] === '') b[f] = null;
+          for (const f of ['header', 'footer'] as const) if (b[f] !== undefined && b[f] !== null && typeof b[f] !== 'string') return json({ error: `${f} must be text`, code: 'invalid_type', field: f }, 400);
+        }
+        if (b.revision !== undefined && b.revision !== found.revision) return json({ error: 'the site was changed by someone else', code: 'conflict', field: 'revision' }, 409);
+        if (b.header !== undefined || b.footer !== undefined) {
+          const refused = chromeError(b, found.id, true);
+          if (refused) return refused;
         }
         Object.assign(found, b, { revision: found.revision + 1 });
         return json(found);
@@ -340,7 +508,9 @@ export function siteServer(options: Options = {}) {
         if (kind === 'item' && state.pages.some(p => p.siteId === m![1] && p.kind === 'item' && (p.parentId ?? '') === (b.parentId || ''))) return json({ error: 'this place already has an item page', code: 'item_page_exists', field: 'kind' }, 409);
         if (parent?.kind === 'item') return bad('an item page has no child pages', 'parentId', 'invalid_parent');
         if (kind === 'item' && owner) { const refused = itemErrors(owner, b.itemCollection); if (refused) return refused; }
-        const created = page(nextId('p'), { siteId: m[1], parentId: b.parentId || null, slug, path: pathOf(m[1], b.parentId || null, slug, kind), title: b.title, layout: b.layout ?? 'default', kind, itemCollection: kind === 'item' ? b.itemCollection : null, ...(b.document ? { document: b.document } : {}) });
+        normalizePageChrome(b);
+        if (b.header !== undefined || b.footer !== undefined) { const refused = chromeError(b, m[1], false); if (refused) return refused; }
+        const created = page(nextId('p'), { siteId: m[1], parentId: b.parentId || null, slug, ...(b.header !== undefined ? { header: b.header } : {}), ...(b.footer !== undefined ? { footer: b.footer } : {}), path: pathOf(m[1], b.parentId || null, slug, kind), title: b.title, layout: b.layout ?? 'default', kind, itemCollection: kind === 'item' ? b.itemCollection : null, ...(b.document ? { document: b.document } : {}) });
         state.pages.push(created);
         return json(created, 201);
       }
@@ -365,6 +535,8 @@ export function siteServer(options: Options = {}) {
             if (refused) return refused;
           }
         }
+        normalizePageChrome(b);
+        if (b.header !== undefined || b.footer !== undefined) { const refused = chromeError(b, found.siteId, false); if (refused) return refused; }
         const { revision: _r, kind: _k, itemCollection: _ic, ...patch } = b;
         void _r; void _k; void _ic;
         Object.assign(found, patch, { kind, itemCollection, path: found.id === state.sites.find(x => x.id === found.siteId)?.homePageId ? found.path : pathOf(found.siteId, found.parentId, patch.slug ?? found.slug, kind) }, { revision: found.revision + 1, state: found.state === 'published' ? 'changed' : found.state, updatedAt: NOW });
@@ -414,21 +586,24 @@ export function siteServer(options: Options = {}) {
       if (b.draft) return json({ bundle: bundleOf(m[1], true) });
       return json({ bundle: bundleOf(m[1], false), stamp: 'stamp-1' });
     }
-    const publishNow = (siteId: string, request: Record<string, any>, note: string): SiteVersion => {
+    const publishNow = (siteId: string, request: Record<string, any>, note: string, warnings: string[] = []): SiteVersion => {
       for (const id of request.publish ?? []) Object.assign(state.pages.find(p => p.id === id) ?? {}, { state: 'published', publishedAt: NOW });
       for (const id of request.unpublish ?? []) Object.assign(state.pages.find(p => p.id === id) ?? {}, { state: 'draft', publishedAt: null, publishedRevision: null });
       state.versions.forEach(v => (v.active = false));
-      const created = version(nextId('v'), state.versions.length + 1, { siteId, active: true, note });
+      const created = version(nextId('v'), state.versions.length + 1, { siteId, active: true, note, warnings });
       state.versions.unshift(created);
       return created;
     };
     if ((m = route.match(/^\/sites\/([^/]+)\/publish$/))) {
       if (state.info.render !== 'server') return json({ error: 'This server cannot render', code: 'render_on_client' }, 409);
-      return json(publishNow(m[1], b, b.note ?? ''), 201);
+      return json(publishNow(m[1], b, b.note ?? '', cleanWarnings(options.publishWarnings ?? [])), 201);
     }
     if ((m = route.match(/^\/sites\/([^/]+)\/versions$/))) {
       if (method === 'GET') return json(pageOf(state.versions.filter(v => v.siteId === m![1]), query));
-      if (method === 'POST') return json(publishNow(m[1], b, b.note ?? ''), 201);
+      if (method === 'POST') {
+        if (b.warnings !== undefined && b.warnings !== null && (!Array.isArray(b.warnings) || b.warnings.some((w: unknown) => typeof w !== 'string'))) return bad('warnings must be a list of texts', 'warnings', 'invalid_warnings');
+        return json(publishNow(m[1], b, b.note ?? '', cleanWarnings(b.warnings ?? [])), 201);
+      }
     }
     if ((m = route.match(/^\/versions\/([^/]+)\/activate$/))) {
       const found = state.versions.find(v => v.id === m![1]);
@@ -463,6 +638,13 @@ export function siteServer(options: Options = {}) {
         const found = rows.find(r => r.id === m![1]);
         if (!found) return gone();
         if (method === 'GET') return json(found);
+        if ((method === 'PUT' || method === 'DELETE') && key === 'menus' && !has('site:design')) {
+          // a menu of the site's header or footer, or shown by a menu block of a header or footer part, needs site:design as well
+          const owner = state.sites.find(x => x.id === found.siteId);
+          let shown = owner?.headerMenuId === found.id || owner?.footerMenuId === found.id;
+          for (const p of state.parts.filter(x => x.siteId === found.siteId && (x.kind === 'header' || x.kind === 'footer'))) walk(p.document.blocks, b => { if (b.type === 'menu' && (b.settings as Record<string, unknown>)?.menu === found.id) shown = true; });
+          if (shown) return refuse('site:design');
+        }
         if (method === 'PUT' && key === 'forms') {
           const current = found as unknown as Form;
           const refused = publicFieldsError(b, b.fields ?? current.fields);

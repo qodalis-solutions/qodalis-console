@@ -1,6 +1,7 @@
 import { useState } from 'react';
-import { Badge, DataTable, EmptyState, ErrorState, Pagination, SkeletonTable, downloadBlob, useApi, useAsync, useClampPage, useConfirm, useConsole, useQueryPaging } from '@qodalis/console-kit';
+import { Badge, DataTable, EmptyState, ErrorState, Modal, Pagination, SkeletonTable, downloadBlob, useApi, useAsync, useClampPage, useConfirm, useConsole, useQueryPaging } from '@qodalis/console-kit';
 import { activateVersion, deleteVersion, exportVersion, getVersions, type SiteVersion } from './api';
+import BuildWarnings from './BuildWarnings';
 import { useI18n } from './i18n';
 import { useErrorText } from './errors';
 import type { TabProps } from './SitePanel';
@@ -19,6 +20,7 @@ export default function VersionsTab({ site, can, go, reloadSite }: TabProps) {
   const list = useAsync(() => getVersions(api, site.id, { page: paging.page + 1, size: paging.pageSize }), [api, site.id, paging.page, paging.pageSize]);
   useClampPage(paging, list.data?.total);
   const [busy, setBusy] = useState<string | null>(null);
+  const [warned, setWarned] = useState<SiteVersion | null>(null);
 
   const activate = (v: SiteVersion) =>
     void confirm({
@@ -85,6 +87,16 @@ export default function VersionsTab({ site, can, go, reloadSite }: TabProps) {
                 <div className="font-medium text-heading whitespace-nowrap">
                   {t('site.versions.version', { number: v.number })}
                   {v.active && <span className="ml-2 align-middle"><Badge variant="success">{t('site.versions.active')}</Badge></span>}
+                  {!!v.warnings?.length && (
+                    <button
+                      type="button"
+                      className="ml-2 align-middle rounded focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary"
+                      aria-label={`${t('site.versions.warningsShow')}: ${t('site.versions.warningsBadge', { count: v.warnings.length })}`}
+                      onClick={() => setWarned(v)}
+                    >
+                      <Badge variant="warning">{t('site.versions.warningsBadge', { count: v.warnings.length })}</Badge>
+                    </button>
+                  )}
                 </div>
                 {v.note && <Trunc text={v.note} className="text-xs text-muted" max="max-w-[16rem] xl:max-w-[26rem]" />}
                 <details className="text-xs text-muted">
@@ -123,6 +135,14 @@ export default function VersionsTab({ site, can, go, reloadSite }: TabProps) {
         ]}
       />
       <Pagination page={paging.page} pageSize={paging.pageSize} total={list.data.total} onPage={paging.setPage} onPageSize={paging.setPageSize} sizes={paging.sizes} />
+      <Modal
+        open={warned !== null}
+        onClose={() => setWarned(null)}
+        title={t('site.versions.warningsTitle', { number: warned?.number ?? 0 })}
+        actions={<button type="button" className={BUTTON} onClick={() => setWarned(null)}>{t('site.publish.warningsClose')}</button>}
+      >
+        {warned && <BuildWarnings warnings={warned.warnings} label={t('site.versions.warningsList')} />}
+      </Modal>
       {dialog}
     </div>
   );

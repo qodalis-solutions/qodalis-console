@@ -9,10 +9,14 @@ export interface PageDraft {
   seo: PageSeo;
   inSitemap: boolean;
   document: PageDocument;
+  /** `default` (the site's), `none` or a header part id (absent: left as it is on the server). */
+  header?: string;
+  /** `default`, `none` or a footer part id. */
+  footer?: string;
 }
 
 export function draftOf(page: Page): PageDraft {
-  return { title: page.title, slug: page.slug, layout: page.layout, seo: { ...page.seo }, inSitemap: page.inSitemap, document: page.document };
+  return { title: page.title, slug: page.slug, layout: page.layout, seo: { ...page.seo }, inSitemap: page.inSitemap, document: page.document, header: page.header ?? 'default', footer: page.footer ?? 'default' };
 }
 
 /** The body of PUT /pages/{id}: the draft's fields and the revision it was loaded at; the SEO texts are trimmed. */
@@ -24,6 +28,8 @@ export function toInput(draft: PageDraft, revision: number): PageInput {
     document: draft.document,
     seo: { ...draft.seo, canonicalUrl: draft.seo.canonicalUrl.trim(), description: draft.seo.description.trim() },
     inSitemap: draft.inSitemap,
+    ...(draft.header !== undefined ? { header: draft.header } : {}),
+    ...(draft.footer !== undefined ? { footer: draft.footer } : {}),
     revision,
   };
 }

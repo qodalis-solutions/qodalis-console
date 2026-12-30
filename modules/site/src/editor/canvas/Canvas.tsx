@@ -8,7 +8,7 @@ import { rowInfo, type DropPlan } from '../outlineModel';
 import { attachPreview, type PreviewAttachment } from '../previewAttach';
 import BlockPicker from './BlockPicker';
 import { arrowSelection, isNoop, planForSlot } from './canvasModel';
-import { clickTarget, freeAbove, gapNear, isVisible, NARROW_BLOCK, pathTo, placeBar, placeToolbar, type ClickWalk, type Point, type Rect, type Slot } from './geometry';
+import { clickTarget, freeAbove, gapNear, isVisible, NARROW_BLOCK, pathTo, placeBar, placeTag, placeToolbar, type ClickWalk, type Point, type Rect, type Slot } from './geometry';
 import { useCanvasDrag, type DragSource } from './useCanvasDrag';
 import { useCanvasGeometry } from './useCanvasGeometry';
 import InPlaceOverlay from './InPlaceOverlay';
@@ -32,6 +32,16 @@ export interface CanvasActions {
   addAt: (type: string, target: Target) => void;
   /** Sets settings of a block (the in-place edit of a text or a picture): one undo step. */
   setSettings: (id: string, patch: Record<string, unknown>) => void;
+  /** Keeps the block (with what is inside it) as a saved block of the site; absent: the menu does not offer it. */
+  saveAsSnippet?: (id: string) => void;
+  /** Turns the block into a shared block (a part used by this page through a `shared` block); absent: the menu does not offer it. */
+  convertToShared?: (id: string) => void;
+}
+
+/** A part of the page that has an editor of its own: the site's header or footer, or the part a `shared` block shows. */
+export interface PartRegion {
+  id: string;
+  kind: 'header' | 'footer' | 'shared';
 }
 
 /** What the block library calls to start a drag onto the canvas. */
@@ -57,6 +67,14 @@ export interface CanvasProps {
   selectedId: string | null;
   scrollToSelected: boolean;
   pageKind: 'page' | 'item';
+  /**
+   * The part editor: the id of the part being edited. Its own elements are edited in place (any other part stays foreign), and only
+   * blocks that exist in `page` (the part's document) are hovered, selected, dragged or given a menu: the neutral shell around the
+   * part is not the editor's.
+   */
+  ownPartId?: string | null;
+  /** The page editor: opens the editor of a part the page shows (double click on it, "Edit header" over it, the toolbar of a shared block). */
+  onEditPart?: (part: PartRegion) => void;
   readOnly: boolean;
   canPaste: boolean;
   actions: CanvasActions;
@@ -77,6 +95,14 @@ const barWidthOf = (count: number) => count * BAR_BUTTON + (count - 1) * 2 + 10;
 const GAP_PX = 14;
 const GAP_HIDE_MS = 300;
 type MenuEntry = DropdownMenuItem | typeof MENU_SEPARATOR;
+
+/** The part of the page an element is in, when it has an editor of its own (the built-in header and footer are no parts). */
+function partRegionOf(el: Element | null | undefined): PartRegion | null {
+  const root = el?.closest?.('[data-qs-part]');
+  const id = root?.getAttribute('data-qs-part') ?? '';
+  if (!root || !id || id.startsWith('builtin-')) return null;
+  return { id, kind: root.localName === 'header' ? 'header' : root.localName === 'footer' ? 'footer' : 'shared' };
+}
 
 const sameSlot = (a: Slot | null, b: Slot | null) => (a === null ? b === null : !!b && a.parentId === b.parentId && a.index === b.index);
 
@@ -107,7 +133,7 @@ function BarButton({ label, tip, onClick, disabled, danger, children, ...rest }:
  * drop indicator of a drag. It is also the keyboard surface: a `role="group"` that takes the focus, with the arrow keys, Delete and the
  * Ctrl/Cmd shortcuts (keys pressed inside the frame are forwarded to it).
  */
-export default function Canvas({ frame, frameDoc, renderKey, scale = 1, hoveredId = null, onHover, page, catalog, rows, selectedId, scrollToSelected, pageKind, readOnly, canPaste, actions, apiRef, onEditing, children }: CanvasProps) {
+export default function Canvas({ frame, frameDoc, renderKey, scale = 1, hoveredId = null, onHover, page, catalog, rows, selectedId, scrollToSelected, pageKind, ownPartId, onEditPart, readOnly, canPaste, actions, apiRef, onEditing, children }: CanvasProps) {
   const { t, blockTitle } = useI18n();
   const wrapper = useRef<HTMLDivElement>(null);
   const geo = useCanvasGeometry({ frame, wrapper, doc: frameDoc, scale, renderKey });
@@ -153,12 +179,27 @@ export default function Canvas({ frame, frameDoc, renderKey, scale = 1, hoveredI
 
   // Everything the frame's handlers need, as of the last render
   const [hoverField, setHoverField] = useState<Element | null>(null);
+  // The header or footer of the site the pointer is over (they are no blocks of the page): "Edit header" shows over it
+  const [region, setRegion] = useState<{ part: PartRegion; rect: Rect } | null>(null);
+  const regionTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const keepRegion = useCallback(() => {
+    if (regionTimer.current) clearTimeout(regionTimer.current);
+    regionTimer.current = null;
+  }, []);
+  const clearRegionSoon = useCallback(() => {
+    if (regionTimer.current) clearTimeout(regionTimer.current);
+    regionTimer.current = setTimeout(() => setRegion(null), GAP_HIDE_MS);
+  }, []);
+  useEffect(() => () => {
+    if (regionTimer.current) clearTimeout(regionTimer.current);
+  }, []);
   const inplace = useInPlaceEdit({
     frameDoc,
     readOnly,
     page,
     catalog,
     pageKind,
+    ownPartId,
     selectedId,
     select: actions.select,
     setSettings: actions.setSettings,
@@ -174,9 +215,9 @@ export default function Canvas({ frame, frameDoc, renderKey, scale = 1, hoveredI
     },
     refocus: () => wrapper.current?.focus(),
   });
-  const live = useRef({ geo, page, catalog, containers, rootRect, selectedId, readOnly, actions, drag, gap, inplace });
+  const live = useRef({ geo, page, catalog, containers, rootRect, selectedId, readOnly, actions, drag, gap, inplace, ownPartId, onEditPart });
   useEffect(() => {
-    live.current = { geo, page, catalog, containers, rootRect, selectedId, readOnly, actions, drag, gap, inplace };
+    live.current = { geo, page, catalog, containers, rootRect, selectedId, readOnly, actions, drag, gap, inplace, ownPartId, onEditPart };
   });
 
   const clearGapSoon = useCallback(() => {
@@ -204,8 +245,14 @@ export default function Canvas({ frame, frameDoc, renderKey, scale = 1, hoveredI
     const select = (id: string) => {
       if (id !== live.current.selectedId) live.current.actions.select(id);
     };
+    // The part editor: only blocks of the part's own document count (the shell around it is no block of the editor's)
+    const mine = (chain: string[]) => {
+      const L = live.current;
+      return L.ownPartId ? chain.filter(id => !!findBlock(L.page, id)) : chain;
+    };
     const handle = attachPreview(frameDoc, {
-      onClick: (chain, at, event) => {
+      onClick: (rawChain, at, event) => {
+        const chain = mine(rawChain);
         const L = live.current;
         if (L.inplace.isEditing()) return;
         setMenu(null);
@@ -227,15 +274,34 @@ export default function Canvas({ frame, frameDoc, renderKey, scale = 1, hoveredI
         if (result.id) select(result.id);
       },
       onDoubleClick: (target, _chain, at) => {
+        const L = live.current;
+        // a part the page shows (header, footer, shared block) is edited in its own editor
+        const own = !L.ownPartId && L.onEditPart ? partRegionOf(target) : null;
+        if (own) {
+          L.onEditPart!(own);
+          return;
+        }
         const field = target?.closest?.('[data-qs-field]');
-        if (field) live.current.inplace.start(field, { x: at.x, y: at.y });
+        if (field) L.inplace.start(field, { x: at.x, y: at.y });
       },
-      onMove: (chain, at, target) => {
+      onMove: (rawChain, at, target) => {
+        const chain = mine(rawChain);
         const L = live.current;
         if (L.inplace.isEditing()) return;
         const field = L.drag.drag ? null : (L.inplace.editableAt(target)?.el ?? null);
         setHoverField(prev => (prev === field ? prev : field));
         if (L.drag.drag) return;
+        // the site's header or footer: "Edit header" over it (not a shared block: it is a block, its toolbar has the button)
+        const over = !L.ownPartId && L.onEditPart ? partRegionOf(target) : null;
+        if (over && over.kind !== 'shared') {
+          keepRegion();
+          const el = target?.closest?.('[data-qs-part]');
+          const r = el?.getBoundingClientRect();
+          if (r) {
+            const rect = { left: r.left * L.geo.scale, top: r.top * L.geo.scale, width: r.width * L.geo.scale, height: r.height * L.geo.scale };
+            setRegion(prev => (prev && prev.part.id === over.id && prev.rect.left === rect.left && prev.rect.top === rect.top && prev.rect.width === rect.width && prev.rect.height === rect.height ? prev : { part: over, rect }));
+          }
+        } else clearRegionSoon();
         setHover(prev => {
           const next = chain[chain.length - 1] ?? null;
           return prev === next ? prev : next;
@@ -252,14 +318,17 @@ export default function Canvas({ frame, frameDoc, renderKey, scale = 1, hoveredI
         setHover(null);
         setHoverField(null);
         clearGapSoon();
+        clearRegionSoon();
       },
-      onDown: (chain, at) => {
+      onDown: (rawChain, at) => {
+        const chain = mine(rawChain);
         const L = live.current;
         const id = chain[chain.length - 1];
         if (L.inplace.isEditing() || L.readOnly || !id || id !== L.selectedId) return;
         L.drag.press({ kind: 'move', id }, L.geo.fromFrame(at.x, at.y));
       },
-      onContextMenu: (chain, at, event) => {
+      onContextMenu: (rawChain, at, event) => {
+        const chain = mine(rawChain);
         const L = live.current;
         const id = chain[chain.length - 1];
         if (!id || L.inplace.isEditing()) return;
@@ -277,13 +346,13 @@ export default function Canvas({ frame, frameDoc, renderKey, scale = 1, hoveredI
         });
         if (!host.dispatchEvent(clone)) event.preventDefault();
       },
-    });
+    }, ownPartId);
     attached.current = handle;
     return () => {
       handle.dispose();
       attached.current = null;
     };
-  }, [frameDoc, keepGap, clearGapSoon]);
+  }, [frameDoc, keepGap, clearGapSoon, keepRegion, clearRegionSoon, ownPartId]);
   useEffect(() => {
     attached.current?.setSelected(selectedId, scrollToSelected);
   }, [selectedId, scrollToSelected, frameDoc]);
@@ -404,9 +473,15 @@ export default function Canvas({ frame, frameDoc, renderKey, scale = 1, hoveredI
   // A narrow block (a phone's) gets the name tag without its name (a block without a measured width is not narrow); the toolbar is always
   // the compact icon bar: the path is the tag's tooltip and name, the in-place hint is in the status line and the drag handle's tooltip
   const narrow = !!selectedRect && selectedRect.width > 0 && selectedRect.width < NARROW_BLOCK;
-  const barButtons = readOnly ? 1 : 7;
+  const sharedPart = found?.block.type === 'shared' && onEditPart && typeof found.block.settings?.part === 'string' && found.block.settings.part ? (found.block.settings.part as string) : null;
+  const barButtons = (readOnly ? 1 : 7) + (sharedPart ? 1 : 0);
   const bar = !inplace.active && selectedRect && found && isVisible(selectedRect, stage) ? placeToolbar(selectedRect, stage, BAR_HEIGHT, barWidthOf(barButtons), freeAbove(page, geo.rects, selectedId!, stage)) : null;
-  const tag = !inplace.active && selectedRect && found && isVisible(selectedRect, stage) ? placeBar(selectedRect, stage, CHIP_HEIGHT, 'left') : null;
+  // The name tag sits above the block only when the free room above it holds the tag (else it would cover the content of the block above, such as a
+  // site logo); otherwise it goes inside the block's top-left corner, and never over the block's own toolbar
+  const tagWidth = narrow ? 24 : 30 + selectedName.length * 6.5;
+  const tag = !inplace.active && selectedRect && found && isVisible(selectedRect, stage)
+    ? placeTag(selectedRect, stage, CHIP_HEIGHT, tagWidth, freeAbove(page, geo.rects, selectedId!, stage), bar ? { placement: bar.placement, top: bar.top, height: BAR_HEIGHT, right: bar.right ?? 0, width: barWidthOf(barButtons) } : null)
+    : null;
   const chip = hoverRect && hoverBlock && isVisible(hoverRect, stage) ? placeBar(hoverRect, stage, CHIP_HEIGHT, 'left') : null;
   const crumbs = selectedId ? pathTo(page, selectedId) : [];
   const stageStyle = geo.viewport ? { left: geo.viewport.left, top: geo.viewport.top, width: geo.viewport.width, height: geo.viewport.height } : { display: 'none' };
@@ -437,6 +512,13 @@ export default function Canvas({ frame, frameDoc, renderKey, scale = 1, hoveredI
         const name = t(`site.form.device.${device}`);
         return item(`hide-${device}`, hidden.includes(device) ? t('site.outline.showOn', { device: name }) : t('site.outline.hideOn', { device: name }), () => actions.toggleHide(id, device));
       }),
+      ...(actions.saveAsSnippet || actions.convertToShared
+        ? [
+            MENU_SEPARATOR,
+            ...(actions.saveAsSnippet ? [item('saveAsSnippet', t('site.library.saveAsSnippet'), () => actions.saveAsSnippet!(id))] : []),
+            ...(actions.convertToShared && f.block.type !== 'shared' ? [item('convertToShared', t('site.library.convertToShared'), () => actions.convertToShared!(id))] : []),
+          ]
+        : []),
       MENU_SEPARATOR,
       item('delete', t('site.outline.delete'), () => actions.remove(id), { tone: 'danger' }),
     ];
@@ -495,6 +577,20 @@ export default function Canvas({ frame, frameDoc, renderKey, scale = 1, hoveredI
           </div>
         )}
 
+        {region && !drag.drag && !inplace.active && geo.viewport && isVisible(region.rect, stage) && (
+          <button
+            type="button"
+            data-testid="canvas-edit-region"
+            style={{ position: 'absolute', top: Math.max(region.rect.top, 0) + 4, right: Math.max(0, stage.width - Math.min(region.rect.left + region.rect.width, stage.width)) + 4, pointerEvents: 'auto' }}
+            onPointerEnter={keepRegion}
+            onPointerLeave={clearRegionSoon}
+            onClick={() => onEditPart?.(region.part)}
+            className="rounded-lg border border-border bg-popover px-2 py-1 text-xs text-heading shadow-lg hover:bg-control-hover focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary"
+          >
+            {t(`site.canvas.editPart.${region.part.kind}`)}
+          </button>
+        )}
+
         <InPlaceOverlay active={inplace.active} counter={inplace.counter} floating={inplace.floating} hoverEl={hoverField} scale={scale} tick={geo.tick} />
 
         {bar && found && selectedId && (
@@ -507,6 +603,7 @@ export default function Canvas({ frame, frameDoc, renderKey, scale = 1, hoveredI
             className="flex flex-nowrap items-center gap-0.5 whitespace-nowrap rounded-lg border border-border bg-popover px-1 py-0.5 shadow-lg"
           >
             <BarButton label={t('site.canvas.selectParent')} onClick={() => selectParent(selectedId)}>↰</BarButton>
+            {sharedPart && <BarButton label={t('site.canvas.editPart.shared')} data-testid="canvas-edit-part" onClick={() => onEditPart!({ id: sharedPart, kind: 'shared' })}>✎</BarButton>}
             {!readOnly && <BarButton label={t('site.outline.moveUp')} disabled={info?.first} onClick={() => actions.moveBy(selectedId, -1)}>↑</BarButton>}
             {!readOnly && <BarButton label={t('site.outline.moveDown')} disabled={info?.last} onClick={() => actions.moveBy(selectedId, 1)}>↓</BarButton>}
             {!readOnly && <BarButton label={t('site.outline.duplicate')} onClick={() => actions.duplicate(selectedId)}>⧉</BarButton>}

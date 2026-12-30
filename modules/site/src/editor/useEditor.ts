@@ -13,6 +13,7 @@ import {
 import type { Layer } from './styleModel';
 import { addTarget, applyDrop, pasteTarget, type DropPlan } from './outlineModel';
 import { seoProblems } from './pageFormModel';
+import { convertToSharedDoc } from './partsModel';
 
 /** Validation runs this long after the last edit, off the keystroke path. */
 export const VALIDATE_MS = 150;
@@ -25,6 +26,10 @@ export interface EditorOptions {
   /** The home page has no slug. */
   home: boolean;
   readOnly: boolean;
+  /** What the engine checks the document against instead of the page's kind (the part editor: `{ part: 'header' }`...). */
+  context?: PageContext;
+  /** The catalogue the document is validated with, when the one that is edited with is another (the part editor hides blocks it cannot hold). */
+  validationCatalog?: Catalog;
 }
 
 const storage = (): Storage | null => {
@@ -46,11 +51,11 @@ export function effectiveSlug(draft: PageDraft, home: boolean, neverPublished: b
  * The state of one page being edited: the draft with its undo history, the selection, validation (debounced), the block
  * operations (every one goes through the pure model and the history) and the clipboard.
  */
-export function useEditor({ page: initialPage, catalog, refs, home, readOnly }: EditorOptions) {
+export function useEditor({ page: initialPage, catalog, refs, home, readOnly, context, validationCatalog }: EditorOptions) {
   const { t } = useI18n();
   const [page, setPage] = useState(initialPage);
   // What the engine needs to know about the page (an item page has blocks and tokens of its collection)
-  const pageContext = useMemo<PageContext>(() => ({ kind: page.kind ?? 'page', itemCollection: page.itemCollection ?? null }), [page.kind, page.itemCollection]);
+  const pageContext = useMemo<PageContext>(() => context ?? { kind: page.kind ?? 'page', itemCollection: page.itemCollection ?? null }, [context, page.kind, page.itemCollection]);
   const wording = useMemo(() => issueText(t as unknown as (key: string) => string), [t]);
   const [history, setHistory] = useState<History<PageDraft>>(() => createHistory(draftOf(initialPage)));
   const hRef = useRef(history);
@@ -88,8 +93,8 @@ export function useEditor({ page: initialPage, catalog, refs, home, readOnly }: 
 
   // --- Validation, debounced
   const compute = useCallback(
-    (d: PageDraft): DraftErrors => draftErrors({ ...d, slug: effectiveSlug(d, home, neverPublished) }, catalog, refs, { home, page: pageContext }),
-    [catalog, refs, home, neverPublished, pageContext],
+    (d: PageDraft): DraftErrors => draftErrors({ ...d, slug: effectiveSlug(d, home, neverPublished) }, validationCatalog ?? catalog, refs, { home, page: pageContext }),
+    [catalog, validationCatalog, refs, home, neverPublished, pageContext],
   );
   const [errors, setErrors] = useState<DraftErrors>(() => compute(draft));
   const checked = useRef({ draft, refs, catalog });
@@ -191,7 +196,7 @@ export function useEditor({ page: initialPage, catalog, refs, home, readOnly }: 
   const unnest = useCallback((id: string) => editDoc(d => unnestBlock(d, catalog, id)), [catalog, editDoc]);
   const drop = useCallback((activeId: string, plan: DropPlan) => editDoc(d => applyDrop(d, catalog, activeId, plan)), [catalog, editDoc]);
 
-  const editDraft = useCallback((patch: Partial<Pick<PageDraft, 'title' | 'slug' | 'layout' | 'seo' | 'inSitemap'>>, key?: string) => {
+  const editDraft = useCallback((patch: Partial<Pick<PageDraft, 'title' | 'slug' | 'layout' | 'seo' | 'inSitemap' | 'header' | 'footer'>>, key?: string) => {
     edit(d => ({ ...d, ...patch }), key ?? `page:${Object.keys(patch).join(',')}`);
     setServerFields(prev => {
       const keys = Object.keys(patch).filter(k => k in prev);
@@ -204,7 +209,7 @@ export function useEditor({ page: initialPage, catalog, refs, home, readOnly }: 
 
   /** Puts a stored revision into the draft as one undoable edit (the page keeps its address). */
   const loadSnapshot = useCallback((snapshot: RevisionSnapshot['snapshot']) => {
-    edit(d => ({ ...d, title: snapshot.title, layout: snapshot.layout, seo: { ...snapshot.seo }, inSitemap: snapshot.inSitemap, document: snapshot.document }));
+    edit(d => ({ ...d, title: snapshot.title, layout: snapshot.layout, seo: { ...snapshot.seo }, inSitemap: snapshot.inSitemap, document: snapshot.document, header: snapshot.header ?? 'default', footer: snapshot.footer ?? 'default' }));
     select(null);
   }, [edit, select]);
 
@@ -252,6 +257,17 @@ export function useEditor({ page: initialPage, catalog, refs, home, readOnly }: 
     select(result.ids[0]);
     return result.ids.length;
   }, [catalog, editDoc, select]);
+  /** Inserts copies of blocks where a paste goes (a saved block of the library): they are selected; returns how many went in. */
+  const insertBlocks = useCallback((blocks: BlockNode[]): number => {
+    if (readOnlyRef.current || blocks.length === 0) return 0;
+    const result = pasteBlocks(docNow(), catalog, blocks, pasteTarget(docNow(), catalog, selRef.current));
+    if (result.ids.length === 0) return 0;
+    editDoc(() => result.doc);
+    select(result.ids[0]);
+    return result.ids.length;
+  }, [catalog, editDoc, select]);
+  /** Turns the block into a `shared` block that shows the part (the part's document holds the block now): one undo step. */
+  const convertToShared = useCallback((id: string, partId: string) => editDoc(d => convertToSharedDoc(d, id, partId)), [editDoc]);
   const clearCopied = useCallback(() => {
     const ls = storage();
     if (ls) clearClipboard(ls);
@@ -282,7 +298,7 @@ export function useEditor({ page: initialPage, catalog, refs, home, readOnly }: 
     serverFields, setServerDoc, setServerFields,
     getDraft: () => hRef.current.present,
     edit, editDoc, editSettings, editStyle, setHideOn, toggleHide, add, addAt, remove, duplicate, moveBy, nest, unnest, drop, editDraft, loadSnapshot, undo, redo,
-    clipboardCount, copy, paste, clearCopied,
+    clipboardCount, copy, paste, clearCopied, insertBlocks, convertToShared,
     applySaved, outgoing, body,
   };
 }

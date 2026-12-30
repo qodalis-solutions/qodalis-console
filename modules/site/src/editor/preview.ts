@@ -16,6 +16,9 @@ export function previewBundle(draftBundle: SiteBundle, page: { id: string; kind?
     seo: { ...page.seo },
     inSitemap: page.inSitemap,
     updatedAt: existing?.updatedAt ?? new Date().toISOString(),
+    // The page's header and footer choice (the draft's, else the bundle's): `default`, `none` or a part id; the bundle's `parts` pass through untouched
+    ...((page.header ?? existing?.header) !== undefined ? { header: page.header ?? existing?.header } : {}),
+    ...((page.footer ?? existing?.footer) !== undefined ? { footer: page.footer ?? existing?.footer } : {}),
     // An item page keeps its kind (the bundle may predate it, e.g. a page that was just added)
     ...((page.kind ?? existing?.kind) === 'item' ? { kind: 'item' as const, itemCollection: page.itemCollection ?? existing?.itemCollection ?? null } : {}),
   };

@@ -135,11 +135,16 @@ export function morphDocument(live: Document, next: Document): MorphResult {
  * Swaps one block of the live page for its new markup (`html` holds the block's element): the block is morphed in place.
  * Returns false when the block is not in the page or `html` has no such element (the caller renders the whole page then).
  */
-export function swapBlock(live: Document, blockId: string, html: string): boolean {
+export function swapBlock(live: Document, blockId: string, html: string, ownPartId?: string | null): boolean {
   const id = blockId.replace(/["\\]/g, '');
   // A block of a part (header, footer, shared) may have the id of a page block: the page's own block is the one that is not inside a part
   // (a `shared` block is itself the root of a part, but it is a block of the page)
-  const current = [...live.querySelectorAll(`[${BLOCK_ATTR}="${id}"]`)].find(el => !el.parentElement?.closest('[data-qs-part]'));
+  // (the part editor's own part is not foreign: its blocks are the ones being swapped)
+  const foreign = (el: Element) => {
+    const root = el.parentElement?.closest('[data-qs-part]');
+    return !!root && !(ownPartId && root.getAttribute('data-qs-part') === ownPartId);
+  };
+  const current = [...live.querySelectorAll(`[${BLOCK_ATTR}="${id}"]`)].find(el => !foreign(el));
   const next = new DOMParser().parseFromString(`<body>${html}</body>`, 'text/html').querySelector(`[${BLOCK_ATTR}="${id}"]`);
   if (!current || !next || current.localName !== next.localName) return false;
   morphElement({ live, changed: 0 }, current, next, 'body');

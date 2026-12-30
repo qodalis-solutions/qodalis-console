@@ -234,6 +234,11 @@ export function insertBlock(doc: PageDocument, catalog: Catalog, block: BlockNod
   return { doc: insertAt(doc, copy, parentId, target.index), id: copy.id };
 }
 
+/** Replaces the block `id` (with its children) by `block`; the same document when the id is unknown. */
+export function replaceBlock(doc: PageDocument, id: string, block: BlockNode): PageDocument {
+  return withBlock(doc, id, () => block);
+}
+
 /** Removes a block with its children. The same document when the id is unknown. */
 export function removeBlock(doc: PageDocument, id: string): PageDocument {
   const found = findBlock(doc, id);

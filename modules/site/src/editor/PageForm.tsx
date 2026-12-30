@@ -6,6 +6,7 @@ import { INPUT, TEXTAREA } from '../ui';
 import MediaPicker from '../pickers/MediaPicker';
 import { itemAddress } from '../pickers/linkRules';
 import { useSiteData } from '../pickers/data';
+import { CHROME_DEFAULT, CHROME_NONE, chromeOf, isMissingPart } from '../partsView';
 import InsertField from './InsertField';
 import { SLUG_MAX, TITLE_MAX, type PageDraft } from './draft';
 import { SEO_CANONICAL_MAX, SEO_DESCRIPTION_ADVICE, SEO_DESCRIPTION_MAX, SEO_TITLE_ADVICE, SEO_TITLE_MAX, countOf, type SeoProblems } from './pageFormModel';
@@ -36,7 +37,7 @@ export interface PageFormProps {
   path?: string;
   /** What the engine says about the collection of the item page. */
   itemIssues?: readonly string[];
-  onChange: (patch: Partial<Pick<PageDraft, 'title' | 'slug' | 'layout' | 'seo' | 'inSitemap'>>, key?: string) => void;
+  onChange: (patch: Partial<Pick<PageDraft, 'title' | 'slug' | 'layout' | 'seo' | 'inSitemap' | 'header' | 'footer'>>, key?: string) => void;
   disabled?: boolean;
   /** The right panel shows "Page" above: no header of its own. */
   hideHeader?: boolean;
@@ -55,6 +56,33 @@ function Field({ id, label, hint, error, counter, action, children }: { id: stri
       {children}
       {error ? <p id={`${id}-error`} role="alert" className="break-words text-error">{error}</p> : hint ? <p id={`${id}-hint`} className="text-subtle">{hint}</p> : null}
     </div>
+  );
+}
+
+/** The page's Header or Footer: the site's default, none, or one of the site's parts of that kind; a part that is gone shows as "Missing part" until another is chosen. */
+function ChromeField({ id, field, siteId, draft, disabled, serverError, onChange }: { id: string; field: 'header' | 'footer'; siteId: string; draft: PageDraft; disabled?: boolean; serverError?: string; onChange: PageFormProps['onChange'] }) {
+  const { t } = useI18n();
+  const parts = useSiteData(field === 'header' ? 'headerParts' : 'footerParts', siteId);
+  const choice = chromeOf(draft, field);
+  const missing = !!parts.data && isMissingPart(choice, parts.data);
+  const options = [
+    { value: CHROME_DEFAULT, label: t('site.pageform.chrome.default') },
+    { value: CHROME_NONE, label: t('site.pageform.chrome.none') },
+    ...(parts.data ?? []).map(p => ({ value: p.id, label: p.name })),
+    ...(missing || (!parts.data && choice !== CHROME_DEFAULT && choice !== CHROME_NONE) ? [{ value: choice, label: missing ? t('site.pageform.chrome.missing') : choice }] : []),
+  ];
+  return (
+    <Field id={id} label={t(`site.pageform.${field}`)} error={serverError ?? (parts.error ? t('site.pageform.chrome.loadFailed') : missing ? t('site.pageform.chrome.missingHint') : null)} hint={t('site.pageform.chrome.hint')}>
+      <Select<string>
+        id={id}
+        size="md"
+        width="full"
+        value={choice}
+        disabled={disabled}
+        options={options}
+        onChange={value => onChange({ [field]: value }, `page:${field}`)}
+      />
+    </Field>
   );
 }
 
@@ -128,6 +156,9 @@ export default function PageForm({ siteId, draft, home, neverPublished, live, sa
           onChange={layout => onChange({ layout }, 'page:layout')}
         />
       </Field>
+
+      <ChromeField id={id('header')} field="header" siteId={siteId} draft={draft} disabled={disabled} serverError={serverErrors.header} onChange={onChange} />
+      <ChromeField id={id('footer')} field="footer" siteId={siteId} draft={draft} disabled={disabled} serverError={serverErrors.footer} onChange={onChange} />
 
       <section role="group" aria-labelledby={id('seo')} data-testid="page-seo" className="space-y-4 border-t border-border pt-4">
         <div className="space-y-1">

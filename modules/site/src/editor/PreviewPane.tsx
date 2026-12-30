@@ -6,11 +6,12 @@ import { BUTTON } from '../ui';
 import type { PageDraft } from './draft';
 import type { Device } from './model';
 import { previewBundle, previewHtml } from './preview';
-import Canvas, { type CanvasActions, type CanvasApi } from './canvas/Canvas';
+import Canvas, { type CanvasActions, type CanvasApi, type PartRegion } from './canvas/Canvas';
 import type { FlatRow } from './model';
 import { zoomScale, type Zoom } from './layoutModel';
 import { DEVICE_WIDTH, PREVIEW_MS } from './previewAttach';
-import { isCurrent, planPartial, renderBlockHtml, type PreviewState } from './partialPreview';
+import { isCurrent, planPartial, renderBlockHtml, type PreviewPart, type PreviewState } from './partialPreview';
+import { partPreviewBundle } from './partPreview';
 import { useMorphFrame } from './useMorphFrame';
 import type { Catalog, PageDocument } from '@qodalis/site-engine';
 
@@ -35,6 +36,11 @@ export interface PreviewPaneProps {
   data?: Record<string, DataRow[]>;
   /** What goes above the page: the sample data's status, the row switcher and "Refresh data". */
   header?: ReactNode;
+  /**
+   * The part editor: the part being edited. `draft.document` is the part's document and the preview is the neutral shell around it
+   * (`partPreviewBundle`); the canvas edits that part's own elements in place and nothing else.
+   */
+  part?: PreviewPart;
   selectedId: string | null;
   /** Bring the selected block into view (the selection came from the outline). */
   scrollToSelected: boolean;
@@ -51,6 +57,8 @@ export interface PreviewPaneProps {
     /** The block a layers row is hovered on, and what the pointer is over in the page. */
     hoveredId?: string | null;
     onHover?: (id: string | null) => void;
+    /** The page editor: opens the editor of the header, footer or shared block the page shows. */
+    onEditPart?: (part: PartRegion) => void;
   };
 }
 
@@ -88,7 +96,7 @@ type Result = { html: string } | { error: string };
  * never in the page). The first render is the frame's `srcdoc`; later ones are morphed into the loaded document (nothing reloads:
  * the scroll, the hover and the handlers stay, the overlays are measured again).
  */
-export default function PreviewPane({ bundle, bundleError, onRetry, pageId, draft, path, pageInfo, data, header, device, zoom = 100, onScale, selectedId, scrollToSelected, canvas }: PreviewPaneProps) {
+export default function PreviewPane({ bundle, bundleError, onRetry, pageId, draft, path, pageInfo, data, header, part, device, zoom = 100, onScale, selectedId, scrollToSelected, canvas }: PreviewPaneProps) {
   const { t } = useI18n();
   const frame = useRef<HTMLIFrameElement>(null);
   const [frameDoc, setFrameDoc] = useState<Document | null>(null);
@@ -96,7 +104,14 @@ export default function PreviewPane({ bundle, bundleError, onRetry, pageId, draf
   const [loads, setLoads] = useState(0);
   const scroll = useRef(0);
 
-  const render = useCallback((): Result | null => (bundle ? previewHtml(previewBundle(bundle, { id: pageId, ...draft, ...pageInfo }, path), pageId, data) : null), [bundle, pageId, draft, path, pageInfo, data]);
+  const render = useCallback((): Result | null => {
+    if (!bundle) return null;
+    if (part) {
+      const shell = partPreviewBundle(bundle, { ...part, document: draft.document }, part.placeholder);
+      return previewHtml(shell.bundle, shell.pageId, data);
+    }
+    return previewHtml(previewBundle(bundle, { id: pageId, ...draft, ...pageInfo }, path), pageId, data);
+  }, [bundle, pageId, draft, path, pageInfo, data, part]);
   // A render that failed keeps the last good page on screen, under the notice (`seq` counts the full renders)
   const [view, setView] = useState<{ html: string; error: string | null; seq: number }>(() => {
     const first = render();
@@ -106,10 +121,10 @@ export default function PreviewPane({ bundle, bundleError, onRetry, pageId, draf
     if (!next) return;
     setView(prev => ('html' in next ? { html: next.html, error: null, seq: prev.seq + 1 } : { ...prev, error: next.error }));
   }, []);
-  const { srcDoc, onLoad: loadedFrame, updates, swap } = useMorphFrame(frame, view.html, view.seq);
+  const { srcDoc, onLoad: loadedFrame, updates, swap } = useMorphFrame(frame, view.html, view.seq, part?.id);
 
   // What the frame shows (null: not known, the next update renders the whole page), and the newest inputs of a render
-  const state = useMemo<PreviewState | null>(() => (bundle ? { bundle, pageId, draft, path, pageInfo, data } : null), [bundle, pageId, draft, path, pageInfo, data]);
+  const state = useMemo<PreviewState | null>(() => (bundle ? { bundle, pageId, draft, path, pageInfo, data, ...(part ? { part } : {}) } : null), [bundle, pageId, draft, path, pageInfo, data, part]);
   const shown = useRef<PreviewState | null>(null);
   const latest = useRef({ render, state });
   useEffect(() => {
@@ -221,6 +236,8 @@ export default function PreviewPane({ bundle, bundleError, onRetry, pageId, draf
         selectedId={selectedId}
         scrollToSelected={scrollToSelected}
         pageKind={pageInfo?.kind ?? 'page'}
+        ownPartId={part?.id}
+        onEditPart={canvas.onEditPart}
         readOnly={canvas.readOnly}
         canPaste={canvas.canPaste}
         actions={canvas.actions}

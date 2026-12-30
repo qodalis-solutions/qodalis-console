@@ -36,6 +36,8 @@ interface Args {
   page: PageDocument;
   catalog: Catalog;
   pageKind: 'page' | 'item';
+  /** The part editor: the id of the part being edited, whose own text and pictures are edited in place (any other part stays foreign). */
+  ownPartId?: string | null;
   selectedId: string | null;
   select: (id: string) => void;
   setSettings: (id: string, patch: Record<string, unknown>) => void;
@@ -79,7 +81,7 @@ export function useInPlaceEdit(args: Args) {
   const editableAt = useCallback((el: Element | null | undefined) => {
     const L = live.current;
     const fieldEl = el?.closest?.<HTMLElement>('[data-qs-field]');
-    if (!fieldEl || L.readOnly || partOf(fieldEl)) return null;
+    if (!fieldEl || L.readOnly || partOf(fieldEl, L.ownPartId)) return null;
     const blockId = fieldEl.closest('[data-block-id]')?.getAttribute('data-block-id');
     const found = blockId ? findBlock(L.page, blockId) : undefined;
     const path = fieldEl.getAttribute('data-qs-field');
@@ -95,7 +97,7 @@ export function useInPlaceEdit(args: Args) {
   const start = useCallback((target: Element, at?: { x: number; y: number }): boolean => {
     const L = live.current;
     if (L.readOnly || session.current) return false;
-    const part = target.closest('[data-qs-field]') ? partOf(target) : null;
+    const part = target.closest('[data-qs-field]') ? partOf(target, L.ownPartId) : null;
     if (part) {
       float(target.closest('[data-qs-field]') ?? target, L.t(`site.canvas.inplace.part.${part}`));
       return false;
@@ -144,14 +146,14 @@ export function useInPlaceEdit(args: Args) {
   const startForSelected = useCallback((): boolean => {
     const L = live.current;
     if (!L.frameDoc || !L.selectedId || L.readOnly || session.current) return false;
-    const fields = fieldsOfBlock(L.frameDoc, L.selectedId).filter(el => editableAt(el));
+    const fields = fieldsOfBlock(L.frameDoc, L.selectedId, L.ownPartId).filter(el => editableAt(el));
     return fields.length === 1 ? start(fields[0]) : false;
   }, [editableAt, start]);
 
   /** Whether the selected block has text to edit in place (for the hint). */
   const hasText = useCallback((id: string | null): boolean => {
     const L = live.current;
-    return !!id && !!L.frameDoc && !L.readOnly && fieldsOfBlock(L.frameDoc, id).some(el => editableAt(el));
+    return !!id && !!L.frameDoc && !L.readOnly && fieldsOfBlock(L.frameDoc, id, L.ownPartId).some(el => editableAt(el));
   }, [editableAt]);
 
   /** A click on the picture of the selected block: the person chooses another one. */
@@ -159,7 +161,7 @@ export function useInPlaceEdit(args: Args) {
     const L = live.current;
     const path = img.getAttribute('data-qs-media');
     const blockId = img.closest('[data-block-id]')?.getAttribute('data-block-id');
-    if (!path || !blockId || L.readOnly || partOf(img) || picking.current) return false;
+    if (!path || !blockId || L.readOnly || partOf(img, L.ownPartId) || picking.current) return false;
     const found = findBlock(L.page, blockId);
     const def = found && L.catalog.blocks.find(b => b.type === found.block.type);
     const res = def ? fieldAt(def, path) : null;

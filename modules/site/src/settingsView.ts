@@ -64,6 +64,9 @@ export type SiteForm = {
   headerMenuId: string;
   footerMenuId: string;
   footerText: string;
+  /** The ids of the default header and footer parts ('' for the built-in ones). */
+  header: string;
+  footer: string;
 };
 /** The Address section's values (`hosts` one per line). */
 export type AddressForm = {
@@ -83,6 +86,8 @@ export const siteFormFrom = (site: Site): SiteForm => ({
   headerMenuId: site.headerMenuId ?? '',
   footerMenuId: site.footerMenuId ?? '',
   footerText: site.footerText,
+  header: site.header ?? '',
+  footer: site.footer ?? '',
 });
 export const addressFormFrom = (site: Site): AddressForm => ({ pathPrefix: site.pathPrefix, hosts: formatHosts(site.hosts), baseUrl: site.baseUrl, indexable: site.indexable });
 
@@ -98,6 +103,10 @@ export function siteChanges(site: Site, values: SiteForm): SiteInput {
   if (values.faviconMediaId !== site.faviconMediaId) out.faviconMediaId = values.faviconMediaId;
   if (values.headerMenuId !== (site.headerMenuId ?? '')) out.headerMenuId = values.headerMenuId || null;
   if (values.footerMenuId !== (site.footerMenuId ?? '')) out.footerMenuId = values.footerMenuId || null;
+  if (values.header !== (site.header ?? '')) out.header = values.header || null;
+  if (values.footer !== (site.footer ?? '')) out.footer = values.footer || null;
+  // Changing the chrome is checked against the revision the form was loaded at (409 `conflict` when someone changed the site)
+  if ('header' in out || 'footer' in out) out.revision = site.revision;
   return out;
 }
 

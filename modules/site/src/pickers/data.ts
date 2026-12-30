@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useState } from 'react';
 import { useApi, useConsole } from '@qodalis/console-kit';
-import { getAllDataCollections, getAllForms, getAllMedia, getAllPages, type DataCollection, type Form, type Media, type PageSummary } from '../api';
+import { getAllDataCollections, getAllForms, getAllMedia, getAllPages, getAllParts, type DataCollection, type Form, type Media, type PageSummary, type PartSummary } from '../api';
 
 /** What the pickers list: every media file, page and form of one site, and the collections it may use. */
 export interface SiteData {
@@ -9,9 +9,16 @@ export interface SiteData {
   forms: Form[];
   /** The collections the site may use (the server's `allowed` ones). */
   collections: DataCollection[];
+  /** The site's header parts and footer parts (the page settings' and the site settings' Header and Footer choices). */
+  headerParts: PartSummary[];
+  footerParts: PartSummary[];
+  /** The saved blocks and the shared blocks (the block library's Saved group) and the page templates (a new page can start from one). */
+  snippetParts: PartSummary[];
+  sharedParts: PartSummary[];
+  templateParts: PartSummary[];
 }
 export type SiteDataKind = keyof SiteData;
-const KINDS: SiteDataKind[] = ['media', 'pages', 'forms', 'collections'];
+const KINDS: SiteDataKind[] = ['media', 'pages', 'forms', 'collections', 'headerParts', 'footerParts', 'snippetParts', 'sharedParts', 'templateParts'];
 
 /** How long a loaded list is reused before the next picker asks again. */
 export const TTL_MS = 10_000;
@@ -85,7 +92,7 @@ interface Settled<K extends SiteDataKind> {
   error: unknown;
 }
 
-/** Every media file, page, form or allowed collection of the site, shared between the pickers on screen (10 s cache, one request at a time). */
+/** Every media file, page, form, header part, footer part or allowed collection of the site, shared between the pickers on screen (10 s cache, one request at a time). */
 export function useSiteData<K extends SiteDataKind>(kind: K, siteId: string): SiteDataState<K> {
   const api = useApi();
   const { fetch } = useConsole();
@@ -109,6 +116,11 @@ export function useSiteData<K extends SiteDataKind>(kind: K, siteId: string): Si
       pages: () => getAllPages(api, siteId),
       forms: () => getAllForms(api, siteId),
       collections: async () => (await getAllDataCollections(api, siteId)).filter(c => c.allowed),
+      headerParts: () => getAllParts(api, siteId, 'header'),
+      footerParts: () => getAllParts(api, siteId, 'footer'),
+      snippetParts: () => getAllParts(api, siteId, 'snippet'),
+      sharedParts: () => getAllParts(api, siteId, 'shared'),
+      templateParts: () => getAllParts(api, siteId, 'template'),
     };
     const loader = loaders[kind] as Loader<K>;
     load(kind, siteId, fetch, loader).then(

@@ -57,7 +57,7 @@ describe('publishSite on the client', () => {
     const { api, info, calls } = setup();
     await publishSite(api, info, 's1', REQUEST);
     const upload = calls[1].body as Record<string, unknown>;
-    expect(Object.keys(upload).sort()).toEqual(['files', 'note', 'publish', 'routes', 'stamp', 'unpublish']);
+    expect(Object.keys(upload).sort()).toEqual(['files', 'note', 'publish', 'routes', 'stamp', 'unpublish', 'warnings']);
     expect(JSON.stringify(upload)).not.toContain('"bundle"');
   });
 

@@ -47,6 +47,10 @@ export interface Site {
   footerText: string;
   indexable: boolean;
   theme: ThemeTokens;
+  /** The id of the part pages use as their header by default; null: the built-in header. */
+  header: string | null;
+  /** The id of the part pages use as their footer by default; null: the built-in footer. */
+  footer: string | null;
   homePageId: string;
   /** The collections (`<source>/<collection>`) the site may show; changed with `site:admin`. */
   dataCollections: string[];
@@ -59,8 +63,8 @@ export interface Site {
   url: string;
 }
 
-/** The body of PUT /sites/{id} (`pathPrefix`, `hosts`, `baseUrl`, `indexable`, `dataCollections` need `site:admin`; the rest `site:design`). */
-export type SiteInput = Partial<Omit<Site, 'id' | 'homePageId' | 'activeVersionId' | 'revision' | 'createdAt' | 'updatedAt' | 'pageCount' | 'url'>>;
+/** The body of PUT /sites/{id} (`pathPrefix`, `hosts`, `baseUrl`, `indexable`, `dataCollections` need `site:admin`; the rest, `header` and `footer` included, `site:design`). `revision` is optional: a stale one is 409 `conflict`. */
+export type SiteInput = Partial<Omit<Site, 'id' | 'homePageId' | 'activeVersionId' | 'revision' | 'createdAt' | 'updatedAt' | 'pageCount' | 'url'>> & { revision?: number };
 /** The body of POST /sites. */
 export interface SiteCreate {
   name: string;
@@ -93,6 +97,10 @@ export interface PageSummary {
   kind: PageKind;
   /** `<source>/<collection>` of an item page, else null. */
   itemCollection: string | null;
+  /** `default` (the site's header), `none` or the id of a part of kind `header`. */
+  header: string;
+  /** `default`, `none` or the id of a part of kind `footer`. */
+  footer: string;
   publishedAt: string | null;
   updatedAt: string;
   updatedBy: string | null;
@@ -127,6 +135,8 @@ export interface PageInput {
   inSitemap?: boolean;
   kind?: PageKind;
   itemCollection?: string | null;
+  header?: string;
+  footer?: string;
   revision: number;
 }
 /** The body of POST /sites/{id}/pages. */
@@ -148,7 +158,7 @@ export interface RevisionInfo {
   createdBy: string | null;
 }
 export interface RevisionSnapshot extends RevisionInfo {
-  snapshot: { title: string; slug: string; layout: PageLayout; document: PageDocument; seo: PageSeo; inSitemap: boolean };
+  snapshot: { title: string; slug: string; layout: PageLayout; document: PageDocument; seo: PageSeo; inSitemap: boolean; header?: string; footer?: string };
 }
 
 export interface SiteVersion {
@@ -162,6 +172,8 @@ export interface SiteVersion {
   note: string;
   active: boolean;
   routes: Array<{ pageId: string; path: string }>;
+  /** What the build skipped or replaced: plain text (never markup), at most 100 lines of 500 characters; `[]` for a version of before parts. */
+  warnings: string[];
 }
 
 export interface Menu {
@@ -220,9 +232,40 @@ export interface Media {
 
 /** Where a media file or form is used (the 409 `in_use` answer and GET /media/{id}/usage). */
 export interface Usage {
-  pages: Array<{ id: string; title: string; path: string }>;
-  /** The site's own fields that point at it: `logoMediaId`, `faviconMediaId`, `headerMenuId`, `footerMenuId`. */
+  /** `uses` (parts only): `header`, `footer` and `block` (a `shared` block). */
+  pages: Array<{ id: string; title: string; path: string; uses?: string[] }>;
+  /** The site's own fields that point at it: `logoMediaId`, `faviconMediaId`, `headerMenuId`, `footerMenuId`; of a part `header`, `footer`. */
   siteFields: string[];
+  /** Parts whose document uses it (parts and menus only). */
+  parts?: Array<{ id: string; name: string; kind: PartKind }>;
+}
+
+/** The five kinds of part: `header` and `footer` are the site's chrome, `shared` is rendered by a block, `snippet` (a saved block) and `template` (a saved page) are library items. */
+export type PartKind = 'header' | 'footer' | 'shared' | 'snippet' | 'template';
+export const PART_KINDS: PartKind[] = ['header', 'footer', 'shared', 'snippet', 'template'];
+/** Header and footer parts are the site's design: they need `site:design` on top of `site:edit`. */
+export const isChromeKind = (kind: PartKind): kind is 'header' | 'footer' => kind === 'header' || kind === 'footer';
+export const PART_NAME_MAX = 100;
+export const MAX_PARTS = 100;
+
+/** A part as the list returns it (no document). */
+export interface PartSummary {
+  id: string;
+  siteId: string;
+  kind: PartKind;
+  name: string;
+  revision: number;
+  createdAt: string;
+  updatedAt: string;
+  createdBy: string | null;
+  updatedBy: string | null;
+}
+export interface Part extends PartSummary {
+  document: PageDocument;
+}
+/** Where a part is used (GET /parts/{id}/usage and the 409 `in_use` of its delete). */
+export interface PartUsage extends Usage {
+  parts: Array<{ id: string; name: string; kind: PartKind }>;
 }
 
 export interface Redirect {
@@ -297,6 +340,8 @@ export interface BuildUpload extends PublishRequest {
   stamp: string;
   files: SiteFile[];
   routes: Array<{ pageId: string; path: string }>;
+  /** The engine's `BuildResult.warnings` of the client build (a list of strings; the server cleans it). */
+  warnings?: string[];
 }
 export const uploadBuild = (api: ExtensionApi, siteId: string, body: BuildUpload) => api.post<SiteVersion>(`${API}/sites/${enc(siteId)}/versions`, body);
 
@@ -341,6 +386,22 @@ export const getAllMedia = (api: ExtensionApi, siteId: string) => fetchAllPages(
 export const updateMedia = (api: ExtensionApi, id: string, input: { alt: string }) => api.put<Media>(`${API}/media/${enc(id)}`, input);
 export const deleteMedia = (api: ExtensionApi, id: string) => api.del<void>(`${API}/media/${enc(id)}`);
 export const getMediaUsage = (api: ExtensionApi, id: string) => api.get<Usage>(`${API}/media/${enc(id)}/usage`);
+
+export interface PartQuery extends Paging {
+  kind?: PartKind;
+  q?: string;
+}
+export const getParts = (api: ExtensionApi, siteId: string, q: PartQuery = {}) =>
+  api.get<Paged<PartSummary>>(`${API}/sites/${enc(siteId)}/parts${qs({ kind: q.kind, q: q.q, page: q.page, size: q.size })}`);
+/** Every part of a kind (a site has at most 100 parts: one page of 100), for the pickers. */
+export const getAllParts = (api: ExtensionApi, siteId: string, kind?: PartKind) => fetchAllPages(q => getParts(api, siteId, { ...q, kind }), 2);
+export const getPart = (api: ExtensionApi, id: string) => api.get<Part>(`${API}/parts/${enc(id)}`);
+export const createPart = (api: ExtensionApi, siteId: string, input: { kind: PartKind; name: string; document?: PageDocument }) => api.post<Part>(`${API}/sites/${enc(siteId)}/parts`, input);
+/** `name` and `document` are optional (what is not sent is kept); `kind` never changes; `revision` is required (409 `conflict` when stale). */
+export const updatePart = (api: ExtensionApi, id: string, input: { name?: string; document?: PageDocument; revision: number }) => api.put<Part>(`${API}/parts/${enc(id)}`, input);
+export const duplicatePart = (api: ExtensionApi, id: string) => api.post<Part>(`${API}/parts/${enc(id)}/duplicate`);
+export const deletePart = (api: ExtensionApi, id: string) => api.del<void>(`${API}/parts/${enc(id)}`);
+export const getPartUsage = (api: ExtensionApi, id: string) => api.get<PartUsage>(`${API}/parts/${enc(id)}/usage`);
 
 async function failure(res: Response): Promise<ApiError> {
   const text = await res.text().catch(() => '');

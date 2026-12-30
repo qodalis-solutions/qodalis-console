@@ -86,20 +86,24 @@ export function counterOf(text: string, max: number | undefined): { show: boolea
 export const isInPlaceField = (field: AnyField): boolean => field.type === 'string' || field.type === 'text';
 export const limitOf = (field: AnyField): number | undefined => maxLengthOf(field);
 
-/** Which part an element of the page belongs to: `header`, `footer`, `shared`, or null for an element of the page itself. */
-export function partOf(el: Element): 'header' | 'footer' | 'shared' | null {
+/**
+ * Which part an element of the page belongs to: `header`, `footer`, `shared`, or null for an element of the page itself. `own` is
+ * the id of the part being edited (the part editor): its elements are the editor's own, so they belong to no foreign part.
+ */
+export function partOf(el: Element, own?: string | null): 'header' | 'footer' | 'shared' | null {
   const root = el.closest('[data-qs-part]');
   if (!root) return null;
   const id = root.getAttribute('data-qs-part') ?? '';
+  if (own && id === own) return null;
   if (id === 'builtin-header' || root.localName === 'header') return 'header';
   if (id === 'builtin-footer' || root.localName === 'footer') return 'footer';
   return 'shared';
 }
 
 /** The elements that show a text setting of block `blockId` itself (not of a block inside it, none for a shared block or anything in a part). */
-export function fieldsOfBlock(doc: Document, blockId: string): HTMLElement[] {
+export function fieldsOfBlock(doc: Document, blockId: string, own?: string | null): HTMLElement[] {
   const id = blockId.replace(/["\\]/g, '');
-  const root = [...doc.querySelectorAll(`[data-block-id="${id}"]`)].find(el => !el.parentElement?.closest('[data-qs-part]'));
+  const root = [...doc.querySelectorAll(`[data-block-id="${id}"]`)].find(el => !el.parentElement || !partOf(el.parentElement, own));
   if (!root || root.hasAttribute('data-qs-part')) return [];
-  return [...root.querySelectorAll<HTMLElement>('[data-qs-field]')].filter(el => el.closest('[data-block-id]') === root && !el.closest('[data-qs-part]'));
+  return [...root.querySelectorAll<HTMLElement>('[data-qs-field]')].filter(el => el.closest('[data-block-id]') === root && !partOf(el, own));
 }
