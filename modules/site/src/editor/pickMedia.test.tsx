@@ -27,7 +27,7 @@ describe('pickMedia', () => {
     act(() => {
       result = pickMedia('image');
     });
-    expect(screen.getByRole('dialog').getAttribute('data-kind')).toBe('true');
+    expect(screen.getByRole('dialog').getAttribute('data-kind')).toBe('image');
     act(() => screen.getByText('choose two').click());
     await expect(result).resolves.toEqual({ id: 'm2', name: 'two.png' });
     expect(screen.queryByRole('dialog')).toBeNull();

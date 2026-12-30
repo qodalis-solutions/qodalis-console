@@ -115,6 +115,12 @@ export interface Options {
   adminOnlyDataCollections?: boolean;
   /** Data explorer sources the account may not query: create, update and test with one answer 403 `forbidden`. */
   forbiddenSources?: string[];
+  /** The media routes answer 503 `files_unavailable` (no file service). */
+  filesUnavailable?: boolean;
+  /** An upload answers 409 `no_writable_root`. */
+  noWritableRoot?: boolean;
+  /** What linking a path answers instead of linking it (the server's checks: type, size). */
+  linkRefusal?: Record<string, { status: number; body: Record<string, unknown> }>;
   /** Answers a request before the default routes: return a Response to take it over. */
   override?: (method: string, route: string, body: unknown, query: URLSearchParams) => Response | undefined | Promise<Response | undefined>;
 }
@@ -712,9 +718,30 @@ export function siteServer(options: Options = {}) {
         return json(pageOf(state.media.filter(x => x.siteId === m![1] && (!q || x.name.toLowerCase().includes(q) || x.alt.toLowerCase().includes(q))), query));
       }
       if (method === 'POST') {
-        const data = init?.body as FormData;
+        const mimeOf = (path: string) => (/\.pdf$/i.test(path) ? 'application/pdf' : /\.woff2$/i.test(path) ? 'font/woff2' : /\.mp4$/i.test(path) ? 'video/mp4' : 'image/png');
+        const mine = state.media.filter(x => x.siteId === m![1]);
+        if (options.filesUnavailable) return json({ error: 'The Files plugin is not available', code: 'files_unavailable' }, 503);
+        if (!(init?.body instanceof FormData)) {
+          // Link an existing file of Files: idempotent per (site, path)
+          const path = String(b.path ?? '');
+          const found = mine.find(x => x.path === path);
+          if (found) {
+            if (typeof b.alt === 'string' && b.alt) found.alt = b.alt;
+            return json(found, 200);
+          }
+          if (options.linkRefusal?.[path]) return json({ error: 'refused', ...options.linkRefusal[path].body }, options.linkRefusal[path].status);
+          const mime = mimeOf(path);
+          if (mime.startsWith('image/') && !b.alt) return json({ error: 'alt is required for images', code: 'alt', field: 'alt' }, 400);
+          const name = path.split('/').pop() ?? path;
+          const linked = media(nextId('m'), { siteId: m[1], path, name, mime, etag: `etag-${name}`, alt: String(b.alt ?? '') });
+          state.media.push(linked);
+          return json(linked, 201);
+        }
+        if (options.noWritableRoot) return json({ error: 'no writable root', code: 'no_writable_root', field: 'mediaFolder' }, 409);
+        const data = init.body;
         const file = data.get('file') as File;
-        const created = media(nextId('m'), { siteId: m[1], name: file.name, mime: file.type, size: file.size, alt: String(data.get('alt') ?? ''), width: data.get('width') ? Number(data.get('width')) : null, height: data.get('height') ? Number(data.get('height')) : null });
+        const folder = state.sites.find(x => x.id === m![1])?.mediaFolder || `/data/site-media/${m[1]}`;
+        const created = media(nextId('m'), { siteId: m[1], path: `${folder}/${file.name}`, name: file.name, mime: file.type, size: file.size, alt: String(data.get('alt') ?? ''), width: data.get('width') ? Number(data.get('width')) : null, height: data.get('height') ? Number(data.get('height')) : null });
         state.media.push(created);
         return json(created, 201);
       }

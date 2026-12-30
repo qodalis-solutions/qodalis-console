@@ -4,6 +4,9 @@ import { fireEvent, screen, waitFor, within } from '@testing-library/react';
 import { json } from '@qodalis/console-kit/testing';
 import { renderSite, unmountSite } from './test/mount';
 import { media } from './test/server';
+import { fakeFiles, lastPicker, pickedFile } from './test/fakeFilePicker';
+
+vi.mock('@qodalis/console-kit', async importOriginal => ({ ...(await importOriginal<typeof import('@qodalis/console-kit')>()), FilePicker: (await import('./test/fakeFilePicker')).FakeFilePicker }));
 
 // jsdom decodes no images: the size read answers at once (no size)
 beforeEach(() => {
@@ -49,7 +52,8 @@ describe('Media grid', () => {
   it('says what to do when there are no files, and when nothing matches', async () => {
     await open(undefined, { media: [] });
     expect(await screen.findByText('No files yet')).toBeTruthy();
-    expect(screen.getAllByRole('button', { name: 'Choose files' }).length).toBe(2);
+    expect(screen.getAllByRole('button', { name: 'Choose from Files' }).length).toBe(2);
+    expect(screen.getByRole('button', { name: 'Upload' })).toBeTruthy();
   });
 
   it('pages through the files (24 a page) with the page in the URL', async () => {
@@ -193,7 +197,8 @@ describe('Upload', () => {
   it('is hidden without site:edit', async () => {
     await open(['site:read']);
     await gridButton('m1.png');
-    expect(screen.queryByRole('button', { name: 'Choose files' })).toBeNull();
+    expect(screen.queryByRole('button', { name: 'Upload' })).toBeNull();
+    expect(screen.queryByRole('button', { name: 'Choose from Files' })).toBeNull();
     expect(screen.queryByLabelText('Files to upload')).toBeNull();
   });
 });
@@ -243,15 +248,17 @@ describe('Detail', () => {
     expect(ctx.fake.state.notices.at(-1)?.message).toBe('Alt text saved');
   });
 
-  it('deletes after a confirmation', async () => {
+  it('unlinks after a confirmation and says the file stays in Files', async () => {
     const ctx = await open();
     fireEvent.click(await gridButton('m2.png'));
     const panel = await screen.findByRole('complementary');
-    fireEvent.click(within(panel).getByRole('button', { name: 'Delete file' }));
+    fireEvent.click(within(panel).getByRole('button', { name: 'Remove from site' }));
     const dialog = await screen.findByRole('dialog');
-    expect(within(dialog).getByText('Delete m2.png?')).toBeTruthy();
-    fireEvent.click(within(dialog).getByRole('button', { name: 'Delete file' }));
+    expect(within(dialog).getByText('Remove m2.png from this site?')).toBeTruthy();
+    expect(within(dialog).getByText('Only the link is removed. The file stays in Files.')).toBeTruthy();
+    fireEvent.click(within(dialog).getByRole('button', { name: 'Remove from site' }));
     await waitFor(() => expect(ctx.site.state.media.map(m => m.id)).toEqual(['m1']));
+    expect(ctx.fake.state.notices.at(-1)?.message).toBe('m2.png removed from the site. The file stays in Files.');
     await waitFor(() => expect(screen.queryByRole('complementary')).toBeNull());
     await waitFor(() => expect(screen.queryByRole('button', { name: 'Open m2.png' })).toBeNull());
   });
@@ -261,8 +268,8 @@ describe('Detail', () => {
     const ctx = await open(undefined, { override: (m, route) => (m === 'DELETE' && route === '/media/m1' ? json({ error: 'in use', code: 'in_use', usage }, 409) : undefined) });
     fireEvent.click(await gridButton('m1.png'));
     const panel = await screen.findByRole('complementary');
-    fireEvent.click(within(panel).getByRole('button', { name: 'Delete file' }));
-    fireEvent.click(within(await screen.findByRole('dialog')).getByRole('button', { name: 'Delete file' }));
+    fireEvent.click(within(panel).getByRole('button', { name: 'Remove from site' }));
+    fireEvent.click(within(await screen.findByRole('dialog')).getByRole('button', { name: 'Remove from site' }));
     expect((await within(panel).findByRole('alert')).textContent).toMatch(/still in use/);
     expect(within(panel).getByRole('button', { name: 'Blog' })).toBeTruthy();
     expect(ctx.site.state.media).toHaveLength(2);
@@ -273,8 +280,97 @@ describe('Detail', () => {
     await open(['site:read']);
     fireEvent.click(await gridButton('m1.png'));
     const panel = await screen.findByRole('complementary');
-    expect(within(panel).queryByRole('button', { name: 'Delete file' })).toBeNull();
+    expect(within(panel).queryByRole('button', { name: 'Remove from site' })).toBeNull();
     expect(within(panel).queryByRole('button', { name: 'Save alt text' })).toBeNull();
     expect((within(panel).getByLabelText(/^Alt text/) as HTMLInputElement).disabled).toBe(true);
+  });
+});
+
+describe('Linked files', () => {
+  beforeEach(() => {
+    fakeFiles.current = [pickedFile('/data/photos/a.png'), pickedFile('/data/docs/guide.pdf')];
+  });
+
+  it('chooses from Files (several), links each and keeps the existing item when a file is linked again', async () => {
+    const ctx = await open(undefined, { media: [media('m1', { path: '/data/photos/a.png', name: 'a.png' })] });
+    await gridButton('a.png');
+    fireEvent.click(screen.getByRole('button', { name: 'Choose from Files' }));
+    const all = await screen.findByRole('button', { name: 'Pick all' });
+    expect(lastPicker.current).toMatchObject({ kind: 'any', multiple: true, startPath: '/data/photos' });
+    fireEvent.click(all);
+    expect(await gridButton('guide.pdf')).toBeTruthy();
+    const links = ctx.site.calls.filter(c => c.method === 'POST' && c.path.endsWith('/sites/s1/media'));
+    expect(links.map(c => c.body)).toEqual([{ path: '/data/photos/a.png' }, { path: '/data/docs/guide.pdf' }]);
+    // a.png was linked already: no second item
+    expect(ctx.site.state.media.filter(m => m.path === '/data/photos/a.png')).toHaveLength(1);
+    expect(ctx.site.state.media).toHaveLength(2);
+    expect(ctx.fake.state.notices.at(-1)).toEqual({ message: 'Linked from Files: 2', kind: 'success' });
+  });
+
+  it('asks for the alt text of an image the first time it is linked', async () => {
+    const ctx = await open(undefined, { media: [] });
+    await screen.findByText('No files yet');
+    fireEvent.click(screen.getAllByRole('button', { name: 'Choose from Files' })[0]);
+    fireEvent.click(await screen.findByRole('button', { name: 'Pick a.png' }));
+    const dialog = await screen.findByRole('dialog', { name: 'Alt text for a.png' });
+    const save = within(dialog).getByRole('button', { name: 'Link file' }) as HTMLButtonElement;
+    expect(save.disabled).toBe(true);
+    fireEvent.change(within(dialog).getByRole('textbox', { name: 'Alt text for a.png' }), { target: { value: 'Holiday' } });
+    await waitFor(() => expect(save.disabled).toBe(false));
+    fireEvent.click(save);
+    expect(await gridButton('a.png')).toBeTruthy();
+    expect(ctx.site.state.media[0]).toMatchObject({ path: '/data/photos/a.png', alt: 'Holiday' });
+  });
+
+  it('shows File changed and File missing badges, and the missing file with its hint', async () => {
+    await open(undefined, { media: [media('m1', { status: 'changed' }), media('m2', { status: 'missing', name: 'gone.png' }), media('m3', { name: 'fine.png' })] });
+    const changed = await gridButton('m1.png');
+    expect(within(changed).getByText('File changed')).toBeTruthy();
+    const gone = await gridButton('gone.png');
+    expect(within(gone).getByText('File missing')).toBeTruthy();
+    expect(gone.querySelector('img')).toBeNull();
+    expect(within(await gridButton('fine.png')).queryByText(/^File (changed|missing)$/)).toBeNull();
+    fireEvent.click(gone);
+    const panel = await screen.findByRole('complementary');
+    expect(within(panel).getByText(/moved or deleted in Files/)).toBeTruthy();
+    expect(within(panel).queryByRole('img')).toBeNull();
+  });
+
+  it('links to the file in Files: its folder open with the file selected', async () => {
+    await open(undefined, { media: [media('m1', { path: '/data/my photos/a b.png', name: 'a b.png' })] });
+    fireEvent.click(await gridButton('a b.png'));
+    const panel = await screen.findByRole('complementary');
+    const link = within(panel).getByRole('link', { name: 'Open in Files' });
+    expect(link.getAttribute('href')).toBe('/x/filesystem?path=%2Fdata%2Fmy%20photos&open=%2Fdata%2Fmy%20photos%2Fa%20b.png');
+  });
+
+  it('says in plain words when the Files plugin is not available, and when a file is refused', async () => {
+    const ctx = await open(undefined, {
+      media: [],
+      linkRefusal: { '/data/docs/guide.pdf': { status: 415, body: { code: 'unsupported_type', field: 'path' } } },
+    });
+    await screen.findByText('No files yet');
+    fireEvent.click(screen.getAllByRole('button', { name: 'Choose from Files' })[0]);
+    fireEvent.click(await screen.findByRole('button', { name: 'Pick guide.pdf' }));
+    await waitFor(() => expect(ctx.fake.state.notices.at(-1)?.kind).toBe('error'));
+    expect(ctx.fake.state.notices.at(-1)?.message).toMatch(/guide\.pdf: .*type/i);
+  });
+
+  it('explains files_unavailable and no_writable_root', async () => {
+    await open(undefined, { filesUnavailable: true });
+    await gridButton('m1.png');
+    chooseFiles([png('a.png')]);
+    fireEvent.change(await screen.findByRole('textbox', { name: 'Alt text for a.png' }), { target: { value: 'A' } });
+    fireEvent.click(screen.getByRole('button', { name: 'Upload 1 file' }));
+    expect(await screen.findByText('The Files plugin is not available on this server.')).toBeTruthy();
+  });
+
+  it('says when no folder of Files can be written to', async () => {
+    await open(undefined, { noWritableRoot: true });
+    await gridButton('m1.png');
+    chooseFiles([png('a.png')]);
+    fireEvent.change(await screen.findByRole('textbox', { name: 'Alt text for a.png' }), { target: { value: 'A' } });
+    fireEvent.click(screen.getByRole('button', { name: 'Upload 1 file' }));
+    expect(await screen.findByText(/No folder of Files can be written to/)).toBeTruthy();
   });
 });

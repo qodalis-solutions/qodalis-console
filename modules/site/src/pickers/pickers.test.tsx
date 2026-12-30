@@ -5,13 +5,16 @@ import { useState, type ReactNode } from 'react';
 import { chooseOption, fakeConsole, mountExtension, selectedText } from '@qodalis/console-kit/testing';
 import { defineExtension, type ConsoleExtension } from '@qodalis/console-kit';
 import type { LinkValue } from '../api';
-import { form, media, page, siteServer, type Options } from '../test/server';
+import { form, media, page, site as site1, siteServer, type Options } from '../test/server';
 import { ALL } from '../test/mount';
+import { fakeFiles, lastPicker, pickedFile } from '../test/fakeFilePicker';
 import FormPicker from './FormPicker';
 import LinkPicker from './LinkPicker';
 import MediaPicker from './MediaPicker';
 import { invalidateSiteData } from './data';
 import { addressProblem } from './linkRules';
+
+vi.mock('@qodalis/console-kit', async importOriginal => ({ ...(await importOriginal<typeof import('@qodalis/console-kit')>()), FilePicker: (await import('../test/fakeFilePicker')).FakeFilePicker }));
 
 let unmount: (() => void) | undefined;
 function reset() {
@@ -188,10 +191,6 @@ describe('MediaPicker', () => {
     );
   }
   const value = () => screen.getByTestId('value').textContent;
-  const open = async () => {
-    fireEvent.click(screen.getByRole('button', { name: 'Image' }));
-    return screen.findByRole('dialog');
-  };
 
   it('shows the chosen file with its name and alt text, and an empty state', async () => {
     await mount(() => <Host initial="m2" />);
@@ -204,86 +203,95 @@ describe('MediaPicker', () => {
     expect(screen.getByRole('button', { name: 'Image' }).textContent).toContain('No file chosen');
   });
 
-  it('chooses a file from the grid with one click, and with the keyboard', async () => {
-    await mount(() => <Host />);
-    const dialog = await open();
-    const grid = await within(dialog).findByRole('list', { name: 'Files' });
-    const buttons = within(grid).getAllByRole('button');
-    expect(buttons).toHaveLength(2);
-    buttons[0].focus();
-    fireEvent.keyDown(buttons[0], { key: 'ArrowRight' });
-    expect(document.activeElement).toBe(buttons[1]);
-    fireEvent.keyDown(buttons[1], { key: 'Home' });
-    expect(document.activeElement).toBe(buttons[0]);
-    fireEvent.click(within(grid).getByRole('button', { name: /m1\.png/ }));
-    await waitFor(() => expect(value()).toBe('m1'));
-    expect(screen.queryByRole('dialog')).toBeNull();
-    // a native button: Enter and Space activate it, so the grid works from the keyboard
-    expect(buttons[0].tagName).toBe('BUTTON');
-    expect(buttons[0].getAttribute('type')).toBe('button');
-  });
-
-  it('marks the current file, searches by name and alt text, and removes the choice', async () => {
-    await mount(() => <Host initial="m1" />, { media: [media('m1', { name: 'logo.png', alt: 'Blue logo' }), media('m2', { name: 'team.png', alt: 'The crew' })] });
-    const dialog = await open();
-    await within(dialog).findByRole('list', { name: 'Files' });
-    expect(within(dialog).getByRole('button', { name: /logo\.png/ }).getAttribute('aria-pressed')).toBe('true');
-    expect(within(dialog).getByRole('button', { name: /team\.png/ }).getAttribute('aria-pressed')).toBe('false');
-    fireEvent.change(within(dialog).getByRole('searchbox', { name: 'Search files' }), { target: { value: 'crew' } });
-    expect(within(dialog).queryByRole('button', { name: /logo\.png/ })).toBeNull();
-    expect(within(dialog).getByRole('button', { name: /team\.png/ })).toBeTruthy();
-    fireEvent.change(within(dialog).getByRole('searchbox', { name: 'Search files' }), { target: { value: 'nothing' } });
-    expect(within(dialog).getByText('No file matches your search')).toBeTruthy();
-    fireEvent.click(within(dialog).getByRole('button', { name: 'Remove' }));
-    expect(value()).toBe('null');
-    expect(screen.queryByRole('dialog')).toBeNull();
-  });
-
-  it('offers only images unless imagesOnly is false', async () => {
-    const files = [media('m1'), media('m2', { name: 'brochure.pdf', mime: 'application/pdf', width: null, height: null, alt: '' })];
-    await mount(() => <Host />, { media: files });
-    let dialog = await open();
-    await within(dialog).findByRole('list', { name: 'Files' });
-    expect(within(dialog).queryByRole('button', { name: /brochure/ })).toBeNull();
-    fireEvent.keyDown(dialog, { key: 'Escape' });
-    reset();
-    await mount(() => <Host imagesOnly={false} />, { media: files });
-    dialog = await open();
-    expect(await within(dialog).findByRole('button', { name: /brochure\.pdf/ })).toBeTruthy();
-  });
-
-  it('says what to do when the site has no files, and hides Upload without site:edit', async () => {
-    await mount(() => <Host />, { media: [] }, ['site:read']);
-    const dialog = await open();
-    expect(await within(dialog).findByText('No files yet')).toBeTruthy();
-    expect(within(dialog).queryByRole('button', { name: 'Upload new…' })).toBeNull();
-  });
-
-  it('uploads inside the picker: alt text first, then the new file is chosen', async () => {
-    const { site } = await mount(() => <Host />);
-    const dialog = await open();
-    await within(dialog).findByRole('list', { name: 'Files' });
-    fireEvent.change(within(dialog).getByLabelText('File to upload'), { target: { files: [png()] } });
-    const upload = await screen.findByRole('button', { name: 'Upload 1 file' });
-    expect((upload as HTMLButtonElement).disabled).toBe(true);
-    fireEvent.change(screen.getByRole('textbox', { name: 'Alt text for new.png' }), { target: { value: 'A new picture' } });
-    await waitFor(() => expect((upload as HTMLButtonElement).disabled).toBe(false));
-    fireEvent.click(upload);
-    await waitFor(() => expect(value()).toMatch(/^m\d+$/));
-    expect(site.state.media.at(-1)?.alt).toBe('A new picture');
-    expect(screen.queryByRole('dialog')).toBeNull();
-    // the picker's list is fresh: the new file is there the next time
+  it('opens the Files picker for images, in the site media folder, and links the chosen file', async () => {
+    const { site } = await mount(() => <Host />, { sites: [site1('s1', { mediaFolder: '/data/site-media/main' })] });
+    fakeFiles.current = [pickedFile('/data/site-media/main/new.png')];
     fireEvent.click(screen.getByRole('button', { name: 'Image' }));
-    expect(await screen.findByRole('button', { name: /new\.png/ })).toBeTruthy();
+    fireEvent.click(await screen.findByRole('button', { name: 'Pick new.png' }));
+    expect(lastPicker.current).toMatchObject({ kind: 'image', startPath: '/data/site-media/main', multiple: false });
+    // an image the site has not linked yet needs its alt text
+    const dialog = await screen.findByRole('dialog', { name: 'Alt text for new.png' });
+    fireEvent.change(within(dialog).getByRole('textbox', { name: 'Alt text for new.png' }), { target: { value: 'A new picture' } });
+    fireEvent.click(within(dialog).getByRole('button', { name: 'Link file' }));
+    await waitFor(() => expect(value()).toMatch(/^m\d+$/));
+    expect(site.state.media.at(-1)).toMatchObject({ path: '/data/site-media/main/new.png', alt: 'A new picture' });
+    expect(screen.queryByRole('dialog')).toBeNull();
   });
 
-  it('refuses a file of a type the site does not accept, in the dialog', async () => {
-    await mount(() => <Host />);
-    const dialog = await open();
-    await within(dialog).findByRole('list', { name: 'Files' });
-    fireEvent.change(within(dialog).getByLabelText('File to upload'), { target: { files: [new File(['<svg/>'], 'logo.svg', { type: 'image/svg+xml' })] } });
-    expect((await screen.findByText(/SVG files are not accepted/)).textContent).toMatch(/scripts/);
-    expect((screen.getByRole('button', { name: 'Upload 0 files' }) as HTMLButtonElement).disabled).toBe(true);
+  it('opens in the folder of the file already chosen, else of the newest linked file', async () => {
+    await mount(() => <Host initial="m1" />, { media: [media('m1', { path: '/data/a/one.png' }), media('m2', { path: '/data/b/two.png', createdAt: '2027-01-01T00:00:00Z' })] });
+    fakeFiles.current = [];
+    fireEvent.click(screen.getByRole('button', { name: 'Image' }));
+    await screen.findByRole('button', { name: 'Close picker' });
+    expect(lastPicker.current).toMatchObject({ startPath: '/data/a', value: ['/data/a/one.png'] });
+    fireEvent.click(screen.getByRole('button', { name: 'Close picker' }));
+    reset();
+    await mount(() => <Host />, { media: [media('m1', { path: '/data/a/one.png' }), media('m2', { path: '/data/b/two.png', createdAt: '2027-01-01T00:00:00Z' })] });
+    fireEvent.click(screen.getByRole('button', { name: 'Image' }));
+    await screen.findByRole('button', { name: 'Close picker' });
+    expect(lastPicker.current?.startPath).toBe('/data/b');
+  });
+
+  it('links a file already linked to the same item (no copy) and stores its id', async () => {
+    const { site } = await mount(() => <Host />, { media: [media('m1', { path: '/data/a/one.png', name: 'one.png' })] });
+    fakeFiles.current = [pickedFile('/data/a/one.png')];
+    fireEvent.click(screen.getByRole('button', { name: 'Image' }));
+    fireEvent.click(await screen.findByRole('button', { name: 'Pick one.png' }));
+    await waitFor(() => expect(value()).toBe('m1'));
+    expect(site.state.media).toHaveLength(1);
+  });
+
+  it('passes the kind of the field, and imagesOnly false means any file', async () => {
+    function Kinds() {
+      return (
+        <>
+          <MediaPicker siteId="s1" label="Font" kind="font" value={null} onChange={() => undefined} />
+          <MediaPicker siteId="s1" label="Doc" imagesOnly={false} value={null} onChange={() => undefined} />
+        </>
+      );
+    }
+    await mount(() => <Kinds />);
+    fakeFiles.current = [];
+    fireEvent.click(screen.getByRole('button', { name: 'Font' }));
+    await screen.findByRole('button', { name: 'Close picker' });
+    expect(lastPicker.current?.kind).toBe('font');
+    fireEvent.click(screen.getByRole('button', { name: 'Close picker' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Doc' }));
+    await waitFor(() => expect(lastPicker.current?.kind).toBe('any'));
+  });
+
+  it('shows a file that is gone as missing, with Choose another, and links the other file', async () => {
+    await mount(() => <Host initial="m1" />, { media: [media('m1', { status: 'missing', path: '/data/a/one.png' })] });
+    const button = screen.getByRole('button', { name: 'Image' });
+    await waitFor(() => expect(button.textContent).toContain('no longer exists'));
+    expect(button.textContent).toContain('Choose another');
+    expect(button.querySelector('img')).toBeNull();
+    fakeFiles.current = [pickedFile('/data/a/other.png')];
+    fireEvent.click(button);
+    fireEvent.click(await screen.findByRole('button', { name: 'Pick other.png' }));
+    fireEvent.change(await screen.findByRole('textbox', { name: 'Alt text for other.png' }), { target: { value: 'Other' } });
+    fireEvent.click(screen.getByRole('button', { name: 'Link file' }));
+    await waitFor(() => expect(value()).toMatch(/^m\d+$/));
+    expect(value()).not.toBe('m1');
+  });
+
+  it('shows the failure of a link in plain words and keeps the value', async () => {
+    const { fake } = await mount(() => <Host />, { filesUnavailable: true });
+    fakeFiles.current = [pickedFile('/data/a/one.png')];
+    fireEvent.click(screen.getByRole('button', { name: 'Image' }));
+    fireEvent.click(await screen.findByRole('button', { name: 'Pick one.png' }));
+    await waitFor(() => expect(fake.state.notices.at(-1)?.message).toBe('one.png: The Files plugin is not available on this server.'));
+    expect(value()).toBe('null');
+  });
+
+  it('removes the choice (image variant)', async () => {
+    function Logo() {
+      const [v, setV] = useState<string | null>('m1');
+      return <><MediaPicker variant="image" siteId="s1" label="Logo" value={v} onChange={setV} /><output data-testid="value">{String(v)}</output></>;
+    }
+    await mount(() => <Logo />);
+    fireEvent.click(await screen.findByRole('button', { name: 'Remove Logo' }));
+    expect(value()).toBe('null');
   });
 });
 
@@ -307,8 +315,6 @@ describe('the shared lists', () => {
     act(() => invalidateSiteData('s1', 'media'));
     await waitFor(() => expect(requests(site, '/media?')).toBe(2));
     expect(requests(site, '/forms?')).toBe(1);
-    fireEvent.click(screen.getByRole('button', { name: 'One' }));
-    expect(await screen.findByRole('button', { name: /fresh\.png/ })).toBeTruthy();
     expect(requests(site, '/media?')).toBe(2);
   });
 
