@@ -53,9 +53,9 @@ describe('canContain', () => {
   });
 
   it('honours allowedChildren', () => {
-    const custom = { ...catalog, blocks: [...catalog.blocks, { type: 'tabs', title: 'Tabs', category: 'layout' as const, container: true, allowedChildren: ['hero'], fields: [] }] };
-    expect(canContain(custom, 'tabs', 'hero', 1)).toBe(true);
-    expect(canContain(custom, 'tabs', 'richText', 1)).toBe(false);
+    const custom = { ...catalog, blocks: [...catalog.blocks, { type: 'custom-box', title: 'Box', category: 'layout' as const, container: true, allowedChildren: ['hero'], fields: [] }] };
+    expect(canContain(custom, 'custom-box', 'hero', 1)).toBe(true);
+    expect(canContain(custom, 'custom-box', 'richText', 1)).toBe(false);
   });
 });
 

@@ -332,6 +332,11 @@ describe('the whole catalogue', () => {
       );
       expect(screen.getByRole('heading', { level: 2 }).textContent).toBeTruthy();
       for (const field of definition.fields) {
+        // a deprecated field is kept for old documents and not offered
+        if (field.deprecated) {
+          expect(screen.queryByText(new RegExp(`^${field.label.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}`))).toBeNull();
+          continue;
+        }
         // the anchor is in the Advanced tab
         if (field.type === 'anchor') expect(screen.queryByLabelText(new RegExp(`^${field.label}`))).toBeNull();
         else if (field.type === 'list') expect(screen.getByRole('group', { name: new RegExp(field.label.replace(/[()]/g, '.')) })).toBeTruthy();

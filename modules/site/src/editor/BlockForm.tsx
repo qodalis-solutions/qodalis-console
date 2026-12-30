@@ -49,7 +49,7 @@ export default function BlockForm({ siteId, block, definition, errors, issues, p
         </div>
       )}
       <div role="group" aria-label={t('site.form.fields')} className="space-y-3">
-        {definition.fields.filter(field => !isAdvancedField(field)).map(field => (
+        {definition.fields.filter(field => !isAdvancedField(field) && !field.deprecated).map(field => (
           <FieldControl
             key={field.name}
             siteId={siteId}

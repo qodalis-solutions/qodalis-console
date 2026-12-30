@@ -165,7 +165,7 @@ describe('selection', () => {
     await open();
     select(/^Hero/);
     press(row(/^Hero/), 'Enter');
-    await waitFor(() => expect(document.activeElement).toBe(screen.getByLabelText('Eyebrow')));
+    await waitFor(() => expect(document.activeElement).toBe(screen.getByRole('combobox', { name: /^Design/ })));
   });
 });
 
@@ -232,7 +232,7 @@ describe('blocks', () => {
     leftTab('Layers');
     expect(labels().map(l => l?.split(':')[0])).toEqual(['Hero', 'Cards', 'Rich text']);
     expect(row(/^Cards/).getAttribute('aria-selected')).toBe('true');
-    await waitFor(() => expect(document.activeElement).toBe(screen.getByLabelText(/^Title/)));
+    await waitFor(() => expect(document.activeElement).toBe(screen.getByRole('combobox', { name: /^Design/ })));
     expect(screen.getByText('Unsaved changes')).toBeTruthy();
   });
 
