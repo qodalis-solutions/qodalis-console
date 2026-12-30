@@ -11,7 +11,7 @@ import { groupRuns, layoutEntries } from '../../config/configLayout';
 import { displayValue, type Edit } from '../../config/configValue';
 import FailureNotice from '../FailureNotice';
 import RestartNotice from '../RestartNotice';
-import { definedEdits, missingOnPage, pageChanges, setupPages, type SetupPage } from './setupSteps';
+import { definedEdits, initialEdits, missingOnPage, pageChanges, setupPages, type SetupPage } from './setupSteps';
 
 const STEP_LABEL: Record<SetupPage['id'] | 'finish', MessageKey> = {
   connections: 'plugins.setupStepConnections',
@@ -81,7 +81,7 @@ function WizardBody({ initial, onClose }: { initial: PluginSetupView; onClose: (
   const title = view.title;
 
   // One form value per setting (its edit, undefined while untouched); the Config page's validators decide the errors
-  const [formInitial] = useState(() => Object.fromEntries(initial.entries.map(e => [e.key, undefined])) as Record<string, Edit | undefined>);
+  const [formInitial] = useState(() => initialEdits(initial.entries));
   const edits = (values: Record<string, Edit | undefined>) => definedEdits(values);
   const pagesFor = (values: Record<string, Edit | undefined>) => setupPages(view, edits(values));
   const form = useForm<Record<string, Edit | undefined>>({
@@ -137,12 +137,11 @@ function WizardBody({ initial, onClose }: { initial: PluginSetupView; onClose: (
     setBusy(true);
     try {
       if (Object.keys(body).length > 0) {
-        await savePluginSetup(view.name, body);
+        const saved = await savePluginSetup(view.name, body);
         if (Object.keys(pageGrants).length > 0) setGranted(prev => ({ ...prev, ...pageGrants }));
         // What was saved now comes from the server, not from the edits
         for (const key of Object.keys(changes)) form.setValue(key, undefined);
-        const fresh = await getPluginSetup(view.name).catch(() => null);
-        setView(prev => ({ ...(fresh ?? prev), state: finish ? 'done' : (fresh ?? prev).state }));
+        setView({ ...saved, state: finish ? 'done' : saved.state });
       }
       if (finish) {
         setFinished(true);
@@ -353,8 +352,8 @@ function FinishPage({ view, pages, granted, restart }: {
       return entry.secretRef ? t('plugins.setupSavedSecret', { name: entry.secretRef }) : entry.isSet ? t('plugins.setupSecretSet') : t('plugins.setupNotSet');
     }
     if (entry.type === 'connection') {
-      const name = entry.resolved?.name ?? (typeof entry.value === 'string' ? entry.value : '');
-      return name || t('plugins.setupDefaultConnection');
+      const chosen = typeof entry.value === 'string' ? entry.value : '';
+      return chosen || entry.resolved?.name || t('plugins.setupDefaultConnection');
     }
     return displayValue(entry.value);
   };

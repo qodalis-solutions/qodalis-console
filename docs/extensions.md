@@ -218,7 +218,7 @@ installs as before.
   a group the server does not have is dropped, and the step is left out without a users plugin or when the person
   cannot grant. A malformed block is ignored.
 - The **server** turns the manifest into the steps, in this order, each left out when empty: Connections (`connection`
-  settings), Secrets (`secret` or `sensitive`), Settings (the others; `advanced` ones behind "Show advanced", grouped
+  settings; a required one starts as the connection the server resolves, an explicit answer the person can change, and must be picked when none resolves), Secrets (`secret` or `sensitive`), Settings (the others; `advanced` ones behind "Show advanced", grouped
   by `group`, hidden by `visibleWhen` as on the Configuration tab), Permissions. A Finish page always closes it, with
   Restart server for a server plugin. Authors shape the wizard with the settings' `group`, `advanced` and `visibleWhen`.
 - Routes (`plugins:install`, under `/api/v1/qd/server/marketplace`): `GET /installed/{name}/setup` (the plan and

@@ -31,9 +31,21 @@ export function setupPages(view: PluginSetupView, edits: Readonly<Record<string,
   return pages.length > 0 ? pages : [{ id: 'overview', keys: [], entries: [] }];
 }
 
-/** A required setting that has no value yet. An empty connection is the default one, so it counts as answered. */
+/** A required setting that has no value yet, whatever its type: a required connection must be picked (`none` when optional). */
 export const missingOnPage = (page: SetupPage, edits: Readonly<Record<string, Edit>>): string[] =>
-  page.entries.filter(e => e.type !== 'connection' && isMissing(e, edits[e.key])).map(e => e.key);
+  page.entries.filter(e => isMissing(e, edits[e.key])).map(e => e.key);
+
+/**
+ * The answers the wizard starts with: a required connection with no value starts as the connection the server resolves
+ * for it (its default), so Next sends it as an explicit answer the person can change. Nothing resolves: it starts empty.
+ */
+export function initialEdits(entries: readonly ConfigEntry[]): Record<string, Edit | undefined> {
+  return Object.fromEntries(entries.map(e => {
+    const empty = e.value === null || e.value === undefined || e.value === '';
+    const name = e.resolved?.name;
+    return [e.key, e.type === 'connection' && e.required === true && empty && name ? { kind: 'set', draft: name } as Edit : undefined];
+  }));
+}
 
 /**
  * What a page sends and what keeps it from being sent: the changed settings of its visible entries (a secret left
