@@ -37,6 +37,7 @@ const Ask = ({ context, onClose: close }: { context: unknown; onClose(): void })
   return (
     <div data-testid="body-ask">
       Ask body {(context as { extension?: { id: string } }).extension?.id}
+      <button>First button</button>
       <textarea aria-label="Message" />
     </div>
   );
@@ -144,7 +145,7 @@ describe('side panels', () => {
     sidebar();
     fireEvent.click(await button('Assistant, 2'));
     expect(await screen.findByTestId('body-ask')).toBeTruthy();
-    expect(screen.getByTestId('body-ask').textContent).toBe('Ask body ask');
+    expect(screen.getByTestId('body-ask').textContent).toMatch(/^Ask body ask/);
     fireEvent.click(await button('Notes'));
     expect(await screen.findByTestId('body-notes')).toBeTruthy();
     expect(screen.queryByTestId('body-ask')).toBeNull();
