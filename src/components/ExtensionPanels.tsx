@@ -61,11 +61,13 @@ interface PanelsState {
   width: number;
   counts: Record<string, number>;
   toggle(id: string): void;
+  /** True once, for a panel the person has just opened (button or shortcut), never for one restored on load or mounted again. */
+  takeFocus(id: string): boolean;
   close(): void;
   setWidth(width: number): void;
 }
 
-const NONE: PanelsState = { entries: [], open: null, width: PANEL_DEFAULT_WIDTH, counts: {}, toggle: () => {}, close: () => {}, setWidth: () => {} };
+const NONE: PanelsState = { entries: [], open: null, width: PANEL_DEFAULT_WIDTH, counts: {}, toggle: () => {}, takeFocus: () => false, close: () => {}, setWidth: () => {} };
 const Panels = createContext<PanelsState>(NONE);
 
 /** The side panels: what is registered, which one is open and how wide. */
@@ -124,11 +126,25 @@ export function PanelsProvider({ children }: { children: ReactNode }) {
       return next;
     });
   }, []);
-  const toggle = useCallback((id: string) => setSaved(prev => {
-    const next = { ...prev, open: prev.open === id ? null : id };
-    saveState(next);
-    return next;
-  }), []);
+  // Which panel the person has just opened (focus moves into it once, see takeFocus)
+  const opened = useRef<string | null>(null);
+  const current = useRef(saved.open);
+  useEffect(() => {
+    current.current = saved.open;
+  });
+  const toggle = useCallback((id: string) => {
+    if (current.current !== id) opened.current = id;
+    setSaved(prev => {
+      const next = { ...prev, open: prev.open === id ? null : id };
+      saveState(next);
+      return next;
+    });
+  }, []);
+  const takeFocus = useCallback((id: string) => {
+    const mine = opened.current === id;
+    if (mine) opened.current = null;
+    return mine;
+  }, []);
   const close = useCallback(() => update({ open: null }), [update]);
   const setWidth = useCallback((width: number) => update({ width: clampWidth(width) }), [update]);
 
@@ -137,8 +153,8 @@ export function PanelsProvider({ children }: { children: ReactNode }) {
   );
 
   const value = useMemo<PanelsState>(
-    () => ({ entries, open, width: saved.width, counts, toggle, close, setWidth }),
-    [entries, open, saved.width, counts, toggle, close, setWidth],
+    () => ({ entries, open, width: saved.width, counts, toggle, takeFocus, close, setWidth }),
+    [entries, open, saved.width, counts, toggle, takeFocus, close, setWidth],
   );
   return (
     <Panels.Provider value={value}>
@@ -196,8 +212,19 @@ export function PanelButtons({ compact = false }: { compact?: boolean }) {
  */
 function PanelBody({ entry, onClose }: { entry: PanelEntry; onClose: () => void }) {
   const { t } = useI18n();
+  const { takeFocus } = usePanels();
   const { context, overlays, ready } = useExtensionHost(entry.extension, '/', extensionPath(entry.extension.id));
   const element = useRef<HTMLDivElement>(null);
+  // The label follows the language: read it when needed, a change of language must not mount the panel again
+  const label = useRef(entry.label);
+  useEffect(() => {
+    label.current = entry.label;
+  });
+  // Decided once per open: only a panel the person opened takes focus, not one restored on load, mounted again or retried
+  const wantsFocus = useRef(false);
+  useEffect(() => {
+    wantsFocus.current = takeFocus(entry.id);
+  }, [takeFocus, entry.id]);
   const close = useRef(onClose);
   const [failure, setFailure] = useState<string | null>(null);
   const [attempt, setAttempt] = useState(0);
@@ -210,6 +237,7 @@ function PanelBody({ entry, onClose }: { entry: PanelEntry; onClose: () => void 
     let live = true;
     let unmount: void | (() => void);
     let watcher: MutationObserver | undefined;
+    let stopWatching: (() => void) | undefined;
     // The styles of the module are scoped to this element: the class and the module's id, as for a page
     const target = document.createElement('div');
     target.className = `${EXTENSION_SCOPE} h-full`;
@@ -233,21 +261,35 @@ function PanelBody({ entry, onClose }: { entry: PanelEntry; onClose: () => void 
         if (typeof entry.panel.mount !== 'function') throw new Error('This module was built for an older Console: its panel cannot be mounted.');
         unmount = entry.panel.mount(target, context, () => close.current());
         if (!live) return;
-        if (!focusFirst()) {
-          watcher = new MutationObserver(() => {
-            if (focusFirst()) watcher?.disconnect();
-          });
-          watcher.observe(target, { childList: true, subtree: true });
-          setTimeout(() => watcher?.disconnect(), 3000);
+        if (wantsFocus.current) {
+          wantsFocus.current = false;
+          if (!focusFirst()) {
+            // The panel draws later: wait for its first control, unless the person has gone elsewhere meanwhile
+            const stop = () => {
+              watcher?.disconnect();
+              clearTimeout(timer);
+              document.removeEventListener('pointerdown', stop, true);
+              document.removeEventListener('keydown', stop, true);
+              stopWatching = undefined;
+            };
+            stopWatching = stop;
+            watcher = new MutationObserver(() => {
+              if (focusFirst()) stop();
+            });
+            watcher.observe(target, { childList: true, subtree: true });
+            document.addEventListener('pointerdown', stop, true);
+            document.addEventListener('keydown', stop, true);
+            const timer = setTimeout(stop, 3000);
+          }
         }
       } catch (err) {
-        console.error(`The ${entry.label} panel failed`, err);
+        console.error(`The ${label.current} panel failed`, err);
         if (live) setFailure(err instanceof Error ? err.message : String(err));
       }
     })();
     return () => {
       live = false;
-      watcher?.disconnect();
+      stopWatching?.();
       try {
         unmount?.();
       } catch {
@@ -255,7 +297,7 @@ function PanelBody({ entry, onClose }: { entry: PanelEntry; onClose: () => void 
       }
       target.remove();
     };
-  }, [entry.panel, entry.extension.id, entry.label, context, ready, attempt]);
+  }, [entry.panel, entry.extension.id, context, ready, attempt]);
   return (
     <>
       {failure !== null && (
