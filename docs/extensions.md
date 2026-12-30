@@ -55,7 +55,7 @@ reason.
 | `entry` | required: a root-relative path (`/...`, not `//`) or an `http(s)` URL; the Console loads only same-origin entries |
 | `styles` | optional, same rules as `entry`, at most 5 |
 | `version` | optional, shown in the page's error panel |
-| `widgets` | optional slots the module fills besides its page: `overview` (cards and "Needs attention" items on the Overview), `palette` (command palette entries), `menu` (a count next to the module's menu entry), `config` (inputs of the Configuration tab of System by `editor` hint); unknown slots are ignored |
+| `widgets` | optional slots the module fills besides its page: `overview` (cards and "Needs attention" items on the Overview), `palette` (command palette entries), `menu` (a count next to the module's menu entry), `panel` (a side panel beside every page), `config` (inputs of the Configuration tab of System by `editor` hint); unknown slots are ignored |
 | `search` | optional path below the page ending where search text goes (`/?q=`): the command palette offers "Search <title> for …" and opens `/x/<id><search><text>` |
 | `source` | `marketplace` for a Console plugin installed from the plugin store (admin plugin); absent for built-in extensions |
 | `package` | optional, the npm package of an extension from the plugin store; the Console otherwise finds it by `id` in `GET /api/v1/qd/console/marketplace/installed` |
@@ -127,6 +127,19 @@ export interface ConsoleExtensionContext {
     /** The Console's toasts and confirmation dialog. */
     notify(message: string, kind?: 'success' | 'error' | 'info'): void;
     confirm(options: { title: string; message?: string; confirmText?: string; danger?: boolean }): Promise<boolean>;
+    /**
+     * What is on screen: the Console's route (`/x/flows/runs/42`) and the item the page publishes with `usePageContext`
+     * (none while the page has no selection). Always present; a panel reads it to know what the person looks at.
+     */
+    page(): { route: string; page?: { plugin: string; kind: string; id: string; title: string; data?: unknown } };
+    /** Publishes (or, with `undefined`, clears) the page's selection; `usePageContext` calls it. Absent on Consoles before the assistant. */
+    setPage?(value: { plugin: string; kind: string; id: string; title: string; data?: unknown } | undefined): void;
+    /** The address of a Console route under the base the Console is served at, for a link that opens in a new tab. Optional. */
+    hrefFor?(route: string): string;
+    /** Shows the page behind a panel again so it loads its data anew (it mounts again). Optional. */
+    reloadPage?(): void;
+    /** Opens a Console route (`/x/flows/runs/9`) in the page behind a panel; `navigate` only goes below the extension's own page. Optional. */
+    openRoute?(route: string): void;
     /** The Console's version, for compatibility checks. */
     consoleVersion: string;
     /** The context API version (1); bumped only on breaking changes. */
@@ -276,7 +289,25 @@ interface ConsolePanelMount {
 }
 ```
 
+The Console mounts a panel through `ConsolePanelMount` (`mount`). `panel.component` is still accepted: `defineExtension(App, { panel: { label, icon, shortcut, component } })` takes a React component `({ context, onClose })` and wraps it in a `ConsolePanelMount` (it mounts the component in a React root of the module). `badge(context)` puts a count on the button (`undefined` or 0 shows nothing).
+
 As for a page, the Console mounts it (the module's own React renders it, never the Console's) into an element carrying the module's style scope, loads the module's settings first, moves focus to the panel's first control, gives focus back to the opening button on close, and shows the failure with "Retry" if `mount` throws. `defineExtension(App, { panel: { label, component } })` builds `mount` from a React component (`defineExtension` is the way to write one).
+
+#### What a panel can read and do
+
+- **`context.page()`** is always there: `{ route, page? }`, the Console's route and the item the page on screen published. A page publishes it with the kit's `usePageContext({ plugin, kind, id, title, data? })` (for example the flows module: `{ plugin: 'flows', kind: 'flow', id }`). The value is cleared when the page unmounts; of several components that publish at once, the one rendered last counts. On a Console before the assistant `usePageContext` does nothing.
+- **`context.reloadPage()`**, **`context.openRoute(route)`** and **`context.hrefFor(route)`** (optional; check before use) let a panel refresh the page behind it after a change, open another Console page there, and link to one.
+- **`streamEvents(context, path, { after?, signal, onEvent, onState? })`** reads a server-sent event stream (`event:`, `id:` as `seq`, `data:` as JSON) over `context.fetch`, with the Console's credentials. It ends when `signal` aborts or the server answers 401, 403 or 404. When the connection drops it waits (one second, growing to 15) and opens the stream again with `after=<last seq>`; a `seq` is never delivered twice.
+
+```tsx
+const abort = new AbortController();
+void streamEvents(context, `/api/v1/qd/ai/conversations/${id}/events`, {
+  after: lastSeq,
+  signal: abort.signal,
+  onEvent: ({ seq, type, data }) => apply(type, data),
+});
+// abort.abort() when the panel unmounts
+```
 
 ### A count next to the menu entry
 
@@ -360,6 +391,7 @@ components from it, so built-in pages and extensions look the same.
 - Hooks shared with the Console: `useAsync(fetcher, deps)` (data, loading, error, refetch, quiet
   refresh), `useLiveReload(patterns, reload, { filter, paused, delay })` on the Console's events,
   `usePaging`, `useQueryPaging` (page and size kept in the URL, for lists the server pages), `useClampPage`, `fetchAllPages`, `useStoredState`; charts: `LineChart`, `ColumnChart`, `ChartCard`, `ChartLegend`.
+- Panels and page context: `usePageContext(value)` (a page publishes what it shows), `streamEvents(context, path, options)` (server-sent events with reconnect by `seq`), `Markdown` and `OutputBlocks` (renders output v2 blocks: text, table, key-value, code, diff, callout); types `ConsolePanel`, `ConsolePanelMount`, `PageContextValue`, `StreamEvent`.
 - Types: `ConsoleExtension`, `ConsoleExtensionContext`, `ConsoleExtensionInfo`, `OverviewCard`,
   `AttentionItem`, `PaletteEntry`, `ConsolePluginConfig`, `ConsolePluginConfigEntry`, `ConsoleExtensionConfig`.
 - Texts: `useTranslations(messages)` / `createTranslations(messages, language)` with `defineMessages` per

@@ -87,6 +87,13 @@ const routes: Routes = [
                     ),
             },
             {
+                path: 'assistant',
+                loadChildren: () =>
+                    import('./pages/assistant/assistant.module').then(
+                        (m) => m.AssistantModule,
+                    ),
+            },
+            {
                 path: 'secrets',
                 loadChildren: () =>
                     import('./pages/secrets/secrets.module').then(
