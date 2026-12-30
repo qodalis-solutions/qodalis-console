@@ -1,8 +1,10 @@
 /** The Site page's texts, Romanian. */
 import admin from './messages/admin.ro';
+import polish from './messages/polish.ro';
 
 const ro: Record<string, string> = {
   ...admin,
+  ...polish,
   'title': 'Site',
   'subtitle': 'Creează și publică site-uri web: pagini, meniuri, încărcări, formulare și teme',
   'back': 'Înapoi',

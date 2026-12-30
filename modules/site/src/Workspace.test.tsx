@@ -104,19 +104,21 @@ describe('the grouped navigation', () => {
 describe('the Overview', () => {
   const live = { sites: [site('s1', { name: 'Docs', pathPrefix: '/docs', hosts: ['docs.example.com'], activeVersionId: 'v2', description: 'Docs' })] };
 
-  it('shows where the site is reachable, when it was last published and by whom', async () => {
-    await renderSite('/s1', { ...live, pages: [home({ state: 'published' })], versions: [version('v2', 2, { active: true, createdBy: 'alice' })] });
+  it('says Live, when it was last published and by whom, and leads to the versions', async () => {
+    const { fake } = await renderSite('/s1', { ...live, pages: [home({ state: 'published' })], versions: [version('v2', 2, { active: true, createdBy: 'alice' })] });
     const status = await screen.findByRole('region', { name: 'Status' });
-    const addresses = within(status).getByRole('list', { name: 'Addresses of the site' });
-    expect((within(addresses).getByRole('link') as HTMLAnchorElement).getAttribute('href')).toBe('https://docs.example.com/docs');
-    await waitFor(() => expect(status.textContent).toMatch(/Last published .* by alice \(version 2\)/));
-    expect(status.textContent).toContain('Live');
+    await waitFor(() => expect(status.textContent).toMatch(/Published .* by alice · Version 2/));
+    expect(within(status).getByRole('heading', { name: 'Live' })).toBeTruthy();
+    expect(within(status).queryByRole('link')).toBeNull();
+    fireEvent.click(within(status).getByRole('button', { name: 'See versions' }));
+    expect(fake.state.path).toBe('/s1?tab=versions');
   });
 
   it('says when the site was never published', async () => {
     await renderSite('/s1', { pages: [home()], versions: [] });
     const status = await screen.findByRole('region', { name: 'Status' });
-    await waitFor(() => expect(status.textContent).toContain('has not been published yet'));
+    await waitFor(() => expect(status.textContent).toContain('Visitors see nothing'));
+    expect(status.textContent).toContain('Not published yet');
   });
 
   it('lists the pages with unpublished changes, each opening its editor, with a Publish button', async () => {
@@ -130,10 +132,11 @@ describe('the Overview', () => {
   it('shows the next steps from the real state, ticks them, and each leads to where it is done', async () => {
     const { fake } = await renderSite('/s1', { sites: [site('s1', { name: 'Docs' })], pages: [home({ document: { version: 1, blocks: [] } })] });
     const steps = await screen.findByRole('region', { name: 'Next steps' });
-    expect(within(steps).getAllByRole('listitem').map(li => li.textContent?.replace('✓', ''))).toEqual([
-      'Add content to your home page', 'Set a logo and a favicon', 'Write a description for search engines', 'Choose where the site is served', 'Publish the site',
-    ]);
-    fireEvent.click(within(steps).getByRole('button', { name: 'Add content to your home page' }));
+    expect(within(steps).getByText(/0 of 5 done/)).toBeTruthy();
+    expect(within(steps).getByRole('progressbar', { name: 'Setup progress' }).getAttribute('aria-valuenow')).toBe('0');
+    expect(within(steps).getAllByRole('listitem').map(li => li.textContent?.slice(0, 12))).toEqual(['Add content ', 'Set a logo a', 'Write a desc', 'Choose where', 'Publish the ']);
+    expect(within(steps).getByText('Visitors land here first, so give it a heading and a few blocks.')).toBeTruthy();
+    fireEvent.click(within(steps).getByRole('button', { name: 'Add content' }));
     expect(fake.state.path).toBe('/s1/pages/s1-home');
     fake.context.navigate('/s1');
     fireEvent.click(await screen.findByRole('button', { name: 'Set a logo and a favicon' }));
@@ -141,6 +144,19 @@ describe('the Overview', () => {
     fake.context.navigate('/s1');
     fireEvent.click(await screen.findByRole('button', { name: 'Choose where the site is served' }));
     expect(fake.state.path).toBe('/s1?tab=settings&section=address');
+  });
+
+  it('hides the next steps per site and brings them back', async () => {
+    localStorage.clear();
+    await renderSite('/s1', { sites: [site('s1', { name: 'Docs' })], pages: [home({ document: { version: 1, blocks: [] } })] });
+    fireEvent.click(await screen.findByRole('button', { name: 'Hide' }));
+    expect(screen.queryByRole('region', { name: 'Next steps' })).toBeNull();
+    expect(localStorage.getItem('qd.site.s1.nextStepsHidden')).toBe('1');
+    unmountSite();
+    await renderSite('/s1', { sites: [site('s1', { name: 'Docs' })], pages: [home({ document: { version: 1, blocks: [] } })] });
+    fireEvent.click(await screen.findByRole('button', { name: 'Show the next steps' }));
+    expect(await screen.findByRole('region', { name: 'Next steps' })).toBeTruthy();
+    expect(localStorage.getItem('qd.site.s1.nextStepsHidden')).toBeNull();
   });
 
   it('ticks off what is done and hides the list when everything is', async () => {
@@ -151,6 +167,7 @@ describe('the Overview', () => {
     await renderSite('/s1', { sites: [site('s1', { name: 'Docs', logoMediaId: 'm1', faviconMediaId: 'm2', description: 'Docs' })], pages: [home()] });
     const steps = await screen.findByRole('region', { name: 'Next steps' });
     expect(within(steps).getByText('Set a logo and a favicon').textContent).toContain('(done)');
+    expect(within(steps).getByText('Set a logo and a favicon').className).not.toContain('line-through');
     expect(within(steps).getByRole('button', { name: 'Publish the site' })).toBeTruthy();
   });
 
@@ -187,6 +204,14 @@ describe('the Overview', () => {
     await renderSite('/s1', { pages: [home()] }, ['site:read']);
     const numbers = await screen.findByRole('region', { name: 'The site in numbers' });
     expect(numbers.textContent).not.toContain('Forms');
+  });
+
+  it('says the known build warnings in plain words with the section that fixes them', async () => {
+    const { fake } = await renderSite('/s1', { ...live, pages: [home({ state: 'published' })], versions: [version('v2', 2, { active: true, warnings: ['The site has no baseUrl: sitemap.xml is left out'] })] });
+    const warnings = await screen.findByRole('region', { name: 'Warnings of the latest version' });
+    expect(within(warnings).getByText('The site has no public address, so no sitemap was made.')).toBeTruthy();
+    fireEvent.click(within(warnings).getByRole('button', { name: 'Set the public address' }));
+    expect(fake.state.path).toBe('/s1?tab=settings&section=address');
   });
 
   it('shows the build warnings of the newest version as text, and nothing without any', async () => {

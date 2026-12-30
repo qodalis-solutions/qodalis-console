@@ -1,8 +1,10 @@
 /** The Site page's texts, Japanese. */
 import admin from './messages/admin.ja';
+import polish from './messages/polish.ja';
 
 const ja: Record<string, string> = {
   ...admin,
+  ...polish,
   'title': 'サイト',
   'subtitle': 'ウェブサイトの作成と公開: ページ、メニュー、アップロード、フォーム、テーマ',
   'back': '戻る',

@@ -1,8 +1,10 @@
 /** The Site page's texts, Chinese (Simplified). */
 import admin from './messages/admin.zh';
+import polish from './messages/polish.zh';
 
 const zh: Record<string, string> = {
   ...admin,
+  ...polish,
   'title': '站点',
   'subtitle': '构建并发布网站：页面、菜单、上传文件、表单和主题',
   'back': '返回',

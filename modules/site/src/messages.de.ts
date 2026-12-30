@@ -1,8 +1,10 @@
 /** The Site page's texts, German. */
 import admin from './messages/admin.de';
+import polish from './messages/polish.de';
 
 const de: Record<string, string> = {
   ...admin,
+  ...polish,
   'title': 'Website',
   'subtitle': 'Websites erstellen und veröffentlichen: Seiten, Menüs, Uploads, Formulare und Designs',
   'back': 'Zurück',

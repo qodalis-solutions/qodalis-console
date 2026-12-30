@@ -1,8 +1,10 @@
 /** The Site page's texts, Spanish. */
 import admin from './messages/admin.es';
+import polish from './messages/polish.es';
 
 const es: Record<string, string> = {
   ...admin,
+  ...polish,
   'title': 'Sitio',
   'subtitle': 'Crea y publica sitios web: páginas, menús, archivos, formularios y temas',
   'back': 'Volver',
