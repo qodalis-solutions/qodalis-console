@@ -3,11 +3,10 @@ import { afterEach, describe, expect, it, vi } from 'vitest';
 import { act, cleanup, render, screen } from '@testing-library/react';
 import { MediaPickerHost, pickMedia } from './pickMedia';
 
-vi.mock('../pickers/data', () => ({ useSiteData: () => ({ data: [{ id: 'm1', name: 'one.png' }, { id: 'm2', name: 'two.png' }] }) }));
-vi.mock('../pickers/MediaPicker', () => ({
-  PickerDialog: (p: { imagesOnly: boolean; onClose: () => void; onPick: (id: string | null) => void }) => (
-    <div role="dialog" data-images={String(p.imagesOnly)}>
-      <button onClick={() => p.onPick('m2')}>choose two</button>
+vi.mock('../mediaFiles', () => ({
+  FilesPickDialog: (p: { kind: string; onClose: () => void; onLinked: (media: unknown[]) => void }) => (
+    <div role="dialog" data-kind={p.kind}>
+      <button onClick={() => p.onLinked([{ id: 'm2', name: 'two.png' }])}>choose two</button>
       <button onClick={() => p.onClose()}>close</button>
     </div>
   ),
@@ -21,14 +20,14 @@ describe('pickMedia', () => {
     await expect(pickMedia('image')).resolves.toBeNull();
   });
 
-  it('opens the picker for images and resolves with the chosen item of the library', async () => {
+  it('opens the picker for images and resolves with the item linked from Files', async () => {
     render(<MediaPickerHost siteId="s1" />);
     expect(screen.queryByRole('dialog')).toBeNull();
     let result!: Promise<unknown>;
     act(() => {
       result = pickMedia('image');
     });
-    expect(screen.getByRole('dialog').getAttribute('data-images')).toBe('true');
+    expect(screen.getByRole('dialog').getAttribute('data-kind')).toBe('true');
     act(() => screen.getByText('choose two').click());
     await expect(result).resolves.toEqual({ id: 'm2', name: 'two.png' });
     expect(screen.queryByRole('dialog')).toBeNull();

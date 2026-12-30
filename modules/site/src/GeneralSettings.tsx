@@ -3,6 +3,7 @@ import { FormField, SelectField, maxLength, required, useApi, useAsync, useConso
 import { getAllMenus, updateSite, type Site } from './api';
 import { useI18n, type MessageKey } from './i18n';
 import MediaPicker from './pickers/MediaPicker';
+import MediaFolderSettings from './MediaFolderSettings';
 import { CONSOLE_LANGUAGES, OTHER_LANGUAGES, languageLabel, siteChanges, siteFormFrom, tooLong, usesBuiltInChrome, validateLanguage, type SettingsProblem, type SiteForm } from './settingsView';
 import type { TabProps } from './SitePanel';
 import { CARD, INPUT, LINK, TEXTAREA } from './ui';
@@ -95,6 +96,7 @@ export default function GeneralSettings({ site, can, reloadSite, open }: TabProp
           {editable && <SaveBar form={form} labels={labels} saveLabel={t('site.settings.save')} savingLabel={t('site.settings.saving')} />}
         </form>
       </section>
+      <MediaFolderSettings site={saved} canAdmin={can.admin} onSaved={updated => { setSaved(updated); reloadSite(); }} />
     </Screen>
   );
 }

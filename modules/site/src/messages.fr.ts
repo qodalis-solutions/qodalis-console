@@ -2,11 +2,13 @@
 import admin from './messages/admin.fr';
 import polish from './messages/polish.fr';
 import round3 from './messages/round3.fr';
+import files from './messages/files.fr';
 
 const fr: Record<string, string> = {
   ...admin,
   ...polish,
   ...round3,
+  ...files,
   'title': 'Site',
   'subtitle': 'Créez et publiez des sites web : pages, menus, fichiers, formulaires et thèmes',
   'back': 'Retour',

@@ -19,7 +19,8 @@ import design from './messages/en.design';
 import admin from './messages/en.admin';
 import polish from './messages/en.polish';
 import round3 from './messages/en.round3';
+import files from './messages/en.files';
 
 /** The Site page's texts, English (the source language: the other languages are in messages.<code>.ts). One file per area under messages/. */
-const en = { ...common, ...sites, ...pages, ...menus, ...media, ...forms, ...theme, ...versions, ...redirects, ...settings, ...editor, ...errors, ...blocks, ...data, ...dynamic, ...canvas, ...engine4, ...design, ...admin, ...polish, ...round3 };
+const en = { ...common, ...sites, ...pages, ...menus, ...media, ...forms, ...theme, ...versions, ...redirects, ...settings, ...editor, ...errors, ...blocks, ...data, ...dynamic, ...canvas, ...engine4, ...design, ...admin, ...polish, ...round3, ...files };
 export default en;

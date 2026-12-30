@@ -101,3 +101,15 @@ const TYPE_NAMES: Record<string, string> = { 'image/png': 'PNG', 'image/jpeg': '
 
 /** `PNG, JPEG, PDF` for the accepted content types. */
 export const typeNames = (types: readonly string[]) => types.map(type => TYPE_NAMES[type] ?? type).join(', ');
+
+/**
+ * The address of the Files page showing a file (its folder open, the file selected): the Console's own prefix is whatever precedes `/x/`
+ * in the address of this page, the Files page is the extension `filesystem` with `?path=<folder>&open=<file>`.
+ */
+export function filesLink(pathname: string, path: string): string {
+  const at = pathname.indexOf('/x/');
+  const prefix = at >= 0 ? pathname.slice(0, at) : '';
+  const cut = path.lastIndexOf('/');
+  const folder = cut > 0 ? path.slice(0, cut) : '/';
+  return `${prefix}/x/filesystem?path=${encodeURIComponent(folder)}&open=${encodeURIComponent(path)}`;
+}

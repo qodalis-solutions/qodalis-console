@@ -2,11 +2,13 @@
 import admin from './messages/admin.ru';
 import polish from './messages/polish.ru';
 import round3 from './messages/round3.ru';
+import files from './messages/files.ru';
 
 const ru: Record<string, string> = {
   ...admin,
   ...polish,
   ...round3,
+  ...files,
   'title': 'Сайт',
   'subtitle': 'Создание и публикация сайтов: страницы, меню, загрузки, формы и темы',
   'back': 'Назад',

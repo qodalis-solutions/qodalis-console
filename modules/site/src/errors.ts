@@ -11,6 +11,7 @@ export const ERROR_CODES = [
   'item_page_exists', 'unknown_collection', 'not_an_item_collection', 'collection_not_allowed', 'source_unavailable', 'no_data_explorer', 'unknown_source',
   'query_failed', 'unknown_field', 'multiple_paged_lists', 'item_block_outside_item_page',
   'name_taken', 'too_many_parts', 'unknown_part', 'wrong_part_kind', 'invalid_kind', 'revision_required', 'invalid_warnings', 'forbidden',
+  'files_unavailable', 'no_writable_root', 'not_a_file',
 ] as const;
 
 /** The codes whose field message from the server says more than the friendly text (it names the theme value or the database's own refusal). */
