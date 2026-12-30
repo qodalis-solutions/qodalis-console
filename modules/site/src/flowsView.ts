@@ -290,6 +290,9 @@ export const STARTERS: readonly Starter[] = [
   },
 ];
 
+/** The event each event recipe of the server is about (when the recipe does not say). */
+export const EVENT_RECIPE_EVENTS: Record<string, string> = { 'entry-approved': SUBMISSION_STATUS_CHANGED, 'page-not-found': PAGE_NOT_FOUND, 'publish-failed': PUBLISH_FAILED };
+
 /** The event a starter listens to (its trigger's), or '' for a starter that has none. */
 export function starterEvent(starter: Starter, target: StarterTarget): string {
   const trigger = starter.build(target).nodes[0];

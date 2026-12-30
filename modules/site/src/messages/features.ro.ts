@@ -115,4 +115,9 @@ export default {
   'sentence.everyMonthDay': "În ziua {day} a fiecărei luni la {time}",
   'themeScript.policy': "Scriptul propriu al temei este oprit: acest server nu permite rularea scripturilor temelor (setarea sa pentru scripturile temelor).",
   'themeScript.siteScripts': "Scriptul propriu al temei este oprit: acest site are scripturi proprii, iar o temă care nu este inclusă și nici din magazinul de pluginuri nu poate rula un script alături de ele.",
+  'texts.usedBy': "Folosit pe",
+  'texts.notUsed': "Încă nefolosit",
+  'texts.usedTitle': "Textul „{name}” este încă afișat",
+  'texts.usedMessage': "Este afișat pe: {places}. Dacă îl ștergi oricum, paginile păstrează cuvintele ca text propriu.",
+  'texts.removeAnyway': "Șterge oricum",
 };

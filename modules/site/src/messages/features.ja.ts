@@ -115,4 +115,9 @@ export default {
   'sentence.everyMonthDay': "毎月{day}日の{time}",
   'themeScript.policy': "テーマ自身のスクリプトはオフです。このサーバーはテーマのスクリプトの実行を許可していません（テーマスクリプトの設定）。",
   'themeScript.siteScripts': "テーマ自身のスクリプトはオフです。このサイトには独自のスクリプトがあり、同梱でもプラグインストア由来でもないテーマは、それと並べてスクリプトを実行できません。",
+  'texts.usedBy': "使用先",
+  'texts.notUsed': "まだ使われていません",
+  'texts.usedTitle': "テキスト「{name}」はまだ表示されています",
+  'texts.usedMessage': "表示先：{places}。それでも削除すると、これらのページには文章がそのまま残ります。",
+  'texts.removeAnyway': "それでも削除",
 };

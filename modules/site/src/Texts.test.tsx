@@ -100,6 +100,31 @@ describe('Content → Texts', () => {
   });
 });
 
+describe('a text that is still shown', () => {
+  it('lists where in the table and, to remove it anyway, asks and keeps the words (?force=1)', async () => {
+    const fake: TextsFake = { texts: { phone: '+1 555' }, usedBy: { phone: [{ pageId: 'p1', pageTitle: 'Contact' }, { partId: 'h1', partName: 'Footer' }] } };
+    await open(fake);
+    expect(await screen.findByText('Contact, Footer')).toBeTruthy();
+    await pickRowAction(rowOf('phone'), 'Remove');
+    const dialog = await screen.findByRole('dialog');
+    expect(dialog.textContent).toContain('Contact, Footer');
+    fireEvent.click(within(dialog).getByRole('button', { name: 'Remove anyway' }));
+    await waitFor(() => expect(fake.texts).toEqual({}));
+    expect(fake.calls!.find(c => c.method === 'DELETE')?.route).toMatch(/phone$/);
+    expect(fake.query).toBe('force=1');
+  });
+
+  it('a text nobody shows is removed with the plain confirmation', async () => {
+    const fake: TextsFake = { texts: { phone: '+1' } };
+    await open(fake);
+    await screen.findByText('Not used yet');
+    await pickRowAction(rowOf('phone'), 'Remove');
+    fireEvent.click(within(await screen.findByRole('dialog')).getByRole('button', { name: 'Remove' }));
+    await waitFor(() => expect(fake.texts).toEqual({}));
+    expect(fake.query).toBeUndefined();
+  });
+});
+
 describe('"Use a site text" in the block inspector', () => {
   const hero = page('p1', { slug: '', path: '/', title: 'Home', document: { version: 1, blocks: [{ id: 'hero1', type: 'hero', settings: { title: 'Hello' } }] } });
   const openEditor = async (fake: TextsFake) => {

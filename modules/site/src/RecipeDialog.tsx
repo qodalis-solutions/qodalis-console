@@ -2,10 +2,10 @@ import { useState } from 'react';
 import { FormDialog, FormField, Modal, PluginRequired, useApi, useAsync, useForm, custom } from '@qodalis/console-kit';
 import { getAllPages } from './api';
 import {
-  createFromRecipe, getFlowsToPick, getRecipes, putAction, updateActionRecipe,
+  createFromRecipe, deleteAutomation, getFlowsToPick, getRecipes, putAction, updateActionRecipe,
   type ActionSuccess, type ActionTarget, type FromRecipeAnswer, type Recipe, type RecipeField,
 } from './actionsApi';
-import { afterOf, fieldProblem, paramsOf, paramsText, successOf, unmetNeeds, type AfterKind } from './actionsView';
+import { afterOf, fieldProblem, paramsOf, paramsText, problemOf, successOf, unmetNeeds, visibleFields, type AfterKind } from './actionsView';
 import { useErrorText } from './errors';
 import { flowEditorLink } from './flowsView';
 import FlowEditorDialog, { useFlowEditorAvailable } from './FlowEditorDialog';
@@ -20,6 +20,8 @@ export interface RecipeEdit {
   params: Record<string, unknown>;
   confirm?: string;
   success?: ActionSuccess;
+  /** An event recipe has no edit route: the row is removed and made again with the new values (the old one is made again when that fails). */
+  recreate?: { automationKey: string; target: ActionTarget };
 }
 
 /**
@@ -41,7 +43,8 @@ export default function RecipeDialog({ siteId, target, edit, onDone, onClose }: 
   const recipe = list.find(r => r.id === picked);
 
   // an event recipe says which event it listens to: that is the target the flow is made for
-  const aimed: ActionTarget = target.kind === 'event' && recipe?.when ? { kind: 'event', event: recipe.when.event, ...(recipe.when.filter ? { filter: recipe.when.filter } : {}) } : target;
+  // (the server builds the filter itself from the recipe and the ids: only the form is sent, and only to the recipe that is about one)
+  const aimed: ActionTarget = target.kind === 'event' ? { kind: 'event', ...(recipe?.when ? { event: recipe.when.event } : {}), ...(recipe?.id === 'entry-approved' && target.formId ? { formId: target.formId } : {}) } : target;
   if (recipe) return <RecipeForm siteId={siteId} target={aimed} recipe={recipe} edit={edit} onBack={edit ? undefined : () => setPicked(null)} onDone={onDone} onClose={onClose} />;
   if (edit && recipes.data) return <Modal open size="sm" title={t('site.actions.edit')} onClose={onClose}><p className="text-sm text-muted">{t('site.actions.recipeGone')}</p></Modal>;
 
@@ -111,7 +114,7 @@ function RecipeForm({ siteId, target, recipe, edit, onBack, onDone, onClose }: {
     initial: { params: paramsText(recipe, edit?.params), confirm: edit?.confirm ?? '', afterKind: after.kind, afterText: after.text, afterPage: after.pageId },
     rules: {
       params: [custom<Record<string, string>, RecipeValues>(values => {
-        for (const f of recipe.fields) if (fieldProblem(f, values[f.name] ?? '')) return t(`site.actions.field.${fieldProblem(f, values[f.name] ?? '')}` as MessageKey, { name: tOr(`site.actions.field.${recipe.id}.${f.name}`, f.label) });
+        for (const f of visibleFields(recipe, values)) if (problemOf(recipe, f, values)) return t(`site.actions.field.${problemOf(recipe, f, values)}` as MessageKey, { name: tOr(`site.actions.field.${recipe.id}.${f.name}`, f.label) });
         return null;
       })],
       confirm: [v => ([...v].length > 200 ? t('site.actions.tooLong', { max: 200 }) : null)],
@@ -131,6 +134,22 @@ function RecipeForm({ siteId, target, recipe, edit, onBack, onDone, onClose }: {
     const params = paramsOf(recipe, values.params);
     const success = successOf(values.afterKind, values.afterText, values.afterPage);
     try {
+      if (edit?.recreate) {
+        // no edit route: remove the row, make it again; when that fails the old one is made again
+        const old = edit.recreate;
+        await deleteAutomation(api, siteId, old.automationKey);
+        try {
+          onDone(await createFromRecipe(api, siteId, { recipe: recipe.id, params, target }));
+        } catch (err) {
+          try {
+            await createFromRecipe(api, siteId, { recipe: recipe.id, params: edit.params, target: old.target });
+          } catch {
+            /* the person is told below; the row is back in the list after a reload if the server took it */
+          }
+          throw err;
+        }
+        return;
+      }
       if (edit) {
         await updateActionRecipe(api, siteId, edit.actionId, params);
         await putAction(api, siteId, edit.actionId, { confirm: values.confirm.trim() || undefined, ...(success ? { success } : {}) });
@@ -167,7 +186,7 @@ function RecipeForm({ siteId, target, recipe, edit, onBack, onDone, onClose }: {
       leading={onBack ? <button type="button" className="px-3 py-1.5 text-xs bg-control hover:bg-control-hover rounded-lg" onClick={onBack}>{t('site.new.back')}</button> : undefined}
     >
       <p className="text-xs text-muted">{tOr(`site.actions.recipe.${recipe.id}.hint`, recipe.description)}</p>
-      {recipe.fields.map(f => <RecipeFieldControl key={f.name} recipeId={recipe.id} field={f} value={v.params[f.name] ?? ''} onChange={value => setParam(f.name, value)} problem={form.submitted || form.touched.has('params') ? fieldProblem(f, v.params[f.name] ?? '') : null} serverProblem={serverProblems[f.name]} />)}
+      {visibleFields(recipe, v.params).map(f => <RecipeFieldControl key={f.name} recipeId={recipe.id} field={f} value={v.params[f.name] ?? ''} onChange={value => setParam(f.name, value)} problem={form.submitted || form.touched.has('params') ? problemOf(recipe, f, v.params) : null} serverProblem={serverProblems[f.name]} />)}
       {button && (
         <fieldset className="space-y-3 border-t border-border pt-3">
           <FormField form={form} name="confirm" label={t('site.actions.ask')} hint={t('site.actions.askHint')}>{p => <input {...p} className={INPUT} placeholder={t('site.actions.askPlaceholder')} autoComplete="off" />}</FormField>
@@ -208,7 +227,7 @@ function RecipeFieldControl({ recipeId, field, value, onChange, problem, serverP
   if (field.type === 'select') {
     control = (
       <select id={id} className={INPUT} value={value} onChange={e => onChange(e.target.value)}>
-        {!field.required && <option value="">{t('site.form.select.none')}</option>}
+        {!field.required && field.name !== 'do' && <option value="">{t('site.form.select.none')}</option>}
         {(field.options ?? []).map(o => <option key={o.value} value={o.value}>{o.label}</option>)}
       </select>
     );

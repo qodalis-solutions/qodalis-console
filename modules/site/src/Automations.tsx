@@ -67,6 +67,12 @@ export default function AutomationsTable({ siteId, rows, canEdit, canPublish, co
         return;
       }
     }
+    if (a.kind === 'event' && a.editable === 'recipe' && a.recipe) {
+      // an event recipe has no edit route: the form is prefilled and saving makes the row again
+      const target = { kind: 'event' as const, ...(a.when.event ? { event: a.when.event } : {}), ...(a.when.formId ? { formId: a.when.formId } : {}) };
+      setEditing({ row: a, edit: { actionId: '', recipeId: a.recipe.id, params: a.recipe.params, recreate: { automationKey: automationKey(a), target } } });
+      return;
+    }
     openFlow(a);
   };
   const remove = (a: Automation) =>
@@ -150,7 +156,7 @@ export default function AutomationsTable({ siteId, rows, canEdit, canPublish, co
       {editing && (
         <RecipeDialog
           siteId={siteId}
-          target={editing.row.kind === 'form' ? { kind: 'form', formId: editing.row.when.formId ?? '' } : { kind: 'button', pageId: editing.row.usedBy[0]?.pageId ?? '', blockId: editing.row.usedBy[0]?.blockId ?? '', field: '' }}
+          target={editing.row.kind === 'form' ? { kind: 'form', formId: editing.row.when.formId ?? '' } : editing.row.kind === 'event' ? { kind: 'event', ...(editing.row.when.formId ? { formId: editing.row.when.formId } : {}) } : { kind: 'button', pageId: editing.row.usedBy[0]?.pageId ?? '', blockId: editing.row.usedBy[0]?.blockId ?? '', field: '' }}
           edit={editing.edit}
           onClose={() => setEditing(null)}
           onDone={() => {

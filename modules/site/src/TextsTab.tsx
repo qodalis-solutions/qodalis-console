@@ -4,7 +4,8 @@ import { useErrorText } from './errors';
 import { useI18n } from './i18n';
 import { ListTable, ListToolbar, NameCell, Screen } from './layout';
 import type { TabProps } from './SitePanel';
-import { deleteText, getTexts, setText, type SiteText } from './textsApi';
+import { errorBody } from './api';
+import { deleteText, getTexts, setText, usedByNames, type SiteText } from './textsApi';
 import { MAX_TEXTS, MAX_TEXT_LENGTH, MAX_TEXT_NAME, nameProblem, valueProblem } from './textsView';
 import { ACTIONS_COL, BUTTON, INPUT, PRIMARY_BUTTON, RowActions, TEXTAREA, Trunc } from './ui';
 
@@ -23,7 +24,29 @@ export default function TextsTab({ site, can }: TabProps) {
   useClampPage(paging, list.data?.total);
   const [target, setTarget] = useState<{ text: SiteText | null } | null>(null);
 
-  const remove = (text: SiteText) =>
+  const removeNow = async (text: SiteText, force: boolean) => {
+    await deleteText(api, site.id, text.name, force);
+    notify(t('site.texts.removed', { name: text.name }), 'success');
+    void list.refresh();
+  };
+  // A text a page or a shared block still shows is not removed by a plain click: the confirmation lists where, and "Remove anyway" keeps the words on those pages
+  const removeUsed = (text: SiteText, usedBy: SiteText['usedBy']) =>
+    void confirm({
+      title: t('site.texts.usedTitle', { name: text.name }),
+      message: t('site.texts.usedMessage', { places: usedByNames({ usedBy }).join(', ') }),
+      confirmLabel: t('site.texts.removeAnyway'),
+      tone: 'danger',
+      onConfirm: async () => {
+        try {
+          await removeNow(text, true);
+        } catch (err) {
+          notify(errorText(err), 'error');
+          throw err;
+        }
+      },
+    });
+  const remove = (text: SiteText) => {
+    if ((text.usedBy ?? []).length > 0) return removeUsed(text, text.usedBy);
     void confirm({
       title: t('site.texts.removeTitle', { name: text.name }),
       message: t('site.texts.removeMessage'),
@@ -31,15 +54,17 @@ export default function TextsTab({ site, can }: TabProps) {
       tone: 'danger',
       onConfirm: async () => {
         try {
-          await deleteText(api, site.id, text.name);
-          notify(t('site.texts.removed', { name: text.name }), 'success');
-          void list.refresh();
+          await removeNow(text, false);
         } catch (err) {
+          // it became used since the list was read
+          const body = errorBody(err);
+          if (body?.code === 'text_in_use' && body.status === 409) return void setTimeout(() => removeUsed(text, (body as { usedBy?: SiteText['usedBy'] }).usedBy), 0);
           notify(errorText(err), 'error');
           throw err;
         }
       },
     });
+  };
 
   if (list.loading && !list.data) return <SkeletonTable rows={4} columns={3} label={t('site.texts.loading')} />;
   if (!list.data) return <ErrorState title={t('site.texts.loadFailed')} error={list.error} onRetry={list.refetch} />;
@@ -71,6 +96,7 @@ export default function TextsTab({ site, can }: TabProps) {
               </NameCell>
             ),
           },
+          { key: 'usedBy', header: t('site.texts.usedBy'), className: 'hidden lg:table-cell', render: x => <span className="text-xs text-muted">{usedByNames(x).length > 0 ? <Trunc text={usedByNames(x).join(', ')} max="max-w-[14rem]" /> : t('site.texts.notUsed')}</span> },
           { key: 'value', header: t('site.texts.value'), className: 'hidden sm:table-cell', render: x => <Trunc text={x.value || '—'} className="text-sm text-muted" max="max-w-[22rem] xl:max-w-[36rem]" /> },
           {
             key: 'actions',

@@ -3,7 +3,7 @@ import { EmptyState, PluginRequired, ErrorState, Pagination, SkeletonTable, useA
 import { getAutomations, getRecipes } from './actionsApi';
 import RecipeDialog from './RecipeDialog';
 import AutomationsTable from './Automations';
-import { flowEditorLink, goTo } from './flowsView';
+import { EVENT_RECIPE_EVENTS, flowEditorLink, goTo } from './flowsView';
 import { useI18n } from './i18n';
 import { ListToolbar, Screen } from './layout';
 import NewFlowDialog from './NewFlowDialog';
@@ -39,8 +39,8 @@ function FlowsList({ site, flowSteps, flowPermissions, open: openSection }: TabP
   const [recipeOpen, setRecipeOpen] = useState(false);
   // the recipes the server has for "when something happens on the site": they replace the starters that do the same
   const recipes = useAsync(() => getRecipes(api).catch(() => ({ items: [] })), [api]);
-  const eventRecipes = (recipes.data?.items ?? []).filter(r => r.for.includes('event') && r.when);
-  const covered = eventRecipes.map(r => r.when!.event);
+  const eventRecipes = (recipes.data?.items ?? []).filter(r => r.for.includes('event'));
+  const covered = eventRecipes.map(r => r.when?.event ?? EVENT_RECIPE_EVENTS[r.id] ?? '').filter(Boolean);
 
   if (list.loading && !list.data) return <SkeletonTable rows={3} columns={4} label={t('site.flows.loading')} />;
   if (!list.data) return <ErrorState title={t('site.flows.loadFailed')} error={list.error} onRetry={list.refetch} />;
@@ -69,7 +69,7 @@ function FlowsList({ site, flowSteps, flowPermissions, open: openSection }: TabP
       {recipeOpen && (
         <RecipeDialog
           siteId={site.id}
-          target={{ kind: 'event', event: '' }}
+          target={{ kind: 'event' }}
           onClose={() => setRecipeOpen(false)}
           onDone={() => {
             setRecipeOpen(false);

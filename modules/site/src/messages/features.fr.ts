@@ -115,4 +115,9 @@ export default {
   'sentence.everyMonthDay': "Le {day} de chaque mois à {time}",
   'themeScript.policy': "Le script du thème est désactivé : ce serveur n’autorise pas les scripts de thème (son réglage des scripts de thème).",
   'themeScript.siteScripts': "Le script du thème est désactivé : ce site a ses propres scripts, et un thème qui n’est ni intégré ni issu du Plugin store ne peut pas exécuter de script à côté.",
+  'texts.usedBy': "Utilisé sur",
+  'texts.notUsed': "Pas encore utilisé",
+  'texts.usedTitle': "Le texte « {name} » est encore affiché",
+  'texts.usedMessage': "Il est affiché sur : {places}. Le supprimer quand même garde ses mots sur ces pages, comme leur propre texte.",
+  'texts.removeAnyway': "Supprimer quand même",
 };

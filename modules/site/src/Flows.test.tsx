@@ -1,5 +1,6 @@
 // @vitest-environment jsdom
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { json } from '@qodalis/console-kit/testing';
 import { fireEvent, screen, waitFor, within } from '@testing-library/react';
 import { pickRowAction, rowOf } from './test/rowMenu';
 import { ALL, renderSite, unmountSite } from './test/mount';
@@ -156,7 +157,11 @@ describe('the flows of the site: a table of sentences', () => {
 });
 
 describe('Do something when… (recipes for events)', () => {
-  const ev = recipe('tell-publish-failed', { label: 'Tell me when publishing fails', description: 'Sends you the reason', for: ['event'], when: { event: 'site:publish-failed' }, fields: [{ name: 'to', label: 'Send to', type: 'email', required: true }] });
+  const doField = { name: 'do', label: 'What to do', type: 'select' as const, required: false, default: 'notify-me', options: [{ value: 'email-me', label: 'Email me' }, { value: 'notify-me', label: 'Notify me' }, { value: 'create-task', label: 'Create a task' }] };
+  const ev = recipe('publish-failed', {
+    label: 'Tell me when publishing fails', description: 'Sends you the reason', for: ['event'],
+    fields: [doField, ...['to', 'subject', 'message', 'project', 'title'].map(name => ({ name, label: name === 'to' ? 'Send to' : name[0].toUpperCase() + name.slice(1), type: (name === 'to' ? 'email' : 'text') as 'email' | 'text', required: false }))],
+  });
 
   it('is not offered when the server lists no event recipe, and the starters stay', async () => {
     await open({ flows: { items: [] } });
@@ -166,22 +171,83 @@ describe('Do something when… (recipes for events)', () => {
     expect(within(await screen.findByRole('dialog')).getByText('Tell me when publishing fails')).toBeTruthy();
   });
 
-  it('lists the event recipes, makes the flow from the one picked, and drops the starter it replaces', async () => {
+  it('shows only the fields of the chosen effect, keeps Use this off while its required ones are empty, and sends the effect with its fields', async () => {
     const fake = { automations: [], recipes: [ev], calls: [] as Array<{ method: string; route: string; body?: unknown }> };
     await open({ flows: { items: [] }, override: actionsOverride(fake) });
     fireEvent.click(await screen.findByRole('button', { name: 'Do something when…' }));
     fireEvent.click(within(await screen.findByRole('dialog')).getByRole('button', { name: /Tell me when publishing fails/ }));
     const dialog = await screen.findByRole('dialog');
+    const use = within(dialog).getByRole('button', { name: 'Use this' }) as HTMLButtonElement;
+    // the default effect is a notification: its message is the only field, and nothing is required
+    expect(within(dialog).queryByLabelText(/^Send to/)).toBeNull();
+    expect(within(dialog).getByLabelText('Message')).toBeTruthy();
+    fireEvent.change(within(dialog).getByLabelText('What to do'), { target: { value: 'email-me' } });
+    expect(within(dialog).queryByLabelText('Message')).toBeNull();
+    expect(within(dialog).queryByLabelText('Project')).toBeNull();
+    expect(use.disabled).toBe(true);
     fireEvent.change(within(dialog).getByLabelText(/^Send to/), { target: { value: 'me@example.com' } });
-    expect(within(dialog).queryByLabelText('Ask first?')).toBeNull();
-    fireEvent.click(await within(dialog).findByRole('button', { name: 'Use this' }));
+    await waitFor(() => expect(use.disabled).toBe(false));
+    fireEvent.click(use);
     await waitFor(() => expect(fake.calls.filter(c => c.route.endsWith('/actions/from-recipe'))).toHaveLength(1));
-    expect(fake.calls[0].body).toEqual({ recipe: 'tell-publish-failed', params: { to: 'me@example.com' }, target: { kind: 'event', event: 'site:publish-failed' } });
+    expect(fake.calls[0].body).toEqual({ recipe: 'publish-failed', params: { do: 'email-me', to: 'me@example.com' }, target: { kind: 'event' } });
     await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull());
+    // the starter that does the same is gone from the list of new flows
     fireEvent.click(screen.getAllByRole('button', { name: 'New flow' })[0]);
     const starters = await screen.findByRole('dialog');
     expect(within(starters).queryByText('Tell me when publishing fails')).toBeNull();
     expect(within(starters).getByText('Tell me when a visitor finds no page')).toBeTruthy();
+  });
+
+  it('create-task asks its project and title', async () => {
+    const fake = { automations: [], recipes: [ev], calls: [] as Array<{ method: string; route: string; body?: unknown }> };
+    await open({ flows: { items: [] }, override: actionsOverride(fake) });
+    fireEvent.click(await screen.findByRole('button', { name: 'Do something when…' }));
+    fireEvent.click(within(await screen.findByRole('dialog')).getByRole('button', { name: /Tell me when publishing fails/ }));
+    const dialog = await screen.findByRole('dialog');
+    fireEvent.change(within(dialog).getByLabelText('What to do'), { target: { value: 'create-task' } });
+    const use = within(dialog).getByRole('button', { name: 'Use this' }) as HTMLButtonElement;
+    expect(use.disabled).toBe(true);
+    fireEvent.change(within(dialog).getByLabelText(/^Project/), { target: { value: 'DEMO' } });
+    expect(use.disabled).toBe(true);
+    fireEvent.change(within(dialog).getByLabelText(/^Title/), { target: { value: 'Fix publishing' } });
+    await waitFor(() => expect(use.disabled).toBe(false));
+  });
+
+  describe('Edit of such a row', () => {
+    const row = automation('e1', { kind: 'event', editable: 'recipe', recipe: { id: 'publish-failed', params: { do: 'email-me', to: 'old@example.com' } }, flow: { id: 'fe', name: 'flow-e', title: 'x' }, when: { kind: 'event', label: 'x', event: 'site:publish-failed' }, then: { text: 'email old@example.com' }, usedBy: [] });
+    const openEdit = async (fromRecipe?: (body: Record<string, unknown>) => Response) => {
+      const fake = { automations: [row], recipes: [ev], calls: [] as Array<{ method: string; route: string; body?: unknown }>, ...(fromRecipe ? { fromRecipe } : {}) };
+      await open({ flows: { items: [] }, override: actionsOverride(fake) }, FLOWS_PERMISSIONS, '/s1?tab=flows');
+      const line = await rowWhen('When publishing fails');
+      fireEvent.click(within(line).getByRole('button', { name: 'Edit' }));
+      const dialog = await screen.findByRole('dialog');
+      return { fake, dialog };
+    };
+
+    it('is prefilled and saves by removing the row and making it again', async () => {
+      const { fake, dialog } = await openEdit();
+      const to = (await screen.findByLabelText(/^Send to/)) as HTMLInputElement;
+      const form = screen.getByRole('dialog');
+      expect(to.value).toBe('old@example.com');
+      fireEvent.change(to, { target: { value: 'new@example.com' } });
+      fireEvent.click(within(form).getByRole('button', { name: /^Save/ }));
+      await waitFor(() => expect(fake.calls.filter(c => c.route.endsWith('/actions/from-recipe'))).toHaveLength(1));
+      expect(fake.calls.find(c => c.method === 'DELETE')?.route).toMatch(/\/automations\/flow%3Afe$/);
+      expect(fake.calls.find(c => c.route.endsWith('/actions/from-recipe'))?.body).toEqual({ recipe: 'publish-failed', params: { do: 'email-me', to: 'new@example.com' }, target: { kind: 'event' } });
+    });
+
+    it('makes the old one again, and says why, when making the new one fails', async () => {
+      let n = 0;
+      const { fake, dialog } = await openEdit(() => (++n === 1 ? json({ error: 'nope', code: 'invalid_params', errors: [{ field: 'to', message: 'Not accepted' }] }, 400) : json({ flow: { id: 'fe2', name: 'flow-e2' } }, 201)));
+      const to = (await screen.findByLabelText(/^Send to/)) as HTMLInputElement;
+      const form = screen.getByRole('dialog');
+      fireEvent.change(to, { target: { value: 'bad@example.com' } });
+      fireEvent.click(within(form).getByRole('button', { name: /^Save/ }));
+      expect(await within(form).findByText('Not accepted')).toBeTruthy();
+      const made = fake.calls.filter(c => c.route.endsWith('/actions/from-recipe'));
+      expect(made).toHaveLength(2);
+      expect((made[1].body as { params: unknown }).params).toEqual({ do: 'email-me', to: 'old@example.com' });
+    });
   });
 });
 

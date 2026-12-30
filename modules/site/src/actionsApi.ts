@@ -31,14 +31,15 @@ export interface Recipe {
   description: string;
   icon?: string;
   for: Array<'button' | 'form' | 'event'>;
-  /** An event recipe (`for` has `event`): the event it listens to and the filter it adds (the Console adds the site to it). */
-  when?: { event: string; filter?: string };
+  /** An event recipe (`for` has `event`) may name the event it listens to. */
+  when?: { event: string };
   needs: RecipeNeed[];
   fields: RecipeField[];
 }
 export const getRecipes = (api: ExtensionApi) => api.get<{ items: Recipe[] }>(`${API}/action-recipes`);
 
-export type ActionTarget = { kind: 'button'; pageId: string; blockId: string; field: string } | { kind: 'form'; formId: string } | { kind: 'event'; event: string; filter?: string };
+/** `event`: made for an event of the site (the server builds the filter from the recipe and the ids); `formId` only for the entry-approved recipe. */
+export type ActionTarget = { kind: 'button'; pageId: string; blockId: string; field: string } | { kind: 'form'; formId: string } | { kind: 'event'; event?: string; formId?: string };
 export type ActionSuccess = { type: 'message'; text: string } | { type: 'page'; pageId: string };
 export interface FromRecipeInput {
   recipe: string;

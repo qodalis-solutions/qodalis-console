@@ -115,4 +115,9 @@ export default {
   'sentence.everyMonthDay': "매월 {day}일 {time}",
   'themeScript.policy': "테마 자체 스크립트가 꺼져 있습니다. 이 서버는 테마 스크립트 실행을 허용하지 않습니다(테마 스크립트 설정).",
   'themeScript.siteScripts': "테마 자체 스크립트가 꺼져 있습니다. 이 사이트에는 자체 스크립트가 있고, 기본 제공이 아니거나 플러그인 스토어 출처가 아닌 테마는 함께 스크립트를 실행할 수 없습니다.",
+  'texts.usedBy': "사용 위치",
+  'texts.notUsed': "아직 사용 안 함",
+  'texts.usedTitle': "\"{name}\" 텍스트가 아직 표시되고 있습니다",
+  'texts.usedMessage': "표시 위치: {places}. 그래도 삭제하면 해당 페이지에는 그 문구가 자체 텍스트로 남습니다.",
+  'texts.removeAnyway': "그래도 삭제",
 };

@@ -115,4 +115,9 @@ export default {
   'sentence.everyMonthDay': "El día {day} de cada mes a las {time}",
   'themeScript.policy': "El script propio del tema está desactivado: este servidor no deja ejecutar scripts de temas (su ajuste de scripts de temas).",
   'themeScript.siteScripts': "El script propio del tema está desactivado: este sitio tiene scripts propios y un tema que no es integrado ni de la tienda de plugins no puede ejecutar un script junto a ellos.",
+  'texts.usedBy': "Usado en",
+  'texts.notUsed': "Aún sin usar",
+  'texts.usedTitle': "El texto \"{name}\" aún se muestra",
+  'texts.usedMessage': "Se muestra en: {places}. Si lo quitas igualmente, esas páginas conservan sus palabras como texto propio.",
+  'texts.removeAnyway': "Quitar igualmente",
 };

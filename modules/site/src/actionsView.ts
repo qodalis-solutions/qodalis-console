@@ -21,10 +21,30 @@ export function paramsText(recipe: Recipe, saved: Record<string, unknown> = {}):
   }));
 }
 
+/** What each choice of an event recipe's `do` field asks (the server requires the ones marked): the fields of the other choices are not shown and not sent. */
+export const EFFECT_FIELDS: Record<string, readonly string[]> = { 'email-me': ['to', 'subject'], 'notify-me': ['message'], 'create-task': ['project', 'title'] };
+export const EFFECT_REQUIRED: Record<string, readonly string[]> = { 'email-me': ['to'], 'notify-me': [], 'create-task': ['project', 'title'] };
+
+const hasChoice = (recipe: Recipe) => recipe.fields.some(f => f.name === 'do' && f.type === 'select');
+
+/** The fields to show for the values so far: all of them, or for a recipe with a `do` choice the choice and the fields of the chosen effect. */
+export function visibleFields(recipe: Recipe, text: ParamText): RecipeField[] {
+  if (!hasChoice(recipe)) return recipe.fields;
+  const chosen = text.do || 'notify-me';
+  const wanted = EFFECT_FIELDS[chosen] ?? [];
+  return recipe.fields.filter(f => f.name === 'do' || wanted.includes(f.name));
+}
+
+/** What stops a field of the recipe, for the values so far (the effect's own required fields count, whatever the list says). */
+export function problemOf(recipe: Recipe, field: RecipeField, text: ParamText): ReturnType<typeof fieldProblem> {
+  const required = hasChoice(recipe) && field.name !== 'do' ? (EFFECT_REQUIRED[text.do || 'notify-me'] ?? []).includes(field.name) : field.required;
+  return fieldProblem({ ...field, required }, text[field.name] ?? '');
+}
+
 /** The `params` the server takes: empty optional fields are left out, a mapping is an object. */
 export function paramsOf(recipe: Recipe, text: ParamText): Record<string, unknown> {
   const out: Record<string, unknown> = {};
-  for (const f of recipe.fields) {
+  for (const f of visibleFields(recipe, text)) {
     const v = (text[f.name] ?? '').trim();
     if (v === '') continue;
     out[f.name] = f.type === 'mapping' ? parseMapping(v) : v;

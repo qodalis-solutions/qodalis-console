@@ -115,4 +115,9 @@ export default {
   'sentence.everyMonthDay': "Am {day}. jedes Monats um {time}",
   'themeScript.policy': "Das eigene Skript des Themes ist aus: Dieser Server lässt keine Theme-Skripte laufen (seine Einstellung für Theme-Skripte).",
   'themeScript.siteScripts': "Das eigene Skript des Themes ist aus: Diese Website hat eigene Skripte, und ein Theme, das weder mitgeliefert ist noch aus dem Plugin-Store stammt, darf daneben kein Skript ausführen.",
+  'texts.usedBy': "Verwendet auf",
+  'texts.notUsed': "Noch nicht verwendet",
+  'texts.usedTitle': "Der Text „{name}“ wird noch angezeigt",
+  'texts.usedMessage': "Er wird angezeigt auf: {places}. Wenn du ihn trotzdem entfernst, behalten diese Seiten seine Worte als eigenen Text.",
+  'texts.removeAnyway': "Trotzdem entfernen",
 };

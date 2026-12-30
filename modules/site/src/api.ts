@@ -430,8 +430,9 @@ export const updateSubmissionValues = (api: ExtensionApi, id: string, values: Re
  */
 export async function setSubmissionsStatus(api: ExtensionApi, siteId: string, formId: string, ids: string[], status: SubmissionStatus): Promise<{ done: number; failed: number; error?: unknown }> {
   try {
-    await api.post<unknown>(`${API}/sites/${enc(siteId)}/forms/${enc(formId)}/submissions/status`, { ids, status });
-    return { done: ids.length, failed: 0 };
+    const answer = await api.post<{ changed?: number; failed?: Array<{ id: string; code: string }> } | undefined>(`${API}/sites/${enc(siteId)}/forms/${enc(formId)}/submissions/status`, { ids, status });
+    const failed = Array.isArray(answer?.failed) ? answer.failed.length : 0;
+    return { done: typeof answer?.changed === 'number' ? answer.changed : ids.length - failed, failed };
   } catch (err) {
     const status404 = errorBody(err)?.status;
     if (status404 !== 404 && status404 !== 405) return { done: 0, failed: ids.length, error: err };

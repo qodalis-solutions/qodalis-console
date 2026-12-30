@@ -81,7 +81,7 @@ describe('bulk statuses', () => {
   it('uses the server’s one call when it has it', async () => {
     const calls: Array<{ route: string; body: unknown }> = [];
     const ctx = await renderSite(at, { submissions: rows, forms: [form('f1')], override: (m: string, route: string, body: unknown) => {
-      if (m === 'POST' && route === '/sites/s1/forms/f1/submissions/status') { calls.push({ route, body }); return json({ updated: 2 }); }
+      if (m === 'POST' && route === '/sites/s1/forms/f1/submissions/status') { calls.push({ route, body }); return json({ changed: 2, failed: [] }); }
       return undefined;
     } }, ALL);
     await screen.findByText('x1@example.com');
