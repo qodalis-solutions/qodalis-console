@@ -281,10 +281,21 @@ export async function fetchFileBlob(fetch: FsFetch, path: string, options: { inl
 }
 
 /** `POST /zip`: the paths as one archive. */
-export async function zipEntries(fetch: FsFetch, paths: string[], name?: string): Promise<Blob> {
+export async function zipResponse(fetch: FsFetch, paths: string[], name?: string): Promise<Response> {
   const res = await fetch(`${FS_API}/zip`, {
     method: 'POST', headers: { 'Content-Type': 'application/json', Accept: '*/*' }, body: JSON.stringify({ paths, ...(name ? { name } : {}) }),
   });
   if (!res.ok) throw await failure(res);
-  return res.blob();
+  return res;
+}
+
+export async function zipEntries(fetch: FsFetch, paths: string[], name?: string): Promise<Blob> {
+  return (await zipResponse(fetch, paths, name)).blob();
+}
+
+/** The file as an attachment (not inline), with the Console's credentials: the answer is streamed by the caller, never read whole here. */
+export async function downloadResponse(fetch: FsFetch, path: string, signal?: AbortSignal): Promise<Response> {
+  const res = await fetch(`${FS_API}/download?path=${enc(path)}`, { headers: { Accept: '*/*' }, signal });
+  if (!res.ok) throw await failure(res);
+  return res;
 }

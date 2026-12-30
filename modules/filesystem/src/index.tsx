@@ -2,8 +2,8 @@ import './styles.css';
 import { useCallback, useEffect, useRef, useState, type DragEvent, type KeyboardEvent } from 'react';
 import {
   ContextMenu, EmptyState, ErrorState, FolderTree, MENU_SEPARATOR, Modal, NewFolderDialog, PageHeader, Pagination, SearchBox, Select, SkeletonTable, Switch,
-  DropdownMenu, baseName, createFolder, defineExtension, errorCode, fetchFileBlob, listRoots, normalizePath, parentOf, pathIn, rootOf, statEntry,
-  transferFiles, useCan, useClampPage, useConfirm, useConsole, useFsListing, useIsPhone, useLiveReload, useQueryPaging, useTranslations, zipEntries,
+  DropdownMenu, baseName, createFolder, formatBytes, defineExtension, errorCode, downloadResponse, listRoots, normalizePath, parentOf, pathIn, rootOf, statEntry,
+  transferFiles, useCan, useClampPage, useConfirm, useConsole, useFsListing, useIsPhone, useLiveReload, useQueryPaging, useTranslations, zipResponse,
   type DropdownMenuItem, type FsEntry, type FsRoot, type FsSort, type MenuEntry,
 } from '@qodalis/console-kit';
 import Breadcrumb from './Breadcrumb';
@@ -11,6 +11,7 @@ import Details from './Details';
 import { DeleteDialog, DestinationDialog, NewFileDialog, RenameDialog } from './Dialogs';
 import { DRAG_TYPE, FileGrid, FileTable, type ViewProps } from './FileViews';
 import { fsChangeAffects } from './fsChanges';
+import { BLOB_LIMIT, TooLargeToSave, saveToDisk } from './saveToDisk';
 import { folderOf, useFilesLocation } from './location';
 import { messages } from './messages';
 import Preview from './Preview';
@@ -27,15 +28,6 @@ type Destination = { action: 'move' | 'copy'; paths: string[] };
 const SMALL = 'px-3 py-1.5 text-xs rounded-lg transition-colors disabled:opacity-50 disabled:cursor-not-allowed focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary';
 const NEUTRAL = `${SMALL} bg-control hover:bg-control-hover text-text`;
 const PRIMARY = `${SMALL} bg-primary/20 hover:bg-primary/30 text-accent`;
-
-function saveBlob(blob: Blob, name: string) {
-  const url = URL.createObjectURL(blob);
-  const a = document.createElement('a');
-  a.href = url;
-  a.download = name;
-  a.click();
-  setTimeout(() => URL.revokeObjectURL(url), 1000);
-}
 
 /**
  * The entry of the open path, kept while the path stays open: it comes from the page's rows or a `stat`, and a refresh, a rename or a
@@ -163,10 +155,14 @@ function FilesPage() {
 
   async function download(entries: readonly FsEntry[]) {
     try {
-      if (entries.length === 1 && entries[0].type === 'file') saveBlob(await fetchFileBlob(fetch, entries[0].path), entries[0].name);
-      else saveBlob(await zipEntries(fetch, entries.map(e => e.path), entries.length === 1 ? `${entries[0].name}.zip` : undefined), entries.length === 1 ? `${entries[0].name}.zip` : 'files.zip');
+      if (entries.length === 1 && entries[0].type === 'file') await saveToDisk(() => downloadResponse(fetch, entries[0].path), entries[0].name, entries[0].size);
+      else {
+        const name = entries.length === 1 ? `${entries[0].name}.zip` : 'files.zip';
+        await saveToDisk(() => zipResponse(fetch, entries.map(e => e.path), entries.length === 1 ? name : undefined), name);
+      }
     } catch (e) {
-      setNotice({ tone: 'error', text: t('filesystem.downloadFailed', { message: e instanceof Error ? e.message : '' }) });
+      if (e instanceof TooLargeToSave) setNotice({ tone: 'error', text: t('filesystem.downloadTooLarge', { size: formatBytes(e.size, formatNumber), limit: formatBytes(BLOB_LIMIT, formatNumber) }) });
+      else setNotice({ tone: 'error', text: t('filesystem.downloadFailed', { message: e instanceof Error ? e.message : '' }) });
     }
   }
 

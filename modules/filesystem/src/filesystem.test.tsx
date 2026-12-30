@@ -249,6 +249,15 @@ describe('selection and bulk actions', () => {
     expect(screen.queryByRole('dialog', { name: 'Replace existing items?' })).toBeNull();
   });
 
+  it('a file over 200 MiB is not loaded into memory in a browser that cannot stream to disk: a notice says what to do instead', async () => {
+    const { server } = await open([{ path: '/huge.bin', type: 'file', content: new Uint8Array(4), size: 300 * 1024 * 1024, modified: DAY }]);
+    await screen.findByText('huge.bin');
+    await act(async () => fireEvent.click(screen.getByRole('button', { name: 'Actions for huge.bin' })));
+    await act(async () => fireEvent.click(await screen.findByRole('menuitem', { name: 'Download' })));
+    expect(await screen.findByText(/cannot save a file bigger than/)).toBeTruthy();
+    expect(server.requests.some(r => r.path === '/api/qd/fs/download')).toBe(false);
+  });
+
   it('downloads several items as one ZIP', async () => {
     const { server } = await open();
     await screen.findByText('notes.txt');

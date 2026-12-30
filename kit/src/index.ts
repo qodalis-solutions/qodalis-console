@@ -203,7 +203,7 @@ export { FileEditor } from './files/FileEditor';
 export type { FileEditorAdapter, FileEditorHandle, FileEditorProps } from './files/FileEditor';
 export {
   FS_API, listRoots, listDir as listFiles, searchFiles, statEntry, readText, writeText, createDir as createFolder, renameEntry, transfer as transferFiles,
-  removeEntries, fileUsage, uploadOne, fetchFileBlob, zipEntries, errorCode, etagOf, normalizePath, pathIn, parentOf, baseName, validName,
+  removeEntries, fileUsage, uploadOne, fetchFileBlob, zipEntries, zipResponse, downloadResponse, failure as fileFailure, errorCode, etagOf, normalizePath, pathIn, parentOf, baseName, validName,
 } from './files/api';
 export { kindOf, matchesKind, extensionOf, isEditableKind } from './files/kinds';
 export type { FileKindName, PickerKind } from './files/kinds';
