@@ -217,7 +217,10 @@ function PanelBody({ entry, onClose }: { entry: PanelEntry; onClose: () => void 
     host.append(target);
     setFailure(null);
     const focusFirst = () => {
-      const control = target.querySelector<HTMLElement>('textarea, input, select, button, [href], [tabindex]:not([tabindex="-1"])');
+      // A text field first (the message box), else the first control
+      const control =
+        target.querySelector<HTMLElement>('textarea:not([disabled]), input:not([disabled]):not([type=hidden]):not([type=file])') ??
+        target.querySelector<HTMLElement>('select, button:not([disabled]), [href], [tabindex]:not([tabindex="-1"])');
       if (!control) return false;
       control.focus();
       return true;
