@@ -13,7 +13,8 @@ import errors from './messages/en.errors';
 import blocks from './messages/en.blocks';
 import dynamic from './messages/en.dynamic';
 import data from './messages/en.data';
+import canvas from './messages/en.canvas';
 
 /** The Site page's texts, English (the source language: the other languages are in messages.<code>.ts). One file per area under messages/. */
-const en = { ...common, ...sites, ...pages, ...menus, ...media, ...forms, ...theme, ...versions, ...redirects, ...settings, ...editor, ...errors, ...blocks, ...data, ...dynamic };
+const en = { ...common, ...sites, ...pages, ...menus, ...media, ...forms, ...theme, ...versions, ...redirects, ...settings, ...editor, ...errors, ...blocks, ...data, ...dynamic, ...canvas };
 export default en;

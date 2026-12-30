@@ -132,11 +132,14 @@ describe('selection', () => {
     expect(click.defaultPrevented).toBe(true);
     expect(row(/^Rich text/).getAttribute('aria-selected')).toBe('true');
     expect(screen.getByRole('heading', { name: 'Rich text' })).toBeTruthy();
-    expect(doc.head.querySelector('style[data-qd-editor]')!.textContent).toContain('[data-block-id="p2-t"]{outline:2px solid');
-    // selecting from the outline moves the outline in the frame without loading it again
+    // the selection is drawn in the parent over the frame (nothing is put in the page), with the announcement and the breadcrumb
+    expect(screen.getByTestId('canvas-selection')).toBeTruthy();
+    expect(screen.getByTestId('canvas-live').textContent).toBe('Selected: Rich text');
+    expect(within(screen.getByRole('navigation', { name: 'Block path' })).getByText('Rich text').getAttribute('aria-current')).toBe('true');
+    // selecting from the outline moves the selection without loading the frame again
     const srcdoc = frame().srcdoc;
     select(/^Hero/);
-    expect(doc.head.querySelector('style[data-qd-editor]')!.textContent).toContain('[data-block-id="p2-h"]{outline:2px solid');
+    expect(screen.getByTestId('canvas-live').textContent).toBe('Selected: Hero');
     expect(frame().srcdoc).toBe(srcdoc);
   });
 

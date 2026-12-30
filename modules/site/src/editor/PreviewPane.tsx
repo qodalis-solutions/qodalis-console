@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useRef, useState, type ReactNode } from 'react';
+import { useCallback, useEffect, useRef, useState, type MutableRefObject, type ReactNode } from 'react';
 import type { DataRow, SiteBundle } from '@qodalis/site-engine';
 import { ErrorState, SkeletonText } from '@qodalis/console-kit';
 import { useI18n } from '../i18n';
@@ -6,7 +6,10 @@ import { BUTTON } from '../ui';
 import type { PageDraft } from './draft';
 import type { Device } from './model';
 import { previewBundle, previewHtml } from './preview';
-import { DEVICE_WIDTH, PREVIEW_MS, attachPreview, type PreviewAttachment } from './previewAttach';
+import Canvas, { type CanvasActions, type CanvasApi } from './canvas/Canvas';
+import type { FlatRow } from './model';
+import { DEVICE_WIDTH, PREVIEW_MS } from './previewAttach';
+import type { Catalog, PageDocument } from '@qodalis/site-engine';
 
 export interface PreviewPaneProps {
   /** The site as the visitor would get it, every page at its draft (null while it loads). */
@@ -28,25 +31,33 @@ export interface PreviewPaneProps {
   selectedId: string | null;
   /** Bring the selected block into view (the selection came from the outline). */
   scrollToSelected: boolean;
-  onSelect: (id: string) => void;
+  /** What the canvas edits and does: the page's document, the catalogue, the outline rows and the editor's actions. */
+  canvas: {
+    doc: PageDocument;
+    catalog: Catalog;
+    rows: FlatRow[];
+    readOnly: boolean;
+    canPaste: boolean;
+    actions: CanvasActions;
+    /** Filled with the calls the block library makes (drag a block onto the page). */
+    apiRef?: MutableRefObject<CanvasApi | null>;
+  };
 }
 
 type Result = { html: string } | { error: string };
 
 /**
  * The page as the visitor sees it: a sandboxed frame (`allow-same-origin`, no scripts) of the engine's preview of the draft,
- * rendered 150 ms after the last edit. A click on a block selects it; the selection is outlined in the frame without rendering
- * it again, and the scroll position survives a render.
+ * rendered 150 ms after the last edit, with the canvas editing layer over it (selection, hover, toolbar, drag; drawn in the parent,
+ * never in the page). The scroll position survives a render.
  */
-export default function PreviewPane({ bundle, bundleError, onRetry, pageId, draft, path, pageInfo, data, header, device, selectedId, scrollToSelected, onSelect }: PreviewPaneProps) {
+export default function PreviewPane({ bundle, bundleError, onRetry, pageId, draft, path, pageInfo, data, header, device, selectedId, scrollToSelected, canvas }: PreviewPaneProps) {
   const { t } = useI18n();
   const frame = useRef<HTMLIFrameElement>(null);
-  const attached = useRef<PreviewAttachment | null>(null);
+  const [frameDoc, setFrameDoc] = useState<Document | null>(null);
+  // counts the frame's loads: the overlays are measured again once the new page is in
+  const [loads, setLoads] = useState(0);
   const scroll = useRef(0);
-  const latest = useRef({ selectedId, scrollToSelected, onSelect });
-  useEffect(() => {
-    latest.current = { selectedId, scrollToSelected, onSelect };
-  });
 
   const render = useCallback((): Result | null => (bundle ? previewHtml(previewBundle(bundle, { id: pageId, ...draft, ...pageInfo }, path), pageId, data) : null), [bundle, pageId, draft, path, pageInfo, data]);
   // A render that failed keeps the last good page on screen, under the notice
@@ -66,18 +77,12 @@ export default function PreviewPane({ bundle, bundleError, onRetry, pageId, draf
     return () => clearTimeout(timer);
   }, [render, show]);
 
-  useEffect(() => {
-    attached.current?.setSelected(selectedId, scrollToSelected);
-  }, [selectedId, scrollToSelected]);
-  useEffect(() => () => attached.current?.dispose(), []);
-
   /** The frame loaded a document: make it an editing surface again and put the scroll back. */
   const onLoad = useCallback(() => {
     const doc = frame.current?.contentDocument;
     if (!doc) return;
-    attached.current?.dispose();
-    attached.current = attachPreview(doc, { onSelect: id => latest.current.onSelect(id) });
-    attached.current.setSelected(latest.current.selectedId, false);
+    setFrameDoc(doc);
+    setLoads(n => n + 1);
     const win = doc.defaultView;
     if (win) {
       if (scroll.current > 0) win.scrollTo?.(0, scroll.current);
@@ -108,20 +113,36 @@ export default function PreviewPane({ bundle, bundleError, onRetry, pageId, draf
           <button type="button" className={`${BUTTON} mt-2`} onClick={() => show(render())}>{t('site.preview.retry')}</button>
         </div>
       )}
-      <div className="min-h-0 flex-1 overflow-auto rounded-xl border border-border bg-control p-2">
-        <iframe
-          ref={frame}
-          title={t('site.preview.frame')}
-          data-testid="preview-frame"
-          data-device={device}
-          sandbox="allow-same-origin"
-          referrerPolicy="no-referrer"
-          srcDoc={view.html}
-          onLoad={onLoad}
-          style={width ? { width } : undefined}
-          className={`mx-auto block h-full min-h-[24rem] max-w-full rounded bg-white shadow-sm ${width ? '' : 'w-full'}`}
-        />
-      </div>
+      <Canvas
+        frame={frame}
+        frameDoc={frameDoc}
+        renderKey={`${loads}:${device}:${width}`}
+        page={canvas.doc}
+        catalog={canvas.catalog}
+        rows={canvas.rows}
+        selectedId={selectedId}
+        scrollToSelected={scrollToSelected}
+        pageKind={pageInfo?.kind ?? 'page'}
+        readOnly={canvas.readOnly}
+        canPaste={canvas.canPaste}
+        actions={canvas.actions}
+        apiRef={canvas.apiRef}
+      >
+        <div className="min-h-0 flex-1 overflow-auto rounded-xl border border-border bg-control p-2">
+          <iframe
+            ref={frame}
+            title={t('site.preview.frame')}
+            data-testid="preview-frame"
+            data-device={device}
+            sandbox="allow-same-origin"
+            referrerPolicy="no-referrer"
+            srcDoc={view.html}
+            onLoad={onLoad}
+            style={width ? { width } : undefined}
+            className={`mx-auto block h-full min-h-[24rem] max-w-full rounded bg-white shadow-sm ${width ? '' : 'w-full'}`}
+          />
+        </div>
+      </Canvas>
     </div>
   );
 }

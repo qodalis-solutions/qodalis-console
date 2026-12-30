@@ -8,7 +8,7 @@ import { useI18n } from '../i18n';
 import { blockIdsWithErrors, blockIssues, fieldErrors, groupByBlock, issueText, pageIssues } from './issues';
 import {
   DEVICES, addBlock, duplicateBlock, findBlock, flatten, moveBy as moveByModel, nestBlock, nextSelectionAfterRemove, removeBlock, toggleHide as toggleHideModel, unnestBlock,
-  updateSettings, type Device, type FlatRow,
+  updateSettings, type Device, type FlatRow, type Target,
 } from './model';
 import { addTarget, applyDrop, pasteTarget, type DropPlan } from './outlineModel';
 import { seoProblems } from './pageFormModel';
@@ -162,6 +162,15 @@ export function useEditor({ page: initialPage, catalog, refs, home, readOnly }: 
     select(result.id);
     return result.id;
   }, [catalog, editDoc, select, pageContext.kind]);
+  /** Adds a new block of `type` at an exact place (the canvas: a "+" handle, the picker, a drag from the library) and selects it. */
+  const addAt = useCallback((type: string, target: Target): string => {
+    if (readOnlyRef.current) return '';
+    const result = addBlock(docNow(), catalog, type, target);
+    if (!result.id) return '';
+    editDoc(() => result.doc);
+    select(result.id, 'preview');
+    return result.id;
+  }, [catalog, editDoc, select]);
   const remove = useCallback((id: string) => {
     if (readOnlyRef.current) return;
     const before = docNow();
@@ -274,7 +283,7 @@ export function useEditor({ page: initialPage, catalog, refs, home, readOnly }: 
     errors, docErrors, grouped, errored, selectedErrors, selectedIssues, itemIssues, pageContext, seo, invalid, validateNow,
     serverFields, setServerDoc, setServerFields,
     getDraft: () => hRef.current.present,
-    edit, editDoc, editSettings, setHideOn, toggleHide, add, remove, duplicate, moveBy, nest, unnest, drop, editDraft, loadSnapshot, undo, redo,
+    edit, editDoc, editSettings, setHideOn, toggleHide, add, addAt, remove, duplicate, moveBy, nest, unnest, drop, editDraft, loadSnapshot, undo, redo,
     clipboardCount, copy, paste, clearCopied,
     applySaved, outgoing, body,
   };

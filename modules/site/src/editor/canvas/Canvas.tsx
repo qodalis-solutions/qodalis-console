@@ -1,0 +1,546 @@
+import { useCallback, useEffect, useMemo, useRef, useState, type KeyboardEvent as ReactKeyboardEvent, type MutableRefObject, type ReactNode, type RefObject } from 'react';
+import type { Catalog, PageDocument } from '@qodalis/site-engine';
+import { ContextMenu, MENU_SEPARATOR, type DropdownMenuItem } from '@qodalis/console-kit';
+import { useI18n } from '../../i18n';
+import { DEVICES, findBlock, type Device, type FlatRow, type Target } from '../model';
+import { rowInfo, type DropPlan } from '../outlineModel';
+import { attachPreview, type PreviewAttachment } from '../previewAttach';
+import BlockPicker from './BlockPicker';
+import { arrowSelection, isNoop, planForSlot } from './canvasModel';
+import { clickTarget, gapNear, isVisible, pathTo, placeBar, type ClickWalk, type Point, type Rect, type Slot } from './geometry';
+import { useCanvasDrag, type DragSource } from './useCanvasDrag';
+import { useCanvasGeometry } from './useCanvasGeometry';
+
+/** What the canvas does to the page (the editor's actions; the outline uses the same ones). */
+export interface CanvasActions {
+  select: (id: string) => void;
+  /** Nothing selected: the page's own settings. */
+  selectPage: () => void;
+  edit: (id: string) => void;
+  remove: (id: string) => void;
+  duplicate: (id: string) => void;
+  moveBy: (id: string, delta: number) => void;
+  toggleHide: (id: string, device: Device) => void;
+  copy: (id: string) => void;
+  paste: () => void;
+  drop: (activeId: string, plan: DropPlan) => void;
+  /** A new block of `type` at `target`; it is selected. */
+  addAt: (type: string, target: Target) => void;
+}
+
+/** What the block library calls to start a drag onto the canvas. */
+export interface CanvasApi {
+  startLibraryDrag: (type: string, clientX: number, clientY: number) => void;
+}
+
+export interface CanvasProps {
+  /** The preview's iframe and the document it loaded (null until it did). */
+  frame: RefObject<HTMLIFrameElement | null>;
+  frameDoc: Document | null;
+  /** Anything that changes what the frame shows (the rendered html, the device): the overlays are measured again. */
+  renderKey?: unknown;
+  /** The frame is shown at this scale (the zoom). */
+  scale?: number;
+  page: PageDocument;
+  catalog: Catalog;
+  rows: FlatRow[];
+  selectedId: string | null;
+  scrollToSelected: boolean;
+  pageKind: 'page' | 'item';
+  readOnly: boolean;
+  canPaste: boolean;
+  actions: CanvasActions;
+  apiRef?: MutableRefObject<CanvasApi | null>;
+  /** The scroll area with the frame in it. */
+  children: ReactNode;
+}
+
+const TYPING = 'input, textarea, select, [contenteditable]:not([contenteditable="false"]), [role="menu"], [data-canvas-popup]';
+const BAR_HEIGHT = 30;
+const CHIP_HEIGHT = 20;
+const GAP_PX = 14;
+const GAP_HIDE_MS = 300;
+type MenuEntry = DropdownMenuItem | typeof MENU_SEPARATOR;
+
+const sameSlot = (a: Slot | null, b: Slot | null) => (a === null ? b === null : !!b && a.parentId === b.parentId && a.index === b.index);
+
+function BarButton({ label, onClick, disabled, danger, children, ...rest }: { label: string; onClick?: () => void; disabled?: boolean; danger?: boolean; children: ReactNode } & Record<string, unknown>) {
+  return (
+    <button
+      type="button"
+      aria-label={label}
+      title={label}
+      disabled={disabled}
+      onClick={onClick}
+      {...rest}
+      className={`inline-flex h-6 min-w-6 items-center justify-center rounded px-1 text-xs hover:bg-control-hover focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary disabled:cursor-not-allowed disabled:opacity-40 ${danger ? 'text-error' : 'text-text'}`}
+    >
+      <span aria-hidden>{children}</span>
+    </button>
+  );
+}
+
+/**
+ * The editing layer over the preview frame. The frame stays a script-free document; this component attaches handlers to it (click selects,
+ * a click on the selected block selects its parent, hover, right click, keys) and draws everything else in the parent, over the frame:
+ * hover chip, selection outline with its toolbar and breadcrumb, "+" handles between blocks, the block picker, the context menu and the
+ * drop indicator of a drag. It is also the keyboard surface: a `role="group"` that takes the focus, with the arrow keys, Delete and the
+ * Ctrl/Cmd shortcuts (keys pressed inside the frame are forwarded to it).
+ */
+export default function Canvas({ frame, frameDoc, renderKey, scale = 1, page, catalog, rows, selectedId, scrollToSelected, pageKind, readOnly, canPaste, actions, apiRef, children }: CanvasProps) {
+  const { t, blockTitle } = useI18n();
+  const wrapper = useRef<HTMLDivElement>(null);
+  const geo = useCanvasGeometry({ frame, wrapper, doc: frameDoc, scale, renderKey });
+  const containers = useMemo(() => new Set(catalog.blocks.filter(b => b.container).map(b => b.type)), [catalog]);
+  const titleOf = (type: string) => blockTitle(type, catalog.blocks.find(b => b.type === type)?.title ?? type);
+
+  const [hover, setHover] = useState<string | null>(null);
+  const [gap, setGap] = useState<Slot | null>(null);
+  const [menu, setMenu] = useState<{ id: string; point: Point } | null>(null);
+  const [picker, setPicker] = useState<{ target: Target; anchor: Point } | null>(null);
+  const gapTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const walk = useRef<ClickWalk | null>(null);
+  const attached = useRef<PreviewAttachment | null>(null);
+
+  const rootRect = useMemo<Rect | null>(() => (geo.viewport ? { left: 0, top: 0, width: geo.viewport.width, height: geo.viewport.height } : null), [geo.viewport]);
+
+  const drag = useCanvasDrag({
+    geo,
+    doc: page,
+    catalog,
+    pageKind,
+    containers,
+    rootRect,
+    onDrop: (source, insertion) => {
+      const { slot } = insertion;
+      if (source.kind === 'new') {
+        actions.addAt(source.type, { parentId: slot.parentId, index: slot.empty ? undefined : slot.index });
+        return;
+      }
+      const plan = planForSlot(page, catalog, source.id, slot);
+      if (plan?.valid && !isNoop(page, source.id, plan)) actions.drop(source.id, plan);
+    },
+  });
+
+  // Everything the frame's handlers need, as of the last render
+  const live = useRef({ geo, page, catalog, containers, rootRect, selectedId, readOnly, actions, drag, gap });
+  useEffect(() => {
+    live.current = { geo, page, catalog, containers, rootRect, selectedId, readOnly, actions, drag, gap };
+  });
+
+  const clearGapSoon = useCallback(() => {
+    if (gapTimer.current) clearTimeout(gapTimer.current);
+    gapTimer.current = setTimeout(() => setGap(null), GAP_HIDE_MS);
+  }, []);
+  const keepGap = useCallback(() => {
+    if (gapTimer.current) clearTimeout(gapTimer.current);
+    gapTimer.current = null;
+  }, []);
+  useEffect(() => () => {
+    if (gapTimer.current) clearTimeout(gapTimer.current);
+  }, []);
+
+  const closeAll = useCallback(() => {
+    setHover(null);
+    setGap(null);
+    setMenu(null);
+    setPicker(null);
+  }, []);
+
+  // --- The frame's document
+  useEffect(() => {
+    if (!frameDoc) return;
+    const select = (id: string) => {
+      if (id !== live.current.selectedId) live.current.actions.select(id);
+    };
+    const handle = attachPreview(frameDoc, {
+      onClick: (chain, at) => {
+        const L = live.current;
+        setMenu(null);
+        setPicker(null);
+        if (L.drag.justDragged()) return;
+        const result = clickTarget(chain, L.selectedId, walk.current, Date.now(), at.x, at.y);
+        walk.current = result.walk;
+        if (result.id) select(result.id);
+      },
+      onMove: (chain, at) => {
+        const L = live.current;
+        if (L.drag.drag) return;
+        setHover(prev => {
+          const next = chain[chain.length - 1] ?? null;
+          return prev === next ? prev : next;
+        });
+        if (L.readOnly) return;
+        const p = L.geo.fromFrame(at.x, at.y);
+        const near = gapNear(L.page, L.geo.rects, L.containers, p.x, p.y, GAP_PX, L.rootRect);
+        if (near) {
+          keepGap();
+          setGap(prev => (sameSlot(prev, near) ? prev : near));
+        } else if (L.gap) clearGapSoon();
+      },
+      onLeave: () => {
+        setHover(null);
+        clearGapSoon();
+      },
+      onDown: (chain, at) => {
+        const L = live.current;
+        const id = chain[chain.length - 1];
+        if (L.readOnly || !id || id !== L.selectedId) return;
+        L.drag.press({ kind: 'move', id }, L.geo.fromFrame(at.x, at.y));
+      },
+      onContextMenu: (chain, at, event) => {
+        const L = live.current;
+        const id = chain[chain.length - 1];
+        if (!id) return;
+        event.preventDefault();
+        select(id);
+        const client = L.geo.toClient(L.geo.fromFrame(at.x, at.y));
+        setPicker(null);
+        setMenu({ id, point: client });
+      },
+      onKey: event => {
+        const host = wrapper.current;
+        if (!host) return;
+        const clone = new KeyboardEvent('keydown', {
+          key: event.key, code: event.code, shiftKey: event.shiftKey, ctrlKey: event.ctrlKey, metaKey: event.metaKey, altKey: event.altKey, repeat: event.repeat, bubbles: true, cancelable: true,
+        });
+        if (!host.dispatchEvent(clone)) event.preventDefault();
+      },
+    });
+    attached.current = handle;
+    return () => {
+      handle.dispose();
+      attached.current = null;
+    };
+  }, [frameDoc, keepGap, clearGapSoon]);
+  useEffect(() => {
+    attached.current?.setSelected(selectedId, scrollToSelected);
+  }, [selectedId, scrollToSelected, frameDoc]);
+
+  // The library starts a drag here
+  useEffect(() => {
+    if (!apiRef) return;
+    apiRef.current = {
+      startLibraryDrag: (type, clientX, clientY) => {
+        const L = live.current;
+        setHover(null);
+        setGap(null);
+        L.drag.start({ kind: 'new', type }, L.geo.fromClient(clientX, clientY));
+      },
+    };
+    return () => {
+      apiRef.current = null;
+    };
+  }, [apiRef]);
+
+  // --- What the selection can do
+  const found = selectedId ? findBlock(page, selectedId) : undefined;
+  const info = selectedId ? rowInfo(page, catalog, selectedId) : null;
+  const selectParent = (id: string) => {
+    const f = findBlock(page, id);
+    if (!f) return;
+    if (f.parentId) actions.select(f.parentId);
+    else actions.selectPage();
+  };
+  const refocus = () => wrapper.current?.focus();
+  const openAfter = (id = selectedId) => {
+    const f = id ? findBlock(page, id) : undefined;
+    if (!f || !id) return;
+    const r = geo.rects.get(id);
+    setMenu(null);
+    setPicker({ target: { parentId: f.parentId, index: f.index + 1 }, anchor: geo.toClient({ x: r?.left ?? 0, y: (r?.top ?? 0) + (r?.height ?? 0) }) });
+  };
+  const openMenuForSelection = () => {
+    if (!selectedId) return;
+    const r = geo.rects.get(selectedId);
+    setPicker(null);
+    setMenu({ id: selectedId, point: geo.toClient({ x: (r?.left ?? 0) + 8, y: (r?.top ?? 0) + Math.min(r?.height ?? 0, 40) }) });
+  };
+
+  // --- Keys
+  const onKeyDown = (e: ReactKeyboardEvent) => {
+    const el = e.target as HTMLElement;
+    if (el.closest?.(TYPING)) return;
+    const mod = e.metaKey || e.ctrlKey;
+    const key = e.key;
+    const lower = key.toLowerCase();
+    if (key === 'Escape') {
+      closeAll();
+      return;
+    }
+    if (key === 'ContextMenu' || (key === 'F10' && e.shiftKey)) {
+      if (selectedId) {
+        e.preventDefault();
+        openMenuForSelection();
+      }
+      return;
+    }
+    if (mod) {
+      if (!selectedId && lower !== 'v') return;
+      if (lower === 'c' && selectedId && !frameDoc?.getSelection?.()?.toString()) {
+        e.preventDefault();
+        actions.copy(selectedId);
+      } else if (lower === 'v' && !readOnly) {
+        e.preventDefault();
+        actions.paste();
+      } else if (lower === 'd' && selectedId && !readOnly) {
+        e.preventDefault();
+        actions.duplicate(selectedId);
+      }
+      return;
+    }
+    if (e.altKey && (key === 'ArrowUp' || key === 'ArrowDown')) {
+      if (selectedId && !readOnly) {
+        e.preventDefault();
+        actions.moveBy(selectedId, key === 'ArrowDown' ? 1 : -1);
+      }
+      return;
+    }
+    if (key.startsWith('Arrow') && !e.altKey && !e.shiftKey) {
+      const next = arrowSelection(rows, selectedId, key);
+      e.preventDefault();
+      if (next) {
+        actions.select(next);
+        attached.current?.setSelected(next, true);
+      }
+    } else if (key === 'Enter' && selectedId && el === e.currentTarget) {
+      e.preventDefault();
+      actions.edit(selectedId);
+    } else if ((key === 'Delete' || key === 'Backspace') && selectedId && !readOnly) {
+      e.preventDefault();
+      actions.remove(selectedId);
+    }
+  };
+
+  // --- Overlay pieces
+  const stage = geo.viewport ? { width: geo.viewport.width, height: geo.viewport.height } : { width: 0, height: 0 };
+  const selectedRect = selectedId ? geo.rects.get(selectedId) : undefined;
+  const hoverRect = hover && hover !== selectedId && !drag.drag ? geo.rects.get(hover) : undefined;
+  const hoverBlock = hover ? findBlock(page, hover)?.block : undefined;
+  const selectedName = found ? titleOf(found.block.type) : '';
+
+  const bar = selectedRect && found && isVisible(selectedRect, stage) ? placeBar(selectedRect, stage, BAR_HEIGHT, 'right') : null;
+  const chip = hoverRect && hoverBlock && isVisible(hoverRect, stage) ? placeBar(hoverRect, stage, CHIP_HEIGHT, 'left') : null;
+  const crumbs = selectedId ? pathTo(page, selectedId) : [];
+  const stageStyle = geo.viewport ? { left: geo.viewport.left, top: geo.viewport.top, width: geo.viewport.width, height: geo.viewport.height } : { display: 'none' };
+
+  const menuItems = (id: string): MenuEntry[] => {
+    const f = findBlock(page, id);
+    if (!f) return [];
+    const i = rowInfo(page, catalog, id);
+    const hidden = f.block.hideOn ?? [];
+    const item = (key: string, label: string, onSelect: () => void, extra: Partial<DropdownMenuItem> = {}): DropdownMenuItem => ({ key, label, onSelect, ...extra });
+    const readItems: MenuEntry[] = [
+      item('edit', t('site.canvas.edit'), () => actions.edit(id)),
+      item('copy', t('site.outline.copy'), () => actions.copy(id)),
+    ];
+    const parent = item('parent', t('site.canvas.selectParent'), () => selectParent(id));
+    if (readOnly) return [...readItems, MENU_SEPARATOR, parent];
+    return [
+      ...readItems,
+      item('paste', t('site.outline.paste'), () => actions.paste(), { disabled: !canPaste, title: canPaste ? undefined : t('site.outline.pasteOff') }),
+      MENU_SEPARATOR,
+      item('duplicate', t('site.outline.duplicate'), () => actions.duplicate(id)),
+      item('up', t('site.outline.moveUp'), () => actions.moveBy(id, -1), { disabled: !!i?.first }),
+      item('down', t('site.outline.moveDown'), () => actions.moveBy(id, 1), { disabled: !!i?.last }),
+      parent,
+      item('addAfter', t('site.canvas.addAfter'), () => openAfter(id)),
+      MENU_SEPARATOR,
+      ...DEVICES.map(device => {
+        const name = t(`site.form.device.${device}`);
+        return item(`hide-${device}`, hidden.includes(device) ? t('site.outline.showOn', { device: name }) : t('site.outline.hideOn', { device: name }), () => actions.toggleHide(id, device));
+      }),
+      MENU_SEPARATOR,
+      item('delete', t('site.outline.delete'), () => actions.remove(id), { tone: 'danger' }),
+    ];
+  };
+
+  const dragName = drag.drag ? (drag.drag.source.kind === 'move' ? titleOf(findBlock(page, drag.drag.source.id)?.block.type ?? '') : titleOf(drag.drag.source.type)) : '';
+  const dragReason = (source: DragSource, slot: Slot): string => {
+    if (source.kind === 'new') return t('site.library.disabled.not_allowed', { name: dragName });
+    const plan = planForSlot(page, catalog, source.id, slot);
+    return plan?.reason ? t(`site.outline.drop.${plan.reason}`) : t('site.outline.drop.not_allowed');
+  };
+  const ins = drag.drag?.insertion ?? null;
+
+  return (
+    <div
+      ref={wrapper}
+      role="group"
+      aria-label={t('site.canvas.label')}
+      aria-describedby="site-canvas-hint"
+      tabIndex={0}
+      data-testid="canvas"
+      onKeyDown={onKeyDown}
+      className="relative flex min-h-0 flex-1 flex-col rounded-xl focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary"
+    >
+      <p id="site-canvas-hint" className="sr-only">{t('site.canvas.hint')}</p>
+      <div role="status" aria-live="polite" className="sr-only" data-testid="canvas-live">{found ? t('site.canvas.selected', { name: selectedName }) : ''}</div>
+      {children}
+
+      <div data-testid="canvas-stage" style={{ position: 'absolute', overflow: 'hidden', pointerEvents: 'none', ...stageStyle }}>
+        {chip && hoverRect && hoverBlock && (
+          <>
+            <div data-testid="canvas-hover" style={{ position: 'absolute', left: hoverRect.left, top: hoverRect.top, width: hoverRect.width, height: hoverRect.height }} className="border border-dashed border-primary" />
+            <div data-testid="canvas-hover-chip" style={{ position: 'absolute', top: chip.top, left: chip.left }} className="rounded bg-primary px-1.5 text-[11px] leading-5 text-on-primary">{titleOf(hoverBlock.type)}</div>
+          </>
+        )}
+
+        {selectedRect && found && (
+          <div data-testid="canvas-selection" style={{ position: 'absolute', left: selectedRect.left, top: selectedRect.top, width: selectedRect.width, height: selectedRect.height }} className="border-2 border-primary" />
+        )}
+
+        {bar && found && selectedId && (
+          <div
+            role="toolbar"
+            aria-label={t('site.canvas.bar')}
+            data-testid="canvas-bar"
+            data-placement={bar.placement}
+            style={{ position: 'absolute', top: bar.top, right: bar.right, pointerEvents: 'auto', maxWidth: '100%' }}
+            className="flex flex-wrap items-center gap-1 rounded-lg border border-border bg-popover px-1 py-0.5 shadow-md"
+          >
+            <nav aria-label={t('site.canvas.path')} className="flex items-center gap-0.5 text-[11px] text-muted">
+              <button type="button" className="rounded px-1 hover:bg-control-hover focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary" onClick={() => actions.selectPage()}>{t('site.canvas.page')}</button>
+              {crumbs.map((block, i) => {
+                const last = i === crumbs.length - 1;
+                return (
+                  <span key={block.id} className="flex items-center gap-0.5">
+                    <span aria-hidden>›</span>
+                    {last ? (
+                      <span aria-current="true" className="px-1 font-medium text-heading">{titleOf(block.type)}</span>
+                    ) : (
+                      <button type="button" className="rounded px-1 hover:bg-control-hover focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary" onClick={() => actions.select(block.id)}>{titleOf(block.type)}</button>
+                    )}
+                  </span>
+                );
+              })}
+            </nav>
+            <span aria-hidden className="h-4 w-px bg-border" />
+            {!readOnly && (
+              <BarButton
+                label={t('site.canvas.drag')}
+                tabIndex={-1}
+                title={t('site.canvas.dragHint')}
+                data-testid="canvas-drag-handle"
+                onPointerDown={(e: React.PointerEvent<HTMLButtonElement>) => {
+                  if (e.button !== 0) return;
+                  e.preventDefault();
+                  try {
+                    e.currentTarget.setPointerCapture?.(e.pointerId);
+                  } catch {
+                    // the pointer is gone: the window listeners still follow it
+                  }
+                  drag.press({ kind: 'move', id: selectedId }, geo.fromClient(e.clientX, e.clientY));
+                }}
+              >
+                ⠿
+              </BarButton>
+            )}
+            {!readOnly && <BarButton label={t('site.outline.moveUp')} disabled={info?.first} onClick={() => actions.moveBy(selectedId, -1)}>↑</BarButton>}
+            {!readOnly && <BarButton label={t('site.outline.moveDown')} disabled={info?.last} onClick={() => actions.moveBy(selectedId, 1)}>↓</BarButton>}
+            {!readOnly && <BarButton label={t('site.outline.duplicate')} onClick={() => actions.duplicate(selectedId)}>⧉</BarButton>}
+            {!readOnly && <BarButton label={t('site.canvas.addAfter')} onClick={() => openAfter()}>+</BarButton>}
+            <BarButton label={t('site.canvas.selectParent')} onClick={() => selectParent(selectedId)}>↰</BarButton>
+            {!readOnly && <BarButton label={t('site.outline.delete')} danger onClick={() => { actions.remove(selectedId); refocus(); }}>✕</BarButton>}
+          </div>
+        )}
+
+        {!readOnly && gap && !drag.drag && !picker && (
+          <div
+            data-testid="canvas-gap"
+            style={{ position: 'absolute', left: gap.line.left, top: gap.line.top, width: Math.max(gap.line.width, 2), height: Math.max(gap.line.height, 2), pointerEvents: 'none' }}
+            className={gap.empty ? 'border border-dashed border-primary' : 'bg-primary/60'}
+          >
+            <button
+              type="button"
+              data-testid="canvas-insert"
+              aria-label={t('site.canvas.insert')}
+              title={t('site.canvas.insert')}
+              onPointerEnter={keepGap}
+              onPointerLeave={clearGapSoon}
+              onClick={() => {
+                const c = geo.toClient({ x: gap.line.left + gap.line.width / 2, y: gap.line.top + gap.line.height / 2 });
+                setPicker({ target: { parentId: gap.parentId, index: gap.empty ? undefined : gap.index }, anchor: c });
+                setGap(null);
+              }}
+              style={{ position: 'absolute', left: '50%', top: '50%', transform: 'translate(-50%, -50%)', pointerEvents: 'auto' }}
+              className="flex h-5 w-5 items-center justify-center rounded-full bg-primary text-xs text-on-primary shadow focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary"
+            >
+              <span aria-hidden>+</span>
+            </button>
+          </div>
+        )}
+
+        {rows.length === 0 && !readOnly && geo.viewport && (
+          <div style={{ position: 'absolute', inset: 0, display: 'flex', alignItems: 'center', justifyContent: 'center', pointerEvents: 'none' }}>
+            <button
+              type="button"
+              style={{ pointerEvents: 'auto' }}
+              className="rounded-lg border border-dashed border-primary bg-popover px-4 py-2 text-xs text-heading shadow focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary"
+              onClick={e => setPicker({ target: { parentId: null }, anchor: { x: e.clientX, y: e.clientY } })}
+            >
+              {t('site.canvas.addFirst')}
+            </button>
+          </div>
+        )}
+
+        {drag.drag && (
+          <>
+            <div data-testid="canvas-catcher" style={{ position: 'absolute', inset: 0, pointerEvents: 'auto', cursor: 'grabbing' }} />
+            {ins && (ins.slot.empty ? (
+              <div
+                data-testid="canvas-drop"
+                data-valid={ins.valid}
+                style={{ position: 'absolute', left: ins.slot.line.left, top: ins.slot.line.top, width: ins.slot.line.width, height: ins.slot.line.height }}
+                className={`border-2 ${ins.valid ? 'border-primary bg-primary/10' : 'border-error bg-error/10'}`}
+              />
+            ) : (
+              <div
+                data-testid="canvas-drop"
+                data-valid={ins.valid}
+                style={{ position: 'absolute', left: ins.slot.line.left, top: ins.slot.line.top, width: Math.max(ins.slot.line.width, 3), height: Math.max(ins.slot.line.height, 3) }}
+                className={`rounded ${ins.valid ? 'bg-primary' : 'bg-error'}`}
+              />
+            ))}
+            <div
+              data-testid="canvas-ghost"
+              style={{ position: 'absolute', left: drag.drag.point.x + 12, top: drag.drag.point.y + 12 }}
+              className={`rounded px-1.5 text-[11px] leading-5 shadow ${ins && !ins.valid ? 'bg-error text-on-primary' : 'bg-primary text-on-primary'}`}
+            >
+              {t('site.canvas.dragging', { name: dragName })}
+              {ins && !ins.valid && <> · {dragReason(drag.drag.source, ins.slot)}</>}
+            </div>
+          </>
+        )}
+      </div>
+
+      {menu && (
+        <ContextMenu
+          open
+          point={menu.point}
+          items={menuItems(menu.id)}
+          label={t('site.canvas.menu')}
+          onClose={() => setMenu(null)}
+        />
+      )}
+      {picker && (
+        <BlockPicker
+          doc={page}
+          catalog={catalog}
+          parentId={picker.target.parentId ?? null}
+          pageKind={pageKind}
+          anchor={picker.anchor}
+          onClose={() => {
+            setPicker(null);
+            refocus();
+          }}
+          onChoose={type => {
+            actions.addAt(type, picker.target);
+            setPicker(null);
+            refocus();
+          }}
+        />
+      )}
+    </div>
+  );
+}

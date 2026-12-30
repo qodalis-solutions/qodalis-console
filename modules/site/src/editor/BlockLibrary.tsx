@@ -1,7 +1,8 @@
-import { useMemo, useState, type KeyboardEvent, type Ref } from 'react';
+import { useEffect, useMemo, useRef, useState, type KeyboardEvent, type PointerEvent as ReactPointerEvent, type Ref } from 'react';
 import type { Catalog, PageDocument } from '@qodalis/site-engine';
 import { useI18n } from '../i18n';
 import { INPUT } from '../ui';
+import { DRAG_PX, movedPast } from './canvas/geometry';
 import { CATEGORIES, addTarget } from './outlineModel';
 
 export interface BlockLibraryProps {
@@ -13,6 +14,8 @@ export interface BlockLibraryProps {
   /** The page's kind: the blocks that only exist on item pages (`data-text`, `data-image`) are not offered on an ordinary page. */
   pageKind?: 'page' | 'item';
   searchRef?: Ref<HTMLInputElement>;
+  /** A block is dragged out of the list (after 4 px): the canvas takes the drag over, `x` and `y` are the pointer in the window. */
+  onDragStart?: (type: string, x: number, y: number) => void;
 }
 
 /**
@@ -20,9 +23,43 @@ export interface BlockLibraryProps {
  * the reason in its title, when it cannot go where the next block goes: inside the selected container, else after the selected
  * block, else at the end of the page.
  */
-export default function BlockLibrary({ catalog, doc, selectedId, onAdd, pageKind = 'page', searchRef }: BlockLibraryProps) {
+export default function BlockLibrary({ catalog, doc, selectedId, onAdd, pageKind = 'page', searchRef, onDragStart }: BlockLibraryProps) {
   const { t, blockTitle } = useI18n();
   const [query, setQuery] = useState('');
+  const press = useRef<{ type: string; x: number; y: number } | null>(null);
+  const dragged = useRef(false);
+  const stop = useRef<(() => void) | null>(null);
+  useEffect(() => () => stop.current?.(), []);
+
+  /** A press on a block: past a few pixels of movement it is a drag onto the page, not a click. */
+  const onPress = (type: string, e: ReactPointerEvent<HTMLButtonElement>) => {
+    if (!onDragStart || e.button !== 0) return;
+    press.current = { type, x: e.clientX, y: e.clientY };
+    stop.current?.();
+    const move = (event: Event) => {
+      const p = press.current;
+      const { clientX, clientY } = event as MouseEvent;
+      if (!p || !movedPast(clientX - p.x, clientY - p.y, DRAG_PX)) return;
+      press.current = null;
+      dragged.current = true;
+      setTimeout(() => {
+        dragged.current = false;
+      }, 0);
+      stop.current?.();
+      onDragStart(p.type, clientX, clientY);
+    };
+    const up = () => {
+      press.current = null;
+      stop.current?.();
+    };
+    window.addEventListener('pointermove', move);
+    window.addEventListener('pointerup', up);
+    stop.current = () => {
+      window.removeEventListener('pointermove', move);
+      window.removeEventListener('pointerup', up);
+      stop.current = null;
+    };
+  };
 
   const entries = useMemo(() => {
     return catalog.blocks.filter(block => pageKind === 'item' || !block.itemPageOnly).map(block => {
@@ -79,7 +116,10 @@ export default function BlockLibrary({ catalog, doc, selectedId, onAdd, pageKind
                     type="button"
                     disabled={!!problem}
                     title={problem ? t(`site.library.disabled.${problem}`, { name: title }) : undefined}
-                    onClick={() => onAdd(block.type)}
+                    onPointerDown={e => onPress(block.type, e)}
+                    onClick={() => {
+                      if (!dragged.current) onAdd(block.type);
+                    }}
                     className="truncate rounded-lg border border-border bg-control px-2 py-1.5 text-left text-xs text-text transition-colors enabled:hover:bg-control-hover disabled:cursor-not-allowed disabled:opacity-50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary"
                   >
                     {title}

@@ -57,7 +57,7 @@ export interface DropPlan {
 
 const contains = (block: BlockNode, id: string): boolean => block.id === id || !!block.children?.some(child => contains(child, id));
 
-function problemOf(doc: PageDocument, activeId: string, parentId: string | null): DropReason {
+export function problemOf(doc: PageDocument, activeId: string, parentId: string | null): DropReason {
   const moving = findBlock(doc, activeId);
   const parent = parentId === null ? undefined : findBlock(doc, parentId);
   if (moving && parentId !== null && contains(moving.block, parentId)) return 'self';

@@ -17,6 +17,7 @@ import Outline, { type OutlineActions } from './Outline';
 import PageForm from './PageForm';
 import PreviewDataBar from './PreviewDataBar';
 import PreviewPane from './PreviewPane';
+import type { CanvasActions, CanvasApi } from './canvas/Canvas';
 import { collectionsUsed, previewData, useSampleRows } from './sampleRows';
 import RevisionsPanel from './RevisionsPanel';
 import { useEditor } from './useEditor';
@@ -217,7 +218,7 @@ function EditorShell({ site, info, page: initialPage, catalog, can, bundle, bund
     formRef.current?.querySelector<HTMLElement>(FIRST_CONTROL)?.focus();
   }, [formTick]);
 
-  const { select, remove, duplicate, moveBy, nest, unnest, toggleHide, copy, paste, drop, add } = ed;
+  const { select, remove, duplicate, moveBy, nest, unnest, toggleHide, copy, paste, drop, add, addAt } = ed;
   const actions = useMemo<OutlineActions>(() => ({
     select: id => {
       select(id);
@@ -254,6 +255,31 @@ function EditorShell({ site, info, page: initialPage, catalog, can, bundle, bund
     },
     drop,
   }), [select, remove, duplicate, moveBy, nest, unnest, toggleHide, copy, paste, drop, notify, t]);
+
+  // The canvas: the same actions, with the selection coming from the preview (the form shows at once on a phone)
+  const canvasApi = useRef<CanvasApi | null>(null);
+  const canvasActions = useMemo<CanvasActions>(() => ({
+    select: id => {
+      select(id, 'preview');
+      setSettingsOn(false);
+      if (phone) setTab('settings');
+    },
+    selectPage: () => {
+      select(null);
+      setSettingsOn(true);
+    },
+    edit: actions.edit,
+    remove: actions.remove,
+    duplicate: actions.duplicate,
+    moveBy: actions.moveBy,
+    toggleHide: actions.toggleHide,
+    copy: actions.copy,
+    paste: actions.paste,
+    drop: actions.drop,
+    addAt: (type, target) => {
+      if (addAt(type, target)) setSettingsOn(false);
+    },
+  }), [select, actions, addAt, phone]);
 
   const addBlock = (type: string) => {
     const id = add(type);
@@ -346,7 +372,7 @@ function EditorShell({ site, info, page: initialPage, catalog, can, bundle, bund
   );
   const library = readOnly ? null : (
     <div className="flex max-h-[45%] min-h-[11rem] shrink-0 flex-col border-t border-border pt-3 max-lg:max-h-none">
-      <BlockLibrary catalog={catalog} doc={ed.doc} selectedId={ed.selectedId} onAdd={addBlock} pageKind={pageInfo.kind} searchRef={searchRef} />
+      <BlockLibrary catalog={catalog} doc={ed.doc} selectedId={ed.selectedId} onAdd={addBlock} pageKind={pageInfo.kind} searchRef={searchRef} onDragStart={(type, x, y) => canvasApi.current?.startLibraryDrag(type, x, y)} />
     </div>
   );
   const preview = (
@@ -363,11 +389,7 @@ function EditorShell({ site, info, page: initialPage, catalog, can, bundle, bund
       device={phone ? 'desktop' : device}
       selectedId={ed.selectedId}
       scrollToSelected={ed.selectedFrom === 'outline'}
-      onSelect={id => {
-        ed.select(id, 'preview');
-        setSettingsOn(false);
-        if (phone) setTab('settings');
-      }}
+      canvas={{ doc: ed.doc, catalog, rows: ed.rows, readOnly, canPaste: ed.clipboardCount > 0, actions: canvasActions, apiRef: canvasApi }}
     />
   );
   const side = (

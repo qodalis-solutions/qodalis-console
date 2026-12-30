@@ -232,54 +232,72 @@ describe('attachPreview', () => {
     return event;
   };
 
-  it('selects the innermost block under a click and stops the click', () => {
+  it('reports the path to the innermost block under a click and stops the click', () => {
     const doc = frameDoc();
-    const onSelect = vi.fn();
-    attachPreview(doc, { onSelect });
+    const onClick = vi.fn();
+    attachPreview(doc, { onClick });
     const event = click(doc.getElementById('word')!);
-    expect(onSelect).toHaveBeenCalledWith('inner');
+    expect(onClick.mock.calls[0][0]).toEqual(['outer', 'inner']);
     expect(event.defaultPrevented).toBe(true);
     click(doc.getElementById('side')!);
-    expect(onSelect).toHaveBeenLastCalledWith('outer');
+    expect(onClick.mock.calls[1][0]).toEqual(['outer']);
   });
 
-  it('stops links outside the blocks without selecting anything, and submits', () => {
+  it('stops links outside the blocks (an empty path) and submits', () => {
     const doc = frameDoc();
-    const onSelect = vi.fn();
-    attachPreview(doc, { onSelect });
+    const onClick = vi.fn();
+    attachPreview(doc, { onClick });
     expect(click(doc.getElementById('nav')!).defaultPrevented).toBe(true);
-    expect(onSelect).not.toHaveBeenCalled();
+    expect(onClick.mock.calls[0][0]).toEqual([]);
     const submit = new Event('submit', { bubbles: true, cancelable: true });
     doc.getElementById('email')!.dispatchEvent(submit);
     expect(submit.defaultPrevented).toBe(true);
   });
 
-  it('outlines the selection with one style element and scrolls it into view on request', () => {
+  it('reports hover, press, context menu and keys, but not keys typed in the page\'s own fields', () => {
+    const doc = frameDoc();
+    const h = { onClick: vi.fn(), onMove: vi.fn(), onLeave: vi.fn(), onDown: vi.fn(), onContextMenu: vi.fn(), onKey: vi.fn() };
+    attachPreview(doc, h);
+    doc.getElementById('word')!.dispatchEvent(new MouseEvent('pointermove', { bubbles: true, clientX: 5, clientY: 7 }));
+    expect(h.onMove).toHaveBeenCalledWith(['outer', 'inner'], expect.objectContaining({ x: 5, y: 7 }));
+    doc.getElementById('word')!.dispatchEvent(new MouseEvent('pointerdown', { bubbles: true, button: 0 }));
+    expect(h.onDown).toHaveBeenCalledTimes(1);
+    doc.getElementById('word')!.dispatchEvent(new MouseEvent('pointerdown', { bubbles: true, button: 2 }));
+    expect(h.onDown).toHaveBeenCalledTimes(1);
+    const menu = new MouseEvent('contextmenu', { bubbles: true, cancelable: true });
+    doc.getElementById('side')!.dispatchEvent(menu);
+    expect(menu.defaultPrevented).toBe(true);
+    expect(h.onContextMenu.mock.calls[0][0]).toEqual(['outer']);
+    doc.documentElement.dispatchEvent(new MouseEvent('pointerleave'));
+    expect(h.onLeave).toHaveBeenCalled();
+    doc.getElementById('word')!.dispatchEvent(new KeyboardEvent('keydown', { key: 'a', bubbles: true }));
+    expect(h.onKey).toHaveBeenCalledTimes(1);
+    doc.getElementById('email')!.dispatchEvent(new KeyboardEvent('keydown', { key: 'a', bubbles: true }));
+    expect(h.onKey).toHaveBeenCalledTimes(1);
+  });
+
+  it('only puts the cursor rule in the page and scrolls a block into view on request', () => {
     const doc = frameDoc();
     const inner = doc.querySelector('[data-block-id="inner"]') as HTMLElement;
     const scroll = vi.fn();
     inner.scrollIntoView = scroll;
-    const attached = attachPreview(doc, { onSelect: vi.fn() });
+    const attached = attachPreview(doc, { onClick: vi.fn() });
     const style = doc.head.querySelector('style[data-qd-editor]')!;
-    expect(style.textContent).toContain(':hover');
-    expect(style.textContent).not.toContain('"inner"');
+    expect(style.textContent).toBe('[data-block-id]{cursor:pointer}');
     attached.setSelected('inner', false);
-    expect(style.textContent).toContain('[data-block-id="inner"]{outline:2px solid');
     expect(scroll).not.toHaveBeenCalled();
     attached.setSelected('inner', true);
     expect(scroll).toHaveBeenCalledWith({ block: 'nearest' });
-    attached.setSelected(null);
-    expect(style.textContent).not.toContain('"inner"');
     expect(doc.head.querySelectorAll('style[data-qd-editor]')).toHaveLength(1);
   });
 
   it('stops listening and removes its style when disposed', () => {
     const doc = frameDoc();
-    const onSelect = vi.fn();
-    const attached = attachPreview(doc, { onSelect });
+    const onClick = vi.fn();
+    const attached = attachPreview(doc, { onClick });
     attached.dispose();
     expect(doc.head.querySelector('style[data-qd-editor]')).toBeNull();
     click(doc.getElementById('word')!);
-    expect(onSelect).not.toHaveBeenCalled();
+    expect(onClick).not.toHaveBeenCalled();
   });
 });
