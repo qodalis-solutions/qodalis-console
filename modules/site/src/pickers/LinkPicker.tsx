@@ -2,7 +2,11 @@ import { useId, useMemo, useState } from 'react';
 import { Select } from '@qodalis/console-kit';
 import type { LinkValue } from '../api';
 import { useI18n } from '../i18n';
+import ActionSummary from '../ActionSummary';
+import RecipeDialog, { type RecipeEdit } from '../RecipeDialog';
+import { useActionTarget } from '../editor/actionTarget';
 import { INPUT } from '../ui';
+import DataFieldPicker from './DataFieldPicker';
 import { useSiteData } from './data';
 import { addressProblem } from './linkRules';
 
@@ -14,6 +18,10 @@ export interface LinkPickerProps {
   onChange: (value: LinkValue | null) => void;
   label: string;
   id?: string;
+  /** The path of the field in the block's settings (`primaryLink`, `items[1].link`): where "Do something" attaches the action. */
+  fieldPath?: string;
+  /** The button of a data list's row (`rowAction`): the collection whose fields the action's values may come from (`undefined`: not a row button). */
+  rowCollection?: string | null;
   disabled?: boolean;
   'aria-invalid'?: boolean;
   'aria-describedby'?: string;
@@ -28,8 +36,13 @@ const sameLink = (a: LinkValue | null, b: LinkValue | null) => JSON.stringify(a)
  * a link to an unpublished page out) or a text box for the address, checked with the engine's rules. It emits `null` until
  * the link is complete (no page chosen, empty address); a typed address that is not valid is emitted as it is, with its error shown.
  */
-export default function LinkPicker({ siteId, value, onChange, label, id, disabled = false, ...aria }: LinkPickerProps) {
+export default function LinkPicker({ siteId, value, onChange, label, id, fieldPath, rowCollection, disabled = false, ...aria }: LinkPickerProps) {
   const { t } = useI18n();
+  const target = useActionTarget();
+  const [doing, setDoing] = useState<{ edit?: RecipeEdit } | null>(null);
+  const [rev, setRev] = useState(0);
+  // "Do something" is offered where the link sits in a block of a page (not in a menu) and the field is known
+  const canAct = !!target && !!fieldPath;
   const pages = useSiteData('pages', siteId);
   const [kind, setKind] = useState<Kind>(kindOf(value));
   const [seen, setSeen] = useState<LinkValue | null>(value);
@@ -84,17 +97,69 @@ export default function LinkPicker({ siteId, value, onChange, label, id, disable
           setKind(next);
           if (next === 'none') emit(null);
           else if (next === 'page') emit(null);
+          else if (next === 'action') emit(null);
           else emit(address !== '' ? { type: 'url', url: address } : null);
         }}
         options={[
-          ...(kind === 'action' ? [{ value: 'action' as const, label: t('site.picker.link.action') }] : []),
           { value: 'none', label: t('site.picker.link.none') },
           { value: 'page', label: t('site.picker.link.page') },
           { value: 'url', label: t('site.picker.link.address') },
+          ...(canAct || kind === 'action' ? [{ value: 'action' as const, label: t('site.picker.link.action') }] : []),
         ]}
       />
-      {kind === 'action' && value?.type === 'action' && (
+      {kind === 'action' && !canAct && value?.type === 'action' && (
         <p data-testid="link-action" className="text-xs text-muted">{t('site.picker.link.actionOf', { name: 'actionId' in value ? value.actionId : value.placeholder })}</p>
+      )}
+      {kind === 'action' && canAct && (
+        <div className="space-y-2">
+          {value?.type === 'action' && 'actionId' in value ? (
+            <ActionSummary key={rev} siteId={siteId} actionId={value.actionId} editable={!disabled} onChange={() => setDoing({})} onEdit={a => setDoing({ edit: { actionId: a.id, recipeId: a.recipe!.id, params: a.recipe!.params, confirm: a.confirm, success: a.success } })}>
+              {a => rowCollection !== undefined && (a.fields ?? []).length > 0 && value?.type === 'action' && 'actionId' in value ? (
+                <fieldset className="space-y-2" aria-label={t('site.actions.rowValues')}>
+                  <legend className="text-xs text-muted">{t('site.actions.rowValues')}</legend>
+                  {(a.fields ?? []).map(f => {
+                    const current = (value.values as Record<string, unknown> | undefined)?.[f.name];
+                    const field = current && typeof current === 'object' && (current as { from?: string }).from === 'row' ? (current as { field: string }).field : null;
+                    return (
+                      <DataFieldPicker
+                        key={f.name}
+                        siteId={siteId}
+                        collection={rowCollection}
+                        label={t('site.actions.rowValue', { name: f.name })}
+                        value={field}
+                        disabled={disabled}
+                        onChange={name => {
+                          const values = { ...((value.values as Record<string, unknown> | undefined) ?? {}) };
+                          if (name) values[f.name] = { from: 'row', field: name };
+                          else delete values[f.name];
+                          emit({ ...value, ...(Object.keys(values).length > 0 ? { values } : { values: undefined }) } as unknown as LinkValue);
+                        }}
+                      />
+                    );
+                  })}
+                </fieldset>
+              ) : null}
+            </ActionSummary>
+          ) : (
+            <>
+              {value?.type === 'action' && 'placeholder' in value && <p className="text-xs text-muted">{t('site.actions.placeholder', { name: value.placeholder })}</p>}
+              <button type="button" className="px-3 py-1.5 text-xs bg-control hover:bg-control-hover rounded-lg disabled:opacity-60" disabled={disabled} onClick={() => setDoing({})}>{t('site.actions.choose')}</button>
+            </>
+          )}
+        </div>
+      )}
+      {doing && target && fieldPath && (
+        <RecipeDialog
+          siteId={siteId}
+          target={{ kind: 'button', pageId: target.pageId, blockId: target.blockId, field: fieldPath }}
+          edit={doing.edit}
+          onClose={() => setDoing(null)}
+          onDone={answer => {
+            setDoing(null);
+            if (answer?.link) emit(answer.link as LinkValue);
+            else setRev(n => n + 1);
+          }}
+        />
       )}
       {kind === 'page' && (
         <>

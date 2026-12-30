@@ -206,7 +206,7 @@ const themes: Record<string, string> = {
   'themes.change.headerMenu': "Meniu în antet",
   'themes.change.footerMenu': "Meniu în subsol",
   'themes.change.noMenu': "Fără meniu",
-  'picker.link.action': "Acțiune",
+  'picker.link.action': "Fă ceva",
   'picker.link.actionOf': "Acțiune: {name}",
   // step 10
   'field.data-list.rowActionLabel': "Buton pe fiecare rând",

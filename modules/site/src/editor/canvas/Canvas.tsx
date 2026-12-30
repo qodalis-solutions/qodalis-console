@@ -8,6 +8,7 @@ import { rowInfo, type DropPlan } from '../outlineModel';
 import { attachPreview, type PreviewAttachment } from '../previewAttach';
 import BlockPicker from './BlockPicker';
 import { arrowSelection, isNoop, planForSlot } from './canvasModel';
+import { actionBlocks } from '../actionLinks';
 import { clickTarget, freeAbove, gapNear, isVisible, NARROW_BLOCK, pathTo, placeBar, placeTag, placeToolbar, type ClickWalk, type Point, type Rect, type Slot } from './geometry';
 import { useCanvasDrag, type DragSource } from './useCanvasDrag';
 import { useCanvasGeometry } from './useCanvasGeometry';
@@ -484,6 +485,12 @@ export default function Canvas({ frame, frameDoc, renderKey, scale = 1, hoveredI
     : null;
   const chip = hoverRect && hoverBlock && isVisible(hoverRect, stage) ? placeBar(hoverRect, stage, CHIP_HEIGHT, 'left') : null;
   const crumbs = selectedId ? pathTo(page, selectedId) : [];
+  const marks = useMemo(
+    () => actionBlocks(page).flatMap(b => { const r = geo.rects.get(b.id); return r && isVisible(r, stage) ? [{ id: b.id, left: r.left + r.width - 22, top: r.top + 2 }] : []; }),
+    // geo.tick: the rectangles move when the frame scrolls or resizes
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+    [page, geo.rects, geo.tick, stage],
+  );
   const stageStyle = geo.viewport ? { left: geo.viewport.left, top: geo.viewport.top, width: geo.viewport.width, height: geo.viewport.height } : { display: 'none' };
 
   const menuItems = (id: string): MenuEntry[] => {
@@ -560,6 +567,10 @@ export default function Canvas({ frame, frameDoc, renderKey, scale = 1, hoveredI
           </>
         )}
 
+        {marks.map(m => (
+          // a lightning on a button that starts something: its action
+          <span key={m.id} data-testid="canvas-action-mark" data-block={m.id} title={t('site.canvas.actionMark')} aria-hidden style={{ position: 'absolute', left: m.left, top: m.top }} className="pointer-events-none flex h-5 w-5 items-center justify-center rounded-full bg-warning text-[11px] leading-none text-white shadow">⚡</span>
+        ))}
         {selectedRect && found && (
           // selected: a solid 2 px outline with a name tag on its top-left corner
           <div data-testid="canvas-selection" style={{ position: 'absolute', left: selectedRect.left, top: selectedRect.top, width: selectedRect.width, height: selectedRect.height }} className={`border-2 border-solid border-primary ${inplace.active ? 'opacity-30' : ''}`} />

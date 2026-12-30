@@ -5,6 +5,7 @@ import round3 from './messages/round3.ro';
 import files from './messages/files.ro';
 import flows from './messages/flows.ro';
 import themes from './messages/themes.ro';
+import actions from './messages/actions.ro';
 
 const ro: Record<string, string> = {
   ...admin,
@@ -13,6 +14,7 @@ const ro: Record<string, string> = {
   ...files,
   ...flows,
   ...themes,
+  ...actions,
   'title': 'Site',
   'subtitle': 'Creează și publică site-uri web: pagini, meniuri, încărcări, formulare și teme',
   'back': 'Înapoi',

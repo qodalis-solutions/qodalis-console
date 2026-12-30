@@ -204,7 +204,7 @@ const themes: Record<string, string> = {
   'themes.change.headerMenu': "页眉中的菜单",
   'themes.change.footerMenu': "页脚中的菜单",
   'themes.change.noMenu': "无菜单",
-  'picker.link.action': "操作",
+  'picker.link.action': "执行操作",
   'picker.link.actionOf': "操作：{name}",
   // step 10
   'field.data-list.rowActionLabel': "每行的按钮",

@@ -38,3 +38,6 @@ export async function probeFlows(api: ExtensionApi): Promise<FlowsState> {
     return { state: 'unknown' };
   }
 }
+
+/** Deletes a flow of the flows plugin (a recipe-made flow of a form that is removed). */
+export const deleteFlow = (api: ExtensionApi, id: string) => api.del<void>(`${FLOWS_API}/${enc(id)}`);

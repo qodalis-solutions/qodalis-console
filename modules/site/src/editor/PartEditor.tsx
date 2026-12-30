@@ -481,7 +481,7 @@ function PartShell({ site, part: initial, catalog: serverCatalog, can, bundle, b
       />
       <div ref={formRef} role="tabpanel" aria-labelledby={tabId('edr', rightTab)} tabIndex={rightTab === 'style' ? 0 : undefined} className="pt-1 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary">
         {rightTab === 'content' && (
-          <BlockForm key={selected.block.id} siteId={site.id} block={selected.block} definition={definition} inspector={inspectors.get(selected.block.type)} errors={ed.selectedErrors} issues={ed.selectedIssues} page={pageInfo} onChange={patch => ed.editSettings(selected.block.id, patch)} disabled={readOnly} hideHeader />
+          <BlockForm key={selected.block.id} siteId={site.id} block={selected.block} definition={definition} inspector={inspectors.get(selected.block.type)} errors={ed.selectedErrors} issues={ed.selectedIssues} page={pageInfo} onChange={patch => ed.editSettings(selected.block.id, patch)} disabled={readOnly} hideHeader noActions />
         )}
         {rightTab === 'style' && (
           <StyleTab

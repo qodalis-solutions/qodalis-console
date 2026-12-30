@@ -205,7 +205,7 @@ export default {
   'themes.change.headerMenu': 'Menu in the header',
   'themes.change.footerMenu': 'Menu in the footer',
   'themes.change.noMenu': 'No menu',
-  'picker.link.action': 'Action',
+  'picker.link.action': 'Do something',
   'picker.link.actionOf': 'Action: {name}',
   // step 10: new catalogue fields of the engine
   'field.data-list.rowActionLabel': 'Button on every row',

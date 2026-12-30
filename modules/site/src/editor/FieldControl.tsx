@@ -156,7 +156,7 @@ function FieldControl({ siteId, idBase, path, labelPath, field: declared, value,
       control = env && isItemPageField(env.blockType, field.name) ? (
         <ItemPagePicker siteId={siteId} id={id} label={label} disabled={disabled} required={required} collection={listCollection(env)} parentId={env.page.kind === 'page' ? env.page.id ?? null : null} linking={env.settings.linkTo === 'item'} value={(value as LinkValue | undefined) ?? null} onChange={v => set(v ?? undefined)} aria-invalid={aria['aria-invalid']} aria-describedby={aria['aria-describedby']} />
       ) : (
-        <LinkPicker siteId={siteId} id={id} label={label} disabled={disabled} value={(value as LinkValue | undefined) ?? null} onChange={v => set(v ?? undefined)} aria-invalid={aria['aria-invalid']} aria-describedby={aria['aria-describedby']} />
+        <LinkPicker siteId={siteId} id={id} fieldPath={path} rowCollection={field.name === 'rowAction' ? (typeof env?.settings.collection === 'string' ? env.settings.collection : null) : undefined} label={label} disabled={disabled} value={(value as LinkValue | undefined) ?? null} onChange={v => set(v ?? undefined)} aria-invalid={aria['aria-invalid']} aria-describedby={aria['aria-describedby']} />
       );
       break;
     case 'form':

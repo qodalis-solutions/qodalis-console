@@ -207,7 +207,7 @@ const themes: Record<string, string> = {
   'themes.change.headerMenu': "Меню в шапке",
   'themes.change.footerMenu': "Меню в подвале",
   'themes.change.noMenu': "Без меню",
-  'picker.link.action': "Действие",
+  'picker.link.action': "Сделать что-то",
   'picker.link.actionOf': "Действие: {name}",
   // step 10
   'field.data-list.rowActionLabel': "Кнопка в каждой строке",

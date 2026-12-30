@@ -6,6 +6,7 @@ import type { BlockNode } from '../api';
 import { useI18n } from '../i18n';
 import { isAdvancedField, messageOf } from './blockFormModel';
 import FieldControl from './FieldControl';
+import { ActionTargetContext } from './actionTarget';
 import { ORDINARY_PAGE, needsEnv, type FieldEnv, type PageInfo } from './fieldEnv';
 import type { AnyField } from './fieldValue';
 
@@ -29,10 +30,12 @@ export interface BlockFormProps {
   inspector?: ComponentType<SiteBuilderInspectorProps>;
   /** The right panel shows the block's name and type above the tabs: no header of its own. */
   hideHeader?: boolean;
+  /** The block is in a part (header, footer, shared block), not a page: "Do something" is not offered there. */
+  noActions?: boolean;
 }
 
 /** The content form of one block, generated from its catalogue entry (the anchor is in the Advanced tab, the look in Style). */
-export default function BlockForm({ siteId, block, definition, errors, issues, page = ORDINARY_PAGE, onChange, disabled, hideHeader, inspector: Inspector }: BlockFormProps) {
+export default function BlockForm({ siteId, block, definition, errors, issues, page = ORDINARY_PAGE, onChange, disabled, hideHeader, noActions, inspector: Inspector }: BlockFormProps) {
   const { t, blockTitle } = useI18n();
   const idBase = useId();
   const onChangeRef = useRef(onChange);
@@ -43,7 +46,9 @@ export default function BlockForm({ siteId, block, definition, errors, issues, p
   const env = useMemo<FieldEnv>(() => ({ blockType: definition.type, settings: block.settings, fields: definition.fields as AnyField[], page }), [definition, block.settings, page]);
   const insertFrom = page.kind === 'item' ? page.itemCollection : null;
 
+  const target = useMemo(() => (!noActions && page.id ? { pageId: page.id, blockId: block.id } : null), [noActions, page.id, block.id]);
   return (
+    <ActionTargetContext.Provider value={target}>
     <div className="space-y-4">
       {!hideHeader && (
         <header>
@@ -82,5 +87,6 @@ export default function BlockForm({ siteId, block, definition, errors, issues, p
       </div>
       )}
     </div>
+    </ActionTargetContext.Provider>
   );
 }

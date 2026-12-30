@@ -26,7 +26,7 @@ export const isItemPageField = (blockType: string, name: string): boolean => blo
 /** Whether the field (or a list row's field) reads the block's settings, so its form must be given a `FieldEnv`. */
 export function needsEnv(field: AnyField, blockType: string): boolean {
   if (field.type === 'datafield' || field.requiredWhen) return true;
-  if (field.type === 'link' && isItemPageField(blockType, field.name)) return true;
+  if (field.type === 'link' && (isItemPageField(blockType, field.name) || field.name === 'rowAction')) return true;
   return field.type === 'list' && (field.itemFields ?? []).some(f => needsEnv(f as AnyField, blockType));
 }
 

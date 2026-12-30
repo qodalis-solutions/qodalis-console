@@ -5,6 +5,7 @@ import round3 from './messages/round3.pt';
 import files from './messages/files.pt';
 import flows from './messages/flows.pt';
 import themes from './messages/themes.pt';
+import actions from './messages/actions.pt';
 
 const pt: Record<string, string> = {
   ...admin,
@@ -13,6 +14,7 @@ const pt: Record<string, string> = {
   ...files,
   ...flows,
   ...themes,
+  ...actions,
   'title': 'Site',
   'subtitle': 'Crie e publique sites: páginas, menus, carregamentos, formulários e temas',
   'back': 'Voltar',

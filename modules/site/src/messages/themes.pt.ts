@@ -205,7 +205,7 @@ const themes: Record<string, string> = {
   'themes.change.headerMenu': "Menu no cabeçalho",
   'themes.change.footerMenu': "Menu no rodapé",
   'themes.change.noMenu': "Sem menu",
-  'picker.link.action': "Ação",
+  'picker.link.action': "Fazer algo",
   'picker.link.actionOf': "Ação: {name}",
   // step 10
   'field.data-list.rowActionLabel': "Botão em cada linha",

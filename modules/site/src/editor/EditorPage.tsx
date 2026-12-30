@@ -14,13 +14,15 @@ import { abilities, editorPath, pageUrl, partEditorUrl, sitePath, type Abilities
 import { BUTTON } from '../ui';
 import AdvancedTab from './AdvancedTab';
 import BlockForm from './BlockForm';
+import { actionIdsOfBlock } from './actionLinks';
+import { deleteAction, getAction, getActionUsage } from '../actionsApi';
 import { applyBuilderExtensions } from './builderExtensions';
 import BlockLibrary from './BlockLibrary';
 import LeftTabs from './LeftTabs';
 import EditorToolbar from './EditorToolbar';
 import { panelsDrawer, useEditorWidth } from './barMode';
 import { defaultZoom, parseZoom, reveal, readSession, saveState, toggled, writeSession, type Zoom } from './layoutModel';
-import { findBlock, setStyle, updateSettings, type Device } from './model';
+import { findBlock, flatten, setStyle, updateSettings, type Device } from './model';
 import { MediaPickerHost } from './pickMedia';
 import Outline, { type OutlineActions } from './Outline';
 import PageForm from './PageForm';
@@ -430,7 +432,35 @@ function EditorShell({ site, info, page: initialPage, catalog: serverCatalog, ca
   }
   const foldRow = useCallback((id: string, fold: boolean) => setCollapsed(c => toggled(c, id, fold)), []);
 
-  const { select, remove, duplicate, moveBy, nest, unnest, toggleHide, copy, paste, drop, add, addAt } = ed;
+  const { select, remove: removeBlockNow, duplicate, moveBy, nest, unnest, toggleHide, copy, paste, drop, add, addAt } = ed;
+  // Deleting the last button that uses an action offers to remove the action and the flow it made
+  const offerActionRemoval = useCallback(async (actionIds: string[], removedIds: Set<string>) => {
+    for (const actionId of actionIds) {
+      try {
+        const usage = await getActionUsage(api, site.id, actionId);
+        if (usage.pages.some(u => !(u.pageId === page.id && removedIds.has(u.blockId)))) continue;
+        const action = await getAction(api, site.id, actionId);
+        const ok = await confirm({
+          title: t('site.actions.removeTitle', { name: action.name }),
+          message: action.recipe ? t('site.actions.removeMessageFlow', { flow: action.flow?.title ?? action.flow?.name ?? '' }) : t('site.actions.removeMessage'),
+          confirmLabel: t('site.actions.removeConfirm'),
+          cancelLabel: t('site.actions.keep'),
+          tone: 'danger',
+          onConfirm: async () => { await deleteAction(api, site.id, actionId, !!action.recipe); },
+        });
+        if (ok) notify(t('site.actions.removed', { name: action.name }), 'success');
+      } catch {
+        // the action is left as it is: it shows in Site → Flows, where it can be removed
+      }
+    }
+  }, [api, site.id, page.id, confirm, notify, t]);
+  const remove = useCallback((id: string) => {
+    const found = findBlock(ed.doc, id);
+    const actionIds = found ? actionIdsOfBlock(found.block) : [];
+    const removed = found ? new Set(flatten({ version: 1, blocks: [found.block] }).map(r => r.block.id)) : new Set<string>();
+    removeBlockNow(id);
+    if (actionIds.length > 0) void offerActionRemoval(actionIds, removed);
+  }, [ed.doc, removeBlockNow, offerActionRemoval]);
   const actions = useMemo<OutlineActions>(() => ({
     select: id => {
       select(id);

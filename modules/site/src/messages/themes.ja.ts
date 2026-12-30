@@ -204,7 +204,7 @@ const themes: Record<string, string> = {
   'themes.change.headerMenu': "ヘッダーのメニュー",
   'themes.change.footerMenu': "フッターのメニュー",
   'themes.change.noMenu': "メニューなし",
-  'picker.link.action': "アクション",
+  'picker.link.action': "何かを実行",
   'picker.link.actionOf': "アクション: {name}",
   // step 10
   'field.data-list.rowActionLabel': "各行のボタン",

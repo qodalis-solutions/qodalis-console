@@ -205,7 +205,7 @@ const themes: Record<string, string> = {
   'themes.change.headerMenu': "Menü in der Kopfzeile",
   'themes.change.footerMenu': "Menü in der Fußzeile",
   'themes.change.noMenu': "Kein Menü",
-  'picker.link.action': "Aktion",
+  'picker.link.action': "Etwas tun",
   'picker.link.actionOf': "Aktion: {name}",
   // step 10
   'field.data-list.rowActionLabel': "Schaltfläche in jeder Zeile",

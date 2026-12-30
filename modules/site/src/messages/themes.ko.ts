@@ -204,7 +204,7 @@ const themes: Record<string, string> = {
   'themes.change.headerMenu': "머리글의 메뉴",
   'themes.change.footerMenu': "바닥글의 메뉴",
   'themes.change.noMenu': "메뉴 없음",
-  'picker.link.action': "동작",
+  'picker.link.action': "무언가 하기",
   'picker.link.actionOf': "동작: {name}",
   // step 10
   'field.data-list.rowActionLabel': "각 행의 버튼",
