@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useRef, useState } from 'react';
 import { BUTTON_CLASS } from '../form/styles';
 import { formatBytes } from '../format';
 import { useTranslations } from '../i18n/translations';
@@ -42,6 +42,7 @@ export function FileInput({ value, onChange, fetch: override, id, name, label, d
   const { t, formatNumber } = useTranslations(messages);
   const fetch = useFsFetch(override);
   const [open, setOpen] = useState(false);
+  const chooseButton = useRef<HTMLButtonElement>(null);
   const has = value.length > 0;
   const chooseLabel = has && !multiple ? t('files.fieldChange') : multiple ? (has ? t('files.fieldAdd') : t('files.fieldChooseMany')) : t('files.fieldChoose');
 
@@ -49,7 +50,7 @@ export function FileInput({ value, onChange, fetch: override, id, name, label, d
     <div className="space-y-2">
       <div className="flex flex-wrap items-center gap-2">
         <button
-          type="button" id={id} name={name} disabled={disabled} aria-label={label ? `${label}: ${chooseLabel}` : undefined}
+          ref={chooseButton} type="button" id={id} name={name} disabled={disabled} aria-label={label ? `${label}: ${chooseLabel}` : undefined}
           aria-invalid={invalid || undefined} aria-describedby={describedBy} aria-required={required || undefined} aria-haspopup="dialog"
           className={BUTTON_CLASS} onClick={() => setOpen(true)}
         >{chooseLabel}</button>
@@ -71,7 +72,12 @@ export function FileInput({ value, onChange, fetch: override, id, name, label, d
                 {!disabled && (
                   <button
                     type="button" className={`${BUTTON_CLASS} !px-2`} aria-label={t('files.fieldRemove', { name: entry.name })} title={t('files.fieldRemove', { name: entry.name })}
-                    onClick={() => { onChange(value.filter(v => v.path !== file.path) as PickedFile[]); onBlur?.(); }}
+                    onClick={() => {
+                      onChange(value.filter(v => v.path !== file.path) as PickedFile[]);
+                      onBlur?.();
+                      // The removed row (and its button) is gone: focus goes to the field's choose button, not to the page
+                      chooseButton.current?.focus();
+                    }}
                   >✕</button>
                 )}
               </li>

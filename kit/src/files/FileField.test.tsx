@@ -67,6 +67,8 @@ describe('FileField in a form', () => {
     expect(save().disabled).toBe(true);
     expect((await screen.findByRole('alert')).textContent).toBe('This field is required');
     expect(screen.getByText('No file chosen')).toBeTruthy();
+    // The Remove button is gone: focus moves to the choose button, not to the page
+    expect(document.activeElement).toBe(screen.getByRole('button', { name: /Choose a file…/ }));
   });
 
   it('the label names the choose button, and the invalid state is announced on it', async () => {
