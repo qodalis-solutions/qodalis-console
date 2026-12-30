@@ -1,6 +1,6 @@
 {
   "name": "@qodalis/console-module-ai",
-  "version": "3.2.0",
+  "version": "3.3.0",
   "description": "The AI assistant of Qodalis Console, the web interface of a Qodalis server: a side panel on every page and a page with History and Usage. A Console extension the servers' ai plugins embed",
   "license": "MIT",
   "private": false,
@@ -30,7 +30,7 @@
     "build": "vite build"
   },
   "devDependencies": {
-    "@qodalis/console-kit": "3.2.0"
+    "@qodalis/console-kit": "3.3.0"
   },
   "qodalis": {
     "serverPackages": {
