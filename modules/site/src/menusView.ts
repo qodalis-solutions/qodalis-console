@@ -137,6 +137,8 @@ export function labelProblem(label: string, max = MAX_LABEL): LabelProblem | nul
 export function linkProblem(link: LinkValue | null): LinkProblem | null {
   if (!link) return 'required';
   if (link.type === 'page') return link.pageId ? null : 'page';
+  // A button that starts a flow: left as it is (menus do not offer it)
+  if (link.type === 'action') return null;
   const problem = addressProblem(link.url);
   return problem === 'empty' ? 'required' : problem;
 }

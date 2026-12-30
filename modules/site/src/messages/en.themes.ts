@@ -194,4 +194,21 @@ export default {
   'media.upload.decorativeFor': '{name} is a decorative picture',
   // step 8: use a theme on a site
   'themes.details.use': 'Use on {site}',
+  // step 9: the review of the Themes screen and of Change theme
+  'themes.preview.mode': 'Colour mode',
+  'themes.preview.page': 'Page',
+  'themes.preview.noPages': 'This theme has no ready pages to show.',
+  'themes.preview.defaultMark': 'default',
+  'themes.preview.frameTheme': 'The home page of the theme {theme}',
+  'themes.details.builtinNoDelete': 'Built-in themes cannot be deleted.',
+  'themes.details.useTitle': 'Use this theme on a site',
+  'themes.change.headerMenu': 'Menu in the header',
+  'themes.change.footerMenu': 'Menu in the footer',
+  'themes.change.noMenu': 'No menu',
+  'picker.link.action': 'Action',
+  'picker.link.actionOf': 'Action: {name}',
+  'themes.notice.palette_kept': 'Some palette colours ({colours}) are still used by your pages, so they were kept next to the theme’s.',
+  'themes.notice.blocks_unavailable': '{count} blocks of the earlier theme are not in the new one: they show a placeholder and are left out of the published pages.',
+  'themes.notice.part_missing': 'The earlier {key} no longer exists, so the built-in one is used.',
+  'themes.notice.menu_missing': 'The theme’s {kind} has menus that were left out because the site has no menu to show there.',
 };

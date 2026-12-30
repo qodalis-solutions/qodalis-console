@@ -4,7 +4,7 @@ import { fireEvent, screen, waitFor, within } from '@testing-library/react';
 import { json } from '@qodalis/console-kit/testing';
 import { renderSite, unmountSite, WITH_THEMES } from './test/mount';
 import { site } from './test/server';
-import { detail, theme, themesOverride, type ThemesFake } from './test/themesFake';
+import { detail, previewOf, theme, themesOverride, type ThemesFake } from './test/themesFake';
 
 afterEach(unmountSite);
 
@@ -136,5 +136,63 @@ describe('Use on this site', () => {
     const { fake } = await renderSite('/?view=themes&theme=harbor', { override: themesOverride({ themes: [harbor] }), sites: [site('s1', { name: 'Docs', homePageId: 'p1' })] }, WITH_THEMES);
     fireEvent.click(await screen.findByRole('button', { name: 'Use on Docs' }));
     expect(fake.state.path).toBe('/s1?tab=theme&change=harbor');
+  });
+});
+
+describe('the review fixes', () => {
+  it('lists the site’s menus for the theme’s header and footer (the server’s suggestion first), sends the choice, and hides them for Keep mine', async () => {
+    const { posts } = await open({ preview: { ...previewOf(), suggested: { headerMenuId: 'mn1', footerMenuId: null } } });
+    const dialog = await openDialog();
+    await pickHarbor(dialog);
+    const header = within(dialog).getByLabelText('Menu in the header') as HTMLSelectElement;
+    const footer = within(dialog).getByLabelText('Menu in the footer') as HTMLSelectElement;
+    await waitFor(() => expect(header.value).toBe('mn1'));
+    expect(footer.value).toBe('');
+    fireEvent.change(footer, { target: { value: 'mn1' } });
+    fireEvent.click(within(dialog).getByRole('button', { name: 'Apply theme' }));
+    await waitFor(() => expect(posts).toHaveLength(1));
+    expect(posts[0]).toMatchObject({ themeId: 'harbor', chrome: 'theme', headerMenuId: 'mn1', footerMenuId: 'mn1' });
+  });
+
+  it('does not offer the menus when the header and footer are kept', async () => {
+    await open();
+    const dialog = await openDialog();
+    await pickHarbor(dialog);
+    fireEvent.click(within(dialog).getAllByLabelText('Keep mine')[1]);
+    expect(within(dialog).queryByLabelText('Menu in the header')).toBeNull();
+  });
+
+  it('forces the colour mode in the preview of the site', async () => {
+    const { site: server } = await open();
+    const dialog = await openDialog();
+    await pickHarbor(dialog);
+    fireEvent.click(within(dialog).getByRole('button', { name: 'Dark' }));
+    await waitFor(() => expect(server.calls.some(c => c.path.endsWith('/sites/s1/preview') && (c.body as { mode?: string }).mode === 'dark')).toBe(true));
+  });
+
+  it('writes a notice by its code in the Console’s language and falls back to the server’s sentence', async () => {
+    await open({}, () => json(appliedBody({ warnings: [
+      { code: 'palette_kept', params: { colours: '#2f5bea' }, message: 'server text one' },
+      { code: 'blocks_unavailable', params: {}, message: 'server text two' },
+      { code: 'something_new', message: 'server text three' },
+    ] })));
+    const dialog = await openDialog();
+    await pickHarbor(dialog);
+    fireEvent.click(within(dialog).getByRole('button', { name: 'Apply theme' }));
+    const list = await screen.findByTestId('theme-notices');
+    expect(list.textContent).toContain('Some palette colours (#2f5bea) are still used by your pages');
+    expect(list.textContent).toContain('server text two');
+    expect(list.textContent).toContain('server text three');
+    expect(within(list).getAllByRole('listitem')).toHaveLength(3);
+  });
+
+  it('shows what is stored after an apply: the colour form and the sample read the reloaded site', async () => {
+    const ctx = await open();
+    await waitFor(() => expect((screen.getAllByLabelText(/^Primary/)[0] as HTMLInputElement).value).toBe(ctx.site.state.sites[0].theme.colors.primary));
+    const dialog = await openDialog();
+    await pickHarbor(dialog);
+    ctx.site.state.sites[0] = { ...ctx.site.state.sites[0], theme: { ...ctx.site.state.sites[0].theme, colors: { ...ctx.site.state.sites[0].theme.colors, primary: '#123456' } }, revision: 2 };
+    fireEvent.click(within(dialog).getByRole('button', { name: 'Apply theme' }));
+    await waitFor(() => expect((screen.getAllByLabelText(/^Primary/)[0] as HTMLInputElement).value).toBe('#123456'));
   });
 });

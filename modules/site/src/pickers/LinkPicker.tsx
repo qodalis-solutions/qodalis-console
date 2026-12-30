@@ -19,7 +19,7 @@ export interface LinkPickerProps {
   'aria-describedby'?: string;
 }
 
-type Kind = 'none' | 'page' | 'url';
+type Kind = 'none' | 'page' | 'url' | 'action';
 const kindOf = (value: LinkValue | null): Kind => (value ? value.type : 'none');
 const sameLink = (a: LinkValue | null, b: LinkValue | null) => JSON.stringify(a) === JSON.stringify(b);
 
@@ -87,11 +87,15 @@ export default function LinkPicker({ siteId, value, onChange, label, id, disable
           else emit(address !== '' ? { type: 'url', url: address } : null);
         }}
         options={[
+          ...(kind === 'action' ? [{ value: 'action' as const, label: t('site.picker.link.action') }] : []),
           { value: 'none', label: t('site.picker.link.none') },
           { value: 'page', label: t('site.picker.link.page') },
           { value: 'url', label: t('site.picker.link.address') },
         ]}
       />
+      {kind === 'action' && value?.type === 'action' && (
+        <p data-testid="link-action" className="text-xs text-muted">{t('site.picker.link.actionOf', { name: 'actionId' in value ? value.actionId : value.placeholder })}</p>
+      )}
       {kind === 'page' && (
         <>
           <Select<string>

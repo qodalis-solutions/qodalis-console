@@ -3,7 +3,8 @@ import { Modal, useApi, useAsync, useConsole } from '@qodalis/console-kit';
 import type { Site } from './api';
 import { useErrorText } from './errors';
 import { useI18n } from './i18n';
-import { addFromTheme, getAllThemes, getTheme, parseNotice, type ThemeAdded } from './themesApi';
+import { useNoticeText } from './ThemeNotices';
+import { addFromTheme, getAllThemes, getTheme, type ThemeAdded } from './themesApi';
 import { humanPageName } from './themesView';
 import { BUTTON, INPUT, PRIMARY_BUTTON } from './ui';
 
@@ -16,6 +17,7 @@ export default function AddFromThemeDialog({ site, onClose, onAdded }: { site: S
   const api = useApi();
   const { notify } = useConsole();
   const errorText = useErrorText();
+  const noticeText = useNoticeText();
   const own = site.themeId && site.themeId !== 'base' ? site.themeId : '';
   const themes = useAsync(() => (own ? Promise.resolve([]) : getAllThemes(api)), [api, own]);
   const [picked, setPicked] = useState('');
@@ -36,7 +38,7 @@ export default function AddFromThemeDialog({ site, onClose, onAdded }: { site: S
     try {
       const result = await addFromTheme(api, site.id, { themeId, pages: chosenPages, sections: sectionsOn });
       notify(t('site.themes.add.done', { pages: result.pages.length, sections: result.parts.length }), 'success');
-      if (result.warnings.length > 0) notify(result.warnings.map(w => parseNotice(w).message).join(' '), 'info');
+      if (result.warnings.length > 0) notify(result.warnings.map(noticeText).join(' '), 'info');
       onAdded(result);
     } catch (err) {
       setProblem(errorText(err));

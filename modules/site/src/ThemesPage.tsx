@@ -6,7 +6,6 @@ import {
 import { errorBody } from './api';
 import { useErrorText } from './errors';
 import { useI18n } from './i18n';
-import { Icon } from './icons';
 import { Screen } from './layout';
 import { SitesTabs } from './SitesTabs';
 import ThemeDetails from './ThemeDetails';
@@ -135,10 +134,11 @@ export default function ThemesPage() {
 /** One theme: its cover, name and version, who made it, where it came from, whether a site uses it; the card opens the details. */
 function ThemeCard({ theme, onOpen, onDownload, onDelete }: { theme: ThemeItem; onOpen: () => void; onDownload: () => void; onDelete: () => void }) {
   const { t } = useI18n();
+  // A built-in theme cannot be deleted: the entry is not offered (the details say why)
   const menu: DropdownMenuItem[] = [
     { key: 'details', label: t('site.themes.menu.details'), onSelect: onOpen },
     { key: 'download', label: t('site.themes.menu.download'), onSelect: onDownload },
-    { key: 'delete', label: t('site.themes.menu.delete'), tone: 'danger', onSelect: onDelete },
+    ...(theme.builtin ? [] : [{ key: 'delete', label: t('site.themes.menu.delete'), tone: 'danger' as const, onSelect: onDelete }]),
   ];
   return (
     <li className={`${CARD} group relative flex flex-col overflow-hidden transition-shadow hover:shadow-lg`}>
@@ -161,14 +161,21 @@ function ThemeCard({ theme, onOpen, onDownload, onDelete }: { theme: ThemeItem; 
         <p className="line-clamp-2 text-xs text-muted">{theme.description}</p>
         <p className="flex flex-wrap items-center gap-x-2 gap-y-0.5 text-xs text-subtle">
           <span>{t('site.themes.version', { version: theme.version })}</span>
-          <span aria-hidden="true">·</span>
-          <span>{theme.author ? t('site.themes.by', { author: theme.author }) : t(sourceKey(theme.source))}</span>
-          <span aria-hidden="true">·</span>
-          <span>{theme.usedBy > 0 ? t('site.themes.usedBy', { count: theme.usedBy }) : t('site.themes.unused')}</span>
+          {theme.author && <><span aria-hidden="true">·</span><span>{t('site.themes.by', { author: theme.author })}</span></>}
+          {!theme.builtin && <><span aria-hidden="true">·</span><span>{t(sourceKey(theme.source))}</span></>}
         </p>
       </div>
       <div className="relative z-10 flex items-center justify-between gap-2 border-t border-border px-3 py-2.5">
-        <span className="inline-flex items-center gap-1 text-xs text-muted"><Icon name="theme" className="h-3.5 w-3.5" />{t(sourceKey(theme.source))}</span>
+        <span className="flex min-w-0 items-center gap-2 text-xs text-muted">
+          {(theme.schemes ?? []).length > 0 && (
+            <span data-testid="scheme-dots" className="flex shrink-0 -space-x-1">
+              {(theme.schemes ?? []).slice(0, 6).map(s => (
+                <span key={s.id} title={s.name} className="h-4 w-4 rounded-full border border-border" style={{ background: s.background ?? undefined, boxShadow: s.primary ? 'inset -6px 0 0 ' + s.primary : undefined }} />
+              ))}
+            </span>
+          )}
+          <span className="truncate">{theme.usedBy > 0 ? t('site.themes.usedBy', { count: theme.usedBy }) : t('site.themes.unused')}</span>
+        </span>
         <DropdownMenu items={menu} label={t('site.themes.more', { name: theme.name })} align="end" buttonClassName={BUTTON}>⋯</DropdownMenu>
       </div>
     </li>

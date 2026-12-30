@@ -1,14 +1,14 @@
 import { useState } from 'react';
 import { Modal, Pagination, useApi, useAsync } from '@qodalis/console-kit';
-import type { Site } from './api';
+import { getAllMenus, type Site } from './api';
 import { useErrorText } from './errors';
 import { useI18n } from './i18n';
 import SchemePicker from './SchemePicker';
 import ThemePreviewPane from './ThemePreviewPane';
 import { ThemeImage } from './themeImage';
-import { applyTheme, getTheme, getThemes, type ThemeApplied } from './themesApi';
+import { applyTheme, getTheme, getThemes, type ThemeApplied, type ThemePreview } from './themesApi';
 import { schemeDots } from './themesView';
-import { BUTTON, PRIMARY_BUTTON } from './ui';
+import { BUTTON, INPUT, PRIMARY_BUTTON } from './ui';
 import { Icon } from './icons';
 
 const PAGE = 6;
@@ -30,6 +30,13 @@ export default function ChangeThemeDialog({ site, initialTheme = null, onClose, 
   const [scheme, setScheme] = useState<string | undefined>(picked === 'base' || picked !== current ? undefined : (site.themeScheme ?? undefined));
   const [tokens, setTokens] = useState<Choice>('theme');
   const [chrome, setChrome] = useState<Choice>('theme');
+  const menus = useAsync(() => getAllMenus(api, site.id), [api, site.id]);
+  const [suggested, setSuggested] = useState<ThemePreview['suggested']>(undefined);
+  // The menus the theme's header and footer show: what the person chose, else what the server suggests, else the site's own
+  const [headerPick, setHeaderPick] = useState<string | null | undefined>(undefined);
+  const [footerPick, setFooterPick] = useState<string | null | undefined>(undefined);
+  const headerMenu = headerPick !== undefined ? headerPick : (suggested?.headerMenuId ?? site.headerMenuId ?? null);
+  const footerMenu = footerPick !== undefined ? footerPick : (suggested?.footerMenuId ?? site.footerMenuId ?? null);
   const [busy, setBusy] = useState(false);
   const [problem, setProblem] = useState('');
   const detail = useAsync(() => (picked === 'base' ? Promise.resolve(null) : getTheme(api, picked)), [api, picked]);
@@ -47,7 +54,7 @@ export default function ChangeThemeDialog({ site, initialTheme = null, onClose, 
     setBusy(true);
     setProblem('');
     try {
-      onApplied(await applyTheme(api, site.id, { themeId: picked, scheme, tokens, chrome, revision: site.revision }), name);
+      onApplied(await applyTheme(api, site.id, { themeId: picked, scheme, tokens, chrome, ...(chrome === 'theme' && (menus.data ?? []).length > 0 ? { headerMenuId: headerMenu, footerMenuId: footerMenu } : {}), revision: site.revision }), name);
     } catch (err) {
       setProblem(errorText(err));
       setBusy(false);
@@ -74,11 +81,17 @@ export default function ChangeThemeDialog({ site, initialTheme = null, onClose, 
         </section>
         <div className="min-w-0 space-y-4">
           <SchemePicker dots={dots} value={scheme} onChange={setScheme} />
-          <ThemePreviewPane siteId={site.id} siteName={site.name} themeId={picked} themeName={name} scheme={scheme} height={520} />
+          <ThemePreviewPane source={{ kind: 'site', siteId: site.id, siteName: site.name, themeId: picked, themeName: name }} scheme={scheme} height={520} onLoaded={p => setSuggested(p.suggested)} />
           <div className="grid gap-4 sm:grid-cols-2">
             <Options legend={t('site.themes.change.tokens')} value={tokens} onChange={setTokens} theme={t('site.themes.change.useTheme')} keep={t('site.themes.change.keepMine')} hint={t('site.themes.change.tokensHint')} name="tokens" />
             <Options legend={t('site.themes.change.chrome')} value={chrome} onChange={setChrome} theme={t('site.themes.change.useTheme')} keep={t('site.themes.change.keepMine')} hint={t('site.themes.change.chromeHint')} name="chrome" />
           </div>
+          {chrome === 'theme' && (menus.data ?? []).length > 0 && (
+            <div className="grid gap-3 sm:grid-cols-2">
+              <MenuSelect label={t('site.themes.change.headerMenu')} value={headerMenu} onChange={setHeaderPick} menus={menus.data ?? []} />
+              <MenuSelect label={t('site.themes.change.footerMenu')} value={footerMenu} onChange={setFooterPick} menus={menus.data ?? []} />
+            </div>
+          )}
           <p className="text-xs text-muted">{t('site.themes.change.notPublished')}</p>
           {problem && <p role="alert" className="rounded-lg bg-error/10 px-3 py-2 text-sm text-error">{problem}</p>}
         </div>
@@ -111,5 +124,18 @@ function Options({ legend, value, onChange, theme, keep, hint, name }: { legend:
       <label className="flex items-center gap-2 text-sm"><input type="radio" name={name} checked={value === 'keep'} onChange={() => onChange('keep')} />{keep}</label>
       <p className="text-xs text-muted">{hint}</p>
     </fieldset>
+  );
+}
+
+function MenuSelect({ label, value, onChange, menus }: { label: string; value: string | null; onChange: (id: string | null) => void; menus: Array<{ id: string; name: string }> }) {
+  const { t } = useI18n();
+  return (
+    <label className="block text-xs text-muted">
+      <span className="mb-1 block">{label}</span>
+      <select className={INPUT} value={value ?? ''} onChange={e => onChange(e.target.value || null)}>
+        <option value="">{t('site.themes.change.noMenu')}</option>
+        {menus.map(m => <option key={m.id} value={m.id}>{m.name}</option>)}
+      </select>
+    </label>
   );
 }

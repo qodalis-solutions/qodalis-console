@@ -193,5 +193,22 @@ const themes: Record<string, string> = {
   'media.upload.decorativeFor': "{name} は装飾用の画像です",
   // step 8
   'themes.details.use': "{site} で使用",
+  // step 9
+  'themes.preview.mode': "カラーモード",
+  'themes.preview.page': "ページ",
+  'themes.preview.noPages': "このテーマには表示できる用意されたページがありません。",
+  'themes.preview.defaultMark': "既定",
+  'themes.preview.frameTheme': "テーマ {theme} のホームページ",
+  'themes.details.builtinNoDelete': "組み込みテーマは削除できません。",
+  'themes.details.useTitle': "このテーマをサイトで使う",
+  'themes.change.headerMenu': "ヘッダーのメニュー",
+  'themes.change.footerMenu': "フッターのメニュー",
+  'themes.change.noMenu': "メニューなし",
+  'picker.link.action': "アクション",
+  'picker.link.actionOf': "アクション: {name}",
+  'themes.notice.palette_kept': "パレットの一部の色（{colours}）はページでまだ使われているため、テーマの色と並べて残しました。",
+  'themes.notice.blocks_unavailable': "以前のテーマの {count} 個のブロックは新しいテーマにありません。プレースホルダーが表示され、公開ページには含まれません。",
+  'themes.notice.part_missing': "以前の {key} はもう存在しないため、組み込みのものを使用します。",
+  'themes.notice.menu_missing': "テーマの {kind} にはメニューがありますが、サイトにそこへ表示するメニューがないため除外されました。",
 };
 export default themes;

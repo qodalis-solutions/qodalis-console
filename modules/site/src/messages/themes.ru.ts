@@ -196,5 +196,22 @@ const themes: Record<string, string> = {
   'media.upload.decorativeFor': "{name} — декоративное изображение",
   // step 8
   'themes.details.use': "Использовать на {site}",
+  // step 9
+  'themes.preview.mode': "Режим цвета",
+  'themes.preview.page': "Страница",
+  'themes.preview.noPages': "В этой теме нет готовых страниц для показа.",
+  'themes.preview.defaultMark': "по умолчанию",
+  'themes.preview.frameTheme': "Главная страница темы {theme}",
+  'themes.details.builtinNoDelete': "Встроенные темы нельзя удалить.",
+  'themes.details.useTitle': "Использовать эту тему на сайте",
+  'themes.change.headerMenu': "Меню в шапке",
+  'themes.change.footerMenu': "Меню в подвале",
+  'themes.change.noMenu': "Без меню",
+  'picker.link.action': "Действие",
+  'picker.link.actionOf': "Действие: {name}",
+  'themes.notice.palette_kept': "Некоторые цвета палитры ({colours}) всё ещё используются на ваших страницах, поэтому они сохранены рядом с цветами темы.",
+  'themes.notice.blocks_unavailable': "Блоков предыдущей темы, которых нет в новой: {count}. Они показывают заглушку и не попадают на опубликованные страницы.",
+  'themes.notice.part_missing': "Прежний элемент {key} больше не существует, поэтому используется встроенный.",
+  'themes.notice.menu_missing': "В теме ({kind}) есть меню, которые пропущены: на сайте нет меню, которое можно там показать.",
 };
 export default themes;

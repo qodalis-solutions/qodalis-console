@@ -113,7 +113,8 @@ export function sampleThemeDocument(): PageDocument {
  * stay). `dark` previews the dark colors (the frame cannot switch the browser's color scheme).
  */
 export function themePreviewBundle(bundle: SiteBundle, theme: ThemeTokens, options: { dark?: boolean } = {}): SiteBundle {
-  const shown: ThemeTokens = options.dark ? { ...theme, colors: theme.darkColors, darkMode: 'off' } : theme;
+  // The mode asked for is forced: Light also turns the automatic dark mode off, or a device that prefers dark would show the dark colours
+  const shown: ThemeTokens = options.dark ? { ...theme, colors: theme.darkColors, darkMode: 'off' } : { ...theme, darkMode: 'off' };
   const home = bundle.pages.find(p => p.id === bundle.site.homePageId);
   const sample: BundlePage = {
     id: bundle.site.homePageId, path: '/', title: 'Sample page', layout: 'default', document: sampleThemeDocument(),

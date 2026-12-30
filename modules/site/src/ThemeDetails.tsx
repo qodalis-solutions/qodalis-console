@@ -6,7 +6,7 @@ import SchemePicker from './SchemePicker';
 import ThemePreviewPane from './ThemePreviewPane';
 import { ThemeImage } from './themeImage';
 import { getTheme, type ThemeDetail, type ThemeItem } from './themesApi';
-import { humanSize, schemeDots, scriptState, sourceKey } from './themesView';
+import { humanPageName, humanSize, schemeDots, scriptState, sourceKey } from './themesView';
 import { abilities } from './siteView';
 import { BUTTON, INPUT, LINK } from './ui';
 
@@ -26,8 +26,9 @@ export default function ThemeDetails({ id, onClose, onDownload, onDelete }: { id
     <Modal open size="xl" title={t('site.themes.details.title', { name: theme?.name ?? id })} onClose={onClose}
       actions={theme && can.themes ? (
         <>
+          {theme.builtin && <span className="mr-auto text-xs text-muted">{t('site.themes.details.builtinNoDelete')}</span>}
           <button type="button" className={BUTTON} onClick={() => onDownload(theme)}>{t('site.themes.menu.download')}</button>
-          <button type="button" className={BUTTON} onClick={() => { onDelete(theme); onClose(); }}>{t('site.themes.menu.delete')}</button>
+          {!theme.builtin && <button type="button" className={BUTTON} onClick={() => { onDelete(theme); onClose(); }}>{t('site.themes.menu.delete')}</button>}
         </>
       ) : undefined}
     >
@@ -37,47 +38,74 @@ export default function ThemeDetails({ id, onClose, onDownload, onDelete }: { id
         <ErrorState title={t('site.themes.details.loadFailed')} error={detail.error} onRetry={detail.refetch} />
       ) : (
         <div className="grid gap-6 lg:grid-cols-[minmax(0,1.6fr)_minmax(0,1fr)]">
-          <Preview theme={theme} onUse={!can.design ? undefined : siteId => { onClose(); navigate(`/${encodeURIComponent(siteId)}?tab=theme&change=${encodeURIComponent(theme.id)}`); }} />
-          <Info theme={theme} when={formatDate(theme.installedAt)} />
+          <div className="h-[60vh] min-w-0 lg:h-[68vh]"><Preview theme={theme} /></div>
+          <div className="min-w-0 lg:max-h-[68vh] lg:overflow-y-auto lg:pr-1">
+            <Info theme={theme} when={formatDate(theme.installedAt)} />
+            {can.design && <UseOnSite theme={theme} onUse={siteId => { onClose(); navigate(`/${encodeURIComponent(siteId)}?tab=theme&change=${encodeURIComponent(theme.id)}`); }} />}
+          </div>
         </div>
       )}
     </Modal>
   );
 }
 
-function Preview({ theme, onUse }: { theme: ThemeDetail; onUse?: (siteId: string) => void }) {
+/** The ready pages of a theme as the server lists them (titles), else the ids of the package named as words. */
+export function pagesOf(theme: ThemeDetail): Array<{ id: string; title: string }> {
+  return theme.pagesList?.length ? theme.pagesList : (theme.manifest.pages ?? []).map(id => ({ id, title: humanPageName(id) }));
+}
+
+/** The theme's own page (its home page first) in its look, with the page, scheme, mode and device switchable: the theme's demo content, not any site's. */
+function Preview({ theme }: { theme: ThemeDetail }) {
   const { t } = useI18n();
-  const api = useApi();
-  const sites = useAsync(() => getSites(api, { page: 1, size: 100 }), [api]);
-  const [siteId, setSiteId] = useState<string | null>(null);
   const [scheme, setScheme] = useState<string | undefined>(undefined);
-  const list = sites.data?.items ?? [];
-  const site = list.find(s => s.id === siteId) ?? list[0];
+  const pages = pagesOf(theme);
+  const home = theme.manifest.defaults?.home;
+  const [page, setPage] = useState<string | null>(null);
+  const shown = pages.find(p => p.id === page) ?? pages.find(p => p.id === home) ?? pages.find(p => (p as { slug?: string }).slug === '/') ?? pages[0];
   const dots = schemeDots(theme.manifest);
   return (
-    <section aria-label={t('site.themes.preview.title')} className="min-w-0 space-y-3">
-      <div className="flex flex-wrap items-end gap-3">
-        {list.length > 1 && (
+    <section aria-label={t('site.themes.preview.title')} className="flex h-full min-w-0 flex-col gap-3">
+      <div className="flex flex-wrap items-center gap-3">
+        {pages.length > 1 && (
           <label className="min-w-0 text-xs text-muted">
-            <span className="mb-1 block">{t('site.themes.preview.site')}</span>
-            <select value={site?.id ?? ''} onChange={e => setSiteId(e.target.value)} className={`${INPUT} w-auto max-w-full`}>
-              {list.map(s => <option key={s.id} value={s.id}>{s.name}</option>)}
+            <span className="sr-only">{t('site.themes.preview.page')}</span>
+            <select aria-label={t('site.themes.preview.page')} value={shown?.id ?? ''} onChange={e => setPage(e.target.value)} className={`${INPUT} w-auto max-w-full`}>
+              {pages.map(p => <option key={p.id} value={p.id}>{p.title}</option>)}
             </select>
           </label>
         )}
         <SchemePicker dots={dots} value={scheme} onChange={setScheme} />
-        {site && onUse && <button type="button" className={`${BUTTON} ml-auto`} onClick={() => onUse(site.id)}>{t('site.themes.details.use', { site: site.name })}</button>}
       </div>
-      {sites.loading && !sites.data ? (
-        <div role="status" aria-label={t('site.themes.preview.loading')} className="h-72 animate-pulse rounded-lg bg-control/40" />
-      ) : site ? (
-        <ThemePreviewPane siteId={site.id} siteName={site.name} themeId={theme.id} themeName={theme.name} scheme={scheme} />
-      ) : (
-        <div className="space-y-2">
-          <p className="text-sm text-muted">{t('site.themes.preview.noSite')}</p>
-          <ThemeImage address={theme.screenshots[0] ?? theme.cover} className="aspect-[8/5] w-full rounded-lg border border-border" />
-        </div>
-      )}
+      <div className="min-h-0 flex-1">
+        {shown ? (
+          <ThemePreviewPane source={{ kind: 'theme', themeId: theme.id, themeName: theme.name, page: shown.id }} scheme={scheme} height="fill" />
+        ) : (
+          <div className="space-y-2">
+            <p className="text-sm text-muted">{t('site.themes.preview.noPages')}</p>
+            <ThemeImage address={theme.screenshots[0] ?? theme.cover} className="aspect-[8/5] w-full rounded-lg border border-border" />
+          </div>
+        )}
+      </div>
+    </section>
+  );
+}
+
+/** "Use on {site}": the site to change to this theme (the Theme tab of that site opens with it chosen). */
+function UseOnSite({ theme, onUse }: { theme: ThemeDetail; onUse: (siteId: string) => void }) {
+  const { t } = useI18n();
+  const api = useApi();
+  const sites = useAsync(() => getSites(api, { page: 1, size: 100 }), [api]);
+  const [picked, setPicked] = useState<string | null>(null);
+  const list = sites.data?.items ?? [];
+  const site = list.find(s => s.id === picked) ?? list[0];
+  if (!site) return null;
+  return (
+    <section aria-label={t('site.themes.details.useTitle')} className="mt-5 space-y-2 border-t border-border pt-4">
+      <h3 className="text-sm font-semibold text-heading">{t('site.themes.details.useTitle')}</h3>
+      <div className="flex flex-wrap items-center gap-2">
+        {list.length > 1 && <select aria-label={t('site.themes.details.useTitle')} value={site.id} onChange={e => setPicked(e.target.value)} className={`${INPUT} w-auto max-w-full`}>{list.map(s => <option key={s.id} value={s.id}>{s.name}</option>)}</select>}
+        <button type="button" className={BUTTON} onClick={() => onUse(site.id)} data-theme={theme.id}>{t('site.themes.details.use', { site: site.name })}</button>
+      </div>
     </section>
   );
 }
@@ -87,7 +115,6 @@ function Info({ theme, when }: { theme: ThemeDetail; when: string }) {
   const c = theme.contents;
   const none = t('site.themes.details.none');
   const script = scriptState(theme);
-  const dots = schemeDots(theme.manifest);
   return (
     <div className="min-w-0 space-y-5">
       <section aria-label={t('site.themes.details.about')} className="space-y-2">
@@ -113,7 +140,7 @@ function Info({ theme, when }: { theme: ThemeDetail; when: string }) {
           {row(t('site.themes.details.sections'), c.sections || none)}
           {row(t('site.themes.details.parts'), c.parts || none)}
           {row(t('site.themes.details.blocks'), c.blocks || none)}
-          {row(t('site.themes.details.schemes'), dots.length > 1 ? c.schemes.map(s => s.name).join(', ') : none)}
+          {row(t('site.themes.details.schemes'), c.schemes.length > 0 ? c.schemes.map(s => s.name).join(', ') : none)}
         </dl>
       </section>
       <section aria-label={t('site.themes.details.script')} className="space-y-1">

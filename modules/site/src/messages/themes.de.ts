@@ -194,5 +194,22 @@ const themes: Record<string, string> = {
   'media.upload.decorativeFor': "{name} ist ein dekoratives Bild",
   // step 8
   'themes.details.use': "Auf {site} verwenden",
+  // step 9
+  'themes.preview.mode': "Farbmodus",
+  'themes.preview.page': "Seite",
+  'themes.preview.noPages': "Dieses Design hat keine fertigen Seiten zum Anzeigen.",
+  'themes.preview.defaultMark': "Standard",
+  'themes.preview.frameTheme': "Die Startseite des Designs {theme}",
+  'themes.details.builtinNoDelete': "Integrierte Designs können nicht gelöscht werden.",
+  'themes.details.useTitle': "Dieses Design auf einer Website verwenden",
+  'themes.change.headerMenu': "Menü in der Kopfzeile",
+  'themes.change.footerMenu': "Menü in der Fußzeile",
+  'themes.change.noMenu': "Kein Menü",
+  'picker.link.action': "Aktion",
+  'picker.link.actionOf': "Aktion: {name}",
+  'themes.notice.palette_kept': "Einige Palettenfarben ({colours}) werden von deinen Seiten noch verwendet und wurden deshalb neben denen des Designs beibehalten.",
+  'themes.notice.blocks_unavailable': "{count} Blöcke des früheren Designs gibt es im neuen nicht: Sie zeigen einen Platzhalter und werden in den veröffentlichten Seiten weggelassen.",
+  'themes.notice.part_missing': "Das frühere {key} existiert nicht mehr, daher wird das integrierte verwendet.",
+  'themes.notice.menu_missing': "Das {kind} des Designs enthält Menüs, die weggelassen wurden, weil die Website dort kein Menü anzeigen kann.",
 };
 export default themes;

@@ -20,7 +20,7 @@ export const detail = (t: ThemeItem, extra: Partial<ThemeDetail> & { schemes?: A
   return {
     ...t, license: 'MIT', homepage: null, demo: null, engine: '*',
     contents: { pages: 3, sections: 2, parts: 2, blocks: 1, schemes: schemes.map(s => ({ id: s.id, name: s.name })) },
-    screenshots: [], manifest: manifestOf(t, schemes), files: [], sites: [], ...rest,
+    screenshots: [], pagesList: [{ id: 'home', title: 'Home', slug: '/' }, { id: 'pricing', title: 'Pricing', slug: 'pricing' }], sectionsList: [], manifest: { ...manifestOf(t, schemes), pages: ['home', 'pricing'] } as ThemeDetail['manifest'], files: [], sites: [], ...rest,
   };
 };
 
@@ -59,6 +59,10 @@ export function themesOverride(fake: ThemesFake) {
       if (!found) return json({ error: 'not found', code: 'not_found' }, 404);
       if (method === 'DELETE') return fake.remove ?? new Response(null, { status: 204 });
       return json(fake.details?.[found.id] ?? detail(found));
+    }
+    if (/^\/themes\/[^/]+\/preview$/.test(route) && method === 'POST') {
+      const out = typeof fake.preview === 'function' ? fake.preview((body ?? {}) as Record<string, unknown>) : (fake.preview ?? previewOf());
+      return out instanceof Response ? out : json(out);
     }
     if (/^\/sites\/[^/]+\/preview$/.test(route) && method === 'POST') {
       const out = typeof fake.preview === 'function' ? fake.preview((body ?? {}) as Record<string, unknown>) : (fake.preview ?? previewOf());

@@ -194,5 +194,22 @@ const themes: Record<string, string> = {
   'media.upload.decorativeFor': "{name} est une image décorative",
   // step 8
   'themes.details.use': "Utiliser sur {site}",
+  // step 9
+  'themes.preview.mode': "Mode de couleur",
+  'themes.preview.page': "Page",
+  'themes.preview.noPages': "Ce thème n’a pas de pages prêtes à l’emploi à afficher.",
+  'themes.preview.defaultMark': "par défaut",
+  'themes.preview.frameTheme': "La page d’accueil du thème {theme}",
+  'themes.details.builtinNoDelete': "Les thèmes intégrés ne peuvent pas être supprimés.",
+  'themes.details.useTitle': "Utiliser ce thème sur un site",
+  'themes.change.headerMenu': "Menu dans l’en-tête",
+  'themes.change.footerMenu': "Menu dans le pied de page",
+  'themes.change.noMenu': "Aucun menu",
+  'picker.link.action': "Action",
+  'picker.link.actionOf': "Action : {name}",
+  'themes.notice.palette_kept': "Certaines couleurs de la palette ({colours}) sont encore utilisées par vos pages ; elles ont donc été conservées à côté de celles du thème.",
+  'themes.notice.blocks_unavailable': "{count} blocs de l’ancien thème ne sont pas dans le nouveau : ils affichent un espace réservé et sont exclus des pages publiées.",
+  'themes.notice.part_missing': "L’ancien {key} n’existe plus, l’élément intégré est donc utilisé.",
+  'themes.notice.menu_missing': "Le {kind} du thème contient des menus qui ont été omis, car le site n’a aucun menu à afficher à cet endroit.",
 };
 export default themes;

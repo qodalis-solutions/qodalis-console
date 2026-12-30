@@ -71,35 +71,37 @@ describe('theme details and the live preview', () => {
   it('puts the server preview in a srcdoc frame: the server sandbox unchanged, the csp first in the head, never allow-same-origin with allow-scripts', async () => {
     const t = theme('ember');
     const { site } = await open({ themes: [t], preview: previewOf({ sandbox: 'allow-scripts allow-same-origin', csp: "default-src 'none'; script-src https://x.test/a.js", scripts: 'run' }) }, WITH_THEMES, '/?view=themes&theme=ember');
-    const frame = (await screen.findByTitle(/The home page of Site s1 with the theme Theme ember/)) as HTMLIFrameElement;
+    const frame = (await screen.findByTitle(/The home page of the theme Theme ember/)) as HTMLIFrameElement;
     expect(frame.getAttribute('sandbox')).toBe('allow-scripts');
     const doc = frame.getAttribute('srcdoc') ?? '';
     expect(doc.indexOf('Content-Security-Policy')).toBeGreaterThan(-1);
     expect(doc.indexOf('Content-Security-Policy')).toBeLessThan(doc.indexOf('<title>'));
     expect(doc.match(/Content-Security-Policy/g)?.length).toBe(1);
-    const asked = calls(site, 'POST', '/preview')[0];
-    expect(asked.body).toMatchObject({ pageId: 'p1', themeId: 'ember' });
+    // the theme's own page, not a site's: the route of the theme, no site content
+    const asked = calls(site, 'POST', '/themes/ember/preview')[0];
+    expect(asked.body).toMatchObject({ page: 'home', mode: 'light' });
+    expect(calls(site, 'POST', '/sites/')).toHaveLength(0);
   });
 
   it('does not add a second policy when the page carries one', async () => {
     const html = '<!DOCTYPE html><html><head><meta http-equiv="Content-Security-Policy" content="default-src \'none\'"><title>x</title></head><body>hi</body></html>';
     await open({ themes: [theme('ember')], preview: previewOf({ html, csp: "default-src 'none'" }) }, WITH_THEMES, '/?view=themes&theme=ember');
-    const frame = (await screen.findByTitle(/with the theme/)) as HTMLIFrameElement;
+    const frame = (await screen.findByTitle(/of the theme/)) as HTMLIFrameElement;
     expect(frame.getAttribute('srcdoc')?.match(/Content-Security-Policy/g)?.length).toBe(1);
   });
 
   it('says when the theme script is not run on this server, and keeps the frame without scripts', async () => {
     await open({ themes: [theme('ember', { hasScripts: true })], preview: previewOf({ scripts: 'off', sandbox: '' }) }, WITH_THEMES, '/?view=themes&theme=ember');
     expect((await screen.findByTestId('scripts-off-note')).textContent).toContain('not run on this server');
-    expect((screen.getByTitle(/with the theme/) as HTMLIFrameElement).getAttribute('sandbox')).toBe('');
+    expect((screen.getByTitle(/of the theme/) as HTMLIFrameElement).getAttribute('sandbox')).toBe('');
   });
 
   it('switches the colour scheme (a new preview with the scheme) and the device', async () => {
     const t = theme('ember');
     const { site } = await open({ themes: [t], details: { ember: detail(t, { schemes: [{ id: 'dark', name: 'Night', primary: '#ff0000', background: '#000000' }] }) } }, WITH_THEMES, '/?view=themes&theme=ember');
-    await screen.findByTitle(/with the theme/);
+    await screen.findByTitle(/of the theme/);
     fireEvent.click(screen.getByRole('button', { name: 'Night' }));
-    await waitFor(() => expect(calls(site, 'POST', '/preview').some(c => (c.body as { scheme?: string }).scheme === 'dark')).toBe(true));
+    await waitFor(() => expect(calls(site, 'POST', '/themes/ember/preview').some(c => (c.body as { scheme?: string }).scheme === 'dark')).toBe(true));
     fireEvent.click(await screen.findByRole('button', { name: 'Phone' }));
     expect(screen.getByTestId('scaled-preview').getAttribute('data-device')).toBe('phone');
   });
@@ -181,10 +183,17 @@ describe('download and delete', () => {
     fireEvent.click(await screen.findByRole('menuitem', { name: item }));
   };
 
-  it('explains instead of failing for a built-in theme: no delete request', async () => {
+  it('does not offer Delete for a built-in theme (card menu and details say why)', async () => {
     const { site } = await open({ themes: [theme('harbor', { name: 'Harbor', builtin: true, source: 'bundled' })] });
-    await menu('Harbor', 'Delete');
-    expect(await screen.findByText(/Built-in themes come with the server/)).toBeTruthy();
+    const card = (await screen.findByRole('button', { name: 'Open Harbor' })).closest('li') as HTMLElement;
+    fireEvent.click(within(card).getByRole('button', { name: 'More actions for Harbor' }));
+    await screen.findByRole('menuitem', { name: 'Download' });
+    expect(screen.queryByRole('menuitem', { name: 'Delete' })).toBeNull();
+    fireEvent.keyDown(document.body, { key: 'Escape' });
+    fireEvent.click(within(card).getByRole('button', { name: 'Open Harbor' }));
+    const dialog = await screen.findByRole('dialog');
+    expect(within(dialog).getByText('Built-in themes cannot be deleted.')).toBeTruthy();
+    expect(within(dialog).queryByRole('button', { name: 'Delete' })).toBeNull();
     expect(calls(site, 'DELETE', '/themes/')).toHaveLength(0);
   });
 
@@ -208,5 +217,45 @@ describe('download and delete', () => {
     (URL as unknown as { createObjectURL: unknown }).createObjectURL ??= () => 'blob:x';
     await menu('Plain', 'Download');
     await waitFor(() => expect(calls(site, 'GET', '/themes/plain/download')).toHaveLength(1));
+  });
+});
+
+describe('the review fixes', () => {
+  const ember = theme('ember');
+  const rich = detail(ember, { schemes: [{ id: 'ember', name: 'Ember', primary: '#0055ff', background: '#ffffff' }, { id: 'night', name: 'Night', primary: '#f00', background: '#000' }] });
+
+  it('shows each scheme once, marks the default one and starts on it', async () => {
+    await open({ themes: [ember], details: { ember: rich } }, WITH_THEMES, '/?view=themes&theme=ember');
+    const dialog = await screen.findByRole('dialog');
+    const group = await within(dialog).findByRole('group', { name: 'Colour scheme' });
+    const chips = within(group).getAllByRole('button');
+    expect(chips.map(c => c.getAttribute('title'))).toEqual(['Ember', 'Night']);
+    expect(chips[0].textContent).toContain('default');
+    expect(chips[0].getAttribute('aria-pressed')).toBe('true');
+    expect(chips[1].getAttribute('aria-pressed')).toBe('false');
+  });
+
+  it('switches between the theme’s ready pages', async () => {
+    const { site } = await open({ themes: [ember], details: { ember: rich } }, WITH_THEMES, '/?view=themes&theme=ember');
+    const dialog = await screen.findByRole('dialog');
+    fireEvent.change(await within(dialog).findByRole('combobox', { name: 'Page' }), { target: { value: 'pricing' } });
+    await waitFor(() => expect(calls(site, 'POST', '/themes/ember/preview').some(c => (c.body as { page?: string }).page === 'pricing')).toBe(true));
+  });
+
+  it('forces the colour mode it names: Dark sends mode dark, Light back', async () => {
+    const { site } = await open({ themes: [ember] }, WITH_THEMES, '/?view=themes&theme=ember');
+    const dialog = await screen.findByRole('dialog');
+    fireEvent.click(await within(dialog).findByRole('button', { name: 'Dark' }));
+    await waitFor(() => expect(calls(site, 'POST', '/themes/ember/preview').some(c => (c.body as { mode?: string }).mode === 'dark')).toBe(true));
+    fireEvent.click(within(dialog).getByRole('button', { name: 'Light' }));
+    await waitFor(() => expect(calls(site, 'POST', '/themes/ember/preview').filter(c => (c.body as { mode?: string }).mode === 'light').length).toBeGreaterThan(1));
+  });
+
+  it('shows Built-in once on a card (the badge) and the scheme dots with the use in the footer', async () => {
+    await open({ themes: [theme('harbor', { name: 'Harbor', builtin: true, source: 'bundled', usedBy: 2, schemes: [{ id: 'a', name: 'A', primary: '#f00', background: '#fff' }, { id: 'b', name: 'B', primary: '#00f', background: '#000' }] })] });
+    const card = (await screen.findByRole('button', { name: 'Open Harbor' })).closest('li') as HTMLElement;
+    expect((card.textContent?.match(/Built-in/g) ?? []).length).toBe(1);
+    expect(within(card).getByTestId('scheme-dots').children).toHaveLength(2);
+    expect(card.textContent).toContain('Used by 2 sites');
   });
 });

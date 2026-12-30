@@ -193,5 +193,22 @@ const themes: Record<string, string> = {
   'media.upload.decorativeFor': "{name}은(는) 장식용 이미지입니다",
   // step 8
   'themes.details.use': "{site}에서 사용",
+  // step 9
+  'themes.preview.mode': "색상 모드",
+  'themes.preview.page': "페이지",
+  'themes.preview.noPages': "이 테마에는 표시할 준비된 페이지가 없습니다.",
+  'themes.preview.defaultMark': "기본값",
+  'themes.preview.frameTheme': "테마 {theme}의 홈페이지",
+  'themes.details.builtinNoDelete': "기본 제공 테마는 삭제할 수 없습니다.",
+  'themes.details.useTitle': "이 테마를 사이트에서 사용",
+  'themes.change.headerMenu': "머리글의 메뉴",
+  'themes.change.footerMenu': "바닥글의 메뉴",
+  'themes.change.noMenu': "메뉴 없음",
+  'picker.link.action': "동작",
+  'picker.link.actionOf': "동작: {name}",
+  'themes.notice.palette_kept': "일부 팔레트 색상({colours})을 페이지에서 아직 사용하고 있어 테마의 색상과 함께 유지했습니다.",
+  'themes.notice.blocks_unavailable': "이전 테마의 블록 {count}개가 새 테마에 없습니다. 자리 표시자로 표시되며 게시된 페이지에서는 제외됩니다.",
+  'themes.notice.part_missing': "이전 {key}이(가) 더 이상 없으므로 기본 제공 항목을 사용합니다.",
+  'themes.notice.menu_missing': "테마의 {kind}에 메뉴가 있지만 사이트에 그곳에 표시할 메뉴가 없어 제외되었습니다.",
 };
 export default themes;

@@ -194,5 +194,22 @@ const themes: Record<string, string> = {
   'media.upload.decorativeFor': "{name} è un’immagine decorativa",
   // step 8
   'themes.details.use': "Usa su {site}",
+  // step 9
+  'themes.preview.mode': "Modalità colore",
+  'themes.preview.page': "Pagina",
+  'themes.preview.noPages': "Questo tema non ha pagine pronte da mostrare.",
+  'themes.preview.defaultMark': "predefinito",
+  'themes.preview.frameTheme': "La home page del tema {theme}",
+  'themes.details.builtinNoDelete': "I temi integrati non possono essere eliminati.",
+  'themes.details.useTitle': "Usa questo tema su un sito",
+  'themes.change.headerMenu': "Menu nell’intestazione",
+  'themes.change.footerMenu': "Menu nel piè di pagina",
+  'themes.change.noMenu': "Nessun menu",
+  'picker.link.action': "Azione",
+  'picker.link.actionOf': "Azione: {name}",
+  'themes.notice.palette_kept': "Alcuni colori della tavolozza ({colours}) sono ancora usati dalle tue pagine, quindi sono stati mantenuti accanto a quelli del tema.",
+  'themes.notice.blocks_unavailable': "{count} blocchi del tema precedente non sono nel nuovo: mostrano un segnaposto e vengono esclusi dalle pagine pubblicate.",
+  'themes.notice.part_missing': "Il {key} precedente non esiste più, quindi viene usato quello integrato.",
+  'themes.notice.menu_missing': "Il {kind} del tema contiene menu che sono stati omessi perché il sito non ha alcun menu da mostrare lì.",
 };
 export default themes;

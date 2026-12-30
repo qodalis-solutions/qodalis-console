@@ -43,12 +43,14 @@ describe('small helpers', () => {
     expect(scriptState({ hasScripts: true, scriptsActive: true })).toBe('run');
     expect(scriptState({ hasScripts: true, scriptsActive: false })).toBe('off');
   });
-  it('lists the dots: the default look, then each scheme, with what a scheme leaves out taken from the default', () => {
-    const dots = schemeDots({ tokens: { colors: { background: '#ffffff', primary: '#0055ff' } }, schemes: [{ id: 'dark', name: 'Dark', tokens: { colors: { background: '#111111' } } }] } as never);
-    expect(dots).toEqual([
-      { id: 'default', name: '', background: '#ffffff', primary: '#0055ff' },
-      { id: 'dark', name: 'Dark', background: '#111111', primary: '#0055ff' },
+  it('lists each scheme once and marks the one that is the theme\'s own look; with no such scheme a Default entry stands for it', () => {
+    const manifest = { tokens: { colors: { background: '#ffffff', primary: '#0055ff' } }, schemes: [{ id: 'dark', name: 'Dark', tokens: { colors: { background: '#111111' } } }] };
+    expect(schemeDots(manifest as never)).toEqual([
+      { id: 'default', name: '', background: '#ffffff', primary: '#0055ff', isDefault: true },
+      { id: 'dark', name: 'Dark', background: '#111111', primary: '#0055ff', isDefault: false },
     ]);
+    const same = { ...manifest, schemes: [{ id: 'ember', name: 'Ember', tokens: { colors: { background: '#ffffff', primary: '#0055ff' } } }, ...manifest.schemes] };
+    expect(schemeDots(same as never).map(d => [d.id, d.isDefault])).toEqual([['ember', true], ['dark', false]]);
   });
   it('formats sizes', () => {
     expect(humanSize(500)).toBe('500 B');

@@ -193,5 +193,22 @@ const themes: Record<string, string> = {
   'media.upload.decorativeFor': "{name} 是装饰性图片",
   // step 8
   'themes.details.use': "用于 {site}",
+  // step 9
+  'themes.preview.mode': "颜色模式",
+  'themes.preview.page': "页面",
+  'themes.preview.noPages': "此主题没有可显示的现成页面。",
+  'themes.preview.defaultMark': "默认",
+  'themes.preview.frameTheme': "主题 {theme} 的首页",
+  'themes.details.builtinNoDelete': "内置主题无法删除。",
+  'themes.details.useTitle': "在站点上使用此主题",
+  'themes.change.headerMenu': "页眉中的菜单",
+  'themes.change.footerMenu': "页脚中的菜单",
+  'themes.change.noMenu': "无菜单",
+  'picker.link.action': "操作",
+  'picker.link.actionOf': "操作：{name}",
+  'themes.notice.palette_kept': "调色板中的部分颜色（{colours}）仍被你的页面使用，因此与主题的颜色一并保留。",
+  'themes.notice.blocks_unavailable': "之前主题的 {count} 个区块在新主题中不存在：它们显示占位符，且不会出现在已发布的页面中。",
+  'themes.notice.part_missing': "之前的 {key} 已不存在，因此使用内置的。",
+  'themes.notice.menu_missing': "主题的 {kind} 含有菜单，但站点在该位置没有可显示的菜单，因此已省略。",
 };
 export default themes;

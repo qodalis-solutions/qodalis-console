@@ -37,15 +37,34 @@ export const sourceKey = (source: ThemeSource): `site.themes.source.${ThemeSourc
 export const scriptState = (theme: Pick<ThemeItem, 'hasScripts' | 'scriptsActive'>): 'none' | 'run' | 'off' => (!theme.hasScripts ? 'none' : theme.scriptsActive ? 'run' : 'off');
 
 const HEX = /^#[0-9a-fA-F]{6}$/;
-/** The dots of a theme's colour schemes: each scheme's background and primary colour when the manifest gives them (a scheme names only what it changes). */
-export function schemeDots(manifest: Pick<ThemeManifest, 'tokens' | 'schemes'>): Array<{ id: string; name: string; background: string | null; primary: string | null }> {
+export interface SchemeDot {
+  id: string;
+  name: string;
+  background: string | null;
+  primary: string | null;
+  /** The scheme the theme looks like when none is named (its own colours): the one the server uses when the site names no scheme. */
+  isDefault: boolean;
+}
+/**
+ * The dots of a theme's colour schemes, each scheme once. The theme's own colours are its default look: when a scheme has exactly those colours it is the default scheme (marked, and
+ * chosen by naming none); otherwise a "Default" entry stands for the theme's own colours.
+ */
+export function schemeDots(manifest: Pick<ThemeManifest, 'tokens' | 'schemes'>): SchemeDot[] {
   const base = (manifest.tokens?.colors ?? {}) as unknown as Record<string, string | undefined>;
   const pick = (c: Record<string, string | undefined> | undefined, key: string) => {
     const v = c?.[key] ?? base[key];
     return v && HEX.test(v) ? v : null;
   };
-  const own = { id: 'default', name: '', background: pick(undefined, 'background'), primary: pick(undefined, 'primary') };
-  return [own, ...(manifest.schemes ?? []).map(s => ({ id: s.id, name: s.name, background: pick(s.tokens?.colors as Record<string, string | undefined> | undefined, 'background'), primary: pick(s.tokens?.colors as Record<string, string | undefined> | undefined, 'primary') }))];
+  const merged = (c: Record<string, string | undefined> | undefined) => JSON.stringify(Object.keys({ ...base, ...(c ?? {}) }).sort().map(k => [k, (c?.[k] ?? base[k] ?? '').toLowerCase()]));
+  const own = merged(undefined);
+  const schemes = (manifest.schemes ?? []).map(s => {
+    const colors = s.tokens?.colors as Record<string, string | undefined> | undefined;
+    return { id: s.id, name: s.name, background: pick(colors, 'background'), primary: pick(colors, 'primary'), isDefault: merged(colors) === own };
+  });
+  // Only the first scheme that looks like the default is the default one
+  const first = schemes.findIndex(x => x.isDefault);
+  const dots = schemes.map((x, i) => ({ ...x, isDefault: i === first }));
+  return first >= 0 ? dots : [{ id: 'default', name: '', background: pick(undefined, 'background'), primary: pick(undefined, 'primary'), isDefault: true }, ...dots];
 }
 
 export function humanSize(bytes: number): string {

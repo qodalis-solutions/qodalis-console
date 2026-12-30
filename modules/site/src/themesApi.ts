@@ -20,6 +20,8 @@ export interface ThemeItem {
   scriptsActive: boolean;
   /** The address of the cover picture (needs sign-in: read it through `fetchThemeImage`), or null. */
   cover: string | null;
+  /** The colour schemes with the two colours a card shows as dots. Absent on an older server. */
+  schemes?: Array<{ id: string; name: string; primary: string | null; background: string | null }>;
   usedBy: number;
   size: number;
   installedAt: string;
@@ -33,6 +35,9 @@ export interface ThemeDetail extends ThemeItem {
   engine: string;
   contents: { pages: number; sections: number; parts: number; blocks: number; schemes: Array<{ id: string; name: string }> };
   screenshots: string[];
+  /** The ready pages and sections with their titles (absent on an older server: the ids of `manifest.pages` and `manifest.sections` are all there is). */
+  pagesList?: Array<{ id: string; title: string; slug?: string }>;
+  sectionsList?: Array<{ id: string; title: string; description?: string }>;
   manifest: ThemeManifest;
   files: Array<{ path: string; contentType: string; size: number }>;
   sites: Array<{ id: string; name: string }>;
@@ -131,14 +136,22 @@ export interface ThemePreview {
   /** `run`: the page loads the theme's script; `off`: the theme has one the server does not run; `none`: no script. */
   scripts: 'run' | 'off' | 'none';
   notes: string[];
+  /** The menus of the site the server proposes for the theme's header and footer. */
+  suggested?: { headerMenuId?: string | null; footerMenuId?: string | null };
 }
-export const previewSite = (api: ExtensionApi, siteId: string, body: { pageId: string; themeId?: string; scheme?: string }) => api.post<ThemePreview>(`${API}/sites/${enc(siteId)}/preview`, body);
+export type PreviewMode = 'light' | 'dark';
+export const previewSite = (api: ExtensionApi, siteId: string, body: { pageId: string; themeId?: string; scheme?: string; mode?: PreviewMode }) => api.post<ThemePreview>(`${API}/sites/${enc(siteId)}/preview`, body);
+/** A ready page of an installed theme as the theme itself shows it (its own demo content, no site). */
+export const previewTheme = (api: ExtensionApi, themeId: string, body: { page: string; scheme?: string; mode?: PreviewMode }) => api.post<ThemePreview>(`${API}/themes/${enc(themeId)}/preview`, body);
 
 export interface ThemeApplyInput {
   themeId: string;
   scheme?: string;
   tokens: 'theme' | 'keep';
   chrome: 'theme' | 'keep';
+  /** The site's menus the theme's header and footer show (with `chrome: 'theme'`). */
+  headerMenuId?: string | null;
+  footerMenuId?: string | null;
   revision?: number;
 }
 /** What `apply` sends back to undo it (the previous look); the client holds it and posts it as `restore`. */
@@ -147,8 +160,8 @@ export interface ThemeApplied {
   site: Site;
   changes: { theme: boolean; tokens: boolean; chrome: boolean };
   addedParts: Array<{ id: string; kind: string; name: string }>;
-  /** Notices as the server writes them: `<code>: <sentence>` (see `parseNotice`). */
-  warnings: string[];
+  /** Notices: `<code>: <sentence>` strings or `{ code, params }` (see `parseNotice`). */
+  warnings: ThemeNotice[];
   unpublished: true;
   undo: ThemeUndo;
 }
@@ -157,7 +170,7 @@ export const applyTheme = (api: ExtensionApi, siteId: string, body: ThemeApplyIn
 export interface ThemeAdded {
   pages: Array<{ id: string; title: string; slug: string }>;
   parts: Array<{ id: string; kind: string; name: string }>;
-  warnings: string[];
+  warnings: ThemeNotice[];
 }
 export const addFromTheme = (api: ExtensionApi, siteId: string, body: { themeId?: string; pages?: string[]; sections?: string[] }) => api.post<ThemeAdded>(`${API}/sites/${enc(siteId)}/theme/add`, body);
 
@@ -172,13 +185,17 @@ export interface ThemeExportInput {
   sections: string[];
   replace?: boolean;
 }
-export type ThemeExported = ThemeItem & { warnings?: string[] };
+export type ThemeExported = ThemeItem & { warnings?: ThemeNotice[] };
 export const exportAsTheme = (api: ExtensionApi, siteId: string, body: ThemeExportInput) => api.post<ThemeExported>(`${API}/sites/${enc(siteId)}/theme/export`, body);
 
 export type { ThemeTokens };
 
-/** A notice the server wrote as `<code>: <sentence>` (`palette_kept: …`): its code and its own sentence (the whole text when there is no code). */
-export function parseNotice(text: string): { code: string; message: string } {
-  const m = /^([a-z][a-z0-9_]*): ([\s\S]*)$/.exec(text);
-  return m ? { code: m[1], message: m[2] } : { code: '', message: text };
+/** A notice of the server: the old `<code>: <sentence>` text, or `{ code, params, message? }`. */
+export type ThemeNotice = string | { code: string; params?: Record<string, unknown>; message?: string };
+
+/** A notice as its code, its parameters and the server's own sentence (the whole text when it has no code). */
+export function parseNotice(notice: ThemeNotice): { code: string; message: string; params: Record<string, unknown> } {
+  if (typeof notice !== 'string') return { code: notice.code, message: notice.message ?? notice.code, params: notice.params ?? {} };
+  const m = /^([a-z][a-z0-9_]*): ([\s\S]*)$/.exec(notice);
+  return m ? { code: m[1], message: m[2], params: {} } : { code: '', message: notice, params: {} };
 }

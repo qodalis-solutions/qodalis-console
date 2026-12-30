@@ -195,5 +195,22 @@ const themes: Record<string, string> = {
   'media.upload.decorativeFor': "{name} este o imagine decorativă",
   // step 8
   'themes.details.use': "Folosește pe {site}",
+  // step 9
+  'themes.preview.mode': "Mod de culoare",
+  'themes.preview.page': "Pagină",
+  'themes.preview.noPages': "Această temă nu are pagini gata făcute de afișat.",
+  'themes.preview.defaultMark': "implicită",
+  'themes.preview.frameTheme': "Pagina de start a temei {theme}",
+  'themes.details.builtinNoDelete': "Temele integrate nu pot fi șterse.",
+  'themes.details.useTitle': "Folosește această temă pe un site",
+  'themes.change.headerMenu': "Meniu în antet",
+  'themes.change.footerMenu': "Meniu în subsol",
+  'themes.change.noMenu': "Fără meniu",
+  'picker.link.action': "Acțiune",
+  'picker.link.actionOf': "Acțiune: {name}",
+  'themes.notice.palette_kept': "Unele culori din paletă ({colours}) sunt încă folosite de paginile tale, așa că au fost păstrate lângă cele ale temei.",
+  'themes.notice.blocks_unavailable': "{count} blocuri ale temei anterioare nu există în cea nouă: arată un substituent și sunt lăsate în afara paginilor publicate.",
+  'themes.notice.part_missing': "{key} de dinainte nu mai există, așa că se folosește cel integrat.",
+  'themes.notice.menu_missing': "{kind} al temei are meniuri care au fost omise, pentru că site-ul nu are niciun meniu de afișat acolo.",
 };
 export default themes;

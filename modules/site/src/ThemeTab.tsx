@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import { ErrorState, FormField, SelectField, SkeletonText, SubmitButton, useApi, useAsync, useConsole, useForm } from '@qodalis/console-kit';
 import { defaultTheme, renderPreview } from '@qodalis/site-engine';
 import { errorBody, getDraftBundle, updateSite } from './api';
@@ -38,6 +38,17 @@ export default function ThemeTab({ site, can, reloadSite, params, go }: TabProps
   const theme = useMemo(() => themeFrom(form.values), [form.values]);
   const bundle = useAsync(() => getDraftBundle(api, site.id), [api, site.id]);
   const valid = form.valid;
+
+  // The site changed under the form (a theme applied, undone or reset, or a save): the form and the sample show what is stored now
+  const seenRevision = useRef(site.revision);
+  useEffect(() => {
+    if (seenRevision.current === site.revision) return;
+    seenRevision.current = site.revision;
+    form.reset(themeFormFrom(site.theme));
+    bundle.refetch();
+    // `form` and `bundle` are re-created every render; the stored revision decides
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [site.revision]);
 
   // The preview: debounced, only for a valid theme, never throws
   const [html, setHtml] = useState<string | null>(null);
