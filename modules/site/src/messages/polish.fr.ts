@@ -32,4 +32,11 @@ export default {
   'overview.warn.setAddress': 'Définir l’adresse publique',
   'overview.warn.brokenLink': 'Un lien pointe vers une page qui n’est plus dans le site : il a été omis.',
   'overview.warn.openPages': 'Ouvrir Pages',
+  'address.choice.example': 'Par exemple {example}',
+  'address.badge.served': 'Servi',
+  'address.badge.taken': 'Utilisé par un autre site',
+  'address.badge.notAllowed': 'Hôte non autorisé',
+  'savebar.label': 'Enregistrer les modifications',
+  'savebar.unsaved': 'Modifications non enregistrées',
+  'savebar.discard': 'Annuler',
 } as Record<string, string>;

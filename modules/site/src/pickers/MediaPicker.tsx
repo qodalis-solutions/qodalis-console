@@ -6,6 +6,7 @@ import { useI18n } from '../i18n';
 import { isImageType, newestFirst, searchMedia } from '../mediaView';
 import UploadDialog, { FileIcon } from '../mediaUpload';
 import { BUTTON, INPUT } from '../ui';
+import { Icon } from '../icons';
 import { invalidateSiteData, useSiteData } from './data';
 
 /** Picks one uploaded file of the site. */
@@ -26,6 +27,8 @@ export interface MediaPickerProps {
   inputRef?: Ref<HTMLButtonElement>;
   /** A smaller button (32 px thumbnail), for a form that sits among text fields. */
   compact?: boolean;
+  /** `image`: a 64 px preview (a neutral picture icon while empty) with the file name and the buttons Change and Remove (a logo, a favicon). */
+  variant?: 'button' | 'image';
 }
 
 const PAGE = 48;
@@ -41,7 +44,7 @@ export function MediaThumb({ media, className = 'h-12 w-12' }: { media: Media; c
  * A button that shows the chosen file (thumbnail, name, alt text) and opens a dialog with the site's files: search, a grid of
  * buttons (one click chooses), Remove, and Upload new (for holders of `site:edit`).
  */
-export default function MediaPicker({ siteId, value, onChange, label, id, disabled = false, imagesOnly = true, inputRef, compact = false, ...aria }: MediaPickerProps) {
+export default function MediaPicker({ siteId, value, onChange, label, id, disabled = false, imagesOnly = true, inputRef, compact = false, variant = 'button', ...aria }: MediaPickerProps) {
   const { t } = useI18n();
   const files = useSiteData('media', siteId);
   const [open, setOpen] = useState(false);
@@ -50,6 +53,43 @@ export default function MediaPicker({ siteId, value, onChange, label, id, disabl
   const describedBy = [aria['aria-describedby'], value ? valueId : undefined].filter(Boolean).join(' ') || undefined;
 
   const summary = !value ? t('site.picker.media.none') : current ? current.fileName : files.data ? t('site.picker.media.missing') : t('site.picker.media.loading');
+  const dialog = open && (
+    <PickerDialog
+      siteId={siteId}
+      label={label}
+      value={value}
+      imagesOnly={imagesOnly}
+      list={files}
+      onClose={() => setOpen(false)}
+      onPick={media => {
+        onChange(media);
+        setOpen(false);
+      }}
+    />
+  );
+  if (variant === 'image') {
+    const missing = !!value && !current && !!files.data;
+    return (
+      <>
+        <div className={`flex items-center gap-3 rounded-lg border bg-field p-2 ${aria['aria-invalid'] ? 'border-error' : 'border-field-border'}`}>
+          <span className="flex h-16 w-16 shrink-0 items-center justify-center overflow-hidden rounded-lg border border-border bg-control text-subtle">
+            {current && isImageType(current.contentType) ? <img src={current.url} alt="" className="h-full w-full object-contain" /> : <Icon name="image" className="h-6 w-6" />}
+          </span>
+          <span className="min-w-0 flex-1">
+            <span id={valueId} className={`block truncate text-sm ${missing ? 'text-error' : value ? 'text-heading' : 'text-subtle'}`}>{summary}</span>
+            {current?.alt && <span className="block truncate text-xs text-muted">{current.alt}</span>}
+          </span>
+          <span className="flex shrink-0 items-center gap-1.5">
+            <button type="button" id={id} ref={inputRef} disabled={disabled} aria-label={label} aria-haspopup="dialog" aria-invalid={aria['aria-invalid']} aria-describedby={[aria['aria-describedby'], valueId].filter(Boolean).join(' ')} onClick={() => setOpen(true)} className={BUTTON}>
+              {value ? t('site.picker.media.change') : t('site.picker.media.choose')}
+            </button>
+            {value && <button type="button" disabled={disabled} aria-label={`${t('site.picker.media.remove')} ${label}`} onClick={() => onChange(null)} className={BUTTON}>{t('site.picker.media.remove')}</button>}
+          </span>
+        </div>
+        {dialog}
+      </>
+    );
+  }
   return (
     <>
       <button
@@ -72,20 +112,7 @@ export default function MediaPicker({ siteId, value, onChange, label, id, disabl
         <span aria-hidden className="text-xs text-muted shrink-0">{value ? t('site.picker.media.change') : t('site.picker.media.choose')}</span>
       </button>
       {value && <span id={valueId} className="sr-only">{current ? `${current.fileName}${current.alt ? `, ${current.alt}` : ''}` : summary}</span>}
-      {open && (
-        <PickerDialog
-          siteId={siteId}
-          label={label}
-          value={value}
-          imagesOnly={imagesOnly}
-          list={files}
-          onClose={() => setOpen(false)}
-          onPick={media => {
-            onChange(media);
-            setOpen(false);
-          }}
-        />
-      )}
+      {dialog}
     </>
   );
 }

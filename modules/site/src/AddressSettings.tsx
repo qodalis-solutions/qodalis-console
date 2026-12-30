@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react';
-import { FormField, SubmitButton, useApi, useConfirm, useConsole, useForm, useUnsavedChanges } from '@qodalis/console-kit';
+import { FormField, useApi, useConfirm, useConsole, useForm, useUnsavedChanges } from '@qodalis/console-kit';
 import { isCode, updateSite, type Site } from './api';
 import { hasField, useErrorText } from './errors';
 import { useI18n, type MessageKey } from './i18n';
@@ -9,6 +9,7 @@ import { addressChanges, validateBaseUrl } from './settingsView';
 import { addressProblem, useAddressCheck } from './useAddressCheck';
 import type { TabProps } from './SitePanel';
 import { BUTTON, CARD, INPUT, LINK } from './ui';
+import { Collapsible, SaveBar } from './uiParts';
 
 type AddressForm = {
   address: AddressValue;
@@ -26,7 +27,7 @@ export default function AddressSettings({ site, can, reloadSite }: TabProps) {
   const [saved, setSaved] = useState<Site>(site);
   useEffect(() => setSaved(site), [site]);
   return (
-    <section aria-label={t('site.nav.address')} className={`${CARD} p-4 space-y-3 max-w-3xl`}>
+    <section aria-label={t('site.nav.address')} className={`${CARD} p-5 space-y-4 max-w-[720px]`}>
       <header>
         <h2 className="text-sm font-medium text-heading">{t('site.nav.address')}</h2>
         <p className="text-xs text-muted">{t('site.settings.addressHint')}</p>
@@ -43,6 +44,7 @@ function AddressEditor({ site, onSaved }: { site: Site; onSaved: (site: Site) =>
   const { notify } = useConsole();
   const { confirm, dialog } = useConfirm();
   const [changingPublic, setChangingPublic] = useState(site.baseUrl !== '');
+  const [advancedOpen, setAdvancedOpen] = useState(site.baseUrl !== '');
   const initial = (s: Site): AddressForm => ({ address: valueOf(s), baseUrl: s.baseUrl, problem: '' });
   const form = useForm<AddressForm>({
     initial: initial(site),
@@ -108,9 +110,8 @@ function AddressEditor({ site, onSaved }: { site: Site; onSaved: (site: Site) =>
     <form id={form.formId} onSubmit={form.handleSubmit(save)} noValidate className="space-y-4">
       <AddressControl value={form.values.address} onChange={address => form.setValue('address', address)} state={state} saved={current} />
       {moving && site.activeVersionId !== null && <p role="note" className="text-xs text-warning">{t('site.address.movingNote')}</p>}
-      <details open={changingPublic} className="rounded-lg border border-border p-3">
-        <summary className="cursor-pointer text-sm text-text rounded focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary">{t('site.settings.advanced')}</summary>
-        <div className="mt-3 space-y-2">
+      <Collapsible title={t('site.settings.advanced')} open={advancedOpen} onToggle={setAdvancedOpen}>
+        <div className="space-y-2">
           <div className="text-xs text-muted">{t('site.settings.baseUrl')}</div>
           {changingPublic ? (
             <>
@@ -129,9 +130,9 @@ function AddressEditor({ site, onSaved }: { site: Site; onSaved: (site: Site) =>
             </>
           )}
         </div>
-      </details>
+      </Collapsible>
       {form.submitError && <p role="alert" className="text-sm text-error break-words">{form.submitError}</p>}
-      <SubmitButton form={form} labels={labels} requireDirty savingLabel={t('site.settings.saving')}>{t('site.settings.save')}</SubmitButton>
+      <SaveBar form={form} labels={labels} saveLabel={t('site.settings.save')} savingLabel={t('site.settings.saving')} />
       {dialog}
     </form>
   );

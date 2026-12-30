@@ -32,4 +32,11 @@ export default {
   'overview.warn.setAddress': '공개 주소 설정',
   'overview.warn.brokenLink': '사이트에 더 이상 없는 페이지로 가는 링크가 있어 제외되었습니다.',
   'overview.warn.openPages': '페이지 열기',
+  'address.choice.example': '예: {example}',
+  'address.badge.served': '제공 중',
+  'address.badge.taken': '다른 사이트에서 사용 중',
+  'address.badge.notAllowed': '허용되지 않은 호스트',
+  'savebar.label': '변경 사항 저장',
+  'savebar.unsaved': '저장되지 않은 변경 사항',
+  'savebar.discard': '되돌리기',
 } as Record<string, string>;

@@ -32,4 +32,11 @@ export default {
   'overview.warn.setAddress': 'Set the public address',
   'overview.warn.brokenLink': 'A link points to a page that is no longer in the site, so it was left out.',
   'overview.warn.openPages': 'Open Pages',
+  'address.choice.example': 'For example {example}',
+  'address.badge.served': 'Served',
+  'address.badge.taken': 'Used by another site',
+  'address.badge.notAllowed': 'Host not allowed',
+  'savebar.label': 'Save changes',
+  'savebar.unsaved': 'Unsaved changes',
+  'savebar.discard': 'Discard',
 };

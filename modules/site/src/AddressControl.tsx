@@ -4,8 +4,13 @@ import { INPUT, LINK } from './ui';
 import { asciiHost, readableHost, siteAddresses, type AddressValue, type Placement } from './addressView';
 import type { AddressCheckState } from './useAddressCheck';
 import { BUTTON } from './ui';
+import { Icon } from './icons';
+import { RadioCard } from './uiParts';
+import { Badge } from '@qodalis/console-kit';
 
 const origin = () => (typeof window === 'undefined' ? '' : window.location.origin);
+/** The host and port of an address, without the scheme (`http://localhost:18047` → `localhost:18047`). */
+const bare = (url: string) => url.replace(/^[a-z]+:\/\//i, '');
 
 /** The path shown after the fixed prefix (`/blog` → `blog`). */
 const shown = (prefix: string) => prefix.replace(/^\/+/, '');
@@ -41,18 +46,22 @@ export default function AddressControl({ value, onChange, state, saved, disabled
   const takenError = taken ? t('site.address.taken', { name: taken.takenBy?.name ?? '' }) : check?.errors.some(e => e.code === 'address_taken') ? t('site.sites.error.addressTaken') : null;
   const hostsError = local.hostsList ? t(local.hostsList === 'required' ? 'site.address.problem.hostsRequired' : 'site.sites.error.hostsCount') : check?.errors.find(e => e.field === 'hosts')?.message ?? null;
   const isSaved = !!saved && saved.pathPrefix === (value.placement === 'root' ? '' : value.pathPrefix) && saved.hosts.join('\n') === (value.placement === 'domain' ? value.hosts.map(asciiHost).filter(Boolean).join('\n') : '');
-  const choices: Array<{ id: Placement; label: string; note?: string }> = [
-    { id: 'path', label: t('site.address.choice.path') },
-    { id: 'root', label: t('site.address.choice.root'), note: t('site.address.rootNote') },
-    { id: 'domain', label: t('site.address.choice.domain') },
+  const hostName = bare(host) || 'localhost';
+  const choices: Array<{ id: Placement; label: string; hint: string; note?: string }> = [
+    { id: 'path', label: t('site.address.choice.path'), hint: t('site.address.choice.example', { example: `${hostName}/shop` }) },
+    { id: 'root', label: t('site.address.choice.root'), hint: t('site.address.choice.example', { example: hostName }), note: t('site.address.rootNote') },
+    { id: 'domain', label: t('site.address.choice.domain'), hint: t('site.address.choice.example', { example: 'www.example.com' }) },
   ];
+  const prefixText = value.placement === 'domain' ? `${bare(asciiHost(value.hosts[0] ?? '')) || 'example.com'}/` : `${hostName}/`;
   const pathField = (optional: boolean) => {
     const id = `${idPrefix}-path`;
     return (
       <div className="space-y-1">
         <label htmlFor={id} className="block text-xs text-muted">{optional ? t('site.address.pathOptional') : t('site.address.path')}</label>
         <div className="flex items-stretch">
-          <span className="inline-flex items-center px-2 text-sm font-mono text-muted bg-control border border-r-0 border-field-border rounded-l-lg break-all">{value.placement === 'domain' ? 'https://…/' : `${host}/`}</span>
+          <span title={prefixText} className="inline-flex min-w-0 max-w-[55%] shrink items-center overflow-hidden whitespace-nowrap rounded-l-lg border border-r-0 border-field-border bg-control px-2 font-mono text-sm text-muted">
+            <span className="block min-w-0 overflow-hidden text-ellipsis whitespace-nowrap" style={{ direction: 'rtl' }}><bdi>{prefixText}</bdi></span>
+          </span>
           <input
             id={id}
             value={shown(value.pathPrefix)}
@@ -60,7 +69,7 @@ export default function AddressControl({ value, onChange, state, saved, disabled
             disabled={disabled}
             aria-invalid={!!prefixError}
             aria-describedby={prefixError ? `${id}-error` : undefined}
-            className={`${INPUT} font-mono rounded-l-none`}
+            className={`${INPUT} min-w-0 flex-1 font-mono rounded-l-none`}
             placeholder={t('site.address.pathPlaceholder')}
             autoComplete="off"
             spellCheck={false}
@@ -75,16 +84,14 @@ export default function AddressControl({ value, onChange, state, saved, disabled
   return (
     <div className="space-y-4">
       <fieldset className="space-y-2" disabled={disabled}>
-        <legend className="text-sm font-medium text-heading mb-1">{t('site.address.question')}</legend>
-        {choices.map(choice => (
-          <label key={choice.id} className="flex items-start gap-2 text-sm text-text cursor-pointer">
-            <input type="radio" name={`${group}-placement`} checked={value.placement === choice.id} onChange={() => choose(choice.id)} className="mt-1 accent-primary" />
-            <span>
-              {choice.label}
-              {choice.note && value.placement === choice.id && <span className="block text-xs text-muted">{choice.note}</span>}
-            </span>
-          </label>
-        ))}
+        <legend className="mb-1 text-sm font-medium text-heading">{t('site.address.question')}</legend>
+        <div className="grid gap-2">
+          {choices.map(choice => (
+            <RadioCard key={choice.id} name={`${group}-placement`} checked={value.placement === choice.id} onChange={() => choose(choice.id)} title={choice.label} hint={choice.hint} disabled={disabled}>
+              {choice.note && value.placement === choice.id && <span className="mt-1 block text-xs text-muted">{choice.note}</span>}
+            </RadioCard>
+          ))}
+        </div>
       </fieldset>
 
       {(value.placement === 'path' || value.placement === 'domain') && pathField(value.placement === 'domain')}
@@ -96,7 +103,6 @@ export default function AddressControl({ value, onChange, state, saved, disabled
             {value.hosts.map((row, index) => {
               const problem = local.hosts[index];
               const id = `${idPrefix}-host-${index}`;
-              const status = check?.addresses.find(a => asciiHost(row) === a.host);
               return (
                 <li key={index} className="space-y-1">
                   <div className="flex items-center gap-2">
@@ -108,7 +114,7 @@ export default function AddressControl({ value, onChange, state, saved, disabled
                       onBlur={() => set({ hosts: value.hosts.map((h, i) => (i === index ? readableHost(asciiHost(h)) : h)) })}
                       disabled={disabled}
                       aria-invalid={!!problem}
-                      aria-describedby={problem ? `${id}-error` : status ? `${id}-state` : undefined}
+                      aria-describedby={problem ? `${id}-error` : undefined}
                       className={`${INPUT} font-mono`}
                       placeholder={t('site.address.hostPlaceholder')}
                       autoComplete="off"
@@ -117,11 +123,6 @@ export default function AddressControl({ value, onChange, state, saved, disabled
                     <button type="button" className={BUTTON} disabled={disabled || value.hosts.length <= 1} aria-label={t('site.address.removeHost', { host: row || String(index + 1) })} onClick={() => set({ hosts: value.hosts.filter((_, i) => i !== index) })}>{t('site.address.remove')}</button>
                   </div>
                   {problem && <p id={`${id}-error`} role="alert" className="text-xs text-error">{t('site.sites.error.hostsFormat')}</p>}
-                  {!problem && status && (
-                    <p id={`${id}-state`} className={`text-xs ${status.state === 'served' ? 'text-success' : 'text-warning'}`}>
-                      {status.state === 'served' ? t('site.address.state.served') : status.state === 'taken' ? t('site.address.state.taken', { name: status.takenBy?.name ?? '' }) : t('site.address.state.hostNotAllowed')}
-                    </p>
-                  )}
                 </li>
               );
             })}
@@ -133,19 +134,27 @@ export default function AddressControl({ value, onChange, state, saved, disabled
 
       {takenError && <p role="alert" className="text-sm text-error">{takenError}</p>}
 
-      <div role="status" aria-live="polite" className="rounded-lg border border-border bg-control/40 p-3 space-y-1">
+      <div role="status" aria-live="polite" className="space-y-2 rounded-xl border border-border bg-control/40 p-4">
         <div className="text-xs text-muted">{t('site.address.result')}</div>
         {state.local.any ? (
           <div className="text-sm text-subtle">{t('site.address.resultIncomplete')}</div>
         ) : (
-          <ul className="space-y-0.5">
-            {(check?.addresses.map(a => a.url) ?? previewAddresses(value, host)).map(url => (
-              <li key={url} className="text-sm font-mono break-all">
-                {isSaved ? <a href={url} target="_blank" rel="noopener noreferrer" className={LINK}>{url}</a> : <span>{url}</span>}
+          <ul className="space-y-1.5">
+            {(check?.addresses ?? previewAddresses(value, host).map(url => ({ url, host: '', state: null as null | string, takenBy: null as null | { name?: string } }))).map(a => (
+              <li key={a.url} className="flex flex-wrap items-center gap-x-3 gap-y-1">
+                {isSaved ? (
+                  <a href={a.url} target="_blank" rel="noopener noreferrer" className={`${LINK} inline-flex min-w-0 items-center gap-1.5 break-all font-mono text-base`}>{a.url}<Icon name="external" className="h-3.5 w-3.5" /></a>
+                ) : (
+                  <span className="break-all font-mono text-base text-heading">{a.url}</span>
+                )}
+                {a.state === 'served' && <Badge variant="success" dot>{t('site.address.badge.served')}</Badge>}
+                {a.state === 'taken' && <span title={t('site.address.state.taken', { name: a.takenBy?.name ?? '' })}><Badge variant="error" dot>{t('site.address.badge.taken')}</Badge></span>}
+                {a.state !== null && a.state !== 'served' && a.state !== 'taken' && <span title={t('site.address.state.hostNotAllowed')}><Badge variant="warning" dot>{t('site.address.badge.notAllowed')}</Badge></span>}
               </li>
             ))}
           </ul>
         )}
+        {!state.local.any && check?.addresses.some(a => a.state !== 'served' && a.state !== 'taken') && <p className="text-xs text-warning">{t('site.address.state.hostNotAllowed')}</p>}
         {state.pending && !state.local.any && <div className="text-xs text-subtle">{t('site.address.checking')}</div>}
         {state.failed && <div className="text-xs text-warning">{t('site.address.checkFailed')}</div>}
       </div>

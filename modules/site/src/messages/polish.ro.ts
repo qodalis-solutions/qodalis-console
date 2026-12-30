@@ -32,4 +32,11 @@ export default {
   'overview.warn.setAddress': 'Setează adresa publică',
   'overview.warn.brokenLink': 'Un link duce la o pagină care nu mai este în site, așa că a fost omis.',
   'overview.warn.openPages': 'Deschide Pagini',
+  'address.choice.example': 'De exemplu {example}',
+  'address.badge.served': 'Servit',
+  'address.badge.taken': 'Folosit de alt site',
+  'address.badge.notAllowed': 'Gazdă nepermisă',
+  'savebar.label': 'Salvează modificările',
+  'savebar.unsaved': 'Modificări nesalvate',
+  'savebar.discard': 'Renunță',
 } as Record<string, string>;

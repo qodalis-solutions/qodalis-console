@@ -32,4 +32,11 @@ export default {
   'overview.warn.setAddress': '设置公开地址',
   'overview.warn.brokenLink': '有链接指向已不在站点中的页面，因此被省略。',
   'overview.warn.openPages': '打开页面',
+  'address.choice.example': '例如 {example}',
+  'address.badge.served': '可访问',
+  'address.badge.taken': '已被其他站点使用',
+  'address.badge.notAllowed': '主机不被允许',
+  'savebar.label': '保存更改',
+  'savebar.unsaved': '有未保存的更改',
+  'savebar.discard': '放弃',
 } as Record<string, string>;

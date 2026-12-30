@@ -32,4 +32,11 @@ export default {
   'overview.warn.setAddress': '公開アドレスを設定',
   'overview.warn.brokenLink': 'サイトにないページへのリンクがあったため、省略されました。',
   'overview.warn.openPages': 'ページを開く',
+  'address.choice.example': '例: {example}',
+  'address.badge.served': '配信中',
+  'address.badge.taken': '別のサイトで使用中',
+  'address.badge.notAllowed': 'ホストが許可されていません',
+  'savebar.label': '変更を保存',
+  'savebar.unsaved': '未保存の変更',
+  'savebar.discard': '破棄',
 } as Record<string, string>;

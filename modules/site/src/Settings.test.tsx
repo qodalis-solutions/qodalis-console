@@ -35,15 +35,31 @@ describe('Settings → General', () => {
     await screen.findByDisplayValue('Docs');
     expect(screen.queryByLabelText(/^Site title/)).toBeNull();
     expect(screen.getByText('Advanced')).toBeTruthy();
-    expect(saveButton('General').disabled).toBe(true);
+    // The save bar appears only when something changed
+    expect(within(screen.getByRole('region', { name: 'General' })).queryByRole('button', { name: 'Save' })).toBeNull();
     type('Description', ' About docs ');
+    expect(screen.getByText('Unsaved changes')).toBeTruthy();
     fireEvent.click(within(screen.getByRole('region', { name: 'General' })).getByRole('button', { name: 'Logo: none' }));
     expect(saveButton('General').disabled).toBe(false);
     fireEvent.click(saveButton('General'));
     await waitFor(() => expect(puts(ctx)).toHaveLength(1));
     expect(puts(ctx)[0].body).toEqual({ description: 'About docs', logoMediaId: 'm2' });
     await waitFor(() => expect(ctx.fake.state.notices).toContainEqual({ message: 'Settings saved', kind: 'success' }));
-    await waitFor(() => expect(saveButton('General').disabled).toBe(true));
+    await waitFor(() => expect(within(screen.getByRole('region', { name: 'General' })).queryByRole('button', { name: 'Save' })).toBeNull());
+  });
+
+  it('puts Advanced at the end of the form and Discard takes the changes back', async () => {
+    await general(undefined, { sites: [site('s1', { name: 'Docs', title: 'Docs' })] });
+    await screen.findByDisplayValue('Docs');
+    const region = screen.getByRole('region', { name: 'General' });
+    const advanced = within(region).getByRole('button', { name: 'Advanced' });
+    expect(advanced.getAttribute('aria-expanded')).toBe('false');
+    const last = within(region).getAllByRole('button').filter(b => b === advanced || b.textContent === 'Logo: none');
+    expect(last[last.length - 1]).toBe(advanced);
+    type('Site name', 'Manual');
+    fireEvent.click(within(region).getByRole('button', { name: 'Discard' }));
+    expect((field('Site name')).value).toBe('Docs');
+    expect(within(region).queryByRole('button', { name: 'Save' })).toBeNull();
   });
 
   it('sends the name as the title when the override is empty, so renaming renames the tab title', async () => {
@@ -58,7 +74,8 @@ describe('Settings → General', () => {
   it('shows the override filled for a site whose title differs, and clearing it sends the name', async () => {
     const ctx = await general(undefined, { sites: [site('s1', { name: 'Docs', title: 'Docs | Qodalis' })] });
     const override = (await screen.findByDisplayValue('Docs | Qodalis')) as HTMLInputElement;
-    expect(override.closest('details')?.open).toBe(true);
+    expect(screen.getByRole('button', { name: 'Advanced' }).getAttribute('aria-expanded')).toBe('true');
+    expect(override).toBeTruthy();
     type('Title for browser tab and search results', '');
     fireEvent.click(saveButton('General'));
     await waitFor(() => expect(puts(ctx)).toHaveLength(1));
@@ -226,12 +243,13 @@ describe('Settings → Address', () => {
     fireEvent.click(screen.getByRole('button', { name: 'Add a domain' }));
     fireEvent.change(screen.getByLabelText('Domain name 3'), { target: { value: 'shop.example.com' } });
     expect(await screen.findByText(/This server does not accept this host yet: add it to the server's allowed hosts \(allowedHosts or QD_ALLOWED_HOSTS\)/, undefined, { timeout: 2000 })).toBeTruthy();
-    expect(screen.getByText('Used by site Shop')).toBeTruthy();
-    expect(screen.getByText('Served')).toBeTruthy();
+    expect(screen.getByText('Used by another site')).toBeTruthy();
+    expect(screen.getByText('Host not allowed')).toBeTruthy();
+    expect(screen.getAllByText('Served').length).toBeGreaterThan(0);
     expect(saveButton('Address').disabled).toBe(true);
     // Remove the clashing row
     fireEvent.click(screen.getByRole('button', { name: 'Remove shop.example.com' }));
-    await waitFor(() => expect(screen.queryByText('Used by site Shop')).toBeNull(), { timeout: 2000 });
+    await waitFor(() => expect(screen.queryByText('Used by another site')).toBeNull(), { timeout: 2000 });
   });
 
   it('refuses a row that is not a host name, shows an international name readable, and sends punycode', async () => {
@@ -273,6 +291,7 @@ describe('Settings → Address', () => {
 
   it('keeps the public address under Advanced: derived and read-only, with Change; saving it needs no address confirmation', async () => {
     const ctx = await address(undefined, { sites: [site('s1', { pathPrefix: '/blog' })] });
+    fireEvent.click(await screen.findByRole('button', { name: 'Advanced' }));
     const derived = await screen.findByTestId('derived-address');
     expect(derived.textContent).toBe('http://localhost:3000/blog');
     expect(screen.getByText('Advanced')).toBeTruthy();
@@ -290,6 +309,7 @@ describe('Settings → Address', () => {
 
   it('derives the public address from the first own domain with https', async () => {
     await address(undefined, { sites: [site('s1', { hosts: ['www.example.com', 'example.com'] })] });
+    fireEvent.click(await screen.findByRole('button', { name: 'Advanced' }));
     expect((await screen.findByTestId('derived-address')).textContent).toBe('https://www.example.com');
   });
 
@@ -309,9 +329,13 @@ describe('Settings → Search engines and Danger zone', () => {
     expect((within(region).getByRole('link', { name: 'http://localhost:3000/blog/sitemap.xml' }) as HTMLAnchorElement).target).toBe('_blank');
     expect(within(region).getByRole('link', { name: 'http://localhost:3000/blog/robots.txt' })).toBeTruthy();
     fireEvent.click(within(region).getByRole('switch', { name: 'Let search engines index this site' }));
+    expect(await within(region).findByText('Unsaved changes')).toBeTruthy();
+    expect(await within(region).findByText(/asks search engines not to list it/)).toBeTruthy();
+    fireEvent.click(within(region).getByRole('button', { name: 'Save' }));
     await waitFor(() => expect(puts(ctx)).toHaveLength(1));
     expect(puts(ctx)[0].body).toEqual({ indexable: false });
-    expect(await within(region).findByText(/asks search engines not to list it/)).toBeTruthy();
+    await waitFor(() => expect(within(region).queryByText('Unsaved changes')).toBeNull());
+    expect(ctx.fake.state.notices).toContainEqual({ message: 'Settings saved', kind: 'success' });
   });
 
   it('does not link the files before the site is published, and the switch is read-only without site:admin', async () => {

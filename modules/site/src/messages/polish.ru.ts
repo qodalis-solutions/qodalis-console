@@ -32,4 +32,11 @@ export default {
   'overview.warn.setAddress': 'Задать публичный адрес',
   'overview.warn.brokenLink': 'Ссылка ведёт на страницу, которой больше нет на сайте, поэтому она пропущена.',
   'overview.warn.openPages': 'Открыть «Страницы»',
+  'address.choice.example': 'Например, {example}',
+  'address.badge.served': 'Доступен',
+  'address.badge.taken': 'Занят другим сайтом',
+  'address.badge.notAllowed': 'Хост не разрешён',
+  'savebar.label': 'Сохранение изменений',
+  'savebar.unsaved': 'Несохранённые изменения',
+  'savebar.discard': 'Отменить',
 } as Record<string, string>;
