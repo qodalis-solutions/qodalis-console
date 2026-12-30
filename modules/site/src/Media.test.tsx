@@ -379,7 +379,7 @@ describe('Linked files', () => {
     expect(within(panel).queryByRole('link', { name: 'Open in Files' })).toBeNull();
     expect(within(panel).queryByRole('link', { name: '/.unlinked/old.png' })).toBeNull();
     expect(within(panel).getByText('/.unlinked/old.png')).toBeTruthy();
-    expect(within(panel).getByRole('button', { name: 'Remove' })).toBeTruthy();
+    expect(within(panel).getByRole('button', { name: 'Remove from site' })).toBeTruthy();
   });
 
   it('links to the file in Files: its folder open with the file selected', async () => {
