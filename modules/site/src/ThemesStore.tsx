@@ -26,8 +26,23 @@ export function storeDots(theme: StoreTheme): Array<{ key: string; name?: string
   return colors && (colors.primary || colors.background) ? [{ key: 'colors', primary: colors.primary, background: colors.background }] : [];
 }
 
-/** A cover is shown only from an https address (the store's own pictures), with no referrer sent. */
-const safeCover = (address: string | null | undefined): string | null => (address && /^https:\/\//i.test(address) ? address : null);
+/** The sentence about a scripted store theme's scripts: reviewed and trusted here, reviewed but sandboxed by this server, or not reviewed (sandboxed). */
+export function scriptsNote(x: StoreTheme): 'site.store.scriptsReviewed' | 'site.store.scriptsReviewedNotTrusted' | 'site.store.scriptsSandboxed' {
+  if (!x.theme?.scriptsReviewed) return 'site.store.scriptsSandboxed';
+  return (x.willTrustScripts ?? true) ? 'site.store.scriptsReviewed' : 'site.store.scriptsReviewedNotTrusted';
+}
+
+/** A cover is shown only from an https address (the store's own pictures), or from http on this machine (a store on localhost); no referrer is sent. */
+export function safeCover(address: string | null | undefined): string | null {
+  if (!address) return null;
+  try {
+    const url = new URL(address);
+    if (url.protocol === 'https:') return address;
+    return url.protocol === 'http:' && ['localhost', '127.0.0.1', '[::1]'].includes(url.hostname) ? address : null;
+  } catch {
+    return null;
+  }
+}
 
 /** The Store tab of the Themes screen (`?tab=store`): the Plugin store's themes as cards; search and pager in the address; install and update. */
 export default function ThemesStore({ onChanged }: { onChanged: () => void }) {
@@ -84,7 +99,7 @@ export default function ThemesStore({ onChanged }: { onChanged: () => void }) {
         title: t('site.store.confirm.title', { name: titleOf(x) }),
         message: (
           <div className="space-y-2 text-sm text-text">
-            <p>{t(x.theme.scriptsReviewed ? 'site.store.scriptsReviewed' : 'site.store.scriptsSandboxed')}</p>
+            <p>{t(scriptsNote(x))}</p>
             {(x.theme.scripts ?? []).length > 0 && (
               <>
                 <p className="text-muted">{t('site.store.confirm.files')}</p>
@@ -179,7 +194,7 @@ function StoreCard({ item, title, busy, onInstall, onUpdate }: { item: StoreThem
           {typeof item.downloads?.weekly === 'number' && <><span aria-hidden="true">·</span><span>{t('site.store.downloads', { count: item.downloads.weekly })}</span></>}
         </p>
         {counts && <p className="text-xs text-subtle">{t('site.store.counts', { pages: counts.pages ?? 0, sections: counts.sections ?? 0, blocks: counts.blocks ?? 0 })}</p>}
-        {item.theme?.hasScripts && <p data-testid="store-scripts" className={`text-xs ${item.theme.scriptsReviewed ? 'text-muted' : 'text-warning'}`}>{t(item.theme.scriptsReviewed ? 'site.store.scriptsReviewed' : 'site.store.scriptsSandboxed')}</p>}
+        {item.theme?.hasScripts && <p data-testid="store-scripts" className={`text-xs ${scriptsNote(item) === 'site.store.scriptsReviewed' ? 'text-muted' : 'text-warning'}`}>{t(scriptsNote(item))}</p>}
         {incompatible && <p role="note" data-testid="store-incompatible" className="rounded-lg bg-warning/10 px-3 py-2 text-xs text-warning">{t('site.store.incompatible')}{item.reason ? `: ${item.reason}` : ''}</p>}
       </div>
       <div className="flex items-center justify-between gap-2 border-t border-border px-3 py-2.5">

@@ -147,10 +147,12 @@ function Info({ theme, when, onTrust }: { theme: ThemeDetail; when: string; onTr
           {row(t('site.themes.details.schemes'), c.schemes.length > 0 ? c.schemes.map(s => s.name).join(', ') : none)}
         </dl>
       </section>
+      {!(theme.source === 'store' && theme.hasScripts) && (
       <section aria-label={t('site.themes.details.script')} className="space-y-1">
         <h3 className="text-sm font-semibold text-heading">{t('site.themes.details.script')}</h3>
         <p data-testid="script-state" data-state={script} className="text-sm text-muted">{t(script === 'none' ? 'site.themes.details.scriptNone' : script === 'run' ? 'site.themes.details.scriptRun' : 'site.themes.details.scriptOff')}</p>
       </section>
+      )}
       {theme.source === 'store' && theme.hasScripts && <TrustSection theme={theme} onChanged={onTrust} />}
       <section aria-label={t('site.themes.details.sites')} className="space-y-1">
         <h3 className="text-sm font-semibold text-heading">{t('site.themes.details.sites')}</h3>
@@ -195,10 +197,10 @@ function TrustSection({ theme, onChanged }: { theme: ThemeDetail; onChanged: () 
     }
   };
   return (
-    <section aria-label={t('site.store.trust.title')} className="space-y-2">
-      <h3 className="text-sm font-semibold text-heading">{t('site.store.trust.title')}</h3>
-      <p data-testid="trust-state" data-state={state} className="text-sm text-muted">{t(`site.store.trust.state.${state}`)}</p>
-      {(shown.trust?.by || shown.trust?.at) && <p data-testid="trust-by" className="text-xs text-subtle">{shown.trust?.by && shown.trust?.at ? t('site.store.trust.byAt', { name: shown.trust.by, date: formatDate(shown.trust.at) }) : shown.trust?.by ? t('site.store.trust.by', { name: shown.trust.by }) : t('site.store.trust.at', { date: formatDate(shown.trust.at as string) })}</p>}
+    <section aria-label={t('site.themes.details.script')} className="space-y-2">
+      <h3 className="text-sm font-semibold text-heading">{t('site.themes.details.script')}</h3>
+      <p data-testid="trust-state" data-state={state} className="text-sm text-muted">{scriptState(theme) === 'off' ? t('site.themes.details.scriptOff') : t(`site.store.trust.state.${state}`)}</p>
+      {shown.trust?.givenBy && (shown.trust?.by || shown.trust?.at) && <p data-testid="trust-by" className="text-xs text-subtle">{shown.trust?.by && shown.trust?.at ? t('site.store.trust.byAt', { name: shown.trust.by, date: formatDate(shown.trust.at) }) : shown.trust?.by ? t('site.store.trust.by', { name: shown.trust.by }) : t('site.store.trust.at', { date: formatDate(shown.trust.at as string) })}</p>}
       {storeWithdrew(shown) && <p role="note" data-testid="trust-withdrew" className="rounded-lg bg-warning/10 px-3 py-2 text-xs text-warning">{t('site.store.trust.withdrew')}</p>}
       <Switch label={t('site.store.trust.switch')} checked={trusted} disabled={!admin || busy} title={admin ? undefined : t('site.store.trust.needsAdmin')} onChange={on => void change(on)} />
       {dialog}

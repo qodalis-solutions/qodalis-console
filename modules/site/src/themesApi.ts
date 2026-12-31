@@ -223,6 +223,8 @@ export interface StoreTheme {
   downloads?: { weekly?: number };
   latest?: string;
   version?: string;
+  /** What THIS server would do with the scripts at install: true when it would trust them (the store reviewed them and it reaches the store over https). Absent on an older server. */
+  willTrustScripts?: boolean;
   /** False: this server cannot install it, `reason` says why. */
   compatible?: boolean;
   reason?: string;

@@ -214,3 +214,41 @@ describe('the script files in the install confirmation', () => {
     expect(within(files).getAllByRole('listitem').map(li => li.textContent)).toEqual(['js/theme.js (2.0 KB)', 'js/extra.js']);
   });
 });
+
+describe('browser-pass fixes', () => {
+  it('shows a cover from http only on this machine, https elsewhere', async () => {
+    const cover = (c: string) => storeTheme(`p${c.length}`, { title: `T${c.length}`, theme: { id: 'x', cover: c } });
+    const urls = ['http://localhost:18147/a.png', 'http://127.0.0.1:1/a.png', 'http://[::1]:1/a.png', 'http://store.example/a.png', 'https://store.example/a.png', 'http://localhost.evil.example/a.png'];
+    await renderSite('/?view=themes&tab=store', { override: themesOverride({ themes: [], store: urls.map(cover) }) }, WITH_THEMES);
+    const shown = await Promise.all(urls.map(async u => !!(await card(`T${u.length}`)).querySelector('img')));
+    expect(shown).toEqual([true, true, true, false, true, false]);
+  });
+
+  it('says what THIS server will do with reviewed scripts (willTrustScripts), on the card and in the confirmation', async () => {
+    const item = (will: boolean | undefined) => storeTheme('@pixel/summit', { title: 'Summit', willTrustScripts: will, theme: { id: 'summit', hasScripts: true, scriptsReviewed: true } });
+    await renderSite('/?view=themes&tab=store', { override: themesOverride({ themes: [], store: [item(false)] }) }, WITH_THEMES);
+    const c = await card('Summit');
+    expect(within(c).getByTestId('store-scripts').textContent).toContain('does not reach the store over https');
+    fireEvent.click(within(c).getByRole('button', { name: 'Install Summit' }));
+    expect((await screen.findByRole('dialog')).textContent).toContain('does not reach the store over https');
+    unmountSite();
+    for (const will of [true, undefined]) {
+      await renderSite('/?view=themes&tab=store', { override: themesOverride({ themes: [], store: [item(will)] }) }, WITH_THEMES);
+      expect((await within(await card('Summit')).findByTestId('store-scripts')).textContent).toContain('they run on your sites');
+      unmountSite();
+    }
+  });
+
+  it('is one Scripts section in the details of a store theme (no second "script" sentence), and shows by/at only when someone gave the trust', async () => {
+    const scripted = theme('neon', { name: 'Neon', source: 'store', hasScripts: true, scriptsActive: true, version: '2.0.0', trusted: false, trust: { by: 'root', at: '2026-12-30T10:00:00Z' } });
+    await renderSite('/?view=themes&theme=neon', { override: themesOverride({ themes: [scripted] }) }, WITH_THEMES);
+    const dialog = await screen.findByRole('dialog');
+    await within(dialog).findByTestId('trust-state');
+    expect(within(dialog).getAllByRole('region', { name: 'Script' })).toHaveLength(1);
+    expect(within(dialog).queryByTestId('script-state')).toBeNull();
+    expect(within(dialog).queryByTestId('trust-by')).toBeNull();
+    unmountSite();
+    await renderSite('/?view=themes&theme=neon', { override: themesOverride({ themes: [{ ...scripted, trusted: true, trust: { givenBy: 'admin', by: 'root', at: '2026-12-30T10:00:00Z' } }] }) }, WITH_THEMES);
+    expect((await within(await screen.findByRole('dialog')).findByTestId('trust-by')).textContent).toMatch(/^by root, /);
+  });
+});
