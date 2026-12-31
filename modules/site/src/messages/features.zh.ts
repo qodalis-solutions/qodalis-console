@@ -175,6 +175,7 @@ export default {
   'address.guessed.link': "设置公开地址。",
   'address.rebuildNote': "地址已更改",
   'address.stops.needsPublish': "移动已上线的站点需要此服务器上的发布权限，因为 Console 会在此处重新构建站点。",
+  'files.publicNote': "此文件将变为公开：任何知道其地址的人都可以打开，即使站点尚未发布。",
   'texts.publishNow': "立即发布",
   'texts.savedScheduled': "“{name}”已保存。线上网站将在几秒内更新。",
   'texts.savedRateLimited': "“{name}”已保存。短时间内更改过多：访客稍后或在下次发布后才会看到。",

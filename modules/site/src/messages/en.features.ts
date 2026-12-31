@@ -179,6 +179,7 @@ export default {
   'address.guessed.link': "Set the public address.",
   'address.rebuildNote': "Address changed",
   'address.stops.needsPublish': "Moving a live site needs the publish permission on this server, because the Console builds the site again here.",
+  'files.publicNote': "This file becomes public: anyone with its address can open it, also before the site is published.",
   'texts.publishNow': "Publish now",
   'texts.savedScheduled': "Saved \"{name}\". The live site updates in a few seconds.",
   'texts.savedRateLimited': "Saved \"{name}\". Too many changes in a short time: visitors see it later or after the next publish.",

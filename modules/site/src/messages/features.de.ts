@@ -175,6 +175,7 @@ export default {
   'address.guessed.link': "Öffentliche Adresse festlegen.",
   'address.rebuildNote': "Adresse geändert",
   'address.stops.needsPublish': "Eine Live-Website zu verschieben braucht auf diesem Server die Berechtigung zum Veröffentlichen, weil die Console die Website hier neu erstellt.",
+  'files.publicNote': "Diese Datei wird öffentlich: Jeder mit ihrer Adresse kann sie öffnen, auch bevor die Website veröffentlicht ist.",
   'texts.publishNow': "Jetzt veröffentlichen",
   'texts.savedScheduled': "„{name}“ ist gespeichert. Die Live-Website wird in wenigen Sekunden aktualisiert.",
   'texts.savedRateLimited': "„{name}“ ist gespeichert. Zu viele Änderungen in kurzer Zeit: Besucher sehen es später oder nach der nächsten Veröffentlichung.",

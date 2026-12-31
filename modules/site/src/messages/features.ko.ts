@@ -175,6 +175,7 @@ export default {
   'address.guessed.link': "공개 주소 설정하기.",
   'address.rebuildNote': "주소 변경",
   'address.stops.needsPublish': "게시된 사이트를 옮기려면 이 서버에서 게시 권한이 필요합니다. Console이 여기서 사이트를 다시 빌드하기 때문입니다.",
+  'files.publicNote': "이 파일은 공개됩니다. 주소를 아는 누구나 사이트를 게시하기 전에도 열 수 있습니다.",
   'texts.publishNow': "지금 게시",
   'texts.savedScheduled': "“{name}”을(를) 저장했습니다. 게시 중인 사이트가 몇 초 안에 업데이트됩니다.",
   'texts.savedRateLimited': "“{name}”을(를) 저장했습니다. 짧은 시간에 변경이 너무 많습니다. 방문자에게는 나중에 또는 다음 게시 후 표시됩니다.",

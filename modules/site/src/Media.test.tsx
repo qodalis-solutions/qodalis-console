@@ -325,6 +325,15 @@ describe('Linked files', () => {
     fakeFiles.current = [pickedFile('/data/photos/a.png'), pickedFile('/data/docs/guide.pdf')];
   });
 
+  it('says once, before anything is confirmed, that a file chosen from Files becomes public', async () => {
+    await open(undefined, { media: [media('m1', { path: '/data/photos/a.png', name: 'a.png' })] });
+    await gridButton('a.png');
+    fireEvent.click(screen.getByRole('button', { name: 'Choose from Files' }));
+    const note = await screen.findByTestId('file-picker-notice');
+    expect(note.textContent).toBe('This file becomes public: anyone with its address can open it, also before the site is published.');
+    expect(screen.getAllByTestId('file-picker-notice')).toHaveLength(1);
+  });
+
   it('chooses from Files (several), links each and keeps the existing item when a file is linked again', async () => {
     const ctx = await open(undefined, { media: [media('m1', { path: '/data/photos/a.png', name: 'a.png' })] });
     await gridButton('a.png');

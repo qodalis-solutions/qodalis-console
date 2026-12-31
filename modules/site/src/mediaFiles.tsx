@@ -101,6 +101,7 @@ export function FilesPickDialog({ siteId, kind, current, multiple = false, title
   onClose: () => void;
   onLinked: (media: Media[]) => void;
 }) {
+  const { t } = useI18n();
   const api = useApi();
   const media = useSiteData('media', siteId);
   const site = useAsync(() => getSite(api, siteId), [api, siteId]);
@@ -124,6 +125,7 @@ export function FilesPickDialog({ siteId, kind, current, multiple = false, title
         kind={kind}
         multiple={multiple}
         startPath={startPath}
+        notice={t('site.files.publicNote')}
         value={current && current.status !== 'missing' ? [current.path] : undefined}
         onClose={onClose}
         onPick={files => {

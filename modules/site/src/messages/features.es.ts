@@ -175,6 +175,7 @@ export default {
   'address.guessed.link': "Define la dirección pública.",
   'address.rebuildNote': "Dirección cambiada",
   'address.stops.needsPublish': "Mover un sitio publicado requiere el permiso de publicar en este servidor, porque la Console vuelve a construir el sitio aquí.",
+  'files.publicNote': "Este archivo pasa a ser público: cualquiera que tenga su dirección puede abrirlo, también antes de publicar el sitio.",
   'texts.publishNow': "Publicar ahora",
   'texts.savedScheduled': "Se guardó «{name}». El sitio en vivo se actualiza en unos segundos.",
   'texts.savedRateLimited': "Se guardó «{name}». Demasiados cambios en poco tiempo: los visitantes lo verán más tarde o tras la próxima publicación.",

@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useMemo, useRef, useState, type DragEvent, type KeyboardEvent } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState, type DragEvent, type KeyboardEvent, type ReactNode } from 'react';
 import Modal from '../components/Modal';
 import Pagination from '../components/Pagination';
 import SearchBox from '../components/SearchBox';
@@ -44,6 +44,8 @@ export interface FilePickerProps {
   upload?: FsUpload;
   /** Overrides the check of the `files:write` permission (for who may upload and create folders). */
   canWrite?: boolean;
+  /** A line shown above the files, before anything is confirmed (what choosing a file here will do). */
+  notice?: ReactNode;
 }
 
 const SIZES = [24, 48, 96] as const;
@@ -76,7 +78,7 @@ export function FilePicker(props: FilePickerProps) {
   return <PickerDialog {...props} />;
 }
 
-function PickerDialog({ onClose, onPick, kind = 'any', accept, multiple = false, startPath, value, title, fetch: override, upload: uploadOverride, canWrite }: FilePickerProps) {
+function PickerDialog({ onClose, onPick, kind = 'any', accept, multiple = false, startPath, value, title, fetch: override, upload: uploadOverride, canWrite, notice }: FilePickerProps) {
   const { t, formatNumber, formatRelative } = useTranslations(messages);
   const fetch = useFsFetch(override);
   const defaultUpload = useFsUpload(fetch, !!override);
@@ -289,6 +291,7 @@ function PickerDialog({ onClose, onPick, kind = 'any', accept, multiple = false,
           </>
         }
       >
+        {notice && <p role="note" data-testid="file-picker-notice" className="mb-3 rounded-lg bg-warning/10 px-3 py-2 text-xs text-warning">{notice}</p>}
         {rootsError ? (
           <ErrorState title={t('files.listFailed')} error={rootsError} onRetry={() => { setRootsError(null); setRootsAttempt(n => n + 1); }} />
         ) : !ready ? (

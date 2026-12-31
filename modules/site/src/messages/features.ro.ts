@@ -175,6 +175,7 @@ export default {
   'address.guessed.link': "Setează adresa publică.",
   'address.rebuildNote': "Adresă modificată",
   'address.stops.needsPublish': "Mutarea unui site publicat necesită permisiunea de publicare pe acest server, deoarece Console reconstruiește aici site-ul.",
+  'files.publicNote': "Acest fișier devine public: oricine îi are adresa îl poate deschide, chiar și înainte ca site-ul să fie publicat.",
   'texts.publishNow': "Publică acum",
   'texts.savedScheduled': "„{name}” este salvat. Site-ul live se actualizează în câteva secunde.",
   'texts.savedRateLimited': "„{name}” este salvat. Prea multe modificări într-un timp scurt: vizitatorii îl văd mai târziu sau după următoarea publicare.",

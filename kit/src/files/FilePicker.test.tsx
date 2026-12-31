@@ -36,6 +36,16 @@ const names = () => options().map(o => o.getAttribute('aria-label'));
 const ready = async () => { await screen.findByRole('listbox', { name: 'Files' }); };
 
 describe('FilePicker', () => {
+  it('shows the notice it is given above the files, and none otherwise', async () => {
+    mount({ notice: 'This file becomes public.' });
+    await ready();
+    expect(within(dialog()).getByTestId('file-picker-notice').textContent).toBe('This file becomes public.');
+    cleanup();
+    mount();
+    await ready();
+    expect(screen.queryByTestId('file-picker-notice')).toBeNull();
+  });
+
   it('renders nothing while closed and opens at the first root with folders first', async () => {
     const closed = mount({ open: false });
     expect(screen.queryByRole('dialog')).toBeNull();

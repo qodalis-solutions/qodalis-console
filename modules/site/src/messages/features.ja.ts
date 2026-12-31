@@ -175,6 +175,7 @@ export default {
   'address.guessed.link': "公開アドレスを設定する。",
   'address.rebuildNote': "アドレスを変更",
   'address.stops.needsPublish': "公開中のサイトを移動するには、このサーバーでの公開権限が必要です。Console がここでサイトを再ビルドするためです。",
+  'files.publicNote': "このファイルは公開されます。アドレスを知っている人は誰でも、サイトを公開する前でも開けます。",
   'texts.publishNow': "今すぐ公開",
   'texts.savedScheduled': "「{name}」を保存しました。公開中のサイトは数秒で更新されます。",
   'texts.savedRateLimited': "「{name}」を保存しました。短時間の変更が多すぎます。訪問者には後ほど、または次回の公開後に表示されます。",

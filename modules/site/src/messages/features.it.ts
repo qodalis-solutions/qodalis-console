@@ -175,6 +175,7 @@ export default {
   'address.guessed.link': "Imposta l’indirizzo pubblico.",
   'address.rebuildNote': "Indirizzo modificato",
   'address.stops.needsPublish': "Spostare un sito pubblicato richiede il permesso di pubblicare su questo server, perché la Console ricostruisce qui il sito.",
+  'files.publicNote': "Questo file diventa pubblico: chiunque ne conosca l’indirizzo può aprirlo, anche prima della pubblicazione del sito.",
   'texts.publishNow': "Pubblica ora",
   'texts.savedScheduled': "«{name}» è salvato. Il sito online si aggiorna in pochi secondi.",
   'texts.savedRateLimited': "«{name}» è salvato. Troppe modifiche in poco tempo: i visitatori lo vedranno più tardi o dopo la prossima pubblicazione.",
