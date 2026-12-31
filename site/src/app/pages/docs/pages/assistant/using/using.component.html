@@ -1,0 +1,37 @@
+<h1>Using the assistant in the Console</h1>
+<p>You need the permission <code ngNonBindable>ai:use</code> and a server where the assistant <a routerLink="/docs/assistant/setting-up">is set up</a>.</p>
+<h2 id="panel">The panel</h2>
+<p>Press the <strong>Assistant</strong> button in the menu, or <code ngNonBindable>Mod+J</code> (Ctrl+J, or Cmd+J on a Mac). A column opens beside the page you are on, full screen on a phone. It stays open when you move between pages.</p>
+<ul>
+    <li>Write a request and press <strong>Send</strong>. The answer streams in.</li>
+    <li>Tool calls appear as rows (name, a one-line title, state). Open one to see its arguments and result.</li>
+    <li><strong>Stop</strong> ends a running turn.</li>
+    <li>With a model that takes images or files, <strong>Attach files</strong> sends up to 4 files of 5 MiB each (PNG, JPEG, WebP, GIF, PDF and text).</li>
+    <li>If the server restarts during a turn, the panel says so and the conversation goes on when the server is back. After a crash the conversation is <em>Interrupted</em> and <strong>Continue</strong> runs it again.</li>
+</ul>
+<h2 id="page-context">The page you are on</h2>
+<p>The assistant knows which page you are on. When the page shows one item, a chip such as "About: flow Invoice reminders" is sent with your message, so "why did this fail" means that flow. Remove the chip to leave it out.</p>
+<p>After a call that changed something, the page you are on refetches its data when it follows live updates, so a half-filled form stays. A page that does not is shown again once, when the answer is finished.</p>
+<h2 id="approvals">Approvals</h2>
+<p>A call that changes something waits for you. The approval card shows what will run, the real arguments, a class and, when the tool can show it, a <strong>What will happen</strong> preview (a plan, a diff, the rendered message). The preview is for you: it is never sent to the model.</p>
+<ul>
+    <li><strong>Run</strong> runs the call once.</li>
+    <li><strong>Always allow in this conversation</strong> runs it and allows that tool for the rest of the conversation. It is offered only when it is allowed: never for destructive calls, the shell, or a tool the administrator set to always ask.</li>
+    <li><strong>Don't run</strong> refuses. You may give a reason; the assistant is told.</li>
+    <li><strong>Edit arguments</strong> lets you change the arguments as a form or as JSON before you press <strong>Run</strong>. The call runs with your version and the assistant is told. <strong>Use the original arguments</strong> undoes your edit.</li>
+</ul>
+<p>The class of a call is <em>read</em> (changes nothing, runs without asking), <em>change</em> or <em>destructive</em> (deletes or cannot be undone). The full rules are in <a routerLink="/docs/assistant/approvals-and-tools" fragment="approvals">Approvals, shell and tools</a>.</p>
+<h2 id="history-usage">History and usage</h2>
+<p>Open <strong>Assistant activity</strong> (<code ngNonBindable>/x/ai</code>).</p>
+<ul>
+    <li><strong>History</strong> lists your conversations. Search the titles, open one to read it or continue it in the panel, or delete it. Conversations idle for longer than the retention period are deleted.</li>
+    <li><strong>Usage</strong> shows the last 30 days, by day and by model, in tokens (and a cost when the model's price is known). Cached input counts a tenth. With <code ngNonBindable>ai:audit</code> you also see everyone's usage by person and other people's conversations.</li>
+</ul>
+<p>When less than 20% of today's budget is left, the panel says so.</p>
+<h2 id="tips">Tips</h2>
+<ul>
+    <li>Say what you want in one request, and name things (a flow, a job, a site) when the page does not show them.</li>
+    <li>For something big, ask for the first step and go on from the answer.</li>
+    <li>Ask it to check or preview before you ask it to publish.</li>
+</ul>
+<p>Next: <a routerLink="/docs/assistant/terminal">the assistant in the terminal</a>.</p>
