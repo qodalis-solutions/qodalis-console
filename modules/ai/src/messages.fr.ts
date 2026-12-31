@@ -100,5 +100,9 @@ const fr = {
   "starter.failed": "Montrez-moi ce qui a échoué récemment",
   "starter.settings": "Quels paramètres puis-je modifier ici ?",
   "starter.page": "Expliquez ce {kind}",
+  "copy": "Copier",
+  "copied": "Copié",
+  "working": "L’assistant travaille…",
+  "newMessages": "Nouveaux messages",
 };
 export default fr;

@@ -100,5 +100,9 @@ const zh = {
   "starter.failed": "显示最近失败的内容",
   "starter.settings": "这里可以更改哪些设置?",
   "starter.page": "解释这个 {kind}",
+  "copy": "复制",
+  "copied": "已复制",
+  "working": "助手正在处理…",
+  "newMessages": "新消息",
 };
 export default zh;

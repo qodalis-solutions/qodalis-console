@@ -100,5 +100,9 @@ const ja = {
   "starter.failed": "最近失敗したものを見せて",
   "starter.settings": "ここで変更できる設定は何ですか?",
   "starter.page": "この {kind} を説明して",
+  "copy": "コピー",
+  "copied": "コピーしました",
+  "working": "アシスタントが作業中です…",
+  "newMessages": "新しいメッセージ",
 };
 export default ja;
