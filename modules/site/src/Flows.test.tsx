@@ -51,14 +51,26 @@ describe('the flows plugin is optional: the screens offer it', () => {
 
   it('without flows:read shows the site’s own list, masked and read-only, with one line saying why', async () => {
     const masked = automation('m1', { recipe: { id: 'email-me', params: {}, masked: true }, flow: { id: 'f1', name: 'flow-1', title: 'send an email' }, when: { kind: 'action', label: 'Request a callback', actionId: 'a1', pageId: 'p1', pageTitle: 'Pricing' }, then: { text: 'send an email' } });
-    await open({ flows: { items: [] }, override: actionsOverride({ automations: [masked] }) }, ALL);
+    const seeded = automation('s1', { kind: 'form', recipe: null, editable: 'flow', flow: { id: 'fx', name: 'flow-x', title: 'Contact form: route by topic' }, when: { kind: 'form', label: 'someone submits “Contact”', formId: 'form1', formName: 'Contact' }, then: { text: 'Contact form: route by topic' }, stats: { last7Days: 2, lastAt: '2026-12-30T09:00:00Z', lastRun: { id: 'r1', status: 'failed', error: 'boom' } } });
+    await open({ flows: { items: [] }, override: actionsOverride({ automations: [masked, seeded] }) }, ALL);
     expect((await screen.findByTestId('flows-masked-note')).textContent).toBe('You see what happens on this site, but not the details. Reading flows needs another permission.');
     expect(screen.queryByText('You do not have access to Flows.')).toBeNull();
     const row = await rowWhen('When the button Request a callback on Pricing is pressed');
     expect(within(row).getByRole('img', { name: 'You need permission to read flows to see the details' })).toBeTruthy();
     expect(screen.queryByRole('button', { name: 'New flow' })).toBeNull();
-    expect((within(row).getByRole('switch') as HTMLInputElement).disabled).toBe(true);
     expect(within(row).queryByRole('button', { name: 'Edit' })).toBeNull();
+    // a flow that was not made from a recipe has no way in either, and no link to its runs
+    const other = await rowWhen('When the form Contact is submitted');
+    expect(within(other).queryByRole('button', { name: 'Open' })).toBeNull();
+    expect(within(other).queryByRole('button', { name: 'See the run' })).toBeNull();
+    expect(within(other).queryByRole('group')).toBeNull();
+    // the switches are disabled, with the reason as their tooltip
+    for (const r of [row, other]) {
+      const sw = within(r).getByRole('switch') as HTMLButtonElement;
+      expect(sw.disabled).toBe(true);
+      expect(sw.title).toBe('You need permission to read flows to see the details');
+      expect(sw.className).toContain('disabled:opacity-50');
+    }
   });
 
   it('shows the list, not the offer, when the plugin is there', async () => {

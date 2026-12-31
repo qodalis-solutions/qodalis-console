@@ -37,7 +37,7 @@ export default function FormAfterSubmit({ site, form, canEdit, canPublish, flows
       ) : list.data.forbidden || !list.data.page ? (
         <PluginRequired compact plugin="flows" name={t('site.nav.flows')} state="noAccess" text={t('site.forms.flows.offer')} />
       ) : (
-        <AutomationsTable siteId={site.id} rows={list.data.page.items} canEdit={canEdit} canPublish={canPublish} compact onChanged={() => void list.refresh()} empty={<EmptyState message={t('site.forms.after.none')} />} />
+        <AutomationsTable siteId={site.id} rows={list.data.page.items} canEdit={canEdit} canPublish={canPublish} canRead={!flowsDenied} compact onChanged={() => void list.refresh()} empty={<EmptyState message={t('site.forms.after.none')} />} />
       )}
       {adding && (
         <RecipeDialog

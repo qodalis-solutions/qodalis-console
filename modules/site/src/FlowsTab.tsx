@@ -67,6 +67,7 @@ function FlowsList({ site, flowSteps, flowPermissions, flowsState, open: openSec
         rows={list.data.items}
         canEdit={flowPermissions.edit}
         canPublish={flowPermissions.publish}
+        canRead={!denied}
         onChanged={() => void list.refresh()}
         empty={
           <EmptyState

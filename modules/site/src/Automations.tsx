@@ -31,7 +31,7 @@ export function useSentence() {
  * The things a site does as a table of sentences, each with an on/off switch, the count of the last 7 days, the last run and its state (a failed one says why and links to the run), Edit and Remove.
  * Used by Site → Flows and, for one form, by the form editor. `onChanged` runs after a switch, an edit or a removal.
  */
-export default function AutomationsTable({ siteId, rows, canEdit, canPublish, compact = false, empty, onChanged }: { siteId: string; rows: Automation[]; canEdit: boolean; canPublish: boolean; compact?: boolean; empty: React.ReactNode; onChanged: () => void }) {
+export default function AutomationsTable({ siteId, rows, canEdit, canPublish, canRead = true, compact = false, empty, onChanged }: { siteId: string; rows: Automation[]; canEdit: boolean; canPublish: boolean; /** The viewer may read flows (`flows:read`): without it the rows are read-only sentences, with no way into a flow or its runs. */ canRead?: boolean; compact?: boolean; empty: React.ReactNode; onChanged: () => void }) {
   const { t } = useI18n();
   const api = useApi();
   const { notify } = useConsole();
@@ -114,7 +114,7 @@ export default function AutomationsTable({ siteId, rows, canEdit, canPublish, co
           {
             key: 'enabled',
             header: t('site.flows.colEnabled'),
-            render: a => <Switch checked={a.enabled} disabled={!canPublish || busy === a.id} onChange={on => void toggle(a, on)} aria-label={t('site.automations.switchFor', { what: sentence(a) })} label={<span className="sr-only">{t('site.automations.switchFor', { what: sentence(a) })}</span>} />,
+            render: a => <Switch checked={a.enabled} disabled={!canPublish || busy === a.id} title={canRead ? undefined : t('site.automations.masked')} onChange={on => void toggle(a, on)} aria-label={t('site.automations.switchFor', { what: sentence(a) })} label={<span className="sr-only">{t('site.automations.switchFor', { what: sentence(a) })}</span>} />,
           },
           ...(compact ? [] : [
             { key: 'count', header: t('site.automations.count'), className: 'hidden md:table-cell', render: (a: Automation) => <span className="text-sm text-muted" title={(a.stats.refused ?? 0) > 0 ? `${t('site.actions.refusedCount', { count: a.stats.refused ?? 0 })} · ${t(refusedKey(a.stats.lastRefused?.reason))}` : undefined}>{a.stats.last7Days}{(a.stats.refused ?? 0) > 0 && <span className="ml-1 text-xs text-warning">({t('site.actions.refusedCount', { count: a.stats.refused ?? 0 })})</span>}</span> },
@@ -130,7 +130,7 @@ export default function AutomationsTable({ siteId, rows, canEdit, canPublish, co
                   <div className="space-y-0.5">
                     <span className="inline-flex items-center gap-2"><Badge variant={state.tone} dot>{t(state.key)}</Badge>{(run.startedAt ?? a.stats.lastAt) && <RelTime iso={(run.startedAt ?? a.stats.lastAt)!} />}</span>
                     {run.status === 'failed' && (
-                      <p className="text-xs text-error">{run.error ?? ''} <button type="button" className="text-primary underline" onClick={() => goTo(flowEditorLink(window.location.pathname, a.flow.id).replace(/\/edit$/, `/runs/${encodeURIComponent(run.id)}`))}>{t('site.actions.seeRun')}</button></p>
+                      <p className="text-xs text-error">{run.error ?? ''} {canRead && <button type="button" className="text-primary underline" onClick={() => goTo(flowEditorLink(window.location.pathname, a.flow.id).replace(/\/edit$/, `/runs/${encodeURIComponent(run.id)}`))}>{t('site.actions.seeRun')}</button>}</p>
                     )}
                   </div>
                 );
@@ -144,9 +144,9 @@ export default function AutomationsTable({ siteId, rows, canEdit, canPublish, co
             render: a => (
               <RowActions
                 label={t('site.automations.actionsFor', { what: sentence(a) })}
-                items={a.recipe?.masked ? [] : canEdit ? [{ key: 'edit', label: t('site.actions.editShort'), onClick: () => void edit(a) }] : [{ key: 'open', label: t('site.flows.open'), onClick: () => openFlow(a) }]}
+                items={a.recipe?.masked || !canRead ? [] : canEdit ? [{ key: 'edit', label: t('site.actions.editShort'), onClick: () => void edit(a) }] : [{ key: 'open', label: t('site.flows.open'), onClick: () => openFlow(a) }]}
                 overflow={[
-                  ...(canEdit && !a.recipe?.masked && a.editable === 'recipe' ? [{ key: 'flow', label: t('site.actions.openFlow'), onSelect: () => openFlow(a) }] : []),
+                  ...(canEdit && canRead && !a.recipe?.masked && a.editable === 'recipe' ? [{ key: 'flow', label: t('site.actions.openFlow'), onSelect: () => openFlow(a) }] : []),
                   ...(canEdit ? [{ key: 'remove', label: t('site.scripts.remove'), tone: 'danger' as const, onSelect: () => remove(a) }] : []),
                 ]}
               />
