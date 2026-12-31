@@ -44,11 +44,11 @@ export default defineMessages({
   },
   pt: {
     linkTitle: 'Entrar a partir de um link?',
-    linkBody: 'Este link quer fazer você entrar como {name}. Continue apenas se você acabou de pedir para abrir o Console.',
+    linkBody: 'Este link quer fazer você entrar como {name}. Continue apenas se você acabou de pedir para abrir a Console.',
     linkSwitch: 'Você está conectado como {current}. Trocar para {name}?',
     linkContinue: 'Continuar como {name}',
     linkCancel: 'Cancelar',
-    noAccessTitle: 'Esta conta não pode usar o Console deste servidor.',
+    noAccessTitle: 'Esta conta não pode usar a Console deste servidor.',
     noAccessSignedInAs: 'Conectado como {name}.',
     signOut: 'Sair',
   },

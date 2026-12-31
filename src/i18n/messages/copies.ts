@@ -221,7 +221,7 @@ export default defineMessages({
     runsJobs: "Jobs",
     runsFlows: "Fluxos",
     runsOutbox: "Outbox",
-    off: "desligado",
+    off: "desativado",
     consumesGroups: "Grupos consumidos: {groups}",
     consumesNone: "não consome nenhum grupo",
     failing: "Falhando aqui: {entries}",

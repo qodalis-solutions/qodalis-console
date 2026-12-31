@@ -60,7 +60,7 @@ export default defineMessages({
     'chipsLabel': "O que este plugin faz",
     'site-blocks': "Adiciona blocos ao editor de sites",
     'visitor-scripts': "Executa scripts para os visitantes dos seus sites",
-    'public-routes': "Responde a pedidos anónimos",
+    'public-routes': "Responde a requisições anônimas",
     'outbound-http': "Chama outros servidores",
     'short.site-blocks': "Blocos de site",
     'short.visitor-scripts': "Scripts de visitantes",

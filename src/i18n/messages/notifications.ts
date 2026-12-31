@@ -157,7 +157,7 @@ export default defineMessages({
     dismiss: 'Dispensar',
     clearEveryone: 'Limpar para todos',
     confirmClear: 'Limpar esta notificação para todos?',
-    confirmClearMessage: 'Nenhum utilizador volta a ver «{title}». Volta se a sua condição se repetir.',
+    confirmClearMessage: 'Nenhum usuário volta a ver «{title}». Volta se a condição se repetir.',
     unread: 'Não lida',
     actionFailed: 'A ação falhou: {message}',
     itemActions: 'Ações de «{title}»',

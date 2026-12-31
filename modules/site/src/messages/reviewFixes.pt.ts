@@ -2,8 +2,8 @@
 export default {
   'data.conflict': "As coleções permitidas mudaram entretanto, por isso nada foi salvo. A lista agora mostra o que é permitido; tente novamente.",
   'scripts.conflict': "O site mudou entretanto, por isso nada foi salvo. Ele foi lido de novo: verifique e tente novamente.",
-  'automations.needsPublish': "Você precisa de permissão para publicar fluxos para ligar ou desligar isto.",
-  'scripts.problem.invalid_script_name': "O nome tem de 1 a 80 caracteres.",
+  'automations.needsPublish': "Você precisa de permissão para publicar fluxos para ativar ou desativar isto.",
+  'scripts.problem.invalid_script_name': "O nome deve ter de 1 a 80 caracteres.",
   'scripts.problem.invalid_src': "O endereço deve ser um endereço https absoluto de no máximo 2000 caracteres, sem nome de usuário nem senha.",
   'scripts.problem.invalid_code': "O código não pode estar vazio, não pode conter um caractere NUL nem um surrogate isolado, e não pode começar com uma marca de ordem de bytes.",
   'scripts.problem.code_too_large': "O código tem no máximo {kb} KB.",

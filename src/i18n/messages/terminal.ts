@@ -5,7 +5,7 @@ export default defineMessages({
   es: { title: 'Terminal', subtitle: 'Ejecuta comandos de la CLI directamente en el servidor', signInHint: 'Inicia sesión en la Console primero.' },
   fr: { title: 'Terminal', subtitle: 'Exécutez des commandes CLI directement sur le serveur', signInHint: 'Connectez-vous d’abord à la Console.' },
   de: { title: 'Terminal', subtitle: 'CLI-Befehle direkt auf dem Server ausführen', signInHint: 'Melden Sie sich zuerst in der Console an.' },
-  pt: { title: 'Terminal', subtitle: 'Execute comandos da CLI diretamente no servidor', signInHint: 'Inicie sessão na Console primeiro.' },
+  pt: { title: 'Terminal', subtitle: 'Execute comandos da CLI diretamente no servidor', signInHint: 'Entre na Console primeiro.' },
   it: { title: 'Terminale', subtitle: 'Esegui comandi CLI direttamente sul server', signInHint: 'Accedi prima alla Console.' },
   ja: { title: 'ターミナル', subtitle: 'サーバー上で CLI コマンドを直接実行します', signInHint: '先に Console にサインインしてください。' },
   ko: { title: '터미널', subtitle: '서버에서 CLI 명령을 직접 실행합니다', signInHint: '먼저 Console에 로그인하세요.' },

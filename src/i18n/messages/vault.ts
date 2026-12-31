@@ -1184,7 +1184,7 @@ export default defineMessages({
     rotateNewValue: 'Novo valor',
     rotateComment: 'Comentário (opcional)',
     rotateServerSide: 'O valor é gerado no servidor e nunca chega a este navegador.',
-    rotateNote: 'Rotacionar altera apenas o valor guardado. A senha do banco de dados ou do serviço em si não muda: altere-a lá também.',
+    rotateNote: 'Rotacionar altera apenas o valor salvo. A senha do banco de dados ou do serviço em si não muda: altere-a lá também.',
     undo: 'Desfazer',
   },
   it: {
