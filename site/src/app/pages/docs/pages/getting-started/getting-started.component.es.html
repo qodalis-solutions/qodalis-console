@@ -128,7 +128,7 @@ result.mount_plugin(admin_plugin)
     los dos plugins muestra pocas páginas; cada plugin que añadas después suma las suyas.
 </p>
 <figure class="guide-shot guide-shot--wide">
-    <img src="assets/console/overview.webp" alt="El Resumen de la Console: tarjetas de tiempo de actividad, procesadores registrados, conexiones, jobs activos y bases de datos, información del servidor y gráficos de recursos" loading="lazy" />
+    <img src="assets/console/overview.webp" alt="El Resumen de la Console: tarjetas de tiempo de actividad, procesadores registrados, conexiones, trabajos activos y bases de datos, información del servidor y gráficos de recursos" loading="lazy" />
     <figcaption>El Resumen de un servidor Node con los plugins users, jobs y databases</figcaption>
 </figure>
 <p>
@@ -140,12 +140,12 @@ result.mount_plugin(admin_plugin)
 
 <h2 id="add-pages">Añade tu primera página de plugin</h2>
 <p>
-    Una página viene con el plugin de servidor que posee su API. Añade el plugin jobs y aparece una página <strong>Jobs</strong>.
+    Una página viene con el plugin de servidor que posee su API. Añade el plugin jobs y aparece una página <strong>Trabajos</strong>.
     No hay nada más que instalar: los archivos de la página están dentro del paquete del plugin.
 </p>
 <ol>
     <li>
-        Añade el plugin y un job:
+        Añade el plugin y un trabajo:
         <div class="code-block">
             <span class="code-label">Node: &#64;qodalis/server-plugin-jobs</span>
             <pre><code ngNonBindable>npm install @qodalis/server-plugin-jobs
@@ -163,8 +163,8 @@ await jobs.scheduler.start();</code></pre>
         <a href="https://github.com/qodalis-solutions/server-dotnet/blob/main/plugins/jobs/README.md" target="_blank" rel="noopener">.NET</a> y
         <a href="https://github.com/qodalis-solutions/server-python/blob/main/plugins/jobs/README.md" target="_blank" rel="noopener">Python</a>.
     </li>
-    <li>Reinicia el servidor y recarga la Console. Verás <strong>Jobs</strong> en la barra lateral, para las cuentas que tengan <code ngNonBindable>jobs:read</code>.</li>
-    <li>Ábrela. Verás el job con su programación y, tras su primera ejecución, su historial.</li>
+    <li>Reinicia el servidor y recarga la Console. Verás <strong>Trabajos</strong> en la barra lateral, para las cuentas que tengan <code ngNonBindable>jobs:read</code>.</li>
+    <li>Ábrela. Verás el trabajo con su programación y, tras su primera ejecución, su historial.</li>
 </ol>
 <p>
     Lo mismo vale para cualquier plugin. El <a routerLink="/docs/console">recorrido por la Console</a> enumera las páginas y el plugin
