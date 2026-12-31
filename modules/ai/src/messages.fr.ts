@@ -94,5 +94,11 @@ const fr = {
   "usage.byModel": "Par modèle",
   "notice": "Ce que vous écrivez ici et ce que renvoient les outils est envoyé au service d’IA choisi par votre administrateur.",
   "notice.ok": "Compris",
+  "empty.title": "Que puis-je faire pour vous ?",
+  "empty.hint": "Je travaille avec les outils de ce serveur, en votre nom, et je demande avant de modifier quoi que ce soit.",
+  "starter.installed": "Qu’est-ce qui est installé sur ce serveur ?",
+  "starter.failed": "Montrez-moi ce qui a échoué récemment",
+  "starter.settings": "Quels paramètres puis-je modifier ici ?",
+  "starter.page": "Expliquez ce {kind}",
 };
 export default fr;

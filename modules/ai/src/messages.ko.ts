@@ -94,5 +94,11 @@ const ko = {
   "usage.byModel": "모델별",
   "notice": "여기에 입력한 내용과 도구의 결과는 관리자가 선택한 AI 서비스로 전송됩니다.",
   "notice.ok": "확인",
+  "empty.title": "무엇을 도와드릴까요?",
+  "empty.hint": "이 서버의 도구를 당신의 권한으로 사용하며, 무언가를 바꾸기 전에 먼저 물어봅니다.",
+  "starter.installed": "이 서버에는 무엇이 설치되어 있나요?",
+  "starter.failed": "최근에 실패한 것을 보여 줘",
+  "starter.settings": "여기서 어떤 설정을 바꿀 수 있나요?",
+  "starter.page": "이 {kind}을(를) 설명해 줘",
 };
 export default ko;

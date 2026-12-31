@@ -94,5 +94,11 @@ const ja = {
   "usage.byModel": "モデル別",
   "notice": "ここに書いた内容とツールの結果は、管理者が選んだ AI サービスに送信されます。",
   "notice.ok": "了解",
+  "empty.title": "何をお手伝いしましょうか?",
+  "empty.hint": "このサーバーのツールをあなたの権限で使います。変更する前には必ず確認します。",
+  "starter.installed": "このサーバーには何がインストールされていますか?",
+  "starter.failed": "最近失敗したものを見せて",
+  "starter.settings": "ここで変更できる設定は何ですか?",
+  "starter.page": "この {kind} を説明して",
 };
 export default ja;
