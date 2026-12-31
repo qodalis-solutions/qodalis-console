@@ -1,0 +1,55 @@
+<h1>Terminal and commands</h1>
+<p>
+    Every server feature is also a command. The Terminal page is the Qodalis CLI running in your browser, signed in as you; the Commands page is the catalogue of what the server can do.
+    This page is for administrators and developers who prefer typing, or who need to script.
+</p>
+<figure class="guide-shot guide-shot--wide">
+    <img src="assets/console/terminal.webp" alt="The Terminal page with the CLI prompt and the output of the help command" loading="lazy" />
+    <figcaption>The Terminal page</figcaption>
+</figure>
+
+<h2 id="terminal">The Terminal</h2>
+<ol>
+    <li>Open <strong>Terminal</strong>. You see the CLI's welcome banner and a prompt. It is signed in as you, so a command is allowed only when your account holds its permission.</li>
+    <li>Type <code ngNonBindable>help</code> to list the commands, and <code ngNonBindable>help &lt;command&gt;</code> for one.</li>
+    <li>Try a server command, for example <code ngNonBindable>site</code> or <code ngNonBindable>config</code>, depending on the plugins you have.</li>
+</ol>
+<p>
+    The terminal starts with the full set of CLI commands, so the usual ones (<code ngNonBindable>nano</code>, <code ngNonBindable>htop</code>, <code ngNonBindable>json</code>, <code ngNonBindable>cal</code>, <code ngNonBindable>ping</code>, <code ngNonBindable>ps</code> and others) work, plus the
+    <code ngNonBindable>server</code> and <code ngNonBindable>ssh</code> commands and the connection to this server. Commands load when first used, so the first run of one can take a moment.
+    A command from a package that is not installed tells you which package it belongs to, for example <code ngNonBindable>pkg add datetime</code>.
+    An interactive shell on the server is available only when the server enables one.
+</p>
+<p>
+    Plugins add commands. Examples: <code ngNonBindable>token create &lt;name&gt;</code> makes an API token, <code ngNonBindable>site ...</code> manages sites, <code ngNonBindable>docker ...</code> manages containers.
+    The same commands can be used by an AI client through MCP.
+</p>
+
+<h2 id="commands">The Commands page</h2>
+<ol>
+    <li>Open <strong>Commands</strong>. You see every registered command with its description, module, parameter count and permissions.</li>
+    <li>Search by name. Open a command to see its parameters (name, type, required, default, allowed values), its sub-commands, aliases, examples and documentation.</li>
+    <li>Under <em>Most used commands</em> sort by name, by runs or by failures. The counts are since the server started.</li>
+</ol>
+
+<h2 id="tokens">Use the commands from outside</h2>
+<p>
+    Scripts, CI and MCP clients call the same commands over the server's API with an <strong>API token</strong> (System, tab <em>API tokens</em>, or <code ngNonBindable>token create</code>). A token holds only the permissions you choose.
+    The local MCP server <code ngNonBindable>&#64;qodalis/mcp-cli</code> connects an AI client with <code ngNonBindable>QD_URL</code> and <code ngNonBindable>QD_TOKEN</code>.
+</p>
+
+<h2 id="next">Next</h2>
+<div class="next-steps-grid">
+    <a class="next-step-card" routerLink="/docs/using/plugins">
+        <span class="next-step-icon" aria-hidden="true">&#9881;</span>
+        <span class="next-step-title">Plugins and the Plugin store</span>
+    </a>
+    <a class="next-step-card" routerLink="/docs/site/commands-and-mcp">
+        <span class="next-step-icon" aria-hidden="true">&#9000;</span>
+        <span class="next-step-title">Site commands and MCP tools</span>
+    </a>
+    <a class="next-step-card" routerLink="/docs/flows/terminal-and-mcp">
+        <span class="next-step-icon" aria-hidden="true">&#9881;</span>
+        <span class="next-step-title">Flows in the terminal</span>
+    </a>
+</div>

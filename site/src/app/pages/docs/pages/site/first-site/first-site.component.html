@@ -1,0 +1,80 @@
+<h1>Your first site</h1>
+<p>
+    This page builds a small site from nothing and puts it online. It is for someone who has the Console open and the
+    site plugin installed. You need the permissions <code ngNonBindable>site:admin</code> (to create a site) and
+    <code ngNonBindable>site:publish</code>; an account in the group <code ngNonBindable>admin</code> has them.
+</p>
+
+<h2 id="create">1. Create the site</h2>
+<ol>
+    <li>Open <strong>Site</strong> in the sidebar. You see the list of sites, or "No sites yet".</li>
+    <li>Choose <strong>New site</strong>. A dialog with steps opens.</li>
+    <li><strong>Name</strong>: type the site's name, for example <em>Garden Studio</em>.</li>
+    <li>
+        <strong>Address</strong>: choose where the site is served. For a first try choose <em>Under a path on this server</em>
+        and keep the path the dialog proposes, made from the name (<code ngNonBindable>/garden-studio</code>). The dialog shows
+        <em>Your site will be at:</em> with the full address. See <a routerLink="/docs/site/addresses">Addresses and hosts</a> for the other choices.
+    </li>
+    <li>
+        <strong>Pick a theme</strong> and, if the theme has ready pages, choose the ones you want. On a server without themes
+        this step is <strong>Start from</strong>, with four starters: Blank, Landing page, Business and Blog.
+    </li>
+    <li><strong>Summary</strong>, then create. The Console writes the home page, the pages, the menu, the header and the footer, and opens the site.</li>
+</ol>
+<figure class="guide-shot">
+    <img src="assets/console/site-new-site.webp" alt="The New site dialog on the Address step, showing the address the site will have" loading="lazy" />
+    <figcaption>The New site dialog: its address step</figcaption>
+</figure>
+<p>What you see: the site's <strong>Overview</strong>, with its pages and a state that says nothing is published yet.</p>
+
+<h2 id="edit">2. Edit the home page</h2>
+<ol>
+    <li>Open <strong>Pages</strong> in the site's navigation and choose the home page. You see the page with its blocks and a preview.</li>
+    <li>Click a text on the page and change it. Your change is a draft: visitors do not see it yet.</li>
+    <li>Add a block with the block picker, for example a <em>cta</em> (call to action), and fill in its fields.</li>
+    <li>Save. The page is now <em>changed</em>: saved after its last publish (or <em>draft</em> when it was never published).</li>
+</ol>
+<figure class="guide-shot guide-shot--wide">
+    <img src="assets/console/site-page-editor.webp" alt="The page editor: the outline of blocks, the page preview and the settings of the selected block" loading="lazy" />
+    <figcaption>The page editor</figcaption>
+</figure>
+<p>More about blocks: <a routerLink="/docs/site/pages-and-blocks">Pages and blocks</a>.</p>
+
+<h2 id="publish">3. Publish</h2>
+<ol>
+    <li>Choose <strong>Publish site</strong>. A dialog opens.</li>
+    <li>Add a note if you like and confirm. The whole site is built.</li>
+    <li>You see <em>Version 1 is live</em>. If the build had warnings, the dialog lists them.</li>
+</ol>
+<p>Open the address you saw in the dialog of step 1. You see your site.</p>
+<figure class="guide-shot">
+    <img src="assets/console/site-publish-done.webp" alt="The publish dialog after a successful publish: Version 1 is live" loading="lazy" />
+    <figcaption>Publishing the first version</figcaption>
+</figure>
+
+<h2 id="when-it-does-not-work">When something does not work</h2>
+<ul>
+    <li><strong>The address says 404.</strong> Nothing is published yet, or the path is wrong. Check the site's <em>Address</em> section.</li>
+    <li><strong>A domain name is refused.</strong> A server without sign-in accepts only host names it knows. Add the name to <code ngNonBindable>allowedHosts</code> or <code ngNonBindable>QD_ALLOWED_HOSTS</code>. See <a routerLink="/docs/site/addresses">Addresses and hosts</a>.</li>
+    <li><strong>Publish fails on a Python or .NET server.</strong> The Console builds the site there: see <a routerLink="/docs/site/python-and-dotnet">Python and .NET servers</a>.</li>
+</ul>
+
+<h2 id="next">Next</h2>
+<div class="next-steps-grid">
+    <a class="next-step-card" routerLink="/docs/site/pages-and-blocks">
+        <span class="next-step-icon" aria-hidden="true">&#9638;</span>
+        <span class="next-step-title">Pages and blocks</span>
+    </a>
+    <a class="next-step-card" routerLink="/docs/site/themes">
+        <span class="next-step-icon" aria-hidden="true">&#9728;</span>
+        <span class="next-step-title">Themes</span>
+    </a>
+    <a class="next-step-card" routerLink="/docs/site/forms">
+        <span class="next-step-icon" aria-hidden="true">&#9993;</span>
+        <span class="next-step-title">Forms and submissions</span>
+    </a>
+    <a class="next-step-card" routerLink="/docs/site/publishing">
+        <span class="next-step-icon" aria-hidden="true">&#8593;</span>
+        <span class="next-step-title">Publishing and versions</span>
+    </a>
+</div>

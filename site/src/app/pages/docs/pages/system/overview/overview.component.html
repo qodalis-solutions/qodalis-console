@@ -1,0 +1,48 @@
+<h1>The System page</h1>
+<p>
+    System is where you look at the server itself rather than at one plugin. It is one page with up to eight tabs, and a tab is shown only to a person who may use it.
+    This page is for administrators: it says what each tab answers and where its own guide is.
+</p>
+<figure class="guide-shot guide-shot--wide">
+    <img src="assets/console/system-server.webp" alt="The System page on the Server tab: what the server is and the copies that run" loading="lazy" />
+    <figcaption>The System page, Server tab</figcaption>
+</figure>
+
+<h2 id="how-it-works">How the tabs work</h2>
+<ul>
+    <li>The tab is part of the address: <code ngNonBindable>/system/&lt;tab&gt;</code>, for example <code ngNonBindable>/system/health</code>. The old address <code ngNonBindable>/config</code> goes to the Configuration tab.</li>
+    <li>A tab you may not use is not in the bar, and its address sends you to the Server tab.</li>
+    <li>The API tokens tab can be hidden from the menu by an administrator; its address still opens it.</li>
+    <li>Each tab fails on its own: an error shows in place with a Retry button and the other tabs keep working.</li>
+</ul>
+
+<h2 id="tabs">Which tab for which question</h2>
+<table>
+    <thead><tr><th>Question</th><th>Tab</th></tr></thead>
+    <tbody>
+        <tr><td>What is this server, which version, and how many copies run?</td><td><strong>Server</strong>. With several copies it lists each copy, its plugins and what it runs, and problems such as a plugin that runs nowhere. See <a routerLink="/docs/events/copies">Several copies</a>.</td></tr>
+        <tr><td>What is a setting set to, and how do I change it?</td><td><strong>Configuration</strong> (<code ngNonBindable>config:read</code>): the settings of the server and its plugins, grouped by provider. Settings that can change at run time are editable.</td></tr>
+        <tr><td>Which databases, caches and brokers does the server use?</td><td><strong>Connections</strong>. See <a routerLink="/docs/connections/overview">Connections</a>.</td></tr>
+        <tr><td>Where are the passwords and keys kept?</td><td><strong>Secrets</strong>. See <a routerLink="/docs/secrets/overview">Secrets</a>.</td></tr>
+        <tr><td>How does a script or an AI client sign in?</td><td><strong>API tokens</strong>. A token holds only the permissions you choose. Yours are listed; everyone's with <code ngNonBindable>tokens:read</code>.</td></tr>
+        <tr><td>Is everything the server needs working?</td><td><strong>Health</strong>. See <a routerLink="/docs/system/health">Health</a>.</td></tr>
+        <tr><td>What does the server keep for later?</td><td><strong>Cache</strong>: its namespaces and entries, with the ability to clear them. See <a routerLink="/docs/cache/one-mechanism" fragment="cache-tab">one caching mechanism</a>.</td></tr>
+        <tr><td>What does a visitor see when something fails?</td><td><strong>Error pages</strong>: the pages for 404, 403, 500 and maintenance (503), with a preview for desktop and phone, and the <em>Maintenance mode</em> switch. Saving needs the permission to write settings.</td></tr>
+    </tbody>
+</table>
+
+<h2 id="next">Next</h2>
+<div class="next-steps-grid">
+    <a class="next-step-card" routerLink="/docs/system/health">
+        <span class="next-step-icon" aria-hidden="true">&#9829;</span>
+        <span class="next-step-title">Health</span>
+    </a>
+    <a class="next-step-card" routerLink="/docs/using/overview">
+        <span class="next-step-icon" aria-hidden="true">&#9829;</span>
+        <span class="next-step-title">Overview and health</span>
+    </a>
+    <a class="next-step-card" routerLink="/docs/console">
+        <span class="next-step-icon" aria-hidden="true">&#9654;</span>
+        <span class="next-step-title">The Console: a tour</span>
+    </a>
+</div>

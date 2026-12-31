@@ -52,6 +52,20 @@ const routes: Routes = [
                     ),
             },
             {
+                path: 'using',
+                loadChildren: () =>
+                    import('./pages/using/using.module').then(
+                        (m) => m.UsingModule,
+                    ),
+            },
+            {
+                path: 'site',
+                loadChildren: () =>
+                    import('./pages/site/site.module').then(
+                        (m) => m.SiteModule,
+                    ),
+            },
+            {
                 path: 'extensions',
                 loadChildren: () =>
                     import('./pages/extensions/extensions.module').then(

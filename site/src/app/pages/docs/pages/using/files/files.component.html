@@ -1,0 +1,49 @@
+<h1>Files</h1>
+<p>
+    Files is the Console's file manager for the folders the server owner has opened. It is also the shared media store: plugins such as the site builder let you pick a picture from here
+    instead of keeping their own uploads. This page is for anyone who manages files on the server. Opening a file or folder needs <code ngNonBindable>files:read</code>.
+</p>
+<figure class="guide-shot guide-shot--wide">
+    <img src="assets/console/files.webp" alt="The Files page: a folder with files, their sizes and the download and delete actions" loading="lazy" />
+    <figcaption>The Files page</figcaption>
+</figure>
+
+<h2 id="open">Make folders available</h2>
+<p>
+    Files is opt-in. The server owner lists the folders the file API may reach (in Node <code ngNonBindable>addFileSystem(&#123; allowedPaths: ['/srv/files'] &#125;)</code>; see
+    <a routerLink="/docs/console" fragment="add-files-data">the tour</a> for .NET and Python). Anything outside them is refused, which prevents path tricks.
+    Other storages, such as JSON, SQLite or S3, come from their own plugins.
+</p>
+
+<h2 id="use">Browse, upload and download</h2>
+<ol>
+    <li>Open <strong>Files</strong>. You see the folders you may reach.</li>
+    <li>Open a folder. The folder you are in is part of the address, so you can share a link to it.</li>
+    <li><strong>Upload</strong> by choosing files or dropping them. You see the bytes sent, and you can cancel an upload.</li>
+    <li><strong>Download</strong> a file. Large downloads stream to disk where the browser allows it.</li>
+    <li><strong>Delete</strong> a file or folder after the confirmation. If a plugin links the file (a site's media, for example), Files asks before deleting it.</li>
+</ol>
+
+<h2 id="preview-edit">Preview and edit</h2>
+<ul>
+    <li>Images and videos preview; a video or a large image streams instead of loading whole. A PDF opens in a tab.</li>
+    <li>A text file opens in an editor. Save with Ctrl+S (Cmd+S). If someone changed the file after you opened it, the editor shows both versions and lets you <em>Overwrite</em> or <em>Reload</em>. Unsaved text stays when the list refreshes, and the page asks before you leave.</li>
+</ul>
+
+<h2 id="picker">The file picker in other pages</h2>
+<p>
+    Pages of other plugins use the same file picker, with two columns and breadcrumbs. A plugin that publishes a file, such as the
+    <a routerLink="/docs/site/menus-redirects-languages" fragment="media">site builder</a>, says first that the file becomes public.
+</p>
+
+<h2 id="next">Next</h2>
+<div class="next-steps-grid">
+    <a class="next-step-card" routerLink="/docs/site/overview">
+        <span class="next-step-icon" aria-hidden="true">&#9638;</span>
+        <span class="next-step-title">Site builder</span>
+    </a>
+    <a class="next-step-card" routerLink="/docs/console">
+        <span class="next-step-icon" aria-hidden="true">&#9654;</span>
+        <span class="next-step-title">The Console: a tour</span>
+    </a>
+</div>

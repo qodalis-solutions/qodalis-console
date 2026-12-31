@@ -1,0 +1,57 @@
+<h1>Messaging</h1>
+<p>
+    The Messaging page shows what the server sent to people (email, SMS, push and chat) and lets you manage how. This page is for administrators and for developers who send messages from plugins.
+    Reading needs <code ngNonBindable>messaging:read</code>; sending, managing and the provider status have their own permissions.
+</p>
+<figure class="guide-shot guide-shot--wide">
+    <img src="assets/console/messaging.webp" alt="The Messaging page on the Log tab: sent messages with channel, recipient, status and time" loading="lazy" />
+    <figcaption>The Messaging page</figcaption>
+</figure>
+
+<h2 id="how-it-works">How sending works</h2>
+<p>
+    A plugin or the host sends a message to a channel with a template or a body. The message is queued, retried when it fails, and delivered by a provider. If a provider fails, another provider of the same channel can take over.
+    Providers are separate packages (SMTP, Resend, FCM, Telegram). Each recipient has a rate limit, and bounces and complaints feed a suppression list so you do not write to an address that rejects you.
+</p>
+
+<h2 id="tabs">The tabs</h2>
+<table>
+    <thead><tr><th>Tab</th><th>What it is for</th></tr></thead>
+    <tbody>
+        <tr><td>Log</td><td>The delivery log: every message with its status. Filter by status, channel, recipient, template and tag. Open one for its detail.</td></tr>
+        <tr><td>Templates</td><td>The templates per type, channel and language. Edit one and see it rendered.</td></tr>
+        <tr><td>Providers</td><td>The providers you created from the provider types the server has, with their state. Provider secrets are stored encrypted.</td></tr>
+        <tr><td>Suppressions</td><td>Addresses the server will not write to.</td></tr>
+        <tr><td>Capture inbox</td><td>Messages kept here when the server runs with the development provider <code ngNonBindable>capture</code> (setting <code ngNonBindable>devProvider</code>) instead of a real provider.</td></tr>
+    </tbody>
+</table>
+
+<h2 id="send-a-message">Send a message from code</h2>
+<div class="code-block">
+    <span class="code-label">Node</span>
+    <pre ngNonBindable><code>await messaging.service.send(&#123;
+    channel: 'email', to: ['ana@example.com'],
+    template: 'order.shipped', data: &#123; id: 42, name: 'Ana' &#125;,
+    idempotencyKey: 'order-42-shipped',
+&#125;);</code></pre>
+</div>
+<p>
+    The idempotency key stops the same message from being sent twice. See the plugin's README for the builder, providers and the unsubscribe links of marketing email.
+    From a <a routerLink="/docs/flows/overview">flow</a>, the step <code ngNonBindable>messaging.send</code> sends a message.
+</p>
+
+<h2 id="next">Next</h2>
+<div class="next-steps-grid">
+    <a class="next-step-card" routerLink="/docs/flows/overview">
+        <span class="next-step-icon" aria-hidden="true">&#9881;</span>
+        <span class="next-step-title">Flows</span>
+    </a>
+    <a class="next-step-card" routerLink="/docs/using/plugins">
+        <span class="next-step-icon" aria-hidden="true">&#9881;</span>
+        <span class="next-step-title">Plugins and the Plugin store</span>
+    </a>
+    <a class="next-step-card" routerLink="/docs/using/logs-and-audit">
+        <span class="next-step-icon" aria-hidden="true">&#9776;</span>
+        <span class="next-step-title">Logs and audit</span>
+    </a>
+</div>

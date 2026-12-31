@@ -1,0 +1,75 @@
+<h1>Publishing and versions</h1>
+<p>
+    Editing a page changes a draft. Publishing makes visitors see it. This page explains what a publish does, how to
+    take a page off, how to go back to an earlier version and what maintenance mode is for. It is for the people who hold
+    <code ngNonBindable>site:publish</code>.
+</p>
+
+<h2 id="publish">Publish</h2>
+<ol>
+    <li>Open the site and choose <strong>Publish site</strong>. A dialog opens with the pages that changed.</li>
+    <li>Choose the pages to publish. Pages you leave out stay as they were published last.</li>
+    <li>Add a note, for example "New prices", so the version is easy to find later.</li>
+    <li>Confirm. You see <em>Version N is live</em>.</li>
+</ol>
+<figure class="guide-shot">
+    <img src="assets/console/site-publish-dialog.webp" alt="The Publish site dialog with the list of changed pages and a note field" loading="lazy" />
+    <figcaption>The Publish dialog</figcaption>
+</figure>
+
+<p>
+    A publish always builds the <strong>whole site</strong> again, so a change to a menu, a theme or a shared text goes live
+    with it. Publish with no page chosen to rebuild after such a change: the Console says <em>The live pages are out of date: the site needs to be built again</em> when they are. If the build has warnings (a link to a page that is not there, a missing picture), the dialog lists them and the version keeps them.
+</p>
+<p>To take a page off the site, <strong>unpublish</strong> it: that makes a new version without the page.</p>
+
+<h2 id="versions">Versions and rollback</h2>
+<p>Every publish is a version, numbered from 1. The server keeps the newest 20 (the setting <code ngNonBindable>keepVersions</code>); the live one is never deleted.</p>
+<ol>
+    <li>Open <strong>Versions</strong> in the Publishing group. You see the versions, newest first, with their notes and the warnings of each.</li>
+    <li>Choose <strong>Activate</strong> on an earlier version. It becomes the live one at once.</li>
+</ol>
+<p>
+    Activating a version changes what visitors see. It does not change the pages in the editor, so your latest drafts are still there.
+    A version that brings back a script can be activated only by someone who may manage scripts.
+</p>
+<figure class="guide-shot">
+    <img src="assets/console/site-versions.webp" alt="The Versions section of a site: the live version marked, older versions with their notes and an Activate action" loading="lazy" />
+    <figcaption>Versions of a site</figcaption>
+</figure>
+
+<h2 id="export">Export</h2>
+<p>
+    A version can be exported as a zip: the home page as <code ngNonBindable>index.html</code>, every other page in its own folder, the 404 page, the
+    assets and the pictures the pages use. An administrator (<code ngNonBindable>site:admin</code>) can do it. In a terminal: <code ngNonBindable>site versions export &lt;version&gt;</code>.
+</p>
+
+<h2 id="maintenance">Maintenance mode</h2>
+<p>
+    While you rebuild a site you can show visitors a short maintenance page. In <em>Settings</em> open <em>Maintenance mode</em>, type a message,
+    and turn it on. Every address of the site answers 503 with the message and a retry hint, and the site's forms and buttons are refused. The rest of the
+    server keeps working. Only an administrator of the site can turn it on or off. Turn it off from the same place.
+</p>
+
+<h2 id="what-visitors-get">What visitors get</h2>
+<ul>
+    <li>Pages are plain HTML. The pages run no script of their own: the server sends a policy that forbids scripts and inline styles, except the scripts of a trusted theme, of a block pack and of the owner's scripts (analytics, for example), which you add in <em>Settings</em>, <em>Scripts</em> with <code ngNonBindable>site:scripts</code>.</li>
+    <li>Pages are cached for 60 seconds (the setting <code ngNonBindable>cacheSeconds</code>); files under <code ngNonBindable>/assets/</code> for a year, and their names change when their content does.</li>
+    <li>An address that does not exist answers the site's 404 page.</li>
+</ul>
+
+<h2 id="next">Next</h2>
+<div class="next-steps-grid">
+    <a class="next-step-card" routerLink="/docs/site/addresses">
+        <span class="next-step-icon" aria-hidden="true">&#9783;</span>
+        <span class="next-step-title">Addresses and hosts</span>
+    </a>
+    <a class="next-step-card" routerLink="/docs/site/python-and-dotnet">
+        <span class="next-step-icon" aria-hidden="true">&#9881;</span>
+        <span class="next-step-title">Python and .NET servers</span>
+    </a>
+    <a class="next-step-card" routerLink="/docs/site/commands-and-mcp">
+        <span class="next-step-icon" aria-hidden="true">&#9000;</span>
+        <span class="next-step-title">Commands and MCP tools</span>
+    </a>
+</div>

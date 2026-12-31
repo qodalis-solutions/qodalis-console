@@ -1,0 +1,91 @@
+<h1>Plugins and the Plugin store</h1>
+<p>
+    The Plugins page shows what the server is made of and lets an administrator add, update and remove plugins without
+    editing code. This page is for administrators. There are two kinds of plugin: <strong>server plugins</strong> run code inside the server
+    and bring an API, commands and usually a page; <strong>Console plugins</strong> are pages only.
+</p>
+<figure class="guide-shot guide-shot--wide">
+    <img src="assets/console/plugins-installed.webp" alt="The Plugins page, Installed tab: server plugins with their icons and the command modules" loading="lazy" />
+    <figcaption>The Plugins page</figcaption>
+</figure>
+
+<h2 id="tabs">The tabs</h2>
+<table>
+    <thead><tr><th>Tab</th><th>What it shows</th></tr></thead>
+    <tbody>
+        <tr><td>Installed</td><td>The server plugins installed on the server, the command modules, and the Console plugins and server plugins installed from the Plugin store, with their status. Open a plugin to see its commands, its Console pages and its settings, and to show or hide its page in the left menu.</td></tr>
+        <tr><td>Store</td><td>The Plugin store at <a href="https://plugins.qodalis.com" target="_blank" rel="noopener">plugins.qodalis.com</a>. A switch picks <em>Console plugins</em> or <em>Server plugins</em>; you can search, filter by installed or not, and for server plugins by platform.</td></tr>
+        <tr><td>Updates</td><td>The server's version and the plugins installed from the store that have a newer version, with <strong>Check now</strong> and <strong>Update all</strong>. The server checks every 6 hours. Plugins added in the server's code are listed with the command to update them there.</td></tr>
+        <tr><td>Dependencies</td><td>A graph of what each plugin requires and what requires it, coloured by status (OK, Missing, Incompatible, Not loaded, Cycle).</td></tr>
+    </tbody>
+</table>
+
+<h2 id="install">Install a plugin from the Plugin store</h2>
+<p>You need the permission <code ngNonBindable>plugins:install</code>. Installing can be turned off on a server; then you can only browse.</p>
+<ol>
+    <li>Open <strong>Plugins</strong>, tab <strong>Store</strong>, and choose <em>Server plugins</em> or <em>Console plugins</em>.</li>
+    <li>Search for the plugin and choose <strong>Details</strong>. You see its readme, versions, files, and for a server plugin the platforms it has a package for.</li>
+    <li>Choose <strong>Install</strong>. A confirmation opens. It names the publisher and says what the plugin can do:
+        a Console plugin <em>runs inside your Console with your permissions</em>; a server plugin <em>runs code inside the server process with its full rights</em>. Since 3.4 it also lists what a server plugin declares it does (blocks for the site builder, scripts for visitors, anonymous routes, calls to other servers).</li>
+    <li>If the plugin has settings, you can change them in the same dialog.</li>
+    <li>Confirm. A Console plugin's page is in the menu at once. A server plugin runs <strong>after the server restarts</strong>: the Console says so and shows <em>Runs after a restart</em> until then.</li>
+</ol>
+<p>
+    A plugin needs other plugins when its page says so. <strong>Install missing</strong> looks them up in the store.
+    A plugin whose publisher is not verified is refused on a server that installs plugins of verified publishers only.
+    A server plugin that cannot be installed at runtime says <em>Needs setup in code</em> and links to how to add it in the server's code.
+</p>
+<figure class="guide-shot">
+    <img src="assets/console/plugins-store-confirm.webp" alt="The install confirmation for a server plugin, with the publisher, the risk text and what the plugin declares it can do" loading="lazy" />
+    <figcaption>The install confirmation</figcaption>
+</figure>
+
+<h2 id="setup-wizard">The setup wizard</h2>
+<p>A server plugin that needs settings opens a wizard right after its install (since 3.2). The steps come from the settings the plugin declares.</p>
+<ol>
+    <li><strong>Connections</strong>: choose the connection each setting uses, or leave the default of its kind.</li>
+    <li><strong>Secrets</strong>: type a value or pick a saved secret. Values go to the secrets vault and are never shown again.</li>
+    <li><strong>Settings</strong>: the other settings; advanced ones are behind <em>Show advanced</em>.</li>
+    <li><strong>Permissions</strong>: choose the groups that get each permission the plugin adds.</li>
+    <li><strong>Finish</strong>: it lists what was set and what is still missing, and has <strong>Restart server</strong>.</li>
+</ol>
+<p>
+    <strong>Skip setup</strong> (or the close button, or Escape) leaves it for later: the plugin's card then shows
+    <em>Setup not finished</em> and <strong>Continue setup</strong>. A plugin that has to load once first says
+    <em>Restart once before setting up</em>. Your answers are kept and applied when the plugin loads after the restart.
+</p>
+<figure class="guide-shot">
+    <img src="assets/console/plugins-setup-wizard.webp" alt="The setup wizard on its Connections step for a plugin that needs a database connection" loading="lazy" />
+    <figcaption>The setup wizard</figcaption>
+</figure>
+
+<h2 id="update-remove">Update and remove</h2>
+<ul>
+    <li><strong>Update</strong>: on a plugin's card, or <em>Update all</em> in the Updates tab. A Console plugin is replaced at once and keeps its settings; a value that no longer fits returns to its default. A server plugin applies after a restart.</li>
+    <li><strong>Remove</strong>: the page leaves the Console for every user. A removed server plugin keeps running until the server restarts.</li>
+    <li>A plugin added in the server's code shows <em>Added in code</em>: update or remove it there.</li>
+</ul>
+<p>Changing a server plugin's settings is on <strong>System</strong>, tab <strong>Configuration</strong> (the Installed tab links to it).</p>
+
+<h2 id="dependencies">Dependencies</h2>
+<p>
+    A plugin can require other plugins or capabilities. Open the Dependencies tab to see the graph. Before an install, update or removal,
+    the confirmation lists what it brings along or breaks. A plugin that requires something missing is <em>Needs other plugins</em>: it loads once the plugins it requires are installed and loaded, after a restart.
+    For plugin authors: <a href="https://cli.qodalis.com/docs/publishing-plugins#dependencies" target="_blank" rel="noopener">plugin dependencies</a>.
+</p>
+
+<h2 id="next">Next</h2>
+<div class="next-steps-grid">
+    <a class="next-step-card" routerLink="/docs/using/sign-in-and-security">
+        <span class="next-step-icon" aria-hidden="true">&#9638;</span>
+        <span class="next-step-title">Sign-in and security</span>
+    </a>
+    <a class="next-step-card" routerLink="/docs/extensions">
+        <span class="next-step-icon" aria-hidden="true">&#9998;</span>
+        <span class="next-step-title">Writing a Console page</span>
+    </a>
+    <a class="next-step-card" routerLink="/docs/upgrading">
+        <span class="next-step-icon" aria-hidden="true">&#8593;</span>
+        <span class="next-step-title">Upgrading and what's new</span>
+    </a>
+</div>

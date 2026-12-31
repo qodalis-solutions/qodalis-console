@@ -1,0 +1,71 @@
+<h1>Python and .NET servers</h1>
+<p>
+    The site builder works on the Node, Python and .NET servers with the same pages, themes, forms and address rules. One thing
+    differs: who builds the pages. This page is for administrators of a Python or .NET server, and for anyone who publishes
+    from a script.
+</p>
+
+<h2 id="who-renders">Who builds the pages</h2>
+<table>
+    <thead><tr><th>Server</th><th>Who builds</th></tr></thead>
+    <tbody>
+        <tr><td>Node</td><td>The server builds the site with the site engine when you publish.</td></tr>
+        <tr><td>Python, .NET</td><td>The Console builds the site in your browser and uploads the files. The server stores them and checks every file. The <code ngNonBindable>site-engine</code> command line does the same from a terminal.</td></tr>
+    </tbody>
+</table>
+<p>
+    In the Console you do nothing different: the Publish dialog says <em>This server cannot render: your browser builds the site and uploads it</em>, and you press Publish as usual.
+</p>
+
+<h2 id="publish-from-console">Publish from the Console</h2>
+<ol>
+    <li>Choose <strong>Publish site</strong> and confirm.</li>
+    <li>The Console fetches the site's content from the server together with a stamp (a checksum of that content), builds the pages, and uploads the files with the same stamp.</li>
+    <li>You see <em>Version N is live</em>. If someone changed the site in between, the server refuses the upload (409, a stale stamp) and you publish again.</li>
+</ol>
+<p>The Console says <em>The live pages are out of date: the site needs to be built again</em> when the site's content changed after the live version was built, for example after a theme change.</p>
+
+<h2 id="publish-from-script">Publish from a script</h2>
+<ol>
+    <li>Create an API token with the publish permission (<code ngNonBindable>site:publish</code>) on the System page, tab <em>API tokens</em>.</li>
+    <li>
+        Run the engine's command line:
+<div class="code-block">
+    <span class="code-label">Terminal</span>
+    <pre ngNonBindable><code>QD_TOKEN=qd_pat_... site-engine publish --server https://example.com --site &lt;siteId&gt; --note "New prices"</code></pre>
+</div>
+
+        It prints <code ngNonBindable>Published version &lt;n&gt;</code>, or the server's error and exit code 1.
+    </li>
+</ol>
+<p>
+    The server must be <code ngNonBindable>https</code> (<code ngNonBindable>http</code> only for <code ngNonBindable>localhost</code>). The token can also come from <code ngNonBindable>--token-file</code>; <code ngNonBindable>--server</code> can come
+    from <code ngNonBindable>QD_URL</code>. <code ngNonBindable>--publish</code> and <code ngNonBindable>--unpublish</code> take comma-separated page ids.
+    <code ngNonBindable>site-engine build bundle.json --out ./site</code> writes the files to a folder instead of uploading.
+</p>
+
+<h2 id="what-the-server-checks">What the server checks</h2>
+<p>An uploaded build is refused (400 <code ngNonBindable>invalid_build</code>) unless:</p>
+<ul>
+    <li>only files of type <code ngNonBindable>text/html</code> are filled in and get the page policy;</li>
+    <li>the only XML file is <code ngNonBindable>/sitemap.xml</code>;</li>
+    <li>every hashed file under <code ngNonBindable>/assets/</code> has a name that is the hash of its bytes;</li>
+    <li>there are at most 2,500 files and 20 MB, with safe paths;</li>
+    <li>every page of the site has its file.</li>
+</ul>
+<p>These checks stop an upload from putting its own script or page where the server would trust it.</p>
+
+<h2 id="terminal">Terminal on these servers</h2>
+<p>The publishing commands of the <code ngNonBindable>site</code> command end with exit code 1 and tell you to publish from the Console or with <code ngNonBindable>site-engine publish</code>. The MCP tool <code ngNonBindable>site_publish</code> answers an error.</p>
+
+<h2 id="next">Next</h2>
+<div class="next-steps-grid">
+    <a class="next-step-card" routerLink="/docs/site/publishing">
+        <span class="next-step-icon" aria-hidden="true">&#8593;</span>
+        <span class="next-step-title">Publishing and versions</span>
+    </a>
+    <a class="next-step-card" routerLink="/docs/site/commands-and-mcp">
+        <span class="next-step-icon" aria-hidden="true">&#9000;</span>
+        <span class="next-step-title">Commands and MCP tools</span>
+    </a>
+</div>

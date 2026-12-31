@@ -143,7 +143,7 @@ result.mount_plugin(admin_plugin)
         <div class="code-block">
             <span class="code-label">Node: &#64;qodalis/server-plugin-jobs</span>
             <pre><code ngNonBindable>const jobs = new QdJobsBuilder()
-    .addJob(new NightlyReportJob(), { name: 'nightly-report', group: 'reports', interval: '1d' })
+    .addJob(new NightlyReportJob(), &#123; name: 'nightly-report', group: 'reports', interval: '1d' &#125;)
     .build(cli.eventBus);
 cli.mountPlugin(jobs);
 await jobs.scheduler.start();</code></pre>

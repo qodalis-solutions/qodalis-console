@@ -1,0 +1,71 @@
+<h1>Menus, redirects and languages</h1>
+<p>
+    This page covers what ties the pages of a site together: menus, redirects, pictures, shared texts and the site's
+    language. It is for editors.
+</p>
+
+<h2 id="menus">Menus</h2>
+<ol>
+    <li>Open <strong>Menus</strong> in the Content group and create a menu with a name.</li>
+    <li>Add items: a label and a link (a page, an address, an email or a phone number). An item can have children, one level deep. A menu holds up to 50 items.</li>
+    <li>Use the menu: add a <em>menu</em> block to a page, or choose it as the site's header or footer menu in <em>General</em>.</li>
+</ol>
+<p>A menu that a page or the header uses cannot be deleted.</p>
+
+<h2 id="redirects">Redirects</h2>
+<p>A redirect sends an old address to a new one.</p>
+<ul>
+    <li><strong>Automatic.</strong> When a publish moves a page to a new path, the old path gets a redirect to the new one. A redirect whose path is a live page again is removed.</li>
+    <li><strong>Manual.</strong> In <strong>Redirects</strong>, add a path and where it should go: another path of the site or an absolute <code ngNonBindable>http</code> or <code ngNonBindable>https</code> address. Manual redirects are never overwritten.</li>
+</ul>
+<p>Visitors get a permanent redirect (301). Creating a redirect needs <code ngNonBindable>site:publish</code>.</p>
+
+<h2 id="media">Pictures and files</h2>
+<p>
+    A site does not keep its own copies of pictures. It <strong>links</strong> to files in <a routerLink="/docs/using/files">Files</a>.
+</p>
+<ol>
+    <li>Open <strong>Media</strong> and upload a picture, or link a file that is already in Files. The Console says before it links that the file becomes public at the site's media address.</li>
+    <li>Give each picture an alt text. Images need one; a decorative picture is marked as such.</li>
+    <li>Use it in a block.</li>
+</ol>
+<p>
+    Accepted: PNG, JPEG, GIF, WebP, AVIF and PDF, recognised by their first bytes, not by their name. An SVG is accepted only when it passes a safety check.
+    Unlinking never deletes the file. Moving or renaming a file in Files is followed by the site.
+    A file a page uses cannot be unlinked: the Console lists where it is used. The folder uploads go to is the setting <em>media folder</em> of the site.
+</p>
+
+<h2 id="texts">Shared texts</h2>
+<p>
+    <strong>Texts</strong> are named sentences you write once (opening hours, a phone number, a banner line). In any text setting of a block,
+    choose <em>Use a site text</em>. Change the text and every page that shows it is rebuilt at the next publish.
+</p>
+
+<h2 id="language">The site's language</h2>
+<p>
+    Each site has a language, set in <em>General</em> (or <code ngNonBindable>site sites set &lt;site&gt; language=de</code> in a terminal). The
+    texts of the Console itself are separate: they follow the person's language, see
+    <a routerLink="/docs/using/appearance">Appearance and languages</a>.
+</p>
+
+<h2 id="search">Search engines</h2>
+<p>
+    Under <em>Settings</em>, <em>Search engines</em> an administrator decides whether the site is indexable. The site publishes a
+    <code ngNonBindable>sitemap.xml</code> when it has a public address, and a <code ngNonBindable>robots.txt</code> that disallows everything when the site is not indexable.
+</p>
+
+<h2 id="next">Next</h2>
+<div class="next-steps-grid">
+    <a class="next-step-card" routerLink="/docs/site/forms">
+        <span class="next-step-icon" aria-hidden="true">&#9993;</span>
+        <span class="next-step-title">Forms and submissions</span>
+    </a>
+    <a class="next-step-card" routerLink="/docs/site/publishing">
+        <span class="next-step-icon" aria-hidden="true">&#8593;</span>
+        <span class="next-step-title">Publishing and versions</span>
+    </a>
+    <a class="next-step-card" routerLink="/docs/site/addresses">
+        <span class="next-step-icon" aria-hidden="true">&#9783;</span>
+        <span class="next-step-title">Addresses and hosts</span>
+    </a>
+</div>
