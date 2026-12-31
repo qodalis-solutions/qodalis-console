@@ -45,6 +45,13 @@ const routes: Routes = [
                     ),
             },
             {
+                path: 'upgrading',
+                loadChildren: () =>
+                    import('./pages/upgrading/upgrading.module').then(
+                        (m) => m.UpgradingModule,
+                    ),
+            },
+            {
                 path: 'extensions',
                 loadChildren: () =>
                     import('./pages/extensions/extensions.module').then(

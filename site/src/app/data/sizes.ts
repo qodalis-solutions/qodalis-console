@@ -4,7 +4,7 @@
  * in the first paragraph of the `## v3.0.0` section of CHANGELOG.md: change both.
  */
 export const SIZES = {
-    /** `@qodalis/cli` with cli-core, everything it exports, xterm and rxjs left out (2.16.0) */
+    /** `@qodalis/cli` with cli-core, everything it exports, xterm and rxjs left out (the last 2.x release) */
     engine2xGzipKb: '187',
     /** The same measurement on the 3.0 engine today */
     engineGzipKb: '77.0',

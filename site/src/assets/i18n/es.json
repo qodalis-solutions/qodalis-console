@@ -173,5 +173,6 @@
   "sidebar.tasks-permissions": "Permisos y roles de proyecto",
   "sidebar.tasks-projects-and-tasks": "Proyectos y tareas",
   "sidebar.tasks-terminal-mcp": "Terminal y MCP",
+  "sidebar.upgrading": "Actualizar y novedades",
   "sidebar.what-is-console": "Qué es Qodalis Console"
 }

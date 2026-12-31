@@ -1,5 +1,5 @@
 <h1>Running several copies</h1>
-<p>You can run the same server as several copies behind one address. Each copy then needs to know what the others do, and you need to know when a copy is missing something. Since this version every copy says so itself: a <strong>heartbeat</strong> every 15 seconds.</p>
+<p>You can run the same server as several copies behind one address. Each copy then needs to know what the others do, and you need to know when a copy is missing something. Every copy says so itself: a <strong>heartbeat</strong> every 15 seconds.</p>
 <p class="note">Heartbeats, the list of copies, summed numbers, problems and the probes work the same on the Node.js, Python and .NET servers: the same events, routes, fields and rules. Roles are planned: a copy that only serves the web, and one that only does background work (<code ngNonBindable>web</code> and <code ngNonBindable>worker</code>). Today every copy has the role <code ngNonBindable>all</code>.</p>
 <h2 id="picture">The picture</h2>
 <figure class="diagram">
@@ -11,13 +11,13 @@
             <rect x="0" y="0" width="780" height="40" rx="6" class="dg-box dg-key"/>
             <text x="390" y="24.5" text-anchor="middle"><tspan x="390" dy="0" class="dg-b">Shared transport, trusted like a copy: events, server:heartbeat every 15 s, log:remote (warnings and errors)</tspan></text>
             <rect x="0" y="90" width="240" height="130" rx="6" class="dg-box "/>
-            <text x="120" y="127.5" text-anchor="middle"><tspan x="120" dy="0" class="dg-b">Copy A</tspan><tspan x="120" dy="16" class="dg-s">version 1.0.0-beta.58</tspan><tspan x="120" dy="16" class="dg-s">plugins: a, b, c</tspan><tspan x="120" dy="16" class="dg-s">runs: jobs, flows</tspan><tspan x="120" dy="16" class="dg-s">status: cpu, cores, memory</tspan></text>
+            <text x="120" y="127.5" text-anchor="middle"><tspan x="120" dy="0" class="dg-b">Copy A</tspan><tspan x="120" dy="16" class="dg-s">version 3.4.0</tspan><tspan x="120" dy="16" class="dg-s">plugins: a, b, c</tspan><tspan x="120" dy="16" class="dg-s">runs: jobs, flows</tspan><tspan x="120" dy="16" class="dg-s">status: cpu, cores, memory</tspan></text>
             <path d="M120,90 L120,42" class="dg-line  dg-accent" marker-end="url(#ev-copies-a)"/>
             <rect x="270" y="90" width="240" height="130" rx="6" class="dg-box "/>
-            <text x="390" y="127.5" text-anchor="middle"><tspan x="390" dy="0" class="dg-b">Copy B</tspan><tspan x="390" dy="16" class="dg-s">version 1.0.0-beta.58</tspan><tspan x="390" dy="16" class="dg-s">plugins: a, b, c</tspan><tspan x="390" dy="16" class="dg-s">runs: jobs, groups x, y</tspan><tspan x="390" dy="16" class="dg-s">status: cpu, cores, memory</tspan></text>
+            <text x="390" y="127.5" text-anchor="middle"><tspan x="390" dy="0" class="dg-b">Copy B</tspan><tspan x="390" dy="16" class="dg-s">version 3.4.0</tspan><tspan x="390" dy="16" class="dg-s">plugins: a, b, c</tspan><tspan x="390" dy="16" class="dg-s">runs: jobs, groups x, y</tspan><tspan x="390" dy="16" class="dg-s">status: cpu, cores, memory</tspan></text>
             <path d="M390,90 L390,42" class="dg-line  dg-accent" marker-end="url(#ev-copies-a)"/>
             <rect x="540" y="90" width="240" height="130" rx="6" class="dg-box "/>
-            <text x="660" y="127.5" text-anchor="middle"><tspan x="660" dy="0" class="dg-b">Copy C</tspan><tspan x="660" dy="16" class="dg-s">version 1.0.0-beta.57</tspan><tspan x="660" dy="16" class="dg-s">plugins: a, b</tspan><tspan x="660" dy="16" class="dg-s">runs: nothing extra</tspan><tspan x="660" dy="16" class="dg-s">status: cpu, cores, memory</tspan></text>
+            <text x="660" y="127.5" text-anchor="middle"><tspan x="660" dy="0" class="dg-b">Copy C</tspan><tspan x="660" dy="16" class="dg-s">version 3.3.0</tspan><tspan x="660" dy="16" class="dg-s">plugins: a, b</tspan><tspan x="660" dy="16" class="dg-s">runs: nothing extra</tspan><tspan x="660" dy="16" class="dg-s">status: cpu, cores, memory</tspan></text>
             <path d="M660,90 L660,42" class="dg-line  dg-accent" marker-end="url(#ev-copies-a)"/>
             <text x="130" y="78" text-anchor="middle" class="dg-label"><tspan x="130" dy="0" class="dg-s">heartbeat</tspan></text>
             <rect x="0" y="260" width="240" height="50" rx="6" class="dg-box dg-ok"/>

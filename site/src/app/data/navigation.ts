@@ -12,6 +12,7 @@ export const DOCS_NAV: NavItem[] = [
     { label: 'sidebar.getting-started', path: '/docs/getting-started' },
     { label: 'sidebar.architecture', path: '/docs/architecture' },
     { label: 'sidebar.console', path: '/docs/console' },
+    { label: 'sidebar.upgrading', path: '/docs/upgrading' },
     {
         label: 'sidebar.system',
         path: '/docs/system',

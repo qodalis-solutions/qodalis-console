@@ -6,18 +6,6 @@
     server plugin that owns its API, so a server shows a page only when it has the plugin. Below: how to set it up step
     by step, what each page does, and how to add pages of your own.
 </p>
-<p>
-    <strong>Versions:</strong> this guide is for the servers' <code>1.0.0-beta.30</code> or newer (the Users and Account
-    pages, plugin pages as modules); older servers show fewer pages.
-</p>
-<p>
-    <strong>Renamed from "the dashboard":</strong> the admin UI is <strong>Qodalis Console</strong> ("the Console"), served
-    at <code>/qd/admin</code>. The packages are <code>&#64;qodalis/console</code>, <code>&#64;qodalis/console-kit</code> and
-    <code>&#64;qodalis/console-module-&lt;name&gt;</code>; the old dashboard names (packages, <code>*Dashboard*</code>
-    server identifiers, the permission <code>dashboard:install</code>, <code>admin dashboard ...</code>, the routes
-    <code>/api/v1/qd/dashboard/*</code>) are gone from the servers. The Plugin store's manifest value
-    <code>kind: "dashboard"</code> stays, and so does the keyword <code>qodalis-dashboard-plugin</code>.
-</p>
 <figure class="guide-shot guide-shot--wide">
     <img src="assets/console/overview.webp" alt="The Console's Overview: uptime, commands, connections, active jobs and databases cards, server information and resource charts" loading="lazy" />
     <figcaption>The Overview of a Node server with the users, jobs and databases plugins</figcaption>
@@ -276,7 +264,10 @@ result = create_qd_server(QdServerOptions(configure=configure))</code></pre>
         <tr><td>Terminal</td><td>The web CLI over the server's commands, in the Console's language.</td></tr>
         <tr><td>Events</td><td>The live server events.</td></tr>
         <tr><td>Logs</td><td>The server's logs, filtered by level and text, live.</td></tr>
-        <tr><td>System</td><td>Four tabs: <em>Server</em> (what the server is and the copies that run), <em>Configuration</em> (the server's settings and those of its plugins, at <code>/system/config</code>; the old address <code>/config</code> goes there, with its query and hash; it needs <code>config:read</code> and without it the tab is not there), <em>Health</em> (what it depends on and whether each works: see <a routerLink="/docs/system/health">Health</a>) and <em>Cache</em> (what it keeps for later: see <a routerLink="/docs/cache/one-mechanism" fragment="cache-tab">one caching mechanism</a>).</td></tr>
+        <tr><td>System</td><td>Eight tabs, each shown only to a person who may use it: <em>Server</em> (what the server is and the copies that run), <em>Configuration</em> (the server's settings and those of its plugins, at <code>/system/config</code>; needs <code>config:read</code>), <em>Connections</em> and <em>Secrets</em> (see <a routerLink="/docs/connections/overview">Connections</a> and <a routerLink="/docs/secrets/overview">Secrets</a>), <em>API tokens</em>, <em>Health</em> (what the server depends on and whether each part works: see <a routerLink="/docs/system/health">Health</a>), <em>Cache</em> (what it keeps for later: see <a routerLink="/docs/cache/one-mechanism" fragment="cache-tab">one caching mechanism</a>) and <em>Error pages</em>. The old address <code>/config</code> goes to the Configuration tab.</td></tr>
+        <tr><td>Events</td><td>The server's events in six tabs: Overview, Live, History, Catalog, Map and Queues. See <a routerLink="/docs/events/console">Events in the Console</a>.</td></tr>
+        <tr><td>Notifications</td><td>What the server and its plugins want you to see, with filters for unread and severity. Open one, mark it as read or dismiss it.</td></tr>
+        <tr><td>Command palette</td><td>Ctrl+K (Cmd+K on a Mac) opens a search for pages, jobs and commands, and searches the jobs, logs and audit log.</td></tr>
     </tbody>
 </table>
 <figure class="guide-shot guide-shot--wide">
@@ -296,6 +287,13 @@ result = create_qd_server(QdServerOptions(configure=configure))</code></pre>
     <tbody>
         <tr><td>Jobs</td><td>jobs</td><td><code>jobs:read</code></td><td>Jobs and their runs, schedules, logs and actions. Adds its counts, a runs chart and failing jobs to the Overview, and the jobs to the command palette.</td></tr>
         <tr><td>Tasks</td><td>tasks</td><td><code>tasks:use</code></td><td>Projects with a board and a list, My work, and the task drawer, with a count of what waits for you next to the menu entry. See <a routerLink="/docs/tasks/console">Tasks in the Console</a>.</td></tr>
+        <tr><td>Flows</td><td>flows</td><td><code>flows:read</code></td><td>Build, publish, run and debug automations. See <a routerLink="/docs/flows/overview">Flows</a>.</td></tr>
+        <tr><td>Reports</td><td>reports</td><td><code>reports:read</code></td><td>Definitions, runs, exports and schedules of reports. See <a routerLink="/docs/reports/console">Reports in the Console</a>.</td></tr>
+        <tr><td>Docker</td><td>docker</td><td><code>docker:read</code></td><td>Containers, images, stacks and registries of Docker hosts.</td></tr>
+        <tr><td>Content</td><td>content</td><td><code>content:read</code></td><td>Articles with a status, language, category and tags.</td></tr>
+        <tr><td>Messaging</td><td>messaging</td><td><code>messaging:read</code></td><td>The messages the server sent, its channels and templates.</td></tr>
+        <tr><td>Weather</td><td>weather</td><td>set by the plugin</td><td>Current weather and forecast for places you pick.</td></tr>
+        <tr><td>Site</td><td>site</td><td><code>site:read</code></td><td>Websites built from the Console: pages of blocks, themes, forms, versions and addresses.</td></tr>
         <tr><td>Audit</td><td>audit (the users plugin adds it)</td><td><code>audit:read</code></td><td>The audit log, filtered.</td></tr>
         <tr><td>Filesystem</td><td>server core, with the filesystem enabled</td><td><code>files:read</code></td><td>Browse, upload, download and delete files.</td></tr>
         <tr><td>Data explorer</td><td>server core, with data explorer sources</td><td><code>data:query</code></td><td>A database workbench for SQLite, PostgreSQL, MySQL, SQL Server, MongoDB, Redis, Elasticsearch and other sources: an object tree, tabs, a query editor with parameters, results with export and a chart, saved queries (sharing needs <code>data:manage</code>), a diagram of the relations between tables and what the connection's database account may do.</td></tr>
@@ -326,8 +324,8 @@ cli.ConfigureConsoleModule("filesystem", new PhysicalFileProvider("/srv/my-files
 QdServerOptions(console_pages=&#123;"filesystem": "./my-filesystem-build"&#125;)</code></pre>
 </div>
 <p>
-    Colors, name and icon are set in the admin plugin's options (see
-    <a href="https://cli.qodalis.com/docs/server-integration#admin-color-scheme">Color scheme</a>).
+    Colours, name and icon are set in the admin plugin's options and in the Console's theme: see
+    <a routerLink="/docs/appearance">Appearance and languages</a>.
 </p>
 
 <h2 id="your-own-pages">Your own pages</h2>
