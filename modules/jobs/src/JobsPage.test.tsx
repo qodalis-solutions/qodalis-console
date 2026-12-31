@@ -56,7 +56,7 @@ describe('job history retention', () => {
     }));
     await server.open('/fetch-rates');
 
-    expect(await screen.findByText('History Retention')).toBeTruthy();
+    expect(await screen.findByText('History retention')).toBeTruthy();
     expect(screen.getByText('Overridden for this job')).toBeTruthy();
     expect(screen.getByText('30d')).toBeTruthy();
     expect(screen.getByText('500')).toBeTruthy();
@@ -66,7 +66,7 @@ describe('job history retention', () => {
 
     await server.open('/old');
     expect((await screen.findAllByText('Old server job')).length).toBeGreaterThan(0);
-    expect(screen.queryByText('History Retention')).toBeNull();
+    expect(screen.queryByText('History retention')).toBeNull();
   });
 
   it('groups a run\'s actions on the job page, deleting it from the overflow menu after a confirmation', async () => {
