@@ -96,6 +96,7 @@ function InstalledPluginCard({ plugin, onChanged }: { plugin: InstalledPluginDto
           </div>
           <div className="text-[11px] text-subtle font-mono mt-0.5 truncate" title={plugin.id}>{plugin.id}</div>
           <p className="text-xs text-muted mt-1 line-clamp-2">{plugin.description || t('plugins.noDescription')}</p>
+          <div className="mt-1.5"><CapabilityChips ids={plugin.capabilities} /></div>
         </div>
       </Link>
       {needsConfiguration && (

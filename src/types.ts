@@ -123,6 +123,8 @@ export interface InstalledPluginDto {
   missing?: string[];
   /** The id of the plugin's settings provider on the Config page. */
   settings?: string;
+  /** What the plugin declares it does (ids of a closed list; absent when none). */
+  capabilities?: string[];
   /** The marketplace id (`users`, `data-explorer-postgres`) other plugins require it by. */
   pluginId?: string;
   /** What it declares (`requires` values are ranges, `before:<range>` for a plugin it loads before). */

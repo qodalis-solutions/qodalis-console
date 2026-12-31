@@ -28,6 +28,8 @@ export async function getInstalledPlugins(): Promise<InstalledPluginDto[] | null
         // The dependency fields read like every server's, the rest as sent
         const rest: Record<string, unknown> = { ...p };
         for (const field of DEPENDENCY_FIELDS) delete rest[field];
+        const ids = Array.isArray(p.capabilities) ? p.capabilities.filter((c): c is string => typeof c === 'string' && c !== '') : [];
+        if (ids.length > 0) rest.capabilities = ids; else delete rest.capabilities;
         return { ...rest, ...readDeclarations(p), ...readDependencyFields(p) } as unknown as InstalledPluginDto;
       });
   } catch (e) {

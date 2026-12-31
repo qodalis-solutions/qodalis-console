@@ -1057,6 +1057,17 @@ describe('Server plugins: what a plugin does (capabilities)', () => {
   });
 });
 
+describe('Server plugins: capabilities of a plugin added in code', () => {
+  it('shows the chips on its card too, whatever its source', async () => {
+    server.hostPackages = [{ id: '@qodalis/server-plugin-weather', name: 'Weather', version: '1.0.0', source: 'code', capabilities: ['outbound-http', 'public-routes', 'nope', 7] }];
+    renderPage('/plugins');
+    await sessionLoaded();
+    const card = await screen.findByRole('article', { name: 'Weather' });
+    const chips = within(card).getByTestId('capability-chips');
+    expect(Array.from(chips.querySelectorAll('li')).map(li => li.getAttribute('title'))).toEqual(['Calls other servers', 'Answers anonymous requests']);
+  });
+});
+
 describe('Server plugins: dependencies', () => {
   const PLAN = {
     action: 'install', ok: true, plugin: { name: 'weather', version: '1.1.0' },
