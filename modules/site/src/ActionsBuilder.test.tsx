@@ -54,7 +54,7 @@ describe('When clicked: Do something', () => {
     fireEvent.click(use);
     await waitFor(() => expect(calls.filter(c => c.route.endsWith('/actions/from-recipe'))).toHaveLength(1));
     expect(calls[0].body).toEqual({
-      recipe: 'email-me', params: { to: 'sales@example.com', subject: 'A button was pressed' },
+      recipe: 'email-me', params: { to: 'sales@example.com', subject: 'A button was pressed' }, name: 'Call me',
       target: { kind: 'button', pageId: 'p1', blockId: 'hero1', field: 'primaryLink' }, confirm: 'Call you back?', success: { type: 'message', text: 'Thanks!' },
     });
     await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull());
@@ -155,6 +155,32 @@ describe('deleting the last button that uses an action', () => {
     fireEvent.click(within(await screen.findByRole('dialog')).getByRole('button', { name: 'Keep it' }));
     await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull());
     expect(calls.some(c => c.method === 'DELETE')).toBe(false);
+  });
+});
+
+describe('a button that starts nothing yet', () => {
+  it('becomes a placeholder action link when "Do something" is chosen, so the page keeps showing it (disabled), and the save warns', async () => {
+    const { fake, calls } = await open({}, hero());
+    await chooseType('Do something');
+    await waitFor(() => expect((screen.getByRole('button', { name: 'Save' }) as HTMLButtonElement).disabled).toBe(false));
+    fireEvent.click(screen.getByRole('button', { name: 'Save' }));
+    await waitFor(() => expect(fake.state.notices.map(n => n.message)).toContain('Buttons with no action yet: 1. They are shown disabled.'));
+    expect(calls).toBeDefined();
+  });
+});
+
+describe('the recipe form', () => {
+  it('names the action after the button and shows the sentence it will make, as it is typed', async () => {
+    await open({ actions: [action('a-new')] });
+    await chooseType('Do something');
+    fireEvent.click(await screen.findByRole('button', { name: 'Choose what happens' }));
+    fireEvent.click(within(await screen.findByRole('dialog')).getByRole('button', { name: /Email me/ }));
+    const form = await screen.findByRole('dialog');
+    const preview = await within(form).findByTestId('recipe-preview');
+    expect(preview.textContent).toBe('When the button Call me on Home is pressed → email …');
+    expect(Array.from(preview.querySelectorAll('strong')).map(e => e.textContent)).toEqual(['Call me', 'Home']);
+    fireEvent.change(within(form).getByLabelText(/^Send to/), { target: { value: 'sales@example.com' } });
+    expect(preview.textContent).toBe('When the button Call me on Home is pressed → email sales@example.com');
   });
 });
 

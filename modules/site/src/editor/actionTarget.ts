@@ -4,6 +4,8 @@ import { createContext, useContext } from 'react';
 export interface ActionTargetInfo {
   pageId: string;
   blockId: string;
+  /** The block's settings: the label of the button a link belongs to names its action. */
+  settings: Readonly<Record<string, unknown>>;
 }
 export const ActionTargetContext = createContext<ActionTargetInfo | null>(null);
 export const useActionTarget = () => useContext(ActionTargetContext);

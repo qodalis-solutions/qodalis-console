@@ -8,8 +8,8 @@ import { rowInfo, type DropPlan } from '../outlineModel';
 import { attachPreview, type PreviewAttachment } from '../previewAttach';
 import BlockPicker from './BlockPicker';
 import { arrowSelection, isNoop, planForSlot } from './canvasModel';
-import { actionBlocks } from '../actionLinks';
-import { actionButtonRects, clickTarget, freeAbove, gapNear, isVisible, NARROW_BLOCK, pathTo, placeBar, placeTag, placeToolbar, type ClickWalk, type Point, type Rect, type Slot } from './geometry';
+import { actionBlocks, placeholderBlocks } from '../actionLinks';
+import { actionButtonRects, placeholderButtonRects, clickTarget, freeAbove, gapNear, isVisible, NARROW_BLOCK, pathTo, placeBar, placeTag, placeToolbar, type ClickWalk, type Point, type Rect, type Slot } from './geometry';
 import { useCanvasDrag, type DragSource } from './useCanvasDrag';
 import { useCanvasGeometry } from './useCanvasGeometry';
 import InPlaceOverlay from './InPlaceOverlay';
@@ -495,6 +495,12 @@ export default function Canvas({ frame, frameDoc, renderKey, scale = 1, hoveredI
     // eslint-disable-next-line react-hooks/exhaustive-deps
     [page, geo.doc, geo.scale, geo.tick, stage],
   );
+  // A button that names no action yet is drawn disabled by the page; the overlay outlines it and says so
+  const holes = useMemo(
+    () => (geo.doc ? placeholderButtonRects(geo.doc, placeholderBlocks(page), geo.scale) : []).filter(m => isVisible(m.rect, stage)),
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+    [page, geo.doc, geo.scale, geo.tick, stage],
+  );
   const stageStyle = geo.viewport ? { left: geo.viewport.left, top: geo.viewport.top, width: geo.viewport.width, height: geo.viewport.height } : { display: 'none' };
 
   const menuItems = (id: string): MenuEntry[] => {
@@ -571,6 +577,11 @@ export default function Canvas({ frame, frameDoc, renderKey, scale = 1, hoveredI
           </>
         )}
 
+        {holes.map((m, i) => (
+          <div key={`${m.blockId}:${i}`} data-testid="canvas-no-action" data-block={m.blockId} aria-hidden style={{ position: 'absolute', left: m.rect.left - 3, top: m.rect.top - 3, width: m.rect.width + 6, height: m.rect.height + 6, pointerEvents: 'none' }} className="rounded border-2 border-dashed border-warning">
+            <span style={{ position: 'absolute', left: -2, top: -17, whiteSpace: 'nowrap', fontSize: 10, lineHeight: '14px' }} className="rounded bg-warning px-1 font-medium text-white">{t('site.canvas.noActionYet')}</span>
+          </div>
+        ))}
         {marks.map(m => (
           // a lightning on a button that starts something: its action
           <span key={m.id} data-testid="canvas-action-mark" data-block={m.block} title={t('site.canvas.actionMark')} aria-hidden style={{ position: 'absolute', left: m.left, top: m.top, width: MARK_SIZE, height: MARK_SIZE, zIndex: 5, display: 'flex', alignItems: 'center', justifyContent: 'center', borderRadius: 9999, background: '#f59e0b', color: '#fff', fontSize: 11, lineHeight: 1, boxShadow: '0 1px 3px rgba(0,0,0,.4)', pointerEvents: 'none' }}>⚡</span>

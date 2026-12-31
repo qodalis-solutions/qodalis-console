@@ -3,9 +3,9 @@ import { Badge, Switch, useApi, useConfirm, useConsole } from '@qodalis/console-
 import { automationKey, deleteAutomation, setActionEnabled, type Automation } from './actionsApi';
 import { setFlowEnabled } from './flowsApi';
 import RecipeDialog from './RecipeDialog';
-import { refusedKey } from './actionsView';
+import { recipeIcon, refusedKey } from './actionsView';
 import { sentenceText, thenText, whenParts } from './sentenceView';
-import { Icon, type IconName } from './icons';
+import { Icon } from './icons';
 import FlowEditorDialog, { useFlowEditorAvailable } from './FlowEditorDialog';
 import { useErrorText } from './errors';
 import { flowEditorLink, goTo, runState } from './flowsView';
@@ -25,8 +25,6 @@ export function useSentence() {
   return Object.assign(text, { when, then: thenText });
 }
 
-/** What a recipe-made row shows beside its sentence. */
-const RECIPE_ICON: Record<string, IconName> = { 'email-me': 'mail', 'notify-me': 'bell', 'create-task': 'check', 'call-url': 'external', 'run-flow': 'flows', 'add-row': 'data' };
 
 /**
  * The things a site does as a table of sentences, each with an on/off switch, the count of the last 7 days, the last run and its state (a failed one says why and links to the run), Edit and Remove.
@@ -101,7 +99,7 @@ export default function AutomationsTable({ siteId, rows, canEdit, canPublish, co
             render: a => (
               <NameCell meta={<><span>{t('site.automations.last7', { count: a.stats.last7Days })}</span></>}>
                 <div className="flex min-w-0 items-start gap-2" data-testid="automation-sentence">
-                  {a.recipe && <Icon name={RECIPE_ICON[a.recipe.id] ?? 'flows'} className="mt-0.5 h-4 w-4 shrink-0 text-primary" />}
+                  {a.recipe && <Icon name={recipeIcon(a.recipe.id)} className="mt-0.5 h-4 w-4 shrink-0 text-primary" />}
                   <div className="min-w-0">
                     <p className="text-sm text-heading" data-testid="automation-when">{sentence.when(a).map((p, i) => (p.strong ? <strong key={i} className="font-medium">{p.text}</strong> : <span key={i}>{p.text}</span>))}</p>
                     <p className="text-xs text-muted" data-testid="automation-then">→ {sentence.then(a)}</p>

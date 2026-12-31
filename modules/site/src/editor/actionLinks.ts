@@ -1,4 +1,5 @@
 import type { BlockNode, PageDocument } from '@qodalis/site-engine';
+import { countPlaceholderActions } from '../actionsView';
 
 /** The action ids a value holds: a link `{ type: 'action', actionId }` anywhere in the settings (a list row's link included). */
 export function actionIdsIn(value: unknown, out: string[] = []): string[] {
@@ -18,6 +19,19 @@ export function actionBlocks(doc: PageDocument): Array<{ id: string; actionIds: 
     for (const b of blocks) {
       const ids = actionIdsIn(b.settings);
       if (ids.length > 0) out.push({ id: b.id, actionIds: ids });
+      if (b.children) walk(b.children);
+    }
+  };
+  walk(doc.blocks);
+  return out;
+}
+
+/** The blocks of a document that have an action link naming no action yet, by block id. */
+export function placeholderBlocks(doc: PageDocument): string[] {
+  const out: string[] = [];
+  const walk = (blocks: readonly BlockNode[]) => {
+    for (const b of blocks) {
+      if (countPlaceholderActions(b.settings) > 0) out.push(b.id);
       if (b.children) walk(b.children);
     }
   };

@@ -63,6 +63,18 @@ export function actionButtonRects(doc: Document, blocks: ReadonlyArray<{ id: str
   return out;
 }
 
+/** The disabled buttons of blocks whose link names no action yet (the page draws them disabled): where the canvas marks them. */
+export function placeholderButtonRects(doc: Document, blockIds: readonly string[], scale = 1): Array<{ blockId: string; rect: Rect }> {
+  const out: Array<{ blockId: string; rect: Rect }> = [];
+  for (const blockId of blockIds) {
+    doc.querySelector(`[data-block-id="${blockId}"]`)?.querySelectorAll('button.qs-btn[disabled]').forEach(el => {
+      const r = el.getBoundingClientRect();
+      out.push({ blockId, rect: scaleRect({ left: r.left, top: r.top, width: r.width, height: r.height }, scale) });
+    });
+  }
+  return out;
+}
+
 /** The blocks from the top level down to `id` (empty when it is not in the document). */
 export function pathTo(doc: PageDocument, id: string): BlockNode[] {
   const walk = (list: BlockNode[], trail: BlockNode[]): BlockNode[] | null => {

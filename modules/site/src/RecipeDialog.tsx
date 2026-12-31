@@ -5,9 +5,10 @@ import {
   createFromRecipe, getFlowsToPick, getRecipes, putAction, updateAutomationRecipe,
   type ActionSuccess, type ActionTarget, type FromRecipeAnswer, type Recipe, type RecipeField,
 } from './actionsApi';
-import { afterOf, fieldProblem, paramsOf, paramsText, problemOf, successOf, unmetNeeds, visibleFields, type AfterKind } from './actionsView';
+import { whenParts } from './sentenceView';
+import { afterOf, fieldProblem, paramsOf, recipeIcon, recipeThenKey, paramsText, problemOf, successOf, unmetNeeds, visibleFields, type AfterKind } from './actionsView';
 import { useErrorText } from './errors';
-import { flowEditorLink } from './flowsView';
+import { EVENT_RECIPE_EVENTS, flowEditorLink } from './flowsView';
 import FlowEditorDialog, { useFlowEditorAvailable } from './FlowEditorDialog';
 import { errorBody, isCode } from './api';
 import { useI18n, type MessageKey } from './i18n';
@@ -28,9 +29,11 @@ export interface RecipeEdit {
  * "Do something": the short list of what a button or a form can do (each a recipe, with what it needs when something is missing), then the few fields of the one chosen and, for a button,
  * "Ask first?" and "Afterwards show". One call makes the action and its flow; nobody has to know what those are. With `edit` it changes a recipe-made action instead.
  */
-export default function RecipeDialog({ siteId, target, edit, onDone, onClose }: {
+export default function RecipeDialog({ siteId, target, edit, named, onDone, onClose }: {
   siteId: string;
   target: ActionTarget;
+  /** The button this is for: its label names the action ("Create your inbox"), its page names the sentence. */
+  named?: { label: string | null; pageTitle: string };
   edit?: RecipeEdit;
   onDone: (answer: FromRecipeAnswer | null) => void;
   onClose: () => void;
@@ -45,7 +48,7 @@ export default function RecipeDialog({ siteId, target, edit, onDone, onClose }: 
   // an event recipe says which event it listens to: that is the target the flow is made for
   // (the server builds the filter itself from the recipe and the ids: only the form is sent, and only to the recipe that is about one)
   const aimed: ActionTarget = target.kind === 'event' ? { kind: 'event', ...(recipe?.when ? { event: recipe.when.event } : {}), ...(recipe?.id === 'entry-approved' && target.formId ? { formId: target.formId } : {}) } : target;
-  if (recipe) return <RecipeForm siteId={siteId} target={aimed} recipe={recipe} edit={edit} onBack={edit ? undefined : () => setPicked(null)} onDone={onDone} onClose={onClose} />;
+  if (recipe) return <RecipeForm siteId={siteId} target={aimed} recipe={recipe} edit={edit} named={named} onBack={edit ? undefined : () => setPicked(null)} onDone={onDone} onClose={onClose} />;
   if (edit && recipes.data) return <Modal open size="sm" title={t('site.actions.edit')} onClose={onClose}><p className="text-sm text-muted">{t('site.actions.recipeGone')}</p></Modal>;
 
   return (
@@ -81,12 +84,11 @@ function RecipeCard({ recipe, onPick }: { recipe: Recipe; onPick: () => void }) 
         data-recipe={recipe.id}
         disabled={unmet.length > 0}
         onClick={onPick}
-        className="flex h-full w-full flex-col items-start gap-1 rounded-xl border border-border bg-control p-3 text-left transition-colors enabled:hover:border-primary/50 enabled:hover:bg-control-hover disabled:cursor-not-allowed disabled:opacity-70 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary"
+        className="flex w-full flex-1 flex-col items-start gap-1 rounded-xl border border-border bg-control p-3 text-left transition-colors enabled:hover:border-primary/50 enabled:hover:bg-control-hover disabled:cursor-not-allowed disabled:opacity-70 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary"
       >
-        <span className="flex items-center gap-2 text-sm font-medium text-heading"><Icon name="flows" className="h-4 w-4 text-primary" />{label}</span>
+        <span className="flex w-full items-center gap-2 text-sm font-medium text-heading"><Icon name={recipeIcon(recipe.id)} className="h-4 w-4 shrink-0 text-primary" /><span className="min-w-0 flex-1">{label}</span>{comingSoon && <span className="shrink-0 rounded-full border border-border bg-surface px-2 py-0.5 text-[10px] font-medium text-muted">{t('site.actions.comingSoon')}</span>}</span>
         <span className="text-xs text-muted">{tOr(`site.actions.recipe.${recipe.id}.hint`, recipe.description)}</span>
       </button>
-      {comingSoon && <p className="mt-1 px-1 text-xs text-muted" data-need="soon">{t('site.actions.comingSoon')}</p>}
       {!comingSoon && unmet.map(n => (
         <div key={n.plugin} className="mt-1 px-1" data-need={n.plugin}>
           {!n.installed
@@ -101,7 +103,7 @@ function RecipeCard({ recipe, onPick }: { recipe: Recipe; onPick: () => void }) 
 
 type RecipeValues = { params: Record<string, string>; confirm: string; afterKind: AfterKind; afterText: string; afterPage: string };
 
-function RecipeForm({ siteId, target, recipe, edit, onBack, onDone, onClose }: { siteId: string; target: ActionTarget; recipe: Recipe; edit?: RecipeEdit; onBack?: () => void; onDone: (answer: FromRecipeAnswer | null) => void; onClose: () => void }) {
+function RecipeForm({ siteId, target, recipe, edit, named, onBack, onDone, onClose }: { siteId: string; target: ActionTarget; recipe: Recipe; edit?: RecipeEdit; named?: { label: string | null; pageTitle: string }; onBack?: () => void; onDone: (answer: FromRecipeAnswer | null) => void; onClose: () => void }) {
   const { t, tOr } = useI18n();
   const api = useApi();
   const errorText = useErrorText();
@@ -128,6 +130,19 @@ function RecipeForm({ siteId, target, recipe, edit, onBack, onDone, onClose }: {
     form.touch('params');
     setServerProblems(prev => (name in prev ? Object.fromEntries(Object.entries(prev).filter(([k]) => k !== name)) : prev));
   };
+  // "When the button Create your inbox on Landing is pressed → notify me in the Console", the sentence the Flows tab will show, as the values are typed
+  const preview = (() => {
+    const say = t as never;
+    const thenWords = recipeThenKey(recipe.id, v.params);
+    const then = (t as (key: string, params?: Record<string, string>) => string)(thenWords.key, thenWords.params);
+    if (target.kind === 'button') {
+      const label = named?.label || t('site.actions.defaultName', { page: named?.pageTitle ?? '' });
+      return { when: whenParts({ kind: 'action', when: { kind: 'action', label }, usedBy: [{ pageId: '', pageTitle: named?.pageTitle ?? '', blockId: '' }] }, say, () => ''), then };
+    }
+    const event = recipe.when?.event ?? EVENT_RECIPE_EVENTS[recipe.id];
+    if (target.kind === 'event' && event) return { when: whenParts({ kind: 'event', when: { kind: 'event', label: '', event }, usedBy: [] }, say, () => ''), then };
+    return null;
+  })();
   const title = edit ? t('site.actions.edit') : tOr(`site.actions.recipe.${recipe.id}`, recipe.label);
 
   const save = async (values: RecipeValues) => {
@@ -140,7 +155,7 @@ function RecipeForm({ siteId, target, recipe, edit, onBack, onDone, onClose }: {
         onDone(null);
         return;
       }
-      onDone(await createFromRecipe(api, siteId, { recipe: recipe.id, params, target, ...(values.confirm.trim() ? { confirm: values.confirm.trim() } : {}), ...(success ? { success } : {}) }));
+      onDone(await createFromRecipe(api, siteId, { recipe: recipe.id, params, target, ...(named?.label ? { name: named.label } : {}), ...(values.confirm.trim() ? { confirm: values.confirm.trim() } : {}), ...(success ? { success } : {}) }));
     } catch (err) {
       if (isCode(err, 'recipe_detached', 409)) return void form.setSubmitError(t('site.actions.detached'));
       const body = errorBody(err) as { errors?: Array<{ field?: string; message?: string }>; needs?: Array<{ hint?: string; plugin?: string }> } | null;
@@ -176,6 +191,11 @@ function RecipeForm({ siteId, target, recipe, edit, onBack, onDone, onClose }: {
       leading={onBack ? <button type="button" className="px-3 py-1.5 text-xs bg-control hover:bg-control-hover rounded-lg" onClick={onBack}>{t('site.new.back')}</button> : undefined}
     >
       <p className="text-xs text-muted">{tOr(`site.actions.recipe.${recipe.id}.hint`, recipe.description)}</p>
+      {preview && (
+        <p data-testid="recipe-preview" aria-live="polite" className="rounded-lg bg-control/40 px-3 py-2 text-xs text-muted">
+          {preview.when.map((p, i) => (p.strong ? <strong key={i} className="font-medium text-heading">{p.text}</strong> : <span key={i}>{p.text}</span>))} → {preview.then}
+        </p>
+      )}
       {visibleFields(recipe, v.params).map(f => <RecipeFieldControl key={f.name} recipeId={recipe.id} field={f} value={v.params[f.name] ?? ''} onChange={value => setParam(f.name, value)} problem={form.submitted || form.touched.has('params') ? problemOf(recipe, f, v.params) : null} serverProblem={serverProblems[f.name]} />)}
       {button && (
         <fieldset className="space-y-3 border-t border-border pt-3">

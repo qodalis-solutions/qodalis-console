@@ -97,3 +97,50 @@ export function successOf(kind: AfterKind, text: string, pageId: string): Action
 export function afterOf(success: ActionSuccess | undefined): { kind: AfterKind; text: string; pageId: string } {
   return success?.type === 'message' ? { kind: 'message', text: success.text, pageId: '' } : success?.type === 'page' ? { kind: 'page', text: '', pageId: success.pageId } : { kind: 'none', text: '', pageId: '' };
 }
+
+/**
+ * The label of the button a link field belongs to, to name its action after: the link `primaryLink` goes with `primaryLabel`, `items[1].link` with `items[1].label`, `rowAction` with
+ * `rowActionLabel`; any other link field falls back to a `label` beside it. Null when there is none (the server then names the action itself).
+ */
+export function buttonLabelFor(settings: Readonly<Record<string, unknown>>, fieldPath: string): string | null {
+  const parts = fieldPath.split(/[.[\]]+/).filter(Boolean);
+  const name = parts.pop();
+  if (!name) return null;
+  let at: unknown = settings;
+  for (const part of parts) {
+    at = at && typeof at === 'object' ? (at as Record<string, unknown>)[part] : undefined;
+  }
+  if (!at || typeof at !== 'object') return null;
+  const own = at as Record<string, unknown>;
+  const candidates = [name.endsWith('Link') ? `${name.slice(0, -4)}Label` : '', name === 'link' ? 'label' : '', `${name}Label`, 'label'].filter(Boolean);
+  for (const key of candidates) {
+    const v = own[key];
+    if (typeof v === 'string' && v.trim() !== '') return [...v.trim()].slice(0, 80).join('');
+  }
+  return null;
+}
+
+/** What each recipe is drawn with in the chooser and in the Flows table. */
+export const RECIPE_ICONS = { 'email-me': 'mail', 'notify-me': 'bell', 'create-task': 'check', 'call-url': 'external', 'run-flow': 'flows', 'add-row': 'data' } as const;
+export const recipeIcon = (id: string) => (RECIPE_ICONS as Record<string, 'mail' | 'bell' | 'check' | 'external' | 'flows' | 'data'>)[id] ?? 'flows';
+
+/** The effect of a recipe as the end of a sentence ("notify me in the Console"), from the values typed so far; placeholders for what is still empty. */
+export function recipeThenKey(recipeId: string, params: Record<string, string>): { key: string; params: Record<string, string> } {
+  const id = recipeId === 'email-me' || recipeId === 'notify-me' || recipeId === 'create-task' || recipeId === 'call-url' || recipeId === 'run-flow' || recipeId === 'add-row' ? recipeId : params.do || 'notify-me';
+  const v = (name: string, fallback: string) => (params[name] ?? '').trim() || fallback;
+  return {
+    key: `site.sentence.then.${['email-me', 'notify-me', 'create-task', 'call-url', 'run-flow', 'add-row'].includes(id) ? id : 'other'}`,
+    params: { to: v('to', '…'), title: v('title', '…'), project: v('project', '…'), url: v('url', '…'), flow: v('flow', '…'), table: v('table', '…') },
+  };
+}
+
+/** Action links in a document that name no action yet (`{ type: 'action', placeholder }`): the buttons shown disabled. */
+export function countPlaceholderActions(value: unknown): number {
+  if (Array.isArray(value)) return value.reduce<number>((n, v) => n + countPlaceholderActions(v), 0);
+  if (value && typeof value === 'object') {
+    const o = value as Record<string, unknown>;
+    if (o.type === 'action') return typeof o.placeholder === 'string' && !('actionId' in o) ? 1 : 0;
+    return Object.values(o).reduce<number>((n, v) => n + countPlaceholderActions(v), 0);
+  }
+  return 0;
+}

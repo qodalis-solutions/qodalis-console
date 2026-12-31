@@ -43,7 +43,8 @@ describe('recipes', () => {
     const dialog = await open({ recipes: [recipe('add-row', { label: 'Add a row', needs: [{ plugin: 'flows', installed: true, allowed: false, hint: 'no flow step writes rows yet' }] }), ...RECIPES.slice(0, 1)] });
     const card = within(dialog).getByRole('button', { name: /Add a row/ }) as HTMLButtonElement;
     expect(card.disabled).toBe(true);
-    expect(within(dialog).getByText('Coming soon')).toBeTruthy();
+    // the badge is inside the disabled card
+    expect(within(card).getByText('Coming soon')).toBeTruthy();
     expect(within(dialog).queryByText(/no flow step writes rows yet/)).toBeNull();
     expect(within(dialog).queryByRole('alert')).toBeNull();
   });

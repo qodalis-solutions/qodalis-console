@@ -129,6 +129,26 @@ describe('the lightning on a button that starts an action', () => {
   });
 });
 
+describe('a button that names no action yet', () => {
+  const html = '<div data-block-id="h"><h1>Hero</h1><button class="qs-btn qs-btn-primary" type="button" disabled data-block-id="dis">Call me</button></div>';
+  const rects = { h: r(0, 0, 800, 300), dis: r(100, 200, 120, 40) };
+  const doc = { version: 1 as const, blocks: [{ id: 'h', type: 'hero', settings: { title: 'Hello', primaryLink: { type: 'action', placeholder: 'Call me' } } }] } as PageDocument;
+
+  it('is outlined with a dashed border and a small "no action yet" marker, over the page', () => {
+    mount({ doc, html, rects });
+    const box = screen.getByTestId('canvas-no-action');
+    expect(box.style.left).toBe('97px');
+    expect(box.style.top).toBe('197px');
+    expect(box.style.width).toBe('126px');
+    expect(box.textContent).toBe('no action yet');
+  });
+
+  it('is not marked for a block without a placeholder action link', () => {
+    mount({ doc: docOf(leaf('h', 'hero')), html, rects });
+    expect(screen.queryByTestId('canvas-no-action')).toBeNull();
+  });
+});
+
 describe('hover', () => {
   it('shows an outline and a chip with the translated type of the block under the pointer', () => {
     const { fdoc } = mount();

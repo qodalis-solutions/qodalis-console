@@ -6,6 +6,7 @@ import ActionSummary from '../ActionSummary';
 import RecipeDialog, { type RecipeEdit } from '../RecipeDialog';
 import { useActionTarget } from '../editor/actionTarget';
 import { INPUT } from '../ui';
+import { buttonLabelFor } from '../actionsView';
 import DataFieldPicker from './DataFieldPicker';
 import { useSiteData } from './data';
 import { addressProblem } from './linkRules';
@@ -97,7 +98,8 @@ export default function LinkPicker({ siteId, value, onChange, label, id, fieldPa
           setKind(next);
           if (next === 'none') emit(null);
           else if (next === 'page') emit(null);
-          else if (next === 'action') emit(null);
+          // a button that starts nothing yet is a placeholder: the page shows it disabled, so the layout does not jump while the person chooses
+          else if (next === 'action') emit({ type: 'action', placeholder: (label || t('site.actions.buttonWord')).slice(0, 80) });
           else emit(address !== '' ? { type: 'url', url: address } : null);
         }}
         options={[
@@ -152,6 +154,7 @@ export default function LinkPicker({ siteId, value, onChange, label, id, fieldPa
         <RecipeDialog
           siteId={siteId}
           target={{ kind: 'button', pageId: target.pageId, blockId: target.blockId, field: fieldPath }}
+          named={{ label: buttonLabelFor(target.settings, fieldPath), pageTitle: pages.data?.find(p => p.id === target.pageId)?.title ?? '' }}
           edit={doing.edit}
           onClose={() => setDoing(null)}
           onDone={answer => {

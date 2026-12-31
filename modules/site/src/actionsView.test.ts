@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import type { RecipeField } from './actionsApi';
-import { fieldProblem, refusedKey } from './actionsView';
+import { buttonLabelFor, countPlaceholderActions, fieldProblem, recipeIcon, refusedKey } from './actionsView';
 import { savedNotice } from './TextsTab';
 
 const field = (name: string, type: RecipeField['type'], required = true): RecipeField => ({ name, label: name, type, required });
@@ -45,5 +45,34 @@ describe('what a saved text says', () => {
     expect(savedNotice({ name: 'a', rebuilt: true }, t)).toBe('site.texts.savedLive:a');
     expect(savedNotice({ name: 'a', rebuilt: false, live: false, reason: 'publish_needed' }, t)).toBe('site.texts.savedPublishNeeded:a');
     expect(savedNotice({ name: 'a', rebuilt: false }, t)).toBe('site.texts.saved:a');
+  });
+});
+
+describe('the label a button gives its action', () => {
+  const hero = { primaryLabel: 'Create your inbox', primaryLink: { type: 'action' }, secondaryLabel: 'Learn more', items: [{ label: 'One', link: {} }, { title: 'x', link: {} }], rowActionLabel: 'Remove', label: 'Fallback' };
+  it('pairs a link field with its label field', () => {
+    expect(buttonLabelFor(hero, 'primaryLink')).toBe('Create your inbox');
+    expect(buttonLabelFor(hero, 'secondaryLink')).toBe('Learn more');
+    expect(buttonLabelFor(hero, 'items[0].link')).toBe('One');
+    expect(buttonLabelFor(hero, 'rowAction')).toBe('Remove');
+  });
+  it('falls back to a label beside it, and to nothing (the server names it then)', () => {
+    expect(buttonLabelFor(hero, 'items[1].link')).toBeNull();
+    expect(buttonLabelFor({ label: ' Go ', link: {} }, 'link')).toBe('Go');
+    expect(buttonLabelFor({ primaryLabel: '  ', primaryLink: {} }, 'primaryLink')).toBeNull();
+    expect(buttonLabelFor({}, 'items[3].link')).toBeNull();
+    expect(buttonLabelFor({ primaryLabel: 'x'.repeat(200) }, 'primaryLink')?.length).toBe(80);
+  });
+});
+
+describe('placeholder action links and recipe icons', () => {
+  it('counts the links that name no action yet', () => {
+    expect(countPlaceholderActions([{ settings: { a: { type: 'action', placeholder: 'x' }, items: [{ link: { type: 'action', placeholder: 'y' } }, { link: { type: 'action', actionId: 'a1' } }] } }])).toBe(2);
+    expect(countPlaceholderActions({ type: 'url', url: 'https://x.test' })).toBe(0);
+  });
+  it('gives each recipe its own icon', () => {
+    const icons = ['email-me', 'notify-me', 'create-task', 'call-url', 'run-flow', 'add-row'].map(recipeIcon);
+    expect(new Set(icons).size).toBe(6);
+    expect(recipeIcon('unknown')).toBe('flows');
   });
 });

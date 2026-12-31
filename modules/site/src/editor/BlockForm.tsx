@@ -46,7 +46,7 @@ export default function BlockForm({ siteId, block, definition, errors, issues, p
   const env = useMemo<FieldEnv>(() => ({ blockType: definition.type, settings: block.settings, fields: definition.fields as AnyField[], page }), [definition, block.settings, page]);
   const insertFrom = page.kind === 'item' ? page.itemCollection : null;
 
-  const target = useMemo(() => (!noActions && page.id ? { pageId: page.id, blockId: block.id } : null), [noActions, page.id, block.id]);
+  const target = useMemo(() => (!noActions && page.id ? { pageId: page.id, blockId: block.id, settings: block.settings } : null), [noActions, page.id, block.id, block.settings]);
   return (
     <ActionTargetContext.Provider value={target}>
     <div className="space-y-4">

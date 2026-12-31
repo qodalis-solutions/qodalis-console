@@ -15,6 +15,7 @@ import { BUTTON } from '../ui';
 import AdvancedTab from './AdvancedTab';
 import BlockForm from './BlockForm';
 import { actionIdsOfBlock } from './actionLinks';
+import { countPlaceholderActions } from '../actionsView';
 import { deleteAction, getAction, getActionUsage } from '../actionsApi';
 import { applyBuilderExtensions } from './builderExtensions';
 import BlockLibrary from './BlockLibrary';
@@ -288,11 +289,17 @@ function EditorShell({ site, info, page: initialPage, catalog: serverCatalog, ca
       }
     }
   }, [api, site.id, notify, t]);
+  // a button that starts nothing yet is saved and published (shown disabled): the person is told, nothing is blocked
+  const warnNoAction = useCallback(() => {
+    const count = countPlaceholderActions(ed.doc.blocks);
+    if (count > 0) notify(t('site.editor.noActionYet', { count }), 'info');
+  }, [ed.doc, notify, t]);
   const { save, saving, conflict, setConflict, keepMine } = useSavePage({
     ed,
     onSaved: () => {
       refreshBundle();
       void flushActions();
+      warnNoAction();
     },
     onFieldError: showSettings,
     onBlockError: id => {
@@ -561,7 +568,11 @@ function EditorShell({ site, info, page: initialPage, catalog: serverCatalog, ca
   // --- Save
   const saveOff = saving ? t('site.editor.saving') : !ed.dirty ? t('site.editor.nothingToSave') : ed.invalid ? t('site.editor.fixFirst') : null;
   const saveAndPublish = async () => {
-    if (ed.dirty && !(await save())) return;
+    if (ed.dirty) {
+      if (!(await save())) return;
+    } else {
+      warnNoAction();
+    }
     setPublishing(true);
     try {
       const version = await publishSite(api, info, site.id, { publish: [page.id], unpublish: [] });
