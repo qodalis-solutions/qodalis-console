@@ -898,6 +898,26 @@ describe('the panel: focus when a row and a card swap', () => {
     expect(document.activeElement).toBe(row);
   });
 
+  it('gives the focus back to the row even when the busy card loses it first (Chrome blurs a button that becomes disabled)', async () => {
+    ai.overrides.set('POST /conversations/c1/approvals/', () => {
+      (document.activeElement as HTMLElement | null)?.blur();
+      return json({}, 202);
+    });
+    mount();
+    await sendTurn('Change it');
+    await push('tool-call', CALL);
+    await push('approval', APPROVAL);
+    const card = await screen.findByRole('group', { name: 'Approval: t_change' });
+    const run = within(card).getByRole('button', { name: 'Run' });
+    run.focus();
+    fireEvent.click(run);
+    await waitFor(() => expect(bodies('POST', /approvals\/a1$/)).toHaveLength(1));
+    await waitFor(() => expect(document.activeElement).toBe(document.body));
+    await push('approval-decided', { approvalId: 'a1' });
+    const row = await callRow();
+    expect(document.activeElement).toBe(row);
+  });
+
   it('does not take the focus back when it was elsewhere', async () => {
     mount();
     await sendTurn('Change it');
@@ -971,9 +991,15 @@ describe('the panel: scrolling, copy and starters, second round', () => {
     const exec = vi.fn(() => true);
     (document as unknown as { execCommand: unknown }).execCommand = exec;
     try {
-      fireEvent.click(await answer());
+      const copy = await answer();
+      copy.focus();
+      // select() focuses a field in a browser
+      const select = vi.spyOn(HTMLTextAreaElement.prototype, 'select').mockImplementation(function (this: HTMLTextAreaElement) { this.focus(); });
+      fireEvent.click(copy);
       expect(await screen.findByText('Copied')).toBeTruthy();
       expect(exec).toHaveBeenCalledWith('copy');
+      expect(select).toHaveBeenCalled();
+      expect(document.activeElement).toBe(copy);
       expect(document.querySelector('textarea[readonly]')).toBeNull();
     } finally {
       delete (document as unknown as { execCommand?: unknown }).execCommand;

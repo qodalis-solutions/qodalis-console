@@ -27,7 +27,7 @@ export default function ToolRow({ item, onDecide }: { item: ToolItem; onDecide?(
   const rowButton = useRef<HTMLButtonElement>(null);
   const cardBox = useRef<HTMLDivElement>(null);
   const rowFocused = useRef(false);
-  const cardFocused = useRef(false);
+  const answeredWithFocus = useRef(false);
   const wasWaiting = useRef(waiting);
   // The row and the card replace each other: the focus follows. A person on the row goes on in the card that replaces it, a
   // person in the card ends on the row that comes back; a person somewhere else keeps the focus where it is.
@@ -35,28 +35,25 @@ export default function ToolRow({ item, onDecide }: { item: ToolItem; onDecide?(
     if (waiting && !wasWaiting.current && rowFocused.current) {
       rowFocused.current = false;
       cardBox.current?.querySelector<HTMLElement>('[data-approval-heading]')?.focus();
-    } else if (!waiting && wasWaiting.current && cardFocused.current) {
-      cardFocused.current = false;
-      rowButton.current?.focus();
+    } else if (!waiting && wasWaiting.current) {
+      // The person answered with the focus in the card, which is gone now: the row takes it, unless they went elsewhere meanwhile
+      const lost = !document.activeElement || document.activeElement === document.body;
+      if (answeredWithFocus.current && lost) rowButton.current?.focus();
+      answeredWithFocus.current = false;
     }
     wasWaiting.current = waiting;
   }, [waiting]);
-  // A blur that comes from the element being removed is not the person leaving it
-  const focused = (flag: 'row' | 'card', on: boolean) => (e?: React.FocusEvent) => {
-    if (!on && e?.currentTarget.isConnected !== true) return;
-    (flag === 'row' ? rowFocused : cardFocused).current = on;
-  };
   if (waiting) {
     return (
-      <div ref={cardBox} onFocus={focused('card', true)} onBlur={focused('card', false)}>
-        <ApprovalCard key={item.approval!.id} item={item} onDecide={onDecide!} />
+      <div ref={cardBox}>
+        <ApprovalCard key={item.approval!.id} item={item} onDecide={onDecide!} onAnswering={had => { answeredWithFocus.current = had; }} />
       </div>
     );
   }
   const hasArgs = item.args !== null && typeof item.args === 'object' && Object.keys(item.args as object).length > 0;
   return (
     <div className="rounded-lg border border-border bg-surface text-xs">
-      <button ref={rowButton} onFocus={focused('row', true)} onBlur={focused('row', false)} type="button" aria-expanded={open} onClick={() => setOpen(!open)} className="flex w-full items-center gap-2 rounded-lg px-2.5 py-1.5 text-left focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary">
+      <button ref={rowButton} onFocus={() => { rowFocused.current = true; }} onBlur={e => { if (e.currentTarget.isConnected) rowFocused.current = false; }} type="button" aria-expanded={open} onClick={() => setOpen(!open)} className="flex w-full items-center gap-2 rounded-lg px-2.5 py-1.5 text-left focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary">
         <span aria-hidden className={`shrink-0 ${STATE_CLASS[item.state]}`}>{STATE_ICON[item.state]()}</span>
         <span className="min-w-0 flex-1 truncate font-mono text-text">{item.name}</span>
         <span className={`shrink-0 ${STATE_CLASS[item.state]}`}>{t(`tool.${item.state}`)}</span>
