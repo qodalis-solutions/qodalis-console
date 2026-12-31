@@ -16,6 +16,7 @@ import { NavigationEnd, Router } from '@angular/router';
 import { TranslateService } from '@ngx-translate/core';
 import { filter, merge } from 'rxjs';
 import { DOCS_NAV, NavItem } from '../../data/navigation';
+import { SearchService } from '../../services/search.service';
 import { PAGE_TRANSLATIONS } from './page-translations.generated';
 
 /** One entry of the "On this page" list. */
@@ -87,6 +88,7 @@ export class DocsComponent implements AfterViewInit {
     private readonly host = inject<ElementRef<HTMLElement>>(ElementRef);
     private readonly destroyRef = inject(DestroyRef);
     private readonly cdr = inject(ChangeDetectorRef);
+    private readonly search = inject(SearchService);
     private readonly router = inject(Router);
     private readonly title = inject(Title);
     private readonly translate = inject(TranslateService);
@@ -117,6 +119,11 @@ export class DocsComponent implements AfterViewInit {
             clearTimeout(this.scanTimer);
         });
         this.scheduleScan();
+    }
+
+    openSearch(): void {
+        this.sidebarOpen = false;
+        this.search.open();
     }
 
     onTocClick(entry: TocEntry, details?: HTMLDetailsElement): void {

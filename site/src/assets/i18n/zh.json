@@ -209,5 +209,14 @@
   "sidebar.using-terminal": "终端与命令",
   "sidebar.what-is-console": "什么是 Qodalis Console",
   "ui.onThisPage": "本页内容",
+  "ui.search.close": "关闭搜索",
+  "ui.search.count": "{{count}} 条结果",
+  "ui.search.error": "无法加载搜索索引，请稍后重试。",
+  "ui.search.hint": "输入以搜索所有页面。↑ ↓ 选择，Enter 打开，Esc 关闭。",
+  "ui.search.label": "搜索",
+  "ui.search.loading": "正在加载搜索索引…",
+  "ui.search.noResults": "没有找到与“{{query}}”相关的结果。",
+  "ui.search.open": "搜索文档（快捷键：/）",
+  "ui.search.placeholder": "搜索文档",
   "ui.untranslated": "此页面尚未翻译，以英文显示。"
 }

@@ -1,6 +1,7 @@
 import { Component, HostListener, inject } from '@angular/core';
 import { ThemeService, ThemeMode } from './services/theme.service';
 import { TranslateService } from '@ngx-translate/core';
+import { SearchService } from './services/search.service';
 import { LANGUAGES, Language, DEFAULT_LANG, LANG_STORAGE_KEY } from './data/languages';
 
 @Component({
@@ -13,6 +14,7 @@ export class AppComponent {
     title = 'Qodalis Console';
 
     readonly theme = inject(ThemeService);
+    readonly search = inject(SearchService);
 
     languages = LANGUAGES;
     currentLang: Language;

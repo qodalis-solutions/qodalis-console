@@ -209,5 +209,14 @@
   "sidebar.using-terminal": "Terminal și comenzi",
   "sidebar.what-is-console": "Ce este Qodalis Console",
   "ui.onThisPage": "Pe această pagină",
+  "ui.search.close": "Închide căutarea",
+  "ui.search.count": "{{count}} rezultate",
+  "ui.search.error": "Indexul de căutare nu a putut fi încărcat. Încearcă din nou peste un moment.",
+  "ui.search.hint": "Scrie pentru a căuta în toate paginile. ↑ ↓ pentru a alege, Enter pentru a deschide, Esc pentru a închide.",
+  "ui.search.label": "Căutare",
+  "ui.search.loading": "Se încarcă indexul de căutare…",
+  "ui.search.noResults": "Niciun rezultat pentru „{{query}}”.",
+  "ui.search.open": "Caută în documentație (scurtătură: /)",
+  "ui.search.placeholder": "Caută în documentație",
   "ui.untranslated": "Această pagină nu este încă tradusă; este afișată în engleză."
 }

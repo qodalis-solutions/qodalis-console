@@ -1,0 +1,73 @@
+@if (search.isOpen()) {
+  <div class="search-backdrop" (mousedown)="search.close()"></div>
+  <div
+    class="search-dialog"
+    role="dialog"
+    aria-modal="true"
+    [attr.aria-label]="'ui.search.label' | translate"
+    (keydown)="onKeydown($event)"
+  >
+    <div class="search-field">
+      <svg class="search-icon" viewBox="0 0 24 24" aria-hidden="true">
+        <circle cx="11" cy="11" r="7" />
+        <path d="M20 20l-3.5-3.5" />
+      </svg>
+      <input
+        #input
+        class="search-input"
+        type="text"
+        role="combobox"
+        aria-autocomplete="list"
+        aria-haspopup="listbox"
+        aria-controls="search-results"
+        [attr.aria-expanded]="flat.length > 0"
+        [attr.aria-activedescendant]="flat.length ? optionId(active) : null"
+        [attr.aria-label]="'ui.search.label' | translate"
+        [placeholder]="'ui.search.placeholder' | translate"
+        [value]="query"
+        autocomplete="off"
+        autocapitalize="off"
+        spellcheck="false"
+        enterkeyhint="go"
+        (input)="onInput($event)"
+      />
+      <button class="search-close" type="button" tabindex="-1" [attr.aria-label]="'ui.search.close' | translate" (click)="search.close()">Esc</button>
+    </div>
+    <div class="search-body">
+      @if (!hasQuery) {
+        <p class="search-message">{{ (loading ? 'ui.search.loading' : 'ui.search.hint') | translate }}</p>
+      } @else if (failed) {
+        <p class="search-message">{{ 'ui.search.error' | translate }}</p>
+      } @else if (loading && !flat.length) {
+        <p class="search-message">{{ 'ui.search.loading' | translate }}</p>
+      } @else if (!flat.length) {
+        <p class="search-message">{{ 'ui.search.noResults' | translate: { query: query.trim() } }}</p>
+      }
+      <ul #list id="search-results" class="search-results" role="listbox" [attr.aria-label]="'ui.search.label' | translate" [hidden]="!flat.length">
+        @for (group of groups; track group.route) {
+          <li class="search-page" role="presentation">
+            <span class="search-page-title"><ng-container *ngTemplateOutlet="segs; context: { $implicit: group.title }"></ng-container></span>
+            <span class="search-page-route">{{ group.route }}</span>
+          </li>
+          @for (hit of group.hits; track hit) {
+            <li
+              class="search-hit"
+              role="option"
+              [id]="optionId(indexOf(group, hit))"
+              [class.active]="indexOf(group, hit) === active"
+              [attr.aria-selected]="indexOf(group, hit) === active"
+              (click)="go(hit)"
+              (mousemove)="active = indexOf(group, hit)"
+            >
+              <span class="search-hit-heading"><ng-container *ngTemplateOutlet="segs; context: { $implicit: hit.heading }"></ng-container></span>
+              <span class="search-hit-excerpt"><ng-container *ngTemplateOutlet="segs; context: { $implicit: hit.excerpt }"></ng-container></span>
+            </li>
+          }
+        }
+      </ul>
+      <p class="sr-only" aria-live="polite">{{ flat.length ? ('ui.search.count' | translate: { count: flat.length }) : '' }}</p>
+    </div>
+  </div>
+}
+
+<ng-template #segs let-list>@for (s of list; track $index) {@if (s.mark) {<mark>{{ s.text }}</mark>} @else {<span>{{ s.text }}</span>}}</ng-template>

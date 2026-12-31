@@ -209,5 +209,14 @@
   "sidebar.using-terminal": "Terminale e comandi",
   "sidebar.what-is-console": "Cos’è Qodalis Console",
   "ui.onThisPage": "In questa pagina",
+  "ui.search.close": "Chiudi la ricerca",
+  "ui.search.count": "{{count}} risultati",
+  "ui.search.error": "Impossibile caricare l'indice di ricerca. Riprova tra un momento.",
+  "ui.search.hint": "Scrivi per cercare in tutte le pagine. ↑ ↓ per scegliere, Invio per aprire, Esc per chiudere.",
+  "ui.search.label": "Cerca",
+  "ui.search.loading": "Caricamento dell'indice di ricerca…",
+  "ui.search.noResults": "Nessun risultato per «{{query}}».",
+  "ui.search.open": "Cerca nella documentazione (scorciatoia: /)",
+  "ui.search.placeholder": "Cerca nella documentazione",
   "ui.untranslated": "Questa pagina non è ancora tradotta; viene mostrata in inglese."
 }
