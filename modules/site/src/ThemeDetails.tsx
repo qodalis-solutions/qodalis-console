@@ -1,11 +1,12 @@
 import { useState, type ReactNode } from 'react';
-import { Badge, ErrorState, Modal, SkeletonText, useApi, useAsync, useConsole } from '@qodalis/console-kit';
+import { Badge, ErrorState, Modal, SkeletonText, Switch, useApi, useAsync, useConfirm, useConsole } from '@qodalis/console-kit';
 import { getSites } from './api';
 import { useI18n } from './i18n';
 import SchemePicker from './SchemePicker';
 import ThemePreviewPane from './ThemePreviewPane';
 import { ThemeImage } from './themeImage';
-import { getTheme, type ThemeDetail, type ThemeItem } from './themesApi';
+import { getTheme, setThemeTrust, type ThemeDetail, type ThemeItem } from './themesApi';
+import { useErrorText } from './errors';
 import { humanPageName, humanSize, schemeDots, scriptState, sourceKey } from './themesView';
 import { abilities } from './siteView';
 import { BUTTON, INPUT, LINK } from './ui';
@@ -40,7 +41,7 @@ export default function ThemeDetails({ id, onClose, onDownload, onDelete }: { id
         <div className="grid gap-6 lg:grid-cols-[minmax(0,1.6fr)_minmax(0,1fr)]">
           <div className="h-[60vh] min-w-0 lg:h-[68vh]"><Preview theme={theme} /></div>
           <div className="min-w-0 lg:max-h-[68vh] lg:overflow-y-auto lg:pr-1">
-            <Info theme={theme} when={formatDate(theme.installedAt)} />
+            <Info theme={theme} when={formatDate(theme.installedAt)} onTrust={() => void detail.refresh()} />
             {can.design && <UseOnSite theme={theme} onUse={siteId => { onClose(); navigate(`/${encodeURIComponent(siteId)}?tab=theme&change=${encodeURIComponent(theme.id)}`); }} />}
           </div>
         </div>
@@ -113,7 +114,7 @@ function UseOnSite({ theme, onUse }: { theme: ThemeDetail; onUse: (siteId: strin
   );
 }
 
-function Info({ theme, when }: { theme: ThemeDetail; when: string }) {
+function Info({ theme, when, onTrust }: { theme: ThemeDetail; when: string; onTrust: () => void }) {
   const { t } = useI18n();
   const c = theme.contents;
   const none = t('site.themes.details.none');
@@ -150,10 +151,51 @@ function Info({ theme, when }: { theme: ThemeDetail; when: string }) {
         <h3 className="text-sm font-semibold text-heading">{t('site.themes.details.script')}</h3>
         <p data-testid="script-state" data-state={script} className="text-sm text-muted">{t(script === 'none' ? 'site.themes.details.scriptNone' : script === 'run' ? 'site.themes.details.scriptRun' : 'site.themes.details.scriptOff')}</p>
       </section>
+      {theme.source === 'store' && theme.hasScripts && <TrustSection theme={theme} onChanged={onTrust} />}
       <section aria-label={t('site.themes.details.sites')} className="space-y-1">
         <h3 className="text-sm font-semibold text-heading">{t('site.themes.details.sites')}</h3>
         {theme.sites.length === 0 ? <p className="text-sm text-muted">{t('site.themes.details.noSites')}</p> : <ul className="text-sm text-text">{theme.sites.map(s => <li key={s.id}>{s.name}</li>)}</ul>}
       </section>
     </div>
+  );
+}
+
+/** Whether a store theme's scripts are trusted, and for an administrator the switch (with a confirmation that says what it means). */
+function TrustSection({ theme, onChanged }: { theme: ThemeDetail; onChanged: () => void }) {
+  const { t } = useI18n();
+  const api = useApi();
+  const { hasPermission, notify } = useConsole();
+  const errorText = useErrorText();
+  const { confirm, dialog } = useConfirm();
+  const [busy, setBusy] = useState(false);
+  const [trusted, setTrusted] = useState(!!theme.trusted);
+  const admin = abilities(hasPermission).admin;
+  const change = async (on: boolean) => {
+    const ok = await confirm({
+      title: t(on ? 'site.store.trust.confirmOn.title' : 'site.store.trust.confirmOff.title', { name: theme.name }),
+      message: t(on ? 'site.store.trust.confirmOn.message' : 'site.store.trust.confirmOff.message'),
+      confirmLabel: t(on ? 'site.store.trust.confirmOn.confirm' : 'site.store.trust.confirmOff.confirm'),
+      tone: on ? 'danger' : undefined,
+    });
+    if (!ok) return;
+    setBusy(true);
+    try {
+      const done = await setThemeTrust(api, theme.id, { trusted: on, version: theme.version });
+      setTrusted(!!done.trusted);
+      notify(t(on ? 'site.store.trust.done' : 'site.store.trust.undone', { name: theme.name }), 'success');
+      onChanged();
+    } catch (err) {
+      notify(`${t('site.store.trust.failed', { name: theme.name })}: ${errorText(err)}`, 'error');
+    } finally {
+      setBusy(false);
+    }
+  };
+  return (
+    <section aria-label={t('site.store.trust.title')} className="space-y-2">
+      <h3 className="text-sm font-semibold text-heading">{t('site.store.trust.title')}</h3>
+      <p data-testid="trust-state" data-trusted={trusted} className="text-sm text-muted">{t(trusted ? 'site.store.trust.on' : 'site.store.trust.off')}</p>
+      <Switch label={t('site.store.trust.switch')} checked={trusted} disabled={!admin || busy} title={admin ? undefined : t('site.store.trust.needsAdmin')} onChange={on => void change(on)} />
+      {dialog}
+    </section>
   );
 }

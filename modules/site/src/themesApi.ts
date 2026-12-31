@@ -25,6 +25,13 @@ export interface ThemeItem {
   usedBy: number;
   size: number;
   installedAt: string;
+  /** A newer version in the Plugin store (store themes only; filled in the background, so it may be absent for a while). */
+  update?: { version: string } | null;
+  /** Whether the theme's scripts are trusted (run without the sandbox): always for a bundled theme. */
+  trusted?: boolean;
+  /** The Plugin store package of a store theme. */
+  package?: string;
+  trust?: { publisher: string | null; verified: boolean | null; reviewed: boolean | null; by: string | null; at: string | null };
 }
 
 /** What `GET /themes/{id}` adds. */
@@ -242,3 +249,5 @@ export const getStoreThemes = (api: ExtensionApi, p: { q?: string; page?: number
 export const installStoreTheme = (api: ExtensionApi, input: { name: string; version?: string }) => api.post<ThemeItem>(`${API}/themes/store/install`, input);
 /** `POST /themes/{id}/update`: `{ updated: false, version }` when nothing is newer, else the updated theme. */
 export const updateStoreTheme = (api: ExtensionApi, id: string) => api.post<ThemeItem | { updated: false; version: string }>(`${API}/themes/${enc(id)}/update`, {});
+/** `POST /themes/{id}/trust` (`site:admin`): the administrator vouches for the scripts of an installed theme, or takes it back. `version` is the version looked at (409 `theme_changed` when it moved on; 409 `theme_builtin` for a bundled theme). */
+export const setThemeTrust = (api: ExtensionApi, id: string, input: { trusted: boolean; version: string }) => api.post<ThemeItem>(`${API}/themes/${enc(id)}/trust`, input);

@@ -13,7 +13,7 @@ export const ERROR_CODES = [
   'name_taken', 'too_many_parts', 'unknown_part', 'wrong_part_kind', 'invalid_kind', 'revision_required', 'invalid_warnings', 'forbidden',
   'files_unavailable', 'no_writable_root', 'not_a_file',
   'theme_exists', 'theme_newer', 'theme_builtin', 'theme_in_use', 'invalid_package', 'reserved_address', 'unknown_theme', 'unknown_scheme', 'theme_missing', 'preview_too_large',
-  'store_unavailable', 'theme_incompatible', 'integrity_mismatch', 'download_refused', 'store_invalid', 'theme_not_found', 'not_a_theme', 'not_a_store_theme',
+  'store_unavailable', 'theme_incompatible', 'integrity_mismatch', 'download_refused', 'store_invalid', 'theme_not_found', 'not_a_theme', 'not_a_store_theme', 'theme_changed',
   'decorative_with_alt', 'unknown_theme_page', 'unknown_theme_section', 'export_invalid',
 ] as const;
 

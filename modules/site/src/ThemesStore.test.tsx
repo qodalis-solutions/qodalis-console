@@ -3,7 +3,7 @@ import { afterEach, describe, expect, it } from 'vitest';
 import { fireEvent, screen, waitFor, within } from '@testing-library/react';
 import { json } from '@qodalis/console-kit/testing';
 import { renderSite, unmountSite, WITH_THEMES } from './test/mount';
-import { storeTheme, themesOverride, type ThemesFake } from './test/themesFake';
+import { storeTheme, theme, themesOverride, type ThemesFake } from './test/themesFake';
 
 afterEach(unmountSite);
 
@@ -43,6 +43,7 @@ describe('the Store tab of the Themes screen', () => {
     const { site } = await open({ store: [scripted(false)] });
     const neon = await card('Neon');
     expect(within(neon).getByTestId('store-scripts').textContent).toContain('has not reviewed');
+    expect(neon.textContent).toContain('Contains scripts');
     fireEvent.click(within(neon).getByRole('button', { name: 'Install Neon' }));
     let dialog = await screen.findByRole('dialog');
     expect(dialog.textContent).toContain('run sandboxed until an administrator trusts the theme');
@@ -112,5 +113,65 @@ describe('the Store tab of the Themes screen', () => {
     const b = await card('Beta');
     expect(b.querySelector('img')).toBeNull();
     expect(within(b).getByTestId('scheme-dots').children).toHaveLength(1);
+  });
+});
+
+describe('store themes that are installed', () => {
+  const openInstalled = (fake: ThemesFake, permissions = WITH_THEMES, path = '/?view=themes') => renderSite(path, { override: themesOverride(fake) }, permissions);
+
+  it('marks an installed theme that has an update and offers "Update to" in its menu', async () => {
+    const { site, fake } = await openInstalled({ themes: [theme('harbor', { name: 'Harbor', source: 'store', update: { version: '1.3.0' } }), theme('plain', { name: 'Plain' })] });
+    const harbor = (await screen.findByRole('button', { name: 'Open Harbor' })).closest('li') as HTMLElement;
+    expect(harbor.textContent).toContain('Update available: 1.3.0');
+    expect((await screen.findByRole('button', { name: 'Open Plain' })).closest('li')!.textContent).not.toContain('Update available');
+    fireEvent.click(within(harbor).getByRole('button', { name: 'More actions for Harbor' }));
+    fireEvent.click(await screen.findByRole('menuitem', { name: 'Update to 1.3.0' }));
+    await waitFor(() => expect(calls(site, 'POST', '/themes/harbor/update')).toHaveLength(1));
+    await waitFor(() => expect(notices(fake)).toContain('Harbor is already up to date.'));
+  });
+
+  const scripted = (extra: Partial<ReturnType<typeof theme>> = {}) => theme('neon', { name: 'Neon', source: 'store', hasScripts: true, scriptsActive: true, version: '2.0.0', trusted: false, ...extra });
+  const details = async (fake: ThemesFake, permissions = WITH_THEMES) => {
+    const ctx = await openInstalled(fake, permissions, '/?view=themes&theme=neon');
+    return { ...ctx, dialog: await screen.findByRole('dialog') };
+  };
+
+  it('lets an administrator trust the scripts of a store theme after a confirmation that says what it means, sending the version looked at', async () => {
+    const { site, fake, dialog } = await details({ themes: [scripted()] });
+    expect((await within(dialog).findByTestId('trust-state')).textContent).toContain('Not trusted');
+    fireEvent.click(within(dialog).getByRole('switch', { name: 'Trust this theme’s scripts' }));
+    const confirm = (await screen.findAllByRole('dialog')).pop()!;
+    expect(confirm.textContent).toContain('without the sandbox');
+    fireEvent.click(within(confirm).getByRole('button', { name: 'Trust scripts' }));
+    await waitFor(() => expect(calls(site, 'POST', '/themes/neon/trust')).toHaveLength(1));
+    expect(calls(site, 'POST', '/themes/neon/trust')[0].body).toEqual({ trusted: true, version: '2.0.0' });
+    await waitFor(() => expect(notices(fake)).toContain('The scripts of Neon are now trusted.'));
+    await waitFor(() => expect(within(dialog).getByTestId('trust-state').textContent).toContain('Trusted: its scripts run'));
+  });
+
+  it('sends nothing when the confirmation is cancelled', async () => {
+    const { site, dialog } = await details({ themes: [scripted()] });
+    fireEvent.click(await within(dialog).findByRole('switch', { name: 'Trust this theme’s scripts' }));
+    const confirm = (await screen.findAllByRole('dialog')).pop()!;
+    fireEvent.click(within(confirm).getByRole('button', { name: 'Cancel' }));
+    await waitFor(() => expect(screen.getAllByRole('dialog')).toHaveLength(1));
+    expect(calls(site, 'POST', '/trust')).toHaveLength(0);
+  });
+
+  it('shows the trust state but disables the switch without site:admin, and shows the section only for store themes with scripts', async () => {
+    const { dialog } = await details({ themes: [scripted({ trusted: true })] }, ['site:read', 'site:design', 'site:themes']);
+    expect((await within(dialog).findByTestId('trust-state')).textContent).toContain('Trusted');
+    expect((within(dialog).getByRole('switch', { name: 'Trust this theme’s scripts' }) as HTMLInputElement).disabled).toBe(true);
+    unmountSite();
+    const upload = await details({ themes: [scripted({ source: 'upload' })] });
+    await within(upload.dialog).findByText(/This theme has a script/);
+    expect(within(upload.dialog).queryByTestId('trust-state')).toBeNull();
+  });
+
+  it('says why a trust change was refused', async () => {
+    const { fake, dialog } = await details({ themes: [scripted()], storeTrust: json({ error: 'x', code: 'theme_changed' }, 409) });
+    fireEvent.click(await within(dialog).findByRole('switch', { name: 'Trust this theme’s scripts' }));
+    fireEvent.click(within((await screen.findAllByRole('dialog')).pop()!).getByRole('button', { name: 'Trust scripts' }));
+    await waitFor(() => expect(notices(fake).join()).toContain('The trust of Neon could not be changed: This theme changed meanwhile'));
   });
 });

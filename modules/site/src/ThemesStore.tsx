@@ -147,6 +147,7 @@ function StoreCard({ item, title, busy, onInstall, onUpdate }: { item: StoreThem
           <span className="flex shrink-0 flex-wrap justify-end gap-1">
             {item.official && <Badge variant="info">{t('site.store.official')}</Badge>}
             {item.featured && <Badge variant="neutral">{t('site.store.featured')}</Badge>}
+            {item.theme?.hasScripts && <Badge variant="neutral">{t('site.store.containsScripts')}</Badge>}
             {item.installed && <Badge variant="success">{t('site.store.installed', { version: item.installed.version })}</Badge>}
           </span>
         </div>

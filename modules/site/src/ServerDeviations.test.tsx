@@ -121,7 +121,7 @@ describe('a block pack that needs the live page’s origin while the theme scrip
   });
 
   it('is in the publish dialog, and a publish warning with a code: prefix is translated the same way', async () => {
-    await renderSite('/s1?tab=pages', { sites: [site('s1', { packWarnings: [W] })], publishWarnings: ['pack_needs_origin: the block weather of the pack weather-pack needs the page’s origin while the script of the theme Aurora is sandboxed', 'other_code: left as it is'] }, ALL);
+    await renderSite('/s1?tab=pages', { sites: [site('s1', { packWarnings: [W] })], publishWarnings: ['pack_needs_origin: The block weather (weather-pack) cannot load its data on this page while the script of the theme "Aurora" is sandboxed; trust the theme or switch its script off', 'other_code: left as it is'] }, ALL);
     await screen.findByRole('tree');
     fireEvent.click(screen.getByRole('button', { name: 'Publish site…' }));
     const d = await screen.findByRole('dialog');

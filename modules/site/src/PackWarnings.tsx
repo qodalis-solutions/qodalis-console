@@ -9,10 +9,10 @@ export function packWarningCode(text: string): string | null {
   return code && (CODES as readonly string[]).includes(code) ? code : null;
 }
 
-/** The params of a coded publish warning, read back from its text when the server wrote them in (`block <id>`, `theme <id>`, `pack <id>`). */
-function paramsOf(text: string): PackWarning['params'] {
-  const pick = (word: string) => new RegExp(`\\b${word}\\s+["'“]?([\\w.:/-]+)`, 'i').exec(text)?.[1];
-  return { block: pick('block'), pack: pick('pack'), theme: pick('theme') };
+/** The params of a coded publish warning, read back from the server's text: `The block <block type> (<pack id>) cannot load its data on this page while the script of the theme "<theme id>" is sandboxed; …`. */
+function paramsOf(text: string): PackWarning['params'] | null {
+  const m = /^[a-z][a-z0-9_]*: The block (\S+) \(([^)]+)\) cannot load its data on this page while the script of the theme "([^"]+)" is sandboxed/.exec(text);
+  return m ? { block: m[1], pack: m[2], theme: m[3] } : null;
 }
 
 /** The sentence of a pack warning (`site.packWarning.*`), or null when the code is not known (the caller shows the text as it came). */
@@ -30,7 +30,7 @@ export function usePublishWarningText() {
     const code = packWarningCode(raw);
     if (!code) return raw;
     const params = paramsOf(raw);
-    return params?.block && params.theme ? text({ code, params }) ?? raw : raw;
+    return params ? text({ code, params }) ?? raw : raw;
   };
 }
 

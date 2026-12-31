@@ -11,7 +11,7 @@ import { SitesTabs } from './SitesTabs';
 import ThemeDetails from './ThemeDetails';
 import ThemeUploadDialog from './ThemeUploadDialog';
 import { ThemeImage } from './themeImage';
-import { deleteTheme, downloadTheme, getThemes, type ThemeItem } from './themesApi';
+import { deleteTheme, downloadTheme, getThemes, updateStoreTheme, type ThemeItem } from './themesApi';
 import { sourceKey } from './themesView';
 import { abilities } from './siteView';
 import ThemesStore, { ThemeViews } from './ThemesStore';
@@ -67,6 +67,16 @@ function InstalledThemes() {
       downloadBlob(await downloadTheme(fetch, theme.id), `${theme.id}-${theme.version}.zip`);
     } catch (err) {
       notify(`${t('site.themes.download.failed', { name: theme.name })}: ${errorText(err)}`, 'error');
+    }
+  };
+
+  const update = async (theme: ThemeItem) => {
+    try {
+      const done = await updateStoreTheme(api, theme.id);
+      notify('updated' in done ? t('site.store.update.current', { name: theme.name }) : t('site.store.update.done', { name: done.name, version: done.version }), 'success');
+      void list.refresh();
+    } catch (err) {
+      notify(`${t('site.store.update.failed', { name: theme.name })}: ${errorText(err)}`, 'error');
     }
   };
 
@@ -126,7 +136,7 @@ function InstalledThemes() {
               <SearchBox value={q} onApply={search} label={t('site.themes.search')} />
               <ul aria-label={t('site.themes.list')} className={GRID}>
                 {items.map(theme => (
-                  <ThemeCard key={theme.id} theme={theme} onOpen={() => open(theme.id)} onDownload={() => void download(theme)} onDelete={() => void remove(theme)} />
+                  <ThemeCard key={theme.id} theme={theme} onOpen={() => open(theme.id)} onDownload={() => void download(theme)} onDelete={() => void remove(theme)} onUpdate={() => void update(theme)} />
                 ))}
               </ul>
               <Pagination page={paging.page} pageSize={paging.pageSize} total={list.data.total} onPage={paging.setPage} onPageSize={paging.setPageSize} sizes={paging.sizes} />
@@ -156,11 +166,12 @@ function InstalledThemes() {
 }
 
 /** One theme: its cover, name and version, who made it, where it came from, whether a site uses it; the card opens the details. */
-function ThemeCard({ theme, onOpen, onDownload, onDelete }: { theme: ThemeItem; onOpen: () => void; onDownload: () => void; onDelete: () => void }) {
+function ThemeCard({ theme, onOpen, onDownload, onDelete, onUpdate }: { theme: ThemeItem; onOpen: () => void; onDownload: () => void; onDelete: () => void; onUpdate: () => void }) {
   const { t } = useI18n();
   // A built-in theme cannot be deleted: the entry is not offered (the details say why)
   const menu: DropdownMenuItem[] = [
     { key: 'details', label: t('site.themes.menu.details'), onSelect: onOpen },
+    ...(theme.update ? [{ key: 'update', label: t('site.store.menu.update', { version: theme.update.version }), onSelect: onUpdate }] : []),
     { key: 'download', label: t('site.themes.menu.download'), onSelect: onDownload },
     ...(theme.builtin ? [] : [{ key: 'delete', label: t('site.themes.menu.delete'), tone: 'danger' as const, onSelect: onDelete }]),
   ];
@@ -179,6 +190,7 @@ function ThemeCard({ theme, onOpen, onDownload, onDelete }: { theme: ThemeItem; 
           </button>
           <span className="flex shrink-0 flex-wrap justify-end gap-1">
             {theme.builtin && <Badge variant="info">{t('site.themes.builtin')}</Badge>}
+            {theme.update && <Badge variant="warning">{t('site.store.updateAvailable', { version: theme.update.version })}</Badge>}
             {theme.hasScripts && <Badge variant="neutral">{t('site.themes.script')}</Badge>}
           </span>
         </div>

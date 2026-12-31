@@ -37,6 +37,8 @@ export interface ThemesFake {
   store?: StoreTheme[] | Response;
   /** What `POST /themes/store/install` answers (default: a theme of the asked package). */
   storeInstall?: Response;
+  /** What `POST /themes/{id}/trust` answers (default: the theme with `trusted` as asked). */
+  storeTrust?: Response;
   /** What `POST /themes/{id}/update` answers (default: `{ updated: false }`). */
   storeUpdate?: Response;
   themes: ThemeItem[];
@@ -71,6 +73,7 @@ export function themesOverride(fake: ThemesFake) {
       return json({ items: all.slice((page - 1) * size, page * size), total: all.length, page, size });
     }
     if (route === '/themes/store/install' && method === 'POST') return fake.storeInstall ?? json(theme((body as { name: string }).name.replace(/^@[^/]+\//, ''), { source: 'store', version: '1.0.0' }), 201);
+    if ((m = route.match(/^\/themes\/([^/]+)\/trust$/)) && method === 'POST') return fake.storeTrust ?? json({ ...(fake.themes.find(t => t.id === m![1]) ?? theme(m![1])), trusted: (body as { trusted: boolean }).trusted });
     if ((m = route.match(/^\/themes\/([^/]+)\/update$/)) && method === 'POST') return fake.storeUpdate ?? json({ updated: false, version: '1.0.0' });
     if (route === '/themes/check' && method === 'POST') return json(fake.check ?? { ok: true, manifest: manifestOf(theme('uploaded')), errors: [], warnings: [] });
     if (route === '/themes/upload' && method === 'POST') return fake.upload ?? json(theme('uploaded'), 201);
