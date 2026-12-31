@@ -40,6 +40,7 @@ export default {
   'store.trust.state.denied': "Не доверенная: администратор отказал, поэтому её скрипты выполняются в изолированной среде.",
   'store.trust.state.sandboxed': "Никто пока не поручился за её скрипты, поэтому они выполняются в изолированной среде.",
   'store.trust.withdrew': "Plugin store отозвал свою проверку.",
+  'store.trust.unconfirmed': "Plugin store не подтверждает эту проверку с {since}. Если так будет до {until}, скрипты будут работать в песочнице.",
   'store.trust.byAt': "{name}, {date}",
   'store.trust.by': "{name}",
   'store.trust.at': "{date}",

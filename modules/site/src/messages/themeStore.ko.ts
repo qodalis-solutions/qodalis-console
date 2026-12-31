@@ -40,6 +40,7 @@ export default {
   'store.trust.state.denied': "신뢰하지 않음: 관리자가 허용하지 않아 스크립트는 샌드박스에서 실행됩니다.",
   'store.trust.state.sandboxed': "아직 아무도 이 스크립트를 보증하지 않아 샌드박스에서 실행됩니다.",
   'store.trust.withdrew': "Plugin store가 검토를 철회했습니다.",
+  'store.trust.unconfirmed': "Plugin store가 {since}부터 이 검토를 확인하지 못했습니다. {until}까지 계속되면 스크립트가 샌드박스에서 실행됩니다.",
   'store.trust.byAt': "{name}, {date}",
   'store.trust.by': "{name}",
   'store.trust.at': "{date}",

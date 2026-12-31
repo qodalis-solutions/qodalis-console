@@ -40,6 +40,7 @@ export default {
   'store.trust.state.denied': "Fără încredere: un administrator a refuzat, așa că scripturile sale rulează izolat.",
   'store.trust.state.sandboxed': "Încă nimeni nu a garantat pentru scripturile sale, așa că rulează izolat.",
   'store.trust.withdrew': "Plugin store și-a retras verificarea.",
+  'store.trust.unconfirmed': "Plugin store nu a confirmat această verificare din {since}. Dacă așa rămâne până la {until}, scripturile vor rula izolat.",
   'store.trust.byAt': "de {name}, {date}",
   'store.trust.by': "de {name}",
   'store.trust.at': "{date}",

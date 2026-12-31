@@ -200,6 +200,22 @@ describe('store themes that are installed', () => {
     }
   });
 
+  it('adds a quiet note when the store has not confirmed its review, tolerating a bad date', async () => {
+    const trusted = (since: string) => scripted({ trusted: true, trust: { givenBy: 'store', unconfirmedSince: since } });
+    const { dialog } = await details({ themes: [trusted('2026-12-20T10:00:00Z')] });
+    const note = (await within(dialog).findByTestId('trust-unconfirmed')).textContent ?? '';
+    expect(note).toContain('has not confirmed this review since');
+    expect(within(dialog).getByTestId('trust-state').dataset.state).toBe('reviewed');
+    unmountSite();
+    const bad = await details({ themes: [trusted('not a date')] });
+    await within(bad.dialog).findByTestId('trust-state');
+    expect(within(bad.dialog).queryByTestId('trust-unconfirmed')).toBeNull();
+    unmountSite();
+    const admin = await details({ themes: [scripted({ trusted: true, trust: { givenBy: 'admin', unconfirmedSince: '2026-12-20T10:00:00Z' } })] });
+    await within(admin.dialog).findByTestId('trust-state');
+    expect(within(admin.dialog).queryByTestId('trust-unconfirmed')).toBeNull();
+  });
+
   it('says that the Plugin store withdrew its review, when the item says so', async () => {
     const { dialog } = await details({ themes: [scripted({ trusted: false, trust: { givenBy: 'store', by: 'Ana', at: '2026-12-30T10:00:00Z' } })] });
     expect((await within(dialog).findByTestId('trust-withdrew')).textContent).toBe('The Plugin store withdrew its review.');

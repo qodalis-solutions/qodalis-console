@@ -88,6 +88,14 @@ export function scriptTrust(theme: Pick<ThemeItem, 'trusted' | 'trust'>): Script
   return givenBy === 'admin' ? 'denied' : 'sandboxed';
 }
 
+/** When the Plugin store's review was last unclear, and when the server will withdraw the trust (7 days on); null unless a trusted store review is unconfirmed and the date reads. */
+export function unconfirmedReview(theme: Pick<ThemeItem, 'trusted' | 'trust'>): { since: Date; until: Date } | null {
+  if (!theme.trusted || theme.trust?.givenBy !== 'store' || !theme.trust.unconfirmedSince) return null;
+  const since = new Date(theme.trust.unconfirmedSince);
+  if (Number.isNaN(since.getTime())) return null;
+  return { since, until: new Date(since.getTime() + 7 * 24 * 60 * 60 * 1000) };
+}
+
 /** The Plugin store took its review back: the trust record is the store's and says no. */
 export const storeWithdrew = (theme: Pick<ThemeItem, 'trusted' | 'trust'>): boolean => !theme.trusted && theme.trust?.givenBy === 'store';
 

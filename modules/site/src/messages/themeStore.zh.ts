@@ -40,6 +40,7 @@ export default {
   'store.trust.state.denied': "未信任：管理员拒绝了，因此其脚本在沙盒中运行。",
   'store.trust.state.sandboxed': "目前尚无人为其脚本担保，因此脚本在沙盒中运行。",
   'store.trust.withdrew': "Plugin store 已撤回其审核。",
+  'store.trust.unconfirmed': "自 {since} 起，Plugin store 一直未确认此审核。如果持续到 {until}，脚本将在沙盒中运行。",
   'store.trust.byAt': "由 {name}，{date}",
   'store.trust.by': "由 {name}",
   'store.trust.at': "{date}",

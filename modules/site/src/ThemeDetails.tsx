@@ -7,7 +7,7 @@ import ThemePreviewPane from './ThemePreviewPane';
 import { ThemeImage } from './themeImage';
 import { getTheme, setThemeTrust, type ThemeDetail, type ThemeItem } from './themesApi';
 import { useErrorText } from './errors';
-import { humanPageName, humanSize, schemeDots, scriptState, scriptTrust, sourceKey, storeWithdrew } from './themesView';
+import { humanPageName, humanSize, schemeDots, scriptState, scriptTrust, sourceKey, storeWithdrew, unconfirmedReview } from './themesView';
 import { abilities } from './siteView';
 import { BUTTON, INPUT, LINK } from './ui';
 
@@ -175,6 +175,7 @@ function TrustSection({ theme, onChanged }: { theme: ThemeDetail; onChanged: () 
   const shown = answer ?? theme;
   const trusted = !!shown.trusted;
   const state = scriptTrust(shown);
+  const unconfirmed = unconfirmedReview(shown);
   const admin = abilities(hasPermission).admin;
   const change = async (on: boolean) => {
     const ok = await confirm({
@@ -201,6 +202,7 @@ function TrustSection({ theme, onChanged }: { theme: ThemeDetail; onChanged: () 
       <h3 className="text-sm font-semibold text-heading">{t('site.themes.details.script')}</h3>
       <p data-testid="trust-state" data-state={state} className="text-sm text-muted">{scriptState(theme) === 'off' ? t('site.themes.details.scriptOff') : t(`site.store.trust.state.${state}`)}</p>
       {shown.trust?.givenBy && (shown.trust?.by || shown.trust?.at) && <p data-testid="trust-by" className="text-xs text-subtle">{shown.trust?.by && shown.trust?.at ? t('site.store.trust.byAt', { name: shown.trust.by, date: formatDate(shown.trust.at) }) : shown.trust?.by ? t('site.store.trust.by', { name: shown.trust.by }) : t('site.store.trust.at', { date: formatDate(shown.trust.at as string) })}</p>}
+      {unconfirmed && <p data-testid="trust-unconfirmed" className="text-xs text-subtle">{t('site.store.trust.unconfirmed', { since: formatDate(unconfirmed.since.toISOString()), until: formatDate(unconfirmed.until.toISOString()) })}</p>}
       {storeWithdrew(shown) && <p role="note" data-testid="trust-withdrew" className="rounded-lg bg-warning/10 px-3 py-2 text-xs text-warning">{t('site.store.trust.withdrew')}</p>}
       <Switch label={t('site.store.trust.switch')} checked={trusted} disabled={!admin || busy} title={admin ? undefined : t('site.store.trust.needsAdmin')} onChange={on => void change(on)} />
       {dialog}

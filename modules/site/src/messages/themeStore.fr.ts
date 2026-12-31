@@ -40,6 +40,7 @@ export default {
   'store.trust.state.denied': "Non approuvé : un administrateur a refusé, donc ses scripts s’exécutent isolés.",
   'store.trust.state.sandboxed': "Personne n’a encore garanti ses scripts, donc ils s’exécutent isolés.",
   'store.trust.withdrew': "Le Plugin store a retiré son examen.",
+  'store.trust.unconfirmed': "Le Plugin store n’a pas confirmé cet examen depuis le {since}. Si cela dure jusqu’au {until}, les scripts s’exécuteront isolés.",
   'store.trust.byAt': "par {name}, {date}",
   'store.trust.by': "par {name}",
   'store.trust.at': "{date}",
