@@ -1,0 +1,51 @@
+<h1>Docker</h1>
+<p>
+    The Docker page manages the containers, images, stacks, volumes and networks of one or more Docker hosts, from the Console. This page is for administrators who run Docker next to the server.
+    The Docker socket is root-equivalent on its host, so the plugin is opt-in and the server's owner says which engine it may use. Reading needs <code ngNonBindable>docker:read</code>; changes and exec need stronger permissions
+    (<code ngNonBindable>docker:operation</code>, <code ngNonBindable>docker:manage</code>, <code ngNonBindable>docker:exec</code>, <code ngNonBindable>docker:admin</code>).
+</p>
+<figure class="guide-shot guide-shot--wide">
+    <img src="assets/console/docker.webp" alt="The Docker page on the Containers tab: running containers with their state, CPU and memory" loading="lazy" />
+    <figcaption>The Docker page</figcaption>
+</figure>
+
+<h2 id="enable">Turn it on</h2>
+<ol>
+    <li>Add the plugin <code ngNonBindable>&#64;qodalis/server-plugin-docker</code> (Python <code ngNonBindable>qodalis-server-plugin-docker</code>, .NET <code ngNonBindable>Qodalis.Server.Plugin.Docker</code>).</li>
+    <li>Give it an <code ngNonBindable>endpoint</code>, for example <code ngNonBindable>unix:///var/run/docker.sock</code> or <code ngNonBindable>tcp://host:2376</code> with TLS files. Without an endpoint the plugin is <em>needs configuration</em> and registers nothing.</li>
+    <li>Restart the server. You see <strong>Docker</strong> in the sidebar.</li>
+</ol>
+<p>
+    Safety settings: <code ngNonBindable>readOnly</code> refuses every change; <code ngNonBindable>hide</code> lists containers nobody sees; <code ngNonBindable>protect</code> lists containers that can be read but not changed; <code ngNonBindable>hosts</code> adds more Docker hosts.
+    Setting changes apply without a restart, except hosts and TLS files, which apply to new connections.
+</p>
+
+<h2 id="tabs">The tabs</h2>
+<table>
+    <thead><tr><th>Tab</th><th>What you do</th></tr></thead>
+    <tbody>
+        <tr><td>Overview</td><td>Running and total containers, CPU and memory trends, unhealthy and restarting containers.</td></tr>
+        <tr><td>Containers</td><td>List, start, stop, restart, remove, read logs, open an interactive exec session, create a container from a form.</td></tr>
+        <tr><td>Stacks</td><td>Compose stacks: create, edit the compose file, deploy and take down. Compose files are read only from the folders in <code ngNonBindable>composeRoots</code>.</td></tr>
+        <tr><td>Images, Volumes, Networks</td><td>List, inspect, pull, prune and remove.</td></tr>
+        <tr><td>Registries</td><td>The registries you have logged in to, so the host can pull private images (administrators; passwords are never shown).</td></tr>
+        <tr><td>System</td><td>The engine's information and disk usage.</td></tr>
+    </tbody>
+</table>
+<p>With several hosts, choose the host at the top of the page. The host and the container are in the address, so you can share a link.</p>
+
+<h2 id="next">Next</h2>
+<div class="next-steps-grid">
+    <a class="next-step-card" routerLink="/docs/using/overview">
+        <span class="next-step-icon" aria-hidden="true">&#9829;</span>
+        <span class="next-step-title">Overview and health</span>
+    </a>
+    <a class="next-step-card" routerLink="/docs/system/health">
+        <span class="next-step-icon" aria-hidden="true">&#9829;</span>
+        <span class="next-step-title">Health</span>
+    </a>
+    <a class="next-step-card" routerLink="/docs/using/plugins">
+        <span class="next-step-icon" aria-hidden="true">&#9881;</span>
+        <span class="next-step-title">Plugins and the Plugin store</span>
+    </a>
+</div>

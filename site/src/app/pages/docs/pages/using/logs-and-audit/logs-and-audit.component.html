@@ -1,0 +1,49 @@
+<h1>Logs and audit</h1>
+<p>
+    Two pages answer "what happened?". <strong>Logs</strong> is the server's own log; <strong>Audit</strong> is the record of who did what. This page is for administrators.
+</p>
+
+<h2 id="logs">Logs</h2>
+<figure class="guide-shot guide-shot--wide">
+    <img src="assets/console/logs.webp" alt="The Logs page: a volume chart by level, filters and the log entries" loading="lazy" />
+    <figcaption>The Logs page</figcaption>
+</figure>
+<ol>
+    <li>Open <strong>Logs</strong>. You see a chart of entries per level and the log below it, live.</li>
+    <li>Filter by <strong>level</strong> (click a level to show or hide it), by text, by <strong>service</strong> and by <strong>time range</strong> (Live, 15 minutes, 1 hour, 24 hours, 7 days or a custom range). Click a column of the chart to show that time.</li>
+    <li>Press <strong>Pause</strong> to hold new entries while you read. The button then says how many arrived; <strong>Resume</strong> shows them. <strong>Jump to newest</strong> takes you back to the end.</li>
+    <li>Scroll up and choose <strong>Load older logs</strong> for earlier entries. Long exceptions are collapsed: <em>Show more lines</em> opens them.</li>
+    <li><strong>Copy</strong> an entry, or <strong>Export</strong> the shown entries as a text file.</li>
+</ol>
+<p>
+    A note under the page says where the log is kept: <em>in memory: this process's latest entries</em>, or in a store that keeps it across restarts (the logs-seq plugin keeps it in Seq).
+    When the server runs several copies, an entry says <em>From the copy</em> which one wrote it. Log messages and level names are not translated.
+</p>
+
+<h2 id="audit">Audit</h2>
+<figure class="guide-shot guide-shot--wide">
+    <img src="assets/console/audit.webp" alt="The Audit page: an activity chart, the most frequent events and users, and the log of who did what" loading="lazy" />
+    <figcaption>The Audit page</figcaption>
+</figure>
+<ol>
+    <li>Open <strong>Audit</strong> (permission <code ngNonBindable>audit:read</code>, added by the users plugin). You see who did what to whom, an activity chart, and the most frequent events and users.</li>
+    <li>Filter by event, actor and user. The list updates live as new entries are recorded; on a later page it waits until you return to the first.</li>
+    <li>Export the filtered list as CSV.</li>
+</ol>
+<p>Plugins write their own audit entries for what matters: a sign-in, a settings change, a publish, a theme install, a token created.</p>
+
+<h2 id="next">Next</h2>
+<div class="next-steps-grid">
+    <a class="next-step-card" routerLink="/docs/using/overview">
+        <span class="next-step-icon" aria-hidden="true">&#9829;</span>
+        <span class="next-step-title">Overview and health</span>
+    </a>
+    <a class="next-step-card" routerLink="/docs/events/console">
+        <span class="next-step-icon" aria-hidden="true">&#9889;</span>
+        <span class="next-step-title">Events</span>
+    </a>
+    <a class="next-step-card" routerLink="/docs/using/sign-in-and-security">
+        <span class="next-step-icon" aria-hidden="true">&#9638;</span>
+        <span class="next-step-title">Sign-in and security</span>
+    </a>
+</div>

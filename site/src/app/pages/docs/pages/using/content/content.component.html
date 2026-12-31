@@ -1,0 +1,49 @@
+<h1>Content</h1>
+<p>
+    The Content page manages articles and news links, with categories, tags, feed importers and comments. This page is for editors and administrators.
+    It needs <code ngNonBindable>content:read</code> to look; writing, publishing, managing sources and moderating have their own permissions
+    (<code ngNonBindable>content:write</code>, <code ngNonBindable>content:publish</code>, <code ngNonBindable>content:sources</code>, <code ngNonBindable>content:admin</code>).
+</p>
+<figure class="guide-shot guide-shot--wide">
+    <img src="assets/console/content.webp" alt="The Content page on the Articles tab: a list of articles with status, language, category and tags" loading="lazy" />
+    <figcaption>The Content page</figcaption>
+</figure>
+
+<h2 id="tabs">The tabs</h2>
+<table>
+    <thead><tr><th>Tab</th><th>What it is for</th></tr></thead>
+    <tbody>
+        <tr><td>Articles</td><td>Write and manage articles. Filter by status, kind, language, category, tag and source, search and sort. The filters are in the address.</td></tr>
+        <tr><td>Sources</td><td>Feeds the server imports articles from (RSS 2.0 and Atom 1.0).</td></tr>
+        <tr><td>Comments</td><td>Moderate comments: waiting for approval, approved, spam or deleted.</td></tr>
+        <tr><td>Settings</td><td>The plugin's settings.</td></tr>
+    </tbody>
+</table>
+
+<h2 id="write">Write and publish an article</h2>
+<ol>
+    <li>Open <strong>Content</strong>, tab <strong>Articles</strong>, and create an article. You see an editor.</li>
+    <li>Write the title and the body, choose a language, a category and tags.</li>
+    <li>Choose its status: <em>Draft</em>, <em>Scheduled</em>, <em>Published</em>, <em>Hidden</em> or <em>Archived</em>.</li>
+    <li>Save. A published article is available to the public read API (JSON, RSS and Atom feeds, and a sitemap).</li>
+</ol>
+<p>
+    Bulk actions on the list publish (<code ngNonBindable>content:publish</code>) or delete (<code ngNonBindable>content:admin</code>) several articles at once.
+    Articles can also be shown on a website: the site builder's data blocks use them as a collection. See <a routerLink="/docs/site/pages-and-blocks" fragment="data">Pages and blocks</a>.
+</p>
+
+<h2 id="next">Next</h2>
+<div class="next-steps-grid">
+    <a class="next-step-card" routerLink="/docs/site/pages-and-blocks">
+        <span class="next-step-icon" aria-hidden="true">&#9638;</span>
+        <span class="next-step-title">Pages and blocks</span>
+    </a>
+    <a class="next-step-card" routerLink="/docs/using/messaging">
+        <span class="next-step-icon" aria-hidden="true">&#9993;</span>
+        <span class="next-step-title">Messaging</span>
+    </a>
+    <a class="next-step-card" routerLink="/docs/using/plugins">
+        <span class="next-step-icon" aria-hidden="true">&#9881;</span>
+        <span class="next-step-title">Plugins and the Plugin store</span>
+    </a>
+</div>

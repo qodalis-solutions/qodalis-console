@@ -1,0 +1,81 @@
+<h1>Data explorer</h1>
+<p>
+    The Data explorer is a database workbench inside the Console: you browse a database's tables, run queries and look at the results without leaving the browser.
+    This page is for administrators and developers who need to look at data. It needs the permission <code ngNonBindable>data:query</code>; saved queries shared with others need <code ngNonBindable>data:manage</code>.
+</p>
+<figure class="guide-shot guide-shot--wide">
+    <img src="assets/console/data-explorer-workbench.webp" alt="The Data explorer: source picker, object tree on the left, a query tab with the editor and a results grid below" loading="lazy" />
+    <figcaption>The Data explorer</figcaption>
+</figure>
+
+<h2 id="sources">Sources</h2>
+<p>
+    A source is one database or store the server can read: SQLite, PostgreSQL, MySQL, SQL Server, MongoDB, Redis, Elasticsearch, or anything a plugin adds. Sources are set up in the server
+    (<a routerLink="/docs/connections/data-sources">Data explorer sources</a>). The source picker shows each source's language and whether it is read-only; a one-line summary says how the connection acts,
+    for example <em>Connects as app_ro · reads some · no writes</em>. A source with masking rules carries a badge (<em>Masked: strict</em>, <em>Masked: results only</em> or <em>Masking off</em>).
+</p>
+
+<h2 id="first-query">Run your first query</h2>
+<ol>
+    <li>Open <strong>Data explorer</strong> and pick a source. The object tree lists its tables (collections, keys or indexes, named by what the source calls them).</li>
+    <li>Open a table's "..." menu and choose <strong>Query</strong>, or open a new tab with <strong>Alt+N</strong> and type a query. The editor highlights and completes from the schema.</li>
+    <li>Press <strong>Ctrl+Enter</strong> (Cmd+Enter on a Mac). You see the results in a grid below the editor.</li>
+</ol>
+<p>
+    Run the selection, the whole text or the statement under the cursor (<strong>Ctrl+Shift+Enter</strong>). <em>Cancel</em> stops a run; where the source cannot stop it, the button says <em>Stop waiting</em>.
+    <em>Explain</em> shows the plan, <em>Format</em> tidies SQL without touching strings, quoted names or comments.
+</p>
+
+<h2 id="parameters">Parameters</h2>
+<p>
+    Write <code ngNonBindable>@name</code> (or <code ngNonBindable>:name</code>) in a query and the parameters panel gets a row for it. Fill it as a typed <em>Form</em>, as <em>Raw</em> JSON, or check the <em>Preview</em> of the statement exactly as sent.
+    Run does not call the server while a value is missing, and says which.
+</p>
+
+<h2 id="results">Results</h2>
+<ul>
+    <li>One sub-tab per result set, plus messages and the plan. A chart (bar, line or donut) is one click away.</li>
+    <li>The grid filters, sorts and resizes columns, shows exact 64-bit integers, decimals, dates, bytes and JSON, and has a record panel for one row.</li>
+    <li>Copy a cell, a row, a page or all loaded rows as TSV, CSV, JSON or INSERT statements. Export CSV, JSON or NDJSON from the server; the row limit is stated, and the server runs the text again, so a read with side effects runs twice.</li>
+    <li>A refusal (permission, rate limit, read-only, masked column, timeout) is explained in words.</li>
+</ul>
+
+<h2 id="writes">Writes ask first</h2>
+<p>
+    On a source that allows writes, the page shows what the statements touch and how many rows they would change, and asks for confirmation before running. The confirmation is valid for 5 minutes and for that exact text; changing the text withdraws it.
+</p>
+
+<h2 id="saved-queries">Saved queries and history</h2>
+<ul>
+    <li><strong>Saved queries</strong> come from the server when it has a store (private, or shared with <code ngNonBindable>data:manage</code>), otherwise they stay in this browser. Save, open, rename, edit, delete and share.</li>
+    <li><strong>History</strong> keeps the last 200 runs of each source, with Open, Insert, Run again, Copy and Remove.</li>
+    <li><strong>Tabs</strong> (at most 20) are kept for you across reloads; double-click or F2 to rename, middle-click to close.</li>
+</ul>
+
+<h2 id="diagram-and-access">Diagram and Access tabs</h2>
+<ul>
+    <li><strong>Diagram</strong> (Alt+G) draws the tables with their keys and the relations between them. Pan, zoom, drag boxes, search, filter by schema, export as SVG or PNG, or switch to a <em>List</em> of the same relations. A large database says "first 200 of N".</li>
+    <li><strong>Access</strong> (Alt+A) tells you what the connection's database account may do: the badges Read, Write, DDL and Admin, its roles and grants (shown with <code ngNonBindable>data:manage</code>) and its privileges per object.</li>
+</ul>
+
+<h2 id="shortcuts">Shortcuts and phones</h2>
+<p>
+    Press <strong>?</strong> to list every shortcut. The Alt shortcuts are off while an editor has the focus, because the Option key types characters on some Mac layouts. On a phone the page has three tabs: Objects, Query and Results.
+</p>
+<p>A link can open a source, a tab, a text or an object (<code ngNonBindable>?source=</code>, <code ngNonBindable>tab</code>, <code ngNonBindable>query</code>, <code ngNonBindable>object</code>). A link never runs a query.</p>
+
+<h2 id="next">Next</h2>
+<div class="next-steps-grid">
+    <a class="next-step-card" routerLink="/docs/connections/data-sources">
+        <span class="next-step-icon" aria-hidden="true">&#9783;</span>
+        <span class="next-step-title">Data explorer sources</span>
+    </a>
+    <a class="next-step-card" routerLink="/docs/connections/overview">
+        <span class="next-step-icon" aria-hidden="true">&#9881;</span>
+        <span class="next-step-title">Connections</span>
+    </a>
+    <a class="next-step-card" routerLink="/docs/using/terminal-and-commands">
+        <span class="next-step-icon" aria-hidden="true">&#9000;</span>
+        <span class="next-step-title">Terminal and commands</span>
+    </a>
+</div>

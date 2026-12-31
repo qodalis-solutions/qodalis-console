@@ -1,0 +1,63 @@
+<h1>Forms and submissions</h1>
+<p>
+    A form on a page lets visitors write to you. This page is for editors who add forms and for the people who read
+    what visitors send. Submissions are personal data: only holders of <code ngNonBindable>site:forms</code> can read them.
+</p>
+
+<h2 id="add-form">Add a form</h2>
+<ol>
+    <li>Open the site and choose <strong>Forms</strong> in the Content group. You see the site's forms.</li>
+    <li>Create a form: give it a name and 1 to 30 typed fields (for example a name, an email address and a message).</li>
+    <li>Set what visitors see: the submit button label, a success message, an error message and, if you need one, a consent line.</li>
+    <li>Open a page, add the <em>form</em> block and choose your form.</li>
+    <li>Publish the site. Visitors now see the form.</li>
+</ol>
+<figure class="guide-shot">
+    <img src="assets/console/site-forms.webp" alt="The Forms section of a site: the list of forms with the number of submissions" loading="lazy" />
+    <figcaption>Forms of a site</figcaption>
+</figure>
+
+<h2 id="what-happens">What happens when a visitor sends it</h2>
+<ul>
+    <li>The server checks every field, drops fields the form does not declare, and stores the submission. Visitors do not sign in.</li>
+    <li>The visitor returns to the page with a "sent" message, or an error message shown by the same page.</li>
+    <li>The form has a hidden field that people never fill. A submission that fills it is stored as <em>spam</em> and answered as a success.</li>
+    <li>More than 10 submissions an hour from one address to one form are refused (the setting <code ngNonBindable>submissionsPerHour</code>). The server keeps a salted hash of the address, not the address.</li>
+    <li>A submission is at most 64 KB.</li>
+    <li>Holders of <code ngNonBindable>site:forms</code> get a notification when the form has <em>notify</em> on.</li>
+</ul>
+
+<h2 id="read">Read the submissions</h2>
+<ol>
+    <li>Open a form and its <strong>Submissions</strong>. You see them newest first, with a status.</li>
+    <li>Open one to read it. Mark it: <em>New</em>, <em>Read</em>, <em>Approved</em>, <em>Rejected</em>, <em>Done</em> or <em>Spam</em>.</li>
+    <li>Export the list as CSV. Cells that start with a character a spreadsheet would run as a formula are made safe.</li>
+    <li>Delete the ones you no longer need. A form can also delete them after a number of days (<em>retention days</em>).</li>
+</ol>
+
+<h2 id="after-submit">Do something when a form is sent</h2>
+<p>
+    The Console shows what happens after someone submits, as sentences. It can email you, notify you, create a task,
+    call an address or run a flow, from ready recipes. These need the flows plugin. The event
+    <code ngNonBindable>site:form-submitted</code> can also start a <a routerLink="/docs/flows/triggers">flow</a> of your own.
+    A <em>button</em> can start a flow too: the Flows section lists what the site does, each with a switch.
+</p>
+
+<h2 id="delete">Deleting a form</h2>
+<p>A form that a page uses cannot be deleted: the Console lists the pages that use it.</p>
+
+<h2 id="next">Next</h2>
+<div class="next-steps-grid">
+    <a class="next-step-card" routerLink="/docs/site/publishing">
+        <span class="next-step-icon" aria-hidden="true">&#8593;</span>
+        <span class="next-step-title">Publishing and versions</span>
+    </a>
+    <a class="next-step-card" routerLink="/docs/flows/overview">
+        <span class="next-step-icon" aria-hidden="true">&#9881;</span>
+        <span class="next-step-title">Flows</span>
+    </a>
+    <a class="next-step-card" routerLink="/docs/site/commands-and-mcp">
+        <span class="next-step-icon" aria-hidden="true">&#9000;</span>
+        <span class="next-step-title">Commands and MCP tools</span>
+    </a>
+</div>

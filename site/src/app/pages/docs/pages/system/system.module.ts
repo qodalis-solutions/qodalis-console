@@ -3,14 +3,16 @@ import { CommonModule } from '@angular/common';
 import { RouterModule } from '@angular/router';
 import { SharedModule } from '../../../../shared/shared.module';
 import { SystemHealthComponent } from './health/health.component';
+import { SystemOverviewComponent } from './overview/overview.component';
 
 @NgModule({
-    declarations: [SystemHealthComponent],
+    declarations: [SystemHealthComponent, SystemOverviewComponent],
     imports: [
         CommonModule,
         SharedModule,
         RouterModule.forChild([
-            { path: '', redirectTo: 'health', pathMatch: 'full' },
+            { path: '', redirectTo: 'overview', pathMatch: 'full' },
+            { path: 'overview', component: SystemOverviewComponent },
             { path: 'health', component: SystemHealthComponent },
         ]),
     ],

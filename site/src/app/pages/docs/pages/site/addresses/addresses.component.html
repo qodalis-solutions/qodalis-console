@@ -1,0 +1,91 @@
+<h1>Addresses and hosts</h1>
+<p>
+    A site answers at an address. This page explains the three kinds of address, how the server decides which site
+    answers a request, and what to do on a server that has no sign-in. It is for administrators: changing an address needs
+    <code ngNonBindable>site:admin</code>, because whoever sets it decides what the server serves there.
+</p>
+
+<h2 id="choose">Choose where a site is served</h2>
+<p>In the New site dialog, or later in the site's <strong>Address</strong> section, the Console asks <em>Where should the site be served?</em></p>
+<table>
+    <thead><tr><th>Choice</th><th>What it means</th></tr></thead>
+    <tbody>
+        <tr><td><strong>Under a path on this server</strong></td><td>The site lives at, for example, <code ngNonBindable>https://your-server/garden-studio</code>. A path is one to three parts of lowercase letters, digits and hyphens, each up to 63 characters (<code ngNonBindable>docs</code> or <code ngNonBindable>docs/v2</code>). The words <code ngNonBindable>api</code>, <code ngNonBindable>ws</code> and <code ngNonBindable>qd</code> cannot start a path.</td></tr>
+        <tr><td><strong>At the root of this server</strong></td><td>The site answers at <code ngNonBindable>/</code>. The Console and the API keep their own paths (<code ngNonBindable>/qd</code>, <code ngNonBindable>/api</code> and <code ngNonBindable>/ws</code>), so they still work.</td></tr>
+        <tr><td><strong>On its own domain</strong></td><td>You list up to 20 domain names, for example <code ngNonBindable>www.example.com</code>. The site answers on those names, with an optional path.</td></tr>
+    </tbody>
+</table>
+<figure class="guide-shot guide-shot--wide">
+    <img src="assets/console/site-address.webp" alt="The Address section of a site: where should the site be served, the three choices, a domain name and the address the site will have" loading="lazy" />
+    <figcaption>The Address section</figcaption>
+</figure>
+<p>
+    The Console checks the address while you type. It says <em>Served</em>, or that another site already uses it, or that this server does not
+    accept the host name yet. It also shows <em>Your site will be at:</em> with the full address.
+</p>
+
+<h2 id="which-site-answers">Which site answers</h2>
+<ul>
+    <li>Two sites clash when their paths are equal and either has no domain names or they share a name. The Console and the server refuse the second one.</li>
+    <li>When several sites match a request, a site that lists the request's domain wins over one with none, then the longest path wins.</li>
+    <li>If no site matches, the request goes on to the rest of the server.</li>
+    <li>A trailing slash is redirected to the address without it.</li>
+</ul>
+
+<h2 id="public-address">The public address</h2>
+<p>
+    The <em>public address</em> (<code ngNonBindable>baseUrl</code>, such as <code ngNonBindable>https://example.com/blog</code>) is used only for absolute links: the canonical links and the sitemap.
+    The Console proposes one from the first own domain with <code ngNonBindable>https</code>, else from the address you opened the Console at, and says when it is only a guess.
+    Check it, because the scheme and the port depend on how the server is reached.
+</p>
+
+<h2 id="allowed-hosts">A server without sign-in</h2>
+<p>
+    A server <strong>without</strong> sign-in refuses host names it does not know before any plugin sees the request. List the domain names of your sites in
+    <code ngNonBindable>allowedHosts</code> or <code ngNonBindable>QD_ALLOWED_HOSTS</code>, or the site answers 403. A server with sign-in is not affected.
+</p>
+<p>
+    Serve a site at <code ngNonBindable>/</code>? Turn off the admin plugin's <code ngNonBindable>redirectRoot</code> setting, which sends <code ngNonBindable>/</code> to the Console.
+    See <a routerLink="/docs/using/sign-in-and-security" fragment="redirect-root">Sign-in and security</a>.
+</p>
+
+<h2 id="isolate-host">Keep the Console off a site's address</h2>
+<p>
+    Scripts on a site's pages run on the origin of the address they are served from. When a site and the Console answer on one address, a script on the site could act
+    as an administrator. To avoid that, give the site a domain of its own and turn on <strong>Keep the Console off this address</strong>
+    (<code ngNonBindable>isolateHost</code>). Then the site's own domains answer only the site: no Console, API or sockets.
+</p>
+<ol>
+    <li>Open the site, then <em>Address</em>, and choose <em>On its own domain</em>. The switch is disabled until the site has a domain.</li>
+    <li>Open the Console on the server's <em>other</em> address. If you are using the Console through the site's domain, the Console tells you to do that first, so you do not lock yourself out.</li>
+    <li>Turn on <em>Keep the Console off this address</em> and save.</li>
+</ol>
+<p>In a terminal: <code ngNonBindable>site sites set &lt;site&gt; isolate-host=on</code>.</p>
+
+<h2 id="moving">Move a live site</h2>
+<p>
+    Saving a new address moves a live site at once. Links and bookmarks to the old address stop working: the server does not redirect from it. The Console asks you to confirm and
+    shows the old and the new address. On a server that does not render, moving a live site needs the publish permission, because the Console builds the site again.
+</p>
+
+<h2 id="proxy">Behind a reverse proxy</h2>
+<p>
+    Some public limits (form posts, button presses) count the visitor's address as the server sees it. Behind a proxy that is the proxy's address
+    unless you set <code ngNonBindable>trust proxy</code> on the server (the Express setting, or the option of <code ngNonBindable>createQdServer</code>). Without it all visitors share one limit and a few use it up.
+</p>
+
+<h2 id="next">Next</h2>
+<div class="next-steps-grid">
+    <a class="next-step-card" routerLink="/docs/site/publishing">
+        <span class="next-step-icon" aria-hidden="true">&#8593;</span>
+        <span class="next-step-title">Publishing and versions</span>
+    </a>
+    <a class="next-step-card" routerLink="/docs/site/themes">
+        <span class="next-step-icon" aria-hidden="true">&#9728;</span>
+        <span class="next-step-title">Themes</span>
+    </a>
+    <a class="next-step-card" routerLink="/docs/using/sign-in-and-security">
+        <span class="next-step-icon" aria-hidden="true">&#9638;</span>
+        <span class="next-step-title">Sign-in and security</span>
+    </a>
+</div>

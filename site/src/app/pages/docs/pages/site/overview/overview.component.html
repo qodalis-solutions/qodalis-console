@@ -1,0 +1,77 @@
+<h1>Site builder: overview</h1>
+<p>
+    The site builder makes websites from the Console. A site is a tree of pages made of blocks, with a shared header and
+    footer, menus, forms, pictures, and versions you publish and roll back. The server publishes the finished site at an
+    address you choose. This page is for administrators and editors who want to know what the builder does before they
+    start; the next page builds a first site step by step.
+</p>
+<figure class="guide-shot guide-shot--wide">
+    <img src="assets/console/site-overview.webp" alt="The Site page of the Console: the overview of a site with its state and a Publish button" loading="lazy" />
+    <figcaption>The Site page: the overview of one site</figcaption>
+</figure>
+
+<h2 id="what-you-get">What you get</h2>
+<ul>
+    <li><strong>Pages of blocks.</strong> You build a page from ready blocks (a hero, features, a form, a gallery) and edit the text on the page itself, with a live preview. See <a routerLink="/docs/site/pages-and-blocks">Pages and blocks</a>.</li>
+    <li><strong>Themes.</strong> Ten themes ship with the plugin; more come from the Plugin store or a zip. See <a routerLink="/docs/site/themes">Themes</a>.</li>
+    <li><strong>Forms.</strong> A form on a page collects submissions that you read in the Console. See <a routerLink="/docs/site/forms">Forms and submissions</a>.</li>
+    <li><strong>Menus, redirects and media.</strong> Menus link the pages, redirects keep old addresses working, and pictures are links to files in Files. See <a routerLink="/docs/site/menus-redirects-languages">Menus, redirects and languages</a>.</li>
+    <li><strong>Versions.</strong> Publishing builds the whole site into a version that goes live. A bad version is rolled back by making an older one live again. See <a routerLink="/docs/site/publishing">Publishing and versions</a>.</li>
+    <li><strong>An address.</strong> A site answers under a path of the server, at its root, or on its own domain names. See <a routerLink="/docs/site/addresses">Addresses and hosts</a>.</li>
+</ul>
+
+<h2 id="requirements">What it needs</h2>
+<ul>
+    <li>The <code ngNonBindable>site</code> server plugin: <code ngNonBindable>&#64;qodalis/server-plugin-site</code> (Node), <code ngNonBindable>qodalis-server-plugin-site</code> (Python), <code ngNonBindable>Qodalis.Server.Plugin.Site</code> (.NET).</li>
+    <li>The filesystem plugin: a site's pictures and documents are files of the <a routerLink="/docs/using/files">Files</a> page, never copies.</li>
+    <li>For permanent storage, a database from the databases plugin. Without one the site lives in memory and is lost on a restart.</li>
+    <li>Permissions. Every action has its own; see the table below.</li>
+</ul>
+
+<h2 id="who-renders">Who builds the pages</h2>
+<p>
+    The Node server builds the pages itself. The Python and .NET servers do not: the Console (or the
+    <code ngNonBindable>site-engine</code> command line) builds them and uploads the result. You use the same Publish button on all three.
+    See <a routerLink="/docs/site/python-and-dotnet">Python and .NET servers</a>.
+</p>
+
+<h2 id="three-ways">Three ways to work</h2>
+<table>
+    <thead><tr><th>Where</th><th>Use it for</th></tr></thead>
+    <tbody>
+        <tr><td>The Console, page <strong>Site</strong></td><td>Everything, with a visual editor.</td></tr>
+        <tr><td>The terminal, command <code ngNonBindable>site</code></td><td>Scripts and bulk changes. Everything the Console does, the command does, with the same permissions. See <a routerLink="/docs/site/commands-and-mcp">Commands and MCP tools</a>.</td></tr>
+        <tr><td>An AI client over MCP</td><td>Read sites and pages, write pages, apply a theme and publish.</td></tr>
+    </tbody>
+</table>
+
+<h2 id="permissions">Permissions</h2>
+<table>
+    <thead><tr><th>Permission</th><th>Allows</th></tr></thead>
+    <tbody>
+        <tr><td><code ngNonBindable>site:read</code></td><td>Read everything except form submissions, and open the Site page.</td></tr>
+        <tr><td><code ngNonBindable>site:edit</code></td><td>Pages, menus, form definitions and uploads.</td></tr>
+        <tr><td><code ngNonBindable>site:publish</code></td><td>Publish, unpublish, roll back, redirects.</td></tr>
+        <tr><td><code ngNonBindable>site:design</code></td><td>A site's name, texts, logo, theme, header and footer.</td></tr>
+        <tr><td><code ngNonBindable>site:forms</code></td><td>Read, mark, delete and export submissions.</td></tr>
+        <tr><td><code ngNonBindable>site:admin</code></td><td>Create and delete sites, set addresses, delete versions, export.</td></tr>
+        <tr><td><code ngNonBindable>site:themes</code></td><td>Install, replace, download and remove themes.</td></tr>
+        <tr><td><code ngNonBindable>site:scripts</code></td><td>Add scripts such as analytics to a site.</td></tr>
+    </tbody>
+</table>
+
+<h2 id="next">Next</h2>
+<div class="next-steps-grid">
+    <a class="next-step-card" routerLink="/docs/site/first-site">
+        <span class="next-step-icon" aria-hidden="true">&#9654;</span>
+        <span class="next-step-title">Your first site</span>
+    </a>
+    <a class="next-step-card" routerLink="/docs/site/themes">
+        <span class="next-step-icon" aria-hidden="true">&#9728;</span>
+        <span class="next-step-title">Themes</span>
+    </a>
+    <a class="next-step-card" routerLink="/docs/site/addresses">
+        <span class="next-step-icon" aria-hidden="true">&#9783;</span>
+        <span class="next-step-title">Addresses and hosts</span>
+    </a>
+</div>

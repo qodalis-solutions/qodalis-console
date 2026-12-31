@@ -1,0 +1,52 @@
+<h1>Jobs in the Console</h1>
+<p>
+    The Jobs page shows the jobs the server runs on a schedule, their runs and what went wrong, and lets you start, pause and stop them. It is added by the jobs plugin and needs
+    <code ngNonBindable>jobs:read</code>; changing a job needs stronger permissions. This page is for administrators. To define jobs while the server runs, see
+    <a routerLink="/docs/jobs/runtime">Jobs defined at runtime</a>.
+</p>
+<figure class="guide-shot guide-shot--wide">
+    <img src="assets/console/jobs.webp" alt="The Jobs page: runs, success rate, failed runs and duration, and each job with its schedule, last runs and actions" loading="lazy" />
+    <figcaption>The Jobs page</figcaption>
+</figure>
+
+<h2 id="see">See what runs</h2>
+<ol>
+    <li>Open <strong>Jobs</strong>. You see two tabs, <em>Jobs</em> and <em>Recent runs</em>. The tab is kept in the address.</li>
+    <li>At the top: the success rate, failures, average and 95th-percentile duration, and runs over time.</li>
+    <li>Filter the jobs by search, status, group, time range and tags (a multi-select; each tag has its own colour). The filters fold away and show how many are set.</li>
+    <li>Each job shows its schedule and its last runs as small bars. Hover a bar for the run's status, duration, error and last log lines; click it to open the run.</li>
+</ol>
+
+<h2 id="control">Control a job</h2>
+<p>Each job has a button group: trigger, pause or resume, stop. Each row of the runs and history tables has its own group, with a "⋯" menu for less common actions such as Logs, Details, Run again and Delete.</p>
+<ol>
+    <li>Choose <strong>Trigger</strong> on a job. You see a new run appear, running.</li>
+    <li>Open the run to read its logs.</li>
+    <li>Choose <strong>Pause</strong> to stop the schedule without losing the job, and <strong>Resume</strong> to start it again.</li>
+</ol>
+
+<h2 id="settings">A job's page</h2>
+<p>
+    Open a job for its settings, its statistics and its history. Edit its schedule or interval, retries, timeout, overlap policy, concurrency and tags in a dialog.
+    <strong>History retention</strong> keeps a job's runs for a maximum age and a maximum number of runs (separately for failed runs); the history pruning job applies it.
+    Runs can be deleted one at a time, by result, or all finished runs; each deletion is confirmed and shows its progress.
+</p>
+
+<h2 id="overview">On the Overview</h2>
+<p>The jobs plugin adds a card with the active jobs and the runs of the last 24 hours, and lists failing jobs under <em>Needs attention</em>. Jobs are also searchable from the command palette (Ctrl+K).</p>
+
+<h2 id="next">Next</h2>
+<div class="next-steps-grid">
+    <a class="next-step-card" routerLink="/docs/jobs/runtime">
+        <span class="next-step-icon" aria-hidden="true">&#9201;</span>
+        <span class="next-step-title">Jobs defined at runtime</span>
+    </a>
+    <a class="next-step-card" routerLink="/docs/flows/overview">
+        <span class="next-step-icon" aria-hidden="true">&#9881;</span>
+        <span class="next-step-title">Flows</span>
+    </a>
+    <a class="next-step-card" routerLink="/docs/using/overview">
+        <span class="next-step-icon" aria-hidden="true">&#9829;</span>
+        <span class="next-step-title">Overview and health</span>
+    </a>
+</div>

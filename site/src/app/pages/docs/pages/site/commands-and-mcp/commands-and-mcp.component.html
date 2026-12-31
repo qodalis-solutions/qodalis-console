@@ -1,0 +1,70 @@
+<h1>Commands and MCP tools</h1>
+<p>
+    Everything the Console does to a site, the <code ngNonBindable>site</code> command does too, with the same permissions and the same checks. This page is for people who
+    work in the terminal, write scripts, or connect an AI client. It lists the command groups; <code ngNonBindable>help site &lt;group&gt;</code> prints the commands of a group, each with its parameters and an example.
+</p>
+
+<h2 id="start">Start</h2>
+<ol>
+    <li>Open the <a routerLink="/docs/using/terminal-and-commands">Terminal</a> page and type <code ngNonBindable>site</code>. You see the groups.</li>
+    <li>Type <code ngNonBindable>site sites list</code>. You see your sites and the total.</li>
+    <li>Type <code ngNonBindable>help site pages</code>. You see the commands for pages.</li>
+</ol>
+
+<h2 id="conventions">How names and values work</h2>
+<ul>
+    <li>A site is named by its id, its name or its address. A page is <code ngNonBindable>&lt;site&gt;:&lt;path&gt;</code> or its id. A version is <code ngNonBindable>&lt;site&gt;:&lt;number&gt;</code>. A name that fits several is an error that lists the candidates.</li>
+    <li>Simple values are <code ngNonBindable>key=value</code> words: <code ngNonBindable>site sites set shop name="Shop" language=de</code>.</li>
+    <li>Structured values (a page document, menu items, form fields) come as <code ngNonBindable>--json '&lt;text&gt;'</code> or <code ngNonBindable>--file &lt;path in Files&gt;</code>. <code ngNonBindable>show --json</code> prints exactly what <code ngNonBindable>set --json</code> accepts.</li>
+    <li>Lists are paged: <code ngNonBindable>--page</code> and <code ngNonBindable>--size</code> (1 to 100, default 20). <code ngNonBindable>--json</code> prints the JSON of the matching API route.</li>
+    <li>A command that deletes or replaces live content asks for <code ngNonBindable>--yes</code>. Without it, it prints what it would do and ends with exit code 1.</li>
+    <li><code ngNonBindable>--revision &lt;n&gt;</code> makes a change fail when the item changed meanwhile.</li>
+</ul>
+
+<h2 id="groups">The groups</h2>
+<table>
+    <thead><tr><th>Command</th><th>What it does</th></tr></thead>
+    <tbody>
+        <tr><td><code ngNonBindable>site info</code>, <code ngNonBindable>site stats</code></td><td>The engine and render mode; the counts.</td></tr>
+        <tr><td><code ngNonBindable>site sites ...</code></td><td>List, show, create, set (name, address, header, footer, <code ngNonBindable>isolate-host</code> ...), remove, check an address.</td></tr>
+        <tr><td><code ngNonBindable>site pages ...</code></td><td>List, show, create, set, move, copy, remove, publish, unpublish, revisions, restore, and the document of a page.</td></tr>
+        <tr><td><code ngNonBindable>site parts ...</code>, <code ngNonBindable>site menus ...</code></td><td>Headers, footers, shared sections and menus.</td></tr>
+        <tr><td><code ngNonBindable>site media ...</code></td><td>Link files of Files to the site. A terminal cannot upload: put the file in Files, then link it.</td></tr>
+        <tr><td><code ngNonBindable>site forms ...</code></td><td>Forms, their submissions and a CSV export.</td></tr>
+        <tr><td><code ngNonBindable>site data ...</code></td><td>The collections a site may show, sample rows, data sets.</td></tr>
+        <tr><td><code ngNonBindable>site theme ...</code>, <code ngNonBindable>site themes ...</code></td><td>The theme of a site, installed themes, the Plugin store, trust, apply, add, preview, export.</td></tr>
+        <tr><td><code ngNonBindable>site publish</code>, <code ngNonBindable>site versions ...</code>, <code ngNonBindable>site redirects ...</code>, <code ngNonBindable>site export</code></td><td>Publish, list versions, roll back, redirects, export.</td></tr>
+        <tr><td><code ngNonBindable>site maintenance &lt;site&gt; [on|off]</code></td><td>Show or set the maintenance mode.</td></tr>
+        <tr><td><code ngNonBindable>site actions ...</code>, <code ngNonBindable>site automations ...</code>, <code ngNonBindable>site flows list</code></td><td>Buttons that start a flow, and what a site does by itself.</td></tr>
+        <tr><td><code ngNonBindable>site scripts ...</code></td><td>List, presets, add, set, enable, disable, remove.</td></tr>
+    </tbody>
+</table>
+
+<h2 id="mcp">MCP tools</h2>
+<p>
+    An AI client connected to the server's MCP endpoint (see <a href="https://cli.qodalis.com/docs" target="_blank" rel="noopener">Qodalis CLI</a> and
+    <code ngNonBindable>&#64;qodalis/mcp-cli</code>) can use these tools. They follow the permissions of the token it signs in with.
+</p>
+<table>
+    <thead><tr><th>Kind</th><th>Tools</th></tr></thead>
+    <tbody>
+        <tr><td>Read</td><td><code ngNonBindable>site_sites_list</code>, <code ngNonBindable>site_pages_list</code>, <code ngNonBindable>site_page_get</code>, <code ngNonBindable>site_parts_list</code>, <code ngNonBindable>site_part_get</code>, <code ngNonBindable>site_blocks_catalog</code>, <code ngNonBindable>site_block_packs_list</code>, <code ngNonBindable>site_actions_list</code>, <code ngNonBindable>site_automations_list</code>, <code ngNonBindable>site_scripts_list</code>, <code ngNonBindable>site_script_presets_list</code>, <code ngNonBindable>site_themes_list</code>, <code ngNonBindable>site_data_collections</code>, <code ngNonBindable>site_datasets_list</code>; <code ngNonBindable>site_form_submissions_list</code> needs <code ngNonBindable>site:forms</code> and <code ngNonBindable>site_themes_store_list</code> needs <code ngNonBindable>site:themes</code></td></tr>
+        <tr><td>Write (not on a read-only server)</td><td><code ngNonBindable>site_theme_apply</code>, <code ngNonBindable>site_page_create</code>, <code ngNonBindable>site_page_update</code>, <code ngNonBindable>site_publish</code> (an error where the server does not render), <code ngNonBindable>site_script_set</code> (needs <code ngNonBindable>site:scripts</code>), <code ngNonBindable>site_maintenance_set</code> (needs <code ngNonBindable>site:admin</code>)</td></tr>
+    </tbody>
+</table>
+
+<h2 id="next">Next</h2>
+<div class="next-steps-grid">
+    <a class="next-step-card" routerLink="/docs/site/overview">
+        <span class="next-step-icon" aria-hidden="true">&#9654;</span>
+        <span class="next-step-title">Site builder: overview</span>
+    </a>
+    <a class="next-step-card" routerLink="/docs/site/python-and-dotnet">
+        <span class="next-step-icon" aria-hidden="true">&#9881;</span>
+        <span class="next-step-title">Python and .NET servers</span>
+    </a>
+    <a class="next-step-card" routerLink="/docs/using/terminal-and-commands">
+        <span class="next-step-icon" aria-hidden="true">&#9000;</span>
+        <span class="next-step-title">Terminal and commands</span>
+    </a>
+</div>

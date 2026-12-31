@@ -1,0 +1,93 @@
+<h1>Themes</h1>
+<p>
+    A theme gives a site its look: colours, fonts, a header and footer, ready pages and sections to start from, and
+    sometimes blocks, styles and scripts of its own. This page is for the person who chooses how a site looks, and for
+    the administrator who decides which themes a server offers and trusts.
+</p>
+
+<h2 id="shipped">The ten themes that ship</h2>
+<p>They are installed with the plugin and need nothing else.</p>
+<table>
+    <thead><tr><th>Theme</th><th>For</th></tr></thead>
+    <tbody>
+        <tr><td>Atlas</td><td>Advisory, finance, law and B2B firms: deep navy and warm stone with one brass accent.</td></tr>
+        <tr><td>Ember</td><td>Restaurants, cafés, bakeries and bars: charcoal and cream with ember orange, a printed-menu card and a reservation strip.</td></tr>
+        <tr><td>Folio</td><td>Portfolios of designers, developers and photographers: oversized type and big project covers.</td></tr>
+        <tr><td>Harbor</td><td>Services and local businesses: a calm, roomy, photo-led look.</td></tr>
+        <tr><td>Lumen</td><td>Software and product sites: dark first, one luminous accent, bento grids and a terminal block.</td></tr>
+        <tr><td>Manual</td><td>Documentation, help centres and handbooks: navigation on the left, "On this page" on the right, a search field.</td></tr>
+        <tr><td>Market</td><td>Makers and small brands: product grids, price tags and badges, no cart and no checkout.</td></tr>
+        <tr><td>Quill</td><td>Blogs, magazines and newsletters: a warm paper page, a serif for long reading and a night mode.</td></tr>
+        <tr><td>Summit</td><td>Conferences, launches, courses and meetups: saturated colour, huge dates, a schedule block.</td></tr>
+        <tr><td>Verde</td><td>Clinics, wellness and friendly local trades: sage green on warm white, large text.</td></tr>
+    </tbody>
+</table>
+<p>The built-in plain look is a theme named <code ngNonBindable>base</code>. It has no files and cannot be removed.</p>
+<figure class="guide-shot guide-shot--wide">
+    <img src="assets/console/site-themes.webp" alt="The Themes screen listing installed themes with a preview of each" loading="lazy" />
+    <figcaption>The Themes screen</figcaption>
+</figure>
+
+<h2 id="apply">Put a theme on a site</h2>
+<ol>
+    <li>Open the site and choose <strong>Theme</strong> in the Design group. You see the theme the site uses now.</li>
+    <li>Choose a different theme. You see a preview of the pages with it and its colour schemes.</li>
+    <li>Choose what to keep: the site's own colours and fonts (<em>keep tokens</em>) and its own header and footer (<em>keep chrome</em>).</li>
+    <li>Apply. Nothing is published: the site's pages become drafts to review. The Console shows an <strong>Undo</strong>.</li>
+</ol>
+<p>
+    You can also add only the ready pages and sections of a theme to a site (they arrive as drafts, with free
+    addresses), and you can start a new site from a theme in the New site dialog. In a terminal:
+    <code ngNonBindable>site themes apply</code>, <code ngNonBindable>site themes add</code> and <code ngNonBindable>site themes preview</code>.
+</p>
+
+<h2 id="more-themes">Install more themes</h2>
+<p>You need <code ngNonBindable>site:themes</code>.</p>
+<ul>
+    <li><strong>From the Plugin store.</strong> The <em>Store</em> tab of the Themes screen lists themes with Install and Update. It says before an install whether the store reviewed the theme's scripts.</li>
+    <li><strong>From a zip.</strong> Upload a theme package. The server checks it first and tells you what is wrong. A package is at most 20 MB packed and 400 files.</li>
+    <li><strong>From your own site.</strong> A site can be exported as a theme: choose which pages and sections go in, give it a name, version and author, and it is installed on the server.</li>
+</ul>
+<p>The server refuses to replace an installed theme of the same id, or to install an older version over a newer one, unless you say so. A theme that a site uses cannot be removed.</p>
+
+<h2 id="scripts">Scripts and trust</h2>
+<p>
+    Most themes are only styles. A theme can also ship a script. A script of a theme runs on the published pages
+    without a sandbox only when:
+</p>
+<ul>
+    <li>an administrator <strong>trusted</strong> it in the Themes screen (the Console shows who gave the trust and the exact version it applies to), or</li>
+    <li>the theme comes from the Plugin store and a moderator approved that exact version. Every version of a theme with scripts needs that approval, including the ones Qodalis Solutions publishes.</li>
+</ul>
+<p>
+    Otherwise the theme installs and the script is held back. The server setting <code ngNonBindable>themeScripts</code> sets the policy:
+    <code ngNonBindable>allow</code> (the default), <code ngNonBindable>official</code> or <code ngNonBindable>deny</code>; when scripts are not allowed, pages are built without them.
+    When a site and the Console answer on the same address, a script on the site could act as an administrator: see
+    <a routerLink="/docs/site/addresses" fragment="isolate-host">Keep the Console off a site's address</a>.
+</p>
+<p class="note">
+    The store's review counts only over <code ngNonBindable>https</code>. Over plain <code ngNonBindable>http</code>, even on <code ngNonBindable>localhost</code>, nothing from the store is trusted.
+</p>
+
+<h2 id="own-theme">Write a theme</h2>
+<p>
+    A theme is a folder with a <code ngNonBindable>theme.json</code> (id, name, version, colours, fonts), and optional pages, sections, blocks, styles and scripts. The
+    <code ngNonBindable>site-engine</code> command line checks one: <code ngNonBindable>node dist/bin.js theme check &lt;dir&gt;</code> in the site-engine repository.
+    The ten shipped themes are the examples.
+</p>
+
+<h2 id="next">Next</h2>
+<div class="next-steps-grid">
+    <a class="next-step-card" routerLink="/docs/site/pages-and-blocks">
+        <span class="next-step-icon" aria-hidden="true">&#9638;</span>
+        <span class="next-step-title">Pages and blocks</span>
+    </a>
+    <a class="next-step-card" routerLink="/docs/site/publishing">
+        <span class="next-step-icon" aria-hidden="true">&#8593;</span>
+        <span class="next-step-title">Publishing and versions</span>
+    </a>
+    <a class="next-step-card" routerLink="/docs/using/plugins">
+        <span class="next-step-icon" aria-hidden="true">&#9881;</span>
+        <span class="next-step-title">Plugins and the Plugin store</span>
+    </a>
+</div>

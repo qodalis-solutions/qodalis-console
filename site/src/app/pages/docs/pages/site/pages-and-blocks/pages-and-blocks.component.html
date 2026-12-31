@@ -1,0 +1,90 @@
+<h1>Pages and blocks</h1>
+<p>
+    A page is a list of blocks. This page explains how pages are arranged, which blocks exist, how saving works and what
+    the header and footer are. It is for editors who build and change the content of a site.
+</p>
+
+<h2 id="pages">Pages</h2>
+<ul>
+    <li>A site has a <strong>home page</strong>. It is made with the site and cannot be deleted or moved.</li>
+    <li>Other pages form a <strong>tree</strong> up to four levels deep, 2,000 pages at most. A page's address is its parent's address plus its <em>slug</em>.</li>
+    <li>A <strong>slug</strong> is lowercase letters, digits and hyphens. It is made from the title when you give none, with <code ngNonBindable>-2</code>, <code ngNonBindable>-3</code> on a clash. The words <code ngNonBindable>api</code>, <code ngNonBindable>ws</code>, <code ngNonBindable>qd</code>, <code ngNonBindable>assets</code> and <code ngNonBindable>404</code> are refused at the top level.</li>
+    <li>A page is <strong>draft</strong> (never published), <strong>published</strong>, or <strong>changed</strong> (saved after its last publish).</li>
+</ul>
+
+<h2 id="blocks">Blocks</h2>
+<p>The blocks come in five groups.</p>
+<table>
+    <thead><tr><th>Group</th><th>Blocks</th></tr></thead>
+    <tbody>
+        <tr><td>Layout</td><td>section, columns, spacer, container, grid, divider, shared</td></tr>
+        <tr><td>Marketing</td><td>hero, features, cta, pricing, testimonials, logos, stats, team, banner</td></tr>
+        <tr><td>Content</td><td>richText, cards, faq, heading, buttons, iconList, quote, table, tabs, steps, breadcrumbs, social, menu, data-list, data-text</td></tr>
+        <tr><td>Media</td><td>image, gallery, video, carousel, logo, data-image</td></tr>
+        <tr><td>Form</td><td>form</td></tr>
+    </tbody>
+</table>
+<p>
+    A block can be hidden on mobile, tablet or desktop. Videos embed only from YouTube (the no-cookie address) and Vimeo;
+    any other video address is shown as a link. A theme can bring blocks of its own, and a server plugin can add a
+    block pack (the weather plugin adds a forecast block).
+</p>
+
+<h2 id="editing">Editing</h2>
+<ol>
+    <li>Open <strong>Pages</strong>, then a page. The editor shows an outline of the blocks, a preview, and the settings of the selected block.</li>
+    <li>Click text on the preview to change it in place, or use the settings.</li>
+    <li>Use the block picker to add a block.</li>
+    <li>Save. A save that finds the page changed by someone else meanwhile is refused with a conflict: reload and apply your change again.</li>
+</ol>
+<p>The editor does not run any script of the page while you edit; scripts that a block needs run only on the published site.</p>
+<figure class="guide-shot">
+    <img src="assets/console/site-block-picker.webp" alt="The block picker open over a page, grouped as Layout, Marketing, Content, Media and Form" loading="lazy" />
+    <figcaption>Adding a block</figcaption>
+</figure>
+
+<h2 id="revisions">Revisions</h2>
+<p>
+    Every save writes a revision. The last 50 and the published one are kept. In a terminal,
+    <code ngNonBindable>site pages revisions &lt;page&gt;</code> lists them and <code ngNonBindable>site pages restore &lt;page&gt; &lt;n&gt;</code> brings one back.
+</p>
+
+<h2 id="header-footer">Header, footer and reusable parts</h2>
+<p>
+    The header and footer are documents made of the same blocks; the site chooses a default, and a page can use another
+    or none. <strong>Reusable blocks</strong> are shared sections: edit one once and every page that shows it follows at
+    the next publish. <strong>Page templates</strong> are saved pages you start new pages from. The Design group of the
+    site navigation lists them (<em>Header &amp; footer</em>, <em>Reusable blocks</em>, <em>Page templates</em>); changing the header
+    or footer needs <code ngNonBindable>site:design</code>. A part that is in use cannot be deleted: the Console lists where it is used.
+</p>
+
+<h2 id="data">Blocks that show data</h2>
+<p>
+    The blocks <em>data-list</em>, <em>data-text</em> and <em>data-image</em> show rows of a <strong>collection</strong>: articles of the
+    <a routerLink="/docs/using/content">content plugin</a>, a data set (a saved query of the data explorer), the approved submissions of a form,
+    or anything another plugin shares. An administrator names the collections a site may use in its <em>Data</em> section.
+    An <em>item page</em> serves one row at <code ngNonBindable>&lt;parent path&gt;/&lt;key&gt;</code>, for example <code ngNonBindable>/blog/&lt;slug&gt;</code>.
+</p>
+
+<h2 id="block-packs">Blocks from plugins</h2>
+<p>
+    A server plugin can add blocks. They appear under <em>From &lt;pack&gt;</em> in the block picker, and only on a site whose
+    server has the pack. Switch packs off per site in <em>Settings</em>, <em>Plugin blocks</em>. If you write a plugin that adds blocks, see
+    <a routerLink="/docs/extensions" fragment="more-components">Writing a Console page</a> for <code ngNonBindable>registerSiteBuilderExtension</code>.
+</p>
+
+<h2 id="next">Next</h2>
+<div class="next-steps-grid">
+    <a class="next-step-card" routerLink="/docs/site/themes">
+        <span class="next-step-icon" aria-hidden="true">&#9728;</span>
+        <span class="next-step-title">Themes</span>
+    </a>
+    <a class="next-step-card" routerLink="/docs/site/forms">
+        <span class="next-step-icon" aria-hidden="true">&#9993;</span>
+        <span class="next-step-title">Forms and submissions</span>
+    </a>
+    <a class="next-step-card" routerLink="/docs/site/publishing">
+        <span class="next-step-icon" aria-hidden="true">&#8593;</span>
+        <span class="next-step-title">Publishing and versions</span>
+    </a>
+</div>
