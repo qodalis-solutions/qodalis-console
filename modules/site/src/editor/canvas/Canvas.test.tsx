@@ -120,7 +120,7 @@ describe('the lightning on a button that starts an action', () => {
     expect(marks[0].style.left).toBe('210px');
     expect(marks[0].style.top).toBe('190px');
     expect(marks[0].style.width).toBe('20px');
-    expect(marks[0].style.background).not.toBe('');
+    expect(marks[0].className).toContain('bg-warning');
   });
 
   it('is not drawn for a button of another action, a plain link, or a block without an action', () => {

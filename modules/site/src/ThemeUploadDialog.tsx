@@ -6,7 +6,7 @@ import { Icon } from './icons';
 import { checkTheme, uploadTheme, type ThemeCheck, type ThemeItem } from './themesApi';
 import { canInstall, installNeeds } from './themesView';
 import { useFileDrop } from './useFileDrop';
-import { BUTTON, PRIMARY_BUTTON } from './ui';
+import { BUTTON, PRIMARY_BUTTON, Check } from './ui';
 
 /**
  * "Upload a theme": drop or choose a .zip, the server checks it first (nothing is installed), the findings are listed with the file they are in; replacing an installed theme and
@@ -92,8 +92,8 @@ export default function ThemeUploadDialog({ onClose, onInstalled }: { onClose: (
             {check.ok && check.replaces && (
               <fieldset className="space-y-2 rounded-lg border border-border p-3">
                 <p className="text-sm text-text">{t('site.themes.upload.replaces', { version: check.replaces.version, count: check.replaces.usedBy })}</p>
-                <label className="flex items-center gap-2 text-sm"><input type="checkbox" checked={confirmed.replace} onChange={e => setConfirmed(c => ({ ...c, replace: e.target.checked }))} />{t('site.themes.upload.replace')}</label>
-                {needs.downgrade && <label className="flex items-center gap-2 text-sm"><input type="checkbox" checked={confirmed.downgrade} onChange={e => setConfirmed(c => ({ ...c, downgrade: e.target.checked }))} />{t('site.themes.upload.downgrade')}</label>}
+                <Check label={t('site.themes.upload.replace')} checked={confirmed.replace} onChange={on => setConfirmed(c => ({ ...c, replace: on }))} />
+                {needs.downgrade && <Check label={t('site.themes.upload.downgrade')} checked={confirmed.downgrade} onChange={on => setConfirmed(c => ({ ...c, downgrade: on }))} />}
               </fieldset>
             )}
           </>

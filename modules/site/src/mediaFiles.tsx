@@ -5,7 +5,7 @@ import { useErrorText } from './errors';
 import { useI18n } from './i18n';
 import { MAX_ALT, altProblem, isImageType } from './mediaView';
 import { invalidateSiteData, useSiteData } from './pickers/data';
-import { INPUT } from './ui';
+import { INPUT, Check } from './ui';
 
 /** The folder holding a path (`/a/b.png` -> `/a`), or null at the top. */
 export const folderOf = (path: string): string | null => {
@@ -46,10 +46,7 @@ function AltDialog({ file, onDone }: { file: PickedFile; onDone: (alt: { alt: st
         autoComplete="off"
         autoFocus
       />
-      <label className="flex items-center gap-2 text-sm">
-        <input type="checkbox" checked={form.values.decorative} onChange={e => form.setValues({ alt: e.target.checked ? '' : form.values.alt, decorative: e.target.checked })} />
-        {t('site.media.decorative')}
-      </label>
+      <Check label={t('site.media.decorative')} checked={form.values.decorative} onChange={on => form.setValues({ alt: on ? '' : form.values.alt, decorative: on })} />
     </FormDialog>
   );
 }

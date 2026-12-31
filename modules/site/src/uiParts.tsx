@@ -62,7 +62,7 @@ export function SaveBar<F extends Record<string, unknown>>({ form, labels, saveL
     <div
       role="region"
       aria-label={t('site.savebar.label')}
-      className="sticky bottom-0 z-10 -mx-4 mt-6 flex flex-wrap items-center justify-between gap-3 border-t border-border bg-surface-solid px-4 py-3 shadow-[0_-6px_16px_rgba(0,0,0,0.12)] sm:-mx-6 sm:px-6"
+      className="sticky bottom-0 z-10 -mx-4 mt-6 flex flex-wrap items-center justify-between gap-3 border-t border-border bg-surface-solid px-4 py-3 shadow-lg sm:-mx-6 sm:px-6"
     >
       <span className="flex items-center gap-2 text-sm text-text"><span aria-hidden="true" className="h-2 w-2 rounded-full bg-warning" />{t('site.savebar.unsaved')}</span>
       <div className="flex items-center gap-2">

@@ -29,7 +29,7 @@ export function ThemeImage({ address, alt = '', className = '' }: { address: str
   }, [fetch, address]);
   if (state === 'ready' && src) return <img src={src} alt={alt} loading="lazy" className={`bg-control object-cover object-top ${className}`} />;
   return (
-    <div role={state === 'loading' ? 'status' : undefined} aria-label={state === 'loading' ? t('site.themes.loading') : undefined} className={`flex items-center justify-center bg-control/60 text-subtle ${state === 'loading' ? 'animate-pulse' : ''} ${className}`}>
+    <div role={state === 'loading' ? 'status' : undefined} aria-label={state === 'loading' ? t('site.themes.loading') : undefined} className={`flex items-center justify-center bg-control text-subtle ${state === 'loading' ? 'animate-pulse' : ''} ${className}`}>
       {state === 'none' && <span className="flex flex-col items-center gap-1 text-xs"><Icon name="image" className="h-6 w-6" />{t('site.themes.noCover')}</span>}
     </div>
   );

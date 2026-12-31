@@ -70,7 +70,7 @@ function SitesList() {
       <Screen width="list">
         {list.loading && !list.data ? (
           <div role="status" aria-label={t('site.sites.loading')} className={GRID}>
-            {[0, 1, 2].map(i => <div key={i} aria-hidden="true" className={`${CARD} h-64 animate-pulse bg-control/40`} />)}
+            {[0, 1, 2].map(i => <div key={i} aria-hidden="true" className={`${CARD} h-64 animate-pulse bg-control`} />)}
           </div>
         ) : !list.data ? (
           <ErrorState title={t('site.sites.loadFailed')} error={list.error} onRetry={list.refetch} />
@@ -138,7 +138,7 @@ function SitesList() {
 function Mark({ site }: { site: Site }) {
   const files = useSiteData('media', site.id);
   const icon = files.data?.find(m => m.id === site.faviconMediaId);
-  if (icon && isImageType(icon.mime)) return <img src={icon.url} alt="" className="h-14 w-14 rounded-xl bg-white/90 object-contain p-2 shadow" />;
+  if (icon && isImageType(icon.mime)) return <img src={icon.url} alt="" className="h-14 w-14 rounded-xl bg-surface object-contain p-2 shadow" />;
   return <Initial site={site} />;
 }
 
@@ -170,7 +170,7 @@ function SiteCard({ site, canAdmin, onOpen, onSettings, onDelete }: { site: Site
   const when = newest ? relativeTime(newest.createdAt, Date.now(), locale, t('site.time.justNow')) ?? formatDate(newest.createdAt) : null;
   const primary = site.theme?.colors?.primary;
   const onPrimary = site.theme?.colors?.primaryText;
-  const band = primary && HEX.test(primary) ? { backgroundColor: primary, color: onPrimary && HEX.test(onPrimary) ? onPrimary : '#ffffff' } : undefined;
+  const band = primary && HEX.test(primary) ? { backgroundColor: primary, color: onPrimary && HEX.test(onPrimary) ? onPrimary : 'var(--color-on-primary)' } : undefined;
   const menu: DropdownMenuItem[] = [
     { key: 'settings', label: t('site.sites.settings'), onSelect: onSettings },
     ...(canAdmin ? [{ key: 'delete', label: t('site.sites.deleteItem'), tone: 'danger' as const, onSelect: onDelete }] : []),

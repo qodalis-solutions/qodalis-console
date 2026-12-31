@@ -63,7 +63,7 @@ export default function ThemePreviewPane({ source, scheme, height = 560, toolbar
     return (
       <div className={root}>
         {barRow}
-        <div role="status" aria-label={t('site.themes.preview.loading')} data-testid="theme-preview-loading" className={`w-full animate-pulse rounded-lg border border-border bg-control/40 ${fill ? 'min-h-0 flex-1' : ''}`} style={fill ? undefined : { height: (height as number) * 0.6 }} />
+        <div role="status" aria-label={t('site.themes.preview.loading')} data-testid="theme-preview-loading" className={`w-full animate-pulse rounded-lg border border-border bg-control ${fill ? 'min-h-0 flex-1' : ''}`} style={fill ? undefined : { height: (height as number) * 0.6 }} />
       </div>
     );
   }

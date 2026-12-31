@@ -40,7 +40,7 @@ export default function ActionSummary({ siteId, actionId, editable, onEdit, onCh
     }
   };
 
-  if (action.loading && !a) return <div role="status" aria-label={t('site.actions.loading')} className="h-14 animate-pulse rounded-lg bg-control/40" />;
+  if (action.loading && !a) return <div role="status" aria-label={t('site.actions.loading')} className="h-14 animate-pulse rounded-lg bg-control" />;
   if (!a) return <p role="alert" className="text-xs text-error">{t('site.actions.actionGone')}</p>;
   const state = run ? runState(run.status) : null;
   const flowId = a.flow?.id ?? a.flowId;

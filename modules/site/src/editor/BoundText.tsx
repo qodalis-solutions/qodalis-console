@@ -116,7 +116,7 @@ export function BoundBody({ bind, id, disabled }: { bind: BindState; id: string;
   if (name !== null) {
     return (
       <div data-testid="bound-text" className="space-y-1">
-        <div className="flex min-w-0 items-center gap-2 rounded-lg border border-border bg-control/40 px-2 py-1.5">
+        <div className="flex min-w-0 items-center gap-2 rounded-lg border border-border bg-control px-2 py-1.5">
           <Icon name="texts" className="h-3.5 w-3.5 shrink-0 text-primary" />
           <code className="shrink-0 text-xs text-heading">{name}</code>
           <span data-testid="bound-value" title={current?.value} className="min-w-0 flex-1 truncate text-xs text-muted">{current ? current.value || t('site.texts.emptyValue') : texts.data ? t('site.texts.missing', { name }) : '…'}</span>
@@ -128,7 +128,7 @@ export function BoundBody({ bind, id, disabled }: { bind: BindState; id: string;
     );
   }
   return (
-    <div data-testid="bound-text" className="space-y-2 rounded-lg border border-border bg-control/40 p-2">
+    <div data-testid="bound-text" className="space-y-2 rounded-lg border border-border bg-control p-2">
       <Select<string>
         id={id}
         size="md"

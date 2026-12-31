@@ -135,7 +135,7 @@ export default function AddressControl({ value, onChange, state, saved, disabled
 
       {takenError && <p role="alert" className="text-sm text-error">{takenError}</p>}
 
-      <div role="status" aria-live="polite" className="space-y-2 rounded-xl border border-border bg-control/40 p-4">
+      <div role="status" aria-live="polite" className="space-y-2 rounded-xl border border-border bg-control p-4">
         <div className="text-xs text-muted">{t('site.address.result')}</div>
         {state.local.any ? (
           <div className="text-sm text-subtle">{t('site.address.resultIncomplete')}</div>

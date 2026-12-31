@@ -74,7 +74,7 @@ export default function ChangeThemeDialog({ site, initialTheme = null, onClose, 
         <section aria-label={t('site.themes.list')} className="min-w-0 space-y-3">
           <ul className="space-y-2">
             <ThemeChoice id="base" name={t('site.themes.change.base')} note={t('site.themes.change.baseNote')} cover={null} picked={picked} current={current} onPick={pick} />
-            {list.loading && !list.data && [0, 1, 2].map(i => <li key={i} aria-hidden="true" className="h-16 animate-pulse rounded-lg bg-control/40" />)}
+            {list.loading && !list.data && [0, 1, 2].map(i => <li key={i} aria-hidden="true" className="h-16 animate-pulse rounded-lg bg-control" />)}
             {(list.data?.items ?? []).map(x => <ThemeChoice key={x.id} id={x.id} name={x.name} note={t('site.themes.version', { version: x.version })} cover={x.cover} picked={picked} current={current} onPick={pick} />)}
           </ul>
           {list.data && list.data.total > PAGE && <Pagination page={page} pageSize={PAGE} total={list.data.total} onPage={setPage} onPageSize={() => undefined} sizes={[PAGE]} />}

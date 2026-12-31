@@ -597,16 +597,16 @@ export default function Canvas({ frame, frameDoc, renderKey, scale = 1, hoveredI
         )}
 
         {scriptBlocks.map(m => (
-          <span key={m.id} data-testid="canvas-fills-live" data-block={m.id} aria-hidden style={{ position: 'absolute', left: m.rect.left + 6, top: m.rect.top + m.rect.height - 22, pointerEvents: 'none', whiteSpace: 'nowrap', fontSize: 10, lineHeight: '14px' }} className="rounded bg-heading/80 px-1.5 py-0.5 font-medium text-bg">{t('site.canvas.fillsLive')}</span>
+          <span key={m.id} data-testid="canvas-fills-live" data-block={m.id} aria-hidden style={{ position: 'absolute', left: m.rect.left + 6, top: m.rect.top + m.rect.height - 22, pointerEvents: 'none', whiteSpace: 'nowrap', fontSize: 10, lineHeight: '14px' }} className="rounded border border-border bg-surface px-1.5 py-0.5 font-medium text-heading shadow">{t('site.canvas.fillsLive')}</span>
         ))}
         {holes.map((m, i) => (
           <div key={`${m.blockId}:${i}`} data-testid="canvas-no-action" data-block={m.blockId} aria-hidden style={{ position: 'absolute', left: m.rect.left - 3, top: m.rect.top - 3, width: m.rect.width + 6, height: m.rect.height + 6, pointerEvents: 'none' }} className="rounded border-2 border-dashed border-warning">
-            <span style={{ position: 'absolute', left: -2, top: -17, whiteSpace: 'nowrap', fontSize: 10, lineHeight: '14px' }} className="rounded bg-warning px-1 font-medium text-white">{t('site.canvas.noActionYet')}</span>
+            <span style={{ position: 'absolute', left: -2, top: -17, whiteSpace: 'nowrap', fontSize: 10, lineHeight: '14px' }} className="rounded bg-warning px-1 font-medium text-on-primary">{t('site.canvas.noActionYet')}</span>
           </div>
         ))}
         {marks.map(m => (
           // a lightning on a button that starts something: its action
-          <span key={m.id} data-testid="canvas-action-mark" data-block={m.block} title={t('site.canvas.actionMark')} aria-hidden style={{ position: 'absolute', left: m.left, top: m.top, width: MARK_SIZE, height: MARK_SIZE, zIndex: 5, display: 'flex', alignItems: 'center', justifyContent: 'center', borderRadius: 9999, background: '#f59e0b', color: '#fff', fontSize: 11, lineHeight: 1, boxShadow: '0 1px 3px rgba(0,0,0,.4)', pointerEvents: 'none' }}>⚡</span>
+          <span key={m.id} data-testid="canvas-action-mark" data-block={m.block} title={t('site.canvas.actionMark')} aria-hidden style={{ position: 'absolute', left: m.left, top: m.top, width: MARK_SIZE, height: MARK_SIZE, zIndex: 5, display: 'flex', alignItems: 'center', justifyContent: 'center', borderRadius: 9999, fontSize: 11, lineHeight: 1, pointerEvents: 'none' }} className="bg-warning text-on-primary shadow">⚡</span>
         ))}
         {selectedRect && found && (
           // selected: a solid 2 px outline with a name tag on its top-left corner

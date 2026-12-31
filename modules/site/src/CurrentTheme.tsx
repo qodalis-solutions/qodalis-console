@@ -87,7 +87,7 @@ export default function CurrentTheme({ site, canDesign, canExport = false, reloa
         )}
       </div>
       {done && (
-        <div role="status" data-testid="theme-changed" className="space-y-2 rounded-lg border border-border bg-control/40 p-3 text-sm">
+        <div role="status" data-testid="theme-changed" className="space-y-2 rounded-lg border border-border bg-control p-3 text-sm">
           <p className="text-text">{done.undone ? t('site.themes.change.undone') : t('site.themes.change.done', { name: done.name })}</p>
           {!done.undone && <p className="text-xs text-muted">{t('site.themes.change.notPublished')}</p>}
           {!done.undone && <ThemeNotices notices={done.result.warnings} label={t('site.themes.change.notices')} />}

@@ -133,6 +133,11 @@ describe('components', () => {
     'modules/site/src/editor/previewAttach.ts': { literal: 'selection outline colour inside the previewed site' },
     'modules/site/src/themeView.ts': { literal: 'hex colour helpers of the site theme' },
     'modules/site/src/messages/en.theme.ts': { literal: 'example of a hex colour in a message' },
+    // A page preview is written for a white page, like PreviewFrame
+    'kit/src/components/ScaledPreview.tsx': { utilities: ['bg-white'] },
+    // Test data: a recipe key is text, and a theme's colours are what the server sends
+    'modules/site/src/test/actionsFake.ts': { utilities: ['from-recipe'] },
+    'modules/site/src/test/themesFake.ts': { literal: 'colours of a theme in test data' },
     // The letterbox around a film is black whatever the scheme
     'modules/filesystem/src/Preview.tsx': { utilities: ['bg-black'] },
     // A flow's id in test data is text, not a color

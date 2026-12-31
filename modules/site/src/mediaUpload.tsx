@@ -4,7 +4,7 @@ import { uploadMedia, type Media, type SiteInfo } from './api';
 import { useI18n } from './i18n';
 import { useErrorText } from './errors';
 import { MAX_ALT, altProblem, isImageType, readDataUrl, readImageSize, refusalOf, typeNames, uploadFailure, type Refusal } from './mediaView';
-import { INPUT } from './ui';
+import { INPUT, Check } from './ui';
 
 type Status = { kind: 'idle' } | { kind: 'busy' } | { kind: 'done' } | { kind: 'failed'; message: string };
 
@@ -154,10 +154,7 @@ export default function UploadDialog({ siteId, info, files, onClose, onUploaded 
                   className={INPUT}
                   autoComplete="off"
                 />
-                <label className="flex items-center gap-2 text-xs text-muted">
-                  <input type="checkbox" checked={decorative} disabled={form.saving || st.kind === 'done'} onChange={e => setDecorative(i, e.target.checked)} aria-label={t('site.media.upload.decorativeFor', { name: file.name })} />
-                  {t('site.media.decorative')}
-                </label>
+                <Check label={t('site.media.upload.decorativeFor', { name: file.name })} checked={decorative} disabled={form.saving || st.kind === 'done'} onChange={on => setDecorative(i, on)} />
                 {showError && <p role="alert" className="text-xs text-error">{problem === 'long' ? t('site.media.upload.altLong', { max: MAX_ALT }) : t('site.media.upload.altRequired')}</p>}
               </>
             );

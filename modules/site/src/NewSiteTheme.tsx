@@ -6,6 +6,7 @@ import SchemePicker from './SchemePicker';
 import { ThemeImage } from './themeImage';
 import { getTheme, getThemes } from './themesApi';
 import { humanPageName, schemeDots } from './themesView';
+import { Check } from './ui';
 
 const PAGE = 6;
 
@@ -37,7 +38,7 @@ export function ThemeStep({ value, scheme, onChange }: { value: string; scheme: 
       <legend className="mb-1 text-sm font-medium text-heading">{t('site.new.theme')}</legend>
       <ul className="grid gap-3 sm:grid-cols-3">
         {card('', t('site.new.theme.none'), t('site.new.theme.noneNote'), null)}
-        {list.loading && !list.data && [0, 1].map(i => <li key={i} aria-hidden="true" className="aspect-[8/6] animate-pulse rounded-xl bg-control/40" />)}
+        {list.loading && !list.data && [0, 1].map(i => <li key={i} aria-hidden="true" className="aspect-[8/6] animate-pulse rounded-xl bg-control" />)}
         {(list.data?.items ?? []).map(x => card(x.id, x.name, t('site.themes.version', { version: x.version }), x.cover))}
       </ul>
       {list.data && list.data.total > PAGE && <Pagination page={page} pageSize={PAGE} total={list.data.total} onPage={setPage} onPageSize={() => undefined} sizes={[PAGE]} />}
@@ -53,7 +54,7 @@ export function ThemePagesStep({ themeId, selected, onChange }: { themeId: strin
   const detail = useAsync(() => getTheme(api, themeId), [api, themeId]);
   const all = detail.data?.manifest.pages ?? [];
   const chosen = selected ?? all;
-  if (detail.loading && !detail.data) return <div role="status" aria-label={t('site.themes.loading')} className="h-32 animate-pulse rounded-lg bg-control/40" />;
+  if (detail.loading && !detail.data) return <div role="status" aria-label={t('site.themes.loading')} className="h-32 animate-pulse rounded-lg bg-control" />;
   if (!detail.data) return <p role="alert" className="text-sm text-error">{t('site.themes.details.loadFailed')}</p>;
   if (all.length === 0) return <p className="text-sm text-muted">{t('site.new.pages.none')}</p>;
   const toggle = (id: string) => onChange(chosen.includes(id) ? chosen.filter(x => x !== id) : all.filter(x => x === id || chosen.includes(x)));
@@ -64,10 +65,9 @@ export function ThemePagesStep({ themeId, selected, onChange }: { themeId: strin
       <ul className="grid gap-1.5 sm:grid-cols-2">
         {all.map(id => (
           <li key={id}>
-            <label className="flex items-center gap-2 rounded-lg border border-border px-3 py-2 text-sm hover:bg-control-hover">
-              <input type="checkbox" checked={chosen.includes(id)} onChange={() => toggle(id)} />
-              {humanPageName(id)}
-            </label>
+            <div className="rounded-lg border border-border px-3 text-sm hover:bg-control-hover">
+              <Check label={humanPageName(id)} checked={chosen.includes(id)} onChange={() => toggle(id)} />
+            </div>
           </li>
         ))}
       </ul>

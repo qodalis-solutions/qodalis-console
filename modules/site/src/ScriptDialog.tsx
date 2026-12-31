@@ -4,7 +4,7 @@ import type { SiteScript, SiteScriptPreset } from '@qodalis/site-engine';
 import type { PageSummary } from './api';
 import { useI18n, type MessageKey } from './i18n';
 import { CATEGORIES, fieldOf, formFrom, scriptFrom, scriptIssues, type PagesMode, type ScriptForm } from './scriptsView';
-import { INPUT, TEXTAREA } from './ui';
+import { INPUT, TEXTAREA, Check } from './ui';
 
 /**
  * One script: its name, what it loads (a preset's few values, an https address with its attributes, or custom code), where on the page, on which pages and under which consent category.
@@ -65,7 +65,7 @@ export default function ScriptDialog({ script, isNew, preset, scripts, pages, on
           <fieldset className="flex flex-wrap items-center gap-x-5 gap-y-2 text-sm">
             <legend className="mb-1 text-xs text-muted">{t('site.scripts.attributes')}</legend>
             {(['async', 'defer', 'module'] as const).map(a => (
-              <label key={a} className="flex items-center gap-2"><input type="checkbox" checked={v[a]} onChange={e => form.setValue(a, e.target.checked)} />{t(`site.scripts.attr.${a}` as MessageKey)}</label>
+              <Check key={a} label={t(`site.scripts.attr.${a}` as MessageKey)} checked={v[a]} onChange={on => form.setValue(a, on)} />
             ))}
           </fieldset>
           <div className="grid gap-3 sm:grid-cols-2">
@@ -95,11 +95,10 @@ export default function ScriptDialog({ script, isNew, preset, scripts, pages, on
           <ul aria-label={t('site.scripts.pagesList')} className="grid max-h-48 gap-1.5 overflow-y-auto sm:grid-cols-2">
             {pages.map(p => (
               <li key={p.id}>
-                <label className="flex items-center gap-2 rounded-lg border border-border px-3 py-1.5 text-sm hover:bg-control-hover">
-                  <input type="checkbox" checked={v.pageIds.includes(p.id)} onChange={() => flip(p.id)} />
-                  <span className="min-w-0 truncate">{p.title}</span>
+                <div className="flex items-center gap-2 rounded-lg border border-border px-3 text-sm hover:bg-control-hover">
+                  <Check label={p.title} checked={v.pageIds.includes(p.id)} onChange={() => flip(p.id)} />
                   <span className="ml-auto shrink-0 font-mono text-xs text-subtle">{p.path}</span>
-                </label>
+                </div>
               </li>
             ))}
           </ul>
@@ -107,7 +106,7 @@ export default function ScriptDialog({ script, isNew, preset, scripts, pages, on
         {shown('pageIds') && <p role="alert" className="text-xs text-error">{shown('pageIds')}</p>}
       </fieldset>
 
-      <label className="flex items-center gap-2 text-sm"><input type="checkbox" checked={v.enabled} onChange={e => form.setValue('enabled', e.target.checked)} />{t('site.scripts.enabled')}</label>
+      <Check label={t('site.scripts.enabled')} checked={v.enabled} onChange={on => form.setValue('enabled', on)} />
     </FormDialog>
   );
 }

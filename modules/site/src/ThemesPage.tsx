@@ -86,7 +86,7 @@ export default function ThemesPage() {
         <Screen width="list">
           {list.loading && !list.data ? (
             <div role="status" aria-label={t('site.themes.loading')} className={GRID}>
-              {[0, 1, 2].map(i => <div key={i} aria-hidden="true" className={`${CARD} h-72 animate-pulse bg-control/40`} />)}
+              {[0, 1, 2].map(i => <div key={i} aria-hidden="true" className={`${CARD} h-72 animate-pulse bg-control`} />)}
             </div>
           ) : !list.data ? (
             <ErrorState title={t('site.themes.loadFailed')} error={list.error} onRetry={list.refetch} />

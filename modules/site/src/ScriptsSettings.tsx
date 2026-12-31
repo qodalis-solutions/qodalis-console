@@ -145,7 +145,7 @@ function AddScriptDialog({ presets, loading, onPick, onClose }: { presets: SiteS
       <div className="space-y-4">
         <section aria-label={t('site.scripts.presets')} className="space-y-2">
           <h3 className="text-sm font-semibold text-heading">{t('site.scripts.presets')}</h3>
-          {loading ? <div role="status" className="h-24 animate-pulse rounded-lg bg-control/40" /> : (
+          {loading ? <div role="status" className="h-24 animate-pulse rounded-lg bg-control" /> : (
             <ul className="grid gap-2 sm:grid-cols-2">
               {presets.map(p => (
                 <li key={p.id}><button type="button" className={card} onClick={() => onPick('preset', p)}><span className="text-sm font-medium text-heading">{p.label}</span><span className="text-xs text-muted">{p.description}</span></button></li>

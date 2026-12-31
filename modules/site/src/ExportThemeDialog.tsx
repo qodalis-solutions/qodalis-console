@@ -5,7 +5,7 @@ import { useErrorText } from './errors';
 import { useI18n } from './i18n';
 import ThemeNotices from './ThemeNotices';
 import { downloadTheme, exportAsTheme, type ThemeExported } from './themesApi';
-import { BUTTON, INPUT, PRIMARY_BUTTON, TEXTAREA } from './ui';
+import { BUTTON, INPUT, PRIMARY_BUTTON, TEXTAREA, Check } from './ui';
 import { slugOf } from './NewSiteDialog';
 
 type Values = { id: string; name: string; version: string; author: string; description: string; licence: string; pages: string[]; sections: string[]; replace: boolean };
@@ -96,7 +96,7 @@ export default function ExportThemeDialog({ site, onClose }: { site: Site; onClo
       <PickList legend={t('site.themes.export.pages')} loading={pages.loading && !pages.data} empty={t('site.themes.export.noPages')} items={(pages.data ?? []).map(p => ({ id: p.id, label: p.title, hint: p.path }))} chosen={form.values.pages} onFlip={id => flip('pages', id)} />
       {(parts.data?.length ?? 0) > 0 && <PickList legend={t('site.themes.export.sections')} loading={false} empty="" items={(parts.data ?? []).map(p => ({ id: p.id, label: p.name }))} chosen={form.values.sections} onFlip={id => flip('sections', id)} />}
       <FormField form={form} name="licence" label={t('site.themes.export.licence')} hint={t('site.themes.export.licenceHint')}>{p => <textarea {...p} rows={3} className={`${TEXTAREA} resize-y`} />}</FormField>
-      {exists && <label className="flex items-center gap-2 text-sm"><input type="checkbox" checked={form.values.replace} onChange={e => form.setValue('replace', e.target.checked)} />{t('site.themes.export.replace')}</label>}
+      {exists && <Check label={t('site.themes.export.replace')} checked={form.values.replace} onChange={on => form.setValue('replace', on)} />}
       <p className="text-xs text-muted">{t('site.themes.export.notIncluded')}</p>
     </FormDialog>
   );
@@ -106,15 +106,14 @@ function PickList({ legend, items, chosen, onFlip, loading, empty }: { legend: s
   return (
     <fieldset className="space-y-1.5">
       <legend className="mb-1 text-sm font-medium text-heading">{legend}</legend>
-      {loading ? <div role="status" className="h-16 animate-pulse rounded-lg bg-control/40" /> : items.length === 0 ? <p className="text-xs text-muted">{empty}</p> : (
+      {loading ? <div role="status" className="h-16 animate-pulse rounded-lg bg-control" /> : items.length === 0 ? <p className="text-xs text-muted">{empty}</p> : (
         <ul className="grid max-h-48 gap-1.5 overflow-y-auto sm:grid-cols-2">
           {items.map(i => (
             <li key={i.id}>
-              <label className="flex items-center gap-2 rounded-lg border border-border px-3 py-1.5 text-sm hover:bg-control-hover">
-                <input type="checkbox" checked={chosen.includes(i.id)} onChange={() => onFlip(i.id)} />
-                <span className="min-w-0 truncate">{i.label}</span>
+              <div className="flex items-center gap-2 rounded-lg border border-border px-3 text-sm hover:bg-control-hover">
+                <Check label={i.label} checked={chosen.includes(i.id)} onChange={() => onFlip(i.id)} />
                 {i.hint && <span className="ml-auto shrink-0 font-mono text-xs text-subtle">{i.hint}</span>}
-              </label>
+              </div>
             </li>
           ))}
         </ul>

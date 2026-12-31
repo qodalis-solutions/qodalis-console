@@ -207,7 +207,7 @@ function NextSteps({ steps, canPublish, className, onGo, onHide }: { steps: Next
         {steps.map(step => (
           <li key={step.id} className="flex items-start gap-3 text-sm">
             {step.done ? (
-              <span aria-hidden="true" className="mt-0.5 flex h-5 w-5 shrink-0 items-center justify-center rounded-full bg-success text-white"><Icon name="check" className="h-3 w-3" /></span>
+              <span aria-hidden="true" className="mt-0.5 flex h-5 w-5 shrink-0 items-center justify-center rounded-full bg-success text-on-primary"><Icon name="check" className="h-3 w-3" /></span>
             ) : (
               <span aria-hidden="true" className="mt-0.5 h-5 w-5 shrink-0 rounded-full border-2 border-subtle" />
             )}

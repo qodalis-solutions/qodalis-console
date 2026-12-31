@@ -56,7 +56,7 @@ export default function RecipeDialog({ siteId, target, edit, named, onDone, onCl
       <div className="space-y-3">
         <p className="text-sm text-muted">{t(target.kind === 'form' ? 'site.actions.introForm' : target.kind === 'event' ? 'site.actions.introEvent' : 'site.actions.introButton')}</p>
         {recipes.loading && !recipes.data ? (
-          <div role="status" aria-label={t('site.actions.loading')} className="grid gap-2 sm:grid-cols-2">{[0, 1, 2, 3].map(i => <div key={i} className="h-20 animate-pulse rounded-xl bg-control/40" />)}</div>
+          <div role="status" aria-label={t('site.actions.loading')} className="grid gap-2 sm:grid-cols-2">{[0, 1, 2, 3].map(i => <div key={i} className="h-20 animate-pulse rounded-xl bg-control" />)}</div>
         ) : !recipes.data ? (
           <p role="alert" className="text-sm text-error">{t('site.actions.loadFailed')}</p>
         ) : list.length === 0 ? (
@@ -192,7 +192,7 @@ function RecipeForm({ siteId, target, recipe, edit, named, onBack, onDone, onClo
     >
       <p className="text-xs text-muted">{tOr(`site.actions.recipe.${recipe.id}.hint`, recipe.description)}</p>
       {preview && (
-        <p data-testid="recipe-preview" aria-live="polite" className="rounded-lg bg-control/40 px-3 py-2 text-xs text-muted">
+        <p data-testid="recipe-preview" aria-live="polite" className="rounded-lg bg-control px-3 py-2 text-xs text-muted">
           {preview.when.map((p, i) => (p.strong ? <strong key={i} className="font-medium text-heading">{p.text}</strong> : <span key={i}>{p.text}</span>))} → {preview.then}
         </p>
       )}

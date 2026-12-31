@@ -14,7 +14,7 @@ import { MediaThumb } from './pickers/MediaPicker';
 import { invalidateSiteData } from './pickers/data';
 import type { TabProps } from './SitePanel';
 import UsageList from './UsageList';
-import { BUTTON, INPUT, PRIMARY_BUTTON } from './ui';
+import { BUTTON, INPUT, PRIMARY_BUTTON, Check } from './ui';
 import { ListToolbar, RelTime, Screen } from './layout';
 
 const GRID_SIZES = [24, 48, 96] as const;
@@ -261,10 +261,10 @@ function MediaDetail({ media, siteId, canEdit, onClose, onChanged, onDeleted }: 
               {p => <input {...p} className={INPUT} disabled={!canEdit || form.values.decorative} autoComplete="off" />}
             </FormField>
             {image && (
-              <label className="flex items-start gap-2 text-sm">
-                <input type="checkbox" className="mt-0.5" checked={form.values.decorative} disabled={!canEdit} onChange={e => form.setValues({ alt: e.target.checked ? '' : form.values.alt, decorative: e.target.checked })} />
-                <span>{t('site.media.decorative')}<span className="block text-xs text-muted">{t('site.media.decorativeHint')}</span></span>
-              </label>
+              <div>
+                <Check label={t('site.media.decorative')} checked={form.values.decorative} disabled={!canEdit} onChange={on => form.setValues({ alt: on ? '' : form.values.alt, decorative: on })} />
+                <p className="ml-7 -mt-1 text-xs text-muted">{t('site.media.decorativeHint')}</p>
+              </div>
             )}
             {canEdit && <SubmitButton form={form} labels={{ alt: t('site.media.alt') }} requireDirty>{t('site.media.altSave')}</SubmitButton>}
             {form.submitError && <p role="alert" className="text-xs text-error break-words">{form.submitError}</p>}
