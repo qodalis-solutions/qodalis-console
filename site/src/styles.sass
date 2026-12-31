@@ -493,9 +493,11 @@ body
   font-size: 0.82rem
   color: $text-secondary
   padding: 10px 16px
-  white-space: nowrap
-  overflow: hidden
-  text-overflow: ellipsis
+  // A long command wraps onto the next line instead of being cut
+  white-space: normal
+  overflow-wrap: anywhere
+  min-width: 0
+  text-align: left
 
 .install-copy
   appearance: none
@@ -579,7 +581,10 @@ body
   border-radius: $radius-sm
   overflow: hidden
 
-  pre
+  // `pre[class*="language-"]` (Prism's theme) has the same weight as `.code-block pre` and
+  // would take the padding back, in lists and outside them alike
+  pre,
+  pre[class*="language-"]
     margin: 0
     padding: 20px 24px
     padding-top: 36px
@@ -695,7 +700,8 @@ html
     border-color: currentColor
 
 // A bare <pre> the copy directive wrapped at run time: no label to leave room for
-.code-block--bare pre
+.code-block--bare pre,
+.code-block--bare pre[class*="language-"]
   padding-top: 20px
 
 // Consecutive code blocks (e.g. npm + runtime install) need a gap between them
