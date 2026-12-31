@@ -40,6 +40,7 @@ export default function PacksSettings({ can }: TabProps) {
     <Screen width="list">
       <section aria-label={t('site.nav.packs')} className={`${CARD} space-y-4 p-5`}>
         <SectionHeader title={t('site.nav.packs')} description={t('site.packs.hint')} />
+        {!can.admin && list.data.items.some(p => typeof p.disabled === 'boolean') && <p role="note" data-testid="packs-readonly" className="rounded-lg bg-warning/10 px-3 py-2 text-xs text-warning">{t('site.packs.needsAdmin')}</p>}
         <ListTable
           data={list.data.items}
           keyExtractor={p => p.id}
@@ -61,7 +62,7 @@ export default function PacksSettings({ can }: TabProps) {
               key: 'on',
               header: t('site.packs.on'),
               render: p => (typeof p.disabled === 'boolean'
-                ? <Switch checked={!p.disabled} disabled={!can.admin || busy === p.id} aria-label={t('site.packs.switch', { name: p.name })} label={<span className="sr-only">{t('site.packs.switch', { name: p.name })}</span>} onChange={on => void toggle(p, on)} />
+                ? <Switch checked={!p.disabled} disabled={!can.admin || busy === p.id} title={can.admin ? undefined : t('site.packs.needsAdmin')} aria-label={t('site.packs.switch', { name: p.name })} label={<span className="sr-only">{t('site.packs.switch', { name: p.name })}</span>} onChange={on => void toggle(p, on)} />
                 : <Badge variant="success" dot>{t('site.packs.available')}</Badge>),
             },
           ]}

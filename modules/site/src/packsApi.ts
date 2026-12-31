@@ -22,8 +22,11 @@ export const getBlockPacks = (api: ExtensionApi, q: { page?: number; size?: numb
 /** Whether the pack's blocks run a script for visitors. */
 export const runsScripts = (pack: Pick<BlockPackItem, 'scripts'>): boolean => (Array.isArray(pack.scripts) ? pack.scripts.length > 0 : typeof pack.scripts === 'number' ? pack.scripts > 0 : pack.scripts === true);
 
-/** Switches a pack off or on (the server's `blockPacks.disabled`, when it offers it): the one place that knows the route. */
-export const setBlockPackDisabled = (api: ExtensionApi, id: string, disabled: boolean) => api.put<BlockPackItem>(`${API}/block-packs/${enc(id)}/disabled`, { disabled });
+/** Switches a pack off or on (`site:admin`): the one place that knows the routes. A switched-off pack's blocks become placeholders. */
+export const setBlockPackDisabled = (api: ExtensionApi, id: string, disabled: boolean) => api.post<BlockPackItem>(`${API}/block-packs/${enc(id)}/${disabled ? 'disable' : 'enable'}`, {});
+
+/** The ids of the packs switched off (their blocks are greyed in the picker). */
+export const disabledPackIds = (packs: readonly BlockPackItem[]): ReadonlySet<string> => new Set(packs.filter(p => p.disabled === true).map(p => p.id));
 
 /** The ids of the packs whose blocks run scripts, for the canvas's note. */
 export const scriptPackIds = (packs: readonly BlockPackItem[]): ReadonlySet<string> => new Set(packs.filter(runsScripts).map(p => p.id));

@@ -11,6 +11,7 @@ import { BUTTON, INPUT } from '../ui';
 import AdvancedTab from './AdvancedTab';
 import BlockForm from './BlockForm';
 import { applyBuilderExtensions } from './builderExtensions';
+import { usePacks } from './usePacks';
 import BlockLibrary from './BlockLibrary';
 import EditorToolbar from './EditorToolbar';
 import LeftTabs from './LeftTabs';
@@ -138,6 +139,7 @@ function PartShell({ site, part: initial, catalog: serverCatalog, can, bundle, b
   const denied = partDenied(can, kind);
   const readOnly = denied !== null;
   const extensions = useSiteBuilderExtensions();
+  const { scriptPacks, disabledPacks } = usePacks();
   const { catalog, inspectors, packNames } = useMemo(() => applyBuilderExtensions(serverCatalog, extensions), [serverCatalog, extensions]);
   const editCatalog = useMemo(() => partCatalog(catalog, kind), [catalog, kind]);
 
@@ -419,7 +421,7 @@ function PartShell({ site, part: initial, catalog: serverCatalog, can, bundle, b
   );
   const library = readOnly ? null : (
     <div className="flex min-h-0 flex-1 flex-col">
-      <BlockLibrary catalog={editCatalog} packNames={packNames} doc={ed.doc} selectedId={ed.selectedId} onAdd={addBlock} pageKind="page" searchRef={searchRef} onDragStart={(type, x, y) => canvasApi.current?.startLibraryDrag(type, x, y)} />
+      <BlockLibrary catalog={editCatalog} packNames={packNames} disabledPacks={disabledPacks} doc={ed.doc} selectedId={ed.selectedId} onAdd={addBlock} pageKind="page" searchRef={searchRef} onDragStart={(type, x, y) => canvasApi.current?.startLibraryDrag(type, x, y)} />
     </div>
   );
   const leftOn: LeftTab = library ? leftTab : 'layers';
@@ -460,7 +462,7 @@ function PartShell({ site, part: initial, catalog: serverCatalog, can, bundle, b
         onScale={setPreviewScale}
         selectedId={ed.selectedId}
         scrollToSelected={ed.selectedFrom === 'outline'}
-        canvas={{ doc: ed.doc, catalog: editCatalog, rows: ed.rows, readOnly, canPaste: ed.clipboardCount > 0, actions: canvasActions, apiRef: canvasApi, hoveredId: layerHover, onHover: setCanvasHover }}
+        canvas={{ doc: ed.doc, catalog: editCatalog, rows: ed.rows, readOnly, canPaste: ed.clipboardCount > 0, actions: canvasActions, apiRef: canvasApi, hoveredId: layerHover, onHover: setCanvasHover , scriptPacks }}
       />
     </>
   );

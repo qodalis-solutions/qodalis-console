@@ -166,4 +166,8 @@ export default {
   'packs.switch': "Usa i blocchi di {name} su questo server",
   'packs.available': "Disponibile",
   'canvas.fillsLive': "si compila sulla pagina online",
+  'library.disabled.pack_off': "Disattivato in Blocchi dei plugin",
+  'packs.needsAdmin': "Solo un amministratore del sito può attivare o disattivare i blocchi dei plugin.",
+  'versions.scriptsDiffer': "Questa versione ripristinerebbe o cambierebbe questi script: {scripts}. Solo chi può gestire gli script può attivarla.",
+  'versions.scriptsDifferNoList': "Questa versione ripristinerebbe o cambierebbe degli script del sito. Solo chi può gestire gli script può attivarla.",
 };

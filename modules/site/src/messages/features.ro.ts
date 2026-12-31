@@ -166,4 +166,8 @@ export default {
   'packs.switch': "Folosește blocurile din {name} pe acest server",
   'packs.available': "Disponibil",
   'canvas.fillsLive': "se completează pe pagina live",
+  'library.disabled.pack_off': "Oprit în „Blocuri din pluginuri”",
+  'packs.needsAdmin': "Doar un administrator al site-ului poate porni sau opri blocurile din pluginuri.",
+  'versions.scriptsDiffer': "Această versiune ar readuce sau ar schimba aceste scripturi: {scripts}. O poate activa doar cine poate gestiona scripturile.",
+  'versions.scriptsDifferNoList': "Această versiune ar readuce sau ar schimba scripturi ale site-ului. O poate activa doar cine poate gestiona scripturile.",
 };

@@ -170,4 +170,8 @@ export default {
   'packs.switch': "Use the blocks of {name} on this server",
   'packs.available': "Available",
   'canvas.fillsLive': "fills in on the live page",
+  'library.disabled.pack_off': "Switched off in Plugin blocks",
+  'packs.needsAdmin': "Only an administrator of the site can switch plugin blocks on or off.",
+  'versions.scriptsDiffer': "This version would bring back or change these scripts: {scripts}. Only someone who may manage scripts can activate it.",
+  'versions.scriptsDifferNoList': "This version would bring back or change scripts of the site. Only someone who may manage scripts can activate it.",
 } as const;

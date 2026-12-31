@@ -36,6 +36,13 @@ describe('blocks of a plugin the server offers', () => {
     expect(cardTypes()).toContain('own:pack:weather:weather:forecast');
   });
 
+  it('are greyed with the reason when the pack is switched off in Plugin blocks', () => {
+    mount({ catalog: withPack, disabledPacks: new Set(['weather']) });
+    const weather = document.querySelector<HTMLButtonElement>('[data-block-type="weather:forecast"]')!;
+    expect(weather.disabled).toBe(true);
+    expect(weather.title).toBe('Switched off in Plugin blocks');
+  });
+
   it('use the registered name before the server\'s', () => {
     mount({ catalog: withPack, packNames: { weather: 'Weather (plugin)' } });
     expect(screen.getByRole('group', { name: 'From Weather (plugin)' })).toBeTruthy();

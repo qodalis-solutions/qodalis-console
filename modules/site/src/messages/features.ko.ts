@@ -166,4 +166,8 @@ export default {
   'packs.switch': "이 서버에서 {name}의 블록 사용",
   'packs.available': "사용 가능",
   'canvas.fillsLive': "게시된 페이지에서 채워집니다",
+  'library.disabled.pack_off': "“플러그인 블록”에서 꺼져 있음",
+  'packs.needsAdmin': "플러그인 블록은 사이트 관리자만 켜거나 끌 수 있습니다.",
+  'versions.scriptsDiffer': "이 버전은 다음 스크립트를 되살리거나 바꿉니다: {scripts}. 스크립트를 관리할 수 있는 사람만 활성화할 수 있습니다.",
+  'versions.scriptsDifferNoList': "이 버전은 사이트의 스크립트를 되살리거나 바꿉니다. 스크립트를 관리할 수 있는 사람만 활성화할 수 있습니다.",
 };

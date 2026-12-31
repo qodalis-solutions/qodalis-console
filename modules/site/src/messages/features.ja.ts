@@ -166,4 +166,8 @@ export default {
   'packs.switch': "このサーバーで{name}のブロックを使う",
   'packs.available': "利用可能",
   'canvas.fillsLive': "公開ページで内容が表示されます",
+  'library.disabled.pack_off': "「プラグインのブロック」でオフになっています",
+  'packs.needsAdmin': "プラグインのブロックのオン・オフはサイトの管理者だけが行えます。",
+  'versions.scriptsDiffer': "このバージョンは次のスクリプトを元に戻す、または変更します：{scripts}。スクリプトを管理できる人だけが有効にできます。",
+  'versions.scriptsDifferNoList': "このバージョンはサイトのスクリプトを元に戻す、または変更します。スクリプトを管理できる人だけが有効にできます。",
 };

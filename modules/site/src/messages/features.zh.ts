@@ -166,4 +166,8 @@ export default {
   'packs.switch': "在此服务器上使用 {name} 的区块",
   'packs.available': "可用",
   'canvas.fillsLive': "在线上页面中填充内容",
+  'library.disabled.pack_off': "已在“插件区块”中关闭",
+  'packs.needsAdmin': "只有网站管理员可以开启或关闭插件区块。",
+  'versions.scriptsDiffer': "此版本会恢复或更改这些脚本：{scripts}。只有可以管理脚本的人才能启用它。",
+  'versions.scriptsDifferNoList': "此版本会恢复或更改网站的脚本。只有可以管理脚本的人才能启用它。",
 };

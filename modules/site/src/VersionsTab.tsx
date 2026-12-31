@@ -1,6 +1,6 @@
 import { useState } from 'react';
 import { Badge, EmptyState, ErrorState, Modal, Pagination, SkeletonTable, downloadBlob, useApi, useAsync, useClampPage, useConfirm, useConsole, useQueryPaging } from '@qodalis/console-kit';
-import { activateVersion, deleteVersion, exportVersion, getVersions, type SiteVersion } from './api';
+import { activateVersion, deleteVersion, errorBody, exportVersion, getVersions, isCode, type SiteVersion } from './api';
 import BuildWarnings from './BuildWarnings';
 import { useI18n } from './i18n';
 import { useErrorText } from './errors';
@@ -37,7 +37,13 @@ export default function VersionsTab({ site, can, go, reloadSite }: TabProps) {
           list.refresh();
           reloadSite();
         } catch (err) {
-          notify(errorText(err), 'error');
+          // the version holds scripts that differ from the site's now: only someone who may manage scripts can bring it back
+          if (isCode(err, 'scripts_differ', 403)) {
+            const scripts = ((errorBody(err) as { scripts?: Array<{ name: string; kind?: string; change?: string }> } | null)?.scripts ?? []).map(s => s.name).filter(Boolean);
+            notify(scripts.length > 0 ? t('site.versions.scriptsDiffer', { scripts: scripts.join(', ') }) : t('site.versions.scriptsDifferNoList'), 'error');
+          } else {
+            notify(errorText(err), 'error');
+          }
           throw err;
         }
       },

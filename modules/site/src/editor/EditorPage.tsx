@@ -15,7 +15,7 @@ import { BUTTON } from '../ui';
 import AdvancedTab from './AdvancedTab';
 import BlockForm from './BlockForm';
 import { actionIdsOfBlock } from './actionLinks';
-import { getBlockPacks, scriptPackIds } from '../packsApi';
+import { usePacks } from './usePacks';
 import { countPlaceholderActions } from '../actionsView';
 import { deleteAction, getAction, getActionUsage } from '../actionsApi';
 import { applyBuilderExtensions } from './builderExtensions';
@@ -176,8 +176,7 @@ function EditorShell({ site, info, page: initialPage, catalog: serverCatalog, ca
   // The blocks other plugins' Console modules registered, on top of what the server's catalogue has
   const extensions = useSiteBuilderExtensions();
   // the packs whose blocks run a script on the live page (the canvas shows their template only)
-  const packs = useAsync(() => getBlockPacks(api, { page: 1, size: 100 }).catch(() => null), [api]);
-  const scriptPacks = useMemo(() => scriptPackIds(packs.data?.items ?? []), [packs.data]);
+  const { scriptPacks, disabledPacks } = usePacks();
   const { catalog, inspectors, packNames } = useMemo(() => applyBuilderExtensions(serverCatalog, extensions), [serverCatalog, extensions]);
   const ed = useEditor({ page: initialPage, catalog, refs, home, readOnly });
   const { page } = ed;
@@ -687,7 +686,7 @@ function EditorShell({ site, info, page: initialPage, catalog: serverCatalog, ca
   );
   const library = readOnly ? null : (
     <div className="flex min-h-0 flex-1 flex-col">
-      <BlockLibrary catalog={catalog} packNames={packNames} doc={ed.doc} selectedId={ed.selectedId} onAdd={type => { addBlock(type); setDrawerOpen(false); }} pageKind={pageInfo.kind} searchRef={searchRef} onDragStart={(type, x, y) => { setDrawerOpen(false); canvasApi.current?.startLibraryDrag(type, x, y); }} themeSections={themeLoad.data && (themeLoad.data.manifest.sections ?? []).length > 0 ? { themeName: themeLoad.data.name, sections: (themeLoad.data.manifest.sections ?? []).map(id => ({ id, title: humanPageName(id) })), busyId: sectionBusy, onAdd: id => { void addThemeSection(id); setDrawerOpen(false); } } : undefined} saved={{ snippets: snippetParts.data ?? [], shared: sharedParts.data ?? [], loading: snippetParts.loading || sharedParts.loading, failed: !!(snippetParts.error || sharedParts.error), busyId: savedBusy, onAdd: part => { void addSaved(part); setDrawerOpen(false); } }} />
+      <BlockLibrary catalog={catalog} packNames={packNames} disabledPacks={disabledPacks} doc={ed.doc} selectedId={ed.selectedId} onAdd={type => { addBlock(type); setDrawerOpen(false); }} pageKind={pageInfo.kind} searchRef={searchRef} onDragStart={(type, x, y) => { setDrawerOpen(false); canvasApi.current?.startLibraryDrag(type, x, y); }} themeSections={themeLoad.data && (themeLoad.data.manifest.sections ?? []).length > 0 ? { themeName: themeLoad.data.name, sections: (themeLoad.data.manifest.sections ?? []).map(id => ({ id, title: humanPageName(id) })), busyId: sectionBusy, onAdd: id => { void addThemeSection(id); setDrawerOpen(false); } } : undefined} saved={{ snippets: snippetParts.data ?? [], shared: sharedParts.data ?? [], loading: snippetParts.loading || sharedParts.loading, failed: !!(snippetParts.error || sharedParts.error), busyId: savedBusy, onAdd: part => { void addSaved(part); setDrawerOpen(false); } }} />
     </div>
   );
   // The left column: Layers (the block tree) and Blocks (the library). Both stay mounted, so the tree keeps its place and the search its text.

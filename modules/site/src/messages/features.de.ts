@@ -166,4 +166,8 @@ export default {
   'packs.switch': "Die Blöcke von {name} auf diesem Server verwenden",
   'packs.available': "Verfügbar",
   'canvas.fillsLive': "wird auf der Live-Seite ausgefüllt",
+  'library.disabled.pack_off': "In „Plugin-Blöcke“ ausgeschaltet",
+  'packs.needsAdmin': "Nur ein Administrator der Website kann Plugin-Blöcke ein- oder ausschalten.",
+  'versions.scriptsDiffer': "Diese Version würde diese Skripte zurückbringen oder ändern: {scripts}. Nur wer Skripte verwalten darf, kann sie aktivieren.",
+  'versions.scriptsDifferNoList': "Diese Version würde Skripte der Website zurückbringen oder ändern. Nur wer Skripte verwalten darf, kann sie aktivieren.",
 };

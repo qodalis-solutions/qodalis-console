@@ -43,6 +43,23 @@ describe('Versions tab', () => {
     expect(ctx.site.calls.filter(c => c.method === 'GET' && c.path.endsWith('/sites/s1')).length).toBeGreaterThan(1);
   });
 
+  it('says which scripts a version would bring back or change when the server refuses it (scripts_differ)', async () => {
+    const answer = (body: object) => (method: string, route: string) => (method === 'POST' && route === '/versions/v1/activate' ? json({ error: 'scripts differ', code: 'scripts_differ', ...body }, 403) : undefined);
+    const ctx = await open(undefined, { override: answer({ scripts: [{ name: 'Analytics', kind: 'preset', change: 'added' }, { name: 'Chat widget', kind: 'external', change: 'changed' }] }) });
+    await screen.findByText('Version 1');
+    fireEvent.click(within(row(1)).getByRole('button', { name: 'Activate Version 1' }));
+    fireEvent.click(within(await screen.findByRole('dialog')).getByRole('button', { name: 'Activate' }));
+    await waitFor(() => expect(ctx.fake.state.notices.map(n => n.message)).toContain('This version would bring back or change these scripts: Analytics, Chat widget. Only someone who may manage scripts can activate it.'));
+  });
+
+  it('has a plain sentence when the server names no scripts', async () => {
+    const ctx = await open(undefined, { override: (method: string, route: string) => (method === 'POST' && route === '/versions/v1/activate' ? json({ error: 'scripts differ', code: 'scripts_differ' }, 403) : undefined) });
+    await screen.findByText('Version 1');
+    fireEvent.click(within(row(1)).getByRole('button', { name: 'Activate Version 1' }));
+    fireEvent.click(within(await screen.findByRole('dialog')).getByRole('button', { name: 'Activate' }));
+    await waitFor(() => expect(ctx.fake.state.notices.map(n => n.message)).toContain('This version would bring back or change scripts of the site. Only someone who may manage scripts can activate it.'));
+  });
+
   it('exports a version as <site name>-v<number>.zip', async () => {
     const created = vi.fn().mockReturnValue('blob:zip');
     Object.assign(URL, { createObjectURL: created, revokeObjectURL: vi.fn() });

@@ -28,6 +28,8 @@ export interface BlockLibraryProps {
    */
   /** The names of the plugins' block packs for their groups (default: the pack id). */
   packNames?: Readonly<Record<string, string>>;
+  /** The packs switched off in Settings → Plugin blocks: their blocks are greyed. */
+  disabledPacks?: ReadonlySet<string>;
   themeSections?: { themeName: string; sections: Array<{ id: string; title: string }>; busyId?: string | null; onAdd: (id: string) => void };
   saved?: {
     snippets: PartSummary[];
@@ -66,7 +68,7 @@ interface Entry {
   block: Catalog['blocks'][number];
   title: string;
   description: string;
-  problem: 'limit' | 'not_allowed' | 'item_only' | null;
+  problem: 'limit' | 'not_allowed' | 'item_only' | 'pack_off' | null;
 }
 
 /** Where an arrow key goes from card `i` of section `s` (two columns per section); null at the edges. */
@@ -93,7 +95,7 @@ function neighbour(sizes: number[], s: number, i: number, key: string): [number,
  * tooltip, when it cannot go where the next block goes: inside the selected container, else after the selected block, else at
  * the end of the page.
  */
-export default function BlockLibrary({ catalog, doc, selectedId, onAdd, pageKind = 'page', searchRef, onDragStart, saved, themeSections, packNames }: BlockLibraryProps) {
+export default function BlockLibrary({ catalog, doc, selectedId, onAdd, pageKind = 'page', searchRef, onDragStart, saved, themeSections, packNames, disabledPacks }: BlockLibraryProps) {
   const { t, tOr, blockTitle } = useI18n();
   const [query, setQuery] = useState('');
   const [recent, setRecent] = useState<string[]>(() => readList(() => localStorage, RECENT_KEY));
@@ -182,12 +184,13 @@ export default function BlockLibrary({ catalog, doc, selectedId, onAdd, pageKind
   const entries = useMemo<Entry[]>(() => {
     return catalog.blocks.filter(block => pageKind === 'item' || !block.itemPageOnly).map(block => {
       const plan = addTarget(doc, catalog, selectedId, block.type, pageKind);
-      const problem = 'problem' in plan ? plan.problem : null;
+      const off = block.source?.kind === 'pack' && !!disabledPacks?.has(block.source.id);
+      const problem = off ? ('pack_off' as const) : 'problem' in plan ? plan.problem : null;
       return { block, title: blockTitle(block.type, block.title), description: tOr(`site.block.${block.type}.description`, ''), problem };
     });
     // blockTitle and tOr are re-created every render; the language decides
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [catalog, doc, selectedId, pageKind, t]);
+  }, [catalog, doc, selectedId, pageKind, t, disabledPacks]);
   // Where each own block comes from: the theme first, then the packs by id
   const ownGroups = useMemo(() => {
     const seen = new Map<string, { key: string; kind: 'theme' | 'pack'; id: string; name?: string }>();

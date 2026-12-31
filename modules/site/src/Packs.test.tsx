@@ -13,11 +13,11 @@ const open = (items: BlockPackItem[], permissions = ALL) => {
   const calls: Array<{ method: string; route: string; body: unknown }> = [];
   const override = (method: string, route: string, body: unknown, query: URLSearchParams) => {
     if (route === '/block-packs' && method === 'GET') return json({ items, total: items.length, page: Number(query.get('page') ?? 1) });
-    const m = route.match(/^\/block-packs\/([^/]+)\/disabled$/);
-    if (m && method === 'PUT') {
+    const m = route.match(/^\/block-packs\/([^/]+)\/(disable|enable)$/);
+    if (m && method === 'POST') {
       calls.push({ method, route, body });
       const found = items.find(p => p.id === m[1])!;
-      found.disabled = (body as { disabled: boolean }).disabled;
+      found.disabled = m[2] === 'disable';
       return json(found);
     }
     return undefined;
@@ -60,6 +60,15 @@ describe('Settings → Plugin blocks', () => {
     const toggle = await screen.findByRole('switch', { name: 'Use the blocks of Weather on this server' });
     expect(toggle.getAttribute('aria-checked')).toBe('true');
     fireEvent.click(toggle);
-    await waitFor(() => expect(calls).toEqual([{ method: 'PUT', route: '/block-packs/weather/disabled', body: { disabled: true } }]));
+    await waitFor(() => expect(calls.map(c => `${c.method} ${c.route}`)).toEqual(['POST /block-packs/weather/disable']));
+    fireEvent.click(await screen.findByRole('switch', { name: 'Use the blocks of Weather on this server' }));
+    await waitFor(() => expect(calls.map(c => c.route)).toEqual(['/block-packs/weather/disable', '/block-packs/weather/enable']));
+  });
+
+  it('is read-only, with the reason, without site:admin', async () => {
+    await open([pack('weather', { disabled: false })], ['site:read']);
+    const toggle = (await screen.findByRole('switch', { name: 'Use the blocks of Weather on this server' })) as HTMLButtonElement;
+    expect(toggle.disabled).toBe(true);
+    expect((await screen.findByTestId('packs-readonly')).textContent).toBe('Only an administrator of the site can switch plugin blocks on or off.');
   });
 });
