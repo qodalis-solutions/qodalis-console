@@ -1,6 +1,6 @@
 import { useState, type ReactNode } from 'react';
 import { Badge, ErrorState, Modal, SkeletonText, Switch, useApi, useAsync, useConfirm, useConsole } from '@qodalis/console-kit';
-import { getSites } from './api';
+import { getAllSites } from './api';
 import { useI18n } from './i18n';
 import SchemePicker from './SchemePicker';
 import ThemePreviewPane from './ThemePreviewPane';
@@ -100,9 +100,9 @@ function Preview({ theme }: { theme: ThemeDetail }) {
 function UseOnSite({ theme, onUse }: { theme: ThemeDetail; onUse: (siteId: string) => void }) {
   const { t } = useI18n();
   const api = useApi();
-  const sites = useAsync(() => getSites(api, { page: 1, size: 100 }), [api]);
+  const sites = useAsync(() => getAllSites(api), [api]);
   const [picked, setPicked] = useState<string | null>(null);
-  const list = sites.data?.items ?? [];
+  const list = sites.data ?? [];
   const site = list.find(s => s.id === picked) ?? list[0];
   if (!site) return null;
   return (
@@ -172,8 +172,8 @@ function TrustSection({ theme, onChanged }: { theme: ThemeDetail; onChanged: () 
   const errorText = useErrorText();
   const { confirm, dialog } = useConfirm();
   // The sites that use this theme and run scripts on the Console's own address: trusting the theme's scripts there is an administrator-level act
-  const siteList = useAsync(() => getSites(api, { page: 1, size: 100 }).catch(() => null), [api]);
-  const sharing = (siteList.data?.items ?? []).filter(s => s.sharesConsoleAddress === true && theme.sites.some(x => x.id === s.id));
+  const siteList = useAsync(() => getAllSites(api).catch(() => null), [api]);
+  const sharing = (siteList.data ?? []).filter(s => s.sharesConsoleAddress === true && theme.sites.some(x => x.id === s.id));
   const [busy, setBusy] = useState(false);
   /** The answer of the last change (until the details reload); else what the list said. */
   const [answer, setAnswer] = useState<ThemeItem | null>(null);

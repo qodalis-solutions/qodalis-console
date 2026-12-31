@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { Badge, ErrorState, SkeletonText, useApi, useAsync } from '@qodalis/console-kit';
+import { Badge, ErrorState, SkeletonText, fetchAllPages, useApi, useAsync } from '@qodalis/console-kit';
 import { getSiteFlows } from './flowsApi';
 import { flowEditorLink, goTo, reactsToForm, triggerWords, type StepEntry } from './flowsView';
 import { useI18n } from './i18n';
@@ -13,10 +13,10 @@ import { BUTTON } from './ui';
 export default function FormFlows({ site, form, steps, canEdit }: { site: { id: string; name: string }; form: { id: string; name: string }; steps: readonly StepEntry[]; canEdit: boolean }) {
   const { t } = useI18n();
   const api = useApi();
-  // The site's flows, most that fit one answer: the ones that read this form's submissions are picked from them
-  const list = useAsync(() => getSiteFlows(api, site.id, { page: 1, size: 100 }), [api, site.id]);
+  // All the site's flows (paged through): the ones that read this form's submissions are picked from them
+  const list = useAsync(() => fetchAllPages(q => getSiteFlows(api, site.id, q)), [api, site.id]);
   const [adding, setAdding] = useState(false);
-  const mine = (list.data?.items ?? []).filter(f => reactsToForm(f, form.id));
+  const mine = (list.data ?? []).filter(f => reactsToForm(f, form.id));
 
   return (
     <section aria-label={t('site.forms.flows.title')} className="space-y-2 rounded-xl border border-border p-3">

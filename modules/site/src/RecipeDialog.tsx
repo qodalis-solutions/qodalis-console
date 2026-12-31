@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { FormDialog, FormField, Modal, PluginRequired, useApi, useAsync, useForm, custom } from '@qodalis/console-kit';
+import { FormDialog, FormField, Modal, PluginRequired, fetchAllPages, useApi, useAsync, useForm, custom } from '@qodalis/console-kit';
 import { getAllPages } from './api';
 import {
   createFromRecipe, getFlowsToPick, getRecipes, putAction, updateAutomationRecipe,
@@ -229,7 +229,7 @@ function RecipeFieldControl({ recipeId, field, value, onChange, problem, serverP
   const api = useApi();
   const label = tOr(`site.actions.field.${recipeId}.${field.name}`, field.label);
   const help = field.help ? tOr(`site.actions.help.${recipeId}.${field.name}`, field.help) : undefined;
-  const flows = useAsync(() => (field.type === 'flow' ? getFlowsToPick(api, { page: 1, size: 100 }) : Promise.resolve(null)), [api, field.type]);
+  const flows = useAsync(() => (field.type === 'flow' ? fetchAllPages(q => getFlowsToPick(api, q)) : Promise.resolve(null)), [api, field.type]);
   const embeddable = useFlowEditorAvailable();
   const [creating, setCreating] = useState(false);
   const id = `rf-${recipeId}-${field.name}`;
@@ -246,7 +246,7 @@ function RecipeFieldControl({ recipeId, field, value, onChange, problem, serverP
       <div className="space-y-1">
         <select id={id} className={INPUT} value={value} onChange={e => onChange(e.target.value)}>
           <option value="">{flows.loading && !flows.data ? t('site.actions.loading') : t('site.actions.chooseFlow')}</option>
-          {(flows.data?.items ?? []).map(f => <option key={f.id} value={f.id}>{f.title || f.name}</option>)}
+          {(flows.data ?? []).map(f => <option key={f.id} value={f.id}>{f.title || f.name}</option>)}
         </select>
         {embeddable ? (
           <button type="button" className="text-xs text-primary underline" onClick={() => setCreating(true)}>{t('site.actions.newFlowHere')}</button>

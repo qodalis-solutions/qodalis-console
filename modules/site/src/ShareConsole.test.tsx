@@ -78,6 +78,18 @@ describe('the theme trust confirmation with many sites', () => {
   });
 });
 
+describe('the theme trust warning with more than 100 sites', () => {
+  it('does not miss a site past the first page', async () => {
+    const neon = theme('neon', { name: 'Neon', source: 'store', hasScripts: true, scriptsActive: true, version: '2.0.0', trusted: false });
+    const sites = Array.from({ length: 150 }, (_, i) => site(`s${i + 1}`, { name: `Site ${i + 1}`, sharesConsoleAddress: i + 1 === 130 }));
+    await renderSite('/?view=themes&theme=neon', { sites, override: themesOverride({ themes: [neon], details: { neon: detail(neon, { sites: [{ id: 's130', name: 'Site 130' }] }) } }) }, WITH_THEMES);
+    fireEvent.click(await screen.findByRole('switch', { name: 'Trust this theme’s scripts' }));
+    const note = await within((await screen.findAllByRole('dialog')).pop()!).findByTestId('share-console-warning');
+    expect(note.textContent).toContain(WARNING);
+    expect(within(note).getAllByRole('button')).toHaveLength(1);
+  });
+});
+
 describe('Settings → Address: keep the Console off this address', () => {
   const address = (options = {}, permissions = ALL) => renderSite('/s1?tab=settings&section=address', options, permissions);
   const toggle = () => screen.findByRole('switch', { name: 'Keep the Console off this address' }) as Promise<HTMLButtonElement>;
