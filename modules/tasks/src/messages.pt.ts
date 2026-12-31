@@ -309,7 +309,7 @@ const pt = {
   'members.flow': 'Fluxo',
   'members.pickFlow': 'Escolha um fluxo',
   'members.removeFlowTitle': 'Remover {name} do projeto?',
-  'members.removeFlowMessage': 'O fluxo perde o acesso a este projeto: os passos dele que trabalham aqui falham até ser adicionado de novo.',
+  'members.removeFlowMessage': 'O fluxo perde o acesso a este projeto: as etapas dele que trabalham aqui falham até ser adicionado de novo.',
   'mywork.state.open': 'Aguardando',
   'mywork.state.claimed': 'Assumida',
 };
